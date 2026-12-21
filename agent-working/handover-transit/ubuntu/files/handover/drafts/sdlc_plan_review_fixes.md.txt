@@ -1,0 +1,112 @@
+# Draft: SDLC plan and summary, review fixes and evidence section
+
+For agent-working-planner to ticket and dispatch. Scope agreed by lead-planner, 2026-10-31. Docs only: `docs/plans/agent_infrastructure/AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md` (PLAN) and `AI_FIRST_SDLC_DECISION_SUMMARY.md` (SUMMARY). Nothing here is an owner decision and no decision changes; item D aligns text to decisions already logged.
+
+Line numbers are from origin/main b110ee4c2; match on the text. Repo is public: nothing here adds credential detail, keep it so.
+
+## A. SUMMARY: evidence
+
+Insert right after the opening Status paragraph, before `## The proposal`:
+
+> **How far to trust this.** The plan's citations do not cover an operating model like this one (about 20 long-lived seats, two hosts, one owner), and no experiment has tested the proposed design. The one experiment run, E1, read the current system's history. Some sources were read second-hand, because arxiv and openai were blocked from the host (plan §7).
+
+Insert right after the proposal's closing paragraph ("Separately, a small evaluation track..."), before `## What the refresh changed`:
+
+```markdown
+## What the proposal rests on
+
+Basis: **measured** here, **platform docs** (how GitHub or Claude Code says it behaves), **cited advice** (research or guidance about other settings), or **reasoned** (argued, no data).
+
+| Claim | Basis | Tested here? | What would prove it wrong |
+|---|---|---|---|
+| The shared admin login is the main defect; a separate agent identity fixes it (OD-2, OD-10) | Measured for the defect; cited advice and platform docs for the fix | No: E6a, Phase 1 | After revocation, an agent can still act as you |
+| M1 keeps merge yours on GitHub (OD-3) | Platform docs, from a delegated pass | No: E6b pending | E6b: the machine user can merge, or your merge fails |
+| Merging from outside the VMs won't hurt delivery (OD-7) | Reasoned | No: first read in Phase 2's 2-week window | Merges slow or batch up in that window |
+| Design D beats a rebuild, an orchestration engine or ephemeral workers | Reasoned | No: E2a, E2c, E4, opt-in, Phase 6 | A thin pipeline gives materially fewer defects at similar cost, or interruption losses are large (plan §61) |
+| A close check, evidence layers and a gate job catch what matters at fair cost (OD-4, OD-11, OD-13) | Reasoned, on a measured baseline (1-2 of 84 closes premature) | No: E1-replay, Phase 2 | Replay finds little, or false positives slow delivery |
+| Removing the pipeline loses nothing in use (OD-5, OD-6) | Measured non-use, which doesn't show removal is safe | No; tags keep it recoverable | A later comparison favours it |
+| Delivery today is healthy | Measured to 10-26, by CI green and reverts | E1, read-only | Those can't see outcome movement: a green PR can move simulation results, which then get re-anchored, not reverted |
+| An evaluation track will give usable answers (OD-16 to OD-21) | Cited advice and reasoned | No: R1 pilot | The pilot can't tell the models apart at its budget |
+
+OD-8 and OD-9 are "measure first", so they carry no claim yet.
+```
+
+In the Still-open table, OD-16 to OD-21 row, When cell: before `R1 entry onward`; after `R1 entry onward; lead-planner advises R1 wait until Phase 2 lands, to keep your attention on authority and completion`.
+
+In the OD-9 row, Decision cell: before `Coordination target`; after `Coordination target, and one queue for asks across hosts`.
+
+This adds about 350 words to a summary of about 1,100. Say so in the PR body; the row wording can be cut, not the two plain statements.
+
+## B. PLAN: review findings 1-4 (lead-planner's review, 10-31)
+
+**Finding 1, outcome movement.**
+
+Line 141: before `Throughput and quality outcomes are good (§46): 0 reverts, 100% CI-green merges, 4.1 h median lead time.`; after `Throughput and quality outcomes are good as far as they were measured (§46): 0 reverts, 100% CI-green merges, 4.1 h median lead time. CI green and revert counts don't see outcome movement (§28a).`
+
+Line 333: append ` These measures don't see outcome movement (§28a).`
+
+End of §28a, add:
+
+> **Green says nothing about outcome movement.** Regressions in simulation outcomes here get re-anchored or held as known-reds, not reverted, so a revert count can't see them. #769's change was intended and it merged green (25 checks passed, 5 skipped); a later sweep found it moved 85 of 810 pillar anchors, 16 of them from inside to outside tolerance, with 38 already outside at its parent (`agent-working/staging_artifacts/TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT/evidence/sweep/`, branch `rpg-ubuntu-simq-anchor-bisect-impl` at d2ed6c8c2). On #795, a PR that moves simulation hashes, the "SimQ grade-anchor drift (informational)" job skipped. The proposed close check (undecided, OD-4) would therefore gain one condition: an outcome-changing PR states its measured movement, or says it measured none. rpg-planner's checklist already re-checks SimQ anchors at close for behaviour-changing rpg tickets; this generalises that.
+
+If that branch has merged by landing time, cite the path on main. If it has been deleted, keep the sentence and drop the figures. This edit must not wait for that PR.
+
+§47 table, after the `Quality | Reverts` row, add:
+
+`| Quality | Outcome movement | Outcome-changing PRs stating measured movement / those PRs; known-red additions and anchor moves per retro | PR body, SimQ anchors, known-red list | None | Needs a definition of "outcome-changing" (Phase 2) | Monitor |`
+
+**Finding 2, what the merge check is.**
+
+Line 766, after `(0 of 51 so far).` add: ` In practice the owner often merges on a lead's summary, and a red-merge count only catches red, so the gate job must show enough to read directly.`
+
+Line 851: before `It prints the list of governing paths the PR touches, for the owner's merge decision.`; after `It prints the head SHA, the lane results and the governing paths the PR touches, for the owner to read directly at merge. The path list has one definition, shared with TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER.`
+
+**Finding 3, two-host asks.** Line 159 (OD-9), before `Coordination target, e.g. messages per closure`; after `Coordination target, e.g. messages per closure, and a single queue for owner asks across hosts. On 10-31 (lead-planner's observation) the owner answered the same dispatch on both hosts, and a push yes was recorded for a head already superseded; no #715 reader caught it automatically`.
+
+**Finding 4, relay cost.** §47 table, after the `Efficiency | Messages per close` row, add:
+
+`| Efficiency | Relay hops | Seats a request and its answer pass through, sampled per cycle | tools shards | One SimQ cycle on 10-31 (lead-planner's observation): planner to lead to lead to planner to designer and back, with one wrong count and a retraction | Sampled by hand at first | M7 decision |`
+
+End of §29 or the OD-9 discussion, whichever the implementer finds closest, add: `Hypothesis, untested: free non-default pushes under Phase 1 remove part of the relay cost, because rulers can read evidence directly.`
+
+## C. PLAN: wording (findings 5-7)
+
+| Line | Before | After |
+|---|---|---|
+| 766 | `adds no click` | `adds no approval step` |
+| 506 | `it moves to a browser outside the hosts` | `it moves outside the hosts` |
+| 1906 | `A web-based approval and merge, one account` | `A merge from outside the hosts, one account` |
+| 1360 | `or browser merging is awkward` | `or merging from outside the VMs is awkward` |
+| 807 | `**CI**, path-scoped required lanes` | `**CI**, one always-run gate job (§28a)` |
+| 1361 | `Un-require` | `Drop that condition from the gate job` |
+| 65 | `from 3.8 to 7.7 to 11.8 over W41–W43` | `from 3.7 to 8.5 to 17.8 over W41–W43` |
+| 121 | `3.8 → 7.7 → 11.8` | `3.7 → 8.5 → 17.8` |
+| 350 | `3.8 → 11.8 messages per closure` | `3.7 → 17.8 messages per closure` |
+| 1465 | `11.8 (W43)` | `17.8 (W43)` |
+
+Leave line 1441: it already records the refresh and the old figure.
+
+## D. PLAN: align to logged decisions and R0 differences
+
+Decisions: #715 6529263880 governs ("owner credentials off both hosts", "safe rollback, agents never regain the owner token"), and #715 6543854496 for how the owner merges.
+
+- Line 152 (OD-2): before `The owner's credentials leave **agent-reachable storage** on both hosts`; after `The owner's credentials leave **both hosts**`.
+- Line 167 (OD-10), decided by the owner, #715 6543854496: before `(a) Outside the hosts, browser only;`; after `(a) Outside the hosts: `gh` on the physical machine, browser as fallback;`. Before `Owner loses terminal merge;`; after `Owner loses terminal merge inside the VMs;`.
+- Line 171 (OD-14): before `Suspend publishing; restore token | **Suspend**`; after `Suspend publishing; restore token | **Suspend; agents never regain the owner token**`.
+
+R0 differences (agent-working-planner, 10-31):
+
+- Lines 1039, 1071, 1094: `~57` becomes `~61` (planner's count of test files naming `implement-ticket.js` or `implement-epic.js`). Re-count on the landing commit.
+- Line 1042 (Codex alone) says `5k LOC` while lines 1024 and 1073 say about 5.0k for Codex plus replay. The implementer's earlier count was 3,455 + 1,659 and the planner's narrower glob got 2,768, unreconciled. Count with a stated glob, then write that figure and glob at line 1042. Leave 1024 and 1073 if the total stays about 5k; otherwise update them too.
+- Line 1042, Disposition cell, append: ` Split the CI lane "Agent orchestration / codex / replay" first: it also runs tests/agent_orchestration.` Check against the workflow first; this was implementer-reported.
+- Headroom MCP (Retire, Now) is still in `.mcp.json`: not done yet, not a plan error. No plan change.
+
+Governing-file facts, line 368, append: ` In auto mode, CLAUDE.md edits appear to land with no prompt (inferred: it is not on the documented protected-path list). .claude/settings.json edits go to the classifier (platform docs). Detection first (owner, #715 6543787917; TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER); a guard ask stays undecided until its counts are in.`
+
+## Landing
+
+- Fold into the next agent-working PR. No plan-only PR.
+- PR body: lead-planner reviewed the matrix, §1-6, 27a, 28-28a, 32a, 37-38, 42, 71-72. §62-70 and the rest remain unreviewed; say so.
+- Check Mermaid is untouched: no diagram text changes here.
+- Docs only, so no test slot beyond the docs tests (`tests/docs`); `make docs-registry` as usual.
+- If a Before string isn't found, stop and report; don't approximate. Main may have moved.

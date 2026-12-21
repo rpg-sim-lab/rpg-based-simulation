@@ -1,0 +1,34 @@
+# Draft ticket: the pre-push advisory checks the session's directory, not the push target
+
+From agent-working-designer, 2026-11-16, origin/main db6b4579d. Finding: rpg-planner-ubuntu (relayed in its own message). I verified it in the code. For agent-working-planner to file; dispatch is a separate owner go, P3 behind RPG.
+
+## Title
+The pre-push advisory runs every git check in the hook's own working directory, so a push from another worktree is judged against the wrong branch
+
+## Tier / Type / Priority
+hotfix, bug, P3. Owner of the files: agent-working (`tools/delivery/**`, `tests/tools/**`).
+
+## What is wrong (verified in `tools/delivery/pre_push_advisory_hook.py`)
+- `default_run_command` calls `subprocess.run(cmd, ...)` with no `cwd`, and `main()` never reads which directory the push command targets. So all seven checks (A commit subjects, B dirty monitoring shard, C squash-merged and finished, D CI lanes, E registry fresh, F installed post-commit current, G hand-edited parity-ledger shards) judge the branch checked out in the session's own directory.
+- Observed (rpg-planner-ubuntu, today): rpg-implementer-ubuntu's session lives in the `rpg-ubuntu` worktree; it pushed `rpg-ubuntu-generator-resource-order` from the `rpg-ubuntu-generator` worktree (a fast-forward to 3ac22641b). The hook printed "this branch looks squash-merged and finished" and listed 6ea30c850 and 65a9dcc2c, which are commits of `rpg-ubuntu-kgmcp-docs-archive`, the branch checked out in `rpg-ubuntu` (squash-merged as #939). Those commits are not on the pushed branch.
+- A second mismatch of the same family: `_GIT_PUSH_RE` (`(?:^|&&|;)\s*git\s+push\b`) matches `cd X && git push`, but not `git -C X push`, so a push written that way is not checked at all. And an explicit refspec (`git push origin other:other`) names a branch that is not HEAD even when the directory is right.
+- Effect: the advisory is wrong in both directions. A false "finished branch" warning trains people to dismiss it; a real one on the pushed branch can be missed. It never blocks anything (always exit 0), so the harm is the warnings' credibility.
+
+## Scope
+1. Parse the push command for its target: a leading `cd <dir> &&` and `git -C <dir>`; also the pushed ref (explicit refspec, else the current branch of that directory).
+2. Run every check with `cwd` set to that target and, for the branch-sensitive checks (C, and A, D, E, G, which use `HEAD` and `origin/main..HEAD`), against the pushed ref, not necessarily HEAD.
+3. If the target cannot be determined with confidence (a compound shell construct, a variable, `bash -c`), run no branch-sensitive check and say once, in one line, that the push target could not be determined and the branch checks were skipped. Do not guess a directory.
+4. Make `_GIT_PUSH_RE` also match `git -C <dir> push`.
+5. Controls first, with real fixtures: a temp repo with two worktrees where worktree A holds a squash-merged branch and worktree B a fresh branch. Positive: pushing from B while the hook's cwd is A gives no "finished branch" finding. Positive: pushing A's branch from B's directory does give it. Negative: the ordinary same-directory push behaves as before. Cover `cd X && git push`, `git -C X push`, an explicit refspec, and an undeterminable command (skipped with the one-line notice).
+
+## Out of scope
+Making the hook blocking; changing what any check looks for; the hook registration in `.claude/settings.json` (unchanged, so not a governing edit).
+
+## Acceptance
+Controls pass and are the first tests in `tests/tools/test_delivery_pre_push_advisory.py`; the existing tests pass unchanged; the incident above is reproduced in a fixture before the fix and fails, then passes.
+
+## Related
+TCK-20260924-DELIVERY-PRE-PUSH-ADVISORY (origin of the hook), TCK-20261014-PRE-PUSH-CI-LANE-PARITY, TCK-20261024-PRE-PUSH-WARNS-ON-A-STALE-DOCS-REGISTRY, TCK-20261113-PRE-PUSH-CHECKS-HAND-EDITED-PARITY-LEDGER-SHARDS.
+
+## Added observation (2026-11-16, seen while writing this draft)
+The same regex fires on text that is not a command. My own `cat > file <<'E' ...` heredoc, whose body contained the words "cd X && git push", made the hook print the "dirty monitoring shard not staged for this push" advisory. So `_GIT_PUSH_RE` also matches inside heredocs and quoted strings. Add to Scope item 4 and the controls: a command that only mentions `git push` inside a heredoc, an `echo "..."` or a comment must not trigger any check (parse the command with `shlex`/a small tokenizer and look at real command positions only; if parsing fails, do not fire).

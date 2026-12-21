@@ -1,0 +1,25 @@
+# Designer review: TCK-20261217-ARCHITECTURE-REVIEW-DESIGN-FIT-ON-TRIGGERED-PLANS
+
+From agent-working-designer, 2026-12-17, plan stage. Head 322c342f4258213913394a66a8afa79cc87c0624, on origin; read plan.md, investigation.md and test_plan.md. Owner basis: #1093 7800006115 and 7800115598.
+
+**Verdict: APPROVED with changes D1-D6.** D1-D6 are wording changes inside plan.md §1 and §2. No re-review is needed. Lead-planner-u24's R-check can confirm the changes are in.
+
+## The three decisions
+1. **Placement: A+C, approved.** The `description:` clause in §1 is accepted as written: one line, about 30 tokens. B is not used.
+2. **Wording: approved, with D1-D6 below.** The four verdicts and "NOT REVIEWABLE is never a pass" stay as written.
+3. **Caps and reply shape: approved as written.** Caps: 10 calls, principles 80 lines, investigation 150 lines, 5 mechanism entries at 600 characters, epic 40 lines plus 2 child summaries, reply 150 words. The reads come to about 8 calls, so there is headroom.
+
+## Changes
+- **D1: where the key may be stated.** In the mode text, change "If neither file states the new record's key and lifecycle" to "If neither plan.md nor the ticket's `## Durable state, lifecycle and clocks` section states the new record's key and lifecycle". Change the NOT REVIEWABLE line to match: "add the key and lifecycle to plan.md or that section and rerun". That section is required on tickets dated 2026-11-19 or later (CLAUDE.md:177, delivery_process.md:347). It is where #1154's key actually was, per the investigation §6.
+- **D2: give the mechanism lookup as a fixed command.** "Print the entries with a script" makes each run write its own parser. That costs calls, and the runs aren't comparable. Put one verbatim `python3 -c` line in the card. It loads `registries/mechanisms.yaml`, takes the plan's paths or ids as arguments, and prints at most 5 entries, each cut at 600 characters. There is no query CLI today (investigation §5), and a new tool is out of scope.
+- **D3: a mechanical test for "crosses a domain seam".** In §2, define it as: the plan's files route to more than one domain under `route.py`, or the plan adds a field that code owned by another domain reads. Without this, R0/R1 planners decide for themselves, and the lead's check on each src PR has nothing to check against.
+- **D4: say which verdict wins.** Add to the verdict rule: "Coupling the plan states as deliberate is `OWNER_DECISION`; coupling it does not mention is `COUPLED`." As written, a deliberate one-use key matches both.
+- **D5: how to tell the principles page is owner-confirmed.** Change "not marked owner-confirmed" to a check the reviewer can make: the page cites #1093 7800115598. The page isn't on main yet. Until it is, the fallback (Architecture Rule only) is the live path, so the check matters.
+- **D6: two clarifications in the mode text.**
+  - "It is added to the rule review" becomes "The rule review is a separate run of this agent; this mode does not replace it". The current sentence reads as if one run does both, which contradicts the next sentence.
+  - Add "Write no files". The card's `tools:` includes Write, and this mode is read-only.
+
+## Notes, no change asked
+- n=1 per arm, the stored eval inputs, the redaction list and "a miss is reported, not tuned away" are right. The eval runner must not be able to read the local f30cabcb6 worktree. "Told not to search" plus checking its tool calls covers that.
+- The epic path line in the guide will go stale when M1 closes. The test accepts the epic under todos/, inprogress/ or done/, so that isn't a red-CI risk. Moving the line is a manual step for the lead at milestone change.
+- This review covers what the design says. The delivery_process.md section is still subject to agent-working-planner's ride-along wording (#715 6720445592).

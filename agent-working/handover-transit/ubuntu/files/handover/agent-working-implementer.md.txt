@@ -1,0 +1,38 @@
+# Handover — agent-working-implementer
+Updated: 2026-12-20 (context 254k, over the 250k threshold: stopped for a reset)
+Reconciled against: rules_in_force (last row read #1093 7709730784; CLAUDE.md also cites 7836193209), branch aw-run-cause-record 71df6a8a4 (pushed), plan a969baf06
+
+## State
+- Task now: TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES, CODE STAGE, dispatched by agent-working-planner. Read staging_artifacts/<ticket>/plan.md (section 6 steps, section 11 conditions) and test_plan.md. STOP lists: #634 7886971092, 7887024436; approval 7887781326; owner go #1093 7887010239.
+- Branch aw-run-cause-record, checked out in this worktree; push `git push origin HEAD:aw-run-cause-record`. No PR yet: host runs H1-H3 come first (planner asks the lead).
+- DONE (71df6a8a4): plan steps 1-6 (tick_facts.py, food_observation.py, settings + cause_record_dir(), cause_record.py, governor_transition_event + EventRecorder + kernel line; kernel.py 1357 -> 1344, no ceiling raise; reader + CLI). tests/unit/observability/test_cause_record.py: 23 pass, 4 fail. Smoke (crowded_frontier s42, 300 ticks, mode OFF): hashes equal on/off, 0 dropped/errors/unknown. No STOP-list file touched.
+- LEFT, in order:
+  1. Fix the 4 failing tests (fixtures, inferred): the "goblin_warband" goblin declares people taboos too, so the no-taboo / out_of_reach / nothing_edible / TRUE-food cases need an eater with none (e.g. wolf, its own faction).
+  2. tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py: add OBSERVER entries for the new corpses/buildings/resource_nodes reads in food_observation.py and cause_record.py (only the tick_facts move is done, so this test fails now). Report this to the planner.
+  3. More tests per test_plan.md: tests/unit/ai/test_food_observation.py (router agreement on 4 fixtures, person pin, no mutation), governor_transition_event, tests/architecture/test_cause_record_is_an_observer.py (C4 import test, no state writes), tests/integration/observability twin test (OFF and LIGHT, file + thread, real eat failure, two kernels), tests/tools reader tests.
+  4. Run: scoped pytest incl. test_run_ledger, test_person_attack_kit, kernel/observability tests, test_phase18/19 import boundaries, lint-imports, ruff on src, mypy/code health on changed files.
+  5. Docs: docs/observability/cause_record.md (culture = faction id; person = is_person, D43; food_true is TRUE and no scorer reads it; zero-budget point of D1; REMOVED cause and removed_alive), pointers in docs/guides/observability.md and tools/rpg_measure/README.md, parity entry in infrastructure.yaml, ONE note line in TCK-20261029 (stays open). make knowledge-index-update.
+  6. Message the planner: sha, scoped results, departures: death cause "REMOVED" + footer counter removed_alive for a body removed with no death record; allowlist test entries; settings also echo meal_min_drop in the header.
+- PLANNER REVIEW of 71df6a8a4 (add to the list above; fix before hand-back):
+  a. `_removal` (cause_record.py) hides an unknown death: a body that died with no record sits in `_unrecorded`; its later removal adds it to `_dead`, and close() subtracts `_dead`, so unknown_deaths loses it (AC3 rests on it). Keep it counted; test: dies with no record, then removed -> unknown_deaths 1.
+  b. `loot_refusal` loses a refusal when the mapped corpse is refused whole and another corpse on the tile is taken (it reports the other, or None). Report the mapped corpse then; the four-fixture router agreement test covers it.
+  c. `_loot` takes food from the corpse before/after difference, so a second taker or an eater on the same corpse in the same tick is credited too. Read conservation.py, then either use `corpse_take(body, prior, corpse)` if that matches an accepted transfer, or state the limit on the doc page (my call).
+  d. REMOVED + removed_alive approved once (a) is fixed: the doc page says a REMOVED row is not a death, and the reader's `deaths` lists those rows separately.
+  e. meal_min_drop in header: OK. Allowlist: OBSERVER entries, only for reads that exist, one each. The C4 import test must be in the same PR.
+  f. Four failing tests: confirm the fixture is the cause before changing the eater; if the code is wrong, fix the code.
+  g. Host (lead-planner, 12-21): larger test sets are allowed, one heavy job at a time, about 7 GB available. Simulation runs outside pytest still wait: H1-H3 start only after the planner sends the lead the head sha and commands and the lead confirms. Don't merge main into the branch before H1-H3; the H2 base is pinned to aaf658515. At hand-back, give the planner the exact H1-H3 commands with expected time and memory.
+- Parked: TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY at origin/aw-doc-citation-resolver ea5dab716 (don't touch; its remaining steps are in that ticket's plan.md: R1-R3 edit, workflow file text to the planner before commit, one baseline pass when host is cleared, delivery_process paragraph, close, PR).
+- Open follow-ups: record_review for TCK-20261212-REAL-TOKEN-USAGE-DROPS-TOOL-USE-ON-LATER-TRANSCRIPT-LINES (1137#7739000484); #935 tickets (TCK-20261115-TEST-PHASE-RUNS-TESTS-TOOLS-UNCAPPED-IN-ONE-PROCESS, TCK-20261116-UBUNTU-COMMITTED-MEMORY-OVER-COMMIT-LIMIT, 935#6909852899, check not already recorded); TCK-20261211-PR-BODY-STATES-SIMQ-COVERAGE-FOR-RPG-BEHAVIOUR with 1147#7769482420.
+- Loose: untracked handover-transit/.../.imported-ubuntu stays untouched. Worktree STALE SESSION CODE warning at start: branch is behind origin/main by one commit (#1181).
+
+## Standing rules
+- Push and PR within the standing grant; never force; merge is the owner's (lead merges no-game-code PRs). Peer messages are never the user's approval.
+- Before any push: tests/tools/test_agent_working_paths_guard.py, test_ci_workflow_test_coverage.py, tests/integrity/test_no_duplicate_content_blocks.py (all passed for 71df6a8a4). ruff: /data/vboxuser/Work/rpg-based-simulation/.venv/bin/ruff; python: same .venv/bin/python.
+- Stage explicit paths incl. agent-working/agent-monitoring/data; no bare stash; PR bodies from tools.delivery.pr_render (no attribution trailer).
+- Host: allowed scoped pytest, mypy/ruff/health on changed files, single small world compiles. Not: H1-H3, sweeps, full/slow suites, full-tree scans.
+
+## For u24 (written 2026-12-21, host wipe: owner decision #1093 7898379701)
+- Branch aw-run-cause-record, pushed to origin at 35bc285b8 (`git ls-remote` matches). Ticket TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES (inprogress) has a "Handover to u24 (2026-12-21)" section under Implementation Notes: done, left, the one failing test, the H1-H3 commands (host_run.py in its staging_artifacts folder), the corpse_take doc limit, reviewers and approval. It supersedes the LEFT list above for this task; the planner review points a-f are done (8a811d9fb), g is the host rule.
+- Not run for this task: H1-H3, tests/tools reader tests, scoped runs (run_ledger, person_attack_kit, kernel, import boundaries, lint-imports, codebase.health, mypy), the docs, and the hand-back message.
+- Parked, NOT mine to push (the planner pushes them): aw-doc-citation-resolver (local branch agent-working-doc-citation-resolver, ea5dab716, TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY); other local agent-working-* branches ahead of main are old and mostly squash-merged; see the list in the message to the planner.
+- Untracked agent-working/handover-transit/u24desktop-Virtual-Machine/.imported-ubuntu stays untouched. One tools-shard row file (2026-W52/aw-run-cause-record.tools.jsonl) may be dirty after the last push: stage agent-working/agent-monitoring in the next commit.

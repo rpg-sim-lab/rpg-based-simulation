@@ -1,0 +1,24 @@
+# Draft: engine language change (kernel + pipeline). PAUSED 2026-11-14
+Status: owner paused architecture re-design (#715): "complete the current working epics first". Nothing started; no ticket, no proposal file. ADRs and gates unchanged.
+
+## Owner question (2026-11-14)
+Change the language of speed-critical engine parts; scope named: the core simulation kernel and the pipeline.
+
+## My advice given (not a decision)
+- Do not straight-port kernel+pipeline. src/engine ~24k lines, src/core ~10k of ~136k in src; kernel is mostly orchestration, tick time is in phase logic over Python object graphs. A Rust kernel either calls back per entity (FFI cost > gain) or needs state in Rust (= full rewrite, second source of truth vs Bible).
+- Resolution is serial by design (C-10); commit/merge is one writer, so faster code, not a parallelism win.
+- Parity cost highest at the core: float/list/merge order must replay (next_generation_engine_adr clauses 3, 12).
+- Sequence: (1) Option E first (phases declare reads/writes, return typed deltas; serial executor) per feasibility review s4 "recommended next"; (2) Rust only for merge/commit + delta application behind E, or pure columnar phase kernels, with replay-hash equivalence vs Python oracle in CI; (3) cheap structural fixes and mypyc/Cython first (H2 cut a phase 64% behaviour-neutral).
+- Unknown: whether merge/commit is a top cost; need current tick profile (ask perf-planner).
+
+## Already decided (do not re-ask)
+- 2026-10-02 owner: Rust via PyO3/maturin acceptable as a second toolchain; Gate A decides what is compiled (performance_stack_survey.md "Owner decisions"). Open there: hosted benchmark service; free-threaded CPython target.
+- distributed_workers_adr (accepted 2026-11-11, #715 6777076537); next_generation_engine_adr (accepted 2026-11-09, #715 6742854335); C-10 reopened only via PERF-M6-T05 / Gate B.
+
+## If resumed
+1. Ask perf-planner for tick profile split: kernel overhead / merge+commit / phase logic.
+2. Write scored options note in docs/plans/architecture/: full Rust kernel; Rust merge+commit behind E; compiled phase kernels; stay Python + Option E. Each with parity, replay, cost. ADR content goes to lead-planner for review.
+3. Read data_oriented_core_proposal_scope.md fully (only skimmed).
+
+## Other card note
+TCK-20261114-ROLE-CARDS-CITE-AMENDED-DECISIONS: I replied OK to agent-working-planner's card wording.

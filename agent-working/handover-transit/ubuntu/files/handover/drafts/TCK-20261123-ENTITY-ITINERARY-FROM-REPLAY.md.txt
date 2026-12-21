@@ -1,0 +1,132 @@
+<!-- WITHDRAWN 2026-11-23: do not file. Rerouted to rpg-planner (u24) as RPG observability (#715 7095232561). Kept only as reference for the replay-format notes in Scope 2. -->
+---
+status: active
+layer: observability
+authority: P1
+audience: agent
+ticket_id: TCK-20261123-ENTITY-ITINERARY-FROM-REPLAY
+phase: open
+date: 2026-11-23
+tags: [observability]
+---
+
+# TCK-20261123-ENTITY-ITINERARY-FROM-REPLAY
+
+## Title
+A read-only tool turns a run's replay chunks into one entity's itinerary (key moments) or, with --full, its per-tick route, and reports replay gaps instead of filling them
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Request Summary
+The owner asked for this on 2026-11-23, relayed by lead-planner-u24 (#715 7094402354): "A tool that reads the replay files, looking good, but if you can build a route tracking (every moment) it would be good, you can decide between the complex and simple information, either easy to implement". The owner left the level of detail to the lead. The lead chose one tool with two outputs, both built from the same pass over the chunks. Routing is on #715 7094946824. The decision on where the file lives (option A, the agent-working track) is lead advice from lead-planner on 2026-11-23, given in reply to agent-working-designer and based on 7094402354. It is not a new owner ruling.
+
+Why a new tool: the default LIGHT event files carry no arrival, work, eat, rest, flee, lodging or project events, and `decision_trace` carries no targets (lead's code survey at origin/main dc379344b). The replay `chunk_*.json` files are on by default (`replay_allowed=True`, richness FULL; `src/engine/kernel.py` emits one `REFINED_UPDATE` trace event per tick, around lines 644-655). Each event carries that tick's full refined `WorldUpdate`, including the per-entity updates. Nothing reads them today.
+
+## Scope
+1. New `tools/entity_itinerary.py --run <dir> --entity <id> [--full] [--format jsonl|csv] [--out <path>]`. It is read-only: it writes nothing into the run dir and changes no src.
+2. **Input, as checked by agent-working-designer on local run `data/runs/run_1792862773_5169_202658_f040705d` (chunk_0000.json):**
+   - A chunk is a JSON list of trace events, each `{tick, system, event_type, payload, causal_id}`.
+   - Inside a `REFINED_UPDATE` event, `payload.update.entity_updates` is keyed by the entity id as a string. Each value has `new_position` (null when unchanged), a `navigation` object (`target_set` as `[x, y]` coordinates, `target_clear`, `clear_target`, `movement_mode_set`, `path_set`, …), `lifecycle`, `combat`, `inventory`, `property_updates`, and other fields.
+   - On origin/main, `NavigationUpdate` also has `lodged_in_set` and `lodged_in_clear` (`src/core/updates.py`). The October local run predates them, so their keys are missing there. The reader must treat a missing key the same as null.
+   - `payload.update.building_updates` is keyed by building id; ids start at 20000.
+3. **Default output, the itinerary.** One line per key moment, e.g. "t310 heads to Work Hall#20003 (12,4) → t360 arrives → … → t1200 dies (STARVATION)". A key moment is any of:
+   - a target change: a new `target_set`, or a target being cleared;
+   - an arrival: the position reaches the current target, or a building's tiles, whichever the investigation shows is the engine's own arrival rule;
+   - a lodging change (`lodged_in_set` or `lodged_in_clear`);
+   - a movement-mode change (flee, hold, regroup, …);
+   - a gold change (the entity's inventory gold delta);
+   - combat start and end, from `simulation_events.jsonl`;
+   - death, from the death-ledger events in `simulation_events.jsonl` (`death_ledger_live`, `src/observability/death_ledger.py`).
+4. **`--full`, the route.** One row per tick: (tick, x, y, target, mode, lodged_in), as JSONL or CSV.
+   - On a tick where the entity has no update, the row repeats its last known state and marks it `carried: true`. That is the entity's state persisting, not invented data.
+   - A tick that no chunk contains is a gap, not a carry. Scope 6 covers gaps.
+5. **Building names.**
+   - `target_set` holds coordinates, not a building id, so naming a target means mapping coordinates to a building.
+   - Building ids, names, kinds and tiles come from a 0-tick compile of the world, using the seed and world in the run's manifest (`src/worldbuilding/compiler.py` assigns building ids 20000+ in spec order, around line 660).
+   - The compile simulates no ticks and needs no run slot.
+   - A coordinate that matches no building is printed as plain coordinates.
+6. **Gap check.**
+   - The replay buffer can drop its oldest entries (`EVICT_OLDEST`, `src/engine/replay_manager.py`, around lines 48-53), and the governor can turn replay off mid-run (`kernel.py`, around lines 220 and 552).
+   - The tool checks that the chunks cover a continuous run of ticks, from the first replay tick to the last.
+   - It prints every gap as `GAP t<a>-t<b> (<n> ticks missing)`, in both outputs. In `--full` the gap is a marker row, never interpolated rows.
+   - The summary line states how many ticks were covered out of how many expected.
+7. **Ownership.** Add `tools/entity_itinerary.py` to the agent-working domain's `owns` in `registries/session_roles.yaml`. Add only this one file. Regenerate every view the session-role tooling generates from that file, and run all of `tests/tools/` (memory: registry edits run the full tools dir).
+8. **Tests** go in `tests/tools/test_entity_itinerary.py`. They use a small hand-built fixture run dir: two or three chunks, one with a deliberate tick gap, and a few-line `simulation_events.jsonl`. Cover:
+   - itinerary moments in order;
+   - `--full` rows, with carried ticks marked;
+   - the gap printed and never filled;
+   - an older chunk with the `lodged_in_*` keys missing;
+   - an unknown entity id: a clear error and a non-zero exit;
+   - a run dir with no chunks: a clear error, not an empty success;
+   - a target that matches no building: shown as coordinates.
+
+   Mock the building lookup, or use a tiny world, so the tests need no full compile.
+
+## Out of Scope
+- Any `src/` change, including making the LIGHT events richer or adding a replay reader in `src/`.
+- Claiming ownership of the other unowned run-reading tools (see the finding in Assumptions).
+- Drawing the route on a map. `--full` output is meant to be drawable later, but no renderer is built here.
+- Interpolating, or filling in any other way, ticks the replay does not hold.
+- Several entities in one call. That can follow if it turns out to be needed.
+
+## Acceptance Criteria
+1. `python3 tools/entity_itinerary.py --run <fixture> --entity <id>` prints the itinerary moments listed in Scope 3, in tick order, with building names where the target's coordinates match a compiled building.
+2. `--full` writes one row per tick in the covered range, with the fields in Scope 4, in both JSONL and CSV. Carried ticks are marked.
+3. A fixture with a deliberate gap prints `GAP t<a>-t<b>` in both modes. `--full` holds no rows for the missing ticks other than the gap marker. The summary gives covered and expected tick counts.
+4. A missing `lodged_in_*` key reads as null and raises no error.
+5. An unknown entity, or a run dir with no chunks, exits non-zero with a message that names the problem.
+6. On origin/main, `python3 -m tools.sessions.route tools/entity_itinerary.py` reports `owned`, domain agent-working, and the full `tests/tools/` directory passes.
+7. `git diff --stat origin/main` shows no `src/` paths.
+8. A run on one real run dir (path from lead-planner, which gets it from lead-planner-u24; sample runs live on u24's /mnt/data2) is recorded in the ticket as evidence: the command, the run id, a 10-20 line itinerary excerpt, and the gap summary. Ask lead-planner before running anything heavy. The tool reads files only, and the 0-tick compile is light.
+
+## Related Tickets
+- None filed that duplicate this tool. search_docs on "replay chunk reader entity trajectory itinerary" found only replay-manager and chunk-rotation tickets.
+
+## Related Docs
+- `docs/engine/matrices/replay_test_matrix.md` (chunking and manifest).
+- `docs/engine/kernel.md` (the persistence phase).
+- `docs/audits/D15_entity_decision_inspection.md` (earlier entity-inspection gaps).
+
+## Related Stored Artifacts
+- None.
+
+## Related Code Areas
+- `src/engine/replay_manager.py`, `src/engine/replay_sink.py` (chunk writing, eviction).
+- `src/engine/kernel.py` (the `REFINED_UPDATE` emit, the replay policy, the governor's switch-off).
+- `src/core/updates.py` (`NavigationUpdate` fields).
+- `src/worldbuilding/compiler.py` (building id assignment).
+- `src/observability/death_ledger.py`.
+- `registries/session_roles.yaml`.
+- `tools/sessions/route.py`.
+
+## Assumptions / Open Questions
+- **Finding (lead asked for this to be recorded): other run-reading tools are unowned.** On origin/main dc379344b, `tools/entity_lifecycle_score.py` and `tools/simq_long_run_observation.py` are also unowned (`tools.sessions.route` returns "no domain's owns glob matches"). A `routes` entry in `registries/session_roles.yaml` points `"tools/**"` at agent-working-designer, but `route.py` answers from `owns`, so that routes entry does not make `tools/**` owned. This ticket does not claim those files.
+- Open question for the investigation: the arrival rule. Is it the position equalling the target, being inside the building's footprint, or the engine's own service-tile rule? Name the code that defines it and use that. Do not invent a new rule.
+- Open question for the investigation: is gold on the entity's inventory update (`inventory.gold_delta`) or somewhere else? Check against one real chunk.
+- Open question for the investigation: which `simulation_events.jsonl` event types mark combat start and end at default LIGHT richness? If none exist, the itinerary says "combat events not recorded in this run" and does not guess.
+- Assumption: the manifest records the seed and the world spec needed for the 0-tick compile. If it does not, building names fall back to the bare id, and the ticket records that.
+
+## Durable state, lifecycle and clocks
+N/A: no src change; the tool reads run files and writes only its own stdout/--out file. Its one clock is the replay `tick` field; it never reads `world_time`.
+
+## Implementation Notes
+(filled during work)
+
+## Test Summary
+(filled during work)
+
+## Files Changed
+(filled during work)
+
+## Completion Summary
+(filled during work)

@@ -1,0 +1,1088 @@
+diff --git a/tests/tools/test_corpus_guard_flip_kit.py b/tests/tools/test_corpus_guard_flip_kit.py
+new file mode 100644
+index 000000000..e4210bbab
+--- /dev/null
++++ b/tests/tools/test_corpus_guard_flip_kit.py
+@@ -0,0 +1,191 @@
++"""Offline checks of the corpus-guard flip kit (tools/rpg_measure/corpus_guard_flip, evidence branch evidence/corpus-guard-flip-kit). No simulation runs here and no archive is extracted."""
++from __future__ import annotations
++
++import json
++import os
++import re
++import subprocess
++import sys
++from pathlib import Path
++from typing import Any
++
++import pytest
++
++REPO = Path(__file__).resolve().parents[2]
++KIT = REPO / "tools" / "rpg_measure" / "corpus_guard_flip"
++CORPUS_TEST = REPO / "tests" / "unit" / "worldassembly" / "test_corpus_diversity.py"
++ANCHORS = REPO / "tests" / "simulation_quality" / "fixtures" / "grade_anchors.json"
++sys.path.insert(0, str(KIT))
++
++import capture_plugin  # noqa: E402
++import cells  # noqa: E402
++import ci_extract  # noqa: E402
++import driver  # noqa: E402
++import summary  # noqa: E402
++import versions  # noqa: E402
++
++
++def _function_source(source: str, name: str) -> str:
++    start = source.index(f"def {name}(")
++    nxt = re.search(r"\n(?:@pytest|def |# -{20})", source[start + 1:])
++    return source[start:start + 1 + nxt.start()] if nxt else source[start:]
++
++
++def test_the_cells_are_five_guards_by_four_arms_and_the_two_c_arms_are_one_commit_in_two_dirs() -> None:
++    """The cells are five guards by four arms and the two c arms are one commit in two dirs."""
++    assert len(cells.TESTS) == 5 and len(cells.ARMS) == 4 and len(cells.all_cells()) == 20
++    shas = dict(cells.ARMS)
++    assert shas["C1_b18564299"] == shas["C2_b18564299"] == "b18564299"
++    assert len({cells.cell_id(a, label) for a, label in cells.all_cells()}) == 20
++    order = [a for a, _ in cells.ARMS]
++    assert abs(order.index("C1_b18564299") - order.index("C2_b18564299")) > 1   # apart in time, so host drift shows in Q1
++
++
++def test_every_guard_is_a_slow_test_of_the_corpus_module_and_asserts_the_pillars_the_kit_expects() -> None:
++    """Every guard is a slow test of the corpus module and asserts the pillars the kit expects."""
++    source, anchors = CORPUS_TEST.read_text(encoding="utf-8"), json.loads(ANCHORS.read_text(encoding="utf-8"))
++    for _label, func, key, pillars in cells.TESTS:
++        body = _function_source(source, func)
++        assert "@pytest.mark.slow" in source[source.index(f"def {func}(") - 120:source.index(f"def {func}(")]
++        assert set(re.findall(rf'_anchor\(\s*"{key}",\s*"([A-Z]+)"\)', body)) == set(pillars), func
++        assert key in anchors and all(p in anchors[key] for p in pillars)
++
++
++@pytest.mark.parametrize("case,verdict,reason", [
++    ((0, "1 passed in 3s", False, 1), "PASS", None),
++    ((1, "1 failed in 3s", False, 1), "FAIL", None),
++    ((-9, "", False, 1), "VOID", "memory-kill"),
++    ((137, "", False, 1), "VOID", "memory-kill"),
++    ((1, "E   MemoryError", False, 1), "VOID", "memory-kill"),
++    ((1, "", True, 1), "VOID", "timeout"),
++    ((2, "usage error", False, 0), "VOID", "pytest rc 2 (not a test verdict)"),
++    ((1, "1 failed", False, 0), "VOID", "the capture plugin never saw the test start"),
++])
++def test_a_cell_the_os_killed_or_that_never_ran_its_test_is_void_never_fail(case: tuple, verdict: str, reason: str | None) -> None:
++    """A cell the os killed or that never ran its test is void never fail."""
++    got = driver.classify(*case)
++    assert got["verdict"] == verdict and got["void_reason"] == reason
++
++
++def test_the_uv_lock_reader_finds_both_tools_and_a_mismatch_stops() -> None:
++    """The uv lock reader finds both tools and a mismatch stops."""
++    lock = versions.locked((REPO / "uv.lock").read_text(encoding="utf-8"))
++    assert set(lock) == {"pytest", "mypy"}
++    assert versions.mismatches(lock, dict(lock)) == []
++    assert versions.mismatches(lock, {"pytest": lock["pytest"], "mypy": "0.0"}) == [f"mypy: uv.lock {lock['mypy']} != installed 0.0"]
++    assert versions.mismatches(lock, {"pytest": lock["pytest"]}) == ["mypy: not importable by the interpreter"]
++
++
++CI_LOG = """\
++2026-12-15T05:45:31.8310891Z [isolated] tests/unit/worldassembly/test_corpus_diversity.py::test_hero_guild_routing_seed42_1000t_cognition_grade_stability
++2026-12-15T05:46:09.4362890Z E   AssertionError:   hero_guild_routing_seed42_1000t COGNITION: pillar gained data (anchor is no-data, live='C'): re-anchor under a ruling -- {'event_count': 4, 'raw_score': -8.0, 'normalized_score': -0.0202, 'grade': 'C', 'loop_detected': True, 'status': 'ok', 'min_events': 3}
++2026-12-15T05:46:09.4383704Z 1 failed, 1 warning in 36.85s
++2026-12-15T05:46:43.6616807Z [isolated] tests/unit/worldassembly/test_corpus_diversity.py::test_urban_political_seed42_1000t_social_grade_stability
++2026-12-15T05:47:44.1752842Z E   AssertionError: urban_political_seed42_1000t -- 1 pillar(s) drifted beyond evidence-derived score tolerance:
++2026-12-15T05:47:44.1752843Z E       SOCIAL: mean_score=43.0380 across 1 trials outside tolerance of anchor_score=35.07155432595573 (abs_floor=0.05) -- per-trial values: [43.038]
++2026-12-15T05:47:44.1754835Z E   assert not ['  SOCIAL: mean_score=43.0380 across 1 trials outside tolerance of anchor_score=35.07155432595573 (abs_floor=0.05) -- per-trial values: [43.038]']
++2026-12-15T05:47:44.1779567Z 1 failed, 1 warning in 59.70s
++2026-12-15T05:49:35.7776828Z [isolated] tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_marches_seed42_200t_narrative_grade_stability
++2026-12-15T05:50:44.7760550Z 1 passed, 1 warning in 17.00s
++2026-12-15T05:50:44.9900564Z ============ 3 failed, 80 passed in 99s ==========================
++"""
++
++
++def test_the_ci_extract_splits_on_isolated_lines_stops_at_each_summary_and_reads_the_printed_values() -> None:
++    """The ci extract splits on isolated lines stops at each summary and reads the printed values."""
++    doc = ci_extract.extract(CI_LOG)["tests"]
++    assert doc["HG42"]["verdict"] == "FAIL" and doc["HG42"]["live_pillar_dicts"][0]["normalized_score"] == -0.0202
++    assert doc["URB42K"]["mean_score_failures"] == [{"pillar": "SOCIAL", "mean_score": 43.038, "trials": 1, "anchor_score": 35.07155432595573, "abs_floor": 0.05, "per_trial": [43.038]}]
++    assert doc["FM42"]["verdict"] == "PASS" and doc["FM42"]["summary_line"] == "1 passed, 1 warning"   # not the full-suite line after it
++    assert doc["FE123"]["verdict"] == "ABSENT" and doc["FLW123"]["verdict"] == "ABSENT"
++
++
++def test_the_capture_wrappers_return_the_real_result_unchanged_and_record_the_values(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
++    """The capture wrappers return the real result unchanged and record the values."""
++    monkeypatch.setenv("CGF_CAPTURE", str(tmp_path / "cap.jsonl"))
++    seen = []
++
++    def real_snap(label: str, target: dict, snap: Any, band: int = 1) -> str | None:
++        seen.append(label)
++        return None if target["grade"] == "A" else "  failed"
++
++    def real_score(actual_score: float, anchor_score: float, abs_floor: float = 0.05, rel_pct: float = 0.2) -> bool:
++        return abs(actual_score - anchor_score) <= max(abs_floor, rel_pct * abs(anchor_score))
++
++    snap, score = capture_plugin.wrap_snap_failure(real_snap), capture_plugin.wrap_score(real_score)
++    assert snap("trial 0 SOCIAL", {"status": "ok", "grade": "A", "score": 2.0, "abs_floor": 0.05}, {"grade": "B", "normalized_score": 1.9}) is None
++    assert snap("k NARRATIVE", {"status": "ok", "grade": "C", "score": 1.0, "abs_floor": 0.05}, {"grade": "A", "normalized_score": 5.0}, 2) == "  failed"
++    assert score(43.038, 35.07, abs_floor=0.05) is False and score(1.0, 1.0) is True
++    rows = [json.loads(ln) for ln in (tmp_path / "cap.jsonl").read_text(encoding="utf-8").splitlines()]
++    assert [r["kind"] for r in rows] == ["band", "band", "score", "score"]
++    assert rows[0]["live"] == {"grade": "B", "normalized_score": 1.9} and rows[1]["band"] == 2 and rows[1]["failure"] == "  failed"
++    assert rows[2] == {"kind": "score", "actual": 43.038, "anchor": 35.07, "abs_floor": 0.05, "rel_pct": 0.2, "ok": False}
++
++
++def test_a_capture_that_cannot_be_written_never_changes_the_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
++    """A capture that cannot be written never changes the verdict."""
++    monkeypatch.setenv("CGF_CAPTURE", "/nonexistent-dir/cap.jsonl")
++    snap = capture_plugin.wrap_snap_failure(lambda label, target, s, band=1: "x")
++    with pytest.raises(OSError):   # an unwritable capture file is loud (the cell is VOID: no installed/band record); it is never swallowed into a wrong verdict
++        snap("l", {"status": "ok"}, {"grade": "A", "normalized_score": 1.0})
++
++
++def _cell(out: Path, where: tuple, outcome: tuple, reason: str | None = None) -> None:
++    """One fake cell dir: ``where`` = (arm, label), ``outcome`` = (verdict, score)."""
++    (arm, label), (verdict, score), grade = where, outcome, "B"
++    d = out / "cells" / cells.cell_id(arm, label)
++    d.mkdir(parents=True)
++    rc = {"PASS": 0, "FAIL": 1, "VOID": -9}[verdict]
++    (d / "cell.json").write_text(json.dumps({"cell": cells.cell_id(arm, label), "arm": arm, "label": label, "verdict": verdict, "void_reason": reason, "rc": rc, "wall_s": 1.0, "peak_rss_mb": 10.0, "pytest_summary": "", "tree_ok": True}), encoding="utf-8")
++    cap = [{"kind": "band", "label": "trial 0 SOCIAL", "anchor": {"status": "ok", "grade": "A", "score": 35.0, "abs_floor": 0.05}, "live": {"grade": grade, "normalized_score": score}, "band": 1, "failure": None},
++           {"kind": "score", "actual": score, "anchor": 35.0, "abs_floor": 0.05, "rel_pct": 0.2, "ok": abs(score - 35.0) <= 7.0}]
++    (d / "capture.jsonl").write_text("\n".join(json.dumps(r) for r in cap) + "\n", encoding="utf-8")
++
++
++def test_the_summary_compares_the_two_same_commit_arms_and_lists_a_void_cell_without_counting_it_a_fail(tmp_path: Path) -> None:
++    """The summary compares the two same commit arms and lists a void cell without counting it a fail."""
++    out = tmp_path / "out"
++    for arm in ("A_0d1171961", "B_8701f6b36", "C1_b18564299"):
++        _cell(out, (arm, "URB42K"), ("PASS", 36.0))
++    _cell(out, ("C2_b18564299", "URB42K"), ("VOID", 0.0), reason="memory-kill")
++    _cell(out, ("A_0d1171961", "FM42"), ("PASS", 36.0))
++    _cell(out, ("C1_b18564299", "FM42"), ("FAIL", 43.038))
++    _cell(out, ("C2_b18564299", "FM42"), ("PASS", 36.0))
++    ci = {"head_sha": "b185", "run_conclusion": "failure", "job_conclusion": "failure", "tests": {t[0]: {"verdict": "FAIL", "mean_score_failures": [{"pillar": "SOCIAL", "mean_score": 43.038}], "live_pillar_dicts": []} for t in cells.TESTS}}
++    doc = summary.build(out, ci)
++    assert doc["q1_same_commit"]["URB42K"][0].startswith("not comparable") and "VOID" in doc["q1_same_commit"]["URB42K"][0]
++    assert any("verdict FAIL != PASS" in d for d in doc["q1_same_commit"]["FM42"])
++    assert doc["cells"]["C2_b18564299__URB42K"]["verdict"] == "VOID" and "C1_b18564299__HG42" in doc["missing"]
++    assert doc["q2"]["FM42"]["C1_b18564299"] == []                                           # CI printed 43.038 and C1 measured 43.038 (compared at CI's 4 decimals)
++    assert doc["q2"]["FM42"]["C2_b18564299"] == ["verdict: CI FAIL, C2_b18564299__FM42 PASS", "SOCIAL mean score: CI 43.038, C2_b18564299__FM42 36.0"]
++    assert doc["q2"]["URB42K"]["C2_b18564299"] == ["C2_b18564299__URB42K is VOID (memory-kill): not comparable"]
++    text = summary.render(doc, ci)
++    assert "VOID: memory-kill" in text and "MISSING cells" in text and "A/36.0000" not in text and "B/36.0000 | A/35.0000" in text
++
++
++def test_the_runs_the_engine_writes_into_an_archive_are_moved_out_and_nothing_is_deleted(tmp_path: Path) -> None:
++    """The runs the engine writes into an archive are moved out and nothing is deleted."""
++    tree = tmp_path / "tree"
++    (tree / "data" / "runs" / "run_1").mkdir(parents=True)
++    (tree / "data" / "runs" / "run_1" / "f.jsonl").write_text("x", encoding="utf-8")
++    assert driver.move_runs_out(tree, tmp_path / "cell" / "after") is True
++    assert not (tree / "data" / "runs").exists() and (tmp_path / "cell" / "after" / "runs" / "run_1" / "f.jsonl").read_text(encoding="utf-8") == "x"
++    assert driver.move_runs_out(tree, tmp_path / "cell" / "again") is False
++
++
++def test_the_dry_run_prints_the_twenty_cells_and_writes_nothing(tmp_path: Path) -> None:
++    """The dry run prints the twenty cells and writes nothing."""
++    root = tmp_path / "root"
++    env = {**os.environ, "CGF_ROOT": str(root), "CGF_PY": sys.executable, "CGF_REPO": str(REPO)}
++    done = subprocess.run(["bash", str(KIT / "launch.sh"), "--dry-run"], capture_output=True, text=True, env=env, check=False)
++    assert done.returncode == 0, done.stderr
++    assert done.stdout.count("\ncell ") == 20 and "DRY RUN" in done.stdout and "MemoryMax=3G -p MemorySwapMax=0 taskset -c 4-5" in done.stdout
++    assert not root.exists()
++
++
++def test_the_launcher_refuses_a_run_without_a_go_reference_and_never_reuses_a_root(tmp_path: Path) -> None:
++    """The launcher refuses a run without a go reference and never reuses a root."""
++    env = {**os.environ, "CGF_ROOT": str(tmp_path), "CGF_PY": sys.executable}
++    assert subprocess.run(["bash", str(KIT / "launch.sh"), "run"], capture_output=True, text=True, env=env, check=False).returncode == 3
++    again = subprocess.run(["bash", str(KIT / "launch.sh"), "run", "GO-ref"], capture_output=True, text=True, env=env, check=False)
++    assert again.returncode == 3 and "exists (a used root is never reused)" in again.stdout
+diff --git a/tools/rpg_measure/corpus_guard_flip/README.md b/tools/rpg_measure/corpus_guard_flip/README.md
+new file mode 100644
+index 000000000..b522c96e5
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/README.md
+@@ -0,0 +1,13 @@
++# Corpus-guard flip kit (read-only measurement; nothing here runs until the u24 GO)
++
++Measures 5 `@slow` guards of `tests/unit/worldassembly/test_corpus_diversity.py` on 4 arms: `git archive` of 0d1171961 (A), b18564299 twice (C1, C2: two separate fresh archive dirs), 8701f6b36 (B).
++20 cells, strictly one at a time, in the order A, C1, B, C2 (the two same-commit arms are apart in time, so a host effect shows up in Q1).
++
++- `launch.sh dry` / `--dry-run`: prints the planned commands and host checks; extracts nothing, runs no test, writes nothing. `launch.sh run <GO-ref>`: the real run.
++- Envelope: setsid, its own `systemd-run --user --scope` (MemoryMax=3G, MemorySwapMax=0) per heavy step, `taskset -c 4-5`, refuses below MemAvailable 3 GB (at start, before the cells, and before every cell), TMPDIR / `--basetemp` / `MYPY_CACHE_DIR` under the out root on /data. A cell killed for memory, timed out, or never seen by the capture plugin is VOID, never FAIL.
++- Versions: `versions.py` asserts the interpreter's pytest and mypy equal each archive's `uv.lock`; a mismatch stops the run before any cell.
++- Capture without changing a test (method): `capture_plugin.py` is loaded with `-p`; before each test it wraps `_snap_failure` (the grade band and status check, per trial and pillar: live pillar, anchor, band) in the test's own module and `_within_score_tolerance` (the score check: actual, anchor, abs_floor, rel_pct) in `tests.simulation_quality.test_grade_regression`. The wrappers return the real result unchanged. Tolerance applied = max(abs_floor, rel_pct x |anchor|).
++- The cell is CI's own command (`pytest <nodeid> --resource-budget large --tb=short -q`, one process per test, `PYTHONHASHSEED` unset as in CI) plus the plugin.
++- The engine writes `data/runs` inside the archive. After every cell the driver MOVES it into the cell dir (nothing deleted) and checks the archive is exactly `git ls-tree -r <sha>` (`person_attack_tree_check.py`); a changed archive makes the cell VOID.
++- Q2: `ci_extract.py` reads CI run 49472608145's `Slow regression` job log (read-only `gh`), splits it on the `[isolated]` lines, and extracts per test the verdict and every number it printed. `summary.py` compares it with the C1 and C2 arms.
++- Seal: `SHA256SUMS` over the out dir plus a `STATUS` line, last. No edits after the seal.
+diff --git a/tools/rpg_measure/corpus_guard_flip/__init__.py b/tools/rpg_measure/corpus_guard_flip/__init__.py
+new file mode 100644
+index 000000000..450d055a1
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/__init__.py
+@@ -0,0 +1 @@
++"""Read-only corpus-guard flip measurement kit (evidence branch evidence/corpus-guard-flip-kit)."""
+diff --git a/tools/rpg_measure/corpus_guard_flip/capture_plugin.py b/tools/rpg_measure/corpus_guard_flip/capture_plugin.py
+new file mode 100644
+index 000000000..ea69260d1
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/capture_plugin.py
+@@ -0,0 +1,81 @@
++"""A pytest plugin (``-p capture_plugin``) that records what the corpus guards compute, without editing a test.
++
++The guards compare live pillars with their anchors in two places, both looked up at call time: ``_snap_failure`` (the grade band and the status check, per trial and pillar) in the test
++module, and ``_within_score_tolerance`` (the score check) in ``tests.simulation_quality.test_grade_regression``. This plugin wraps both before each test runs and appends one JSON line per
++call to ``$CGF_CAPTURE``. The wrappers return the real function's result unchanged and re-raise nothing of their own. A call that cannot be recorded is itself recorded as an ``error`` line.
++"""
++from __future__ import annotations
++
++import inspect
++import json
++import os
++from typing import Any, Callable, Dict
++
++_FIELDS = ("grade", "normalized_score", "status", "min_events", "event_count", "raw_score")
++
++
++def _write(rec: Dict[str, Any]) -> None:
++    path = os.environ.get("CGF_CAPTURE")
++    if path:
++        with open(path, "a", encoding="utf-8") as fh:
++            fh.write(json.dumps(rec, sort_keys=True, default=repr) + "\n")
++
++
++def live_dict(snap: Any) -> Dict[str, Any]:
++    """A hub pillar snapshot (dict or object) as plain values."""
++    get = (lambda k: snap.get(k)) if isinstance(snap, dict) else (lambda k: getattr(snap, k, None))
++    return {k: get(k) for k in _FIELDS if get(k) is not None}
++
++
++def wrap_snap_failure(real: Callable[..., Any]) -> Callable[..., Any]:
++    """Wrap the guard module's ``_snap_failure`` so each call is recorded; the result is returned unchanged."""
++    def snap_failure(label: str, target: dict, snap: Any, band: int = 1) -> Any:
++        result = real(label, target, snap, band)
++        try:
++            _write({"kind": "band", "label": label, "anchor": {k: target.get(k) for k in ("status", "grade", "score", "min_events", "abs_floor")}, "live": live_dict(snap), "band": band, "failure": result})
++        except Exception as exc:  # noqa: BLE001 -- recording must never change the test's verdict
++            _write({"kind": "error", "where": "snap_failure", "label": label, "error": repr(exc)})
++        return result
++
++    snap_failure.__cgf__ = True  # type: ignore[attr-defined]
++    return snap_failure
++
++
++def wrap_score(real: Callable[..., Any]) -> Callable[..., Any]:
++    """Wrap ``_within_score_tolerance`` the same way, recording its actual, anchor, floor, relative band and verdict."""
++    sig = inspect.signature(real)
++
++    def within(*args: Any, **kwargs: Any) -> Any:
++        result = real(*args, **kwargs)
++        try:
++            bound = sig.bind(*args, **kwargs)
++            bound.apply_defaults()
++            a = dict(bound.arguments)
++            _write({"kind": "score", "actual": a.get("actual_score"), "anchor": a.get("anchor_score"), "abs_floor": a.get("abs_floor"), "rel_pct": a.get("rel_pct"), "ok": bool(result)})
++        except Exception as exc:  # noqa: BLE001
++            _write({"kind": "error", "where": "within_score", "error": repr(exc)})
++        return result
++
++    within.__cgf__ = True  # type: ignore[attr-defined]
++    return within
++
++
++def install(module: Any, grade_regression: Any) -> None:
++    """Wrap the two functions once per process (a wrapped one is left alone)."""
++    if not getattr(module._snap_failure, "__cgf__", False):
++        module._snap_failure = wrap_snap_failure(module._snap_failure)
++    if not getattr(grade_regression._within_score_tolerance, "__cgf__", False):
++        grade_regression._within_score_tolerance = wrap_score(grade_regression._within_score_tolerance)
++
++
++def pytest_sessionstart(session: Any) -> None:
++    """Record that the plugin loaded (a cell without this line never had the capture)."""
++    _write({"kind": "plugin_loaded"})
++
++
++def pytest_runtest_setup(item: Any) -> None:
++    """Install the wrappers on the test's own module before the test body runs."""
++    import tests.simulation_quality.test_grade_regression as gr  # noqa: PLC0415 -- the tree's module, importable once the tree is on sys.path
++
++    install(item.module, gr)
++    _write({"kind": "installed", "test": item.name})
+diff --git a/tools/rpg_measure/corpus_guard_flip/cells.py b/tools/rpg_measure/corpus_guard_flip/cells.py
+new file mode 100644
+index 000000000..4ffcf2033
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/cells.py
+@@ -0,0 +1,41 @@
++"""The cells of the corpus-guard flip measurement: 5 guards x 4 arms. Pure data, nothing runs."""
++from __future__ import annotations
++
++from typing import Tuple
++
++TEST_FILE = "tests/unit/worldassembly/test_corpus_diversity.py"
++CI_RUN = "49472608145"           # Slow regression on b18564299 (conclusion failure)
++CI_REPO = "ttnhan18062000/rpg-based-simulation"
++CI_JOB_NAME = "Slow regression"
++
++# (label, test function, anchor run key, the pillars the test asserts). Pillars as in grade_anchors.json; the capture reads them from the test's own calls, this is the expectation.
++TESTS: Tuple[Tuple[str, str, str, Tuple[str, ...]], ...] = (
++    ("HG42", "test_hero_guild_routing_seed42_1000t_cognition_grade_stability", "hero_guild_routing_seed42_1000t", ("COGNITION",)),
++    ("FE123", "test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability", "frontier_extended_seed123_200t", ("COMBAT", "PROGRESSION", "NARRATIVE")),
++    ("FLW123", "test_frontier_living_world_seed123_200t_combat_narrative_grade_stability", "frontier_living_world_seed123_200t", ("COMBAT", "NARRATIVE")),
++    ("FM42", "test_frontier_marches_seed42_200t_narrative_grade_stability", "frontier_marches_seed42_200t", ("NARRATIVE",)),
++    ("URB42K", "test_urban_political_seed42_1000t_social_grade_stability", "urban_political_seed42_1000t", ("SOCIAL",)),
++)
++
++# (arm label, commit). b18564299 is two arms, each from its own fresh archive dir. Run order puts the two b18564299 arms apart (host drift shows up in Q1 instead of hiding in it).
++ARMS: Tuple[Tuple[str, str], ...] = (
++    ("A_0d1171961", "0d1171961"),
++    ("C1_b18564299", "b18564299"),
++    ("B_8701f6b36", "8701f6b36"),
++    ("C2_b18564299", "b18564299"),
++)
++
++
++def nodeid(test: str) -> str:
++    """The pytest node id of one guard."""
++    return f"{TEST_FILE}::{test}"
++
++
++def cell_id(arm: str, label: str) -> str:
++    """The directory name of one (arm, test) cell."""
++    return f"{arm}__{label}"
++
++
++def all_cells() -> Tuple[Tuple[str, str], ...]:
++    """(arm, test label) in run order: arm by arm, the five tests in TESTS order."""
++    return tuple((arm, t[0]) for arm, _sha in ARMS for t in TESTS)
+diff --git a/tools/rpg_measure/corpus_guard_flip/ci_extract.py b/tools/rpg_measure/corpus_guard_flip/ci_extract.py
+new file mode 100644
+index 000000000..42a442a71
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/ci_extract.py
+@@ -0,0 +1,126 @@
++"""What the CI run printed for the five guards: verdicts and values from the Slow regression job log (read-only).
++
++The job runs each test in its own pytest process (``make simq-corpus-diversity-slow-isolated``); the log has an ``[isolated] <nodeid>`` line before each. This script splits the log on
++those lines and, per test, takes the pytest summary line (``1 passed`` / ``1 failed``), the ``E`` assertion lines, and every number the guards print: a live pillar dict, the
++``mean_score ... anchor_score ... per-trial values`` lines, the ``live='X'`` status message. A passing test prints nothing but its summary line.
++
++Usage: ``python ci_extract.py --out ci_extract.json`` (fetches through ``gh``: a read-only ``gh run view --json`` and ``gh api .../jobs/<id>/logs``), or ``--log FILE`` for a saved log.
++"""
++from __future__ import annotations
++
++import argparse
++import ast
++import json
++import re
++import subprocess
++import sys
++from pathlib import Path
++from typing import Any, Dict, List, Optional
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++import cells  # noqa: E402
++
++STAMP = re.compile(r"^﻿?\d{4}-\d\d-\d\dT[\d:.]+Z ?")
++ISOLATED = re.compile(r"^\[isolated\] (\S+)")
++SUMMARY = re.compile(r"^(?:=+ )?(\d+ (?:failed|passed|error|errors|skipped)(?:, \d+ \w+)*)(?:,? \d+ warnings?)? in ([\d.]+)s")
++MEAN = re.compile(r"(\w+): mean_score=(-?[\d.]+) across (\d+) trials outside tolerance of anchor_score=(-?[\d.]+) \(abs_floor=([\d.]+)\) -- per-trial values: (\[[^\]]*\])")
++LIVE_STATUS = re.compile(r"(\S+ [A-Z]+): (pillar [^:]*?|[^:]*grade[^:]*?)(?:\(([^)]*)\))?: re-anchor")
++
++
++def strip(line: str) -> str:
++    """One log line without its timestamp prefix."""
++    return STAMP.sub("", line.rstrip("\n"))
++
++
++def split_blocks(text: str) -> Dict[str, List[str]]:
++    """The log lines of each ``[isolated]`` test, each block ending at that test's own pytest summary line."""
++    blocks: Dict[str, List[str]] = {}
++    current: Optional[str] = None
++    for raw in text.splitlines():
++        line = strip(raw)
++        m = ISOLATED.match(line)
++        if m:
++            current = m.group(1)
++            blocks[current] = []
++        elif current is not None:
++            blocks[current].append(line)
++            if SUMMARY.match(line):   # the test's own pytest process ends here; what follows (the next process, the full-suite step) is not its output
++                current = None
++    return blocks
++
++
++def dicts_in(line: str) -> List[Dict[str, Any]]:
++    """Every ``{...}`` literal of the line that parses as a dict (the guards print the live pillar as ``-- {...}``)."""
++    found = []
++    for m in re.finditer(r"\{[^{}]*\}", line):
++        try:
++            value = ast.literal_eval(m.group(0))
++        except (ValueError, SyntaxError):
++            continue
++        if isinstance(value, dict):
++            found.append(value)
++    return found
++
++
++def parse_block(lines: List[str]) -> Dict[str, Any]:
++    """Verdict, summary line, assertion lines and the numbers one test printed."""
++    summary, elapsed = None, None
++    for line in lines:
++        m = SUMMARY.match(line)
++        if m:
++            summary, elapsed = m.group(1), float(m.group(2))
++    e_lines = [ln[4:].rstrip() if ln.startswith("E   ") else ln for ln in lines if ln.startswith("E  ")]
++    means = [{"pillar": m.group(1), "mean_score": float(m.group(2)), "trials": int(m.group(3)), "anchor_score": float(m.group(4)), "abs_floor": float(m.group(5)), "per_trial": ast.literal_eval(m.group(6))}
++             for ln in e_lines for m in MEAN.finditer(ln)]
++    means = [m for i, m in enumerate(means) if m not in means[:i]]   # the assertion message is echoed by the assert's own explanation line
++    live = [d for ln in e_lines[:1] for d in dicts_in(ln)]
++    verdict = "FAIL" if summary and "failed" in summary else "ERROR" if summary and "error" in summary else "PASS" if summary and "passed" in summary else "NO-SUMMARY"
++    return {"verdict": verdict, "summary_line": summary, "elapsed_s": elapsed, "assertion": e_lines[:1], "message_lines": e_lines, "live_pillar_dicts": live, "mean_score_failures": means}
++
++
++def extract(text: str) -> Dict[str, Any]:
++    """The five guards' CI verdicts and values from the whole job log."""
++    blocks = split_blocks(text)
++    tests: Dict[str, Any] = {}
++    for label, func, key, _pillars in cells.TESTS:
++        node = cells.nodeid(func)
++        tests[label] = {"test": func, "key": key, **(parse_block(blocks[node]) if node in blocks else {"verdict": "ABSENT"})}
++    return {"run": cells.CI_RUN, "tests": tests, "isolated_blocks_in_log": len(blocks)}
++
++
++def gh(*args: str) -> str:
++    """A read-only ``gh`` call."""
++    return subprocess.run(["gh", *args], capture_output=True, text=True, check=True).stdout
++
++
++def fetch(run: str = cells.CI_RUN, repo: str = cells.CI_REPO) -> Dict[str, Any]:
++    """The Slow regression job's log and the run's conclusion and head sha, through ``gh`` (read-only)."""
++    meta = json.loads(gh("run", "view", run, "-R", repo, "--json", "jobs,conclusion,headSha"))
++    jobs = [j for j in meta["jobs"] if j["name"] == cells.CI_JOB_NAME]
++    if len(jobs) != 1:
++        raise SystemExit(f"expected one job named {cells.CI_JOB_NAME!r} in run {run}, found {len(jobs)}")
++    log = gh("api", f"repos/{repo}/actions/jobs/{jobs[0]['databaseId']}/logs")
++    return {"head_sha": meta["headSha"], "run_conclusion": meta["conclusion"], "job_conclusion": jobs[0]["conclusion"], "log": log}
++
++
++def main(argv: Optional[List[str]] = None) -> int:
++    """Command line entry."""
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--out", type=Path, required=True)
++    ap.add_argument("--log", type=Path, help="a saved job log (no gh call)")
++    args = ap.parse_args(argv)
++    meta: Dict[str, Any] = {}
++    if args.log:
++        text = args.log.read_text(encoding="utf-8", errors="replace")
++    else:
++        got = fetch()
++        text = got.pop("log")
++        meta = got
++    doc = {**extract(text), **meta}
++    args.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
++    print(f"ci extract: {len(doc['tests'])} tests, {doc['isolated_blocks_in_log']} isolated blocks in the log; verdicts " + ", ".join(f"{k}={v['verdict']}" for k, v in doc["tests"].items()))
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tools/rpg_measure/corpus_guard_flip/driver.py b/tools/rpg_measure/corpus_guard_flip/driver.py
+new file mode 100644
+index 000000000..9c322481e
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/driver.py
+@@ -0,0 +1,240 @@
++"""The corpus-guard flip run: 4 fresh archives, 5 guards each, one cell at a time. Stages: ``plan`` (prints, touches nothing), ``extract``, ``cells``, ``summary``.
++
++A cell is ONE pytest process on ONE guard in ONE archive, started as CI starts it (``pytest <nodeid> --resource-budget large --tb=short -q``) plus ``-p capture_plugin``. The cell's rc,
++wall time, peak RSS and verdict are written to ``<out>/cells/<arm>__<label>/cell.json``; what the guard computed is in its ``capture.jsonl``. A cell the OS killed for memory, one that
++timed out and one whose pytest never ran its test is VOID, never FAIL. The engine writes ``data/runs`` inside the archive; the driver MOVES it out of the archive after every cell
++(nothing is deleted) and checks the archive is exactly ``git ls-tree -r <sha>`` before and after.
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import os
++import re
++import shutil
++import signal
++import subprocess
++import sys
++import time
++from pathlib import Path
++from typing import Any, Dict, List, NamedTuple, Optional, Sequence
++
++KIT = Path(__file__).resolve().parent
++sys.path.insert(0, str(KIT))
++
++import cells  # noqa: E402
++import versions  # noqa: E402
++
++TREE_CHECK = KIT.parent / "person_attack_tree_check.py"
++CELL_TIMEOUT_S = 5400
++MIN_MEM_MB = 3072
++MEMORY_MARKERS = ("MemoryError", "Cannot allocate memory", "Killed")
++KILLED_RCS = (-signal.SIGKILL, 128 + signal.SIGKILL)
++
++
++def classify(rc: int, log: str, timed_out: bool, captured_tests: int) -> Dict[str, Optional[str]]:
++    """``{"verdict": PASS|FAIL|VOID, "void_reason": ...}``. pytest rc 0 = passed, 1 = the guard failed; anything else, a kill or a timeout is the cell's problem, not the guard's."""
++    if timed_out:
++        return {"verdict": "VOID", "void_reason": "timeout"}
++    if rc in KILLED_RCS or any(m in log for m in MEMORY_MARKERS):
++        return {"verdict": "VOID", "void_reason": "memory-kill"}
++    if rc not in (0, 1):
++        return {"verdict": "VOID", "void_reason": f"pytest rc {rc} (not a test verdict)"}
++    if captured_tests == 0:
++        return {"verdict": "VOID", "void_reason": "the capture plugin never saw the test start"}
++    return {"verdict": "PASS" if rc == 0 else "FAIL", "void_reason": None}
++
++
++def git(repo: str, *args: str) -> str:
++    """A read-only git call in ``repo``."""
++    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=True).stdout.strip()
++
++
++def full_shas(repo: str) -> Dict[str, str]:
++    """The full sha of each arm's commit in ``repo``."""
++    return {arm: git(repo, "rev-parse", f"{sha}^{{commit}}") for arm, sha in cells.ARMS}
++
++
++def tree_check(repo: str, sha: str, tree: Path) -> bool:
++    """True when the archive is exactly ``git ls-tree -r <sha>`` (and has no data/runs)."""
++    return subprocess.run([sys.executable, "-I", "-B", str(TREE_CHECK), "--repo", repo, "--sha", sha, "--tree", str(tree)], capture_output=True, check=False).returncode == 0
++
++
++def move_runs_out(tree: Path, dest: Path) -> bool:
++    """MOVE the engine's ``data/runs`` out of the archive to ``dest``; nothing is deleted. True when there was one."""
++    runs = tree / "data" / "runs"
++    if not runs.exists():
++        return False
++    dest.mkdir(parents=True, exist_ok=True)
++    shutil.move(str(runs), str(dest / "runs"))
++    return True
++
++
++def cell_command(python: str, tree: Path, cell_dir: Path, test: str) -> List[str]:
++    """The pytest command of one cell: CI's own flags plus the capture plugin."""
++    return [python, "-B", "-m", "pytest", cells.nodeid(test), "--resource-budget", "large", "--tb=short", "-q", "-p", "capture_plugin",
++            "-o", f"cache_dir={cell_dir}/pytest_cache", "--basetemp", str(cell_dir / "basetemp"), "--junitxml", str(cell_dir / "junit.xml")]
++
++
++def cell_env(root: Path, tree: Path, cell_dir: Path) -> Dict[str, str]:
++    """The environment of one cell: the archive and the plugin on the path, temp and mypy cache under the root, no bytecode, hash seed unset (as CI)."""
++    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONHASHSEED", "PYTHONPATH", "VIRTUAL_ENV")}
++    env.update(PYTHONPATH=f"{tree}{os.pathsep}{root / 'plugin'}", PYTHONDONTWRITEBYTECODE="1", TMPDIR=str(root / "tmp"), MYPY_CACHE_DIR=str(root / "mypy_cache"), CGF_CAPTURE=str(cell_dir / "capture.jsonl"))
++    return env
++
++
++def mem_available_mb() -> int:
++    """MemAvailable in MB."""
++    for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
++        if line.startswith("MemAvailable:"):
++            return int(line.split()[1]) // 1024
++    return 0
++
++
++class Cell(NamedTuple):
++    """One cell: the arm and its full commit, the test's label and function."""
++
++    arm: str
++    sha: str
++    label: str
++    test: str
++
++
++def void_cell(cell_dir: Path, cell: Cell, reason: str) -> Dict[str, Any]:
++    """The cell.json of a cell that was not started."""
++    doc = {"cell": cells.cell_id(cell.arm, cell.label), "arm": cell.arm, "sha": cell.sha, "label": cell.label, "test": cell.test, "rc": None, "wall_s": 0, "peak_rss_mb": 0, "pytest_summary": "", "captured_records": 0,
++           "tree_ok": None, "verdict": "VOID", "void_reason": reason}
++    (cell_dir / "cell.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
++    return doc
++
++
++def run_cell(root: Path, repo: str, python: str, cell: Cell) -> Dict[str, Any]:
++    """Run one cell in its own process and write its cell.json; the verdict is classified, never assumed."""
++    arm, sha, label, test = cell
++    tree, cell_dir = root / "trees" / arm, root / "out" / "cells" / cells.cell_id(arm, label)
++    cell_dir.mkdir(parents=True)
++    if mem_available_mb() < MIN_MEM_MB:
++        return void_cell(cell_dir, cell, f"host: MemAvailable {mem_available_mb()} MB < {MIN_MEM_MB} before the cell; the cell was not started")
++    moved_before = move_runs_out(tree, cell_dir / "before")
++    cmd = cell_command(python, tree, cell_dir, test)
++    log_path = cell_dir / "pytest.log"
++    start, timed_out = time.monotonic(), False
++    with open(log_path, "wb") as log:
++        proc = subprocess.Popen(cmd, cwd=tree, env=cell_env(root, tree, cell_dir), stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
++        try:
++            _pid, status, usage = wait_with_timeout(proc, CELL_TIMEOUT_S)
++        except TimeoutError:
++            timed_out = True
++            os.killpg(proc.pid, signal.SIGKILL)
++            _pid, status, usage = os.wait4(proc.pid, 0)
++    rc = os.waitstatus_to_exitcode(status)
++    text = log_path.read_text(encoding="utf-8", errors="replace")
++    capture = load_capture(cell_dir / "capture.jsonl")
++    moved_after = move_runs_out(tree, cell_dir / "after")
++    tree_ok = tree_check(repo, sha, tree)
++    result = classify(rc, text, timed_out, sum(1 for r in capture if r.get("kind") == "installed"))
++    if result["verdict"] != "VOID" and not tree_ok:
++        result = {"verdict": "VOID", "void_reason": "the archive differs from git ls-tree after the cell"}
++    summary_line = next((ln for ln in reversed(text.splitlines()) if re.search(r"\d+ (passed|failed|error)", ln)), "")
++    doc = {"cell": cells.cell_id(arm, label), "arm": arm, "sha": sha, "label": label, "test": test, "rc": rc, "wall_s": round(time.monotonic() - start, 2),
++           "peak_rss_mb": round(usage.ru_maxrss / 1024, 1), "pytest_summary": summary_line.strip(), "captured_records": len(capture), "tree_ok": tree_ok,
++           "runs_moved_before": moved_before, "runs_moved_after": moved_after, **result}
++    (cell_dir / "cell.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
++    return doc
++
++
++def wait_with_timeout(proc: "subprocess.Popen[bytes]", seconds: int) -> Any:
++    """``os.wait4`` with a deadline (polling WNOHANG, so the rusage of the waited child is the one wait4 returns)."""
++    deadline = time.monotonic() + seconds
++    while time.monotonic() < deadline:
++        pid, status, usage = os.wait4(proc.pid, os.WNOHANG)
++        if pid:
++            return pid, status, usage
++        time.sleep(2)
++    raise TimeoutError
++
++
++def load_capture(path: Path) -> List[Dict[str, Any]]:
++    """The capture records of one cell (empty when the file does not exist)."""
++    if not path.exists():
++        return []
++    return [json.loads(ln) for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
++
++
++def plan(repo: str, root: Path, python: str) -> List[str]:
++    """The planned steps as text (touches nothing)."""
++    lines = []
++    try:
++        shas = full_shas(repo)
++    except subprocess.CalledProcessError as exc:
++        shas = {arm: f"<unresolved: {sha}>" for arm, sha in cells.ARMS}
++        lines.append(f"WARNING: a commit does not resolve in {repo}: {exc}")
++    for arm, sha in shas.items():
++        if not sha.startswith("<"):
++            lock = subprocess.run(["git", "-C", repo, "show", f"{sha}:uv.lock"], capture_output=True, text=True, check=False).stdout
++            bad = versions.mismatches(versions.locked(lock), versions.installed(python))
++            lines.append(f"versions {arm}: uv.lock {versions.locked(lock)} vs {python}: {'MISMATCH ' + '; '.join(bad) if bad else 'match'}")
++        lines.append(f"extract {arm}: git -C {repo} archive {sha} | tar -x -C {root}/trees/{arm}   (a fresh dir; then: tree == git ls-tree, uv.lock pytest/mypy == {python}'s)")
++    plugin = root / "plugin"
++    lines.append(f"stage the plugin: copy capture_plugin.py to {plugin}/")
++    for arm, label in cells.all_cells():
++        test = next(t[1] for t in cells.TESTS if t[0] == label)
++        tree = root / "trees" / arm
++        cd = root / "out" / "cells" / cells.cell_id(arm, label)
++        env = " ".join(f"{k}={v}" for k, v in cell_env(root, tree, cd).items() if k in ("PYTHONPATH", "PYTHONDONTWRITEBYTECODE", "TMPDIR", "MYPY_CACHE_DIR", "CGF_CAPTURE"))
++        lines.append(f"cell {cells.cell_id(arm, label)}: (cwd {tree}) env {env} {' '.join(cell_command(python, tree, cd, test))}")
++    lines.append(f"after each cell: move {{tree}}/data/runs to the cell dir, tree check against git ls-tree; timeout {CELL_TIMEOUT_S}s; cells strictly one at a time; PYTHONHASHSEED unset (as CI)")
++    lines.append(f"summary: python summary.py --out {root}/out --ci {root}/out/ci_extract.json ; ci: python ci_extract.py --out {root}/out/ci_extract.json (gh, read-only)")
++    return lines
++
++
++def stage_extract(repo: str, root: Path, python: str) -> int:
++    """Extract the four archives, check each against git ls-tree and its uv.lock tool versions; non-zero stops the run."""
++    shas = full_shas(repo)
++    (root / "plugin").mkdir(parents=True, exist_ok=True)
++    shutil.copy2(KIT / "capture_plugin.py", root / "plugin" / "capture_plugin.py")
++    for d in ("tmp", "mypy_cache", "out/cells"):
++        (root / d).mkdir(parents=True, exist_ok=True)
++    bad = 0
++    for arm, sha in shas.items():
++        tree = root / "trees" / arm
++        if tree.exists():
++            print(f"ABORT: {tree} exists (an archive dir is never reused)")
++            return 3
++        tree.mkdir(parents=True)
++        subprocess.run(f"git -C {repo} archive {sha} | tar -x -C {tree}", shell=True, check=True)
++        ok = tree_check(repo, sha, tree)
++        mism = versions.check_tree(tree, python)
++        print(f"extract {arm} {sha[:9]}: tree {'ok' if ok else 'DIFFERS'}; tool versions {'ok' if not mism else 'MISMATCH ' + '; '.join(mism)}")
++        bad += (not ok) + len(mism)
++    return 3 if bad else 0
++
++
++def stage_cells(repo: str, root: Path, python: str) -> int:
++    """Run the twenty cells strictly one at a time."""
++    shas = full_shas(repo)
++    rows = []
++    for arm, label in cells.all_cells():
++        test = next(t[1] for t in cells.TESTS if t[0] == label)
++        doc = run_cell(root, repo, python, Cell(arm, shas[arm], label, test))
++        rows.append(doc)
++        print(f"CELL {doc['cell']} rc={doc['rc']} {doc['verdict']}{' (' + doc['void_reason'] + ')' if doc['void_reason'] else ''} wall={doc['wall_s']}s peak={doc['peak_rss_mb']}MB", flush=True)
++    return 0
++
++
++def main(argv: Optional[Sequence[str]] = None) -> int:
++    """Command line entry."""
++    ap = argparse.ArgumentParser()
++    ap.add_argument("stage", choices=("plan", "extract", "cells"))
++    ap.add_argument("--repo", required=True, help="a checkout that has the three commits (read only: git archive / rev-parse / ls-tree)")
++    ap.add_argument("--root", type=Path, required=True)
++    ap.add_argument("--python", default=sys.executable)
++    args = ap.parse_args(argv)
++    if args.stage == "plan":
++        print("\n".join(plan(args.repo, args.root, args.python)))
++        return 0
++    return stage_extract(args.repo, args.root, args.python) if args.stage == "extract" else stage_cells(args.repo, args.root, args.python)
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tools/rpg_measure/corpus_guard_flip/launch.sh b/tools/rpg_measure/corpus_guard_flip/launch.sh
+new file mode 100755
+index 000000000..ad7cbd001
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/launch.sh
+@@ -0,0 +1,93 @@
++#!/bin/bash
++# Corpus-guard flip measurement launcher (kit branch evidence/corpus-guard-flip-kit). Read-only measurement: 4 fresh git archives x 5 slow guards = 20 cells, one at a time.
++# Usage: launch.sh dry | --dry-run     the planned commands and host checks; extracts nothing, runs no test, writes nothing
++#        launch.sh run <GO-ref>        extract, versions check, 20 cells, CI extract, summary, seal. The GO reference (u24 rpg-planner GO, relayed by lead) is recorded.
++# Each heavy step runs in its own scope: setsid systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0, taskset -c 4-5. Refuses to start below MemAvailable 3 GB or while another
++# process is pinned to cpus 4-5. The out root is on /data and is never reused; TMPDIR, --basetemp and MYPY_CACHE_DIR are under it. Nothing is written into data/runs, the main checkout or a worktree.
++# Seal: SHA256SUMS over out/ and a STATUS line, last. No edits after the seal.
++set -u
++MODE=${1:-}
++GO=${2:-}
++HERE=$(cd "$(dirname "$0")" && pwd)
++REPO=${CGF_REPO:-$(cd "$HERE/../../.." && pwd)}          # read only: git archive / rev-parse / show / ls-tree
++PY=${CGF_PY:-/data/vboxuser/Work/rpg-based-simulation/.venv/bin/python}
++ROOT=${CGF_ROOT:-/data/vboxuser/corpus-guard-flip}
++OUT=$ROOT/out
++CPUS=4-5
++case "$MODE" in dry|--dry-run) MODE=dry ;; run) [ -n "$GO" ] || { echo "ABORT: run needs the GO reference"; exit 3; } ;; *) echo "usage: $0 dry | run <go-ref>"; exit 2 ;; esac
++
++say() { echo "$*"; [ -d "$OUT" ] && echo "$*" >> "$OUT/launcher.log"; return 0; }
++abort() { say "ABORT: $1 $(date +%T)"; exit 3; }
++
++host_ok() {   # MemAvailable and nothing else pinned to the cpus
++  local mem pinned
++  mem=$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)
++  [ "$mem" -ge 3072 ] || { say "MemAvailable ${mem} MB < 3072"; return 1; }
++  pinned=$("$PY" -I -B - "$CPUS" <<'PYEOF'
++import os, sys
++def cpus(t):
++    s = set()
++    for p in t.strip().split(","):
++        if p:
++            lo, _, hi = p.partition("-"); s.update(range(int(lo), int(hi or lo) + 1))
++    return s
++want, machine = cpus(sys.argv[1]), cpus(open("/sys/devices/system/cpu/online").read())
++own, p = set(), os.getpid()
++while p > 1 and p not in own:
++    own.add(p)
++    try: p = int([l for l in open(f"/proc/{p}/status") if l.startswith("PPid:")][0].split()[1])
++    except (OSError, IndexError): break
++for n in sorted((n for n in os.listdir("/proc") if n.isdigit()), key=int):
++    pid = int(n)
++    if pid in own or pid == 2: continue
++    try:
++        st = dict(l.split(":", 1) for l in open(f"/proc/{pid}/status") if ":" in l)
++        args = open(f"/proc/{pid}/cmdline", "rb").read().replace(b"\0", b" ").decode("utf-8", "replace").strip()
++    except OSError: continue
++    if not args or st.get("PPid", "").strip() == "2": continue
++    allowed = cpus(st.get("Cpus_allowed_list", ""))
++    if allowed and allowed != machine and allowed & want: print(f"PINNED pid={pid} cpus={st['Cpus_allowed_list'].strip()} {args[:160]}")
++PYEOF
++)
++  [ -z "$pinned" ] || { say "$pinned"; return 1; }
++  say "host ok: MemAvailable ${mem} MB, nothing else pinned to $CPUS, loadavg $(cut -d' ' -f1-3 /proc/loadavg)"
++}
++
++contained() {   # $1 label, rest: the command; its own scope, its own session
++  local label=$1; shift
++  say "START $label $(date +%T)"
++  setsid systemd-run --user --scope --quiet --unit="cgf-$label-$$" -p MemoryMax=3G -p MemorySwapMax=0 taskset -c "$CPUS" "$@" >> "$OUT/$label.out" 2>&1
++  local rc=$?
++  say "END $label rc=$rc $(date +%T) last: $(tail -1 "$OUT/$label.out" | cut -c1-200)"
++  return $rc
++}
++
++if [ "$MODE" = dry ]; then
++  echo "DRY RUN: nothing is extracted, no test runs, nothing is written. repo $REPO, python $PY, root $ROOT (exists: $([ -e "$ROOT" ] && echo yes || echo no))"
++  "$PY" -I -B "$HERE/driver.py" plan --repo "$REPO" --root "$ROOT" --python "$PY"
++  echo "each heavy step inside: setsid systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 taskset -c $CPUS ..."
++  host_ok || echo "(host would refuse a run now)"
++  exit 0
++fi
++
++[ -e "$ROOT" ] && abort "$ROOT exists (a used root is never reused)"
++host_ok || abort "host not free"
++mkdir -p "$OUT" "$ROOT/kit/corpus_guard_flip" || abort "cannot create $ROOT"
++cp "$HERE"/*.py "$ROOT/kit/corpus_guard_flip/" && cp "$HERE/../person_attack_tree_check.py" "$ROOT/kit/" && cp "$HERE/launch.sh" "$ROOT/kit/corpus_guard_flip/" || abort "kit copy failed"
++( cd "$ROOT/kit" && find . -type f | sort | xargs sha256sum ) > "$OUT/KIT_SHA256"
++KDRV="$ROOT/kit/corpus_guard_flip/driver.py"
++say "== run GO $GO, kit $(sha256sum "$OUT/KIT_SHA256" | cut -d' ' -f1), repo $REPO @ $(git -C "$REPO" rev-parse HEAD), $(date -Is)"
++STATUS=OK
++contained extract env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" extract --repo "$REPO" --root "$ROOT" --python "$PY" || { STATUS="ABORT: extract or version check failed (see extract.out)"; }
++if [ "$STATUS" = OK ]; then
++  host_ok || STATUS="ABORT: host not free before the cells"
++fi
++if [ "$STATUS" = OK ]; then
++  contained cells env PYTHONDONTWRITEBYTECODE=1 "$PY" -B "$KDRV" cells --repo "$REPO" --root "$ROOT" --python "$PY" || STATUS="PARTIAL: the cell driver exited non-zero (see cells.out)"
++  "$PY" -I -B "$ROOT/kit/corpus_guard_flip/ci_extract.py" --out "$OUT/ci_extract.json" >> "$OUT/ci_extract.out" 2>&1 || say "CI extract failed (see ci_extract.out): Q2 is not answered"
++  "$PY" -I -B "$ROOT/kit/corpus_guard_flip/summary.py" --out "$OUT" --ci "$OUT/ci_extract.json" >> "$OUT/summary.out" 2>&1 || STATUS="$STATUS; summary failed"
++fi
++say "STATUS $STATUS $(date -Is)"
++echo "STATUS $STATUS" > "$OUT/STATUS"
++( cd "$OUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
++echo "sealed $OUT/SHA256SUMS"
+diff --git a/tools/rpg_measure/corpus_guard_flip/summary.py b/tools/rpg_measure/corpus_guard_flip/summary.py
+new file mode 100644
+index 000000000..084282f5d
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/summary.py
+@@ -0,0 +1,194 @@
++"""The flip table: key x pillar x arm (live value / anchor / band / PASS-FAIL), the two questions, and the CI comparison. Reads a finished ``out`` dir; writes ``summary.md`` and ``summary.json``.
++
++Q1. Does any verdict or value differ between the two b18564299 arms (C1, C2: the same commit), and between commits?
++Q2. Does CI run 49472608145 (b18564299) agree with C1 and C2? Verdicts and every value CI printed (a score is compared at the precision CI printed it).
++A VOID cell has no verdict and no values; it is listed as VOID with its reason and never counted as a FAIL.
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import sys
++from pathlib import Path
++from typing import Any, Dict, List, Optional
++
++sys.path.insert(0, str(Path(__file__).resolve().parent))
++import cells  # noqa: E402
++
++PILLARS = ("COGNITION", "COMBAT", "PROGRESSION", "NARRATIVE", "SOCIAL", "ECONOMY", "WORLD")
++REL_PCT_DEFAULT = 0.20
++
++
++def load_cells(out: Path) -> Dict[str, Dict[str, Any]]:
++    """Every cell.json of an out dir with its capture records."""
++    found: Dict[str, Dict[str, Any]] = {}
++    for p in sorted((out / "cells").glob("*/cell.json")):
++        doc = json.loads(p.read_text(encoding="utf-8"))
++        cap = p.parent / "capture.jsonl"
++        doc["capture"] = [json.loads(ln) for ln in cap.read_text(encoding="utf-8").splitlines() if ln.strip()] if cap.exists() else []
++        found[doc["cell"]] = doc
++    return found
++
++
++def pillar_of(label: str) -> str:
++    """The pillar name a guard's label ends in."""
++    tokens = [t for t in label.replace(":", " ").split() if t in PILLARS]
++    return tokens[-1] if tokens else label
++
++
++def pillar_rows(cell: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
++    """Per pillar: the live grade, the live score (the mean over the trials the guard ran), the anchor, the band applied, the score tolerance, and each check's verdict."""
++    bands = [r for r in cell["capture"] if r.get("kind") == "band"]
++    scores = [r for r in cell["capture"] if r.get("kind") == "score"]
++    out: Dict[str, Dict[str, Any]] = {}
++    for b in bands:
++        name = pillar_of(b["label"])
++        row = out.setdefault(name, {"trials": 0, "grades": [], "live_scores": [], "anchor": b["anchor"], "band": b["band"], "band_ok": True, "band_message": None})
++        row["trials"] += 1
++        row["grades"].append(b["live"].get("grade"))
++        row["live_scores"].append(b["live"].get("normalized_score"))
++        if b["failure"] is not None:
++            row["band_ok"], row["band_message"] = False, b["failure"].strip()
++    for name, row in out.items():
++        anchor_score = row["anchor"].get("score")
++        mine = [s for s in scores if anchor_score is not None and s["anchor"] == anchor_score]
++        row["score_checked"] = bool(mine)
++        if mine:
++            s = mine[0]
++            row["mean_score"], row["score_ok"] = s["actual"], s["ok"]
++            row["score_tolerance"] = max(s["abs_floor"], (s["rel_pct"] if s["rel_pct"] is not None else REL_PCT_DEFAULT) * abs(s["anchor"]))
++        row["pass"] = row["band_ok"] and row.get("score_ok", True)
++    return out
++
++
++def fmt_row(r: Dict[str, Any]) -> str:
++    """One table cell: live | anchor | band / tolerance | verdict."""
++    a = r["anchor"]
++    anchor = "no-data" if a.get("status") == "no-data" else f"{a.get('grade')}/{a.get('score'):.4f}" if a.get("score") is not None else str(a.get("status"))
++    live_score = r.get("mean_score") if r.get("score_checked") else (r["live_scores"][0] if r["live_scores"] else None)
++    live = f"{'/'.join(str(g) for g in r['grades'])}/{live_score:.4f}" if isinstance(live_score, (int, float)) else "/".join(str(g) for g in r["grades"])
++    tol = f"{r['score_tolerance']:.4f}" if r.get("score_checked") else "-"
++    return f"{live} | {anchor} | ±{r['band']} / {tol} | {'PASS' if r['pass'] else 'FAIL'}"
++
++
++def compare(a: Dict[str, Any], b: Dict[str, Any]) -> List[str]:
++    """Differences between two cells of one test: verdict first, then each pillar's grades, live score and pass."""
++    if a["verdict"] == "VOID" or b["verdict"] == "VOID":
++        return [f"not comparable: {a['cell']} {a['verdict']}, {b['cell']} {b['verdict']}"]
++    diffs = [f"verdict {a['verdict']} != {b['verdict']}"] if a["verdict"] != b["verdict"] else []
++    pa, pb = pillar_rows(a), pillar_rows(b)
++    for name in sorted(set(pa) | set(pb)):
++        x, y = pa.get(name), pb.get(name)
++        if x is None or y is None:
++            diffs.append(f"{name}: recorded in one cell only")
++            continue
++        for field in ("grades", "live_scores", "pass"):
++            if x[field] != y[field]:
++                diffs.append(f"{name} {field}: {x[field]} != {y[field]}")
++    return diffs
++
++
++def compare_or_missing(a: Optional[Dict[str, Any]], b: Optional[Dict[str, Any]]) -> List[str]:
++    """``compare`` where both cells exist."""
++    return compare(a, b) if a is not None and b is not None else ["a cell is missing"]
++
++
++def ci_diffs(cell: Dict[str, Any], ci: Dict[str, Any]) -> List[str]:
++    """Where a cell and the CI extract of the same test disagree."""
++    if cell["verdict"] == "VOID":
++        return [f"{cell['cell']} is VOID ({cell.get('void_reason')}): not comparable"]
++    if ci.get("verdict") in (None, "ABSENT", "NO-SUMMARY"):
++        return [f"CI has no verdict for this test ({ci.get('verdict')})"]
++    diffs = [f"verdict: CI {ci['verdict']}, {cell['cell']} {cell['verdict']}"] if ci["verdict"] != cell["verdict"] else []
++    rows = pillar_rows(cell)
++    for m in ci.get("mean_score_failures", []):
++        r = rows.get(m["pillar"])
++        if r is None or r.get("mean_score") is None or round(r["mean_score"], 4) != round(m["mean_score"], 4):
++            diffs.append(f"{m['pillar']} mean score: CI {m['mean_score']}, {cell['cell']} {None if r is None else r.get('mean_score')}")
++    for d in ci.get("live_pillar_dicts", []):
++        if all(r["live_scores"] != [d.get("normalized_score")] for r in rows.values()):
++            diffs.append(f"live pillar CI printed (score {d.get('normalized_score')}) is in none of {cell['cell']}'s pillars")
++    return diffs
++
++
++def build(out: Path, ci: Optional[Dict[str, Any]]) -> Dict[str, Any]:
++    """The summary document: cells, Q1 and Q2."""
++    found = load_cells(out)
++    doc: Dict[str, Any] = {"cells": {}, "q1_same_commit": {}, "q1_between_commits": {}, "q2": {}, "missing": []}
++    for arm, label in cells.all_cells():
++        cid = cells.cell_id(arm, label)
++        if cid not in found:
++            doc["missing"].append(cid)
++        else:
++            c = found[cid]
++            doc["cells"][cid] = {k: c.get(k) for k in ("verdict", "void_reason", "rc", "wall_s", "peak_rss_mb", "pytest_summary", "tree_ok")} | {"pillars": pillar_rows(c) if c["verdict"] != "VOID" else {}}
++    for label, *_ in cells.TESTS:
++        g = {arm: found.get(cells.cell_id(arm, label)) for arm, _sha in cells.ARMS}
++        doc["q1_same_commit"][label] = compare_or_missing(g["C1_b18564299"], g["C2_b18564299"])
++        doc["q1_between_commits"][label] = {f"{x} vs {y}": compare_or_missing(g[x], g[y]) for x, y in (("A_0d1171961", "B_8701f6b36"), ("B_8701f6b36", "C1_b18564299"), ("A_0d1171961", "C1_b18564299"))}
++        if ci is not None:
++            doc["q2"][label] = {arm: (ci_diffs(cell, ci["tests"][label]) if (cell := g[arm]) is not None else ["a cell is missing"]) for arm in ("C1_b18564299", "C2_b18564299")}
++    return doc
++
++
++def render_test(doc: Dict[str, Any], label: str, func: str, key: str) -> List[str]:
++    """The table of one guard: one row per pillar per arm."""
++    lines = [f"## {key} (`{func}`)", "", "| arm | verdict (rc, wall, peak) | pillar | live | anchor | band / tol | check |", "|---|---|---|---|---|---|---|"]
++    for arm, _sha in cells.ARMS:
++        c = doc["cells"].get(cells.cell_id(arm, label))
++        if c is None:
++            lines.append(f"| {arm} | MISSING | | | | | |")
++        elif c["verdict"] == "VOID":
++            lines.append(f"| {arm} | VOID: {c['void_reason']} (rc {c['rc']}, {c['wall_s']}s, {c['peak_rss_mb']} MB) | | | | | |")
++        else:
++            head = f"{c['verdict']} (rc {c['rc']}, {c['wall_s']}s, {c['peak_rss_mb']} MB)"
++            rows = sorted(c["pillars"].items()) or [("(no pillar recorded)", None)]
++            for i, (name, r) in enumerate(rows):
++                lines.append(f"| {arm if i == 0 else ''} | {head if i == 0 else ''} | {name} | {fmt_row(r) if r else ' | | |'} |")
++    return lines + [""]
++
++
++def render_questions(doc: Dict[str, Any], ci: Optional[Dict[str, Any]]) -> List[str]:
++    """Q1 (same commit, between commits) and Q2 (CI)."""
++    lines = ["## Q1. Same commit (C1 vs C2), and between commits", ""]
++    for label, *_ in cells.TESTS:
++        same = doc["q1_same_commit"][label]
++        lines.append(f"- {label}: C1 vs C2 " + ("identical (verdict, grades, scores, pass)" if not same else "DIFFERS: " + "; ".join(same)))
++        for pair, d in doc["q1_between_commits"][label].items():
++            lines.append(f"  - {pair}: " + ("identical" if not d else "differs: " + "; ".join(d)))
++    lines += ["", "## Q2. CI run " + cells.CI_RUN + " (b18564299)", ""]
++    if ci is None:
++        return lines + ["No CI extract given (run ci_extract.py, then summary.py --ci)."]
++    lines.append(f"CI head {ci.get('head_sha')}, run {ci.get('run_conclusion')}, job {ci.get('job_conclusion')}.")
++    for label, *_ in cells.TESTS:
++        lines.append(f"- {label}: CI {ci['tests'][label]['verdict']}; " + "; ".join(f"{arm}: " + ("matches" if not d else "MISMATCH " + " | ".join(d)) for arm, d in doc["q2"][label].items()))
++    return lines
++
++
++def render(doc: Dict[str, Any], ci: Optional[Dict[str, Any]]) -> str:
++    """The summary as markdown."""
++    lines = ["# Corpus-guard flip: key x pillar x arm", "", "Cell = live grade(s)/score | anchor grade/score | band / score tolerance | PASS-FAIL. A VOID cell is listed with its reason, never counted as FAIL.", ""]
++    for label, func, key, _pillars in cells.TESTS:
++        lines += render_test(doc, label, func, key)
++    lines += render_questions(doc, ci)
++    if doc["missing"]:
++        lines += ["", "MISSING cells: " + ", ".join(doc["missing"])]
++    return "\n".join(lines) + "\n"
++
++
++def main(argv: Optional[List[str]] = None) -> int:
++    """Command line entry."""
++    ap = argparse.ArgumentParser()
++    ap.add_argument("--out", type=Path, required=True)
++    ap.add_argument("--ci", type=Path)
++    args = ap.parse_args(argv)
++    ci = json.loads(args.ci.read_text(encoding="utf-8")) if args.ci and args.ci.exists() else None
++    doc = build(args.out, ci)
++    (args.out / "summary.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
++    (args.out / "summary.md").write_text(render(doc, ci), encoding="utf-8")
++    print(f"summary: {len(doc['cells'])} cells, {len(doc['missing'])} missing")
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/tools/rpg_measure/corpus_guard_flip/versions.py b/tools/rpg_measure/corpus_guard_flip/versions.py
+new file mode 100644
+index 000000000..20d52e485
+--- /dev/null
++++ b/tools/rpg_measure/corpus_guard_flip/versions.py
+@@ -0,0 +1,48 @@
++"""Tool versions against an archive's own ``uv.lock``: the interpreter's pytest and mypy must be the versions the archive locks, else the run stops."""
++from __future__ import annotations
++
++import re
++import subprocess
++from pathlib import Path
++from typing import Dict, List, Sequence
++
++TOOLS = ("pytest", "mypy")
++
++
++def locked(uv_lock: str, names: Sequence[str] = TOOLS) -> Dict[str, str]:
++    """``{name: version}`` of each named ``[[package]]`` in a uv.lock text (a name that is not locked is absent)."""
++    found: Dict[str, str] = {}
++    for block in uv_lock.split("[[package]]"):
++        m = re.match(r'\s*name = "([^"]+)"\s*\nversion = "([^"]+)"', block)
++        if m and m.group(1) in names:
++            found[m.group(1)] = m.group(2)
++    return found
++
++
++def installed(python: str, names: Sequence[str] = TOOLS) -> Dict[str, str]:
++    """``{name: version}`` as ``python -m <name> --version`` prints it."""
++    out: Dict[str, str] = {}
++    for name in names:
++        text = subprocess.run([python, "-B", "-m", name, "--version"], capture_output=True, text=True, check=False).stdout
++        m = re.search(rf"{name}\s+(\d+(?:\.\d+)*\S*)", text, re.I)
++        if m:
++            out[name] = m.group(1)
++    return out
++
++
++def mismatches(lock: Dict[str, str], have: Dict[str, str], names: Sequence[str] = TOOLS) -> List[str]:
++    """The tools whose installed version is not the locked one."""
++    bad = []
++    for name in names:
++        if name not in lock:
++            bad.append(f"{name}: not locked in uv.lock")
++        elif name not in have:
++            bad.append(f"{name}: not importable by the interpreter")
++        elif lock[name] != have[name]:
++            bad.append(f"{name}: uv.lock {lock[name]} != installed {have[name]}")
++    return bad
++
++
++def check_tree(tree: Path, python: str) -> List[str]:
++    """The version mismatches of one archive against the interpreter."""
++    return mismatches(locked((tree / "uv.lock").read_text(encoding="utf-8")), installed(python))

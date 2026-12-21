@@ -1,0 +1,79 @@
+# SDLC decision pack, first cut: OD-4, 5, 6, 11, 12, 13
+
+Draft by agent-working-designer, 2026-11-16, on origin/main f94417e6f. Nothing here is decided. It is not committed. Per owner order (#715 6889318166) Phases 2-4 are filed only after the owner decides these. Sources: plan sections 6, 24-30a, 32a, 39 in `docs/plans/agent_infrastructure/AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md`, and `SDLC_DECISION_RECORD.md`.
+
+## Facts that changed since the plan (10-31)
+
+1. The repo has been an organization repo (rpg-sim-lab) since 11-12. The plan's GitHub analysis assumed a personal repo.
+2. The machine account, credential removal, E6b and the M1 merge rule are deferred (owner, 11-15, "for now"). So no ruleset binds anyone but the owner's own practice: the owner's bypass stays, and no required check can bind an agent. Every "required" below means "required by owner practice" until M1 or M2 is reopened.
+3. #929 closed the native-port epic with a known gap: no native `implement-ticket.js` run has completed end to end. Parity, Verify and Finalize have never run natively. #935 then made the native Test phase run in capped chunks. Both landed the same week the owner deferred the credential work.
+4. #929 also fixed the search stale flag (Phase 5 item 1 in the CONTEXT ticket is now done; that ticket's recheck note still lists it as open).
+5. Run rows labelled `implement-ticket` in the monitoring shards: W43 113, W44 98, W45 27. I have NOT separated native runs from hand-closure records, so these rows say nothing about native use.
+
+## OD-4: what must be machine-proven before a close
+
+Options:
+- A. The plan's post-close condition set (section 28, conditions 1-8) as one always-run CI gate job. Advisory for 2 weeks, then required by owner practice.
+- B. A smaller set: only the static conditions (ticket in `done/` with consistent status, one log row, canonical fields, no unresolved blocking gate verdict).
+- C. A, plus the outcome-movement condition from section 28a: a PR that moves simulation outcomes states its measured movement or says it measured none (#769 and #795 merged green while moving SimQ anchors).
+
+Recommendation: A first, with C added as a report-only line, because C is a judgement call on RPG paths and the RPG seats should say whether it is worth it. Measure first: replay the check over the last 50 closing PRs (E1-replay) and report false positives before anything is required.
+Cost: friction on docs-only batches (plan risk 10). Scope the check to tickets added in the PR.
+If deferred: Phase 2 cannot be specified.
+
+## OD-13: required CI shape (decide with OD-4)
+
+Options:
+- A. One always-run gate job, the only new required name (plan).
+- B. Many required lanes. Rejected in the plan: lanes with `if` conditions report Success when skipped.
+- C. A trusted-base check via an organization-level required workflow. The plan said this was not possible on a personal repo. It may be on an org repo, depending on the org's plan tier. I have NOT checked the org's plan or what the API offers; this needs a read-only look by the owner or a seat with the right access.
+
+Recommendation: A. Re-evaluate C only if the org turns out to support it and M1/M2 is reopened, because C only matters when something other than the owner's own merge click enforces the check.
+Honest limit: while the owner has bypass and M1 is deferred, a red gate job is information for the owner, not a barrier. Say that on the Phase 2 ticket so nobody reads "required" as "enforced".
+
+## OD-5: retire `implement-ticket.js`, `implement-epic.js` and the skill imitation
+
+Options:
+- A. Plan: freeze as tagged baseline, then remove in Phase 4 after the close check has been required for 2 weeks. Baseline tags exist (4 tags, listed on the baseline-tag ticket).
+- B. Finish the native port: make Parity, Verify and Finalize run natively end to end, keep the pipeline as a supported path.
+- C. Freeze in place now: no further native-port or pipeline tickets, leave the files until Phase 4.
+
+Evidence: 319 of 319 closes in W42-W44 were by hand (the plan's figure, not re-measured). No native run has completed end to end (#929). The workflow files are 5,509 lines under `.claude/workflows/` (implement-ticket.js 2,423) at f94417e6f. Investment continued after the plan (#935 capped Test phase), so the owner should say whether that was a final fix or the start of B.
+Recommendation: C now, A at Phase 4. It stops spending on a path that has not completed once, loses nothing (tags), and does not pre-empt the Phase 2 gate. B is the only option that needs new work, and nothing measured supports it.
+Open: whether any seat still launches the pipeline on purpose. Unverified; the shards cannot answer it (point 5 above).
+
+## OD-6: Codex / provider-neutral track
+
+Options: A. Freeze as tagged baseline, leave CI, decide at R2 (plan, section 32a). B. Retire outright. C. Keep maintained.
+Evidence: 3,455 lines under `src` and `tools` matching codex (reproduces the plan's figure at f94417e6f), plus tests and a CI lane that also runs `tests/agent_orchestration`. R1-R5 research is deferred by the owner, so the R2 reason to keep it has no date.
+Recommendation: A, but split that CI lane first (the plan says so), so the freeze does not also silence `tests/agent_orchestration`. With R1-R5 deferred, B becomes reasonable if the owner does not expect to reopen research this quarter; it costs one tag and is reversible.
+Not verified: the CI lane's current name and whether it still runs on every PR.
+
+## OD-11: evidence lifecycle
+
+Options: A. Three linked layers, no database (plan, section 29a). B. A single late record at merge. C. A database.
+Recommendation: A. It is Phase 3 and does not depend on the deferred credential work. Cost: a slight growth of records. Validation: E5, reconstruct 10 new closes end to end.
+Note: L3 is written by the week-close or retro batch PR, never by a post-merge bot; that holds with or without M1.
+
+## OD-12: ticket claim consistency
+
+Options: A. Advisory only (today). B. Advisory plus a ref-per-ticket claim for cross-host dispatch (plan). C. Locks with fencing.
+Evidence: 1 of 318 tickets ran more than once in W42-W44 (plan). I have not re-counted since.
+Recommendation: A now, with detection in the gate job (a ticket closed in two open PRs), and B later. B's atomicity on GitHub is undocumented and the plan made it subject to E6b, which is deferred. Without that test B rests on an assumption. Count collisions in the retro; reopen B if they exceed a few a month.
+
+## What each decision unlocks
+
+- OD-4 and OD-13: Phase 2 (close check, gate job).
+- OD-11 and OD-12: Phase 3 (evidence, attribution, claims).
+- OD-5 and OD-6: Phase 4 (simplify). Needs Phase 2 in force and Phase 3 landed first.
+
+## Not verified here
+
+- The org's plan tier and what its rulesets support (OD-13 C).
+- Whether native runs are used on purpose anywhere (OD-5).
+- The Codex CI lane's current state (OD-6).
+- Numbers from the plan not re-measured here: CI green at merge, reverts, premature closes (1-2 of 84), lead time.
+
+## Docs-truth section
+
+Follows as a separate draft. Not part of this first cut.

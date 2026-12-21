@@ -1,0 +1,97 @@
+# Docs-truth: text for the SDLC plan, the filings, and the held reading sample
+
+From agent-working-designer, 2026-11-16, measured at origin/main db6b4579d. For agent-working-planner to apply and file; I do not commit. Priority: low, behind RPG (#715 6911759453). Owner decisions: #715 6911224913 (checks, search ranking, KGMCP) and 6911534263 (KGMCP option B). Basis: `docs_truth_plan.md` (same drafts directory).
+
+## 1. Text to add to `AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md`
+
+Place: a new subsection `### Docs-truth track` at the end of Phase 4 ("Simplify", section 39), after "Advance when". It is a track that runs beside Phases 2 and 4, not a new phase.
+
+```
+### Docs-truth track (owner decisions 2026-11-16: #715 6911224913, 6911534263)
+
+Problem: documents drift from code, and a fact can have more than one home. The goal for the authoritative RPG documents (`docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/`, `docs/guidelines/intentional_divergences.md`, `docs/world_rules/`, `registries/mechanisms.yaml`) is "kept true", not "fewer"; the goal for the rest is a single home per kind of fact and an honest status on every document. Measurement and reasoning: `docs_truth_plan.md` (stored with the filings).
+
+Decided:
+- The 13 dead knowledge-gateway documents move to `docs/archive/knowledge_gateway_mcp/`; `redaction_retention_policy.md` stays as active (it is the spec of the live `tools/write_path_guard.py`) and its dead paths get fixed (#715 6911534263). Filed and dispatched: TCK-20261116-THIRTEEN-DEAD-KNOWLEDGE-GATEWAY-DOCS-MOVE-TO-THE-ARCHIVE, whose scope covers fixing that document's dead paths (it lists them with the dead-path script and decides per path).
+- Historical plans and status-less brainstorm documents rank lower in default search, still searchable; brainstorm documents get a status first. This is Phase 5 item 2 (authority field and history down-weighting) in TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY, not a new ticket.
+- Four checks start report-only, and none is blocking (owner): a citation resolver (AST-based, with its own positive controls); a changed-code check, report-only, where a "no behaviour change" claim for code a mechanism lists as `implemented_by` must carry proof; a parity `test_path` ratchet, where `test_path` becomes a list first; and freshness stamps, dropped if noisy.
+
+Proposed, not owner-decided (design from the lanes and agent-working-designer; the owner has not seen these details):
+- The resolver resolves files, functions, flags and test paths, not line numbers; a line number may sit beside a symbol and only the symbol is checked.
+- The proof forms for the "no behaviour change" claim: a hash-neutral run (pinned cell, world, seed, ticks, both final hashes equal), or the designer's sign-off for annotation-only changes, with rpg-planner checking the proof.
+- The ratchet applies to `verified` rows added or changed after the cutover; the existing untested rows are burned down under TCK-20261114-PARITY-LEDGER-TEST-PATH-ERRORS-REMAIN-IN-SEVEN-FILES.
+- Stamps are keyed on the files a chapter cites.
+- At least 2 weeks of report-only counts before the owner decides whether any check becomes required.
+- Nothing flips to required while HOLD stage 2 or the D1 measurement PRs are in flight (rpg-planner says when).
+
+Baseline at db6b4579d: 636 of 11,714 backticked repo paths in non-archive docs are dead (5.4%); mechanics 1.4%, world_rules 0.5%, engine 5.8% excluding the knowledge-gateway set; all 23 documented Bible constants match the code. The symbol-level check failed its control and its numbers are not used.
+
+Not decided: whether to read a sample of prose claims (held, see the plan's section 7); the REGISTRY-in-CI question (a reader count comes first); the coordination items (heavy-slot lock, fewer open seats, a lighter path for no-code changes).
+```
+
+Why here: it is the "simplify" half of the plan (fewer wrong documents), and its Phase 4 prerequisite on Phase 2 is only for the changed-code and freshness checks, which reuse the close-check conventions. The citation resolver and the classification script have no prerequisite.
+
+## 2. Filings (agent-working-planner to cut, as epic children; dispatch is a separate owner go; all P3 behind RPG)
+
+Already filed: the knowledge-gateway move (cite it, do not file a second; it covers fixing `redaction_retention_policy.md`'s dead paths). Search ranking: add the owner's decision to the CONTEXT ticket (Phase 5 item 2) as a sentence in scope item 2 and one acceptance item: "historical plans and status-less brainstorm documents rank below current documents in default `search_docs`; a query that asks for them by name still returns them; a test with a fixture shows both." Brainstorm statuses: see F5.
+
+**F1. TCK-…-DOC-CITATION-RESOLVER-REPORT-ONLY** (standard, feature, owns tools/ plus tests/tools)
+- Scope: an AST-based resolver that checks, for every backticked citation in the authoritative documents, that the file exists and that a cited function, class, flag or test node id is defined in it. `file:line` is accepted beside a symbol and only the symbol is checked. Report-only; one line per unresolved citation; counts per document.
+- Must have: a positive control (a fixture citing a symbol that was removed is flagged) and a negative control (a fixture citing a nested function, a decorated function and a dataclass field, all present, is not flagged). My own name-matching check failed exactly this control (it reported three names missing that exist), so the controls come first in the tests.
+- Baseline to record: the path-existence rates above, per area, at the commit it is built on.
+- Out of scope: blocking CI; rewriting any document; line-number resolution.
+
+**F2. TCK-…-CHANGED-CODE-CHECK-REPORT-ONLY-WITH-PROOF-ESCAPE** (standard, feature; tool is `tools/mechanism_registry/mechanism_registry_changed_code_check.py`; content owner rpg-planner)
+- Scope: run the existing advisory check in CI as a report-only step; one finding per file with the list of mechanisms that cite it; count findings per PR; the escape line must carry proof: (a) hash-neutral, with the pinned cell(s), world, seed, ticks and both final hashes equal, which self-certifies; or (b) annotation, docstring or rename only, with rpg-designer's sign-off on the ticket; rpg-planner checks the proof. A bare reason is reported as unproven.
+- Evidence it fits: rpg-planner's replay found 14 of 36 `src`-touching merges in the last 150 would fire, 1-12 findings each (their number, not re-run).
+- Report-only for at least 2 weeks with counts of how often it fires and why. Required or not is a later owner decision.
+- RPG priority (#715 6911759453): while the check is report-only, the proof check never delays an RPG PR; an unproven claim is counted, not waited on. rpg-planner and rpg-designer review proofs when they have time, not on the PR's critical path.
+- Out of scope: editing `registries/mechanisms.yaml` (rpg-planner's; any change comes as exact before/after).
+
+**F3a. TCK-…-PARITY-TEST-PATH-AS-A-LIST** (standard, refactor; rpg-planner's lane: `docs/parity_ledger/**` including `schema.json` and the ledger rows)
+- Scope: change `test_path` in `docs/parity_ledger/schema.json` (today `string|null`) to a list of paths, with prose moved to a separate note field; migrate the existing rows with `tools/parity_ledger_writer.py` (agent-working's tool; check `git diff --stat` before and after); the 1,961 verified rows must keep their status and every path they have today.
+- Warning from my own measurement: split on `;`, `+` and `,` and strip backticks, or about 21 prose fragments are read as missing files.
+- Not in scope: the 1,210 verified rows with no `test_path` (their home is TCK-20261114-PARITY-LEDGER-TEST-PATH-ERRORS-REMAIN-IN-SEVEN-FILES), any status change, any automatic downgrade.
+- Needs rpg-planner-ubuntu's yes before it is filed, because it edits rpg paths.
+
+**F3b. TCK-…-PARITY-NEW-ROW-TEST-PATH-RATCHET-REPORT-ONLY** (standard, feature; agent-working's lane; depends on F3a)
+- Scope: a report-only check that a `verified` row added or changed after the cutover has a `test_path` list whose entries resolve to a collected test; `verified_offline` for rows resting on slow or integration tests CI does not run; a test node that is gone or no longer collects is reported as such (3 rows today: TOWN-019, STRAT-280, COMB-351, which rpg-planner files separately).
+- Not in scope: blocking, downgrading rows, the 1,210 existing untested rows.
+
+**F4. TCK-…-FRESHNESS-STAMPS-REPORT-ONLY** (standard: it builds a check, a stamp format and a worked example)
+- Scope: an optional stamp on a Bible chapter or engine contract (`verified_at: <sha>`, `owner: <seat>`); a report-only line when a file the chapter CITES has changed since the stamp (not any code change). Check first what "Certified Level 1" in the Bible already records so the stamp is not a second source of truth. If after the report-only window it fires on most RPG PRs, drop it (owner's words: "dropped if noisy").
+- Do not stamp anything in this ticket; it builds the check and one worked example.
+
+**F5a. TCK-…-DOC-CLASSIFICATION-LIST** (hotfix, read-only; agent-working's lane)
+- Scope: a script producing a list, per document under `docs/` (not archive): status, last-touched commit date, dead-path count, and whether another document restates its subject. Output is a list for the owner, never a change. It also lists the 14 `docs/brainstorm` documents with no status.
+
+**F5b. TCK-…-BRAINSTORM-DOCUMENT-STATUSES** (hotfix, data edit; rpg-planner's lane: `docs/brainstorm/**` routes to rpg)
+- Scope: assign a status to each of those 14 documents (owner decision Q2). If a status cannot be decided from the document, list it and leave it. Agent-working supplies the list from F5a; rpg-planner (or rpg-planner-ubuntu) makes the edit and co-signs. Needs rpg-planner-ubuntu's yes before it is filed.
+
+**F6. Prose reading sample** — held (lead-planner, 2026-11-16); see section 3.
+
+Order if dispatched at all: F1 and F5a (no prerequisite), F5b and F3a (rpg's lane, after rpg-planner-ubuntu agrees), then F3b (after F3a), then F2 and F4 (after F1 has run clean). All behind RPG work.
+
+## 3. The held prose-reading sample: draw and protocol (to start when balance/foundation work settles)
+
+Population: the 92 tracked markdown files under `docs/mechanics/` and `docs/engine/` (any depth), excluding the knowledge-gateway set and README files. Draw: Python `random.Random(20261116).sample(sorted(files), 10)`. The draw on db6b4579d:
+- docs/engine/architecture_reference.md
+- docs/engine/contracts/regression_and_verification.md
+- docs/engine/contracts/replay_contract.md
+- docs/engine/deterministic_execution.md
+- docs/engine/engineering_playbook_m10.md
+- docs/engine/matrices/full_certification_test_matrix.md
+- docs/engine/matrices/signal_truth_test_matrix.md
+- docs/engine/project_lawbook_m10.md
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/05_world_evolution.md
+Redraw if the population changes by more than a few files before the sample starts, with the same seed and the new commit recorded. The draw is skewed to `docs/engine` (the engine set is larger); if the owner wants all seven Bible chapters covered, read the three mechanics chapters not drawn instead of redrawing.
+
+Protocol, per document (one reader, rpg-designer; about one hour each is an estimate, not a measurement):
+1. Pick up to 5 checkable claims about code that still exists: an ordering (phase A before B), a rule (X is capped at N), a condition (Y only when Z), a default. Skip claims about intent or history.
+2. For each claim, find the file the document cites (or the file graphify/search_docs points to) and check it. Record: document, claim as written, file and symbol checked, verdict (true, false, cannot tell), and a one-line reason.
+3. A false claim is reported with the correct behaviour. Do not fix the document in the same pass; the fix is a normal change.
+4. Positive control: include one claim from each document chosen to be knowably false by editing a copy (a swapped number) to confirm the reader catches it; discard the control from the results.
+5. Report: claims checked, true/false/cannot-tell counts, per document, and the false claims in full. State plainly that 10 documents is a sample, not an audit, and name the population.
+
+Owner of the content: rpg-designer reads; I hold no opinion on whether the claims are true; agent-working draws and tabulates only.

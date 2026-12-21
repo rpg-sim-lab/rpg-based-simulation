@@ -1,0 +1,2 @@
+<!-- Received verbatim from lead-planner-u24 on 2026-12-06 (after #1073 merged as b2728e0ae), relaying u24 testing-planner. An addition to hunk (b) in lead-u24-testing-planner-escorts-known-red-hunks-ab-2026-12-06.md (12f592c2). -->
+One addition from testing-planner for the escorts ask under (b): FE42 is a caravan world, so its entry isn't retired on a single pass either. That replaces its ticket's earlier "retire if green after #1068". Please make sure the (b) wording covers FE42.

@@ -1,0 +1,59 @@
+# Draft: governing-file edits land without the owner seeing them
+
+For agent-working-planner to ticket. Suggested id: TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER. Standard tier, layer `ai`. Raised by lead-planner, 2026-10-31. Repo is public: keep the ticket to behaviour, with no contents of any local or project permission list.
+
+## Finding
+
+No rule of ours stops or shows these edits. This matches how it was set up; it is not a malfunction.
+
+| File | What happens in auto mode | Basis |
+|---|---|---|
+| `CLAUDE.md` | Auto-approved: no prompt, no classifier | Not on Claude Code's protected-path list; auto mode approves edits inside the working directory. Docs do not state this for CLAUDE.md by name (inferred); matches evidence 1 |
+| `.claude/settings.json` | Classifier decides; no prompt | Protected path, routed to the classifier in auto mode, and allow rules don't change that (docs) |
+| Both, in our guard | Allowed | `tools/sessions/guard.py`: owner rule 2026-10-07 "Drop all but critical", "governing files are protected by review and PR merge". `classify.py` already labels `governing_file_edit`; the guard then ignores the label |
+
+Local session logs, all in auto mode (times UTC, 10-31):
+- 09:37 CLAUDE.md, agent-working-implementer: succeeded.
+- 11:57 `.claude/settings.json`, agent-working-implementer: denied by the classifier as self-modification.
+- 13:05 `.claude/settings.json`, lead-planner: succeeded. That session's working directory was the main checkout, not the agent-working worktree.
+
+So seat and permission mode don't explain the split: both were auto. Most likely the classifier judged the two contexts differently; the lead's session held an owner instruction. That is inferred: the classifier's reasoning isn't visible and the two prompts weren't compared.
+
+Gaps this leaves:
+1. "Protected by review and PR merge" relies on the owner noticing, but nothing lists governing paths in a PR, and the owner often merges on a lead's summary.
+2. An edit is live before any PR. Settings and hooks hot-reload (plan section 7's `[Src]` note, line 256), so a local edit can change a seat's controls, the guard wiring included, with no merge at all.
+3. The classifier is one undocumented judgement call, not a control we can test.
+4. "Show the owner first" (guard ticket's criterion 3, the memory rule) is a practice nothing enforces.
+5. `GOVERNING_FILES` covers `CLAUDE.md` and the two settings files only. `tools/sessions/guard.py`, `classify.py` and `.github/workflows/` are not on it; the plan's section 28a governing-path list needs one definition.
+
+The planned `ConfigChange` warning (TCK-20261031-SDLC-GUARD-PAYLOADS-AND-SECRET-REDACTION) is only partial cover. Its documented sources are settings and skills, not CLAUDE.md, and the docs describe it around external changes without saying whether Claude's own edits fire it. Test that with a positive control before relying on it.
+
+Frequency at origin/main, 30 days: `CLAUDE.md` 7 commits, `.claude/settings.json` 8, against 424 commits overall. Commits, not edits or attempts.
+
+## Scope (recommended: detection, no settings change)
+
+1. One definition of governing paths in `tools/sessions/classify.py`, extended to the guard, classifier and workflows; section 28a's gate job later reuses it. Whether `GOVERNING_FILE_EDIT` itself widens or a second list is used is for the planner: the classify tests pin the current behaviour.
+2. `tools/delivery/pr_render.py`: when a PR touches a governing path, generate a visible list of those paths high in the body, from the diff against base. It is absent when none are touched.
+3. `tools/sessions/guard.py`: on `governing_file_edit`, still allow, but record an event (seat, path, time) to monitoring. Recording failure never fails the call. This is an attempt, not a landed edit; say so in the row.
+4. A retro line counting those events against the PR lists: an edit recorded but never in a PR is the case to look at.
+
+## Out of scope
+
+- Any `.claude/settings.json` or `CLAUDE.md` change. Blocking or prompting (see the owner's option below).
+- Rewriting the 10-07 rule.
+
+## Acceptance criteria
+
+1. A PR touching a governing path shows the list; one that doesn't shows nothing; tests for both.
+2. A governing edit by Edit and by Bash each writes one event, and the call still succeeds, with a test. A failed write doesn't fail the call.
+3. The existing allow-no-output guard behaviour for other actions is unchanged.
+4. The list's limit is stated in the PR section: it comes from PR-controlled code, so `.github/` changes are still checked on GitHub's files tab (plan section 28a).
+
+## Owner's option, not in this ticket
+
+Have the guard return `ask` for `governing_file_edit`, which would force a real prompt. This reverses part of the owner's 10-07 rule, so it is the owner's alone.
+- Docs: a hook `ask` normally goes to the prompt. On protected paths the classifier can still deny first, and if it approves the call still prompts. Not tested live here.
+- Cost: on the order of 15 prompts a month by commit count, likely more by edit count. The prompt appears in that seat's terminal, so it stalls an unattended seat until the owner reaches it.
+- Gain: closes gap 2, which detection only reports afterwards.
+
+Recommendation: detection first, then decide from its counts. The prompt is cheap enough to revisit soon.
