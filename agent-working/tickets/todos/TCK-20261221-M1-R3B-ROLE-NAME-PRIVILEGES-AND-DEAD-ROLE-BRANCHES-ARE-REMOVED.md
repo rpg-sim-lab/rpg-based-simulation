@@ -1,0 +1,105 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED
+phase: open
+date: 2026-12-21
+tags: []
+---
+
+# TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED
+
+## Title
+R3b: role-name privileges and dead role branches are removed (item 6 stage R3b, the rows that do not wait on item 8)
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+refactor
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 18; src 1-150; layers 4
+
+## Request Summary
+Stage R3b of item 6 stage R3, split off TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES the same way R3a was. Picked by rpg-planner (u24) as ubuntu's second M1 item (owner #1093 7921032607 A); dispatch text #634 7921346425, which this ticket transcribes. Rows come from the item 6 inventory (lane B commit 6a8df6a39, `agent-working/staging_artifacts/TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES/investigation.md`, the R3 table and the U rows); categories are rpg-designer's accepted mapping (sha 7610da24). No design review: the change only removes branches.
+
+## Scope
+Category 1 (privilege removal) and category 3 (dead code) rows that do not depend on item 8. Do U-01 first.
+1. **U-01** `src/domains/cooperation/providers.py:118`: the int literal `role != 1` keeps a hostile SHOPKEEPER as a partner candidate. Remove the role exception; hostility decides alone. Live (`ENABLE_SOCIAL_COOPERATION` default ON).
+2. **R3-06** `src/world/environment.py:83,86`: the HERO_GUILD slow near a `stronghold` (caller `movement.py:374`; inert, no stronghold writer since D71). Remove, with the `tests/unit/world/test_aura.py` fixture branch.
+3. **R3-07** `src/world/calamity.py:103`: a hero death raises a calamity. `apply_calamity_consequences` has no caller; remove it (record the grep and its output).
+4. **R3-09** `src/domains/adventure/scoring.py:252-255`: every non-HERO's quest benefit x0.5 (the `else` of :229). Remove the halving. Live.
+5. **R3-14** `src/systems/world_systems/routine.py:119,121,125`: the SHOPKEEPER, HERO and GUARD routine boosts. Remove. Live (re-verify the spec's "match no goal" claim and record what you find).
+6. **R3-15** `src/core/builder.py:709`: a child leans to combat when both parents are HERO. Remove. Live on births.
+7. **R3-24** `src/domains/perception/filter.py:84`: `signal.kind` "HERO"/"MONSTER" is never produced. Delete.
+8. **U-02** `src/domains/cooperation/providers.py:140` and `src/domains/cooperation/evaluators.py:195`: the hidden 20-gold SHOPKEEPER hireling cost. Remove.
+9. **U-03 and U-04** `src/domains/adventure/scoring.py:194,199`: the GUARD patrol and SHOPKEEPER trade-route boosts (dead: directives are None). Delete.
+10. **U-09** `src/content_semantics/role.py:65,72,79`: `is_combatant`, `is_civilian` and `is_worker` have no caller in `src/`. Delete.
+11. The name-branch probe rows for these sites close in the same change (ratchet down). Edits to `tests/architecture/**` go through testing-planner, which owns that path.
+12. Bible, parity ledger and `docs/guidelines/intentional_divergences.md` updated for the live rows (1, 4, 5, 6, 8), next free divergence number on main at commit time.
+
+## Out of Scope
+- Every category-2 re-ground.
+- Every row tied to item 8 stage 8a: R3-08, R3-10, R3-11, R3-12, R3-13, R3-16 to R3-21, U-05 to U-08.
+- R3-03 (its own ticket).
+- R3-22, R3-23 and R3-25 (allowlist rows with reasons).
+- Lane A's files, which this ticket must not touch: `src/engine/tactical.py`, `src/engine/power_judgement.py`, `src/engine/body_verdicts.py`, `src/domains/combat_engagement/*`.
+
+## Acceptance Criteria
+- None of the 10 sites above branches on a role or kind name; the dead functions are gone, with no-caller evidence recorded.
+- A hostile SHOPKEEPER is never a partner candidate (test); no occupation adds a hidden hireling cost (test).
+- Quest benefit, routine weights and the birth lean do not depend on HERO, SHOPKEEPER or GUARD (a test per live row).
+- Probe allowlist rows for these sites are removed.
+- Before the PR, one BEHAVIOUR kit on the ubuntu host (hashes, hunger rows, predation pairs, SimQ k0, @slow of the touched domains), slot asked of the lead first. SimQ moves are re-pinned in this PR, attributed treatment-minus-CONTROL.
+
+## Related Tickets
+- Parent: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES (rpg-planner adds the split note on its next filings commit).
+- Sibling: TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF (R3a, merged #1185).
+- Runs beside: TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH (8b). No src overlap at 8b head 0da13323d; both may edit `tests/unit/core/test_occupation_field.py`'s reader allowlist, so the second to land merges the other.
+
+## Related Docs
+- `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md` (R3)
+- `docs/plans/systemic_world/m1_kernel_spec_item_8.md` (the R3 rows it cites)
+- `docs/mechanics/07_social_political_dynamics.md` (cooperation), `docs/mechanics/04_strategic_cognition.md` (routine, quest scoring)
+
+## Related Stored Artifacts
+- Item 6 inventory: commit 6a8df6a39, investigation.md (the R3 and U tables)
+
+## Related Code Areas
+src/domains/cooperation/, src/domains/adventure/scoring.py, src/systems/world_systems/routine.py, src/core/builder.py, src/world/environment.py, src/world/calamity.py, src/domains/perception/filter.py, src/content_semantics/role.py
+
+## Assumptions / Open Questions
+- Row questions go to rpg-planner [d2ea9e] directly (owner #1093 7921032607 B); record the answers here.
+- R3-07 is category 2 in the inventory ("subject of standing: none yet, so remove"); it is in scope as dispatched.
+
+## Durable state, lifecycle and clocks
+No new durable state. Removes branches only.
+
+## Problem
+Ten sites still branch on a role or kind name: four give a live privilege or penalty (hostile shopkeeper partner, non-HERO quest halving, routine boosts, HERO birth lean, hidden hireling cost), the rest are dead code.
+
+## Approach
+Delete each branch so the shared rule decides; one commit per row group; tests per live row; one behaviour kit before the PR.
+
+## Revert Path
+Revert the PR; no data or schema change.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
