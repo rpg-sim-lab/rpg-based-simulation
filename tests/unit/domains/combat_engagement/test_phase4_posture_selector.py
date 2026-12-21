@@ -27,7 +27,7 @@ def test_weaker_enemy_selects_engage():
         risk_score=0.1, value_score=0.8, acceptable=True, reasons=()
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.ENGAGE
 
 
@@ -42,7 +42,7 @@ def test_unknown_equal_enemy_selects_probe():
         risk_score=0.4, value_score=0.5, acceptable=True, reasons=()
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.PROBE
 
 
@@ -57,7 +57,7 @@ def test_stronger_enemy_without_objective_selects_avoid():
         risk_score=0.8, value_score=0.2, acceptable=False, reasons=()
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.AVOID
 
 
@@ -73,7 +73,7 @@ def test_low_hp_selects_retreat():
         risk_score=0.9, value_score=0.1, acceptable=False, reasons=()
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.RETREAT
 
 
@@ -88,5 +88,5 @@ def test_grudge_selects_vengeance_engage():
         risk_score=0.6, value_score=0.9, acceptable=True, reasons=("grudge_vengeance",)
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.VENGEANCE_ENGAGE

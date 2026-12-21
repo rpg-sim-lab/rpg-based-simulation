@@ -415,7 +415,7 @@ class CombatEngagementPhase:
 
             # 2. Subjective Pre-combat evaluation
             result = CombatEngagementDecisionService.evaluate(
-                actor, target, state, judge(actor, target, state), memory=prior_memory
+                actor, target, judge(actor, target, state), memory=prior_memory
             )
 
             # A posture (and its bridge mapping) is a verdict about a fight, so only an attack target gets one.

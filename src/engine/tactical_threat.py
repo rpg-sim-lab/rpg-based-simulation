@@ -17,10 +17,10 @@ from __future__ import annotations
 from enum import Enum
 from typing import TYPE_CHECKING, List, Sequence
 
+from src.content.power_settings import power_settings
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.state import EntityState
-from src.content.power_settings import power_settings
 from src.engine.need_wake import NEED_WAKE_CADENCE
 
 # What another body can be observed doing lives in the leaf module ``observed_acts``; imported back so existing imports from here keep working.

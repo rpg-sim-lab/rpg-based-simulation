@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import Optional
 
 from src.core.state import EntityState
-from src.core.state import AuthoritativeState
 from src.domains.combat_engagement.schema import CombatEngagementDecisionResult, OpponentModel, PowerJudgement
 from src.domains.combat_engagement.perception import OpponentPerceptionService
 from src.domains.combat_engagement.self_estimate import SelfCombatEstimateService
@@ -27,7 +26,6 @@ class CombatEngagementDecisionService:
     def evaluate(
         actor: EntityState,
         target: EntityState,
-        state: AuthoritativeState,
         judgement: PowerJudgement,
         memory: Optional[OpponentModel] = None,
         objective_pressure: float = 0.0,
@@ -61,8 +59,6 @@ class CombatEngagementDecisionService:
         risk_eval = EngagementRiskEvaluator.evaluate(actor, opponent_est, self_est, judgement.own_power, objective_pressure)
 
         return CombatPostureSelector.select(
-            actor_id=actor.id,
-            target_id=target.id,
             opponent_est=opponent_est,
             self_est=self_est,
             risk_eval=risk_eval,

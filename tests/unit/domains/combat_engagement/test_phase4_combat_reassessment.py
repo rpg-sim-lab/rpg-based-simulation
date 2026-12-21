@@ -42,7 +42,7 @@ def test_high_damage_received_triggers_retreat_reassessment():
     state = _state([actor, target])
     
     # Establish previous decision (e.g. earlier when healthy we had PROBE/ENGAGE)
-    prev = CombatEngagementDecisionService.evaluate(_entity(1, hp=100), target, state, judge_power(_entity(1, hp=100), target, state))
+    prev = CombatEngagementDecisionService.evaluate(_entity(1, hp=100), target, judge_power(_entity(1, hp=100), target, state))
     assert prev.posture == CombatPosture.PROBE
     
     # Simulate dynamic combat events: actor took heavy damage

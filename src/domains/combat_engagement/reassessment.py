@@ -72,14 +72,14 @@ class CombatReassessmentService:
             
             self_est = replace(self_est, constraints=tuple(list(self_est.constraints) + ["near_death"]))
             
-            res = CombatPostureSelector.select(actor.id, target.id, opp_est, self_est, risk_eval, judgement)
+            res = CombatPostureSelector.select(opp_est, self_est, risk_eval, judgement)
             # Record last reassessed tick
             res.trace["last_reassessed_tick"] = current_tick
             return res
 
         if heavy_damage or skill_observed:
             # Run a full subjective evaluation again
-            res = CombatEngagementDecisionService.evaluate(actor, target, state, judgement)
+            res = CombatEngagementDecisionService.evaluate(actor, target, judgement)
             new_trace = dict(res.trace)
             new_trace["last_reassessed_tick"] = current_tick
             from src.engine.apply import replace

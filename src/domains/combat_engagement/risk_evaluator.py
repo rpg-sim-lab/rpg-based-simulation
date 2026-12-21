@@ -52,8 +52,6 @@ class EngagementRiskEvaluator:
         bravery = get_trait("bravery")
         greed = get_trait("greed")
         sociability = get_trait("sociability")
-        
-        # Derive caution from bravery
         caution = max(0.0, min(1.0, 1.0 - bravery))
 
         # ── 2. Victory Confidence & Death Risk ───────────────────────────────

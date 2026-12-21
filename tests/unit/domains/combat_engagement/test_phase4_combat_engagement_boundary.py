@@ -57,7 +57,7 @@ def test_engagement_service_does_not_execute_attack():
     state = _state([actor, target])
 
     # Run pre-combat engagement service
-    result = CombatEngagementDecisionService.evaluate(actor, target, state, judge_power(actor, target, state))
+    result = CombatEngagementDecisionService.evaluate(actor, target, judge_power(actor, target, state))
 
     # Pre-combat should not mutate HP or register attacks
     assert result.actor_id == 1
@@ -75,6 +75,6 @@ def test_engagement_service_does_not_mutate_state():
     initial_dict = actor.to_canonical_dict()
     
     # Run evaluation
-    CombatEngagementDecisionService.evaluate(actor, target, state, judge_power(actor, target, state))
+    CombatEngagementDecisionService.evaluate(actor, target, judge_power(actor, target, state))
     
     assert actor.to_canonical_dict() == initial_dict

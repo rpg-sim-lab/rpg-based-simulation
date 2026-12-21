@@ -42,7 +42,7 @@ def test_combat_engagement_decision_result_contains_detailed_trace():
     state = _state([actor, target])
 
     # Run evaluation
-    result = CombatEngagementDecisionService.evaluate(actor, target, state, judge_power(actor, target, state))
+    result = CombatEngagementDecisionService.evaluate(actor, target, judge_power(actor, target, state))
 
     # Verify decision includes required diagnostic telemetry
     assert result.actor_id == 1

@@ -27,8 +27,6 @@ class CombatPostureSelector:
 
     @staticmethod
     def select(
-        actor_id: int,
-        target_id: int,
         opponent_est: PerceivedOpponentEstimate,
         self_est: SelfCombatEstimate,
         risk_eval: EngagementRiskEvaluation,
@@ -81,8 +79,8 @@ class CombatPostureSelector:
                 reason = "Risk rejected, watching target without commitment."
 
         return CombatEngagementDecisionResult(
-            actor_id=actor_id,
-            target_id=target_id,
+            actor_id=self_est.actor_id,
+            target_id=opponent_est.target_id,
             posture=posture,
             risk_evaluation=risk_eval,
             opponent_estimate=opponent_est,
