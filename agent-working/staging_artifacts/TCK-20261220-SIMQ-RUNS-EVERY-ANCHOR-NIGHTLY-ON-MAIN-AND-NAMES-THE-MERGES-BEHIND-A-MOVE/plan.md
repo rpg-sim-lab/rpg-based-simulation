@@ -44,3 +44,11 @@ Bisect beyond the listing, per-pillar spread tolerances, re-anchoring, host-run 
 - The first scheduled run only happens after merge; AC4/AC8 are shown by dispatch runs and fixtures.
 
 _Written before any code, 2026-12-21._
+
+## Rulings from rpg-planner (2026-12-21): plan OK, code waits for testing-planner on steps 3-5
+- Q1: any letter change plus the score tolerance. NEW AC9: two runs on the SAME sha (dispatch or shard re-run) give byte-identical rows for at least the 200t keys. If not, STOP and tell rpg-planner before choosing a band.
+- Q2: one rolling issue labelled `simq-nightly`, rpg-gate-report.yml pattern. Only scheduled runs on main post; a dispatch writes the summary and the artifact only. Check whether `tools/test_architecture/rpg_gate_issue` takes a label/marker parameter and reuse it (ask testing-planner before changing it); else keep my own post-state function.
+- Q3: cron `37 6 * * *` (after rpg-gate-report 05:23).
+- Moves INTO the pins (back in band) get their own "improved" section; they count as NEW against last night but are never read as regressions.
+- Step 8: workflow_dispatch needs the file on the default branch, so the red/green demo and AC1 wall time run AFTER merge, recorded as a ticket line "verified after merge: run ids ...". Pre-merge proof: unit tests on fixtures plus local `simq_nightly.py plan/compare/report` on fixture rows (no src import, no slot). Revert path: delete the workflow file.
+- Step 4: keep `make simq-full-audit-full`.
