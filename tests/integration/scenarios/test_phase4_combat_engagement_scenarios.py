@@ -10,7 +10,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.state import CombatComponent, BiologicalComponent, PersonalityComponent, AuthoritativeState
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.domains.combat_engagement.schema import CombatPosture, OpponentModel
-from src.domains.combat_engagement.reassessment import CombatReassessmentService
+from src.domains.combat_engagement.reassessment import CombatReassessmentService, stamped_with_tick
 from src.domains.combat_engagement.phase import opponent_subject_key
 from src.engine.power_judgement import PowerBasis, judge_power
 from tests.unit.engine.test_power_judgement import body, state_of, templates, world  # noqa: F401 (fixtures)
@@ -129,10 +129,10 @@ def test_scenario_4_5_hidden_skill_revealed_mid_combat():
     events = [{"attacker_id": 2, "skill_id": "heavy_strike"}]
 
     # Reassess
-    res_reassessed = CombatReassessmentService.reassess(actor, target, events, res_initial, state, judge_power(actor, target, state))
+    res_reassessed = CombatReassessmentService.reassess(actor, target, events, res_initial, judge_power(actor, target, state))
 
     # Since skill was observed, full evaluation was run which records reassessment trigger
-    assert res_reassessed.trace.get("last_reassessed_tick") is not None
+    assert stamped_with_tick(res_reassessed, 7).trace.get("last_reassessed_tick") == 7
 
 
 def test_scenario_4_6_monster_self_preservation():

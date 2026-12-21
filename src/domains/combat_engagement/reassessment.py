@@ -15,9 +15,25 @@ from src.domains.combat_engagement.schema import CombatEngagementDecisionResult,
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 
 
+REASSESSMENT_COOLDOWN_TICKS = 3
+
+
+def reassess_on_cooldown(previous_decision: CombatEngagementDecisionResult, current_tick: int) -> bool:
+    """True while a posture was reassessed too recently to reassess again (the caller skips `reassess`)."""
+    return current_tick - previous_decision.trace.get("last_reassessed_tick", 0) < REASSESSMENT_COOLDOWN_TICKS
+
+
+def stamped_with_tick(decision: CombatEngagementDecisionResult, current_tick: int) -> CombatEngagementDecisionResult:
+    """The decision with the tick it was reassessed at recorded, for `reassess_on_cooldown` to read next time."""
+    from src.engine.apply import replace
+
+    return replace(decision, trace={**decision.trace, "last_reassessed_tick": current_tick})
+
+
 class CombatReassessmentService:
     """
-    Evaluates dynamic mid-combat updates.
+    Evaluates dynamic mid-combat updates. The caller checks `reassess_on_cooldown` first and stamps a changed
+    result with `stamped_with_tick`.
     """
 
     @staticmethod
@@ -26,20 +42,11 @@ class CombatReassessmentService:
         target: EntityState,
         recent_combat_events: Sequence[Dict[str, Any]],
         previous_decision: CombatEngagementDecisionResult,
-        state: Any,
         judgement: PowerJudgement,
     ) -> CombatEngagementDecisionResult:
         """
         Reassess posture if significant events (damage, skill observed) occurred.
         """
-        # Cooldown guard: do not reassess if posture changed too recently
-        cooldown_ticks = previous_decision.trace.get("last_reassessed_tick", 0)
-        current_tick = getattr(state, "tick", 0)
-        
-        if current_tick - cooldown_ticks < 3:
-            # Skip evaluation, return previous decision
-            return previous_decision
-
         hp = getattr(actor.combat, "hp", 100)
         max_hp = getattr(actor.combat, "max_hp", 100)
         hp_ratio = hp / max(1, max_hp)
@@ -72,18 +79,11 @@ class CombatReassessmentService:
             
             self_est = replace(self_est, constraints=tuple(list(self_est.constraints) + ["near_death"]))
             
-            res = CombatPostureSelector.select(opp_est, self_est, risk_eval, judgement)
-            # Record last reassessed tick
-            res.trace["last_reassessed_tick"] = current_tick
-            return res
+            return CombatPostureSelector.select(opp_est, self_est, risk_eval, judgement)
 
         if heavy_damage or skill_observed:
             # Run a full subjective evaluation again
-            res = CombatEngagementDecisionService.evaluate(actor, target, judgement)
-            new_trace = dict(res.trace)
-            new_trace["last_reassessed_tick"] = current_tick
-            from src.engine.apply import replace
-            return replace(res, trace=new_trace)
+            return CombatEngagementDecisionService.evaluate(actor, target, judgement)
 
         return previous_decision
 
