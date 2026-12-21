@@ -68,7 +68,9 @@ def test_new_bash_secret_scan_hook_entry_registered():
     secret_scan_commands = [c for c in commands if "scan_for_secrets" in c or "write_path_guard" in c]
     assert len(secret_scan_commands) == 1
 
-    grep_nudge_commands = [c for c in commands if "graphify" in c]
+    # The grep-nudge entry is now a call to the narrowed hook script (TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK,
+    # owner #1093 7884061139); its message text is pinned in test_context_search_hook.py.
+    grep_nudge_commands = [c for c in commands if "context_search_hook.py" in c]
     assert len(grep_nudge_commands) == 1
 
 
@@ -153,19 +155,22 @@ def test_existing_bash_and_sidecar_hooks_untouched():
     settings = _load_settings()
     pre_tool_use = settings["hooks"]["PreToolUse"]
 
-    grep_nudge_command = pre_tool_use[1]["hooks"][0]["command"]
-    assert pre_tool_use[1]["matcher"] == "Bash"
+    grep_nudge_entries = [e for e in pre_tool_use if "context_search_hook.py" in e["hooks"][0]["command"]]
+    assert len(grep_nudge_entries) == 1
+    grep_nudge_command = grep_nudge_entries[0]["hooks"][0]["command"]
+    assert grep_nudge_entries[0]["matcher"] == "Bash"
     # TCK-20260923-GREP-HOOK-SEARCH-DOCS-MENTION amended this hook's message: it previously
     # mentioned only "graphify", never search_docs, despite CLAUDE.md requiring search_docs
     # first. The literal old string this test pinned no longer exists by design -- pin the new,
     # corrected invariant instead (search_docs named, graphify still referenced, still no
     # overlap with the separate secret-scan hook).
-    assert "search_docs" in grep_nudge_command
-    assert "graphify" in grep_nudge_command
+    # Since TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK (owner #1093 7884061139) the message lives in
+    # tools/agent-monitoring/context_search_hook.py (test_context_search_hook.py pins search_docs and graphify there).
     assert "scan_for_secrets" not in grep_nudge_command
 
-    edit_write_command = pre_tool_use[3]["hooks"][0]["command"]
-    assert pre_tool_use[3]["matcher"] == "Edit|Write"
+    edit_write_entries = [e for e in pre_tool_use if e["matcher"] == "Edit|Write"]
+    assert len(edit_write_entries) == 1
+    edit_write_command = edit_write_entries[0]["hooks"][0]["command"]
     assert (
         "sidecar-check: agent-working/tickets/inprogress/ has an active ticket but .claude/current_run has no run_id."
         in edit_write_command
