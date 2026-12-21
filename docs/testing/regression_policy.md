@@ -108,7 +108,7 @@ When a hard gate test fails, follow these steps in order:
 
 1. **Identify the requirement group.** Look up the failing test file in `docs/testing/requirement_traceability.md`. What law or requirement does it protect?
 
-2. **Check the compliance checklist.** Find the relevant item in `docs/compliance/checklist.md`. Is it marked `[x]` with a `TEST:` path? Does the failing test match the cited proof?
+2. **Check the parity ledger.** Find the relevant entry in `docs/parity_ledger/`. Does its `test_path` name the failing test? (`docs/compliance/checklist.md` is historical and no longer the proof record.)
 
 3. **Check the parity ledger.** Find the relevant entry in `docs/parity_ledger/` for the subsystem. Is `status: verified` or `status: divergent`? If `divergent`, was this expected?
 
@@ -156,10 +156,10 @@ A **P0 test** is any test that protects a P0 requirement (see `docs/testing/requ
 **Rules:**
 - A P0 test can only be updated when there is a filed intentional divergence in `docs/guidelines/intentional_divergences.md` that explicitly covers the behavior being changed.
 - The parity ledger entry for the affected subsystem (`docs/parity_ledger/`) must be updated in the same session — `status`, `v2_evidence`, and `divergence_note`.
-- The `docs/compliance/checklist.md` entry for the affected law must be updated if the proof path changes.
-- The ticket closing the change must list all three: divergence doc, parity ledger entry, and checklist item.
+- The parity ledger entry's `test_path` must be updated if the proof path changes (`docs/compliance/checklist.md` is historical and is not edited).
+- The ticket closing the change must list both: divergence doc and parity ledger entry.
 
-**Who has authority:** Any contributor may propose a P0 test change. It requires explicit acknowledgment from a reviewer who has read the three supporting documents above. An automated agent implementing a ticket must record the parity ledger update as a verified step before closing the ticket.
+**Who has authority:** Any contributor may propose a P0 test change. It requires explicit acknowledgment from a reviewer who has read the supporting documents above. An automated agent implementing a ticket must record the parity ledger update as a verified step before closing the ticket.
 
 ---
 

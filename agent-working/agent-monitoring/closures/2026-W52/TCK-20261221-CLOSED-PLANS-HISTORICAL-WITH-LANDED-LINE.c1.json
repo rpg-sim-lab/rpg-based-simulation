@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "49e3302ab5a9a70c0ed030cd410a3ebf339d06f0",
+  "close_ts": "2026-12-21T07:41:25Z",
+  "closure_id": "TCK-20261221-CLOSED-PLANS-HISTORICAL-WITH-LANDED-LINE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-CLOSED-PLANS-HISTORICAL-WITH-LANDED-LINE",
+    "claude-TCK-20261221-CLOSED-PLANS-HISTORICAL-WITH-LANDED-LINE-1797838883298"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "77c4f6c4-29e0-4c70-a814-02fe3820fd94": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "77c4f6c4-29e0-4c70-a814-02fe3820fd94"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-CLOSED-PLANS-HISTORICAL-WITH-LANDED-LINE",
+  "tier": "standard",
+  "writer": "hand"
+}

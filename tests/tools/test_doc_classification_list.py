@@ -20,6 +20,7 @@ def _repo(tmp_path: Path) -> Path:
         "`tools/real.py:12` `tools/real.py --flag` `tools/` `tools/gone.py` `tools/*.py` tools/unquoted.py\n",
         "docs/b.md": "# The damage formula calculation rules\n",
         "docs/brainstorm/idea.md": "# An idea\n",
+        "docs/plans/closed.md": "---\nstatus: historical\n---\n# Closed plan\n`tools/gone.py` `tools/also_gone.py`\n",
         "docs/brainstorm/dated.md": "---\nstatus: historical\n---\n# Old\n",
         "docs/archive/old.md": "# Damage formula calculation rules\n",
     }
@@ -67,3 +68,12 @@ def test_working_tree_edits_are_not_read(tmp_path: Path) -> None:
     rows = {r.path: r for r in dcl.build_rows(root, "HEAD")}
 
     assert rows["docs/b.md"].status is None
+
+
+def test_a_historical_document_shows_no_dead_paths(tmp_path: Path) -> None:
+    """R16: a frozen plan is skipped, and the same dead paths in an active document are still counted."""
+    rows = {r.path: r for r in dcl.build_rows(_repo(tmp_path), "HEAD")}
+
+    assert rows["docs/plans/closed.md"].status == "historical"
+    assert rows["docs/plans/closed.md"].dead_paths == 0
+    assert rows["docs/a.md"].dead_paths == 1
