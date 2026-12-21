@@ -9,7 +9,7 @@ tags: []
 # tools/rpg_measure
 
 Tools for the paired-arm and own-job measurements the RPG track runs on frozen trees: `paired.py` (paired arms), `arm_child.py` (one arm, one run), `env_digest.py`
-(the installed-distributions digest of the running interpreter), `stats.py`, and `kit_preflight.py` (below).
+(the installed-distributions digest of the running interpreter), `stats.py`, and `kit_preflight.py` (below), and `simq_nightly.py` (the SimQ nightly comparator: plan, run, compare, report, baseline, post, confirm; see `docs/simulation_quality/audit_workflow.md` section 6).
 
 ## Where a measurement stage runs (TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS)
 
