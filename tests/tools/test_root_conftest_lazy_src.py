@@ -72,3 +72,43 @@ def test_the_snapshot_equals_the_old_module_level_computation() -> None:
     assert "DIGEST" in old_out.stdout, old_out.stderr[-2000:]
     assert "DIGEST" in new_out.stdout, new_out.stderr[-2000:]
     assert new_out.stdout.split("DIGEST")[1] == old_out.stdout.split("DIGEST")[1]
+
+
+def _child_pytest(tmp_path: Path, test_source: str, plugin_source: str = "") -> subprocess.CompletedProcess:
+    """Run a generated test file under the root conftest loaded as a plugin, in a child process outside tests/."""
+    (tmp_path / "test_generated.py").write_text(test_source, encoding="utf-8")
+    (tmp_path / "forcing_plugin.py").write_text(plugin_source or "pass\n", encoding="utf-8")
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "PYTHONPATH": f"{tmp_path}:{REPO}", "PYTHONDONTWRITEBYTECODE": "1"}
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "forcing_plugin", "-p", "tests.conftest",
+         "--resource-budget", "off", "--rootdir", str(tmp_path), str(tmp_path / "test_generated.py")],
+        cwd=tmp_path, capture_output=True, text=True, timeout=600, env=env,
+    )
+
+
+def test_a_test_that_imports_src_in_its_body_fails_loudly_not_into_real_data_runs(tmp_path: Path) -> None:
+    """B1 of the review: the kernel-output redirect cannot be installed once the test body imports src, so the test fails."""
+    done = _child_pytest(tmp_path, "def test_lazy():\n    import src.engine.kernel  # noqa: F401\n")
+    assert done.returncode != 0, done.stdout[-1500:]
+    assert "imported src inside its body; the kernel output redirect did not run" in done.stdout
+
+    marked = _child_pytest(tmp_path, "import pytest\n\n@pytest.mark.real_data_runs\ndef test_lazy():\n    import src.engine.kernel  # noqa: F401\n")
+    assert marked.returncode == 0, marked.stdout[-1500:]
+
+
+def test_a_failed_snapshot_makes_every_later_test_fail_instead_of_running_without_isolation(tmp_path: Path) -> None:
+    """B2 of the review: if the snapshot raises, the finder is already gone and later src imports succeed; the guard fails."""
+    plugin = (
+        "import tests.conftest as c\n"
+        "def boom():\n    raise RuntimeError('forced snapshot failure')\n"
+        "c._take_src_snapshot = boom\n"
+    )
+    source = (
+        "def test_first_import_sees_the_error():\n"
+        "    try:\n        import src.core.items  # noqa: F401\n    except RuntimeError:\n        pass\n\n"
+        "def test_second_import_succeeds_but_isolation_is_off():\n    import src.core.items  # noqa: F401\n\n"
+        "def test_later_test():\n    assert True\n"
+    )
+    done = _child_pytest(tmp_path, source, plugin)
+    assert done.returncode != 0, done.stdout[-1500:]
+    assert "test isolation is off" in done.stdout and "forced snapshot failure" in done.stdout

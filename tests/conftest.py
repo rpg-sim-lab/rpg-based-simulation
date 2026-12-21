@@ -21,6 +21,7 @@ class _SrcSnapshot(NamedTuple):
 
 
 _SNAPSHOT: Optional[_SrcSnapshot] = None
+_SNAPSHOT_ERROR: Optional[BaseException] = None
 
 
 def _take_src_snapshot() -> None:
@@ -113,9 +114,14 @@ class _SnapshotBeforeFirstSrcImport(importlib.abc.MetaPathFinder):
 
     def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> None:
         if fullname == "src" or fullname.startswith("src."):
+            global _SNAPSHOT_ERROR
             if self in sys.meta_path:
                 sys.meta_path.remove(self)
-            _take_src_snapshot()
+            try:
+                _take_src_snapshot()
+            except BaseException as exc:  # keep it: the guard fixture reports it for every later test
+                _SNAPSHOT_ERROR = exc
+                raise
         return None
 
 
@@ -245,6 +251,27 @@ def pytest_collection_modifyitems(config, items):
         raise pytest.UsageError("\n" + "\n".join(errors))
 
 
+def _src_isolation_is_off() -> bool:
+    return "src" in sys.modules and _SNAPSHOT is None
+
+
+def _fail_if_src_isolation_is_off(where: str) -> None:
+    if _src_isolation_is_off():
+        pytest.fail(
+            f"{where}: src is imported but the canonical registry snapshot was never taken, so the registry reset fixtures "
+            f"do nothing and test isolation is off for the rest of this run. The snapshot failed with: {_SNAPSHOT_ERROR!r}",
+            pytrace=False,
+        )
+
+
+@pytest.fixture(autouse=True)
+def _src_snapshot_guard():
+    """Fail loudly, never silently run without registry isolation (TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT)."""
+    _fail_if_src_isolation_is_off("before the test")
+    yield
+    _fail_if_src_isolation_is_off("after the test")
+
+
 def _restore_canonical_registry() -> None:
     """Restore ItemRegistry to the canonical test state; nothing to do while src has not been imported."""
     snap = _SNAPSHOT
@@ -336,9 +363,19 @@ def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
     mock rng is affected (the draw is where the kernel names its run); every kernel on a real rng, one with an explicit run_id, and a repository
     that names its own base_dir keep their behaviour, and a test that deliberately checks data/runs opts out with ``@pytest.mark.real_data_runs``."""
     if request.node.get_closest_marker("real_data_runs"):
+        yield
         return
     if _SNAPSHOT is None:
-        return  # src was never imported in this process, so no Kernel exists to redirect
+        # src has not been imported yet, so no Kernel exists to redirect. If the test imports it in its body the redirect
+        # cannot be installed any more, so say so instead of letting a Kernel write into the real data/runs.
+        yield
+        if "src.engine.kernel" in sys.modules:
+            pytest.fail(
+                "this test imported src inside its body; the kernel output redirect did not run. Import src at the top "
+                "of the test module (then the root conftest sets everything up), or mark the test real_data_runs.",
+                pytrace=False,
+            )
+        return
     from unittest.mock import NonCallableMock
 
     from src.engine import kernel as kernel_module
@@ -358,6 +395,7 @@ def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
 
     monkeypatch.setattr(kernel_module, "new_run_id", new_run_id)
     monkeypatch.setattr(repo_module.RunArtifactRepository, "__init__", redirected)
+    yield
 
 
 @pytest.fixture(autouse=True)
