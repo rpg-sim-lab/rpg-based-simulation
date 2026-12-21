@@ -29,25 +29,45 @@ def test_this_run_is_excluded_and_no_artifact_means_no_baseline():
     assert sn.pick_baseline(RUNS, lambda run_id: False) is None
 
 
-def test_fetch_baseline_with_nothing_starts_a_new_baseline_and_never_raises(tmp_path):
+def _gh(artifacts, fail_download=False, fail_list=False):
     def gh(args):
-        if args[0] == "run" and args[1] == "list":
+        if args[:2] == ["run", "list"]:
+            if fail_list:
+                raise subprocess.CalledProcessError(1, "gh")
             return json.dumps(RUNS)
-        raise subprocess.CalledProcessError(1, "gh")
+        if args[0] == "api":
+            run_id = int(args[1].split("/runs/")[1].split("/")[0])
+            return json.dumps({"artifacts": [{"name": "simq-nightly-rows", "expired": False}] if run_id in artifacts else []})
+        if fail_download:
+            raise subprocess.CalledProcessError(1, "gh")
+        target = Path(args[args.index("-D") + 1]); target.mkdir(parents=True); (target / "rows.json").write_text('{"sha": "x", "rows": [], "failures": []}')
+        return ""
+    return gh
 
-    out = tmp_path / "previous.json"
-    assert sn.fetch_baseline(out, "9", gh).startswith("no baseline") and not out.exists()
+
+def test_no_artifact_anywhere_is_none_not_failed(tmp_path):
+    kind, message = sn.fetch_baseline(tmp_path / "previous.json", "9", _gh(artifacts=set()))
+    assert kind == "none" and message.startswith("no baseline") and not (tmp_path / "previous.json").exists()
+
+
+def test_a_listed_artifact_that_fails_to_download_is_a_lookup_failure_not_a_fallback_to_an_older_run(tmp_path):
+    kind, message = sn.fetch_baseline(tmp_path / "previous.json", "9", _gh(artifacts={4, 3}, fail_download=True))
+    assert kind == "failed" and "lookup failed" in message and not (tmp_path / "previous.json").exists()
+    assert sn.fetch_baseline(tmp_path / "p2.json", "9", _gh(artifacts=set(), fail_list=True))[0] == "failed"
 
 
 def test_fetch_baseline_copies_the_rows_of_the_chosen_run(tmp_path):
-    def gh(args):
-        if args[1] == "list":
-            return json.dumps(RUNS)
-        target = Path(args[args.index("-D") + 1]); target.mkdir(parents=True); (target / "rows.json").write_text('{"sha": "x", "rows": [], "failures": []}')
-        return ""
-
     out = tmp_path / "previous.json"
-    assert "run 4" in sn.fetch_baseline(out, "9", gh) and json.loads(out.read_text())["sha"] == "x"
+    kind, message = sn.fetch_baseline(out, "9", _gh(artifacts={3, 4}))
+    assert kind == "ok" and "run 4" in message and json.loads(out.read_text())["sha"] == "x"
+
+
+def test_a_failed_baseline_lookup_makes_the_night_red_and_is_a_tracked_failure():
+    anchors = {"k_seed1_200t": {"AGENCY": {"grade": "B", "score": 0.6}}}
+    tonight = {"sha": "s", "rows": [{"key": "k_seed1_200t", "pillar": "AGENCY", "status": "ok", "grade": "B", "score": 0.6, "min_events": None, "events": 5}], "failures": []}
+    res = sn.compare(anchors, tonight, None, baseline_failure="baseline lookup failed (X)")
+    assert res["red"] and res["baseline_failed"] and "baseline/(all)/failure" in sn.tracked_state(res)
+    assert not sn.compare(anchors, tonight, None)["red"]  # no baseline at all stays green
 
 
 class FakeClient:

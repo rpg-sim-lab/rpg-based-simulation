@@ -52,6 +52,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+      - run: uv sync --locked --no-install-project --no-group lint
       - name: Plan
         id: plan
         run: |
@@ -135,7 +138,11 @@ jobs:
         env:
           RUN_ID: ${{ github.run_id }}
         run: |
-          python tools/rpg_measure/simq_nightly.py baseline --out previous.json --exclude-run-id "${RUN_ID}" | tee baseline.txt
+          # rc 3 = the LOOKUP failed (not "no baseline"): the night is red and uploads no baseline rows, so the next night keeps the last good baseline.
+          rc=0
+          python tools/rpg_measure/simq_nightly.py baseline --out previous.json --exclude-run-id "${RUN_ID}" > baseline.txt || rc=$?
+          cat baseline.txt
+          if [ "${rc}" = "3" ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; else echo "failed=false" >> "$GITHUB_OUTPUT"; fi
           if [ ! -s previous.json ]; then rm -f previous.json; fi
       - name: Compare
         id: compare
@@ -143,13 +150,16 @@ jobs:
           SHARD_RESULT: ${{ needs.shard.result }}
           INJECT: ${{ inputs.inject_fixture }}
           STARTED: ${{ needs.plan.outputs.started }}
+          BASELINE_FAILED: ${{ steps.baseline.outputs.failed }}
         run: |
           # One overall matrix result for every shard: a missing key's reason names that result, not its own shard's (needs.shard.result is not per-matrix-leg).
           extra=""
           if [ "${INJECT}" = "true" ]; then extra="--inject-fixture"; fi
           prev=""
           if [ -f previous.json ]; then prev="--previous previous.json"; fi
-          python tools/rpg_measure/simq_nightly.py compare --plan plan.json --rows-dir shards \
+          fail=""
+          if [ "${BASELINE_FAILED}" = "true" ]; then fail="--baseline-failure $(tr -d '\n' < baseline.txt | sed 's/ /_/g')"; fi
+          python tools/rpg_measure/simq_nightly.py compare --plan plan.json --rows-dir shards ${fail} \
             --shard-results "0=${SHARD_RESULT},1=${SHARD_RESULT},2=${SHARD_RESULT},3=${SHARD_RESULT}" \
             ${prev} ${extra} --combined-out rows.json --out result.json
           wall=$(( $(date +%s) - STARTED ))
@@ -161,13 +171,13 @@ jobs:
       # BEFORE the verdict step: a red night must still become the next baseline (otherwise a NEW move stays NEW every night). Scheduled runs only; a dispatch
       # uploads under its own name, so it never becomes a baseline.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() && github.event_name == 'schedule' }}
+        if: ${{ always() && github.event_name == 'schedule' && steps.baseline.outputs.failed != 'true' }}
         with:
           name: simq-nightly-rows
           path: rows.json
           retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() && github.event_name != 'schedule' }}
+        if: ${{ always() && (github.event_name != 'schedule' || steps.baseline.outputs.failed == 'true') }}
         with:
           name: simq-dispatch-rows-${{ github.run_id }}
           path: |
@@ -182,7 +192,13 @@ jobs:
         env:
           RUN_ID: ${{ github.run_id }}
           REPO: ${{ github.repository }}
-        run: python tools/rpg_measure/simq_nightly.py post --result result.json --repo "${REPO}" --run-id "${RUN_ID}"
+        run: |
+          if out=$(python tools/rpg_measure/simq_nightly.py post --result result.json --repo "${REPO}" --run-id "${RUN_ID}" 2>&1); then
+            echo "Rolling issue: ${out}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Rolling issue post FAILED: ${out}" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
       - name: Verdict
         run: |
           python - <<'PY'
@@ -211,7 +227,10 @@ jobs:
           SHAS: ${{ inputs.confirm_shas }}
         run: |
           set -e
-          read -r old new <<< "${SHAS}"
+          set -f   # the keys are split on spaces below, never globbed
+          read -r old new extra <<< "${SHAS}"
+          [[ "${old}" =~ ^[0-9a-f]{40}$ && "${new}" =~ ^[0-9a-f]{40}$ && -z "${extra}" ]] || { echo "confirm_shas must be two full 40-hex shas"; exit 2; }
+          for k in ${KEYS}; do [[ "$k" =~ ^[A-Za-z0-9_]+_seed[0-9]+_[0-9]+t$ ]] || { echo "not a run key: $k"; exit 2; }; done
           # Run a COPY of the dispatch ref's script: a checked-out sha older than this workflow has no tools/rpg_measure/simq_nightly.py. The copy imports
           # tools.test_architecture.* and tools.evaluate_simq from the checkout (PYTHONPATH=.); earliest supported sha: df3cb7256 (see the script's docstring).
           cp tools/rpg_measure/simq_nightly.py "${RUNNER_TEMP}/simq_nightly.py"

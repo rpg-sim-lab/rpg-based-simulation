@@ -76,3 +76,16 @@ def test_confirm_runs_a_copy_of_the_dispatch_refs_script_not_the_checked_out_sha
     assert run.index('cp tools/rpg_measure/simq_nightly.py "${RUNNER_TEMP}/simq_nightly.py"') < run.index("git checkout --detach")
     assert 'PYTHONPATH=. python "${RUNNER_TEMP}/simq_nightly.py" confirm' in run
     assert "python tools/rpg_measure/simq_nightly.py" not in run and "PYTHONPATH=. python \"${RUNNER_TEMP}/simq_nightly.py\" confirm-report" in run
+
+
+def test_a_failed_baseline_lookup_uploads_no_baseline_rows():
+    upload = next(s for s in steps("aggregate") if s.get("with", {}).get("name") == "simq-nightly-rows")
+    assert "steps.baseline.outputs.failed != 'true'" in upload["if"]
+    dispatch_style = next(s for s in steps("aggregate") if str(s.get("with", {}).get("name", "")).startswith("simq-dispatch-rows"))
+    assert "steps.baseline.outputs.failed == 'true'" in dispatch_style["if"]
+
+
+def test_confirm_validates_its_inputs_and_plan_runs_in_the_locked_env():
+    run = next(s for s in steps("confirm") if s.get("name") == "Rerun the keys on both shas")["run"]
+    assert "set -f" in run and "40-hex" in run and "not a run key" in run
+    assert any("uv sync" in str(s.get("run", "")) for s in steps("plan"))

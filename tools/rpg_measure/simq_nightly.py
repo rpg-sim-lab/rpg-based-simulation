@@ -160,15 +160,19 @@ def _cell(key: str, pillar: str, kind: str, detail: str) -> Dict[str, str]:
     return {"key": key, "pillar": pillar, "kind": kind, "detail": detail, "id": f"{key}/{pillar}/{kind}"}
 
 
-def compare(anchors: Mapping[str, Any], tonight: Mapping[str, Any], previous: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
-    """Classify every anchored (key, pillar). New and improved are moves against last night; known is out of the pins both nights with no move between."""
+def compare(anchors: Mapping[str, Any], tonight: Mapping[str, Any], previous: Optional[Mapping[str, Any]], baseline_failure: Optional[str] = None) -> Dict[str, Any]:
+    """Classify every anchored (key, pillar). New and improved are moves against last night; known is out of the pins both nights with no move between.
+
+    ``baseline_failure`` (the baseline lookup failed, which is not the same as there being none) makes the night red as a run failure ``baseline``."""
     now, before = _by_cell(tonight), _by_cell(previous)
     failed = {f["key"]: f["reason"] for f in tonight["failures"]}
     result: Dict[str, Any] = {
         "sha": tonight["sha"], "previous_sha": previous["sha"] if previous else None, "baseline": previous is not None,
         "new": [], "known": [], "improved": [], "status_flips": [], "pins_only": [], "no_baseline_row": [], "failures": [{"key": k, "reason": r} for k, r in failed.items()],
-        "cells": 0, "keys": len(anchor_keys(anchors)),
+        "cells": 0, "keys": len(anchor_keys(anchors)), "baseline_failed": baseline_failure is not None,
     }
+    if baseline_failure is not None:
+        result["failures"].append({"key": "baseline", "reason": baseline_failure})
     for key in anchor_keys(anchors):
         if key in failed:
             continue
@@ -340,26 +344,29 @@ def pick_baseline(runs: Sequence[Mapping[str, Any]], has_artifact, exclude_run_i
     return None
 
 
-def fetch_baseline(out: Path, exclude_run_id: str, gh=_gh) -> str:
-    """Download the baseline rows to ``out``; the one-line answer says why there is none (first night, expired artifact, API error). Never raises."""
+def fetch_baseline(out: Path, exclude_run_id: str, gh=_gh) -> Tuple[str, str]:
+    """``(kind, message)``: ``ok`` (rows written to ``out``), ``none`` (no earlier scheduled run has an unexpired rows artifact: a new baseline starts) or ``failed``.
+
+    A lookup that fails (API error, an artifact that is listed but will not download) is ``failed``, never ``none``: judging that night against the pins only would
+    make it green and upload rows that the next night then trusts, so a real move would never be NEW (testing-planner B5). Never raises."""
     try:
         runs = json.loads(gh(["run", "list", "--workflow", "simq-nightly.yml", "--branch", "main", "--event", "schedule", "--status", "completed", "--limit", "20",
                               "--json", "databaseId,event,status,conclusion,headSha"]))
 
         def has_artifact(run_id: Any) -> bool:
-            try:
-                gh(["run", "download", str(run_id), "-n", "simq-nightly-rows", "-D", str(out.parent / f"baseline-{run_id}")])
-                return True
-            except (subprocess.SubprocessError, OSError):
-                return False
+            listing = json.loads(gh(["api", f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/artifacts?per_page=100"]))
+            if not any(a["name"] == "simq-nightly-rows" and not a["expired"] for a in listing["artifacts"]):
+                return False  # no artifact (or an expired one): a missed or old night, try the next older run
+            gh(["run", "download", str(run_id), "-n", "simq-nightly-rows", "-D", str(out.parent / f"baseline-{run_id}")])  # a failure here raises: lookup failed
+            return True
 
         picked = pick_baseline(runs, has_artifact, exclude_run_id)
         if picked is None:
-            return "no baseline: no earlier scheduled run has an unexpired rows artifact"
+            return "none", "no baseline: no earlier scheduled run has an unexpired rows artifact"
         out.write_text((out.parent / f"baseline-{picked['databaseId']}" / "rows.json").read_text(encoding="utf-8"), encoding="utf-8")
-        return f"baseline: scheduled run {picked['databaseId']} ({picked['conclusion']}), head {picked['headSha']}"
+        return "ok", f"baseline: scheduled run {picked['databaseId']} ({picked['conclusion']}), head {picked['headSha']}"
     except (subprocess.SubprocessError, OSError, ValueError, KeyError) as exc:
-        return f"no baseline: lookup failed ({type(exc).__name__}: {str(exc)[:120]})"
+        return "failed", f"baseline lookup failed ({type(exc).__name__}: {str(exc)[:120]})"
 
 
 # --- CLI ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -397,7 +404,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     r = sub.add_parser("run"); r.add_argument("--plan", required=True); r.add_argument("--shard", type=int, required=True)
     r.add_argument("--workers", type=int, default=2); r.add_argument("--out", required=True); r.add_argument("--work", default="simq-nightly-work")
     c = sub.add_parser("compare"); c.add_argument("--plan", required=True); c.add_argument("--rows-dir", required=True); c.add_argument("--shard-results", default="")
-    c.add_argument("--previous"); c.add_argument("--out", required=True); c.add_argument("--anchors", default=str(ANCHORS)); c.add_argument("--combined-out"); c.add_argument("--inject-fixture", action="store_true")
+    c.add_argument("--previous"); c.add_argument("--out", required=True); c.add_argument("--anchors", default=str(ANCHORS)); c.add_argument("--combined-out"); c.add_argument("--inject-fixture", action="store_true"); c.add_argument("--baseline-failure")
     rp = sub.add_parser("report"); rp.add_argument("--result", required=True); rp.add_argument("--repo", default="."); rp.add_argument("--wall-seconds", type=float)
     po = sub.add_parser("post"); po.add_argument("--result", required=True); po.add_argument("--repo", required=True); po.add_argument("--run-id", required=True)
     b = sub.add_parser("baseline"); b.add_argument("--out", required=True); b.add_argument("--exclude-run-id", default="")
@@ -419,7 +426,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         combined = inject_move(combined) if args.inject_fixture else combined
         if args.combined_out:
             Path(args.combined_out).write_text(json.dumps(combined, sort_keys=True), encoding="utf-8")
-        result = compare(json.loads(Path(args.anchors).read_text(encoding="utf-8")), combined, _load(args.previous))
+        result = compare(json.loads(Path(args.anchors).read_text(encoding="utf-8")), combined, _load(args.previous), args.baseline_failure)
         result["tracked"] = tracked_state(result)
         Path(args.out).write_text(json.dumps(result, indent=1, sort_keys=True), encoding="utf-8")
         print(f"red={result['red']} new={len(result['new'])} known={len(result['known'])} failures={len(result['failures'])}")
@@ -428,7 +435,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
         print(post_issue(GhClient(args.repo, ISSUE_LABEL, "SimQ nightly: pillars outside their pins"), json.loads(Path(args.result).read_text(encoding="utf-8")), args.run_id, args.repo))
     elif args.cmd == "baseline":
-        print(fetch_baseline(Path(args.out), args.exclude_run_id))
+        kind, message = fetch_baseline(Path(args.out), args.exclude_run_id)
+        print(message)
+        return 3 if kind == "failed" else 0
     elif args.cmd == "report":
         result = json.loads(Path(args.result).read_text(encoding="utf-8"))
         merges: List[Dict[str, Any]] = []
