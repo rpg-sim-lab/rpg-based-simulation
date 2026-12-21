@@ -1,0 +1,15 @@
+---
+name: feedback-check-owner-decisions-before-promising-scope
+description: "Before promising asset scope on an issue (new icons, keys), check the recorded owner decisions in docs/assets (style guide, gap report); I promised per-item icons on #543 against the owner's six-family choice"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: cf9848dc-5a18-4654-8674-e30d9809bf43
+  modified: 2026-10-14T18:50:50.301Z
+---
+
+On 2026-10-13 I told #543 that grass_cover and raw_meat would "get their own icons in a later item-icon batch". On 2026-10-07 the owner had already chosen six family item icons (`icon.item.<family>`) and left out icons per item (docs/assets/icon_style_guide.md, "Icon set v2 decisions"). Both items already drew as `icon.item.consumable`. On 2026-10-15 I found this only when planning the batch. The owner then chose "No item batch", and I posted a correction on #543 before closing it.
+
+**Why:** a scope promise made on an issue reads as a decision to the other roles. Contradicting an owner choice wastes a planning round and needs a public correction.
+
+**How to apply:** before answering an issue with "X gets its own art or keys", read the owner decisions that cover that family: the icon_style_guide decision sections, the gap report and the SEQUENCE.md decisions. When the answer would change an owner choice, ask the owner first (neutral options) and don't promise. Related: [[feedback_icon_recognisability]], [[feedback-no-placeholders-in-owner-commands]].

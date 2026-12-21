@@ -1,0 +1,20 @@
+---
+name: lead-handoff-batching
+description: "How lead-planner hands findings and questions to other seats: GitHub issues labelled for:<role>, never PRs that file tickets into another domain's queue"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: e06ca206-d609-4fa3-81a6-987b1b75f390
+  modified: 2026-10-11T10:37:24.167Z
+---
+
+Lead-planner hands work to other seats, on either host, as a **GitHub issue labelled `for:<role>`**. Labels exist for all 17 roster seats. Findings and questions both go this way. The **owning planner** turns an accepted issue into its own ticket in its next batch PR, then closes the issue with a link. PRs from the lead are only for lead-owned artifacts: the tech-stack registry, ADRs under `docs/architecture/`, and the board.
+
+**Why:** the owner, 2026-10-10. First: "may you just need a single PR, for multiple issues, or open an issue instead of PR". Then the owner approved the issue approach. Handoff PRs needed an owner merge, a CI run, `REGISTRY.yaml` regeneration and conflict fixes (#482, #485) before the other host saw anything, and filing tickets into another domain stretches the lead's advisory-only role.
+
+**How to apply:**
+- `gh issue create --label for:<role> ...`. Write the first paragraph so the target seat can act on it cold.
+- Tell a peer on this host by `SendMessage` with the issue link. Since #510 (2026-10-11), SessionStart lists a role's open `for:<role>` issues, so seats on another host see them at their next launch without a prompt.
+- Relay answers back to the asking peer.
+- Related: [[lead-planner-role]].
+- Registry gotcha if a lead PR ever touches tickets: run `tools/generate_registry.py --output <worktree>/docs/REGISTRY.yaml` only after `git add`, because it skips untracked files.

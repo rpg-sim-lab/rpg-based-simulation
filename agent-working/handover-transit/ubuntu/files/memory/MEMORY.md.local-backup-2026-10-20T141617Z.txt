@@ -1,0 +1,81 @@
+- [Lead-planner role](lead-planner-role.md) — PM + tech-lead session over all domains/hosts; advisory+sequencing only; owns stack decisions
+- [Gate checks write shards](gate-checks-write-monitoring-shards.md) — done_checker_static appends gate_verdicts lines in its cwd worktree; never run it in another session's worktree
+- [Lead handoffs via issues](lead-handoff-batching.md) — handoffs are GitHub issues labelled for:<role>; PRs only for lead-owned artifacts
+- [gh pr edit fails silently](gh-pr-edit-fails-silently.md) — use the REST PATCH and read the body back; --body-file edit prints a GraphQL error and changes nothing
+- [Run the paths guard before push](feedback-run-paths-guard-before-push.md) — never spell agent-working roots in new tests/tools; import tools.agent_working_paths
+- [Owner lets lead direct sessions](owner-lets-lead-direct-sessions.md) — 2026-10-11 grant: lead may direct live sessions and review+merge this machine's session PRs (pinned, after green CI)
+- [Lead manages session clears](lead-manages-session-clears.md) — after each merged batch: seat writes handover + boundary check, lead tells the owner it's ready for /clear (+ /mcp reconnect)
+- [Fill owner gate commands](feedback-fill-owner-gate-commands.md) — ask the values first; never relay a record-writing command with <...> placeholders (adopt-set wrote them literally 10-14)
+- [Memory dirs merged](memory-dirs-merged.md) — 2026-10-11: the -home- slug's 58 memories were merged here; the old dir was renamed *.merged-into-data-20261011; backup tgz in ~/.claude
+- [RAG Mode Preference](feedback_rag_mode.md) — Always call mcp__knowledge-search__search_docs before answering any "what is X?" question; summarize retrieved results
+- [worldgen-module-epic complete](project_worldgen_epic.md) — 13 tickets done; new modules/compositions/procedural generator on branch world-generation (2026-06-16)
+- [WorldModuleSpec schema traps](feedback_worldmod_schema.md) — `observability_tags` not `tags`; `provided_features` invalid on modules; `extra="forbid"` is strict
+- [Catalog ID constraints](feedback_worldmod_catalog.md) — region/biome/relationship IDs must be catalog-registered; `hazard_level` not a template field; `namespace:` for region collision
+- [WorldAssembly API contracts](feedback_worldassembly_api.md) — `list_modules()` not `get_all()`; quests in `bundle.world_spec.quest_definitions`; validator uses module defaults
+- [No legacy/compat builds](project_no_legacy_compat.md) — build epics fresh against V2 architecture, never port/adapt legacy V1 systems (e.g. faction/grand_strategy)
+- [Embedding/latent space idea](project_embedding_idea.md) — Use embeddings offline (calibration, narrative clustering) not at runtime; determinism + traceability block hot-path use; revisit at Phase 3+
+- [Engine idea docs](project_idea_docs.md) — 5 idea-level plans in docs/plans/; pressure propagation is HIGH RISK before E33; world grammar gap before E13/E23; semantic index performance debt before E42/E53
+- [Finalize checklist gaps](feedback_finalize_checklist.md) — Always rm todos source file + always stage agent-monitoring/tools.jsonl in every commit
+- [Close background agents on completion](feedback_close_agents.md) — After an agent returns DONE/gate-fail, send it a closing SendMessage to prevent follow-up notifications
+- [SimQ scoring module](project_simq_design.md) — 10-pillar quality module; official contract at docs/simulation_quality/quality_scoring_contract.md; epic TCK-20260628-SIMQ-EPIC + 7 child tickets in todos/simq/
+- [Legacy data scope](feedback_legacy_data_scope.md) — Don't investigate why legacy/old-format tickets don't match new checks; just ensure new checks don't break on them
+- [Amend monitoring commits](feedback_monitoring_commit_amend.md) — Fold "Record agent-monitoring run for..." into the preceding ticket commit via amend, not a separate commit (going forward only, per user choice)
+- [Worlds are single-purpose test cases](feedback_world_as_test_case.md) — Each calibration world targets one pillar/mechanic; full coverage is a whole-corpus property, not any single world's job
+- [Planner/implementer split](feedback_planner_implementer_split.md) — codebase-planner session plans/reviews only; hand implementation to codebase-implementer
+- [Planner never implements](feedback_planner_never_implements.md) — as planner/reviewer, hand every code/CI/config change to the implementer, including CI-failure and review fixes; no "small fix" exceptions
+- [Python Code Craft epic](project_python_code_craft.md) — approved roadmap + tickets in todos/python-code-craft; src/ frozen; handover in worktree rpg-code-craft
+- [Performance planner role](project_performance_planner_role.md) — perf-planner role, ownership, state pointer; open state lives in .claude/handover/perf-planner.md
+- [Performance implementer role](project_performance_implementer_role.md) — perf-implementer works in shared worktree /home/vboxuser/Work/rpg-perf (fresh branch per batch, detached at origin/main between batches) under perf-planner; no src/ edits, tell planner before commits; #306 merged
+- [Ask planner to review](feedback_planner_review_requests.md) — as implementer, request planner review after each ticket commit and after opening a PR
+- [Perf: modern stack preference](feedback_perf_modern_stack.md) — prefer modern, popular stack/design for performance work even if complex; determinism stays a hard rule
+- [CI workflow changes: run tests/static](feedback_ci_workflow_changes_run_static.md) — workflow edits must also pass tests/static,architecture,docs (head/base path parity)
+- [Mutation proof validity](feedback_mutation_proof_validity.md) — verify the mutant applied at the right site and failed for the right reason; fuzz when a guard looks untestable
+- [visual_assets epics merged](project_visual_assets_foundation.md) — PR #286, #299, #309, #317, #327, #330, #334, #337, #361, #388, #418, #450, #545, #596, #608 merged (rc-0011: terrain variants + 18 object markers; activation roadmap parked until RPG core; AM-M1 BLOCKED on M0); terrain-v1 + 36 icons adopted (D20 style, D21 theme), rc-0007, retention, M5 INCONCLUSIVE, unsigned charter; merging needs the user's --admin bypass; lessons
+- [Asset work: batch before PR](feedback_asset_batch_before_pr.md) — file and hand off several tickets on one branch, one PR per batch; planner only plans and reviews
+- [Closure tool agent literal](feedback_closure_tool_agent_literal.md) — never pass --agent <session-name> to record_hand_orchestrated_closure.py; it failed a CI ratchet on PR #287
+- [OOM: cap heavy commands](feedback_oom_memory_cap.md) — machine must not OOM: heavy commands foreground, one at a time, under systemd-run MemoryMax cap
+- [Review committed content](feedback_review_committed_content.md) — review via git show / clean checkout, not the working tree; .gitignore hid store/build/ (#299) and stored_artifacts/**/*.json evidence (#418)
+- [Codebase: batch PRs](feedback_codebase_batch_prs.md) — one PR per batch of tickets incl. planning commit; closure commit pushed before merge
+- [Blocking question for authorization](feedback_blocking_question_for_authorization.md) — push/merge/shard edits/Workflow: ask AskUserQuestion, never infer yes from "continue"
+- [Scratch-clone guard](feedback_scratch_clone_guard.md) — demos that mutate a repo/hooks: guarded script (set -euo pipefail, --no-hardlinks, abort unless toplevel is the clone); a failed clone once ran commands in the real repo
+- [Host-starvation crash](machine_host_starvation_crash.md) — VirtualBox guest 6 vCPU/11 GB on i5-11400H; 2026-10-03 22:00 crash = host starvation (soft lockups on idle CPUs), not OOM; how to read boot -1 kernel log
+- [Merge main before pr_render](feedback_pr_render_merge_main_first.md) — a branch behind origin/main makes pr_render list dozens of unrelated tickets; merge main first, then render
+- [Shared temp dirs](feedback_shared_temp_dirs.md) — /tmp/pytest-of-vboxuser is shared by all sessions (~870 MB per full tools run); delete only your own dirs, use your own --basetemp; heavy basetemp on /data outside any git repo, never inside a worktree
+- [main merge ruleset](reference_main_merge_ruleset.md) — gh pr merge on main needs --admin (update ruleset); ask the owner per PR, use --match-head-commit
+- [Use venv python for tests](feedback_use_venv_python.md) — /usr/bin/python3 lacks dev/lint deps; review runs use .venv/bin/python3 or fake failures appear
+- [Re-run CI pin tests after dep change](feedback_rerun_ci_pin_tests_after_dep_change.md) — adding a lint-group pin broke tests/static/test_ci_uv_install on PR #315; re-run after the pin, read check-run annotations when logs are blocked
+- [main ruleset needs --admin merge](project_main_ruleset_admin_merge.md) — plain squash-merge to main is refused by the ruleset; ask for --admin explicitly in the merge question
+- [Heredoc + path-guard traps](feedback_heredoc_and_path_guard.md) — quote heredocs holding backticks; tests/tools use tools.agent_working_paths, run *guard* tests before push
+- [Read code-health summary](feedback_read_code_health_summary.md) — before any src/ merge read the Code health job summary, not the green colour (#319 left ratchet debt)
+- [Asset review: whole sets](feedback_asset_set_review.md) — draft art freely; user reviews/adopts complete sets via adopt-set, never per tile (since 2026-10-04)
+- [data/runs cleanup is blocked](feedback_data_runs_cleanup_blocked.md) — `rm -rf data/runs/*` is refused by a built-in check; never chain it with commits (it skipped the commit twice), give the user the `!` command
+- [Cross-machine handoff via PR](reference_cross_machine_handoff_pr.md) — other-machine sessions get handoff docs in the next batch PR; .claude/handover/ is gitignored, so moving sessions needs tracked snapshots in one PR
+- [Asset work paused](project_asset_pause.md) — paused at map basics since 2026-10-04, lifted for ICONS only on 2026-10-06 (key set merged #388); other kinds, charter, AM-M6 parked
+- [SendMessage to the planner](feedback_sendmessage_to_planner.md) — load SendMessage via ToolSearch and message codebase-planner directly; never tell the user "I can't message them"
+- [Gates flip done](project_gates_flip_ruleset_order.md) — gates blocking since 2026-10-05; closure #354 merged; Code health + Type check required since 2026-10-06
+- [CI continue-on-error reads](feedback_ci_continue_on_error_reads.md) — step conclusions hide continue-on-error failures, logs blocked: read check-run annotations; git status/ls-remote before every push question
+- [Asset worktree tooling](reference_asset_worktree_tooling.md) — knowledge-index env var, gh pr edit workaround, working-log shard, pr_render --check, MCP intakes land in main checkout
+- [Required-check timing](feedback_required_check_timing.md) — never mark a check required before main produces that check name; ruleset change + merge in one sitting
+- [No stash in review](feedback_no_stash_in_review.md) — review peers with git show <sha>:path; stash list is shared, a no-op stash+pop applied an old WIP
+- [Owner review: neutral options](feedback_owner_review_neutral.md) — review/adoption answers asked with neutral fixed-order options, no Recommended; re-point guards by equality after the owner's adoption
+- [MCP runs from main checkout](feedback_mcp_runs_from_main_checkout.md) — aseprite MCP `submit_candidate` writes intakes to the MAIN checkout quarantine; from a worktree run CLI `intake` on the same handoff dir, then `draft keep`
+- [Read all PR comments before merge](feedback_read_all_pr_comments_before_merge.md) — list every issue/review comment on a coordination PR before the merge question; missed testing's asks on #355
+- [Skipped CI lanes via re-sync gate](feedback_ci_skipped_lanes_resync_gate.md) — heavy lanes skip legitimately when the PR patch equals the previous green push; reproduce registry_resync_skip locally and say so in the merge question
+- [Icon recognisability](feedback_icon_recognisability.md) — art gates must test "reads as its object" (spec, reference study, blind naming check), not only "differs"; my eyeballing passed a bad sword
+- [Asset review as image folder](feedback_asset_review_folder.md) — owner gates ship ~/Work/asset-review/<set>/ (large labelled PNG canvases + README), not the Vite page
+- [Docker builds are uncapped](feedback_docker_build_uncapped.md) — docker build runs in dockerd, outside the systemd-run MemoryMax cap; run builds alone, never "under the cap"
+- [Regen REGISTRY when filing tickets](feedback_regen_registry_on_ticket_filing.md) — a ticket-filing commit must also regenerate docs/REGISTRY.yaml (Tools CI drift test failed #451); run tests/unit/tools + tests/tools when a batch adds files
+- [Compose leaves root-owned data/runs](feedback_compose_leaves_root_owned_data_runs.md) — docker compose in a checkout makes engine tests fail with PermissionError; check and clean data/runs (owner yes)
+- [Dep pin + Makefile checks](feedback-dep-pin-and-makefile-checks.md) — a dev-dep pin always adds a uv.lock requires-dev line; Makefile edits must run all of tests/tools
+- [Read CI artifact, not step status](feedback-read-ci-artifact-not-step-status.md) — report-only steps go green even when nothing ran; open the artifact before saying "proven on CI" (#529 miss)
+- [No placeholders in owner commands](feedback-no-placeholders-in-owner-commands.md) — gate commands I hand the owner must be fully filled (ask for values first); <...> got recorded in sa-6690e2619d4abb3e
+- [Owner command templates](feedback_owner_command_templates_placeholders.md) — fill real values in adopt-set commands; `<...>` placeholders were recorded literally (#596 added a store guard)
+- [Check owner decisions before promising scope](feedback-check-owner-decisions-before-promising-scope.md) — read docs/assets owner decisions before telling an issue "X gets its own art"; #543 per-item icon promise contradicted the six-family choice
+- [Asset guarded files need proof refresh](feedback-asset-guarded-files-need-proof-refresh.md) — sandbox/conftest edits need the Aseprite local proof run + budgets row; plan it (lead OK) before the PR (#608)
+- [personal-career is another project](personal-career-is-other-project.md) — career-repo session; not a seat here, but coordinate resources and answer read-only fact requests
+- [Dispatch requires staging artifacts](feedback-dispatch-requires-staging-artifacts.md) — standard-tier dispatch must ask for plan/investigation/test_plan up front; missing ones FAIL done_checker (2026-10-18)
+- [Owner questions route via lead](owner-questions-route-via-lead.md) — 2026-10-18: seats message lead-planner with push/merge/deletion/decision questions; lead asks the owner and relays
+- [Epic close: unfiled items + re-read issue](feedback-epic-close-check-unfiled-items.md) — all-children-done misses unfiled plan items (epic E closed in error 10-18); re-read the coordination issue before sending triage
+- [Session branch pushes allowed](owner-grants-session-branch-pushes.md) — 2026-10-18: seats push their own branch at a lead-reviewed SHA (never main/force); merges stay owner's
+- [Guarded recheck + load gate](feedback-guarded-recheck-after-repoint-and-load-gate.md) — #670: check guarded set after re-point edits; load <3 even for light runs; tests/tools is always a heavy slot
+- [Validate owner cmds; key batch needs rc](feedback-validate-owner-cmds-and-key-batch-rc.md) — check owner-command values vs store type caps (302>256 failed adopt-set); new keys => new rc in same batch; re-run guarded-set check after re-points

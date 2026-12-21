@@ -1,0 +1,27 @@
+---
+name: feedback_clear_seat_only_after_batch_past_250k
+description: "Owner 2026-10-25: lead tells the owner to /clear a seat only when it has completed a batch AND its context is past 250k"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 7e5213a2-5726-4f3e-86d2-d72c7373c931
+  modified: 2026-10-27T16:44:53.037Z
+---
+
+When managing this host's seats, recommend `/clear` for a seat only when both hold: it has just completed a batch (PR merged or batch handed off, at its HARD boundary), and its current context is over **250k** tokens. Below 250k, or mid-batch, say nothing about clearing.
+
+**Why:** owner, 2026-10-25, after a context-budget table where I flagged seats at ~180k using the ~150k break-even ([[project_clear_token_breakeven]]). The owner raised the bar to 250k and tied it to batch completion.
+
+**Cadence (owner, 2026-10-26):** "don't need to report to me everytime or check every time, you just need to check the session number of token cache after a batch, a merge or something like that". So measure a seat only at a batch end, a merge, or a similar boundary. Never poll on a schedule, and say nothing to the owner unless a seat is over 250k at its boundary.
+
+**Lapse, 2026-10-27:** after #754 merged I checked only the agent-working pair, while platform's, perf's and rpg's batches also finished that night. The owner asked "did you check other session token count, every a batch a work completed ?". At that check, rpg-implementer-ubuntu was at 514k and rpg-planner-ubuntu at 297k. So at each boundary, measure EVERY seat whose batch just completed (final SHA reviewed, PR opened, or merged), not only the one tied to the latest merge. One loop over all live seats is cheap.
+
+**Pause rule (owner, 2026-10-27):** "when a session token is over the threshold and safe to clear, you should message it, and pause the work on it". So when a seat is over 250k AND at a safe boundary, I (1) message that seat: write or refresh its handover note, start no new work, hold anything queued, and reply when it's ready; (2) stop routing work to it (slots, relays) until the owner has /cleared and relaunched it; (3) tell the owner it's ready for /clear. A seat mid-run is not safe: send the pause message when its run reports done.
+
+**Compaction trap (owner, 2026-10-27):** I told the owner to /clear perf-implementer at "315k/326k", but it had auto-compacted while idle (21:57 on 10-26) and really held 76k. The last assistant usage was from before the compaction. Owner: "you must check their current context, only clear if they went past 250k, like perf-implementer only hold <100k". So if a compact boundary ("Conversation compacted" / `compact_boundary`) comes after the last assistant usage, that number is stale. Read a later `/context` "Tokens:" line if there is one, or count the seat as compacted, i.e. under the bar. Re-measure right before telling the owner; never repeat an earlier number.
+
+**No status tables (owner, 2026-10-27, again):** "dont need to report me everytime, just check and notice me when a session need clearing". Even after a correction, never send a per-seat context table. Check silently and speak only when a seat is past 250k at a safe point.
+
+**Second lapse, 2026-10-27 evening:** after the F1 pushes, #759 and the U3 ticket closes I measured nothing until the owner asked "did you check the sessions' context count?". By then rpg-implementer-ubuntu was at 415k, and I was at 315k myself. Count MY OWN session too, and run the loop at every merge, every PR handoff and every ticket close a seat reports, not only at whole-batch ends.
+
+**How to apply:** measure context from each session's transcript (`~/.claude/projects/*/<session>.jsonl`). On the last non-sidechain assistant message, sum `input_tokens + cache_read_input_tokens + cache_creation_input_tokens + output_tokens`. The newest file per role (found via the `You are \`<role>\`` hook line) is the live session. Check when a seat reports a finished batch; the handover note must be written first ([[reference_clear_breaks_session_resume]]).

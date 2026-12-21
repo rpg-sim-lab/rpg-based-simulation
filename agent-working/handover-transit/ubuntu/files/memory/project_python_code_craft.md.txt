@@ -1,0 +1,19 @@
+---
+name: python-code-craft-epic
+description: "Python Code Craft roadmap (codebase domain): approved plan, milestones done, src/ freeze, and where the open state lives"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: eb815622-4758-4189-9d20-f99670c7949f
+  modified: 2026-10-03T16:48:24.780Z
+---
+
+Codebase-health work is scoped as "Python Code Craft": a code standard, a modern toolchain (uv, ruff, mypy-baseline, complexipy, jscpd, prek), an external debt registry with a ratchet, and a deferred refactor lane. The user approved it on 2026-10-02.
+
+- Plan: `docs/plans/codebase_health/python_code_craft_roadmap.md` (decisions in Section 8)
+- Done: M1-M3 (PRs #288, #297, #298); M4 gates, advisory (PR #305, merged 2026-10-03). The soak runs until 2026-10-17, then `TCK-20261003-CODE-HEALTH-GATES-FLIP-BLOCKING`.
+- Owner decision 2026-10-03: codebase tooling moves to a top-level `codebase/` domain root. That move is the next batch.
+- Open state (branches, PRs, pending decisions): `.claude/handover/codebase-planner.md` in the main checkout. The `rpg-code-craft` worktree is no longer used.
+
+**Why:** `src/` grew to 126k LoC written almost entirely by agents, with no linter, craft standard or craft review.
+**How to apply:** `src/` is frozen for this plan until the user reopens it: measure and baseline only, no autofix, formatting or inline suppressions. Tests that pin CI or the Makefile may be edited (notify the testing planner). The user prefers modern tooling even if it is complex. Agent files, hooks and skills belong to the agent-working domain: request changes, don't make them. See [[planner-implementer-session-split]], [[codebase-batch-prs]].

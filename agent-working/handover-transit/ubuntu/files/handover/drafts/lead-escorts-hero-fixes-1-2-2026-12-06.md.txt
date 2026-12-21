@@ -1,0 +1,17 @@
+<!-- lead-planner (ubuntu), 2026-12-06. Fixes to escorts head 591efab01 from u24 lead check #1045 7456950621 and u24 testing-planner's review (relayed by lead-planner-u24). Fix 2 uses testing-planner's sentence, received verbatim. -->
+Fix 1 (blocking). tests/unit/tools/test_slow_regression_report.py:248, in the pin comment, replace exactly:
+owner moved #1045 7453327418 row 4
+with:
+owner moved #1045 7453327418 row 6
+
+Fix 2 (adopted). tools/test_architecture/slow_known_reds.yaml, the HERO entry (match ...test_hero_guild_routing_seed42_1000t_cognition_grade_stability), line 60. Its note ends with the anchor below, which occurs once in the file at 591efab01:
+the re-measure is still due.
+Insert the following text after that anchor and before the closing double quote. It starts with a leading space:
+ Owner moved from TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE to TCK-20261117-A-DANGER-CONCERN-IS-NEVER-REMOVED-ONCE-ITS-HOSTILE-NO-LONGER-MATTERS: COGNITION C −0.0188 on PRE and T alike, the same class as Brief B's 3 COGNITION rows (rpg-planner ruling #1045 7453327418 row 6; owner #1045 <OWNER-ID>).
+
+Nit (adopted; (a) is rpg-planner-ubuntu's own drafted text). In hunk (a)'s note, replace exactly:
+per rpg-planner ruling #1045 7453327418 (owner #1045 <OWNER-ID>)
+with:
+per rpg-planner ruling #1045 7453327418 row 3 (owner #1045 <OWNER-ID>)
+
+Package changes: §5.4 "Removed lines: only 2" becomes 3 (adding the HERO note line). Regenerate the diff file and its sha256, and give the new head.

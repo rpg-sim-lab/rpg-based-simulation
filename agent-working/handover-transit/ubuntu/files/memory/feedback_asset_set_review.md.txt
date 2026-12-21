@@ -1,0 +1,19 @@
+---
+name: asset-set-review-not-per-tile
+description: "Visual assets - draft art freely, ask the user to review/adopt only complete sets (e.g. all map tiles), never tile by tile"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 7b879c63-fb5e-436b-a1e2-794f364c36e4
+  modified: 2026-10-04T10:25:42.967Z
+---
+
+From 2026-10-04 the user wants art drafted without adoption and reviewed only as a complete set (e.g. every Live Map
+terrain tile), then approved with one `adopt-set` decision. Per-tile adoption questions are out.
+
+**Why:** the RPG is not finalised, and reviewing individual tiles is "hard and biased". Adoption is still the human
+gate (AM-F01) — its unit changed from a tile to a reviewed set.
+
+**How to apply:** plan asset work as draft sets (`visual_assets/drafts/<set_id>/`, draft preview page); don't schedule
+user adoption or per-tile review steps until a whole set is ready. The bush/tree adoptions of 2026-10-04 were the last
+per-tile ones. Related: [[asset-batch-before-pr]], [[visual-assets-foundation]].

@@ -1,0 +1,16 @@
+---
+name: project-ubuntu-tmp-is-tmpfs-pytest-fills-ram
+description: On the ubuntu host /tmp is a RAM tmpfs (4.9G); old pytest basetemp dirs silently eat MemAvailable outside any cgroup scope
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: be7642cd-2801-45a3-b0ce-25b167f35adf
+  modified: 2026-11-18T01:22:35.221Z
+---
+
+On the ubuntu host, /tmp is a tmpfs, so it lives in RAM, with a 4.9 GB cap. During the 2026-11-18 births test chain, MemAvailable stuck at about 2.5 GB, under the 3 GB heavy-run floor, even with no tests running. The cause was /tmp at 99%: /tmp/pytest-of-vboxuser/pytest-NN basetemp folders held 4.8 GB, shown as Shmem in /proc/meminfo. A per-run `systemd-run` MemoryMax scope doesn't show this memory as the run's peak.
+
+Fix (owner-approved, #715): delete the old pytest-NN dirs while no pytest is running. That took MemAvailable from 2.5 to 7.2 GB. Later runs pass `--basetemp=<dir on /data>` and set TMPDIR to a /data path.
+
+**Why:** runs kept stalling, and seats were closed for memory when the real hog was /tmp.
+**How to apply:** when MemAvailable is low on ubuntu, check `grep Shmem /proc/meminfo` and `df -h /tmp` before blaming seats or processes. Check for running pytest with `ps -eo pid,args | grep -E '[p]ython.*pytest'`, not `pgrep -f 'pytest '`, which matches its own shell (see [[feedback_pgrep_self_matching_background_wait]]). Deleting the dirs needs the owner's yes. Related: [[project_ubuntu_vm_host_side_stalls]].

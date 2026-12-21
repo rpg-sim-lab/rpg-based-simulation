@@ -1,0 +1,15 @@
+---
+name: data-runs-cleanup-blocked
+description: "The close-ticket `rm -rf data/runs/*` is blocked by a built-in safety check; never chain it with commits, leave it to the user via `!`"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 1ff4ccec-5cf4-4b08-aa8d-db28d5e452a5
+  modified: 2026-10-04T10:36:05.106Z
+---
+
+The Definition of Done says to clean `data/runs/*`. The built-in Claude Code safety check blocks `rm -rf <relative glob>` after a `cd` ("cannot statically resolve the glob") and only a person can approve it.
+
+**Why:** it happened twice (2026-10-03 and 2026-10-04). Both times the `rm` was chained after `git commit` in one command, so the whole command was refused and the commit was skipped too. The user then ran `! rm -rf /home/vboxuser/Work/rpg-perf/data/runs/*` themselves, which worked.
+
+**How to apply:** run the commit first and alone. Do not retry, split or script the `rm` through another tool (the check forbids that). Say plainly in the report that cleanup is pending, name the exact `!` command with an absolute path, and let the user run it. `data/runs` is gitignored, so leaving it never dirties a commit. See [[feedback_finalize_checklist]] for the rest of the close steps and [[feedback_blocking_question_for_authorization]] for the same "ask the user" posture.

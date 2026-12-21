@@ -1,0 +1,24 @@
+---
+name: reference-asset-worktree-tooling
+description: "Tooling traps in the asset worktree (rpg-aseprite-mcp): knowledge-index env var, gh pr edit failure, working-log shard, pr_render --check, MCP intakes land in main checkout"
+metadata:
+  node_type: memory
+  type: reference
+  originSessionId: 7ab49d58-a9f8-4569-a121-a5fb419e2535
+  modified: 2026-10-12T14:47:57.948Z
+---
+
+In the detached worktree `/home/vboxuser/Work/rpg-aseprite-mcp` (no `.venv`):
+- `make knowledge-index-update` needs `PYTHON_KNOWLEDGE=/home/vboxuser/Work/rpg-based-simulation/.venv-knowledge/bin/python3` (else "Permission denied" on `tools/knowledge_search.py`). Run it under `systemd-run --user --scope -p MemoryMax=2G`.
+- `gh pr edit` fails on the Projects (classic) deprecation error and does not update the body: use `gh api -X PATCH repos/<owner>/<repo>/pulls/<n> -F body=@file`.
+- `record_hand_orchestrated_closure.py` writes working-log rows as a per-week shard (`*.working_log.jsonl`), not into `working_log.csv`; `done_checker_static` skips its precheck for tickets already in `done/` and runs only the finalize checks.
+- `tools/delivery/pr_render.py --check` fails if a generated PR section (for example Verification's "Known gaps") was hand-edited: put hand text only under "Review notes". Pass the same `--theme` to `--check`, and omit the "architecture:" prefix from the theme (the title adds it).
+- The aseprite MCP server runs from the MAIN checkout, so `submit_candidate` writes intakes into the main checkout's gitignored quarantine, not the worktree's. Re-run intake from the worktree with the store CLI (ids are content-derived, identical); never delete in the main checkout (30-day retention covers strays). Found 2026-10-06, icon key set.
+
+- A session's aseprite MCP server started BEFORE a merge that re-pins `ops.lua` (the Lua pin, `python -m visual_assets.drawing.pin`) refuses every call ("lua/ops.lua does not match its pinned hash"); the guard is right, restart the session. Meanwhile drive `visual_assets.drawing.api` / `compose` / `handoff.build_handoff` from the worktree with `ASEPRITE_MCP_WORKSPACE` set and `PYTHONPATH=.`, then `python -m visual_assets.store intake|review` (2026-10-11, real-art proof; the asset-planner accepted it as a recorded deviation).
+- `pkill -f "<pattern>"` kills your own shell when the pattern is in the command line; do not use it to stop a test run, and never touch another session's processes. The full `tests/tools` + `tests/unit/tools` runs over 25 minutes: run a `-m "not slow" -k "registry or frontmatter or stored or paths or ticket or visual or asset or knowledge"` subset and say CI's Tools lane covers the rest.
+- The store's PNG decoder refuses images over `MAX_DECODED_BYTES` (a bound): check big rendered sheets through the IHDR and the inflated size, never raise the bound. A registry edit makes every older release candidate unexportable (`registry_mismatch`), so a key-adding batch assembles its new candidate in the same batch.
+- The frontend's own esbuild (`frontend/node_modules/.bin/esbuild`, node 20) can bundle a TS rule to a temp file for a read-only differential test of a Python port; the test must skip when node or esbuild is missing (asset-planner's worktree has none).
+
+**Why:** each cost a failed run or a mismatch during the 2026-10-04 AM-M1 batch (PR #330) and the 2026-10-11/12 real-art and sample-map batches.
+**How to apply:** use these on the next asset batch; see [[feedback-blocking-question-for-authorization]] for the push/merge rule.

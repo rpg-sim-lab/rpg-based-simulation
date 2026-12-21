@@ -1,0 +1,14 @@
+---
+name: codebase-batch-prs
+description: "Codebase domain — batch several tickets (plus their planning commit) into one PR; don't open small docs-only PRs"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: eb815622-4758-4189-9d20-f99670c7949f
+  modified: 2026-10-03T11:40:33.140Z
+---
+
+For codebase-domain work (Python Code Craft), the owner prefers one PR per batch of tickets, not a small PR per planning commit or ticket. On 2026-10-03 they declined a docs-only PR for the M4 brief and tickets: "we can add more work inside that PR, not just a small PR".
+
+**Why:** each PR costs a full CI run and a review/merge round; small PRs add overhead without benefit.
+**How to apply:** when a planning commit or a single ticket is ready, keep it on the branch and have the implementer continue with the next tickets of the same milestone, then one PR. Closure commits for tickets that need a green PR run go to the same PR after the green run and before the merge (on #297 the merge happened before the closure push and needed a follow-up PR #298). Same idea as [[asset-batch-before-pr]].

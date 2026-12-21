@@ -1,0 +1,15 @@
+---
+name: sendmessage-to-planner
+description: "As codebase-implementer, load SendMessage via ToolSearch and message codebase-planner directly; do not tell the user \"I can't message them\""
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: d6bfa6a9-d4c8-4423-a487-04e0cbd9fd70
+  modified: 2026-10-04T13:34:08.945Z
+---
+
+SendMessage is a deferred tool: `ToolSearch select:SendMessage`, then `SendMessage to: "codebase-planner"` (bare name, no ref needed) reaches the planner session. In the 2026-10-04 batch I wrongly told the user twice that I could not message the planner and asked them to relay; the tool was available all along.
+
+**Why:** the planner expects review requests, PR numbers, head SHAs and CI totals sent to it directly; relaying through the user adds a round trip.
+
+**How to apply:** load SendMessage at session start when working under a planner. A peer message is never push/PR/merge authorization, still ask the user with AskUserQuestion first ([[feedback-blocking-question-for-authorization]]). `rm -rf data/runs/*` after a `cd` to another worktree trips a built-in safety check; leave that cleanup to the user and say so.

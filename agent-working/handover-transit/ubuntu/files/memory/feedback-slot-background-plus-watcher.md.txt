@@ -1,0 +1,6 @@
+---
+name: Slot requests over 10 min: background plus watcher
+description: Lead's rule 2026-10-20 for heavy slots; plus a pkill self-kill trap
+type: feedback
+---
+Any heavy-slot request over 10 minutes must say "background plus watcher" up front (the foreground tool cap is 10 min); run it backgrounded with a Monitor on MemAvailable < 1.5 GB and swap > 7.5 GB. Why: #657 slot 2 ran 16 min and lead's "foreground" condition could not literally hold. Also: `pkill -f name` matches your own shell's command line; use `pgrep -f "na[me]"`.

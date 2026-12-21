@@ -1,0 +1,15 @@
+---
+name: feedback-rpg-first-over-agent-working
+description: "Owner 2026-11-16 — RPG is the highest-priority real work; agent-working is support; RPG wins contention for slot, memory, seats, owner time"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 5b947dd6-7130-427e-b48a-c448dd7d56f4
+  modified: 2026-11-16T08:50:01.887Z
+---
+
+Owner, 2026-11-16 (#715 6911759453): "the RPG is the highest priority real world (opposite to agent-working), we need to put our most effort and effiency of that".
+
+**Why:** Milestone 1 delivered 1 of 12 items in ~3.5 weeks while much seat and owner time went to agent-working (SDLC ODs, docs-truth, pipeline evidence). Same day the owner said to loosen M1's balance checks (keep hard world rules only, #715 6911746837).
+
+**How to apply:** when RPG and agent-working compete for the heavy slot, host memory, seat attention or the owner's decision time, RPG goes first. Queue RPG runs ahead of agent-working/perf ones; bring RPG decisions to the owner before process ones; keep agent-working work to what serves RPG delivery (reviews of RPG PRs) or doesn't compete. Related: [[feedback-bottom-up-rpg-feature-priority]], [[project-foundation-before-features-direction]], [[feedback-varied-but-reasonable-outcomes]].

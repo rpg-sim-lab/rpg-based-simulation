@@ -1,0 +1,17 @@
+---
+name: feedback-lead-to-lead-crossing-rule
+description: "Remote Control lead-to-lead messages cross; never reverse a just-sent decision on a crossed reply — record one decision on #1045 and point to it"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 80008d11-1320-41ec-96a3-0d3716085570
+  modified: 2026-12-05T16:50:59.512Z
+---
+
+On 2026-12-05 lead-planner and lead-planner-u24 flipped "who drafts the COGNITION known-red edits" four times because each reply crossed the other's latest message (Remote Control delivery lags minutes). Peer seats got stood up and down repeatedly.
+
+**Why:** cross-host messages arrive out of order; reacting to each one as fresh reverses decisions that the other side has already acted on.
+
+**How to apply:** agreed rule with u24 — when a message contradicts one I sent within the last few minutes, my latest stated decision stands (u24 does the same). For any split decision, write ONE record on the approvals issue (#1045) and point every seat at the comment id; mark messages to seats "STANDING" when they override earlier ones. Also: post a #1045 comment first and send its id after — twice I sent a guessed id that was wrong. Related: [[feedback-cross-host-via-other-lead-only]].
+
+Also agreed 2026-12-06: the merge command for a PR goes to the owner only from the lead whose host opened it (u24 PRs: lead-planner-u24). Never send a second pinned `gh pr merge` for the other host's PR — two pinned heads risk a mismatch. I do my post-merge checks when u24 sends the merge commit.

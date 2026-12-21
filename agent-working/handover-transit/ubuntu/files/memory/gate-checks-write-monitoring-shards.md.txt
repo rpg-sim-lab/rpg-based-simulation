@@ -1,0 +1,22 @@
+---
+name: gate-checks-write-monitoring-shards
+description: "done_checker_static (and other gate checks) append gate_verdicts shard lines in the worktree they run in — never run them inside another session's worktree"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 62a9422e-73c7-4c54-ad37-01c290d6e7f7
+  modified: 2026-10-10T09:43:42.670Z
+---
+
+Running `tools/gate_checks/done_checker_static.py` (and similar gate checks) is NOT read-only: each run appends a
+verdict line to `agent-working/agent-monitoring/data/YYYY-Www/<branch>.gate_verdicts.jsonl` in the checkout where it runs.
+
+**Why:** on 2026-10-10 asset-planner pre-checked a batch closure by running it 10x inside asset-implementer's worktree
+(`~/Work/rpg-aseprite-mcp`); the implementer had to commit the stray shard lines (c2807c840). It broke the one-writer-
+per-worktree rule.
+
+**How to apply:** run gate checks from the main checkout or your own worktree (`git worktree add` a scratch copy or
+check out the branch read-only elsewhere), or ask the worktree's owner first. Plain `pytest -p no:cacheprovider` reads
+are fine. Related: [[lead-planner-role]].
+
+**Also any Bash at all (2026-10-18):** the tools hook logs each of my tool calls to the shard of whichever worktree is my cwd. A `cd <other worktree> && git diff ...` left 4 uncommitted rows in platform-implementer's W42 tools shard. Review other worktrees with `git -C <path> ...` from the main checkout, and never `cd` into them.

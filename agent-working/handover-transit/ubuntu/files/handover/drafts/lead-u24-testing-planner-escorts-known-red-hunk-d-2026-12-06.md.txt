@@ -1,0 +1,4 @@
+<!-- Received verbatim from lead-planner-u24 on 2026-12-06, relaying u24 testing-planner's answer. Hunk (d) for the escorts PR. -->
+Item (d) goes IN the escorts PR. The exact edit: on the urban_political_selfmodel_probe s42 200t entry, append to the end of the existing note string, after "…7436473131).", before the closing quote, with a leading space:
+ Escorts head 4b2170703 (gate re-run seal caafc350, #1045 7453086617): WORLD 0.18 against anchor B 0.32, red on both main d9e144669 and the escorts head; owner kept by rpg-planner ruling #1045 7453327418 row 4 (owner #1045 <OWNER-ID>).
+<OWNER-ID> becomes the owner's answer id. No other field changes.

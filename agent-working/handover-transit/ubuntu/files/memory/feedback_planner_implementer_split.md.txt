@@ -1,0 +1,18 @@
+---
+name: planner-implementer-session-split
+description: "Session \"codebase-planner\" plans/reviews the Python code-craft epic only; implementation goes to \"codebase-implementer\"; both share worktree /home/vboxuser/Work/rpg-code-craft"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 77cb8bf6-6795-498f-adad-b7e320cbcecc
+  modified: 2026-10-02T13:38:45.986Z
+---
+
+In the `codebase-planner` session, act as planner/reviewer for the codebase-health epic (scoping, tickets, review). Do not implement tickets there; hand off to the `codebase-implementer` session.
+
+"Codebase health" here means Python code craft only: conventions, good functions/classes, structure, maintainability, plus the agent rules/hooks/reviewers that enforce it. Not RPG logic, not performance.
+
+Both sessions share one worktree, not the main checkout: `/home/vboxuser/Work/rpg-code-craft`, branch `python-code-craft` (created 2026-10-02 off origin/main, no upstream set).
+
+**Why:** User runs separate sessions per role, and the work needs commit/push/PR so it must not happen on local `main` (stated 2026-10-02).
+**How to apply:** Write tickets and plans inside the shared worktree. When a ticket is ready, hand off via SendMessage to `codebase-implementer` after the user okays it, instead of editing src/ myself. Related: [[feedback_close_agents]].

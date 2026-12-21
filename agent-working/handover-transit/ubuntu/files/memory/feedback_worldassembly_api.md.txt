@@ -1,0 +1,30 @@
+---
+name: feedback-worldassembly-api
+description: "WorldModuleRepository and WorldCompositionSpec API contracts — method names, required fields, quest access pattern"
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: 72499164-0421-45ce-aa03-25b83d01d931
+---
+
+**`WorldModuleRepository` query method is `list_modules()`** — NOT `get_all()`. `get_all()` does not exist. Using the wrong method causes `AttributeError` at runtime.
+
+**`WorldCompositionSpec` required fields:**
+- `schema_version: "worldcomposition.v1"` — required string, not optional
+- `world_id: str` — required
+- `name: str` — required
+
+**Quest definitions access after assembly:**
+- Use `bundle.world_spec.quest_definitions` — returns `List[QuestDefinition]`
+- Do NOT look in `AuthoritativeState` — it does not carry quest definitions
+
+**`WorldAssemblyValidator` uses module defaults for parametric validation** — when validating parametric recipe counts (e.g. `count: "{merchant_count}"`), the validator resolves using `{p.name: p.default for p in module.parameters}` rather than an empty dict. This was a bug fix — passing empty dict caused `AssemblyParameterError` for any module with parametric counts.
+
+**`WorldCompositionSpec.pack_refs`** — optional list of content pack IDs. If any listed pack is missing, disabled, or has unsatisfied dependencies, `AssemblyPackError` is raised before module traversal begins.
+
+**Why:** Discovered during worldgen-module-epic implementation — `get_all()` caused AttributeError; empty-dict validator bug caused false failures on parametric modules; quest definitions were absent from AuthoritativeState.
+
+**How to apply:** Use `list_modules()` for module enumeration. After assembly, always read quests from `bundle.world_spec.quest_definitions`.
+
+[[feedback-worldmod-schema]]
+[[project-worldgen-epic]]

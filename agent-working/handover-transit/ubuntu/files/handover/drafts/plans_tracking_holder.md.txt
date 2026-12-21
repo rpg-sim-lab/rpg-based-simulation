@@ -1,0 +1,43 @@
+# Draft: agent-working holds plans_tracking.md by moving it
+
+For agent-working-planner, to fold into TCK-20261031-PLANS-TRACKING-AUDITED-REFRESH (next agent-working PR after #796). Route chosen by lead-planner, 2026-10-31. This replaces the earlier budget-raise draft: `registries/session_roles.yaml` and the card budget do not change.
+
+## Move
+
+`git mv docs/plans/plans_tracking.md docs/plans/agent_infrastructure/plans_tracking.md`
+
+Checked at origin/main: `tools.sessions.route` on the new path gives `status: owned`, `domain: agent-working`, matched by `docs/plans/agent_infrastructure/**`. The move itself has not been run, and no tests have.
+
+## Links in the file
+
+All 53 relative links were written from `docs/plans/`, so every one needs re-basing (`agent_infrastructure/x` becomes `x`, `../brainstorm/...` becomes `../../brainstorm/...`, a bare `x.md` becomes `../x.md`). Check each target resolves after the edit; a link broken before the move is a refresh finding, not something to guess at.
+
+The Scope text "`docs/plans/archive/` is excluded" still holds. Add a line saying the inventory covers all of `docs/plans/` though the file now sits in `agent_infrastructure/`, because holding it there is about ownership, not subject matter. The new row for the AI-first SDLC plan follows the file's normal rules.
+
+## Live references, outside this domain's files
+
+Run `route` on each; if a path has a holder, send that holder this before/after rather than editing it.
+
+`docs/plans/codebase_health/python_code_craft_foundation_ticket_brief.md:45`
+- Before: ``register the roadmap in `docs/plans/plans_tracking.md`. Docs only.``
+- After: ``register the roadmap in `docs/plans/agent_infrastructure/plans_tracking.md`. Docs only.``
+
+`docs/plans/live_map_rendering_and_surface_integration_milestone_plan.md:411`
+- Before: ``- `AGENTS.md`, frontmatter/registry guidance, and `docs/plans/plans_tracking.md` ``
+- After: ``- `AGENTS.md`, frontmatter/registry guidance, and `docs/plans/agent_infrastructure/plans_tracking.md` ``
+
+Line numbers are from origin/main at the time of this draft; match on the text.
+
+## Leave alone
+
+- `live_map_rendering_and_surface_integration_milestone_plan.md:73`: names the bare filename, still true.
+- `registries/tag_registry.jsonl` notes (append-only history), `agent-working/tickets/working_log.csv`, and 3 files in done tickets and stored artifacts (frozen).
+- `docs/REGISTRY.yaml`: generated; it regenerates the path at close. Stage it.
+
+## Scanner checked
+
+`tools/gate_checks/planning_doc_staleness_check.py` uses `plans_dir.rglob("*.md")`, so it still sees the file. No other glob or iterdir over the plans folders matched in `tools/` or `tests/`; that was a pattern search, so the scoped tests below are the real check.
+
+## Tests
+
+No registry file changes, so per lead-planner scoped tests are enough here: `tests/docs` plus `tests/tools/test_planning_doc_staleness_check.py` and `tests/tools/test_session_cards.py`. The full `tests/tools` ask stays with the PR. If anything needs the old path, stop and tell lead-planner: the choice then goes to the owner.

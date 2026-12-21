@@ -1,0 +1,17 @@
+---
+name: ci-skipped-lanes-resync-gate
+description: "After a synchronize push whose PR patch equals the previous green push, the registry re-sync gate legitimately skips heavy CI lanes (Frontend too); verify with registry_resync_skip locally and tell the user, do not call it a failure or pretend it ran"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 66f56be5-5da3-419e-b8ed-ab7493e300f0
+  modified: 2026-10-06T20:22:19.033Z
+---
+
+On PR #388 a second push (a merge of main + a regenerated REGISTRY.yaml) showed 10 pass / 12 skipped, including Frontend with 68 frontend files in the PR. That is the designed `Registry re-sync gate` (TCK-20261005-CI-SKIP-HEAVY-JOBS-ON-REGISTRY-ONLY-RESYNC): when the PR's own patch (REGISTRY excluded) is identical to the previous push and that run was green, the jobs that read no REGISTRY.yaml skip.
+
+**Why:** a lane skipped by path filter or by this gate is not a green run of that lane. Treat "all green" as meaning the previous identical-content run, and say so plainly in the merge question.
+
+**How to apply:** reproduce the decision locally: `EVENT_NAME=pull_request EVENT_ACTION=synchronize BASE_SHA=$(gh api repos/<o>/<r>/pulls/<n> --jq .base.sha) BEFORE_SHA=<old head> AFTER_SHA=<new head> GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=<o>/<r> python -m tools.test_architecture.registry_resync_skip`. It prints the rule that decided. A CONFLICTING PR creates no CI run at all (pr_status says ABSENT): merge origin/main locally and push the same branch. See [[feedback_ci_continue_on_error_reads]] and [[project_main_ruleset_admin_merge]].
+
+**Path-filter miss (2026-10-15, #596):** the Frontend lane was SKIPPED by its path filter even though the PR changed asset files (rc-0011 markers) that frontend tests read (iconScene key counts). main went red and this became #598. Before a merge question, for each SKIPPED lane ask whether the PR changes any input that lane's tests read, not only its source dirs. If it does, run that lane's tests locally (scoped) or say plainly that they didn't run.

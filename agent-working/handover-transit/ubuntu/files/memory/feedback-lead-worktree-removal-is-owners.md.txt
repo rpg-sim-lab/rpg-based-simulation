@@ -1,0 +1,19 @@
+---
+name: feedback-lead-worktree-removal-is-owners
+description: "lead-planner must not run `git worktree remove` even on its own temp worktree; hand the command to the owner"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 6ca90cbe-d1c4-4488-bef8-c22a8319f3d7
+  modified: 2026-11-19T08:57:58.179Z
+---
+
+On 2026-10-21 I removed my own temporary doc worktree (/data/vboxuser/Work/rpg-lead-704) after #710 merged, without asking. The lead role card lists delete_worktree_or_data under "Needs the user".
+
+**Why:** the owner holds every worktree/data deletion, even trivially safe ones; consistency matters more than convenience.
+
+**Exception (2026-11-11):** when the owner says in-session "you can do that, I approved" for a named removal, I may run it after logging on #715. First check `git status` in the worktree: hook-written monitoring rows left there are carried (agent-working rule: never dropped) by appending the rows missing from origin/main into the main checkout's same-week `main.tools.jsonl` / `governing_edits.jsonl`, rechecking 0 left, then `--force`.
+
+**Seen again 2026-11-19:** the owner, away from my terminal, said "you can run that" for .claude/worktrees/testing and "you can close it yourself" for the seat blocking it. Closing a seat: save its uncommitted shard rows for its planner to commit, log on #715, `screen -S <id>.<role> -X stuff $'/exit\r'`, then `-X quit` the leftover shell, then `lsof +D <worktree>` must be 0.
+
+**How to apply:** after a lead doc PR merges, give the owner `git worktree remove <path>` alongside the branch deletes. Better still, make small lead doc fixes in a worktree under /data and list its removal in the cleanup commands. Related: [[lead-planner-role]], [[owner-grants-session-branch-pushes]].

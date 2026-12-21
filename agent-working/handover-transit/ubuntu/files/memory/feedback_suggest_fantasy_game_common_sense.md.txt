@@ -1,0 +1,15 @@
+---
+name: feedback_suggest_fantasy_game_common_sense
+description: "Owner invites me to improve their design ideas with common sense from fantasy worlds and games, unprompted"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 80008d11-1320-41ec-96a3-0d3716085570
+  modified: 2026-11-22T11:35:03.134Z
+---
+
+Owner (2026-11-22, during the goblin/boar fight-disposition discussion): "feel free to reference in common sense of a fantasy world or game, whenever my information is can be improved or something".
+
+**Why:** the owner designs world behaviour (fight dispositions, flee/fight, motives) and wants gaps filled from familiar fantasy/RPG conventions rather than only echoing their words.
+
+**How to apply:** when the owner describes world logic, add relevant genre conventions as clearly-labelled suggestions (e.g. morale/rout, warning displays before attack, protecting young, pack tactics, calling for help), and keep the project's kind-neutral rule: behaviour comes from declared properties, never a per-kind code route. Always PRIORITIZE suggestions by real impact on simulation outcomes (who lives, dies, eats, fights, how long). Owner's follow-up the same day: cosmetic/readability ideas like "warning before attacking" rank low unless a mechanism (e.g. fear) makes them change outcomes, and such deeper mechanisms are deferred, not now. They are DISCUSSION material with the owner only: never relay them to designer/planner seats or into tickets unless the owner asks, check the roadmap/plan before presenting one as new (some already exist there), and keep focus on the logic currently being discussed. Suggestions are proposals; rpg-designer rules and the owner decides. Related: [[feedback_varied_but_reasonable_outcomes]], [[reference_world_rules_catalog_governs_sim_semantics]].

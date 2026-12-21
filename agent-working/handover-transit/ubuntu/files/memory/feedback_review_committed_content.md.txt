@@ -1,0 +1,17 @@
+---
+name: review-committed-content
+description: "when reviewing an implementer's commit, read committed content (git show / clean checkout), not the working tree; ignored files hide there"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 5fecaff8-5e13-4fcb-b82c-665833d466ab
+  modified: 2026-10-03T11:15:00.199Z
+---
+
+When reviewing an implementer's work, read what is actually committed (`git show <sha>:<path>`, `git ls-files`, or a clean worktree/clone of the head), not the files on disk in the shared worktree. Run tests from a clean checkout before calling a batch ready.
+
+**Why:** on PR #299 (2026-10-03) the root `.gitignore` rule `build/` silently ignored `visual_assets/store/build/`; four modules were never committed since ticket 5, yet every local test run and every planner review passed because the files existed on disk. CI failed with ModuleNotFoundError. `git status` does not show ignored files.
+
+**How to apply:** in each review, check `git ls-files --others --ignored --exclude-standard <changed trees>` and that each new module is tracked. See [[planner-review-requests]] and [[asset-batch-before-pr]].
+
+Second instance (2026-10-09): `.gitignore` rule `agent-working/stored_artifacts/**/*.json` silently kept blind-check and M5 capture evidence (~356 KB) out of merged PRs #418 and earlier, while reviews cited it. When a ticket's evidence is JSON, check `git ls-files --others --ignored --exclude-standard agent-working/stored_artifacts` before calling it done; commit `.json.txt` twins (repo convention) rather than editing the shared ignore rule.

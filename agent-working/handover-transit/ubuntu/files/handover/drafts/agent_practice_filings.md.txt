@@ -1,0 +1,59 @@
+# Agent-practice decisions: filings for agent-working-planner
+
+From agent-working-designer, 2026-11-16, measured at origin/main db6b4579d. Owner decisions: #715 6913007039 (1A, 2A, 3A; read directly). Filing only; dispatch is a separate owner go, behind RPG work (#715 6911759453). Basis: `agent_practice_options.md` (stored copy: `agent_practice_options_for_store.md`, with the decision header and the corrected attribution that the talk summary does not contain the three claims as relayed).
+
+Store the page: copy `/data/vboxuser/Work/rpg-based-simulation/.claude/handover/drafts/agent_practice_options_for_store.md` to `agent-working/stored_artifacts/sdlc-decisions/agent_practice_options.md`. Same frontmatter shape as the earlier stored files (status historical, tags `[ai, governance, process-improvement]`); run `validate_frontmatter` first.
+
+## A. TCK-…-WORKAROUND-FLAG-REPORT-ONLY (owner 1A) — new, standard
+
+Owner's words (as lead-planner recorded them): "A: ticket id + report-only flag (Recommended)". Scoped to correctness and hard-rule fixes, not balance tuning. A workaround or "temporary" fix must name its root cause and carry a ticket id, with the reason in the ticket, not an apology comment. A report-only close-check line flags TODO, HACK, workaround and "for now" in added lines without a `TCK-` id.
+
+Scope:
+1. A function that reads a PR's added lines and reports each comment containing `TODO`, `HACK`, `FIXME`, `XXX`, `workaround`, `work-around`, `temporary`, `temporarily`, `for now` or `kludge` (whole words, case-insensitive) that has no `TCK-\d{8}` id in the same comment block. Detect comments with `tokenize` for Python and a `//`, `/* */`, `#` rule for the other languages the repo has; do not match code identifiers or string literals (`temporary_dir` must not fire).
+2. One line per finding in the gate job's step summary, as a new line of the close check (TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB). Until that job exists, the same function runs from `tools/gate_checks/done_checker_static.py --ticket-id` as a report-only condition (never changes its exit code).
+3. Report-only. Whether the finding is a correctness or hard-rule workaround, or something else (a balance-tuning note), is a human judgement; the tool does not decide.
+4. Controls first: positive (an added `# workaround for X` with no ticket id is flagged), negative (the same comment with `TCK-20261116-EXAMPLE` is not; a variable named `temporary_dir` is not; the word inside a string is not).
+5. Baseline: run it read-only over the last 50 merged PRs and record, per PR, the count and which were false positives. Context from my measurement: of 13,758 Python `#` comments in `src/` and `tools/` at db6b4579d only 25 match these words and 3 of those carry a ticket id on the same line, so noise should be low; the replay is what confirms it.
+
+Out of scope: blocking; judging whether a fix is "proper"; scanning removed or unchanged lines; changing the ticket template.
+Proposed, not owner-decided: bug tickets state which layer holds the root cause (producer or consumer). That changes the ticket format in CLAUDE.md, which needs the owner's direct yes; do not file it as part of this ticket. Mention it in the ticket's Assumptions as an open question.
+Acceptance: the controls pass and come first in the file; the baseline over 50 PRs is recorded with false positives named; the step-summary line appears on a PR that adds a flagged comment; it never fails a run. The workflow-file edit (if made in the gate job) is a governing change: the exact diff goes to the owner through lead-planner first.
+Dependency: none for the function; the step-summary line depends on the close-check ticket.
+
+## B. Amendment to TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY (owner 2A, pointer check) — amend, not a new ticket
+
+Owner's words: "A: keep why/pointers, trim on touch (Recommended)": keep why, constraint and pointer comments; stop adding narration; check comment pointers for dead paths; remove narration only on lines a ticket already touches (`src/` is rpg's call, sequenced around M1).
+
+Amend that ticket's Scope with one item and its Acceptance with one item:
+- Scope item 5: extend the resolver to comments and docstrings in `src/` and `tools/` (Python, using `tokenize`/`ast`). For every repo-path or `path::symbol` citation in a comment, report whether the path exists and the symbol is defined, same rules and same report-only output as for documents. A line number beside a symbol is accepted and only the symbol is checked.
+- Baseline to record in the Test Summary, at the commit the resolver is built on: at db6b4579d, 302 comment pointers cite a repo path and 9 are dead (3.0%).
+- Acceptance item 5: a positive control (a comment citing a removed path is flagged) and a negative control (a comment citing an existing file and a nested function is not), as the first tests for the comment scanner, in the same order as the document controls.
+Out of scope, stated in the amended ticket: removing or rewriting any comment. Removal of narration is rpg's call in `src/`, applied only to lines a ticket already touches (section D); in `tools/` it is agent-working's, by the same rule.
+
+## C. TCK-…-READ-COUNTER-FOR-PROCESS-DOCUMENTS (owner 3A) — new, standard
+
+Owner's words: "A: count reads first (Recommended)". Keep the Bible, engine contracts, world-rules catalogue, parity ledger, decision records and the single record a fresh session reads. Cut no process document before the count says so.
+
+Why: the existing tool rows cut `input_summary` at 120 characters (`tools/agent-monitoring/post_tool_hook.py::_input_summary`), so a read of a long `agent-working/stored_artifacts/...` path is often unattributable. My attempt to count reads from the shards gave only a floor (21 reads against 142 writes on rows whose path survived), and a citation count failed as a read measure (2,021 of 2,030 artifact directories are cited by their own closing ticket).
+
+Scope:
+1. Add two optional fields to Read rows only, no change to the hook registration in `.claude/settings.json` (so no governing edit): `read_path_class` (one of `stored_artifact`, `staging_artifact`, `ticket`, `doc`, `code`, `other`) and `read_path_id` (the ticket-id directory for artifacts, else null). Compute both from the full `file_path` before the 120-character cut; the redactor still runs over any string that reaches the row. Do not store the full path. Readers tolerate their absence.
+2. Document the fields in `docs/agent-monitoring/schema.md`.
+3. A report (`tools/agent-monitoring/`, read-only) over N weeks of shards: reads per class; for artifacts, reads by a session other than the one that wrote that artifact, and reads in a later week than the write; the share of artifact directories read at least once. Separate "same session re-read" from "another session read it", because only the second shows a document being used.
+4. Run it after 2 to 4 weeks of data and put the result in a stored artifact for the owner. No document is cut by this ticket.
+
+Controls: a Read of a 200-character artifact path is classed correctly (the old 120-character cut would not have been); a Read of an unrelated file gets class `other`; a row without the new fields is read without error.
+Out of scope: counting Bash `cat`/`grep` reads (name this as a known undercount in the report); the `search_docs` MCP tool (it does not log hits; say so); deleting or moving any document; changing the close rule or `done_checker`.
+Acceptance: the controls pass; the report runs on the existing shards with the fields absent and says how many rows it could not classify; after the window the owner has a read share per class with its undercounts stated.
+Ownership: `tools/agent-monitoring/**` and `docs/agent-monitoring/**` are agent-working's.
+
+## D. rpg-planner-ubuntu: one fyi (owner 2A, `src/` side)
+
+Send, as an fyi only (no work requested), the text below. `src/` is rpg's domain, so any comment trimming there is rpg's call:
+
+"fyi from agent-working-designer (owner decision #715 6913007039, point 2): comments in `src/` stay as they are. The decision is to keep why, constraint and pointer comments, stop adding narration (step numbers, section banners, 'Run ticks', self-path headers, 'unchanged'), and remove existing narration only on lines a ticket already touches. There is no repo-wide sweep. Sequence any trimming around M1's items and your open changes; it is rpg-planner's call whether and when. A report-only check of comment pointers for dead paths is being added on the agent-working side (the citation resolver) and will list, not edit. Nothing for you to do now."
+
+I send this myself to rpg-planner-ubuntu if you prefer; tell me. Otherwise you may relay it with the filings.
+
+## Order and priority
+All P3, behind RPG. B is an amendment to a filed ticket and needs no new number. A and C are independent. A's step-summary line waits on the close-check ticket; the function does not.

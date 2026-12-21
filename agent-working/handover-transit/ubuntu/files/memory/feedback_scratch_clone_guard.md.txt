@@ -1,0 +1,15 @@
+---
+name: scratch-clone-guard
+description: "When a verification needs a scratch clone, build it with a guarded script (set -euo pipefail, --no-hardlinks, abort unless the toplevel is the clone) — a failed clone + chained `cd` once ran commands in the real repo"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 1495b29d-34bd-4b8d-ba9a-bdedf7636b7f
+  modified: 2026-10-03T12:33:58.270Z
+---
+
+On 2026-10-03 a chained command `git clone --local . $SCRATCH && cd $SCRATCH && ...` failed at the clone (hardlinks across devices: /tmp and the repo are on different filesystems), the `cd` was skipped, and the rest ran in the REAL repository: an unintended `git add -A` + `git commit --no-verify` (40 files, including old-root residue) and the hook installer wrote `pre-commit` and `post-commit` into the machine-shared `.git/hooks`. Nothing was pushed; it was reverted within about a minute (uninstall + `git reset HEAD~1`), but other sessions share those hooks.
+
+**Why:** the repo and the scratchpad are on different filesystems, so `git clone --local` (hardlinks) fails there; a `&&` chain does not protect later lines that are separated by `;` or written as a new line, and shared state (`.git/hooks`, the index) is touched by every session.
+
+**How to apply:** for any demonstration that installs hooks, commits or otherwise mutates a repo, write it as a script file with `set -euo pipefail`, clone with `git clone --no-hardlinks`, and define a `guard()` that aborts unless `git rev-parse --show-toplevel` equals the scratch path, called before each mutating step. Never use `git add -A` here while old-root residue exists (see [[ci-workflow-changes-run-static]] for the sibling rule on stage-by-path discipline). Heavy-command limits still apply: [[oom-memory-cap]].

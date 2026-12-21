@@ -1,0 +1,15 @@
+---
+name: ci-continue-on-error-reads
+description: "A continue-on-error CI step reports conclusion=success even when it failed, and run logs are blocked here; read check-run annotations, and check git status/ls-remote before asking for a push"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 35abc437-23a4-4e45-9ae7-69ff1406ce61
+  modified: 2026-10-04T16:26:26.830Z
+---
+
+For `continue-on-error` steps the Actions API shows `conclusion: success` even if the step failed, and run logs are not readable from this environment. Read the real outcome from check-run annotations (`gh api repos/<r>/check-runs/<id>/annotations`: `::error::`/`::warning::` lines, and the pinned test names in failure annotations), and from step conclusions only for steps that no longer carry `continue-on-error`.
+
+**Why:** the soak-review data on PR #329 could not be taken from step conclusions (all "success"); annotations gave the real exit-1 runs.
+
+**How to apply:** When proving a gate fails on a demo PR, read the failing step's name plus its `::error::` annotation, not the red X, and only count a failure for the intended reason. Also: before each push question run `git status -sb` and `git ls-remote`, so the AskUserQuestion matches exactly what is unpushed (a chained push command whose output was lost once reported "Everything up-to-date"; the authorization record must say so plainly). A CONFLICTING PR runs no workflows (REGISTRY.yaml server-side case): merge origin/main locally. See [[read-code-health-summary]], [[blocking-question-for-authorization]].

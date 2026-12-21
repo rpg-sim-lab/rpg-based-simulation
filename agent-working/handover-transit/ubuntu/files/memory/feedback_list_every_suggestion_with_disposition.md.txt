@@ -1,0 +1,18 @@
+---
+name: feedback_list_every_suggestion_with_disposition
+description: "a follow-up plan from a review must list every suggestion, including the not-applied ones with the reason, and the owner reviews it before routing"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 41aac19e-e5a0-4f34-830a-faf91043d517
+  modified: 2026-11-07T05:42:20.609Z
+---
+
+On 2026-11-07 the owner reviewed my follow-up plan from an outside backend review (agent-working/lead/review_followups_2026-11-07.md). The owner's words: "you should write our every suggestions, even a not applied one should have written and reason why it should not apply, not just mention the good ones", and "I need to review it first".
+
+**Why:** a plan that lists only the chosen items hides the triage. The owner can't check what was dropped or overrule a rejection.
+
+**How to apply:** when turning a review, audit or recommendation list into a plan:
+- Enumerate every suggestion from the source, with an id per item. Give each one a disposition: apply now, fold into existing work, defer, or reject. Give a one-line reason and the evidence for each.
+- Weigh the fix cost too (see [[feedback_big_batches_not_small_prs]]).
+- The owner reviews the plan before anything goes to a domain planner. Don't route it until the owner says so.

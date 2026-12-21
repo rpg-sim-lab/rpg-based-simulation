@@ -1,0 +1,11 @@
+---
+name: mutation-proof-validity
+description: When proving a test can fail, check the mutant really applied at the right site and failed for the right reason (not a syntax/NameError)
+metadata:
+  type: feedback
+---
+
+Mutation proofs went wrong several ways in the Aseprite work: the first match of a replace hit the wrong function (`rect` validator instead of `resize_canvas`), a no-op variable was "planted", a frozen-value assignment sat before the `import config` (NameError = "caught" for the wrong reason), and a test-plan mutation survived because the real guard was elsewhere.
+
+**Why:** a mutant killed by a collection error proves nothing; a surviving one can be an equivalent mutant or a test that never called the real code (the stroke pixel-perfect no-op, found by fuzzing).
+**How to apply:** look at the FAILED line, not just the exit code; use a unique anchor for the edit; record equivalent mutants with the reason; when a guard seems untestable, fuzz the real function for any input where it changes output.

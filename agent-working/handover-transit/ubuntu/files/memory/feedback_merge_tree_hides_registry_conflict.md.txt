@@ -1,0 +1,14 @@
+---
+name: merge-tree hides GitHub REGISTRY conflicts
+description: local merge-tree applies the registry-regen driver, so "clean" can still be CONFLICTING on GitHub; disable the driver when predicting mergeability
+type: feedback
+---
+`git merge-tree --write-tree origin/main <sha>` in this repo honours `.gitattributes` `docs/REGISTRY.yaml merge=registry-regen`, whose local driver is `true` — so a REGISTRY-only conflict reports as clean, while GitHub (no driver) refuses the merge. Hit on #734 (2026-10-25): I said "merges cleanly", the owner's `gh pr merge` failed.
+
+**Why:** the driver exists only in local `.git/config` (`make setup-merge-drivers`); GitHub's server-side merge never sees it.
+
+**How to apply:** when predicting whether GitHub can merge, run `git -c merge.registry-regen.driver=false merge-tree --write-tree --name-only origin/main <sha>`. A REGISTRY-only conflict means the PR needs a re-sync (merge main + `make docs-registry`) before the owner's merge. Also compare trees: a "clean" textual merge can silently drop the PR's own REGISTRY lines (seen on #733).
+
+**Other direction, 2026-11-01:** `-c merge.registry-regen.driver=false` can also over-predict. It showed a REGISTRY conflict for #818 after #817 landed, and GitHub merged it anyway. Treat that result as "may conflict"; the PR's `mergeable` after GitHub recomputes (UNKNOWN at first) decides. Don't tell the owner a merge command is dead until `mergeable` says CONFLICTING.
+
+**2026-11-14 (#902 → #904/#905):** right after a REGISTRY-touching merge, `mergeable` can still read MERGEABLE from before GitHub recomputes. I told lead-planner-u24 that #904/#905 needed no re-sync, based on that stale MERGEABLE; it corrected me with merge-tree (driver off), and both conflicted. After any REGISTRY-touching merge, run the driver-off merge-tree on each open PR before saying anything about whether it needs a re-sync, and state what I checked.

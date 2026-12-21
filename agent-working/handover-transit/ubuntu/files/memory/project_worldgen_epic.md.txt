@@ -1,0 +1,27 @@
+---
+name: project-worldgen-epic
+description: "worldgen-module-epic completed on branch world-generation — 13 tickets done, new modules/compositions/procedural generator in place"
+metadata: 
+  node_type: memory
+  type: project
+  originSessionId: 72499164-0421-45ce-aa03-25b83d01d931
+---
+
+worldgen-module-epic (13 tickets) was completed on branch `world-generation` as of 2026-06-16. All tickets are in `tickets/done/`. Commits: `2f55bf47` (121 files, 18506 insertions), `2710914c` (cleanup).
+
+**What was built:**
+- `src/worldmodules/evaluator.py` — `ModuleParameterEvaluator` + `AssemblyParameterError`
+- `src/worldgeneration/scorer.py` — `ModuleScorer` + `ModuleScore`
+- `src/worldgeneration/generator.py` — `ProceduralCompositionGenerator` + `GenerationCompositionError` added alongside existing `WorldProceduralGenerator`
+- 4 new world modules: `forest_deep_ecology`, `ruins_mystery_quest`, `trading_company_hub`, `scalable_bandit_camp`
+- 3 new compositions: `wilderness_survival`, `urban_political`, `dungeon_crawl`
+- 1 generated composition: `data/content/world_compositions/generated/generated_frontier_3_42.yaml`
+- 4 compiled worlds under `data/worlds/`: `wilderness_survival`, `urban_political`, `dungeon_crawl`, `generated_frontier_3_42`
+
+**4 compositions pass 10-tick smoke:** wilderness_survival (11 entities), urban_political (27), dungeon_crawl (32), generated_frontier_3_42 (44).
+
+**Why:** Epic adds module-based procedural world generation capability as the primary path for CLI-driven world creation.
+
+**How to apply:** When working on world generation or module authoring, these new files are the reference implementations. The compositions in `data/content/world_compositions/` are the canonical examples.
+
+[[feedback-worldmod-schema]]

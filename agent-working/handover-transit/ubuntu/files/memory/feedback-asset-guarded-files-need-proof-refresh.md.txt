@@ -1,0 +1,15 @@
+---
+name: feedback-asset-guarded-files-need-proof-refresh
+description: asset tickets touching the drawing sandbox/conftest/strict files need the Aseprite local proof refresh and a budgets.md row for any new bound; scoped tests miss both
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: fdcf2577-2438-4839-a0f6-9a429db9b8d4
+  modified: 2026-10-15T15:47:11.747Z
+---
+
+When an asset ticket touches files guarded by `test_aseprite_local_proof` (e.g. `visual_assets/drawing/backend/sandbox.py`, `tests/visual_assets/conftest.py`, `strict_aseprite.py`), plan a real `make visual-assets-aseprite-local` run in the ticket. Also plan a `docs/assets/budgets.md` row for any new numeric bound, or better, reuse an already-budgeted constant.
+
+**Why:** on PR #608 (2026-10-15) both of these failed CI's "API / CLI / engine / logging" lane. The batch had been scoped to narrow tests because the heavy-run gate was closed.
+
+**How to apply:** while scoping, add both to the acceptance criteria. The proof run is a heavy run, so get lead-planner's OK up front, before the PR. Also run `test_budgets_parity` and `test_aseprite_local_proof` in the scoped set. Related: [[feedback_oom_memory_cap]].

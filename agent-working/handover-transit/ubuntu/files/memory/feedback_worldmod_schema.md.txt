@@ -1,0 +1,24 @@
+---
+name: feedback-worldmod-schema
+description: "Critical WorldModuleSpec schema constraints — field names, forbidden fields, extra=\"forbid\" pitfalls"
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: 72499164-0421-45ce-aa03-25b83d01d931
+---
+
+`WorldModuleSpec` uses `extra="forbid"`. Any YAML key not declared in the schema raises a validation error. Common traps:
+
+- **Tag field is `observability_tags`** — NOT `tags`. `tags` does not exist on `WorldModuleSpec`.
+- **`provided_features` is NOT valid on modules** — it belongs to `WorldCompositionSpec` only. Adding it to a module YAML causes a hard validation error.
+- **`schema_version` is optional and not validated** — any string or absence is fine; it's a human label only.
+- **`provides: List[str]`** IS valid on modules — it declares semantic aliases for conflict detection.
+- **`quest_definitions: List[QuestDefinition]`** IS valid on modules — contributed quests are merged by assembly.
+- **`parameters: List[ModuleParameterSpec]`** IS valid — declares configurable variables.
+
+**Why:** Multiple prior attempts added `tags` or `provided_features` to module YAMLs and hit hard Pydantic errors. The schema is strict (`extra="forbid"`).
+
+**How to apply:** Before authoring or editing a module YAML, verify against `WorldModuleSpec` field list in `src/worldmodules/schema.py`. Never use `tags` — always `observability_tags`.
+
+[[feedback-worldmod-catalog]]
+[[project-worldgen-epic]]

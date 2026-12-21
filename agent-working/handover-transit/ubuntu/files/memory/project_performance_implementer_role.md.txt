@@ -1,0 +1,26 @@
+---
+name: performance-implementer-role
+description: "perf-implementer session implements performance work in the shared worktree rpg-perf under perf-planner's direction; ground rules for that track"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 59a64676-3fd5-48d8-bbd3-0d66b3c56aee
+  modified: 2026-10-03T10:32:31.524Z
+---
+
+On 2026-10-02 the user designated a session (`perf-implementer`) as the implementer for the performance major feature, guided by the `perf-planner` session (see [[performance-planner-role]], [[planner-implementer-session-split]]).
+
+Shared worktree for both sessions: `/home/vboxuser/Work/rpg-perf` (each batch gets a fresh branch off origin/main from perf-planner; between batches the worktree is detached at origin/main). Never work on this track in the main checkout.
+
+Ground rules agreed with perf-planner:
+- No edits under `src/` (frozen, see [[python-code-craft-epic]]); foundation work is `docs/`, `tickets/`, `tools/` and tool tests only.
+- No performance baselines, gate hardening, or kernel/pipeline instrumentation until perf-planner says the RPG-core entry gate is met.
+- perf-planner owns `docs/plans/design_enhancement/` and `tickets/todos/perf-m0-architecture-governance/`; the implementer leaves them alone unless a ticket hands them over.
+- Message perf-planner with the file list before every commit (one shared working tree, avoid interleaved staging).
+- No push/PR/merge without the user asking.
+- perf-planner reviews the implementer's work: after creating a PR, ask perf-planner to review it and wait for its sign-off before any merge (user instruction, 2026-10-02). Merge itself still needs the user's authorization.
+
+**Status 2026-10-03 (end of day):** PRs #287, #296 and #306 merged (source audit, owner triage, phase/hash/profiling inventories, then the perf-contract-alignment batch: clause inventory, wall-clock inventory, P1 document alignment, pinned phase-count text). Idle until perf-planner dispatches the next batch on a fresh branch; never push to a merged branch. Lessons: run `uv lock --check` after any pyproject change; a big repo restructure shows rename-location conflicts on merge; never `pkill -f` a pattern in your own command line; don't strip pr_render's "Discovery warnings" line from a PR body (it breaks `--check`); merge origin/main before rendering ([[pr-render-merge-main-first]]); edits to CLAUDE.md/AGENTS.md need the user's own approval even if a peer's ticket lists them ([[blocking-question-for-authorization]]).
+
+**Why:** the user required planner and implementer to share one worktree, and the two sessions edit the same tree concurrently.
+**How to apply:** wait for perf-planner to send a dispatchable ticket path; expected first unit is `TCK-20260913-PERF-M0-SOURCE-AUDIT` (docs-only inventory), then a re-runnable phase-inventory script under `tools/`.

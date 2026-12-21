@@ -1,0 +1,15 @@
+---
+name: feedback-read-ci-artifact-not-step-status
+description: "When reviewing a report-only CI step, open its artifact/output and check it actually measured; green step + uploaded artifact is not proof"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 9386a0ff-5416-4df8-acc2-00f52fa371d6
+  modified: 2026-10-13T13:22:24.353Z
+---
+
+When a PR adds a report-only CI step, download the artifact or read the step summary and confirm real values before writing "proven on CI". Step success plus an uploaded artifact does not prove the step measured anything.
+
+**Why:** On #529 (PERF-M2-T03b, 2026-10-13), I reviewed the paired tripwire step as "proven on its own CI" because every step was green and the `perf-tripwire` artifact existed. testing-planner then opened the artifact: both scenarios were INCONCLUSIVE with `ModuleNotFoundError: No module named 'src'` on the base side, and the step ran for 1 s. A report-only design turns "could not run" into a green job, so the green colour hides it.
+
+**How to apply:** For any report-only or `continue-on-error` step, run `gh run download <run> -n <artifact>` (or read the step summary). Check that each result carries a measured value, and check the step's wall time for plausibility. Treat "no record" or "exit N" on any arm as a blocker, not as noise. Related: [[feedback-ci-continue-on-error-reads]].

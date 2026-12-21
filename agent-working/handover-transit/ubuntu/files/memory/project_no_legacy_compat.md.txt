@@ -1,0 +1,14 @@
+---
+name: project-no-legacy-compat
+description: "User wants fresh V2 builds for new systems, not ports/adaptations of legacy V1 code or compatibility shims"
+metadata: 
+  node_type: memory
+  type: project
+  originSessionId: 84f62d9e-5076-4d76-930d-9a470d0251cc
+---
+
+When scoping or implementing any engine epic that has a legacy V1 counterpart (e.g. faction/diplomacy `grand_strategy.md`, or any other `src/systems/*` reference that predates the V2 domain architecture), design and build fresh against current V2 architecture (domain ownership map, authoritative mutation pipeline, typed durable state) rather than porting or adapting the legacy implementation or preserving its semantics for compatibility.
+
+**Why:** Explicit user direction (2026-06-16): "I don't want to keep any legacy or compatibility feature, we develop a fresh version of the engine." This generalizes the existing CLAUDE.md hard rule against backwards-compatibility shims to apply to whole-system scoping decisions, not just code-level shims.
+
+**How to apply:** When a gap analysis or epic proposal cites a legacy doc/module (e.g. `docs/systems/grand_strategy.md`), cite it only to establish prior scope/intent — never as a design or porting source. Legacy docs/modules describing systems being freshly rebuilt should be flagged as archival candidates once the fresh system replaces their conceptual territory, not kept as compatibility references. See [[engine_future_epics_roadmap]] for the current epic list this applies to (Faction & Diplomacy System is the first case).

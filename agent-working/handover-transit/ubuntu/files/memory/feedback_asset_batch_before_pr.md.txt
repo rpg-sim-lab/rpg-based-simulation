@@ -1,0 +1,15 @@
+---
+name: asset-batch-before-pr
+description: asset-planner files and hands off a batch of several tickets on one branch before any PR; planner only plans and reviews
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 5fecaff8-5e13-4fcb-b82c-665833d466ab
+  modified: 2026-10-02T16:50:02.353Z
+---
+
+As asset-planner, plan a big batch (multiple tickets) and hand all of it to asset-implementer before a PR is opened; one PR per batch, not per ticket. The planner only plans and reviews.
+
+**Why:** the user said on 2026-10-02: "you can do a big batch of work (multiple tickets) before open a PR, and of course, hand off to implementer to do them instead, you just planning and reviewing".
+
+**How to apply:** file the whole runnable sequence of tickets up front, hand them over in one message, review after each ticket commit, and raise the PR question only when the batch is done. See [[planner-never-implements]] and [[planner-review-requests]].

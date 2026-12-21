@@ -1,0 +1,15 @@
+---
+name: feedback-no-placeholders-in-owner-commands
+description: "Owner-run gate commands (adopt, adopt-set, revoke) must carry real values, never <...> placeholders; the owner pastes them verbatim into immutable provenance"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: cf9848dc-5a18-4654-8674-e30d9809bf43
+  modified: 2026-10-14T16:40:36.612Z
+---
+
+Never hand the owner a gate command (adopt, adopt-set, revoke, or any command whose arguments become durable records) that contains `<...>` placeholders. On 2026-10-14 the owner pasted my adopt-set template verbatim, and set adoption sa-6690e2619d4abb3e plus its 18 adoption records permanently recorded approver `<your name>`, role `<your role>` and licence evidence `<your own licence evidence reference>`. Records are immutable and revoked bytes can't be re-adopted, so the fix was an owner erratum plus a store guard (TCK-20261014-VISUAL-ASSETS-REFUSE-PLACEHOLDER-APPROVALS).
+
+**Why:** the owner treats a command from me as ready to run; provenance mistakes cannot be edited afterwards.
+
+**How to apply:** before giving the command, ask the owner (AskUserQuestion) for approver, role and licence evidence, offering their earlier values from the set-adoption records (so far "nhan" / "owner") as options. Then give one fully filled line. Also say it must run in their own terminal (the CLI requires a tty). Related: [[feedback_blocking_question_for_authorization]], [[feedback_owner_review_neutral]].

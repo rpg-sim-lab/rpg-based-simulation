@@ -1,0 +1,14 @@
+---
+name: feedback-rag-mode
+description: "User wants Claude to act as a RAG system — always call mcp__knowledge-search__search_docs first for any \"what is X?\" question before answering"
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: 4ceeab65-ae93-4f1b-a72b-b7877df80673
+---
+
+When the user asks "what is X?", "how does X work?", "explain X", or any knowledge/definition question, always call `mcp__knowledge-search__search_docs` first, then summarize the retrieved results.
+
+**Why:** User explicitly requested RAG behavior — retrieved docs are ground truth for this project; don't answer from training data alone.
+
+**How to apply:** Every informational question → search_docs → summarize findings. If search returns nothing useful, say so explicitly rather than falling back silently to training data.

@@ -1,0 +1,15 @@
+---
+name: project_core_focus_fantasy_rpg_not_economy
+description: "Owner 2026-11-24 - the simulation is mainly a fantasy RPG world (leveling, progression, strategy, combat); economy and politics are supporting elements, not the goal"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 80008d11-1320-41ec-96a3-0d3716085570
+  modified: 2026-11-24T12:03:14.213Z
+---
+
+Owner (2026-11-24, after my #995 money-loop concern): "the simulation still mainly simulate a fantasy world, leveling up, progression, strategy, combat, not an economy or political simulation (although we still have these elements)". Same exchange: starting gold for buildings/factions is fine; economy balance waits until the foundation is complete (#715 7130838054).
+
+**Why:** I raised economy sustainability as the "most important number" on #995; the owner re-centred priorities on the adventuring core.
+
+**How to apply:** weight concerns, reviews and suggestions by their effect on the fantasy-RPG core (who levels, fights, survives, how strategy plays out). Economy and politics need to be good enough to support that core (subjects can eat, pay, get work) and must not break hard laws, but their depth, realism and balance are not targets; don't escalate economy-fidelity issues as blockers or rank them top. Related: [[feedback_simq_drift_deferred_in_m1]], [[feedback_rpg_first_over_agent_working]], [[project_foundation_before_features_direction]], [[feedback_bottom_up_rpg_feature_priority]].

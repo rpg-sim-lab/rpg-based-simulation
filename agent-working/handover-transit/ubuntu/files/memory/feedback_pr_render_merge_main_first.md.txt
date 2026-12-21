@@ -1,0 +1,15 @@
+---
+name: pr-render-merge-main-first
+description: "Before running pr_render.py on a branch that is behind origin/main, merge origin/main locally first; otherwise its discovery warnings list dozens of unrelated tickets"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 57bb3dbf-4522-4b81-aa23-411d0a010fd6
+  modified: 2026-10-03T16:08:02.188Z
+---
+
+When the branch is behind `origin/main`, `tools/delivery/pr_render.py --base-ref origin/main` reports "changed ticket file but no commit-subject mention" for every ticket main gained since the branch point (25 unrelated tickets on PR #306's first render).
+
+**Why:** the render diffs against the moved base, so main's own tickets look like changes on the branch. It cleared once the branch had merged origin/main.
+
+**How to apply:** `git fetch`, check `git merge-tree --write-tree --name-only HEAD origin/main` for conflicts, merge origin/main (the merge driver regenerates docs/REGISTRY.yaml), rerun the scoped tests, then render. Expected leftovers after the merge: an epic cited in subjects but not closed, and a follow-up ticket filed but not closed. Pass `--theme` for a batch. Related: [[feedback_codebase_batch_prs]], [[performance-implementer-role]].

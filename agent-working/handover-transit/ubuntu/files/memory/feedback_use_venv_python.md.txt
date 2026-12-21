@@ -1,0 +1,15 @@
+---
+name: use-venv-python-for-tests
+description: "Run review/verification pytest with .venv/bin/python3, not /usr/bin/python3 — system python lacks mypy_baseline, complexipy etc. and fakes ~40 failures"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 86c749d2-c7e1-436b-b93c-f6d141644fad
+  modified: 2026-10-04T05:00:18.488Z
+---
+
+When running tests or repo CLIs to verify a branch, use `.venv/bin/python3` (and put `.venv/bin` on PATH inside `systemd-run --setenv=PATH=...`), not bare `python3`, which resolves to `/usr/bin/python3`.
+
+**Why:** On 2026-10-04, reviewing the codebase root move, a scoped run with system python gave 40 failures (`No module named mypy_baseline`, `complexipy not found`) that were pure environment; the venv run gave only the 5 known env failures. Nearly misread as a branch regression.
+
+**How to apply:** Any review run of tests/codebase, tests/tools or `python3 -m codebase.*` — venv interpreter first. Related: [[oom-memory-cap]], [[shared-temp-dirs]].

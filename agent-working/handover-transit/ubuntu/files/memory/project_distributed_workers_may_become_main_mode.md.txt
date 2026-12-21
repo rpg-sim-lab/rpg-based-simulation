@@ -1,0 +1,15 @@
+---
+name: project-distributed-workers-may-become-main-mode
+description: "Owner 2026-11-11 — distributed-workers mode is not a throwaway experiment; it may become the engine's main mode at scale"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: b2a1f3dc-551f-4894-8eca-e396bac3f922
+  modified: 2026-11-10T19:04:33.407Z
+---
+
+Owner (2026-11-11, #715 6776564953): "this is not pure experiment but maybe the main mode in the future when the engine scale up". §10 answers (#715 6776551375): local recompute on dead worker; CLI/harness opt-in only; gRPC transport; pickle with guards for the first build.
+
+**Why:** design choices that are fine for a one-off experiment (pickle, shared token, single host, experiment-only framing) would block promotion later.
+
+**How to apply:** when reviewing distributed-workers or next-gen engine docs, require a promotion path. That means a codec seam (pickle as the first codec, typed later), mTLS planned, explicit promotion criteria, and a fit with the accepted next-gen phase-contract ADR. One writer and a serial Resolution stay unless C-10/Gate B changes. grpcio stays an optional `distributed` extra until promotion (pyproject is lead-owned). Related: [[cross-host-via-other-lead-only]].

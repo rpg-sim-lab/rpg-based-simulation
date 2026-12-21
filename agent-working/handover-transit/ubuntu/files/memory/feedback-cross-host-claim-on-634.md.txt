@@ -1,0 +1,10 @@
+---
+name: Cross-host claim before dispatch
+description: agent-working seats on ubuntu and u24 must claim tickets on #634 and check the other host's branches before dispatching
+type: feedback
+---
+Before filing or dispatching agent-working work on shared paths, check issue #634 and `git ls-remote origin` for a u24 branch on the same ticket, and post a claim on #634 at every dispatch.
+
+**Why:** on 2026-10-21, u24's #703 and ubuntu's #705 both worked TCK-20261016-TOOLS-HOOK-LOADED-AND-LATE-ROWS-FLUSH in parallel; #705 had to be closed as superseded. I had adopted the claim rule on 10-20 but didn't apply it to "dispatch an existing ticket".
+
+**How to apply:** the rule covers dispatching existing todos too, not only filing new tickets.

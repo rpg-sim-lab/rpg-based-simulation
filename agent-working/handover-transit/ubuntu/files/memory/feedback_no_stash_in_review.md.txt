@@ -1,0 +1,15 @@
+---
+name: no-stash-in-review
+description: "When reviewing another session's worktree, read old versions with `git show <sha>:path`; never git stash/pop there"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 3b992288-e25b-41c7-a690-bd5e31162c12
+  modified: 2026-10-05T17:39:58.504Z
+---
+
+Never run `git stash` / `git stash pop` while reviewing a peer's worktree. On 2026-10-06 the planner did this in the clean worktree rpg-gates-closure. `stash -q` saved nothing, then `pop` applied an old, unrelated, repo-wide stash@{0} and left a DU conflict that had to be undone by hand.
+
+**Why:** the stash list is shared by every worktree of the repo, so a no-op stash followed by pop applies someone else's old WIP.
+
+**How to apply:** for the before/after of a file, use `git show <sha>:<path>` or `git diff <a> <b> -- <path>`. Review is read-only (see [[review-committed-content]]).

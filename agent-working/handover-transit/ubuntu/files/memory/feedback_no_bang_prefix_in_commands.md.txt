@@ -1,0 +1,15 @@
+---
+name: feedback-no-bang-prefix-in-commands
+description: "Give the owner shell commands plain, never prefixed with \"!\""
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 7a8a3e0d-f80c-4272-96e8-f8f2e0846f6d
+  modified: 2026-10-29T09:06:43.602Z
+---
+
+When handing the owner commands to run (push, merge, delete, launch), write them plain, with no leading `!`.
+
+**Why:** owner said 2026-10-29 "don't give me commands with ! at the start"; they paste them into their own terminals (often several tabs), not into the Claude prompt.
+
+**How to apply:** every command block for the owner is bare shell. One command per line, never joined with prose like "then" (an earlier "..., then git push ..." line got pasted as one command and failed).

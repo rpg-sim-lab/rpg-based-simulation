@@ -1,0 +1,16 @@
+---
+name: reference_measure_seat_context
+description: "How to measure each seat's live context on a host from its transcript jsonl (for the 250k clear rule)"
+metadata:
+  node_type: memory
+  type: reference
+  originSessionId: 957e8744-ce18-47fa-bbc6-429deb0de834
+  modified: 2026-11-19T07:46:10.287Z
+---
+
+Transcripts live in `~/.claude/projects/<dir>/*.jsonl`, one dir per checkout or worktree (`-data-vboxuser-Work-rpg-based-simulation--claude-worktrees-<name>`). The dir names start with `-`, so use `find`, not a shell glob. For each recent file:
+- context = the last non-sidechain `type: assistant` line's usage: `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`;
+- reset it at each `type: system, subtype: compact_boundary`;
+- the role name is in the `agentSetting` field (e.g. `session-rpg-planner-ubuntu`).
+
+Take the newest file per role, and ignore files older than a day, since old sessions linger. Running seats: `ps -eo pid,etimes,args | grep -- '--agent session-'`. Feeds [[feedback_clear_seat_only_after_batch_past_250k]].

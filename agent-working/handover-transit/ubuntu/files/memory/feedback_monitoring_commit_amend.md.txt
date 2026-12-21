@@ -1,0 +1,14 @@
+---
+name: feedback-monitoring-commit-amend
+description: "Fold \"Record agent-monitoring run for...\" commits into the preceding ticket commit via amend, don't create a separate trailing commit"
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: ea1b0fe0-9aef-4d15-9e4a-9135f49eda71
+---
+
+When a workflow's `writeMonitoring`/Finalize step produces a git commit recording the agent-monitoring run for a ticket, and that commit would immediately follow the same ticket's own implementation commit, use `git commit --amend` to fold the monitoring record into that preceding commit instead of creating a new standalone "Record agent-monitoring run for {ticket}" commit.
+
+**Why:** User flagged (2026-07-05) that history had accumulated ~15 separate trailing "Record agent-monitoring run for..." commits, one per ticket, and considered this unnecessary commit noise — the monitoring record belongs with the ticket's own commit, not as its own commit. User explicitly chose "going forward only" over retroactively squashing existing history (existing commits are unpushed/local but were left as-is; not worth the rebase risk for pure history tidiness).
+
+**How to apply:** At Finalize time, if the ticket's implementation/doc commit was just made in this same session and monitoring hasn't been committed yet, amend that commit to include the monitoring files rather than running a separate `git commit -m "Record agent-monitoring run..."`. Still applies the overall rule from [[feedback_finalize_checklist]] (always stage `agent-monitoring/` including `tools.jsonl`) — just via amend, not a new commit. Only amend commits that are still local/unpushed (check `git log @{u}..` first); never amend a pushed commit without separate explicit confirmation. For epic/batch runs producing one commit across multiple tickets, this may mean amending repeatedly as each child ticket lands, or batching the monitoring write once at the end — use judgment per the actual commit boundaries in play.

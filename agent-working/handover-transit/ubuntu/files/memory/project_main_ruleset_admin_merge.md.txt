@@ -1,0 +1,15 @@
+---
+name: main-ruleset-admin-merge
+description: "Plain `gh pr merge --squash` to main is refused by a repo ruleset even when CI is green; merges need --admin, which the user must authorize per merge"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: db27c22f-d7cb-40cb-a909-6ea5b440b12f
+  modified: 2026-10-04T07:35:45.993Z
+---
+
+`main` has no classic branch protection, but a ruleset (`deletion`, `non_fast_forward`, `update`) restricts updates to bypass actors. A plain `gh pr merge N --squash` fails with "the base branch policy prohibits the merge" while the PR shows MERGEABLE / BLOCKED with no review decision and green CI. The user's account (ttnhan18062000, admin) merges with `--admin`; #309, #311-#315 and #317 went in that way (2026-10-04).
+
+**Why:** `--admin` overrides a repo rule, so it is never inferred from a general "merge it" go (see [[feedback_blocking_question_for_authorization]]).
+
+**How to apply:** when the user authorizes a merge, say upfront that it needs `--admin` and get that explicitly in the same blocking question, rather than trying plain merge first and asking twice.

@@ -1,0 +1,25 @@
+---
+name: feedback-fill-owner-gate-commands
+description: Never hand the owner a gate command with <...> placeholders; ask the values first and give a fully filled line
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 6ca90cbe-d1c4-4488-bef8-c22a8319f3d7
+  modified: 2026-10-14T16:40:57.477Z
+---
+
+On 2026-10-14 the lead relayed asset-planner's `adopt-set object-markers-v1` command with `<your name>`, `<your role>` and `<licence evidence>` placeholders still in it. The owner ran it as given, and 18 adoption records (sa-6690e2619d4abb3e) stored the placeholders literally. The fix was an erratum plus a store guard (TCK-20261014-VISUAL-ASSETS-REFUSE-PLACEHOLDER-APPROVALS).
+
+**Why:** owners paste commands verbatim. A record-writing command (adopt, revoke, approve) with placeholders writes junk into durable records.
+
+**How to apply:**
+- Before handing over any command that writes a record, ask the owner for each value with AskUserQuestion, then give one fully filled line.
+- If a peer hands me a template with `<...>`, don't relay it as-is.
+- Point out when a command must run in the owner's own terminal, for example because it needs a tty.
+
+Related: [[owner-lets-lead-direct-sessions]], [[feedback-owner-review-neutral]].
+
+**Update 2026-10-19:** filled values aren't enough. The adopt-set `--review-evidence` I relayed was 302 chars against
+the store's 256 cap, and the owner's run failed with a ValidationError (nothing was written). Before relaying an owner
+command, check each argument against the contract's field limits (or have the seat validate it against the store
+types), not only that it has no placeholders.

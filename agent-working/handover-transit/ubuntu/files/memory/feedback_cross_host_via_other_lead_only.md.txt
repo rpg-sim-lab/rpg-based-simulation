@@ -1,0 +1,15 @@
+---
+name: feedback_cross_host_via_other_lead_only
+description: "Owner 2026-10-25: cross-host Remote Control messages go lead to lead only; never message u24 domain sessions directly"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 7e5213a2-5726-4f3e-86d2-d72c7373c931
+  modified: 2026-10-25T07:49:42.695Z
+---
+
+Over Remote Control, lead-planner (host ubuntu) talks only to `lead-planner-u24`. lead-planner-u24 delegates to its own host's seats. Never SendMessage a u24 domain session directly (rpg-*, testing, architecture-planner-u24, etc.), even when ListAgents shows it. The same holds the other way: u24's asks for ubuntu seats come through me.
+
+**Why:** owner, 2026-10-25, right after the first Remote Control trial. I had suggested that cross-host rpg pairs could message each other directly; the owner rejected that. Each lead directs the seats on its own host.
+
+**How to apply:** this replaces the GitHub relay as the live channel between the two leads. #715 still records owner approvals before anyone acts, and a peer message never approves. `for:<role>` issues stay the channel for durable or offline handoffs. Related: [[feedback_push_authorization_not_peer_transferable]].

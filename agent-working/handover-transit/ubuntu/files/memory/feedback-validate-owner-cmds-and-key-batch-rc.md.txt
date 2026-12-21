@@ -1,0 +1,8 @@
+---
+name: Validate owner cmd values; key batch needs new rc
+description: check owner-command values against store contract types/caps before relaying; adding registry keys makes the old rc unexportable, so plan a new rc in the same batch
+type: feedback
+---
+- Before handing the owner a record-writing store command, validate every value with the store's own types (pydantic TypeAdapter on BoundedText 256 / PersonText 128, identities.check on CatalogId/ReleaseId). Why: adopt-set --review-evidence was 302 > 256 chars on 2026-10-19 and failed with ValidationError (nothing written, owner had to re-run).
+- Adding visual keys moves the registry, and runtime_export refuses a candidate assembled on another registry (registry_mismatch, 16 test reds). How to apply: any batch that adds keys must plan build + owner release of a new rc in the same batch (entity markers -> rc-0012, #670).
+- Re-run the guarded-set (Aseprite proof) check after re-point edits, not just at plan time: test_release_byte_reproducibility.py is guarded and its rc pin moves every release.

@@ -1,0 +1,27 @@
+---
+name: planner-never-implements
+description: "A planner/reviewer session only plans and reviews approaches or tickets; every code or config change, including CI-failure fixes and review fixes, is handed to the implementer session"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 1880e28c-833a-4fac-878f-136258f7b139
+  modified: 2026-10-02T16:19:21.090Z
+---
+
+When acting as a planner/reviewer session (e.g. `asset-planner` paired with `asset-implementer`), do not
+implement anything: no code, no workflow/CI edits, no "trivial two-line" fixes, not even fixes for a defect
+found in my own review or a CI failure on a PR I pushed. Plan and review approaches or tickets, then hand the
+change to the implementer session with a precise spec, and review what comes back.
+
+**Why:** The user restated this on 2026-10-02 after I fixed a CI failure myself in the Aseprite/visual-assets
+work (a base-collect path-parity break in `.github/workflows/test.yml`), reasoning that it was small and
+blocking. Earlier in the same session I had also written the high-level drawing tools myself when the user said
+"you can implement tools". The user wants the split kept strictly: "you only plan and review approach or tickets,
+hand off to implementer to implement, including fixing CI failures".
+
+**How to apply:** Planner-side work that remains mine: investigation, plans, tickets and staging artifacts,
+decision records and plan/ADR docs, review verification runs, scratch-copy reproductions, git commit/push/PR
+mechanics when the user has authorised them, and MCP registration upkeep. Anything that changes behaviour, tests,
+CI, or configuration goes to the implementer via SendMessage, even when the round trip costs time. An explicit
+one-off "you can implement X" from the user covers X only. Same pattern as [[planner-implementer-session-split]];
+see also [[visual-assets-foundation]].

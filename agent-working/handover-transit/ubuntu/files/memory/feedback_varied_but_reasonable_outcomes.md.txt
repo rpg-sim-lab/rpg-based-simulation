@@ -1,0 +1,15 @@
+---
+name: feedback-varied-but-reasonable-outcomes
+description: "Owner 2026-11-15 — judge RPG fixes by outcome variety within reasonable bands across seeds/scenarios, never by a point target like \"0 starvation\""
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 5b947dd6-7130-427e-b48a-c448dd7d56f4
+  modified: 2026-11-15T09:49:04.830Z
+---
+
+The owner does not want a world where every run ends the same way. "10 times with no one starved is not good, 10 times starved is not good, a different each time but reasonable is good" (#715 6892558147). The world corpus is fixed by design, so variety comes from seeds and scenarios, not new worlds.
+
+**Why:** a pass like "STARVATION 0 on every seed" can hide a trivially easy world. Free inn meals are on (owner 10-08 ruling; D73 #781 held), so a fix can look healthy because of them.
+
+**How to apply:** when relaying or reviewing an RPG measurement, ask how the outcome came about (for food: paid vs free vs foraged vs hunted vs carried) and whether it varies across seeds within a band. Don't treat zero or uniform outcomes as success. rpg-designer was asked (11-15) to propose bands in the regression gate / SimQ. Related: [[feedback-simq-not-for-narrow-features]], [[feedback-a-probe-is-an-instrument-that-can-be-wrong]].

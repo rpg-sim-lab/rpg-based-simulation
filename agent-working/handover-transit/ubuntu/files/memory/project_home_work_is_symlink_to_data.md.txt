@@ -1,0 +1,15 @@
+---
+name: project_home_work_is_symlink_to_data
+description: "Host ubuntu: /home/vboxuser/Work is a symlink to /data/vboxuser/Work, so every Work/ path is on /data (sdb1); only paths directly under /home/vboxuser are on / (sda2)"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 7e5213a2-5726-4f3e-86d2-d72c7373c931
+  modified: 2026-10-26T18:15:24.937Z
+---
+
+On host ubuntu, `/home/vboxuser/Work` is a symlink to `/data/vboxuser/Work` (since 2026-10-09). Every checkout or worktree under either path (rpg-based-simulation, rpg-perf, rpg-aseprite-mcp, rpg-codebase-*) is on `/dev/sdb1` (/data, the repo filesystem with the 10 GB warning floor). Only paths directly under `/home/vboxuser` outside `Work/` are on `/dev/sda2` (/), a separate disk.
+
+**Why:** 2026-10-26/27 I gave the owner wrong disk advice twice from the path alone. I said `rpg-aseprite-mcp` "is on /home, so removing it wouldn't help /data", and I suggested a scratch dir under `/home/vboxuser/Work/` to dodge the /data floor. perf-planner caught it with findmnt.
+
+**How to apply:** before claiming a path's disk, run `findmnt -n -o SOURCE,TARGET --target <path>`. To put scratch data off /data, use `/home/vboxuser/<dir>` (not Work/) and check it first. Related: [[project_disk_full_truncates_monitoring_shard]], [[feedback_a_probe_is_an_instrument_that_can_be_wrong]].

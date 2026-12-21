@@ -1,0 +1,15 @@
+---
+name: no-rpg-engine-logic-optimization-now
+description: "Owner 2026-11-30 - don't optimize RPG or core engine logic now; isolated components (e.g. navigation) may be rewritten in Rust later"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 80008d11-1320-41ec-96a3-0d3716085570
+  modified: 2026-11-30T11:57:49.179Z
+---
+
+Owner, 2026-11-30: "don't optimize the rpg or core engine logic now, since in the future, we may rewrite some isolated logic component (like nagivation) in rust".
+
+**Why:** Python tuning of logic that may later be replaced by a Rust component is wasted work. "May" only: no Rust rewrite is approved or scheduled.
+
+**How to apply:** Don't propose or route speedups of the rule pipeline, strategy, combat or movement. Bug fixes are still fixes, but don't justify them as speedups. Check with the owner whether a given observability/audit/hash change counts as core engine. See [[rpg-first-over-agent-working]], [[core-focus-fantasy-rpg-not-economy]].

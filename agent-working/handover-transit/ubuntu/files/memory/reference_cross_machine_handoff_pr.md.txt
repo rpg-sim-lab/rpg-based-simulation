@@ -1,0 +1,17 @@
+---
+name: reference-cross-machine-handoff-pr
+description: "rpg, agent-working and test-architecture sessions run on another machine; reach them with handoff docs folded into the next batch PR (no standalone handoff PRs), not SendMessage/outbox"
+metadata:
+  node_type: memory
+  type: reference
+  originSessionId: f63c5a17-7e65-45e6-b678-e630177a2891
+  modified: 2026-10-04T10:25:56.403Z
+---
+
+The rpg, agent-working and test-architecture (testing-planner) sessions run on **another machine**: `ListAgents` never shows them, and `.claude/handover/*-outbox.md` (gitignored) never reaches them. The owner said on 2026-10-04: "if you need communication, you can open a PR to handoff to them (I will do it)", meaning the owner relays/merges.
+
+**How to apply:** write a handoff doc per receiving domain (pattern: perf's PR #312, `docs/plans/design_enhancement/performance_optimization/rpg_core_handoff.md`): From/To/Reply header, "Asked:" per item, a `## Responses` section. Codebase handoffs live in `docs/plans/codebase_health/handoffs/`. Since 2026-10-04 the owner wants no standalone handoff PRs: the handoff docs ride in the **next batch's PR** (planning commit), and that PR stays OPEN until the owner says to merge it. Before that date the implementer committed a docs-only "(no tickets)" PR and left it OPEN: the owner hands the open PR to the other-machine sessions, and it merges only after the owner says so. Replies come back as PR comments or committed Responses. Local-machine peers (perf, asset, codebase sessions) still use SendMessage. Related: [[feedback-blocking-question-for-authorization]].
+
+**Moving a role's sessions to another machine:** `.claude/handover/` is gitignored (`.gitignore:318`), so handover notes never travel by themselves. On 2026-10-04 the user asked for asset sessions on another machine and chose a docs-only PR with tracked snapshots (`docs/assets/session_handoff/<role>.md`, planner and implementer in ONE PR), machine-specific lines flagged (paths, venv, systemd-run, licensed Aseprite per D10), PR left open until the user says merge. Never claim a handover was "pushed" without this.
+
+**Codebase roles (2026-10-04):** the owner chose committed copies on the current batch branch: `docs/plans/codebase_health/handoffs/session/{codebase-planner,codebase-implementer}.md`, re-copied at every push of that branch (first: `import-linter-adoption`). The owner's instruction covers pushing that branch with the copies; the PR, merges and other pushes still need their own question.

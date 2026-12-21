@@ -1,0 +1,15 @@
+---
+name: feedback_simq_drift_deferred_in_m1
+description: "Owner 2026-11-19: SimQ pillar drift in slow-regression is deferred in M1; read it manually and flag only significant changes as possible bugs"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 957e8744-ce18-47fa-bbc6-429deb0de834
+  modified: 2026-11-19T03:05:19.547Z
+---
+
+Simulation-quality (SimQ) pillar drift in the slow-regression run is deferred during M1. Don't treat it as a blocker, and don't ask anyone to tune balance, stats or config for it in M1. Each drift still gets a manual read. Flag only a significant change, as a possible bug or a wrong fix: a pillar collapsing to about 0, a change that lines up with one specific merge, or a hard-law or conservation failure. Logged on #715 as 6998413376.
+
+**Why:** the owner's words were "in most of the case, the check only for balancing the stats and configuration, which should not doing in the M1". It fits the M1 rule that balance is report-only.
+
+**How to apply:** when a slow-regression run shows SimQ rows red, classify each one as ordinary drift (deferred) or significant (flag with evidence). Required checks and own-job bars, such as ph9 for #964, stay HARD. Related: [[feedback_varied_but_reasonable_outcomes]], [[feedback_simq_not_for_narrow_features]], [[project_slow_regression_determinism_root_cause]].

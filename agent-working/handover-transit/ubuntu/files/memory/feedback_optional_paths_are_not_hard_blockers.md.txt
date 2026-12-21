@@ -1,0 +1,12 @@
+---
+name: optional-paths-are-not-hard-blockers
+description: Owner 2026-11-30 - in cognition, optional paths (e.g. finding a partner) are not hard blockers; only a specific requirement is
+metadata:
+  type: feedback
+---
+
+Owner, 2026-11-30 (#715 7285385479): "some paths are optional, not a hard blocker, unless a specific requirement, like a ritual require exact 2 entities to enter, then it should be a hard blocker".
+
+**Why:** the no-partner blocker treated "would like help" as "cannot proceed".
+
+**How to apply:** judge cognition designs by whether the activity really requires it. Design input only: no fix approved, the cognition hold stands. See [[varied-but-reasonable-outcomes]], [[suggest-fantasy-game-common-sense]].

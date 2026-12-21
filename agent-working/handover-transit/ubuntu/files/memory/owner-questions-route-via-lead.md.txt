@@ -1,0 +1,17 @@
+---
+name: owner-questions-route-via-lead
+description: Owner rule 2026-10-18 - sessions send owner questions (push, merge, deletions, decisions) to lead-planner, which asks the owner and relays
+metadata:
+  type: feedback
+---
+
+On 2026-10-18 the owner said: "tell them to message you instead of asking me directly". Every seat on this host sends its owner questions (push, merge, deletions, decisions) to lead-planner by message. The lead asks with AskUserQuestion and relays the answer.
+
+**Why:** the owner had been answering push questions in several session windows at once and wanted one channel.
+
+**How to apply:**
+- Tell new or relaunched seats this rule.
+- A relayed answer is still not approval for a seat's own harness permission prompt; those still show in its window.
+- For deletions of data, implementers may still need the owner's direct yes in their window (the platform-implementer refused a relayed volume deletion). Say so when relaying.
+
+Related: [[owner-lets-lead-direct-sessions]], [[feedback-fill-owner-gate-commands]].

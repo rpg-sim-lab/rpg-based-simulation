@@ -1,0 +1,20 @@
+---
+name: gh-pr-edit-fails-silently
+description: "On this repo `gh pr edit --body-file` prints a Projects-classic GraphQL error and does NOT update the PR body; use the REST PATCH and verify"
+metadata:
+  node_type: memory
+  type: reference
+  originSessionId: b23b8771-a793-44c4-b4dc-52afc580b6f8
+  modified: 2026-10-10T12:43:47.267Z
+---
+
+`gh pr edit <n> --body-file f` fails here with `GraphQL: Projects (classic) is being deprecated ... (repository.pullRequest.projectCards)`. With `| tail -1` the error looks like harmless output, and the PR body is **not** changed. A stale PR body can sit there looking edited (it happened on #493: the body kept asking an already-ruled decision).
+
+Use the REST API and check the live body afterwards:
+
+```
+gh api -X PATCH repos/ttnhan18062000/rpg-based-simulation/pulls/<n> -F "body=@file.md" --jq .number
+gh api repos/ttnhan18062000/rpg-based-simulation/pulls/<n> --jq .body | grep -c "<a phrase you just added>"
+```
+
+**Why:** the failure is silent and cost an unnoticed stale review document. **How to apply:** after any PR body change, read the body back with `gh api`; `gh pr create --body-file` works (only `edit` is affected). Related: [[gate-checks-write-monitoring-shards]] (another quiet-side-effect gotcha).

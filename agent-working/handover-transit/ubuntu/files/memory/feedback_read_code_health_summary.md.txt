@@ -1,0 +1,13 @@
+---
+name: read-code-health-summary-before-merge
+description: Before merging any src/ PR, read the "Code health" job summary/warning annotation, not the check colour
+metadata:
+  type: feedback
+---
+
+Before merging a PR that touches `src/`, read the "Code health" CI job's summary or warning annotation (e.g. "FAIL: N new, M worse"), not just whether the check is green.
+
+**Why:** the job is advisory and stays green by design until the 2026-10-18 gate flip; perf-planner merged #319 on a green colour and left a new ruff C901 + worse complexipy finding on main, which codebase-planner caught. After the flip the ratchet reads all of `src/`, so such debt fails every domain's PR.
+**How to apply:** `gh run view <run> --log` or the job summary for "new"/"worse" lines; reproduce with `make code-health` / `make typecheck-py` before asking for a merge. Related: [[codebase-batch-prs]].
+
+Also: confirm a merge with `gh pr view <n> --json state,mergeCommit` before reporting it to the user, peers or the handover — on 2026-10-04 a network drop mid-`gh pr merge` left the result unknown and perf-planner reported "merged" before checking (it had merged).

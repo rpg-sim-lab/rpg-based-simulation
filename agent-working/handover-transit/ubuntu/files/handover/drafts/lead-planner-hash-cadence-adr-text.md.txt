@@ -1,0 +1,29 @@
+# ADR text for the replay hash cadence PR (lead-planner, 2026-11-29)
+
+Owner decision #715 7251381014 (answer 2: only the TICK_END-trail wording moves; PERF-D2 unchanged). Base: origin/main 13a648fd0. Apply exactly; each anchor occurs once.
+
+## 1. docs/architecture/distributed_workers_adr.md (Decision 4, first bullet)
+
+Before:
+```
+   - A run in the mode must give an identical final hash under the current proof scheme (`PROOF_DIGEST_SCHEME`) and `TICK_END` trail to `LocalSequentialExecutor` on the
+     same world and seed, or the mode is unclaimed for it. This is PERF-D2: anything but DET-PORT-0 needs a passing parity matrix,
+     and the content compare is primary.
+```
+
+After:
+```
+   - A run in the mode must give, under the current proof scheme (`PROOF_DIGEST_SCHEME`), a final hash and cadence hashes (the PERF-D5
+     replay hash cadence, every 100 ticks) identical to `LocalSequentialExecutor` on the same world and seed, or the mode is unclaimed
+     for it. The per-tick switch is for finding the tick of a divergence, not a requirement. This is PERF-D2: anything but DET-PORT-0
+     needs a passing parity matrix, and the content compare is primary. (Amended 2026-11-29, owner #715 7251381014; before, the whole
+     `TICK_END` trail had to match.)
+```
+
+## 2. docs/architecture/next_generation_engine_adr.md (row 14)
+
+Before: `` `TICK_END` trail; `` (in row 14 only)
+
+After: `` the cadence hashes (the PERF-D5 replay hash cadence, every 100 ticks; amended 2026-11-29, owner #715 7251381014); ``
+
+Nothing else in the row or in either ADR changes.

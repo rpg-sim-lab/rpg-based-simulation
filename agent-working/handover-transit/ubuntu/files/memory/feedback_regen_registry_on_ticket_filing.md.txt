@@ -1,0 +1,15 @@
+---
+name: regen-registry-on-ticket-filing
+description: "Any commit that adds/moves a ticket or tagged doc must also regenerate docs/REGISTRY.yaml, or Tools CI fails test_check_flag_detects_no_drift"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 1765c026-e0f2-4e86-bca9-9897dddd2a29
+  modified: 2026-10-08T16:20:10.504Z
+---
+
+When a planning commit files a ticket (todos/ included) or adds a tagged doc, run `python3 tools/generate_registry.py` and commit `docs/REGISTRY.yaml` in the same commit. Check with `--check` before push.
+
+**Why:** on PR #451 (2026-10-08) perf-planner filed a ticket in todos/ after the implementer had already regenerated the registry; `tests/tools/test_generate_registry.py::TestRealDocsTree::test_check_flag_detects_no_drift_against_real_registry` failed in "Tools · f–z" (`assert 2 == 0`). Also on PR #448 a src-module addition moved the mechanism-registry wider-scope pins; scoped test runs missed both — run `tests/unit/tools` and `tests/tools` for any batch that adds files.
+
+**How to apply:** planner ticket-filing commits: generate_registry, then commit both files. Before any push question: `generate_registry.py --check` exits clean. Related: [[pr-render-merge-main-first]], [[heredoc-and-path-guard]].

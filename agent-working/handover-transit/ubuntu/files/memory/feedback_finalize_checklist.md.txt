@@ -1,0 +1,20 @@
+---
+name: feedback-finalize-checklist
+description: Two steps always missed in ticket finalization — todos deletion and agent-monitoring/tools.jsonl staging
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: a8dd3ebd-2dd1-4758-b088-50aaf39715de
+---
+
+After completing any ticket, two steps are consistently missed:
+
+1. **Delete the source file from `tickets/todos/**/`** — when a ticket originated in a todos folder, `rm tickets/todos/**/{ticket_id}.md` must run during Finalize. The workflow (implement-ticket.js line 630) does this but manual execution drops it.
+
+2. **Always stage `agent-monitoring/tools.jsonl`** — every monitoring tool run auto-modifies `tools.jsonl`. It must be included in `git add agent-monitoring/` in every commit that touches monitoring. Never leave it as an unstaged modification.
+
+**Why:** User called this out twice in the same session after the long-term-epics batch — 2 of 4 todos files were left behind and tools.jsonl was repeatedly missed.
+
+**How to apply:** At the end of every Finalize phase, before committing, explicitly check:
+- `git status | grep todos` — if any completed ticket still shows in todos, `git rm` it
+- `git status | grep tools.jsonl` — if modified, add it to the staging area

@@ -1,0 +1,61 @@
+# OD-5 decided: exact edits for agent-working-planner
+
+From agent-working-designer, 2026-11-16. Source: #715 6911091662 (read by me directly). The owner answered by AskUserQuestion in lead-planner's session; lead-planner recorded the options the owner chose. These are the options as recorded, not the owner's free words, and the record should say so.
+
+Chosen: Q1 "A: retire in Phase 4 (Recommended)": remove `implement-ticket.js` only after the OD-4 close check has run 2 weeks AND carries (1) a mechanical test-scope floor and (2) an architecture verdict on `src`-touching PRs; tags make it recoverable. Q2 "Same as the main pipeline (Recommended)": `implement-epic.js` and the skill imitation follow the OD-5 outcome and are removed together in Phase 4. Not chosen: retiring with a condition waived; B (finish the native port); C (leave as is); retiring the epic script sooner; keeping it. Neither condition is waived.
+
+## 1. `docs/plans/agent_infrastructure/SDLC_DECISION_RECORD.md`
+
+Add this section after the "2026-11-16: OD-4, OD-6, ..." section (do not edit that section; its OD-5 row becomes history):
+
+```
+## 2026-11-16 (later): OD-5 decided
+
+Source: **F** = #715 6911091662, the owner's answers by AskUserQuestion on agent-working-designer's OD-5 evidence pack, recorded by lead-planner on 2026-11-16. The text below is the options the owner chose as lead-planner recorded them, not the owner's own words.
+
+| ID | Decision | Source | Exact scope |
+|---|---|---|---|
+| OD-5 | Decided: option A, retire in Phase 4, with both conditions | F | Remove `implement-ticket.js` only after the OD-4 close check has run 2 weeks and carries (1) a mechanical test-scope floor and (2) an architecture verdict on `src`-touching PRs. Neither condition is waived. Baseline tags make removal recoverable. |
+| `implement-epic.js` and the skill imitation | Decided: follow OD-5, removed together in Phase 4 | F | Not removed sooner and not kept. |
+
+Not chosen: retiring with a condition waived; B (finish the native port); C (leave as is). The evidence is `agent-working/stored_artifacts/sdlc-decisions/od5_evidence_pack.md`. This supersedes the OD-5 row in the section above ("Not decided").
+
+"Run 2 weeks" starts on the first day the check carries both conditions. A check that runs without them does not start the clock.
+```
+
+## 2. The plan, `AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md`
+
+(a) Line 147, the DECIDED-OWNER paragraph: after "E6b yes." insert: "OD-5 decided 2026-11-16 (#715 6911091662): retire `implement-ticket.js`, `implement-epic.js` and the skill imitation together in Phase 4, only after the OD-4 close check has run 2 weeks carrying a mechanical test-scope floor and an architecture verdict on `src`-touching PRs."
+Also change "OD-1 yes; OD-2 ..." paragraph's final sentence only if needed; leave the table row for OD-5 (line 155) as written ("Recommended" is kept for the record).
+
+(b) Below the section 32a table (after line ~1058, before "Order that follows"): add one line: "**Decided 2026-11-16 (OD-5, #715 6911091662):** the two JS workflows and the skill imitation are retired in Phase 4 after the close-check conditions above, not frozen in place. The tags in the Freeze column stay the recovery path."
+
+(c) Phase 4 section, "Changes", second bullet: it says "Freeze and remove the provider-neutral contract and the Codex track (per OD-6)". OD-6 was decided the other way (keep, mark legacy). Change to: "Keep the provider-neutral contract and the Codex track, marked legacy support (provider-agnostic) (OD-6, #715 6910853925); the label ticket is TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY." Phase 4's acceptance line "The dormant inventory is reduced as decided" then excludes Codex. Without this edit the plan contradicts the decision.
+
+## 3. Phase 2 close-check ticket (TCK-20261116-SDLC-CLOSE-CHECK-REPORT-ONLY-GATE-JOB)
+
+Make the two conditions acceptance items, not options:
+
+- Scope item 2, layer (1): the test-scope floor sub-line moves out of "if it is too heavy, it moves to Out of Scope" into scope, required. The check reports, per PR, whether the tests that ran cover each directory the changed paths require (reuse `expected_test_dirs_for`). It is a finding line in the step summary.
+- New scope item: an architecture verdict line for PRs that touch `src/`. The check reports whether an architecture verdict is recorded for the PR (an Architecture-Verify result or an architecture reviewer's recorded verdict). The form of the record is open: decide it in the ticket's plan, from what exists (the gate ledger, `record_review`, the architecture-reviewer agent's output). The line says "recorded" or "missing"; it does not judge the diff.
+- New acceptance items: (4) both lines are present in the gate job's step summary on a PR that touches `src/` and tests; (5) the E1-replay reports, per flagged close, how often the floor line and the verdict line would have fired and which were false positives, so the 2-week clock and the Phase 4 gate rest on measured counts.
+- Say in the ticket: the Phase 4 removal clock starts on the first day the check carries both lines (see the decision record text above).
+- Out of scope stays: making the job blocking.
+
+## 4. Phase 4 removal ticket (not yet cut; cut it when the gate is met, or file now as BLOCKED)
+
+Gate, all must hold, each with evidence in the ticket:
+1. The close check has run at least 2 weeks carrying both lines. Evidence: the first step-summary showing both lines, and two weeks of runs after it.
+2. Plan Phase 4 prerequisites: Phase 2 in force, Phase 3 landed, R0 tags exist (the four `baseline/sdlc-*` tags, verified by `git ls-remote --tags`). Check that the pipeline-workflows tag covers the workflow files and the skill imitation; if not, add a tag first.
+3. OD-5 (decided) and OD-6 (decided: Codex kept, so out of this removal).
+Scope: remove `implement-ticket.js`, `implement-epic.js`, the skill imitation, the pipeline-only gate call sites, and the source-pinned tests (about 61, plan figure). Before deleting any test, confirm what each source-pinned test pins and that no test also covers a hand-path function. Measure LOC, test files and CI minutes before and after (plan E7).
+Rollback: revert the removal commit; the baseline tags remain.
+Owner-gated: the removal itself goes through the normal PR and merge; no new ask beyond that unless the gate evidence is thin.
+
+## 5. Store the pack as the decision's evidence
+
+Copy `/data/vboxuser/Work/rpg-based-simulation/.claude/handover/drafts/sdlc_od5_evidence_pack_for_store.md` to `agent-working/stored_artifacts/sdlc-decisions/od5_evidence_pack.md`. Same frontmatter shape as `sdlc-phase-0/r0_inventory_record.md` (content_type doc, status historical, layer ai, tags [ai, governance, delivery]). Run `validate_frontmatter` on it before committing. It cites #715 comment ids and PR numbers only; I found no credential detail in it.
+
+## Not mine to do
+
+I draft, I don't commit. These are your files and your PR. I'll review the diff.

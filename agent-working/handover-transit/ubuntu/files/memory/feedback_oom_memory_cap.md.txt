@@ -1,0 +1,14 @@
+---
+name: oom-memory-cap
+description: "Machine must not OOM — run every heavy command foreground, one at a time, under a systemd-run per-command memory cap"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: cd923375-1a52-43dd-9ad4-3ad72fbba7e9
+  modified: 2026-10-03T09:40:29.112Z
+---
+
+The user requires that this machine never crash with OOM (11 GB RAM, 8 GB swapfile since 2026-10-03 16:40, ~6 Claude sessions at ~400 MB each plus MCP servers). Two OOM kills happened 2026-10-03: 05:22, when codebase-implementer ran two full `pytest tests/tools` halves in parallel (confirmed by that session); 09:26, the minute a full `pytest tests/tools` was killed and restarted in the perf worktree. Common factor: full `tests/tools` runs (they include code-health tests that run ruff/complexipy over src/).
+
+**Why:** the kernel OOM killer picks a large victim (Chrome both times), not the culprit; an unbounded test or profiling run can take down the desktop or other sessions.
+**How to apply:** wrap heavy commands (pytest beyond one file, kernel/profiling runs, py-spy/memray, uv sync, `make knowledge-index-update`) as `systemd-run --user --scope -q -p MemoryMax=2G -p MemorySwapMax=0 <cmd>` (3G for knowledge-index-update), foreground, one at a time; scope tests to changed files. Verified working 2026-10-03. If capped command is OOM-killed, report it — never raise the cap to push through. `| tail` hides exit codes. Applies to [[performance-planner-role]] and its implementer.

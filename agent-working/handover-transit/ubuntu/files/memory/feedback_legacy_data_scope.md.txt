@@ -1,0 +1,18 @@
+---
+name: feedback-legacy-data-scope
+description: "Don't investigate why legacy/old-format tickets or artifacts don't match a new method — just ensure the new method doesn't break on them"
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: ea1b0fe0-9aef-4d15-9e4a-9135f49eda71
+---
+
+When building a new deterministic check, gate, or audit tool (e.g. [[project_simq_design]]-adjacent gate-determinism work, done-checker static pre-checks, retrospective audits over `tickets/done/`), and old/legacy tickets or artifacts predate the current format (missing `## Tier`, no frontmatter, pre-dates a convention):
+
+- Do NOT spend investigation effort root-causing why legacy data doesn't conform.
+- DO ensure the new method degrades gracefully on legacy data — skip/ignore/warn, never crash or false-positive-block.
+- Treat "doesn't match new format" as an expected, acceptable state for old data, not a defect to chase.
+
+**Why:** User explicitly said (2026-07-05, during GATE-DET-DONE-CHECKER investigation, which had found 91 "UNKNOWN tier" legacy tickets pre-dating the tier convention): "if legacy artifacts/tickets/data don't match the new method, we can ignore them, ensure they don't break the method is enough, don't need to investigate legacy tickets data if they use the very old format."
+
+**How to apply:** When a gate/audit tool encounters old-format input, prefer a silent-skip or WARNING-only path (mirrors the existing `tools/agent-monitoring/validate.py` `MONITORING_START` date-gating precedent) over hard failure or deep investigation. This applies to all 4 gate-determinism tickets' static checks, and to any future tooling that scans historical tickets/artifacts.

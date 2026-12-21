@@ -1,0 +1,31 @@
+# Overview plan: cost of the state fingerprint (lead-planner, 2026-11-30). For the owner's review. Nothing dispatched, no src change.
+Authority: #715 7275853083 (research and investigate first). Profile: 7275368054. Labels: audit mode, replay on, loaded host, PROVISIONAL, one run per world; prototype at main db86097db, profile at 6cfa69591.
+
+## Finding
+The fingerprint is slow because the state it covers grows. At t2000 blockers are 4128 (frontier s42, 56 bodies) and 3389 (crowded s46, 38 bodies); block_no_partner_* is 4086 and 3356 of them (99 %). Max on one body 850 / 526. One call: frontier 1.40 ms at t250, 6.55 at t2000; crowded 0.55 to 4.24.
+Writer: src/domains/cooperation/services.py:265-274 puts the tick in the id, so each DEFER_NO_PARTNER decision adds a record. Nothing found removes them: quiet_blockers covers only congestion and service-refusal blockers, and the subject "suitable_partner" can never resolve.
+Already filed, both OPEN P2: TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK (asks for counts by id family; the counts above are part of them) and TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH. Both wait on an rpg-designer ruling.
+Stripping them from the final state: call cost 6.25 -> 2.25 ms and 4.02 -> 1.36 ms (64-66 % less, at t2000 only). Emptying dead bodies' strategic records too: 1.62 / 0.61 ms. Dead bodies hold 1721 of 4128 and 2826 of 3389 blockers.
+Also affected, not measured: the strategy pass and others that loop over blockers, the canonical hash, replay chunks (budget warnings up to 11.6 MB), memory.
+
+## Options
+| | change | effect measured or estimated | risk / who rules |
+|---|---|---|---|
+| A | fix the block_no_partner pile-up (one record per body, and a way to end it) | hash call -64 / -66 % at t2000; more elsewhere, not measured | scorers and the strategy pass read blockers: CAN CHANGE OUTCOMES. rpg-designer ruling, then owner |
+| B | audit check once after Collection, not after Scheduling and Collection | one of 4 calls: est. 5.4 / 3.1 ms per tick | still catches a change that persists; loses which phase, and a change undone before the check. Contract text (kernel.md): owner |
+| C | in audit mode, reuse the Collection check's value for REFINED_UPDATE | one of 4 calls: est. 5.4 / 3.1 ms | replay bytes the same unless Resolution mutates state in place. 4 values equal on 2000 of 2000 ticks in both worlds. Kernel change |
+| D | C3: same text, fewer calls (prototype) | 5.40 -> 4.48 and 3.07 -> 2.53 ms per call (1.21x); est. 3.7 / 2.2 ms per tick. 16000 of 16000 values equal | none on outcomes if equal; a test proves it |
+| - | old C2, thin the replay fingerprint | not recommended: it is the per-tick signal between cadence hashes (known_limitations 2.4) | |
+| - | cache text per record | not recommended: would hide in-place changes the audit check exists to catch | |
+| - | nearest_town_tile | leave: its ticket is subsumed by the M1 perception item | |
+B + C together: about 1.2x on the audit tick (64.2 -> 53 ms; 39.1 -> 33 ms), estimate. B + C + D: about 1.25 / 1.23x.
+
+## Proposed order
+1. A first, as a game bug: give rpg-designer the counts and ask for the ruling. It may be an intended record or not.
+2. B + C next, after the owner's decision on the contract text. Small kernel change, rpg-planner.
+3. Re-measure. D only if hashing is still material.
+4. Not proposed: C2, caching, nearest_town_tile.
+Each step: tests first, final hashes compared; A also needs paired gate runs.
+
+## Owner outcome (2026-11-30, #715 7277753834, 7277785508)
+A: counts sent for an rpg-designer ruling (finding only). B, C, D and the C3 finding: ON HOLD. Scratch dir kept.

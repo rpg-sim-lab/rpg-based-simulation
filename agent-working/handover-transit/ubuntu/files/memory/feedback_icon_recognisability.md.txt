@@ -1,0 +1,15 @@
+---
+name: icon-recognisability-not-just-distinguishability
+description: "Asset gates must check that an icon reads as its object (spec, reference study, blind naming check), not only that icons differ; agent eyeballing of tiny pixel art is unreliable"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: cdf02383-cbab-4bfa-9275-0e0b8b6c9305
+  modified: 2026-10-07T18:13:35.901Z
+---
+
+Icon/sprite review must check **recognisability**, not only distinguishability. The I1/I2/I3 sheet rule and lint only prove icons differ; 4 of 36 icons passed every gate yet misread (debuff frame = smile, shrine = bell, ruins = boot, weapon sword = cleaver), and both implementer and planner eyeballing passed the sword. The user spotted it at the owner gate (2026-10-08) and asked for the root cause, then chose "Fix the process now".
+
+**Why:** one-word glyph specs, drawing from memory, a design loop optimising rule numbers, no cross-family comparison, and LLM visual judgement of 8-24 px art is weak.
+
+**How to apply:** for any art batch plan, before drawing: per-icon construction spec (orientation, pixel proportions, parts, "reads as" / "must not read as"), reference study (reference-only, TASL), owner-approved one-colour silhouette sheet; after drawing: blind recognition check by a fresh no-context agent + whole-sheet look-alike report, then the owner gate. Don't treat my own visual pass as proof. See [[asset-set-review-not-per-tile]], [[visual-assets-foundation]].

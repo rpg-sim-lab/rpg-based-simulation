@@ -1,0 +1,15 @@
+---
+name: asset-review-as-image-folder
+description: "The owner reviews asset batches from a folder of large labelled PNG canvases (one folder per review), not by running and scrolling the Vite preview page"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: cdf02383-cbab-4bfa-9275-0e0b8b6c9305
+  modified: 2026-10-08T12:29:49.177Z
+---
+
+For every owner gate on visual assets (silhouette approval, adoption), give the owner a **folder of review images**: a few large labelled PNG canvases (overview at 1x/4x on dark+light, before/after, groups, colour-vision, map markers, silhouettes) plus a README.txt with results, findings and the exact commands, at `~/Work/asset-review/<set>/`.
+
+**Why:** the owner said (2026-10-08) the live preview page works but takes time (start Vite, scroll a long page); a batch of images in one folder is much easier.
+
+**How to apply:** plan the review-sheet generator into any asset batch (ticket TCK-20261008-VISUAL-ASSETS-REVIEW-SHEET-FOLDER builds it); hand the owner the folder path first, the page only for detail. Related: [[asset-set-review-not-per-tile]], [[icon-recognisability-not-just-distinguishability]].

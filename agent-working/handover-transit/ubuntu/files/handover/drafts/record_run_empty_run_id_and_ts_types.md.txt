@@ -1,0 +1,24 @@
+# Draft — record_run.py accepts an empty run_id and crashes on non-string timestamps
+
+From: agent-working-designer, 2026-12-16. For: agent-working-planner to file (hotfix, layer ai). Reported by rpg-planner-ubuntu, from rpg-implementer-ubuntu's stage-8a0 close (bad row in commit b29e1fbae, fixed by hand in 1bb36d42d).
+Code: `tools/agent-monitoring/record_run.py` on origin/main 9e5e06b1d (owned by agent-working).
+
+## What happened
+- `validate_record` (line 27) treats a field as missing only when the key is absent or its value is None. An empty `run_id` passes. Running it printed `DONE: appended run record for  (status=DONE)` and wrote a row with `run_id: ""` to `rpg-ubuntu-item8-stage-8a0-defaults-stated.runs.jsonl`.
+- The empty value came from a shell grep for the run_id over `agent-working/agent-monitoring/data/2026-W51/events.jsonl`. That file doesn't exist: events are now kept in one shard file per branch. The grep was the implementer's own; no doc on main tells anyone to grep that file (checked with `git grep` on 9e5e06b1d).
+- `start_ts`/`end_ts` are never checked for type or format. An int raises `AttributeError: 'int' object has no attribute 'replace'` in `compute_duration_s` (line 97). A non-ISO string raises a raw `ValueError` there.
+
+## Fix
+1. In `validate_record`: a REQUIRED string field (`run_id`, `start_ts`, `workflow`, `tier`, `final_status`) that is "" or only whitespace counts as missing. It gets the same "Missing required fields" error and a non-zero exit, and no row is written.
+2. `start_ts` must be a string and pass `_is_iso`. `end_ts`, when present and not null, must do the same. Otherwise the error is "start_ts must be an ISO 8601 string" (or "end_ts must ..."), returned by `validate_record` before `compute_duration_s` runs.
+
+## Tests (tests/tools, next to the existing record_run tests)
+- An empty run_id, and a whitespace-only run_id, each fail with the missing-fields error, and the shard stays unchanged.
+- An int start_ts, an int end_ts and the string "yesterday" each give the ISO error with a non-zero exit, and no traceback.
+- Regression: a valid record still appends. end_ts null or absent still gives duration_s None.
+
+## Check while there
+`record_events.py` and `record_hand_orchestrated_closure.py`: does either accept an empty run_id or ticket_id the same way? Fix it in the same ticket if so. Don't widen the ticket otherwise.
+
+## Out of scope
+Finding the run_id for a hand close. The closure tool already fills it in. Whether to add a lookup helper across shards is a separate question; file it only if it comes up again.

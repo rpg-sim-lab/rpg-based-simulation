@@ -1,0 +1,18 @@
+---
+name: mcp-runs-from-main-checkout
+description: "The aseprite MCP server runs from the MAIN checkout, so submit_candidate writes intakes to the main checkout's gitignored quarantine; from a worktree use the CLI intake on the same handoff dir"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 66f56be5-5da3-419e-b8ed-ab7493e300f0
+  modified: 2026-10-06T14:35:19.118Z
+---
+
+The `aseprite-pixel-art` MCP server is started from the session's primary directory (the main checkout), not from a worktree. `submit_candidate` therefore stages intakes in `/home/vboxuser/Work/rpg-based-simulation/visual_assets/catalog/.quarantine/` while the worktree's `python -m visual_assets.store draft keep` looks in the worktree's own quarantine and says `unknown_intake`.
+
+**Why:** hit on 2026-10-06 (icon key set, child 5): 14 intakes went to the main checkout, `draft keep` failed in the worktree. Handoff directories under `~/.cache/rpg-aseprite-mcp/handoffs/` are shared, and intake ids are content-derived.
+
+**How to apply:** draw and `export_handoff` with the MCP tools, then run the CLI `python -m visual_assets.store intake <handoff dir>` from the worktree (same ids), then `draft keep`. Skip `submit_candidate` when working in a worktree. The main checkout's quarantine strays are gitignored; never delete them (other sessions own that checkout; 30-day retention applies); list their ids in the ticket. See [[feedback_asset_batch_before_pr]] for the batch flow.
+
+
+Update 2026-10-09 (TCK-20261008-VISUAL-ASSETS-MCP-WORKTREE-STORE-ROOT, on branch visual-asset-foundation-hardening until merged): start Claude Code with `VISUAL_ASSETS_CHECKOUT=/home/vboxuser/Work/rpg-aseprite-mcp` so the drawing server stores into the worktree; it refuses a bad root and labels results with the root.

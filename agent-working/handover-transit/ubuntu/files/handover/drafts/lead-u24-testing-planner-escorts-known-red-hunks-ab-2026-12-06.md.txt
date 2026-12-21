@@ -1,0 +1,8 @@
+<!-- Received verbatim from lead-planner-u24 on 2026-12-06, relaying u24 testing-planner's text (rpg-planner agrees, #1045 7453327418). For the escorts owner ask. -->
+(a) A new known-red entry for tests.unit.worldassembly.test_corpus_diversity::test_frontier_living_world_seed42_200t_social_grade_stability: broken, owner testing-planner, expires 2026-12-31, under TCK-20261206-SINGLE-TRIAL-200T-CORPUS-GRADE-VERDICTS-FLIP-ON-SMALL-TRAJECTORY-CHANGES (testing parking branch e2d531ff7).
+- The ticket rules out a determinism leak, measures each row's spread under small perturbations, then brings the owner a per-row choice with its CI cost: one trial, a K-seed mean, a spread-derived tolerance, or a band.
+- Why: newly red on the escorts head (SOCIAL S 76.48 against anchor 57.315, 1 trial; main 61.845 passes) and unowned. It's not in the 11-23 pin list, so no pin change.
+- The entry and the ticket file ride the escorts PR as a hunk testing-planner reviews.
+(b) No caravan-world known-red is retired on a single-trial pass. The 5 rows passing after the fix keep their entries until their own tickets close or 12-31, including the 2 RE-MEASURE entries and urban s123 500t COGNITION; "stale mapping" lines are ignored for them.
+Unchanged, so no ask: GF123 s123 and selfmodel_probe stay under SIMQ-ANCHOR-REDS, FE s123 under RESUME-THE-LEVELLING-PACE, and EXIT-CODE-2 needs nothing.
+Recommended: yes on both.

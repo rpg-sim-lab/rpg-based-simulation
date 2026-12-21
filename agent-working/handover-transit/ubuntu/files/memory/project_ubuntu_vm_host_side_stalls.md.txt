@@ -1,0 +1,12 @@
+---
+name: project_ubuntu_vm_host_side_stalls
+description: Host ubuntu VM stalls from the host side (idle vCPUs stuck 21-163 s, mostly CPU 2) and kernel-panicked 2026-10-30 21:49; root cause open
+metadata:
+  type: project
+---
+
+Boot of 2026-10-29 15:55 to 2026-10-30 21:49 logged 19 soft-lockup lines, 13 on CPU 2, many on the idle task (`swapper`), some on 4 CPUs at once, and none with ATA/disk errors. It ended in a kernel panic (stack guard page in `exc_general_protection`, CPU 2).
+
+**Why:** idle tasks stuck for 21-163 s mean the guest vCPU was not being run, so the cause sits on the host (VirtualBox, Windows, Hyper-V or power state), not in guest load. Root cause was NOT established when written; verify before relying on it.
+
+**How to apply:** treat perf baseline noise and 3-minute watchdog aborts of journald/udevd on this host as possible symptoms. Changing the vCPU count changes perf pinning and baseline identity, so settle the VM setup before recording baselines. `journalctl -b N` numbering differs between the user and root views: use `--list-boots` under sudo first.

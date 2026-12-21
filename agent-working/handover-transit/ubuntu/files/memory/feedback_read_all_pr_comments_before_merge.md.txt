@@ -1,0 +1,15 @@
+---
+name: read-all-pr-comments-before-merge
+description: "Before merging a coordination/handoff PR, list every comment on it (issue + review comments) — other-machine sessions post asks there"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 1765c026-e0f2-4e86-bca9-9897dddd2a29
+  modified: 2026-10-06T15:22:46.236Z
+---
+
+Before asking the owner to merge any PR (especially a handoff/coordination PR read by other-machine sessions), fetch ALL its comments with `gh api repos/<r>/issues/<n>/comments` and `.../pulls/<n>/comments`, not just the ones you were waiting for.
+
+**Why:** on PR #355 (2026-10-06) test-architecture-reviewer posted two asks (a bisected perf-bench regression) that perf-planner never read; #355 merged and they had to re-post on #381. Other-machine sessions can only reach perf through PR comments.
+
+**How to apply:** right before every merge question and when the user says "check the PR", list comments newer than the last one you answered, and reply to each ask (or route it) in the same pass. Related: [[cross-machine-handoff-pr]], [[blocking-question-for-authorization]].

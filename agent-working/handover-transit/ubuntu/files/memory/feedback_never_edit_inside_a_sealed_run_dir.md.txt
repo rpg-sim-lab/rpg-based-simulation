@@ -1,0 +1,15 @@
+---
+name: never-edit-inside-a-sealed-run-dir
+description: "After a run dir is sealed (SHA256SUMS), post-run notes and script fixes go to NEW files, never into sealed files"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: b2b91735-3c75-46b9-acdd-8f41f401b50a
+  modified: 2026-11-20T02:04:56.633Z
+---
+
+Once a measurement run dir has its SHA256SUMS seal, never ask for (or make) edits to any file the seal covers, including the record set and the run script that ran. Write notes, fixes and addenda to new files (NOTES_post_seal.md, <script>.v2, SHA256SUMS.addendum), or put them in the record set before sealing.
+
+**Why:** 2026-11-20 births re-check: I told the implementer to add §9 to RECORD_SET.md and fix run_counter.sh's seal order in the sealed dir; `sha256sum -c` went from 1 to 3 FAILED and the as-run versions had to be reconstructed (`*.as_run`) and disclosed to lead.
+
+**How to apply:** before dispatching any edit in a births-runs/ (or other evidence) dir, check whether a SHA256SUMS seal exists there; if so, route the change to a new file.

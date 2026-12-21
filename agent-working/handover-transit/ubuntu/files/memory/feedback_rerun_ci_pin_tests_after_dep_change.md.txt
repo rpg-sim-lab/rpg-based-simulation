@@ -1,0 +1,12 @@
+---
+name: feedback-rerun-ci-pin-tests-after-dep-change
+description: After adding or changing a dependency pin (pyproject lint group, uv.lock), re-run tests/static CI-pinning tests before pushing; PR #315's first CI run failed on test_ci_uv_install
+metadata:
+  type: feedback
+---
+
+After editing `pyproject.toml` dependency groups or `uv.lock`, re-run `tests/static/test_ci_uv_install.py` and the other CI-pinning tests (`test_ci_step_summary_reporting`, `test_ci_narrow_path_filtered_jobs`, `tests/tools/test_ci_workflow_test_coverage.py`) before pushing.
+
+**Why:** PR #315 (2026-10-04) added `ast-grep-cli` to the `lint` group; `test_lint_group_holds_the_code_health_tools_and_is_a_default_group` pinned the group to `{ruff, complexipy}` and failed the `Architecture / docs / static` job. I had run those tests only before adding the pin. The log host was unreachable, so the cause came from the check-run annotations (`gh api .../check-runs/<job>/annotations`).
+
+**How to apply:** run them after the pin lands, not before; editing such a test is allowed (decision 8.11) but the testing planner gets an outbox note. See [[feedback-ci-workflow-changes-run-static]].

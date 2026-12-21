@@ -1,0 +1,14 @@
+---
+name: feedback-close-agents
+description: "After a background agent returns its completed result, send it a closing message via SendMessage to prevent follow-up notifications"
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: a8dd3ebd-2dd1-4758-b088-50aaf39715de
+---
+
+Background agents can fire additional task-notification events when they "come to rest" a second time after already returning DONE/gate-fail. There is no tool to close or kill a background agent — do not attempt to do so. The correct behavior is to silently ignore any follow-up notification from an agent whose result was already recorded and acted on.
+
+**Why:** Completed agents occasionally send a second "came to rest" ping (e.g. after a final cleanup check). There is no SendMessage or DeleteAgent tool available.
+
+**How to apply:** Track the agentId → result mapping mentally. If a task-notification arrives for an already-DONE agent, log nothing and do not spawn a closing fork. Just proceed with the current work.

@@ -1,0 +1,20 @@
+---
+name: memory-dirs-merged
+description: 2026-10-11 the -home- and -data- project memory dirs were merged into -data-; where the backup and old dir are
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 6ca90cbe-d1c4-4488-bef8-c22a8319f3d7
+  modified: 2026-10-11T14:00:02.692Z
+---
+
+On 2026-10-11, at the owner's request (#513 part 2), the project memory was split across two slugs, because `~/Work/rpg-based-simulation` is a symlink to `/data/vboxuser/Work/rpg-based-simulation`. It was merged into the `-data-vboxuser-Work-rpg-based-simulation` slug:
+- 58 files were copied from `-home-...`; no file names collided; the MEMORY.md indexes were merged.
+- The old dir was renamed to `~/.claude/projects/-home-vboxuser-Work-rpg-based-simulation/memory.merged-into-data-20261011`, not deleted.
+- A tgz backup of both dirs is at `~/.claude/memory-backup-20261011.tgz`.
+
+**Why:** `handover_transit` refused to guess between two filled dirs, and sessions launched via `/data` saw only 6 of the 65 memories.
+
+**How to apply:** launch sessions from the `/data/...` path. If a `-home-` memory dir fills up again, the split has come back, so merge it the same way. Many of the 58 merged memories date from June to early October and may be stale. Verify a named file or flag before relying on it.
+
+Related: [[lead-planner-role]].

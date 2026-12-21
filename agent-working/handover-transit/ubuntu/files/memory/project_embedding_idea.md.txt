@@ -1,0 +1,39 @@
+---
+name: embedding-latent-space-cognition-idea
+description: "Idea to use embeddings/latent space for entity cognition calibration — offline authoring layer, not runtime execution"
+metadata: 
+  node_type: memory
+  type: project
+  originSessionId: e1d87423-66ef-4481-99a3-3c0c4264fc5c
+---
+
+# Idea: Embeddings & Latent Space for Entity Cognition
+
+**Decision: Deferred — consider at Phase 3+ (after E32 Campaign Runtime or E51 Chronicle)**
+
+## Core idea
+Use embedding vectors and latent space representations to improve the strategy-cognition-goal-action pipeline and entity life arc coherence — but ONLY in the offline authoring/calibration layer, never on the runtime hot path.
+
+## Where it helps
+- **Situation encoding**: embed (personality + needs + social context + world state) into a vector; scoring becomes similarity to goal archetypes rather than hand-tuned linear coefficients
+- **Life arc coherence**: accumulated experience (events, wounds, betrayals, allies) embedded so personality drift is movement in latent space, not explicit mutation rules
+- **Social memory compression**: relationship vectors capture multi-party dynamics better than a single trust float
+- **Calibration**: use a small trained model to find scoring coefficients (e.g., E11D bravery weight) rather than guessing linearly
+
+## Why NOT at runtime
+- **Determinism hard constraint**: `test_replay_determinism.py` requires bit-identical output; neural embeddings don't guarantee this across hardware
+- **Traceability hard constraint**: parity ledger + authoritative pipeline require explainable decisions; latent space is a black box
+- Both are non-negotiable architectural constraints in this codebase
+
+## The right boundary
+Embeddings belong in the **authoring and calibration layer**, not the **execution layer**:
+- Offline: inform `scoring.py` constants, cluster personality archetypes, find coherent narrative arcs
+- Runtime: formula-based decisions stay deterministic and traceable
+- Fixed quantized weights + deterministic input encoding = deterministic output if ever used between-session
+
+## Natural integration points (future)
+- **E11D-SCORING-CAL**: use embedding-based calibration to find bravery coefficient
+- **E51 Chronicle**: embed event sequences to find coherent narrative arcs (offline grouping)
+- **E43 Social Memory**: latent relationship representation for multi-party social dynamics
+
+**Why:** user agreed this is the right architectural boundary. Save for future phase planning.

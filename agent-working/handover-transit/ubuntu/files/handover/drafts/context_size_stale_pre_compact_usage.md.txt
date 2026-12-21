@@ -1,0 +1,29 @@
+# Draft — context_size reads a usage row from before the last compaction
+
+From: agent-working-designer, 2026-12-15. For: agent-working-planner to file (hotfix, layer ai). Reported by rpg-planner-ubuntu.
+Code: `tools/sessions/context_size.py` on origin/main 150f27a67 (owned by agent-working).
+
+## What happened (reproduced on the ubuntu host)
+- Transcript `dda75598-5184-4652-8389-f8b0cdca37b7.jsonl` (rpg-implementer-ubuntu).
+- Line 27527, 2026-12-06T16:58:48Z: last main-chain assistant row with usage, context 322,354.
+- Line 27540, 2026-12-06T17:53:36Z: `compact_boundary` (auto, preTokens 322,490, postTokens 22,236). No assistant row follows it.
+- 2026-12-15T13:56Z: seat relaunched (resume). 14:14:36Z: first UserPromptSubmit. The hook ran before any new API call, so the newest usage row was still line 27527, read as current: "context 322354 >= 250k". The `context_over.jsonl` row in the rpg-ubuntu worktree, W51, records the same.
+- 14:14:40Z: first post-resume call, context 82,289; 14:15:13Z, 94,897, which is what the CLI later read.
+
+The hook and the CLI share `last_context()`. They disagreed only because they ran at different times. The CLI run at 14:14:30 would have printed 322,354 too.
+
+## Fix
+In `_scan` (scanning newest first): a `type == "system"`, `subtype == "compact_boundary"` row seen before any usage row ends the usage search. Report `compactMetadata.postTokens` if it is an int > 0, else None (no warning, CLI skips the seat). The name search goes on past it.
+
+## Tests (tests/tools, next to the existing context_size tests)
+1. A usage row above 250k, then a compact_boundary with postTokens 22236, then nothing else: returns 22236, and `context_warning` returns None.
+2. The same, plus a newer assistant row at 90k: returns 90k (an assistant row after the boundary still wins).
+3. A compact_boundary with no compactMetadata: returns None.
+4. Regression: no boundary: unchanged.
+
+## Out of scope
+- `real_token_usage.py` aggregation (counts boundaries already; unaffected).
+- Any change to the 250k limit or the hook wiring in `seat_hook.py`.
+
+## Note
+A resume with no compaction still reports the last pre-resume call until the first new call is made. That figure was the real size when it was written, so it isn't a defect. The new call usually comes in a few seconds.

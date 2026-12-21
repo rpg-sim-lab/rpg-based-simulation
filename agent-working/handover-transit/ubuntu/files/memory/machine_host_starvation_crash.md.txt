@@ -1,0 +1,13 @@
+---
+name: machine-host-starvation-crash
+description: "Dev machine is a VirtualBox guest (6 vCPU/11 GB on an i5-11400H laptop); the 2026-10-03 22:00 crash was host CPU starvation, not guest OOM"
+metadata:
+  type: project
+---
+
+The dev machine is a VirtualBox guest: 6 vCPUs, 11 GB RAM, 8 GB swapfile (added 2026-10-03), on an i5-11400H laptop host (6 physical cores). Distinct from the guest OOM kills in [[oom-memory-cap]].
+
+The 2026-10-03 ~22:00 hard crash was diagnosed from the guest kernel log as **host starvation**: soft lockups from 16:58 onward, including on idle CPUs (`swapper/N` stuck 73 s), guest clock gaps of 29 s and 113.7 s ("clocksource: Long readout interval"), then lockups on all 6 vCPUs up to 175 s from 21:49, journald watchdog failure at 21:53, journal ends 22:00:41. No OOM, swap unused. The user was advised to cut the VM to 4 vCPUs, leave the host 5-6 GB RAM, check for Hyper-V/NEM (turtle) mode, and run fewer heavy jobs at once (5 sessions running pytest/mypy/ruff plus ~6 per-session Docker containers).
+
+**Why:** the per-command MemoryMax cap prevents guest OOM but not CPU starvation; a crash with a clean-looking user journal is not evidence of OOM.
+**How to apply:** for a future crash, read the kernel log of boot -1 (the user is not in adm/systemd-journal: ask them to run `sudo journalctl -b -1 -k > /tmp/claude-1000/crash_kernel.log` in a real terminal, since `!` cannot answer a sudo prompt) and look for soft lockups on `swapper/N` and clocksource gaps before concluding OOM. Whether the user changed the VM settings is unknown; ask.

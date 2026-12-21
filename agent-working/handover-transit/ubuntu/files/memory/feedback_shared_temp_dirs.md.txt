@@ -1,0 +1,20 @@
+---
+name: shared-temp-dirs
+description: "/tmp/pytest-of-vboxuser is shared by every session and a full tests/tools run leaves ~870 MB there; delete only directories you created, never \"stale-looking\" ones, and use your own --basetemp for heavy runs"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 1495b29d-34bd-4b8d-ba9a-bdedf7636b7f
+  modified: 2026-10-03T16:48:46.346Z
+---
+
+On 2026-10-03 `/tmp` (a 5.6 GB tmpfs) hit 0 MB free: even the shell tool could not capture output. 3.3 GB of it was `/tmp/pytest-of-vboxuser`, and a single full `pytest tests/tools` run leaves roughly 870 MB there. I deleted old `pytest-N` directories (about 4.5 hours old, plus two of my own) after confirming no pytest process was running. The codebase-planner then pointed out that this was wrong in principle.
+
+**Why:** the `pytest-of-vboxuser` directories are shared by every session on the machine. A stale-looking directory may still be another session's evidence (a failing run someone is about to read), and "no pytest process is running" does not prove it is unused.
+
+**How to apply:** delete only temp directories I created myself (scratchpad contents, my own `--basetemp`). For heavy runs give pytest its own base directory under my scratchpad (`--basetemp=<scratchpad>/pt`) and remove that afterwards. If `/tmp` is full because of other sessions' directories, report it (size, ages, owners) and let the owner or planner decide; do not clear them. Related: [[oom-memory-cap]] (heavy commands one at a time under a memory cap) and [[scratch-clone-guard]].
+
+**Update 2026-10-18 (where a heavy basetemp goes):** /tmp is tmpfs (RAM). Under memory pressure, put a full-run basetemp on
+/data, but **outside any git repo**: use `/data/vboxuser/<name>-pytest-tmp`, never a gitignored dir inside a worktree. I
+suggested the in-worktree dir, and 14 tests/tools tests failed, because `cwd=tmp_path` tests then resolve the main
+checkout's real `.claude/handover/`. Check that `git -C <dir> rev-parse` fails before suggesting a basetemp.

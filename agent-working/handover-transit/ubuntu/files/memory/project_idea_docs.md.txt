@@ -1,0 +1,25 @@
+---
+name: engine-idea-docs
+description: 6 idea-level plan docs in docs/plans/ capturing engine foundation ideas; pressure propagation is HIGH RISK dependency before E33
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: e1d87423-66ef-4481-99a3-3c0c4264fc5c
+---
+
+# Engine Foundation Idea Documents
+
+All 6 idea docs are in `docs/plans/`, status=idea, maturity=idea.
+
+| File | Idea | Key risk |
+|---|---|---|
+| `idea_embedding_latent_cognition.md` | Embeddings for calibration — offline only | Deferred (Phase 3+) |
+| `idea_intention_log_first_class.md` | Per-tick decision trace as queryable runtime object | E22 covers write-side; gap is runtime ring buffer for strategic AI |
+| `idea_world_grammar_semantic_constraints.md` | Semantic validation layer for world content coherence | HIGH RISK before E13 (30+ quest defs may be silent dead content without it) |
+| `idea_pressure_propagation_economy.md` | Route resource/economic signals between adjacent regions | HIGH RISK before E33 (EconomyHealthMonitor metrics uninterpretable without causal cross-region signals) |
+| `idea_semantic_entity_index.md` | Indexed entity lookup by role/region/faction for O(1) queries | Performance debt before E42 (InformationNeed lookups) and E53 (FactionDecisionPhase) |
+| `idea_cognition_graph_analytics_pipeline.md` | Wire cognition graph into analytics pipeline (Parquet+DuckDB+viz+health score) | Gap before E12 (blocker audit needs cognition features) and E22 (decision_trace needs artifact pipeline entry) |
+
+**Why:** user asked to document ideas found during epic planning, each with references to actual ticket scope from related planned epics.
+
+**How to apply:** When scoping E12, E13, E22, E23, E33, E42, E53 implementation, check relevant idea doc for risk flags and interface recommendations.

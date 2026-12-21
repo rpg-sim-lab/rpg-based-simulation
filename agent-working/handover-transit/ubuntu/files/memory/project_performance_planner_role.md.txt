@@ -1,0 +1,22 @@
+---
+name: performance-planner-role
+description: "A session is designated \"performance major feature planner\"; where the performance plans live and what blocks them"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: cd923375-1a52-43dd-9ad4-3ad72fbba7e9
+  modified: 2026-10-03T10:32:33.068Z
+---
+
+On 2026-10-02 the user designated a session as the **performance major feature planner** (plans/reviews performance work; see [[planner-implementer-session-split]]).
+
+Session names: `perf-planner` (plans) and `perf-implementer` (implements); the user requires both to use the same worktree: `/home/vboxuser/Work/rpg-perf`, with a fresh branch per batch off origin/main (current one is in the handover note).
+
+Ownership (user, 2026-10-02): perf-planner is planner AND reviewer (reviews implementer PRs before any merge); the user approves P1-doc changes. The 10 "roles" in the M0 plan are review perspectives, not people.
+
+Handover note: `.claude/handover/perf-planner.md` in the main checkout (current open state lives there). State 2026-10-06 end: PRs #355/#379/#380/#381/#384 merged (kernel.py slice: throttle report-only + T03b; shedding docs; governor-proxy design with owner decisions). Perf idle, waiting for the RPG salience fix, then a core window. RPG-core sessions run on another machine; coordinate through `rpg_core_handoff.md` and PR comments. Working scale target: published P1 targets for exact work, 100k entities @ 10 ticks/s for ECS sizing. User also wants performance managed beyond tests (profiling): roadmap "Performance management loop".
+
+Entry points: `docs/plans/design_enhancement/design_enhancement_roadmap.md` (P1, Section A) + `performance_milestones_epic.md` (P1), and the P2 evidence-gated package `docs/plans/design_enhancement/performance_optimization/` (M0-M6). Tickets: `tickets/todos/perf-m0-architecture-governance/` + epic `TCK-20260913-PERF-M0-ARCHITECTURE-GOVERNANCE-EPIC`.
+
+**Why:** two overlapping performance programs exist (P1 and P2) with 17 recorded conflicts; M0 was parked to backlog 2026-09-20 unstarted, and it needs the user to name owners for 10 roles.
+**How to apply:** re-validate M0 premises before dispatching (the epic says so itself); respect the `src/` freeze noted in [[python-code-craft-epic]]; the Slow-regression CI ticket is deliberately parked until an "engine re-architecture" lands.

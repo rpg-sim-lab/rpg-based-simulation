@@ -1,0 +1,15 @@
+---
+name: main-merge-ruleset
+description: "main has an `update` ruleset, so `gh pr merge` is refused without --admin; ask the owner before using the bypass"
+metadata:
+  node_type: memory
+  type: reference
+  originSessionId: 09244a39-dee2-4335-980a-fa43e03bc75d
+  modified: 2026-10-04T06:32:54.477Z
+---
+
+A GitHub ruleset on `main` includes `deletion`, `non_fast_forward` and `update` rules, so `gh pr merge <N> --squash` fails with "the base branch policy prohibits the merge" even when CI is green. Merging goes through the owner's bypass (`--admin`).
+
+On 2026-10-04 the owner asked perf-planner to "squash and merge it yourself" for PR #311, then explicitly approved `--admin` when asked. Treat that approval as per-PR: ask again (AskUserQuestion) before each `--admin` merge; see [[blocking-question-for-authorization]]. Use `--match-head-commit <sha>` so it merges only the reviewed head.
+
+Conditional pre-authorization also counts: on 2026-10-04 the owner told codebase-planner "if you approve and mergable, you can squash and merge it" for PR #315. The planner reviewed the final head, confirmed MERGEABLE + CI green + head unchanged, and ran the merge itself (`--squash --admin --match-head-commit`). The planner did it rather than relaying to the implementer: a peer relay is not the implementer's own user approval, so relaying would have forced a second ask.

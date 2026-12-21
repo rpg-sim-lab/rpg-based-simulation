@@ -1,0 +1,15 @@
+---
+name: feedback-planner-review-requests
+description: "As implementer, ask the domain's planner session to review at each review point, including after a PR is opened"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 868e304d-e382-4ac2-ba30-137eae0f1d3a
+  modified: 2026-10-02T15:31:09.480Z
+---
+
+When working as an implementer session (e.g. `codebase-implementer`), send the matching planner session (e.g. `codebase-planner`) a review request whenever review is useful: after each ticket commit and again after a PR is opened.
+
+**Why:** The user reminded me mid-batch on 2026-10-02; the planner seat reviews the implementer's diffs under the session-layer plan, and a /clear'd planner picks requests up from its handover note.
+
+**How to apply:** Use SendMessage to the planner by name with the commit hash or PR link and the specific decisions to judge. See [[feedback_planner_implementer_split]].

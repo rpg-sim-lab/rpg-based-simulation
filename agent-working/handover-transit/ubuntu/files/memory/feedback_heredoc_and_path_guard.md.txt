@@ -1,0 +1,14 @@
+---
+name: feedback-heredoc-and-path-guard
+description: Two repeat traps — unquoted heredocs command-substitute backticks (PR bodies); tests/tools must not hardcode agent-working paths
+metadata:
+  type: feedback
+---
+
+Build PR bodies and any text with backticks via a QUOTED heredoc (`<<'EOF'`). An unquoted one runs the backticked words as commands (on PR #318 it tried `.claude/settings.json`, `src/`, etc.; harmless only by luck) and blanks them in the text.
+
+Tests under `tests/tools` (and other live code) must not hardcode `agent-working` roots such as `agent-orchestration`: use `tools.agent_working_paths` constants. `test_agent_working_paths_guard.py::test_no_live_code_names_a_moved_root` failed PR #318's first CI run on exactly this.
+
+**Why:** both cost a round trip on the M6 batch. **How to apply:** quote heredocs; import path constants; run the `*guard*` tests in tests/tools before pushing a new test file.
+
+Related: [[feedback-rerun-ci-pin-tests-after-dep-change]].

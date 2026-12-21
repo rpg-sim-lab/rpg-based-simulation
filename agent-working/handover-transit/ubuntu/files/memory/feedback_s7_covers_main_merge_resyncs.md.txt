@@ -1,0 +1,15 @@
+---
+name: feedback-s7-covers-main-merge-resyncs
+description: "Owner standing approval S7 (#715 6697697072) covers no-code re-sync pushes to an open PR branch; lead verifies and records, no fresh owner ask"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 5b947dd6-7130-427e-b48a-c448dd7d56f4
+  modified: 2026-11-12T10:13:47.278Z
+---
+
+S7 (owner, 2026-11-07, #715 comment 6697697072): a seat may push a new head to an open PR branch (never main) without a fresh owner ask when the previous head was owner-approved, and (owner clarification 2026-11-12, #715 6821072632) `git diff --name-only origin/main <new> -- src tests data config` is empty, i.e. the branch adds nothing there over main; code arriving only through a main merge is fine. Extended 2026-11-12 (#715 6821958033): a code PR's re-sync also counts when its src/tests/data/config diff against main is byte-identical to the approved head's diff against its own base (check with cmp on the two diffs). The seat sends its lead the sha plus that diff; the lead verifies and records the push on #715 citing S7 before the seat pushes. Not covered: src/tests/data/config changes, merges, pushes to main, deletes.
+
+**Why:** On 2026-11-12 I forgot S7 and put three main-merge re-syncs (#886 926f5bcd7, #892 fa583104a and b3634e3d5) to the owner as fresh pushes. lead-planner-u24 used S7 correctly for #888. That was extra owner friction, though not a rule breach.
+
+**How to apply:** When a REGISTRY-conflict re-sync comes in, run the S7 diff check. If it's empty, record it on #715 citing S7 and tell the seat to push. Ask the owner only if src/tests/data/config changed. Related: [[project-registry-conflict-blocks-ci-and-reconflicts]].

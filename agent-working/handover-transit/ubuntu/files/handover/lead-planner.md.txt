@@ -1,0 +1,41 @@
+# Handover — lead-planner
+Role: lead-planner (host ubuntu) · Domain/worktree: lead / main checkout, no lease
+Updated: 2026-12-20, first stop after the pause (reset at 254k)
+Reconciled against: main c06874b56 (12-20 evening); earlier pass main f294d0dca, rules_in_force 5ac6f088c (2026-12-16), newest #1093 7884919823 (read in full: 7836193209, 7836541049, 7881373782; the rest only as first lines)
+
+## NOW
+- 12-20 evening: rpg-planner-ubuntu, rpg-implementer-ubuntu and agent-working-planner are UP and briefed (details in NEXT). agent-working-implementer is UP since 20:46. Main is 8841c9991; the main checkout is at c06874b56.
+- Main checkout fast-forwarded to c06874b56 on 12-20 evening; retired REGISTRY hook + merge driver removed, install-hooks run. Backup /data/vboxuser/lead-ff-backup-20261220. Local W51 rows re-appended, still uncommitted.
+- q92 on #1158: NO FINDING, no revert (#1093 7835078193, #634 7835081294). R3a's condition is met.
+- Parked work list (12-20): see archive lead-planner-2026-12-20-pre-compact.md; live items are in NEXT.
+- Owner changes since the pause: delivery speed-ups 7836193209 (evidence tiers; nightly SimQ on main, per-PR re-pins stop after 3 green nights; process tickets frozen except speed-ups; the lead merges no-game-code PRs once READY, MERGEABLE and reviewed); M1 slimming 7836541049; leaner lead + disposable implementers 7881373782; autonomy over coordination 7881864527; /clear decisions no longer logged on #1093 (7844544359). Rows for 12-20 are only in u24's copy of rules_in_force.md until its next no-code PR.
+- DOC-CITATION is PARKED at ea5dab716 (agent-working-planner-u24): looked at again after the process epic's retire review.
+
+## NEXT
+- 12-21 WIND-DOWN (#1093 7898379701): host disk will be WIPED. R3a #1185 finishes first (script move -> u24 re-check -> owner merge). Everything else stops; seats push all branches + write handovers, send me lists -> I post on #1093 and pass to u24. Sent to rpg-planner-ubuntu + agent-working-planner. My push of codebase-move-renames-and-pyrefly-drift (02b86222e, stale tighten) + lead-ubuntu-wind-down worktree (deferred_backlog.md + local W51 rows) was DENIED: owner decides. AW DONE: both aw seats stopped; pushed list in aw-planner msg; handover bundles aw-planner-ubuntu-wind-down b2c996414 + aw-implementer-ubuntu-wind-down 6de101ec9 (import separately, never merge). Cause record WIP aw-run-cause-record 3c119c767. Waiting: rpg list + R3a.
+
+3. R3a: both arms DONE 12-20 22:28, 137/137 each, seals verified by me; 3 pins ruled, rest held; table /data/vboxuser/r3a-attribution.tsv. Owner ruled 12-21: equal priority displaces nobody (#1093 7891135926, replaces the Q9(a) tie-break); seat + u24 told. Pins committed 4af181300, main 8841c9991 merged in. PR #1185 OPEN 12-21, head ecd67487d, branch rpg-ubuntu-r3a-hero-privilege-removals; u24 verdict APPROVE_WITH_FIXES (1185#7891332997: R1 behaviour evidence, R2 cause per re-pin, R3 Bible ch02 s8 + divergence entry); relayed 12-21. CI green at ecd67487d. R1-R3 done at 3e225482c (rpg-planner re-review 7898281473 clean, CI green); I asked to move evidence/*.py to an evidence/ branch (#715 7207747219) first; then u24 re-check -> owner merge command. 8b: main merged 636a5cdb4; measures on main AFTER R3a merges (takes host). Drift (154 out, 29 new) + 2 UNOWNED reds (test_corpus_diversity simq_routing_test s42 COGNITION 500t/1000t) posted #634 7889428208; ASKED u24 to own them, no answer yet. behavioral_5k known-reds entry expires 2026-12-31. SimQ nightly answers: #634 7887088700. Lane B LANDED (#1183 70eaba6e2); rpg-planner-ubuntu told 12-21 that 8b may merge main (conflict only test_checkpoint_group_fields.py) and must report compile/class length + complexity (143) before PR; host slot offered to 8b. groups_base (1.4 GB) KEEP.
+4. CAUSE RECORD (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES): plan v2 bb26199c4 (origin/aw-run-cause-record) relayed to u24 12-20 20:37 with Q1-Q3 and my finding (3 kernel.py ceiling raises without a retiring ticket; suggested a real extraction during coding). VERDICT #634 7887781326: APPROVE_WITH_CONDITIONS, go to code once plan.md takes in the must-fix + C1-C4 (Q3 NO: keep TCK-20261029 open; no ceiling raise, extract from _phase_observability, else STOP). SENT 12-20 ~20:47 to agent-working-planner (cleared, fresh). It updates plan.md, then dispatches agent-working-implementer (UP since 20:46). Scoped pytest allowed for both since 22:35 (sent). Host free; aw-planner says cause record NOT ready (71df6a8a4 WIP), slot given away; H2 base pinned aaf658515. agent-working-implementer 276k OVER: owner asked to /clear 12-21. Then it asks me for the slot for H1-H3; H4 is rpg-planner's on u24.
+- /data 29 GB free. Kept for the parked SOCIAL ticket: social-score-breakdown*. Worktree restore commands: /data/vboxuser/worktree-backup-20261218.txt.
+- Parked until M1 closes: SOCIAL breakdown / SimQ normaliser (branch rpg-ubuntu-social-score-breakdown 924cd9d3d), terrain hazard draft rev 3 (.claude/handover/drafts/rpg-designer-ubuntu-terrain-hazard-ttd-2026-12-04.md), C3 get_fingerprint, #1037 review.
+- Dependabot summary: offer only; on the owner's ask.
+
+## Seat rules
+Owner rules: `agent-working/lead/rules_in_force.md`. Only this seat's own rules follow.
+- Owner log is #1093: decisions, merges and rule changes only. No acks; batch; message only results, problems, questions.
+- Owner asks split by host: ubuntu seat asks and ubuntu-made branches are mine; u24 branches (even ones handed to ubuntu) are u24's to ask, never mine. Ubuntu seat asks to the owner (/clear, resets) are mine alone; u24 manages u24 seats only and no longer repeats them (owner 12-16 evening, via u24).
+- Cross-host only lead to lead: lead-planner-u24 [eb4421]. Same-name seats exist on both hosts: send with the [ref] (ubuntu testing-planner [3408b0]).
+- A PR that files tickets lists each one in its body: id + one line why (source, status); by hand until the template has the section (#1093 7887341564). Tell each ubuntu planner at its next brief.
+- Merge commands for a PR come only from the lead of the host that opened it: `gh pr merge N --squash --admin --match-head-commit <sha>`, and on its own line `git push origin --delete <branch>`. No `!` prefix.
+- Keep off on ubuntu (u24 lanes in them): combat/movement/scheduler held-move code, tests/simulation_quality, grade_anchors.json, slow_known_reds.yaml, session_roles.yaml card render. Ubuntu RPG work only via rpg-planner (u24), relayed by me.
+- After a main move: ff the main checkout shard-preserving (back up changed shards, take main's, re-append local rows; check `git diff --quiet HEAD -- . ':!agent-working/agent-monitoring' ':!agent-working/lead'`). Predict GitHub conflicts with `git -c merge.registry-regen.driver=false merge-tree --write-tree --name-only origin/main <sha>`.
+- Seat context: `python3 tools/sessions/context_size.py`; over 250k a seat resets at its next non-critical stop. pyproject/uv.lock are mine.
+
+## Lessons
+- Crossed lead messages: my latest decision stands; post on #1093 before citing an id.
+- Fetch the PR head with `git fetch origin pull/N/head`; the head can move after the sha a peer quotes.
+
+## History
+.claude/handover/archive/lead-planner-2026-12-06-pre-template.md, lead-planner-2026-12-20-pre-compact.md (full 12-16..12-18 log)
+
+After any auto-compaction or reset, reread this note and rules_in_force.md before the next step.

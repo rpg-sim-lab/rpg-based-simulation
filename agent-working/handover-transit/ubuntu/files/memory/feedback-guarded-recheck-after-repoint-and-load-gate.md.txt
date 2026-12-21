@@ -1,0 +1,8 @@
+---
+name: Guarded-set check after re-point edits; load gate; tools slot
+description: #670 lessons: run the guarded-file check after pin re-points, wait for load under 3 even for light runs, tests/tools is always a heavy slot
+type: feedback
+---
+Run the plan's guarded-set check (files that stale docs/assets/aseprite_local_proof.json) AFTER the pin re-point edits, not before; #670 missed test_release_byte_reproducibility.py and needed a strict run (make visual-assets-aseprite-local, heavy slot).
+**Why:** a re-point of a guarded test staled the proof record; the record can only be refreshed by a real run.
+**How to apply:** wait for load under 3 before any run, light ones included (use a Monitor until-loop); tests/unit/tools + tests/tools is always a heavy slot (~25 min), granted by lead, own basetemp on /data, deleted afterwards.

@@ -1,0 +1,13 @@
+---
+name: feedback-run-paths-guard-before-push
+description: New tests or tools must not hard-code the agent-working root or its subfolders; run tests/tools/test_agent_working_paths_guard.py before pushing
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: b23b8771-a793-44c4-b4dc-52afc580b6f8
+  modified: 2026-10-10T12:43:50.461Z
+---
+
+`tests/tools/test_agent_working_paths_guard.py::test_no_live_code_names_a_moved_root` fails any live file that spells `"agent-working"`, `"tickets"` and the other moved roots as string literals. Import the constants instead: `from tools.agent_working_paths import TICKETS` and write `repo / TICKETS / "done"`. I broke it twice in one session (a tool plus its test, then a second test), and CI caught it both times (job "Tools · a–e").
+
+**Why:** the guard is in a CI shard I do not run by default, so a scoped local test set misses it. **How to apply:** when a change adds a file under `tools/` or `tests/` that builds a repo-root path, run `pytest tests/tools/test_agent_working_paths_guard.py` as part of the pre-push set, together with `python3 -m codebase.health check` (needs `ruff`, `complexipy`, `ast-grep-cli` in a throwaway venv; they are not installed on this host).

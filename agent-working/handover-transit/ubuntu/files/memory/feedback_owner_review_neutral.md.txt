@@ -1,0 +1,13 @@
+---
+name: owner-review-neutral-options
+description: "Owner's own judgement (visual review criteria, adoption) is asked with neutral options in a fixed order, never '(Recommended)', all evidence shown first"
+metadata:
+  node_type: memory
+  type: feedback
+---
+
+For the user's own judgement calls (whole-map review criteria C1..C6, adopting art), the planner required: show every capture BEFORE the first question; one question per criterion with the same options in the same order ("Yes for all 23 terrains" / "No for some" / "Unsure for some"), no "(Recommended)"; record the verbatim answers, then the per-terrain expansion; "unsure" with no "no" is INCONCLUSIVE.
+
+**Why:** it is the owner's judgement; steering it would make the recorded gate result meaningless.
+
+**How to apply:** rule/threshold questions (S1 form, order, caps) may carry a recommendation; review-answer questions never do. After the owner's adoption, re-point stale guards by exact equality (never `>=`) in a commit naming the changed assertions and the adoption timestamp. Related: [[asset-set-review-not-per-tile]], [[blocking-question-for-authorization]].

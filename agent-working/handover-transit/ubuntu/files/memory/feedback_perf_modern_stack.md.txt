@@ -1,0 +1,14 @@
+---
+name: perf-modern-stack-preference
+description: "For the performance program, prefer modern, popular stacks/frameworks/designs even if complex"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: cd923375-1a52-43dd-9ad4-3ad72fbba7e9
+  modified: 2026-10-02T16:18:44.558Z
+---
+
+For the performance plan, choose a modern, widely adopted stack, framework, or design even when it looks very complex — do not default to the minimal local fix.
+
+**Why:** the user expects the project to become very big, so headroom matters more than simplicity (stated 2026-10-02; same preference as tooling in [[python-code-craft-epic]]).
+**How to apply:** when comparing candidates (benchmark/profiling/metrics tooling now; ECS/data-oriented, concurrency designs later), rank adoption and headroom above simplicity. Determinism, single authoritative owner, and typed durable state stay hard rules — surface a conflict as an explicit trade-off, don't silently drop either side. Decided 2026-10-02: Rust (PyO3/maturin) toolchain is acceptable; the ECS/data-oriented core is scoped now as a proposal-only document in parallel with the foundation. Still open: hosted benchmark tracking, free-threaded CPython. Survey: `docs/plans/design_enhancement/performance_optimization/performance_stack_survey.md`. Recorded in the roadmap's "Technology direction" section; see [[performance-planner-role]].

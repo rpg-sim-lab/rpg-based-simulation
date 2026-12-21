@@ -1,0 +1,17 @@
+---
+name: gates-flip-ruleset-order
+description: "Code-health gates blocking on main since 2026-10-05 (#329); closure #354 merged; `Code health` + `Type check` required in ruleset 14220945 since 2026-10-06"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 3b992288-e25b-41c7-a690-bd5e31162c12
+  modified: 2026-10-05T18:04:26.131Z
+---
+
+PR #329 (code-health gates blocking: ratchet, mypy, package registry, ast-grep) was **merged early by the owner on 2026-10-05** (c8c355459), not on the planned 2026-10-18. The soak was cut to about 2 days. The closure batch merged as #354 (7570beb90).
+
+On 2026-10-06 the planner added `Code health` + `Type check` as required status checks to ruleset 14220945 (`protect_branches`), at the owner's request (integration_id 15368 = GitHub Actions, strict=false).
+
+**Why:** the owner chose to flip early. Main's soak debt (27 ratchet rows + 3 mypy entries) had been accepted as reviewed rows first, so main was green.
+
+**How to apply:** every PR to main now needs both checks green (or the owner's `--admin`). For the import-linter flip (earliest 2026-10-19), add `Import contracts` only after main produces that check name. Related: [[feedback-required-check-timing]].

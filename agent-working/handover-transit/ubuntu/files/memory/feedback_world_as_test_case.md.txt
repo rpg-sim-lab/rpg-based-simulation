@@ -1,0 +1,28 @@
+---
+name: feedback-world-as-test-case
+description: "Each calibration world is a single-purpose test case for one evaluation target, not a scenario meant to cover everything; pillar-complete coverage is a property of the whole corpus/test suite, not any individual world"
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: fa76ee2b-fb57-4533-b182-ad943ca51986
+---
+
+Design calibration/test worlds like unit test cases: each one targets a specific evaluation
+(usually one pillar or one mechanic), and should not be expanded to also cover unrelated pillars
+or scenarios. Full coverage of "every part of the simulation" is a property the whole test
+suite/corpus must have collectively — not something any single world needs to satisfy on its own.
+
+**Why:** User explicit correction during SimQ Deep Coverage epic scoping (2026-07-07): "Remember
+that each world is for a specific evaluation, don't need cover every scenarios, treat them like
+test cases, but all the test suite should cover every part of the simulation." This generalizes the
+SimQ Corpus Tiers epic's own unit-tier philosophy (isolate exactly one gated mechanic per world,
+template content is fine, narrative coherence doesn't matter) into a durable design rule for this
+whole test suite, not just that one epic — see [[project_simq_design]] for the underlying SimQ
+module this applies to.
+
+**How to apply:** When scoping new calibration/test worlds (SimQ or otherwise), resist the urge to
+make a single world "more useful" by adding extra content/flags that exercise additional pillars —
+that blurs attribution when something regresses (can't tell which mechanic caused it). Instead,
+keep each world narrowly scoped to its one evaluation target, and track pillar/mechanic coverage
+at the corpus level (e.g. a coverage table or matrix showing which world tests which pillar) so
+gaps are visible without forcing any individual world to become a kitchen-sink scenario.

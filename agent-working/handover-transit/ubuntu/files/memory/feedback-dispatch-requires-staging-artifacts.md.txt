@@ -1,0 +1,10 @@
+---
+name: Dispatch must require staging artifacts
+description: when dispatching standard-tier tickets, require plan.md/investigation.md/test_plan.md up front; done_checker migration_complete FAILs without them
+type: feedback
+---
+When a planner dispatches standard-tier tickets by message, require the implementer to create `agent-working/staging_artifacts/<ticket>/{plan,investigation,test_plan}.md` at start.
+
+**Why:** 2026-10-18 platform steps 2-3: plans lived only in messages and ticket notes, so closing 4 tickets hit `done_checker_static` migration_complete FAIL. They were fixed with truthful artifacts labelled "Written retrospectively at ticket close"; no override, no placeholders.
+
+**How to apply:** put the artifact requirement in every dispatch message. If it's missed, write retrospective artifacts with that label and only recorded facts; never placeholders.

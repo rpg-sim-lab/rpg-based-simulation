@@ -1,0 +1,10 @@
+---
+name: Epic close: check unfiled plan items and re-read the coordination issue
+description: "all children done" counts only filed TCK ids; read SEQUENCE.md for "not filed yet" items and re-read the cross-host issue before triage goes to the owner
+type: feedback
+---
+On 2026-10-18 I told the owner epic E (TCK-20261009-EPIC-SESSION-LEAD-PLANNER) had all children done; it was closed in #639. Its SEQUENCE.md said "E2, E3, E5 and E6 are not filed yet", and u24's planner had already said "keep epic E" on #634 an hour earlier.
+
+**Why:** child-ID resolution only sees filed tickets; plan items without IDs are invisible. I also sent the table without re-reading new comments on the coordination issue.
+
+**How to apply:** before recommending an epic close, grep its SEQUENCE.md and body for unfiled/"not filed" items and list them; re-read every new comment on the charter/coordination issue (#634-style) right before sending anything to lead/owner.

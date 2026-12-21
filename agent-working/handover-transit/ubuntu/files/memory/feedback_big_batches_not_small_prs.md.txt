@@ -1,0 +1,19 @@
+---
+name: feedback_big_batches_not_small_prs
+description: "owner wants larger bundled batches, not a stream of small PRs; fold hotfix-sized fixes into the open PR on the same track"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 82d90fe5-b5dc-4b38-bc61-9f5f731f7269
+  modified: 2026-11-06T22:51:27.219Z
+---
+
+On 2026-10-03 the owner said "you can continue on a big batch, not create small PR", after a run of one-ticket hotfix PRs (#293, #295).
+
+**Why:** many small PRs each cost a CI cycle, a render/check, a push go and a merge; the owner prefers fewer, larger batches. It matches [[feedback_finalize_feature_completely]] and [[feedback_push_to_open_pr_not_new_stacked_pr]].
+
+**How to apply:** when a fix is found while a PR on the same track is open (for example the native `implement-ticket` path), ask the implementer to fold it into that open PR (check it has not merged first, re-render the body, run `pr_render --check`) instead of a second PR. Bundle related hotfixes into one branch. Never fold a different domain's work in. Pushes and merges still need the owner's go in the implementer's own terminal.
+
+**Reinforced 2026-11-07:** "avoid too small PR without actual ticket done, I prefer a PR that deliver complete work, that will reduce the effort go into the CI and checks". This came after #835/#836, which were ticket-filing and evidence-record PRs titled "(no tickets)". A PR should close at least one ticket's complete work. Ticket filings, evidence records and seat notes ride in the next implementation PR on that track, never alone (see [[feedback_no_plan_only_prs]]). Relay this to the domain planners on both hosts. Both this rule and the companion rule below are project rules (#715 6697748243 and 6697776913), now defined in docs/guides/delivery_process.md "PR Lifecycle" (#840, merged f2bddc83d; one pointer line in CLAUDE.md). Exceptions: Dependabot and the handover-transit export only; pr_render warns on a ticketless render. The doc is the source; read it there.
+
+**Companion rule, same day:** weigh whether a fix is worth its time, in any domain (owner widened it, #715 6698958617), including measurement and evidence runs. Defined in delivery_process "PR Lifecycle", not in CLAUDE.md. Prefer the simpler fix when it's enough. Unavoidable fixes (determinism, conservation, owner-set rules) are done properly. The rest can be a smaller fix, a named known gap, or a follow-up, with the choice and reason stated at scoping.

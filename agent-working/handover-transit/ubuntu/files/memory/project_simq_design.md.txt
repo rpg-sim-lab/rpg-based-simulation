@@ -1,0 +1,49 @@
+---
+name: simq-design
+description: "Simulation Quality Scoring Module — 10-pillar design, official contract, epic + 7 child tickets in todos/simq/; implementation pending"
+metadata: 
+  node_type: memory
+  type: project
+  originSessionId: ceb27d4e-8c69-4dc6-81b8-87bb84e30906
+---
+
+Major new module fully designed and planned (2026-06-28).
+
+**Official contract (authoritative):** `docs/simulation_quality/quality_scoring_contract.md`
+Registered in REGISTRY.yaml, indexed in knowledge search. Supersedes plan doc for implementation.
+
+**Why:** No automated per-run, per-subsystem simulation health scoring exists. Audit dimensions are manual, behavior scorecards are post-run episode aggregates, hard_law_monitor is correctness not quality.
+
+**The 10 pillars (grounded in D19 pipeline phases + D01 RPG tiers):**
+1. COGNITION — belief, knowledge divergence, subjective decisions (PP-03, PP-04, PP-30)
+2. AGENCY — adventure routing, anti-stasis, loop detection (PP-12, PP-13–15, PP-30)
+3. COMBAT — entity combat, attrition balance (PP-16, PP-31, PP-33)
+4. FACTION — diplomacy, military, territory (PP-08–11, PP-23)
+5. ECONOMY — resource loop, crafting, trade, ecology (PP-07, PP-21, PP-24–27, WD-05, WD-10)
+6. PROGRESSION — XP, levels, skills, traits (PP-24, PP-28, PP-29, PP-31)
+7. SOCIAL — cooperation, contracts, groups, reputation (PP-05, PP-34–36)
+8. INFORMATION — knowledge economy, paid info, decision divergence (PP-04, PP-26, PP-30)
+9. WORLD — ecology, calamity, spawn, trauma, demographics (PP-22, WD-01–15)
+10. NARRATIVE — quests, chronicle, world emergence, scenario objectives (PP-23, PP-24, PP-33)
+
+**22 canonical usage scenarios** documented in contract §6 with primary/secondary pillar mapping and conflict notes. All scorer rules must trace to a scenario; no dual-ownership allowed.
+
+**Architecture:** `src/simulation_quality/` — subscribes to ObservabilityEventEnvelope, never imports domain internals. Non-blocking, disableable (QUALITY_SCORING_DISABLED=1), separate-process-ready.
+
+**Score model:** ScoreRecord (frozen dataclass) → PillarAccumulator (raw_score + 200-tick window + worst_events ≤100) → normalized_score = raw/ticks → grade S/A/B/C/D/F.
+
+**Performance contract:** <0.1ms per scorer.score() call; disable mechanism; simulation tick never blocks for scoring; separate-process promotion path defined.
+
+**Does NOT overlap with:** RunBehaviorScorecard, CampaignScorecard, AnalyzerQualityReporter, hard_law_monitor.
+
+**Epic + child tickets (all in tickets/todos/simq/):**
+- TCK-20260628-SIMQ-EPIC (inprogress) — parent epic
+- E1-FOUNDATION — models, accumulator, report, persistence
+- E2-HUB-CORE — QualityHub + Agency + Combat scorers
+- E3-SCORERS-A — Cognition, Faction, Economy, Progression (parallel with E4)
+- E4-SCORERS-B — Social, Information, World Dynamics, Narrative (parallel with E3)
+- E5-API — REST API + post-run quality_report.json
+- E6-TESTS — unit + integration + regression + performance + scenario coverage
+- E7-CALIBRATE — baseline runs + grade threshold calibration (P2, last)
+
+**How to apply:** Implement E1→E2→(E3‖E4)→E5→E6→E7. Every ticket references contract sections. Update contract if implementation deviates (scoring formula, tags, API schema).

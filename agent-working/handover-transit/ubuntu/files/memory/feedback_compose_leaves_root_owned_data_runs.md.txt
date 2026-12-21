@@ -1,0 +1,15 @@
+---
+name: compose-leaves-root-owned-data-runs
+description: "Running `docker compose up` in a checkout leaves root-owned data/runs there, which makes engine tests fail with PermissionError; check and clean it before any test run"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 9591cd9c-46f5-44a4-8fc3-495ba2503bbb
+  modified: 2026-10-13T13:21:57.855Z
+---
+
+`compose.yaml`'s `backend` service runs as root and bind-mounts `./data:/app/data`, so a compose run creates root-owned `data/runs/...` inside the checkout's gitignored `data/`. Afterwards any engine-driven test in that checkout (`tests/tools/test_entity_lifecycle_score.py`, `test_simq_long_run_observation.py`, `test_perf_scenarios_placement.py`, `test_corpus_perf_baseline.py`) fails with `PermissionError` creating its own run dir.
+
+**Why:** hit on 2026-10-13 in the devops-s1 worktree: 9 unrelated failures in a 15-minute full run, cause only visible in the traceback paths. Root-owned files cannot be removed by the user, and `data/runs` removal needs the owner's yes.
+
+**How to apply:** before any compose run in a worktree, note it; after it, `find data -not -user $USER`. Clean with one `docker run --rm --network none --entrypoint sh -v <worktree>/data/runs:/x <local image> -c 'rm -rf /x/* /x/.[!.]*'` on that directory only, then `rmdir data/runs`, and only with the owner's yes (delete_worktree_or_data). Run compose measurements from a checkout you do not intend to test in, or run tests first. Related: [[feedback-docker-build-uncapped]], [[feedback-data-runs-cleanup-blocked]].

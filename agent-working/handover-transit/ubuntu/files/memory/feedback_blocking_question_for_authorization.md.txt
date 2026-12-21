@@ -1,0 +1,14 @@
+---
+name: blocking-question-for-authorization
+description: "When an action needs the owner's authorization (push, merge, shard edits, Workflow runs), ask with a blocking AskUserQuestion instead of inferring a yes from an ambiguous reply"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: eb815622-4758-4189-9d20-f99670c7949f
+  modified: 2026-10-03T11:48:13.732Z
+---
+
+For anything that needs the owner's authorization, ask a blocking question (AskUserQuestion) naming the exact action, instead of reading approval into a general "continue", "proceed" or "yes". This covers a push, PR or merge, editing a committed monitoring shard, a Workflow / create-tickets run, and anything else CLAUDE.md lists as needing opt-in.
+
+**Why:** one of three prevention follow-ups from the PR #287/#288 CI-failure post-mortem, which the owner approved on 2026-10-03 ("proceed with your recommendation"). The same day, a "continue" was relayed as push approval for PR #298. That was right that time, but it rested on an inference.
+**How to apply:** if a reply could cover several pending decisions, ask a one-question blocking prompt for the authorization item, and carry on with non-authorization work meanwhile. Applies to both planner and implementer seats. Related: [[closure-tool-agent-literal]], [[codebase-batch-prs]].

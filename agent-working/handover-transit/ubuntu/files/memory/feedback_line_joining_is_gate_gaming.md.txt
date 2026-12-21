@@ -1,0 +1,15 @@
+---
+name: joining-lines-to-clear-a-length-gate-is-gaming-it
+description: "Same code on fewer lines to pass code health violates the hard rule; a named helper or a stated decision instead. Don't allow it as a reviewer either."
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: b79967b6-ccff-4a77-a92b-652eb1742855
+  modified: 2026-10-31T05:09:49.192Z
+---
+
+Same statement on fewer lines, with the explanation packed into a trailing comment, does not clear a length row honestly. Never accept it from an implementer, even when disclosed.
+
+**Why:** #795 (2026-10-31). I reviewed a code-health fix, named the joins as compression, then allowed them because no length rule fired. lead-planner overruled me: a green result on those rows is a false signal, under CLAUDE.md's rule against editing an artifact to pass a gate.
+
+**How to apply:** Deleting truly repeated comments is fine if the fact lives elsewhere and a tie-break's reason stays. Otherwise extract a helper that really reduces the function. If that doesn't fit a ceiling, stop and send exact rows and numbers up as a decision; nobody edits the baseline first.

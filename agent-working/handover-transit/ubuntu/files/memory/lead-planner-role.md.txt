@@ -1,0 +1,20 @@
+---
+name: lead-planner-role
+description: "What the \"lead-planner\" session is for (PM + tech lead over all sessions/hosts), its authority limits, and the owner decisions of 2026-10-09"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: e06ca206-d609-4fa3-81a6-987b1b75f390
+  modified: 2026-10-09T16:31:49.430Z
+---
+
+A session named `lead-planner` is the project manager and technical lead above the domain sessions (rpg, agent-working, testing, codebase, asset, perf) on both hosts. It tracks what each session is doing, keeps the cross-domain dependency and priority picture, decides what to delay or sequence, and governs the tech stack (architecture direction, frameworks, tooling, libraries).
+
+Owner decisions, 2026-10-09:
+- Authority is **advisory plus sequencing**. The lead sends findings, questions and recommendations. Work assignment still goes from the owner to a domain planner. The lead is in no role's `accepts_dispatch_from`. Push, merge and governing files stay owner-only.
+- Cross-host visibility is a **committed heartbeat** over the handover-transit mechanism, not Remote Control.
+- The lead owns the stack **decision record** (registry + ADRs) and the currently unowned stack-root paths. Domain implementers still make the edits.
+
+**Why:** before this, the owner hand-built the cross-session picture, and every stack file (`pyproject.toml`, `uv.lock`, `Makefile`, `compose.yaml`, `docs/architecture/**`) routed to nobody.
+
+**How to apply:** the seat has been registered since PR #476 (2026-10-10): domain `lead`, function `planner`. Launch with `python3 tools/sessions/launch.py lead-planner` (agent `session-lead-planner`). Read the epic `agent-working/tickets/todos/session-lead/TCK-20261009-EPIC-SESSION-LEAD-PLANNER.md` for scope E1 to E6. Start a status pass with `python3 -m tools.sessions.status`, `ListAgents`, `gh pr list` and `python3 tools/handover_transit.py status`. Do not dispatch; route findings to the owning planner (`python3 -m tools.sessions.route <path>`).

@@ -1,0 +1,15 @@
+---
+name: feedback-required-check-timing
+description: Never mark a CI check required on main before the workflow that produces that check name is merged to main; do ruleset change + merge in one sitting
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: cdaa126b-dca1-4a14-ad6c-2434228e3f66
+  modified: 2026-10-04T16:26:15.004Z
+---
+
+A required status check on `main` that no workflow on `main` produces yet (e.g. a job renamed in an unmerged PR) leaves every other PR stuck in "Expected — Waiting for status to be reported". Found while planning the gates flip (PR #329, 2026-10-04): main's jobs were still `Code health (advisory)` / `Type check (informational)`, the PR renamed them to `Code health` / `Type check`.
+
+**Why:** an early ruleset change would have blocked every domain's PRs for two weeks until the merge.
+
+**How to apply:** for any required-check change tied to a PR: (1) precondition re-run, (2) PR's CI green, (3) owner adds the checks, (4) `gh pr checks <n> --required` as proof, (5) merge, with steps 3–5 within minutes. After the merge, PRs that are already open report the new names only after a push or a re-run; announce that. Related: [[reference-main-merge-ruleset]], [[feedback-blocking-question-for-authorization]].

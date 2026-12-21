@@ -1,0 +1,21 @@
+---
+name: lead-manages-session-clears
+description: "Owner grant (2026-10-14): after each merged batch, the lead gets that seat's handover ready and tells the owner it's ready for /clear"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 6ca90cbe-d1c4-4488-bef8-c22a8319f3d7
+  modified: 2026-10-14T16:47:31.536Z
+---
+
+On 2026-10-14 the owner said: "you manage the sessions /clear attempt after a batch, to refresh the cache context".
+
+**Why:** long-running sessions keep a lot of context. A clear after each batch keeps them cheap and sharp.
+
+**How to apply:**
+- When a seat's batch PR merges (and its follow-ups are dispatched), message the seat. It updates `.claude/handover/<role>.md`, checks `docs/guides/agent_session_reset_boundaries.md`, and replies "ready for /clear" with the handover path.
+- The lead can't type /clear in another session. It tells the owner which seats are ready, so the owner clears them, and adds the `/mcp` reconnect of knowledge-search if that seat hasn't done it.
+- Don't clear a seat that is mid-batch: unpushed commits, a pending owner question, or a run in flight.
+- After the clear, send the seat a short resume pointer (its handover path and next step).
+
+Related: [[owner-lets-lead-direct-sessions]], [[lead-planner-role]].

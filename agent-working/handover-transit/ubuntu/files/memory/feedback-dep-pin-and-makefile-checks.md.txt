@@ -1,0 +1,18 @@
+---
+name: feedback-dep-pin-and-makefile-checks
+description: "Pinning a dev dep changes uv.lock's requires-dev metadata line; Makefile edits must run all of tests/tools"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 57850b0e-dc51-493a-9329-8e20e278a45b
+  modified: 2026-10-13T13:22:00.946Z
+---
+
+Two scoping lessons from 2026-10-11/12 batches (#518, #524):
+
+1. Pinning a dependency in a `[dependency-groups]` list (e.g. `"mypy"` -> `"mypy==2.1.0"`) ALWAYS changes `uv.lock`: the lock records the specifier under `[package.metadata.requires-dev]`, so `uv lock --check` fails until re-locked. Resolution is unchanged (same versions/hashes). Never write "no lock change" as a guard for a pin; write "lock diff = the one specifier line, no resolution change".
+
+2. A Makefile edit can break `tests/tools/test_makefile_interpreter_selection.py` (it parses `$(shell for py in ...)` lines with an anchored regex). Scoped test runs missed it on #518 and CI went red. For Makefile or launcher edits, run all of `tests/tools` (+ `tests/static`).
+
+**Why:** both cost a stop/re-review round or a red CI round.
+**How to apply:** when scoping a brief for a pin or a Makefile/launcher change, state these expectations up front. Related: [[feedback-rerun-ci-pin-tests-after-dep-change]].

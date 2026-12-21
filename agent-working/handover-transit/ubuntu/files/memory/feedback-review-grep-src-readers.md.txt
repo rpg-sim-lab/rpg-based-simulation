@@ -1,0 +1,10 @@
+---
+name: Review: grep src/ readers of tools output
+description: when a review changes a tools/ output field, grep src/ and frontend/ for readers, not just tools/
+type: feedback
+---
+When reviewing a change to any field that tools/ code outputs (retro metrics, run/event rows), grep src/ AND frontend/ for its readers too, not only tools/.
+
+**Why:** #699 (2026-10-21) made run_summary.avg_agents None. My review grepped only tools/ and missed src/api/agent_ops_dashboard RunSummaryStats (avg_agents: float), so Tools a–e went red.
+
+**How to apply:** add "grep src/ frontend/ for the field" to every tools-output review. Also run tests/tools/test_agent_working_paths_guard*.py before any push, including code ported from a PR that never ran CI (#707 red the same day).

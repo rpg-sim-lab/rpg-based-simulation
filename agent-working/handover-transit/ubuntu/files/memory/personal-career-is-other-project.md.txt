@@ -1,0 +1,10 @@
+---
+name: personal-career-is-other-project
+description: The personal-career session belongs to the owner's separate career repo, not this project; don't count it as a seat here
+metadata:
+  type: user
+---
+
+`personal-career` (also seen as personal-career-1a / -e2) runs in /data/vboxuser/Work/personal-career, the owner's career project. It shows up in ListAgents on this host but is not one of this project's seats (owner, 2026-10-18).
+
+**How to apply:** leave it out of seat checks, pause/resume rounds and launcher commands. Still coordinate machine resources with it (heavy jobs, quiet windows) and answer its fact requests about this repo read-only. See [[owner-lets-lead-direct-sessions]].

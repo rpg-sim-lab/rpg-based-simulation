@@ -1,0 +1,28 @@
+---
+name: owner-lets-lead-direct-sessions
+description: "Owner grants (2026-10-11): lead may direct live sessions' work and review+merge this machine's session PRs"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 6ca90cbe-d1c4-4488-bef8-c22a8319f3d7
+  modified: 2026-10-13T14:36:56.769Z
+---
+
+On 2026-10-11 the owner said: "you also can ask and decide what other runnings session to do".
+
+**Why:** with several seats idle and the owner as the only dispatcher, work stalled waiting on the owner. The owner delegated sequencing and dispatch to the lead.
+
+**How to apply:**
+- Lead may send work to live planners, not only finding/fyi.
+- Quote the owner's grant in each such message, because receivers' `accepts_dispatch_from` only lists the user.
+- 2026-10-11, second grant: "review other session PR and merge them for me (running sessions on this machine only)". The lead may review and squash-merge PRs from sessions live on THIS machine.
+  - Merge only after a review and green CI, pinned with `--match-head-commit <full 40-char sha>`.
+  - main's `update` rule needs `--admin`. If the permission system denies it, hand the owner the exact command.
+  - Still owner-only: PRs from the other host, pushing the default branch directly, deleting remote branches, worktrees or data (unless asked).
+- 2026-10-13, third grant: "you also manage the machine resource and cleanup". The lead owns this machine's RAM/disk/docker hygiene and the residue list.
+  - Verify each target first: the worktree is clean, the branch is merged (squash, so check the PR state, not `git branch --merged`), and no live session holds it.
+  - Never touch another live session's worktree or running process without telling it.
+  - Report what was removed.
+- Prefer giving work in the seat's own domain; cross-domain only when the owning seat is unstaffed, and say so.
+
+Related: [[lead-planner-role]], [[lead-handoff-batching]].

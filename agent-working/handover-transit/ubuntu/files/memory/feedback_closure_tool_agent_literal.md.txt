@@ -1,0 +1,17 @@
+---
+name: closure-tool-agent-literal
+description: Never pass --agent <session-name> to record_hand_orchestrated_closure.py; non-canonical agent literals fail a CI ratchet
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 59a64676-3fd5-48d8-bbd3-0d66b3c56aee
+  modified: 2026-10-02T17:25:19.521Z
+---
+
+Do not pass `--agent perf-implementer` (or any session name) to `tools/agent-monitoring/record_hand_orchestrated_closure.py`; leave the default `claude`.
+
+**Why:** on PR #287 (2026-10-02) 12 events with agent `perf-implementer` pushed the `vocabulary_drift` ratchet in `tests/tools/test_monitoring_anomaly_validator.py` to 174 against a ceiling of 162 and failed the "API / tools / logging" CI job. The tool had printed "unrecognized agent" warnings; I ignored them. Fixing it needed the user's explicit yes, because editing a monitoring shard is blocked as audit tampering.
+**How to apply:** treat any "WARNING: unrecognized agent" from the monitoring tools as a stop signal. See [[performance-implementer-role]].
+
+**Second occurrence (PR #288, 2026-10-03):** `--agent codebase-implementer` put 8 events over the ceiling (170 vs 162) and failed `Tools · f–z`; a registered role such as `implementer` (or the default `claude`) is fine. Two extra rules from that: (1) before the first push of a branch, run `python3 tools/gate_checks/monitoring_anomaly_validator.py` and the CI job's full `tests/tools` lane, not just the suites I touched; (2) if a push is deliberately held for a decision, do not push other work meanwhile without asking, and tell the peer session about any failed CI run straight away.
+

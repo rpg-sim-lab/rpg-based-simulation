@@ -1,0 +1,11 @@
+---
+name: ci-workflow-change-run-static-tests
+description: Before reporting any .github/workflows/test.yml change ready, run tests/static, tests/architecture, tests/docs (they parse the workflow)
+metadata:
+  type: feedback
+---
+
+A CI workflow edit that passes tests/tools and the new test dir can still fail CI job "Architecture / docs / static": `tests/static/test_ci_step_summary_reporting.py` tokenises the api-tools base-collection path list and requires head/base path parity (a `$([ -d ... ] && echo ...)` guard counted as a bogus path, `tests/visual_assets)`).
+
+**Why:** this happened on PR #286 (foundation-init); I accepted my own deviation without running tests/static and CI failed.
+**How to apply:** for any workflow change run `pytest tests/architecture tests/docs tests/integrity tests/static tests/refactor -m "not slow and not extra_slow"` (about 2 min) before calling it ready. To tolerate a base branch missing a new test dir, `mkdir -p` it in the base checkout; keep the path list plain and keep comments free of tokens starting with `tests/`.

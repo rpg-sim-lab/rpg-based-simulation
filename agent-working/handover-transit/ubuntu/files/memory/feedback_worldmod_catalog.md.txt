@@ -1,0 +1,27 @@
+---
+name: feedback-worldmod-catalog
+description: "Catalog ID constraints for world module YAML authoring — region IDs, biome IDs, relationship IDs must be catalog-registered"
+metadata: 
+  node_type: memory
+  type: feedback
+  originSessionId: 72499164-0421-45ce-aa03-25b83d01d931
+---
+
+World module YAML fields that reference catalog IDs must use IDs registered in `CatalogRepository`. Invented IDs cause hard validation errors at assembly time.
+
+**Confirmed valid region IDs** (as of 2026-06-16):
+- `haunted_battlefield`, `bandit_road`, `hometown`, `deep_forest`, `orc_stronghold`, `swamp_border_territory`
+
+**Confirmed valid relationship IDs** (partial):
+- `town_to_merchants`, `merchants_to_town`, `dwarves_to_goblins`
+- NOT valid: `merchant_league_to_town_council` (does not exist in catalog)
+
+**`hazard_level` is NOT a template expression field** — only recipe `count` fields go through `evaluate_field()`. Use fixed float values (e.g. `0.6`) not string expressions (e.g. `"{danger_scale} * 0.3"`) for `hazard_level`.
+
+**Namespace on module_refs** — when two modules in one composition would both claim the same catalog region ID, add `namespace: "<prefix>"` to one module_ref to scope its region IDs and avoid collision. Example: `trading_company_hub` and `frontier_village_core` both use `hometown` — solved by `namespace: "trading"` on the trading module's ref.
+
+**Why:** Multiple YAML authoring attempts failed with catalog validation errors after using invented IDs (`ancient_ruins`, `bandit_camp_clearing`, `forest_edge` biome). The catalog is the authority.
+
+**How to apply:** Before using any ID in a module YAML's `regions`, `relationships`, `biomes`, or `ecologies` fields, grep the catalog files under `data/content/` to confirm the ID exists.
+
+[[feedback-worldmod-schema]]

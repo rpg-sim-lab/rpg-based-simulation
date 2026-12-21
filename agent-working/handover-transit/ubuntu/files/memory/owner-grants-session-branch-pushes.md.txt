@@ -1,0 +1,24 @@
+---
+name: owner-grants-session-branch-pushes
+description: "2026-10-18 owner grant — sessions may push their own feature branch (never main, never force) after lead reviews the exact SHA; merges stay owner's"
+metadata:
+  node_type: memory
+  type: feedback
+  originSessionId: 6ca90cbe-d1c4-4488-bef8-c22a8319f3d7
+  modified: 2026-10-18T14:32:52.807Z
+---
+
+On 2026-10-18 the owner chose "Allow branch pushes": a session may push its own feature branch, in the form
+`git push origin <sha>:refs/heads/<branch>`, once lead-planner has reviewed that exact SHA. Never main, never
+`--force`/`+`/`--delete`/`--mirror`/`--all`. Merges stay the owner's (`--admin`, pinned SHA).
+
+**Why:** the owner was running every push by hand. Session pushes were blocked by the auto-mode classifier even with
+`Bash(git *)` in the project settings.
+
+**How to apply:**
+- The owner adds narrow allow rules plus deny rules to `~/.claude/settings.json` (user level, so worktrees and
+  ~/Work/rpg-perf are covered). It's applied by a script the lead wrote in its scratchpad.
+- After my review I tell the seat "push <sha> to <branch>".
+- If the classifier still blocks it, the push goes back to the owner. Never push it from my session instead
+  (no permission laundering).
+- Related: [[owner-questions-route-via-lead]], [[reference_main_merge_ruleset]].

@@ -1,0 +1,22 @@
+---
+name: asset-work-paused-at-map-basics
+description: "Visual-asset pause (2026-10-04) is lifted for ICONS only since 2026-10-06 (key set merged #388); entities/map-building sprites/UI, charter, AM-M6 stay parked"
+metadata:
+  node_type: memory
+  type: project
+  originSessionId: 7b879c63-fb5e-436b-a1e2-794f364c36e4
+  modified: 2026-10-06T00:00:00.000Z
+---
+
+User decision 2026-10-04: after batch `visual-asset-detail-variants` (preview page + `terrain-v1` 23 terrain drafts),
+asset work PAUSES at "map basics" until the RPG core features are implemented. Avoid over-engineering this feature.
+
+Exception 2026-10-05/06: the user lifted the pause for ONE batch (`visual-asset-terrain-set-review`: set colour-vision rule, re-tint, layered borders, their own `adopt-set` of terrain-v1 (22 tiles + 9 masks), M5 rerun on `pilot/rc-0005`); merged as PR #361, 47931fa54. The pause is back on: the deferred M5 rerun is DONE (overall M5 still INCONCLUSIVE), only icons/entities/buildings/items/UI and charter/AM-M6 stay parked.
+
+Icons unpaused 2026-10-06 (user chose "Icons" by blocking question, asked for deep research first). Icon key set (style D20, 14 keys, palette + sheet rule I1-I3, whole-pixel zoom, owner adopt-set sa-b4bb738d6b5526f0) merged as PR #388, bc4f7553c, 2026-10-06. Next icon batch (wiring, remaining icons, icon rc, fallback glyph) is not filed: ask the user before filing.
+
+**Why:** the RPG is not finalised; art direction and asset needs depend on core features.
+
+**How to apply:** icon batches are allowed (ask before filing each); don't propose other asset batches while paused. Parked, no tickets: the other
+asset kinds from the original plans (entities, buildings, items, UI) — they reuse draft sets + `adopt-set`; charter signing / AM-M6. Resume only when the user says the
+RPG core is ready. Related: [[asset-set-review-not-per-tile]], [[visual-assets-foundation]].
