@@ -64,7 +64,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("world_emergence", "src.domains.world_emergence.phase:WorldEmergencePhase.execute", ('entities', 'seed', 'tick'), ('su:*',), "phase_graph", False)),
     _d(("quest_rewards", "src.engine.pipeline_phases.quests:QuestRewardPhase.resolve", (), ('eu:reward', 'eu:identity', 'eu:inventory', 'eu:resource_transfers'), "phase_graph", True)),
     _d(("guild_visit", "src.engine.pipeline_phases.guild_visit:GuildVisitPhase.resolve", ('buildings', 'entities', 'feature_flags'), ('su:quest_registry_add', 'eu:strategic'), "first_pass", False)),
-    _d(("guild_join", "src.engine.pipeline_phases.guild_join:GuildJoinPhase.resolve", ('buildings', 'entities', 'guilds', 'tick'), ('su:guild_updates', 'eu:strategic'), "first_pass", False)),
+    _d(("guild_join", "src.engine.pipeline_phases.guild_join:GuildJoinPhase.resolve", ('entities', 'guilds', 'tick'), ('su:guild_updates', 'eu:strategic'), "first_pass", False)),
     _d(("shop", "src.engine.shop:ShopSystem.enforce", ('buildings', 'entities', 'tick'), ('eu:inventory', 'eu:social', 'su:resource_updates'), "phase_graph", True)),
     _d(("paid_information", "src.engine.pipeline_phases.paid_information:PaidInformationTransactionSystem.enforce", ('entities', 'information_providers', 'tick'), ('eu:inventory', 'eu:strategic', 'su:information_providers_update'), "first_pass", True)),
     _d(("fight_record", "src.engine.pipeline_phases.fight_record:FightRecordPhase.resolve", ('entities',), ('eu:fight_blows', 'eu:fight_record_clear', 'eu:resource_transfers'), "first_pass", True)),  # levelling step 2: routes this tick's blows (U), closes fights

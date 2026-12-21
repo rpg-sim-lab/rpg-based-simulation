@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState, BuildingState, GuildEndedBy, GuildMembership, GuildState
+from src.core.state import AuthoritativeState, BuildingState, GuildClosedBy, GuildMembership, GuildState
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.update_models.combat import CombatUpdate
 from src.core.updates import EntityUpdate, StateUpdate
@@ -91,14 +91,14 @@ def test_leave_closes_with_left():
     update = GuildJoinPhase.resolve(state, StateUpdate())
     assert update.guild_updates[0].leave_entity_ids == (1,)
     closed = _applied(state, update).guilds["guild_hall"].memberships[0]
-    assert (closed.left_tick, closed.ended_by) == (7, GuildEndedBy.LEFT)
+    assert (closed.left_tick, closed.closed_by) == (7, GuildClosedBy.LEFT)
 
 
 def test_a_later_join_after_a_leave_is_a_new_record():
-    held = GuildState(guild_id="guild_hall", building_ids=(20000,), memberships=(GuildMembership(entity_id=1, joined_tick=3, left_tick=5, ended_by=GuildEndedBy.LEFT),))
+    held = GuildState(guild_id="guild_hall", building_ids=(20000,), memberships=(GuildMembership(entity_id=1, joined_tick=3, left_tick=5, closed_by=GuildClosedBy.LEFT),))
     state = _state([_joiner(project=_join_project())], guild=held)
     records = _applied(state, GuildJoinPhase.resolve(state, StateUpdate())).guilds["guild_hall"].memberships
-    assert [(m.joined_tick, m.ended_by) for m in records] == [(3, GuildEndedBy.LEFT), (7, None)]
+    assert [(m.joined_tick, m.closed_by) for m in records] == [(3, GuildClosedBy.LEFT), (7, None)]
 
 
 def test_death_closes_in_the_death_tick():
@@ -108,7 +108,7 @@ def test_death_closes_in_the_death_tick():
     update = GuildJoinPhase.resolve(state, dying)
     assert update.guild_updates[0].death_entity_ids == (1,)
     closed = _applied(state, update).guilds["guild_hall"].memberships[0]
-    assert (closed.left_tick, closed.ended_by) == (7, GuildEndedBy.DEATH)
+    assert (closed.left_tick, closed.closed_by) == (7, GuildClosedBy.DEATH)
 
 
 def test_a_member_dead_in_the_state_is_closed_even_without_a_typed_death_update():
@@ -124,4 +124,4 @@ def test_the_same_tick_order_is_joins_then_leaves_then_deaths():
     from src.core.update_models.world import GuildUpdate
     both = StateUpdate(guild_updates=[GuildUpdate(guild_id="guild_hall", tick=7, join_entity_ids=(1,), leave_entity_ids=(1,))])
     records = _applied(state, both).guilds["guild_hall"].memberships
-    assert [(m.joined_tick, m.ended_by) for m in records] == [(3, GuildEndedBy.LEFT)], "the join is refused (open record), then the leave closes it"
+    assert [(m.joined_tick, m.closed_by) for m in records] == [(3, GuildClosedBy.LEFT)], "the join is refused (open record), then the leave closes it"

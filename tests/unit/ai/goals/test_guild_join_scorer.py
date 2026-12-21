@@ -50,7 +50,7 @@ def test_an_open_record_in_that_guild_scores_zero_and_a_closed_one_does_not():
     body = _body("hero")
     open_rec = {"guild_hall": GuildState(guild_id="guild_hall", building_ids=(20000,), memberships=(GuildMembership(entity_id=1, joined_tick=1),))}
     assert GuildJoinScorer().score(body, _state(body, guilds=open_rec)).utility == 0.0
-    closed = {"guild_hall": GuildState(guild_id="guild_hall", building_ids=(20000,), memberships=(GuildMembership(entity_id=1, joined_tick=1, left_tick=2, ended_by=None),))}
+    closed = {"guild_hall": GuildState(guild_id="guild_hall", building_ids=(20000,), memberships=(GuildMembership(entity_id=1, joined_tick=1, left_tick=2, closed_by=None),))}
     assert GuildJoinScorer().score(body, _state(body, guilds=closed)).utility > 0
 
 

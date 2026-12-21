@@ -64,11 +64,11 @@ class PlaceReadModel(TypedDict):
 
 
 class GuildMembershipView(TypedDict):
-    """One membership record of a guild (item 8 stage 8b). Ids, ticks and ended_by are strings; ended_by and left_tick are None while the record is open."""
+    """One membership record of a guild (item 8 stage 8b). Ids, ticks and closed_by are strings; closed_by and left_tick are None while the record is open."""
     entity_id: str
     joined_tick: str
     left_tick: Optional[str]
-    ended_by: Optional[str]
+    closed_by: Optional[str]
 
 
 class GuildView(TypedDict):

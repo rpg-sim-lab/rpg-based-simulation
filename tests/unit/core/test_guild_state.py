@@ -3,23 +3,23 @@ from __future__ import annotations
 
 import pytest
 
-from src.core.state import AuthoritativeState, GuildEndedBy, GuildMembership, GuildState, guild_memberships_of
+from src.core.state import AuthoritativeState, GuildClosedBy, GuildMembership, GuildState, guild_memberships_of
 
 
 def test_guild_state_round_trip():
     guild = GuildState(
         guild_id="guild_hall", name="Guild Hall", building_ids=(20003, 20001), founded_tick=0,
         memberships=(
-            GuildMembership(entity_id=9, joined_tick=40, left_tick=60, ended_by=GuildEndedBy.LEFT),
+            GuildMembership(entity_id=9, joined_tick=40, left_tick=60, closed_by=GuildClosedBy.LEFT),
             GuildMembership(entity_id=3, joined_tick=10),
         ),
     )
     canon = guild.to_canonical_dict()
     assert GuildState.from_dict(canon).to_canonical_dict() == canon, "the canonical form is a fixed point of from_dict"
-    assert GuildState.from_dict(canon).memberships[1].ended_by is GuildEndedBy.LEFT
+    assert GuildState.from_dict(canon).memberships[1].closed_by is GuildClosedBy.LEFT
     assert canon["building_ids"] == [20001, 20003]
     assert [m["entity_id"] for m in canon["memberships"]] == [3, 9], "records are sorted in the digest"
-    assert canon["memberships"][1]["ended_by"] == "LEFT"
+    assert canon["memberships"][1]["closed_by"] == "LEFT"
     assert canon["memberships"][0]["left_tick"] is None
 
 
@@ -40,7 +40,7 @@ def test_two_guild_memberships_lookup_returns_both():
 
 
 def test_lookup_hides_closed_records_unless_asked():
-    closed = GuildMembership(entity_id=5, joined_tick=1, left_tick=2, ended_by=GuildEndedBy.DEATH)
+    closed = GuildMembership(entity_id=5, joined_tick=1, left_tick=2, closed_by=GuildClosedBy.DEATH)
     guilds = {"g": GuildState(guild_id="g", memberships=(closed, GuildMembership(entity_id=5, joined_tick=9)))}
     assert len(guild_memberships_of(guilds, 5)) == 1
     assert len(guild_memberships_of(guilds, 5, open_only=False)) == 2

@@ -32,10 +32,10 @@ class GuildPresenter:
 
     @staticmethod
     def _present_membership(record: GuildMembership) -> GuildMembershipView:
-        """One membership record; ended_by is the enum's value."""
+        """One membership record; closed_by is the enum's value."""
         return {
             "entity_id": str(record.entity_id),
             "joined_tick": str(record.joined_tick),
             "left_tick": None if record.left_tick is None else str(record.left_tick),
-            "ended_by": None if record.ended_by is None else record.ended_by.value,
+            "closed_by": None if record.closed_by is None else record.closed_by.value,
         }

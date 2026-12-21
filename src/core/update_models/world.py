@@ -198,7 +198,7 @@ class GuildUpdate:
     """Typed mutation record for one guild's membership records (item 8 stage 8b/JOIN). ApplyPath is the only writer.
 
     Same-tick order inside the apply is fixed: joins, then leaves, then deaths. A join by a body that dies this tick is refused, and so is a join while the
-    person already holds an open record in this guild (G3). A death closes the person's open record with ended_by=DEATH, a leave with ended_by=LEFT.
+    person already holds an open record in this guild (G3). A death closes the person's open record with closed_by=DEATH, a leave with closed_by=LEFT.
     """
     guild_id: str
     tick: int = 0

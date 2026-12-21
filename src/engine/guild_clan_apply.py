@@ -7,7 +7,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Dict, List, Mapping, Sequence
 
-from src.core.guild_state import GuildEndedBy, GuildMembership, GuildState
+from src.core.guild_state import GuildClosedBy, GuildMembership, GuildState
 from src.core.state import ClanState
 
 
@@ -38,11 +38,11 @@ def _open_record_index(records: List[GuildMembership], entity_id: int) -> Any:
     return next((i for i, m in enumerate(records) if m.entity_id == entity_id and m.is_open), None)
 
 
-def _close_open_record(records: List[GuildMembership], entity_id: int, tick: int, ended_by: GuildEndedBy) -> None:
+def _close_open_record(records: List[GuildMembership], entity_id: int, tick: int, closed_by: GuildClosedBy) -> None:
     """Close the person's open record in place; with none open this does nothing."""
     idx = _open_record_index(records, entity_id)
     if idx is not None:
-        records[idx] = replace(records[idx], left_tick=tick, ended_by=ended_by)
+        records[idx] = replace(records[idx], left_tick=tick, closed_by=closed_by)
 
 
 def _apply_one_guild_update(guild: GuildState, gu: Any, dying: set) -> GuildState:
@@ -52,9 +52,9 @@ def _apply_one_guild_update(guild: GuildState, gu: Any, dying: set) -> GuildStat
         if eid not in dying and _open_record_index(records, eid) is None:
             records.append(GuildMembership(entity_id=eid, joined_tick=gu.tick))
     for eid in sorted(set(gu.leave_entity_ids)):
-        _close_open_record(records, eid, gu.tick, GuildEndedBy.LEFT)
+        _close_open_record(records, eid, gu.tick, GuildClosedBy.LEFT)
     for eid in sorted(set(gu.death_entity_ids)):
-        _close_open_record(records, eid, gu.tick, GuildEndedBy.DEATH)
+        _close_open_record(records, eid, gu.tick, GuildClosedBy.DEATH)
     return replace(guild, memberships=tuple(records))
 
 

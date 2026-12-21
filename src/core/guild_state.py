@@ -9,7 +9,7 @@ from enum import Enum
 from typing import Any, Dict, Mapping, Optional, Tuple
 
 
-class GuildEndedBy(str, Enum):
+class GuildClosedBy(str, Enum):
     """How a guild membership record ended (item 8 stage 8b). DISSOLVED is reserved: nothing dissolves a guild yet."""
     LEFT = "LEFT"
     DEATH = "DEATH"
@@ -22,7 +22,7 @@ class GuildMembership:
     entity_id: int
     joined_tick: int
     left_tick: Optional[int] = None
-    ended_by: Optional[GuildEndedBy] = None
+    closed_by: Optional[GuildClosedBy] = None
 
     @property
     def is_open(self) -> bool:
@@ -35,18 +35,18 @@ class GuildMembership:
             "entity_id": self.entity_id,
             "joined_tick": self.joined_tick,
             "left_tick": self.left_tick,
-            "ended_by": None if self.ended_by is None else self.ended_by.value,
+            "closed_by": None if self.closed_by is None else self.closed_by.value,
         }
 
     @classmethod
     def from_dict(cls, d: dict) -> "GuildMembership":
         """Rebuild one record from its canonical dict."""
-        ended = d.get("ended_by")
+        ended = d.get("closed_by")
         return cls(
             entity_id=int(d["entity_id"]),
             joined_tick=int(d["joined_tick"]),
             left_tick=d.get("left_tick"),
-            ended_by=None if ended is None else GuildEndedBy(ended),
+            closed_by=None if ended is None else GuildClosedBy(ended),
         )
 
 

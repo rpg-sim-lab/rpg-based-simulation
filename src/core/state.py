@@ -18,7 +18,7 @@ from src.core.navigation_component import NavigationComponent as NavigationCompo
 from src.core.group_record import GroupBindingError, GroupRecord  # noqa: F401  (re-exported: pickles name src.core.state.GroupRecord)
 from src.core.death_cause import DeathRecord
 from src.core.canonical_strata import social_canonical_dict, strategic_canonical_dict  # noqa: F401  (re-exported: callers import them from state)
-from src.core.guild_state import GuildEndedBy, GuildMembership, GuildState, guild_memberships_of  # noqa: F401  (re-exported: state.py is where callers import them from)
+from src.core.guild_state import GuildClosedBy, GuildMembership, GuildState, guild_memberships_of  # noqa: F401  (re-exported: state.py is where callers import them from)
 from src.core.enums import Faction, EntityRole, DiplomaticState, PassiveDeathCause
 from src.core.governance import RuntimeMode
 from src.core.models.inventory import ItemKind, EquipSlot, ItemStack, InventoryComponent, ItemInstance, AcquiredMethod

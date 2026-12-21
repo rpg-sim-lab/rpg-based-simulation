@@ -18,7 +18,7 @@ _JOIN_REACH = 1.0  # a body within this walking distance of the hall has arrived
 class GuildJoinPhase:
     """Joining, leaving and closing at death for guild membership (item 8 JOIN; ORG-05). The only producer of GuildUpdates; ApplyPath is the only writer.
 
-    Unflagged: it is not the quest visit. ``GuildVisitPhase`` (flagged, ``town_hall``) and ``GuildAction.visit`` are untouched, and this phase never calls them.
+    Unflagged: it is not the quest visit. the flagged quest visit (``GuildVisitPhase``, ``town_hall``) is untouched, and this phase never calls it or the quest-visit action.
 
     - Join: a body with an ACTIVE ``guild_join`` project, within reach of a hall of a guild, stages a join and completes the project the way ``guild_visit`` does (never clears it).
     - Leave: a living member whose occupation no longer declares this guild leaves. Leaving needs no permission (ORG-05); live traffic starts when 8c lets an adventurer lose its occupation.
