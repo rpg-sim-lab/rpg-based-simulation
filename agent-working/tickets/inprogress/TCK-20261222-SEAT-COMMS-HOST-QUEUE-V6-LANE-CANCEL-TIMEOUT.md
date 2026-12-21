@@ -1,0 +1,126 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261222-SEAT-COMMS-HOST-QUEUE-V6-LANE-CANCEL-TIMEOUT
+phase: open
+date: 2026-12-22
+tags: [ai, governance, delivery]
+---
+
+# TCK-20261222-SEAT-COMMS-HOST-QUEUE-V6-LANE-CANCEL-TIMEOUT
+
+## Title
+C3b: host queue v6, with a short-job lane, cancel of a running job, a runner-enforced timeout and MemoryMax, and the v5-light gate
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R1
+
+## Estimate
+files 14; src 0; layers 1
+
+## Request Summary
+This is C3b of TCK-20261219-SEAT-COMMUNICATION-EPIC, decided by the owner on #1093 7921008571, item 4. It comes next after the C3 go-live and before lazy conftest, C2 and C1. The owner accepted three gaps for go-live: no cancel, no priority, and no runner timeout. This ticket closes them.
+
+Scope a-d was approved by lead-planner-u24 on 2026-12-22, with its calls on the three open questions. rpg-planner may object at review, and an objection goes to the owner via the lead.
+
+## Scope
+The vendored v5 is never edited. This ships as a new vendored v6 under `tools/sessions/host_queue/v6/`, with its own SHA256SUMS. Bump `ledger.py`'s version and columns only if the row shape changes, and if it does, read v5 rows on the old shape.
+
+a. **Short lane.** A job whose approved cap is 15 minutes or less goes in a short lane, and starts ahead of waiting long jobs. Aging: after 2 short jobs start in a row while a long job waits, the long job starts next, so no long job starves.
+
+b. **Cancel a running job.** Add `cli cancel <qNN> --reason "<text>"`. It is allowed for the same set that may withdraw: the job's approving planner, rpg-planner, and the asking seat for its own job.
+   - The runner kills the job's whole process group: TERM, then KILL after a grace period.
+   - The ledger records `cancelled`, with who cancelled, the reason and the time. Every cancel is audited.
+   - A cancel on a job that is waiting, not running, behaves like withdraw.
+
+c. **Runner timeout and MemoryMax.** Each job has a declared cap (minutes and memory). The runner runs it under `timeout --kill-after` and `systemd-run --scope -p MemoryMax=`, and the ledger records `timed_out` or `oom_killed`.
+   - Planner-path jobs keep the 60 min / 2G cap.
+   - At rpg-planner approval the cap is a REQUIRED field, with no silent default. rpg-planner sets the size: measure, sim and behaviour kits run long (q210 took 142 min, and q213 ran 4.5 h or more).
+   - The runner refuses to start a job with no cap.
+
+d. **Fold in TCK-20261219-SEAT-COMMS-HOST-QUEUE-GATE-V5-LIGHT.** The v6 runner sources `busy_gate_with_light_jobs.sh` in place of busy_gate.sh v4. That ticket closes in this PR too, on its own AC1, a dry run of one measure kit with one light job beside it.
+
+f. **Stale asks.** Found live on 2026-12-21. `approve` refuses every plain job with measure-active while any measure row is asked, approved or running. 26 RPG rows sat in `asked` from 12-14 and were never withdrawn, so no planner-path job could run (q223). In v6, an `asked` row older than a set age (in host_queue.yaml, value set with rpg-planner) no longer counts as measure-active. It is marked `expired` in the ledger, with a log line, and its seat can re-ask. Approved and running rows always count.
+e. **Install.** Install at an empty queue with the runner idle, at a moment agreed with rpg-planner, as for C3. Keep a `.pre-c3b` copy of the live files for revert, run `verify` against the live lib, and record the cut time in UTC in the epic.
+
+Tests: a fake runner on a scratch root, in tests/tools, covering:
+- lane order, and the aging rule after 2 shorts;
+- cancel by each allowed role, refusal for any other role, and cancel on a waiting job;
+- timeout kill and MemoryMax kill;
+- refusal of a job with no cap;
+- reading v5 ledger rows;
+- the SHA table check for v6.
+
+Run them through the queue or `rpg_light.sh`.
+
+## Out of Scope
+- C3c (per-job cwd and env allow-list).
+- Approval expiry beyond today's standing 24 h.
+- Any edit to v5 files.
+- `prune --apply`.
+- CLAUDE.md and settings.
+
+## Acceptance Criteria
+- [ ] AC1: Lane order and the aging rule are proven by tests. A long job starts after at most 2 shorts.
+- [ ] AC2: `cancel` kills a running job's process group and records `cancelled`, with who, why and when. A role outside the allowed set is refused, with a test for each role.
+- [ ] AC3: The runner enforces each job's cap (timeout and MemoryMax) and records `timed_out` or `oom_killed`. A job with no declared cap is refused. rpg-planner approval requires a cap.
+- [ ] AC4: v6 sources busy_gate_with_light_jobs.sh. The GATE-V5-LIGHT AC1 dry run (one measure kit with one light job beside it) is in the Test Summary.
+- [ ] AC5: v5 ledger rows still read, and the v6 SHA table is verified.
+- [ ] AC5b: A test shows that a stale `asked` measure row past the set age expires and no longer blocks a plain job. Approved and running rows still block.
+- [ ] AC6: The install is done at an empty queue, with the `.pre-c3b` copy, a live verify and the cut time recorded.
+- [ ] AC7: An rpg-planner BLOCKING review comment is cited before the PR, and an architecture-reviewer pass on plan.md is done before code (a shared mechanism).
+
+## Related Tickets
+- TCK-20261222-SEAT-COMMS-HOST-QUEUE-C3-GO-LIVE (must be live first).
+- TCK-20261219-SEAT-COMMS-HOST-QUEUE-PORT (#1184).
+- TCK-20261219-SEAT-COMMS-HOST-QUEUE-GATE-V5-LIGHT (folded in, closes here).
+- TCK-20261219-SEAT-COMMS-HOST-QUEUE-JOB-ENV-CWD (C3c).
+- TCK-20261219-SEAT-COMMUNICATION-EPIC.
+
+## Related Docs
+- `docs/guides/delivery_process.md` (host queue rule, from the C3 go-live).
+- `agent-working/stored_artifacts/TCK-20261219-SEAT-COMMS-HOST-QUEUE-PORT/plan.md`.
+
+## Related Stored Artifacts
+- `agent-working/stored_artifacts/TCK-20261219-SEAT-COMMS-HOST-QUEUE-PORT/`.
+
+## Related Code Areas
+- `tools/sessions/host_queue/` (cli, approve, control, ledger, install, config; new `v6/`), `registries/host_queue.yaml`, `tests/tools/test_host_queue_*.py`.
+
+## Assumptions / Open Questions
+- The lead's calls (2026-12-22): the short-lane threshold is 15 min or less; cancel follows the withdraw set; there is no default cap, so the cap is required at rpg-planner approval. rpg-planner may object at review, and if it does, the question goes to the owner via lead.
+- `systemd-run --user --scope` must be available to the runner's user. Check this on the host in investigation.md before relying on it.
+
+## Durable state, lifecycle and clocks
+N/A: no src change. The queue ledger is host state under the live root. The new statuses (`cancelled`, `timed_out`, `oom_killed`) and the cap field are typed ledger columns, defined in ledger.py with tests.
+
+## Problem
+Owner 7921008571 accepted three gaps for go-live: no cancel, no priority, and no runner-level timeout or MemoryMax. So short jobs wait behind multi-hour kits, and a runaway job holds the line.
+
+## Approach
+Vendor a v6 runner with a short lane plus aging, cancel by the withdraw set, enforced caps, and the v5-light gate. Swap it in at an empty queue.
+
+## Revert Path
+Copy the `.pre-c3b` live files back at an empty queue, then revert the PR.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
