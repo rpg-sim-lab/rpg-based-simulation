@@ -131,6 +131,12 @@ The ubuntu host is being wound down (owner decision #1093 7898379701). Branch `a
 
 ## Test Summary
 
+Written during the work (not at close). Host runs, all at head a52261b08 unless noted:
+- Scoped kit q181 (head ce47cb411, 5G cgroup cap): 5 failed, 2346 passed in 36 min (CPU-bound: 1919 s user, one core, 0 swaps, max RSS 1.3 GB). One red was mine (reader trail test expectation; fixed in a52261b08). Four were memory errors: two `test_phase9_mining` tests (duckdb OutOfMemory) and two `tests/architecture` tree scans (MemoryError).
+- q184 (base 3d3ca9135) and q185 (head a52261b08) re-ran those four alone under the same cap: 4 passed each (14.25 s / 14.97 s, max RSS 1.00 GB). So they fail only when memory builds up over the full scope under the 5G cap, not from this change. Why RSS was 1.3 GB under a 5G limit is a hypothesis, not measured: `time -v` reports the largest single process while the cgroup counts page cache, dirty pages (about 2 GB written) and children, and duckdb's default memory_limit is 80% of host RAM and not cgroup-aware. The final kit runs the four separately.
+- H1 (record on vs off in one process, 1000 ticks, hashes_equal True on both): q186 crowded_frontier 42 off 44.4 s, on 43.7 s, ratio 0.983, footer dropped 0, errors 0, unknown_deaths 0, 402/402 rows, 18 line rows; q187 frontier_living_world 456 off 76.6 s, on 77.5 s, ratio 1.012, footer clean, 340/340 rows, 46 line rows. Corpse food: q186 0 corpse meals and 5 loot refusals (food_taboo); q187 2 CORPSE_FOOD meals (small_plant_eater, dead eid 50, not a person) and 3 loot refusals. These ratios are not the H2 measure.
+- H2 (q189) and H3 (q188): queued, not yet run.
+
 ## Files Changed
 
 ## Completion Summary
