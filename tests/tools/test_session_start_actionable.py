@@ -69,15 +69,20 @@ def test_seat_rules_are_not_cut_when_the_now_section_is(tmp_path: Path) -> None:
     assert "authority-marker" in out
 
 
-def test_note_without_now_section_shows_first_lines(tmp_path: Path) -> None:
-    """A note with no NOW section shows its first lines and says so."""
+def test_note_without_now_section_prints_whole(tmp_path: Path) -> None:
+    """A note with no NOW heading prints whole, as before (planner notes have neither NOW nor a first-lines excerpt)."""
     lines = [f"row {i}" for i in range(100)]
     _write_note(tmp_path, "\n".join(lines))
     out = hook._handover_text(ROLE, tmp_path)
-    assert "row 0" in out
-    assert f"row {hook.NO_NOW_LINES - 1}" in out
-    assert f"row {hook.NO_NOW_LINES}\n" not in out + "\n"
-    assert "no NOW section" in out
+    assert "row 0" in out and "row 99" in out
+    assert out.startswith(f"Your handover note ({REL}):")
+
+
+def test_note_without_now_section_over_cap_cut_and_flagged(tmp_path: Path) -> None:
+    """A no-NOW note over the cap is cut at the cap and says so, as before."""
+    _write_note(tmp_path, "q" * (hook.HANDOVER_CAP_CHARS + 10))
+    out = hook._handover_text(ROLE, tmp_path)
+    assert "over the" in out and "note cut at" in out
 
 
 def test_long_now_section_is_cut_and_says_so(tmp_path: Path) -> None:

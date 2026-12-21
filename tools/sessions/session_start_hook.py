@@ -133,7 +133,6 @@ def find_claude_pid(environ=os.environ, proc_root: Path = Path("/proc")) -> int 
 
 
 NOW_CAP_CHARS = 2500  # a NOW section longer than this is cut; the note path says where the rest is
-NO_NOW_LINES = 30  # a note without a NOW section shows its first lines
 _NOW_HEADING = re.compile(r"^##\s+NOW\b", re.IGNORECASE)
 _SEAT_RULES_HEADING = re.compile(r"^##\s+Seat rules\b", re.IGNORECASE)
 _ANY_HEADING = re.compile(r"^#{1,2}\s")
@@ -148,17 +147,28 @@ def _section(lines: list[str], heading: "re.Pattern[str]") -> str | None:
     return "\n".join(lines[begin:stop]).strip()
 
 
-def _note_excerpt(text: str) -> tuple[str, str, str]:
-    """(label, now excerpt, seat rules): the note's `## NOW` section, else its first lines; the `## Seat rules` section whole.
+def _note_excerpt(text: str) -> tuple[str, str, str] | None:
+    """(label, now excerpt, seat rules): the note's `## NOW` section and its `## Seat rules` section whole.
 
+    None when the note has no `## NOW` heading: such a note (the planner notes) prints whole, as before.
     Seat rules carry the authority and needs-the-user lines, so they stay inline (never cut, never dropped).
     """
     lines = text.splitlines()
-    rules = _section(lines, _SEAT_RULES_HEADING) or ""
     now = _section(lines, _NOW_HEADING)
     if now is None:
-        return f"first {NO_NOW_LINES} lines; no NOW section", "\n".join(lines[:NO_NOW_LINES]), rules
-    return "NOW section", now, rules
+        return None
+    return "NOW section", now, _section(lines, _SEAT_RULES_HEADING) or ""
+
+
+def _whole_note(rel: str, text: str) -> str:
+    """A note without a `## NOW` heading: the whole text up to the cap, with the over-cap flag (the pre-actionable output)."""
+    if len(text) > HANDOVER_CAP_CHARS:
+        # TCK-20261015-SESSION-LAYER-MEASURES-SEAT-SUFFIX-RESET-RECORD-NOTE-CAP: say it, do not only cut it
+        over = (f"session-roles: your handover note is {len(text)} chars, over the {HANDOVER_CAP_CHARS} cap; only the first "
+                f"{HANDOVER_CAP_CHARS} are shown below. Compact it at the next HARD boundary.\n")
+        text = text[:HANDOVER_CAP_CHARS] + f"\n[... note cut at {HANDOVER_CAP_CHARS} chars; full file: {rel}]"
+        return over + f"Your handover note ({rel}):\n{text}"
+    return f"Your handover note ({rel}):\n{text}"
 
 
 def _handover_text(role: "Role", root: Path, instance_id: str | None = None) -> str:
@@ -170,7 +180,10 @@ def _handover_text(role: "Role", root: Path, instance_id: str | None = None) -> 
     if not path.is_file():
         return f"(no handover note yet at {rel}; create one at the first HARD reset boundary)"
     text = path.read_text(encoding="utf-8", errors="replace").strip()
-    label, excerpt, rules = _note_excerpt(text)
+    parts = _note_excerpt(text)
+    if parts is None:
+        return _whole_note(rel, text)
+    label, excerpt, rules = parts
     cut = ""
     if len(excerpt) > NOW_CAP_CHARS:
         excerpt = excerpt[:NOW_CAP_CHARS]
