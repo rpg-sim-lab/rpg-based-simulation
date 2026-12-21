@@ -1,0 +1,41 @@
+{
+ "sources": {
+  "/data/vboxuser/8b-spread-ctrl/out/rows_w0.jsonl": "7d9a8bff6fa22e3cf78d2a9f4ddcf82e9527701be82451c17291fa27775ce0f3"
+ },
+ "output": "/data/vboxuser/8b-spread-evidence/rows_ctrl.jsonl",
+ "output_sha256": "e1e5be93e28f3433965d5dae86f8d239488b1f874f15f3f5ebcc9d825e404b86",
+ "keys_kept": [
+  "urban_political_seed42_2000t",
+  "urban_political_seed456_1000t"
+ ],
+ "ks_kept": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8
+ ],
+ "lines_in_kept": 16,
+ "lines_out": 16,
+ "per_cell": {
+  "urban_political_seed42_2000t:k1": 1,
+  "urban_political_seed42_2000t:k2": 1,
+  "urban_political_seed42_2000t:k3": 1,
+  "urban_political_seed42_2000t:k4": 1,
+  "urban_political_seed42_2000t:k5": 1,
+  "urban_political_seed42_2000t:k6": 1,
+  "urban_political_seed42_2000t:k7": 1,
+  "urban_political_seed42_2000t:k8": 1,
+  "urban_political_seed456_1000t:k1": 1,
+  "urban_political_seed456_1000t:k2": 1,
+  "urban_political_seed456_1000t:k3": 1,
+  "urban_political_seed456_1000t:k4": 1,
+  "urban_political_seed456_1000t:k5": 1,
+  "urban_political_seed456_1000t:k6": 1,
+  "urban_political_seed456_1000t:k7": 1,
+  "urban_political_seed456_1000t:k8": 1
+ }
+}
