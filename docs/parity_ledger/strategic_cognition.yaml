@@ -4959,7 +4959,7 @@
   v2_evidence: 'src/domains/combat_engagement/phase.py (the witnessed-combat estimate), perception.py (the estimate carries no noise term); decisions read the band through src/engine/power_judgement.py'
   proof_type: regression
   test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py::test_a_witness_impression_is_repeatable
-  divergence_note: 'Divergence 2.280: the noise and the memory blend left the decision (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM). The noise function is kept, with no caller.'
+  divergence_note: 'Divergence 2.280: the noise and the memory blend left the decision (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM). The noise function is a kept seam with no caller; the cognition rework decides.'
   support_boundary: 'Covers only that a witness impression is repeatable. STRAT-273 (Section 13 as a whole) is not re-assessed.'
 - id: STRAT-373
   text: A witness to a real fight (within perception radius of a participant, Section 13.7) learns from it better than passive

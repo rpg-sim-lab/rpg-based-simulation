@@ -2034,7 +2034,7 @@ term should be derived the same way — a stable key built from `(seed, tick, ob
 observed_id)` hashed and mapped into the error range, never a call to `DeterministicRNG` or any
 other seeded-but-stateful generator.
 
-**Where the noise applies**: nowhere in a decision or a stored impression. The decision reads the band through the seam (§13.2), and memory changes only its confidence and uncertainty, so a witness's impression of a fight is repeatable: the same fight gives the same stored estimate and uncertainty. Limits: the noise function is kept with its own tests but has no caller in the simulation; it stays as the declared seam for fallible observation until a ticket gives it one or removes it.
+**Where the noise applies**: nowhere in a decision or a stored impression. The decision reads the band through the seam (§13.2), and memory changes only its confidence and uncertainty, so a witness's impression of a fight is repeatable: the same fight gives the same stored estimate and uncertainty. The noise function is a kept seam with no caller since `TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`; this is not a law in force, and the cognition rework decides what noise a read carries.
 
 ### 13.10 What this does not yet do
 
