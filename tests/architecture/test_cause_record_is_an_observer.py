@@ -13,7 +13,9 @@ OBSERVERS = ("src/observability/cause_record.py", "src/observability/tick_facts.
 BEHAVIOUR_PACKAGES = ("src/ai", "src/engine", "src/systems")
 FOOD_OBSERVER = "src.ai.goals.food_observation"
 APPLYING = ("src.engine.apply", "src.engine.apply_plan", "src.engine.executor", "src.engine.kernel")
-READ_ONLY_EXEMPT = {"self", "cls", "rows", "row", "out", "footer"}  # the record's own output: rows and the footer line it is building
+# ``rows``/``row``/``out`` are the record's own output. ``footer`` is a fresh dict literal built in CauseRecord.close from counts and counters
+# (cause_record.py) and handed to the writer's close(); it holds no entity, state or registry object. Anything else a function is given stays read-only.
+READ_ONLY_EXEMPT = {"self", "cls", "rows", "row", "out", "footer"}
 MUTATING_CALLS = {"pop", "popitem", "clear", "update", "setdefault", "append", "extend", "insert", "remove", "add", "discard", "__setattr__", "__setitem__", "__delitem__"}
 
 
@@ -222,3 +224,9 @@ def test_control_the_live_state_is_caught_positionally_and_by_keyword():
     assert _live_state_arguments(imp + "hunger_corpse_target(body, current)\n")
     assert _live_state_arguments(imp + "hunger_corpse_target(body, state=current)\n")
     assert _live_state_arguments(imp + "hunger_corpse_target(body, prior)\n") == []
+
+
+def test_control_the_footer_exemption_does_not_exempt_state_in_the_same_function():
+    source = "def close(self, footer, state):\n    footer.update(a=1)\n    state.x.update(b=2)\n"
+    found = _writes_into_parameters(source)
+    assert len(found) == 1 and "state" in found[0], found
