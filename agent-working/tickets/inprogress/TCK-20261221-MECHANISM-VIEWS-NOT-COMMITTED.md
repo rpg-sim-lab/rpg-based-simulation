@@ -86,7 +86,7 @@ Stage A (this PR, closes nothing): the parallel run. New workflow .github/workfl
 Stage B (closes the ticket) after the window of one week or 3 mechanism PRs: `git rm --cached` + .gitignore, equality tests -> structural tests, test.yml:722 and route_scope.py:64, doc lines, rules_in_force row text to lead-planner-u24.
 
 ## Test Summary
-Stage A host run: pending.
+Stage A host runs (scratch-archive kit r15a_kit2.sh, the 6 tests/unit/tools mechanism files): q182 on f5bd1a53e 164 passed, 1 failed (my new test_real_registry_validates: the directory conftest patches the system-registry loader to {}; fixed by validating through the registry CLI); q183 on 32d9b91eb 165 passed, rc 0, 9s.
 
 ## Files Changed
 
