@@ -88,11 +88,12 @@ def test_two_kernels_in_one_process_write_two_complete_files(tmp_path, monkeypat
 
 
 def _stage_a_hungry_human_at_a_person_corpse(kernel) -> int:
-    """The first living human gets a hunger objective that names a corpse of a human on its own tile: the real pipeline then fails the EAT on the taboo."""
+    """The first living human gets a hunger objective that names a corpse of a human on its own tile: the real pipeline then fails the EAT on the taboo.
+    Like a real scavenge step the objective carries the corpse's tile as its target position; without one the arrival step finds nothing to arrive at (the first staging's fault)."""
     from dataclasses import replace
 
     from src.core.state import CorpseState, ItemStack
-    from src.core.strategic import ObjectiveKind, ObjectiveState, ProjectState
+    from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState
     from src.core.death_cause import DeathCause, DeathRecord
     from src.ai.goals.food_observation import identity_of
 
@@ -102,7 +103,7 @@ def _stage_a_hungry_human_at_a_person_corpse(kernel) -> int:
     eater, dead = state.entities[eater_id], state.entities[dead_id]
     corpse = CorpseState(id=1000990, original_entity_id=dead_id, position=eater.navigation.position, items=[ItemStack("raw_meat", 3)], decay_tick=state.tick + 500)
     dead = replace(dead, combat=replace(dead.combat, alive=False, hp=0), lifecycle=replace(dead.lifecycle, death_record=DeathRecord(cause=DeathCause.COMBAT, tick=state.tick)))
-    project = ProjectState(id="p", kind="hunger", active_objective_id="o", objectives=[ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=str(corpse.id))])
+    project = ProjectState(id="p", kind="hunger", active_objective_id="o", objectives=[ObjectiveState(id="o", kind=ObjectiveKind.REACH_LOCATION, target=str(corpse.id), target_position=corpse.position, status=ObjectiveStatus.ACTIVE)])
     eater = replace(eater, strategic=replace(eater.strategic, projects={"p": project}, current_project_id="p", current_objective_id="o"),
                     biological=replace(eater.biological, hunger=97.0))
     object.__setattr__(state, "entities", {**state.entities, eater_id: eater, dead_id: dead})
