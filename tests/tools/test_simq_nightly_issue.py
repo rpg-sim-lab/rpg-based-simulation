@@ -10,9 +10,9 @@ from tools.rpg_measure import simq_nightly as sn
 from tools.test_architecture.slow_regression_report import BOT_LOGIN
 
 RUNS = [
-    {"databaseId": 5, "event": "workflow_dispatch", "status": "completed", "conclusion": "success"},
-    {"databaseId": 4, "event": "schedule", "status": "completed", "conclusion": "failure"},  # red night, artifact kept
-    {"databaseId": 3, "event": "schedule", "status": "completed", "conclusion": "success"},
+    {"databaseId": 5, "event": "workflow_dispatch", "status": "completed", "conclusion": "success", "headSha": "d5"},
+    {"databaseId": 4, "event": "schedule", "status": "completed", "conclusion": "failure", "headSha": "d4"},  # red night, artifact kept
+    {"databaseId": 3, "event": "schedule", "status": "completed", "conclusion": "success", "headSha": "d3"},
 ]
 
 
