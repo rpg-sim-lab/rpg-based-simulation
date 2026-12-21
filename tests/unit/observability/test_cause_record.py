@@ -155,11 +155,11 @@ def _eat_failed(reason=ReasonCode.SOURCE_DEPLETED, action: str = "EAT", target=N
 
 @pytest.mark.parametrize("species,pos,items,expected", [
     ("human", TILE, [ItemStack(RAW_MEAT_ITEM, 1)], "food_taboo"),
-    ("goblin", (20.0, 10.0), [ItemStack(RAW_MEAT_ITEM, 1)], "out_of_reach"),
-    ("goblin", TILE, [], "nothing_edible"),
+    ("wolf", (20.0, 10.0), [ItemStack(RAW_MEAT_ITEM, 1)], "out_of_reach"),
+    ("wolf", TILE, [], "nothing_edible"),
 ])
 def test_a_failed_eat_is_one_derived_row_with_the_reason_the_action_had(tmp_path, species, pos, items, expected):
-    eater, dead = _eater_with_objective(pos=pos), _dead(_body(7, species, "town_council" if species == "human" else "goblin_warband"))
+    eater, dead = _eater_with_objective(pos=pos), _dead(_body(7, species, "town_council" if species == "human" else "wolf_pack"))
     state = _state(10, [eater, dead], [_corpse(items=items)])
     out = _Run(tmp_path).tick(state, _state(11, [eater, dead], [_corpse(items=items)]), _eat_failed()).close()
     (row,) = [r for r in out.of("refusal") if r["verb"] == "eat"]
@@ -203,17 +203,17 @@ def test_a_refused_loot_gives_at_most_two_rows_first_asked_and_first_asked_on_ar
 
 
 def test_a_body_with_no_taboo_on_the_corpse_gives_no_loot_row(tmp_path):
-    dead = _dead(_body(7, "goblin", "goblin_warband"))
+    dead = _dead(_body(7, "wolf", "wolf_pack"))
     state = _state(10, [_looter(), dead], [_corpse()])
     assert _Run(tmp_path).tick(state, _state(11, [_looter(), dead], [_corpse()])).close().of("refusal") == []
 
 
 def test_an_accepted_corpse_transfer_is_a_loot_row_with_the_food_taken(tmp_path):
-    body, dead = _body(1), _dead(_body(7, "goblin", "goblin_warband"))
+    body, dead = _body(1), _dead(_body(7, "wolf", "wolf_pack"))
     before = _corpse(items=[ItemStack(RAW_MEAT_ITEM, 3), ItemStack("iron_ore", 1)])
     out = _Run(tmp_path).tick(_state(10, [body, dead], [before]), _state(11, [body, dead]), _results(1, _ate("CORPSE", CORPSE_ID))).close()
     (row,) = out.of("loot")
-    assert row["food"] == [{"item": RAW_MEAT_ITEM, "quantity": 3}] and row["dead_eid"] == 7 and row["species"] == "goblin"
+    assert row["food"] == [{"item": RAW_MEAT_ITEM, "quantity": 3}] and row["dead_eid"] == 7 and row["species"] == "wolf"
 
 
 def test_lines_are_crossed_up_and_down_at_exactly_the_line_and_the_values_come_from_their_owner(tmp_path, monkeypatch):
@@ -230,7 +230,7 @@ def test_lines_are_crossed_up_and_down_at_exactly_the_line_and_the_values_come_f
 
 def test_the_food_rows_at_a_starving_crossing_keep_what_is_known_apart_from_what_is_true(tmp_path):
     body = _body(1, "goblin", "goblin_warband", hunger=90.0, pos=(10.0, 10.0))
-    dead = _dead(_body(7, "human"))
+    dead = _dead(_body(7, "wolf", "wolf_pack"))
     corpses = [_corpse(pos=(12.0, 10.0))]
     state = _state(10, [body, dead], corpses)
     out = _Run(tmp_path).tick(state, _state(11, [_hungry(body, 96.0), dead], corpses)).close()
@@ -315,3 +315,30 @@ def test_the_record_is_off_without_a_directory_and_raises_when_asked_and_unable(
 
 def test_the_shipped_settings_load():
     assert load_cause_settings() == SETTINGS
+
+
+def test_a_body_that_died_with_no_record_stays_an_unknown_death_after_it_is_removed(tmp_path):
+    alive = _body(1)
+    unrecorded = replace(alive, combat=replace(alive.combat, alive=False, hp=0))  # dead, no DeathRecord
+    run = _Run(tmp_path)
+    run.tick(_state(10, [alive]), _state(11, [unrecorded]))
+    out = run.tick(_state(11, [unrecorded]), _state(12, [])).close()
+    assert out.footer["unknown_deaths"] == 1 and [r["cause"] for r in _rows(out, "death", eid=1)] == ["REMOVED"]
+
+
+def test_a_corpse_refused_whole_is_the_refusal_even_when_another_corpse_there_is_taken(tmp_path):
+    mapped_dead, other_dead = _dead(_body(7)), _dead(_body(8, "wolf", "wolf_pack"))
+    mapped = _corpse(dead_eid=7)
+    other = CorpseState(id=CORPSE_ID + 1, original_entity_id=8, position=TILE, items=[ItemStack(RAW_MEAT_ITEM, 2)], decay_tick=500)
+    state = _state(10, [_looter(), mapped_dead, other_dead], [other, mapped])
+    out = _Run(tmp_path).tick(state, _state(11, [_looter(), mapped_dead, other_dead], [other, mapped])).close()
+    (row,) = out.of("refusal")
+    assert row["target"] == f"CORPSE:{CORPSE_ID}" and row["reason"] == "food_taboo" and row["units"] == 3
+
+
+def test_a_loot_row_credits_only_what_the_rule_gives_this_body_not_what_left_the_corpse(tmp_path):
+    body, dead = _body(1), _dead(_body(7, "wolf", "wolf_pack"))
+    before = _corpse(items=[ItemStack(RAW_MEAT_ITEM, 3)])
+    taken_by_another = _corpse(items=[])  # a second taker emptied it in the same tick
+    out = _Run(tmp_path).tick(_state(10, [body, dead], [before]), _state(11, [body, dead], [taken_by_another]), _results(1, _ate("CORPSE", CORPSE_ID))).close()
+    assert out.of("loot")[0]["food"] == [{"item": RAW_MEAT_ITEM, "quantity": 3}]

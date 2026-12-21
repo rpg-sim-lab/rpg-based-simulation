@@ -16,12 +16,12 @@ from dataclasses import replace
 from typing import Any, List, Optional, Tuple
 
 from src.ai.goals.ways import true_ways_in_reach, ways_in_reach
-from src.core.items import food_hunger_recovery
+from src.core.items import food_class, food_hunger_recovery
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.appraisal import can_eat_item
 from src.engine.body_verdicts import refuses_body_kind, source_identity
-from src.engine.carcass import RAW_MEAT_ITEM, corpse_take, lootable_corpse
+from src.engine.carcass import RAW_MEAT_ITEM, corpse_take
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH, corpse_meal
 from src.engine.known_places import (
     CLASS_BUILDING,
@@ -124,8 +124,17 @@ def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeSt
     return UNEXPLAINED if corpse_meal(entity, corpse, state.tick) else NOTHING_EDIBLE
 
 
+def corpse_food_taken(entity: EntityState, corpse: Any, state: AuthoritativeState) -> List[dict]:
+    """The food stacks an accepted CORPSE transfer moves to this body: what ``corpse_take`` lets it take, the rule that builds the intent (``interaction.py``).
+    Taken from the corpse as it stood before the tick, so a second taker or an eater on the same corpse is not credited to this body."""
+    left: dict = {}
+    for stack in corpse_take(entity, state, corpse).items:
+        left[stack.item_id] = left.get(stack.item_id, 0) + stack.quantity
+    return [{"item": item, "quantity": n} for item, n in sorted(left.items()) if food_class(item) is not None]
+
+
 def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) -> Optional[Tuple[Any, int]]:
-    """``(corpse, meat units left)`` for the corpse the interaction router would ask about for this body, when the taboo leaves meat on it; else None.
+    """``(corpse, meat units left)`` for the corpse at the tile the body is headed for, when the taboo leaves meat on it; else None.
     Built on the public lookups in the router's order (tests/unit/ai/test_food_observation.py holds it to ``InteractionPhase._target_at``)."""
     upd = update.entity_updates.get(entity.id)
     target = entity.navigation.target
@@ -138,9 +147,8 @@ def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) ->
     mapped = SpatialQueryService.get_corpse_at(state, target)
     if mapped is None:
         return None
-    taken = lootable_corpse(entity, state, mapped)
-    corpse = mapped if taken is None else taken
-    left = sum(s.quantity for s in corpse.items) - sum(s.quantity for s in corpse_take(entity, state, corpse).items)
-    if left <= 0 or not any(s.item_id == RAW_MEAT_ITEM for s in corpse.items):
+    # The corpse at the targeted tile is the one reported, also when the router then loots another corpse there (it is refused whole): the refusal belongs to the corpse the body went to.
+    left = sum(s.quantity for s in mapped.items) - sum(s.quantity for s in corpse_take(entity, state, mapped).items)
+    if left <= 0 or not any(s.item_id == RAW_MEAT_ITEM for s in mapped.items):
         return None
-    return corpse, int(left)
+    return mapped, int(left)

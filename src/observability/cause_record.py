@@ -27,6 +27,7 @@ from src.ai.goals.food_observation import (
     PRESSING_HUNGER,
     UNEXPLAINED,
     carried_food,
+    corpse_food_taken,
     corpse_meal_refusal,
     distance_to,
     hunger_corpse_target,
@@ -201,7 +202,7 @@ class CauseRecord:
 
     def close(self) -> None:
         self._send_header(None)
-        unrecorded = len(self._unrecorded - self._dead)
+        unrecorded = len(self._unrecorded)  # a later removal does not clear it: the body still died with no record
         footer: Dict[str, Any] = {"type": "footer", "tick": self._last_tick, "counts": dict(sorted(self._counts.items())),
                                   "unknown_deaths": unrecorded + self._unknown_cause, **self._counters}
         self.file.close(footer)
@@ -243,7 +244,9 @@ class CauseRecord:
                 self._unrecorded.add(eid)
             elif entity.combat.alive:
                 self._dead.discard(eid)
+                self._unrecorded.discard(eid)
             return
+        self._unrecorded.discard(eid)
         if eid in self._dead:
             return
         self._dead.add(eid)
@@ -321,12 +324,8 @@ class CauseRecord:
         return {"corpse": corpse_id, "dead_eid": dead_eid, "species": None if dead is None else identity_of(dead)[0]}
 
     def _loot(self, prior: AuthoritativeState, current: AuthoritativeState, eid: int, corpse_id: Any, rows: List[Dict[str, Any]]) -> None:
-        before, after = (prior.corpses or {}).get(corpse_id), (current.corpses or {}).get(corpse_id)
-        left: Dict[str, int] = {}
-        for sign, corpse in ((1, before), (-1, after)):
-            for stack in getattr(corpse, "items", ()):
-                left[stack.item_id] = left.get(stack.item_id, 0) + sign * stack.quantity
-        food = [{"item": item, "quantity": n} for item, n in sorted(left.items()) if n > 0 and food_class(item) is not None]
+        taker, corpse = prior.entities.get(eid), (prior.corpses or {}).get(corpse_id)
+        food = [] if taker is None or corpse is None else corpse_food_taken(taker, corpse, prior)
         rows.append({"type": "loot", "tick": current.tick, "eid": eid, "food": food, **self._corpse_source(prior, corpse_id)})
 
     # ── refusals ─────────────────────────────────────────────────────────
