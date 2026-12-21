@@ -650,7 +650,8 @@ before closing: run `python3 tools/gate_checks/docs_search.py --changed-file <co
 ticket's real diff (code paths only, not `docs/` or `agent-working/`), then
 - update each `required` doc that states the changed fact, and each `candidate` that restates it, or note the ones you skipped
   and why in the ticket's Implementation Notes;
-- leave `excluded` docs alone (archive, audits, REGISTRY, historical or superseded plans, review and report records);
+- leave `excluded` docs alone (archive, audits, REGISTRY, historical or superseded plans, review and report records); a closed plan is
+  `status: historical` with a `Landed:` line and is never edited for drift (`docs/guidelines/frontmatter_schema.md`, "Closed plans");
 - read `comment_hits`: a comment or docstring that states the changed invariant, lifecycle, concurrency or recovery behaviour
   changes with the code;
 - or spawn doc-updater with the same command, which is what the pipeline does.

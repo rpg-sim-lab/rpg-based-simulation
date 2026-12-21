@@ -1,11 +1,13 @@
 ---
-status: active
+status: historical
 layer: compliance
 authority: P1
 audience: developer
 ---
 
 # RPG Core Logic Checklist — Exhaustive Semantic Ledger
+
+Landed: owner #1093 7899328498 (decision 3), TCK-20261221-CLOSED-PLANS-HISTORICAL-WITH-LANDED-LINE; home: `docs/parity_ledger/` (one YAML per subsystem, each entry with a status and a test path). This checklist is frozen: it is no longer updated, and a proof path is kept current in the ledger entry.
 
 This checklist is intentionally exhaustive. It keeps the atomic granularity of the original `legacy_checklist.md` and adds missing RPG-core semantic laws discovered during the updated implementation audit.
 
