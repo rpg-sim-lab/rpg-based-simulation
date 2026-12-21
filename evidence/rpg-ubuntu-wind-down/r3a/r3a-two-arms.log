@@ -1,0 +1,28 @@
+== CONTROL pilot 21:59:53 base d7d6e82437a21991468de0f946c4086acbb6552c
+{
+ "held_rows": 103,
+ "keys": 81,
+ "runs_planned": 729,
+ "rows_mapped": 103,
+ "guard_cells": 8,
+ "h1139_cells": 5,
+ "at_the_line_cells": 13,
+ "at_the_line_not_held_rows": [],
+ "active_offsets": [
+  0
+ ],
+ "active_runs": 137,
+ "full_keys": 7,
+ "ticks_total_per_offset": 40200,
+ "anchored_keys": 81,
+ "anchored_pillar_rows": 891,
+ "gate_keys": 79,
+ "row_key_map_current": true
+}
+host ok: MemAvailable 6999 MB, nothing else pinned to 4-5, loadavg 0.33 0.90 1.33
+== pilot GO rpg-planner-ubuntu R3a CONTROL arm GO 2026-12-17, kit 0f3acbd4e27204f014fb6243acbfca3cccaa91445caf4dfde05af5d732e20b9f, kit commit 0ac83f2f3362699e000f61edb5abbaea91ad6b76, base d7d6e82437a21991468de0f946c4086acbb6552c, repo /data/vboxuser/Work/rpg-based-simulation/.claude/worktrees/rpg-ubuntu, 2026-12-17T21:59:53+07:00
+START extract 21:59:53
+END extract rc=0 22:00:05 last: extract tests d7d6e8243: tree ok; tool versions ok
+host ok: MemAvailable 6965 MB, nothing else pinned to 4-5, loadavg 0.43 0.90 1.32
+START pilot 22:00:05
+STOPPED by owner pause: CONTROL pilot killed; root VOID 22:01:36

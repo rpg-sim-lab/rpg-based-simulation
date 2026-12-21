@@ -1,0 +1,24 @@
+{
+ "held_rows": 103,
+ "keys": 81,
+ "runs_planned": 729,
+ "rows_mapped": 103,
+ "guard_cells": 8,
+ "h1139_cells": 5,
+ "at_the_line_cells": 13,
+ "at_the_line_not_held_rows": [],
+ "ticks_total_per_offset": 40200,
+ "anchored_keys": 81,
+ "anchored_pillar_rows": 891,
+ "gate_keys": 79,
+ "row_key_map_current": true
+}
+host ok: MemAvailable 7514 MB, nothing else pinned to 4-5, loadavg 1.16 0.97 0.51
+== run GO rpg-planner-ubuntu R3a re-pin GO 2026-12-17, kit commit a94aa10f29be3bfa0e8a087c26b3b0500959b566, base f0d28e5561e5509cf531d27292c094c091d487da, 2026-12-17T17:05:25+07:00
+START cells 17:05:25
+END cells rc=0 21:40:22 last: [w1] urban_political_seed42_2000t__k7 rc=0 OK wall=118.04s peak=145.5MB bytes=8215154
+host ok: MemAvailable 7500 MB, nothing else pinned to 4-5, loadavg 1.22 1.51 2.07
+START tests 21:40:22
+END tests rc=7 21:56:55 last: tests: collected 51, ran (sum of outcomes) 51, INTERNALERROR in 0; problems: ['FAIL tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_1000t_cognition_grade_stability']
+STATUS OK; the tests stage exited non-zero (see tests.out); tests problems: ['FAIL tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_1000t_cognition_grade_stability'] 2026-12-17T21:56:55+07:00
+sealed /data/vboxuser/r3a-repin/out/SHA256SUMS

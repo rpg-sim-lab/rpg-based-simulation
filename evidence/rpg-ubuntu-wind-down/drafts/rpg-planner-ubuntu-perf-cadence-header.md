@@ -1,0 +1,9 @@
+perf-planner's final header text (v2, 2026-11-29), replaces lines 598-600 of 092be4911 docs/architecture/performance_optimization_decisions.md; apply only after the owner's answer. "It replaces the cadence sentences..." onward unchanged.
+
+BEFORE:
+- **Amendment 2026-11-29, replay hash cadence (DRAFT).** Drafted by `perf-planner`. The repository owner accepted the cadence as a PERF-D5 amendment on 2026-11-29 (#715 issuecomment-7251381014); **this text is not yet reviewed or approved**, and nothing in it is built.
+
+AFTER B (no explicit approval of the text):
+- **Amendment 2026-11-29, replay hash cadence (DRAFT; built by the change that carries it).** Drafted by `perf-planner`. On 2026-11-29 the repository owner accepted, as a PERF-D5 amendment (#715 issuecomment-7251381014): the cadence; per-tick hashing as a switch, off by default; a typed null for a skipped tick, never an old value; that events, decision traces, the per-tick update records and the in-tick mutation guards stay; and that the replay memo and its audit stay with the switch. A rule letting a performance change alter outcomes was **not** approved there. The tick-0 `RUN_START` event, the field and status names, and taking cadence digests without the memo were settled afterwards and are not part of that acceptance (the memo-free reading is in #715 issuecomment-7251403989, which records no new owner decision). **The owner has not yet approved this text.** The change that carries it builds the cadence, the switch `replay_digest_every_tick` (default off), the `RUN_START` event and the `not_computed_cadence` status.
+
+AFTER A (explicit yes to the text): B with three changes: "(DRAFT; built by the change that carries it)" -> "(approved)"; "are not part of that acceptance" -> "were not part of that acceptance"; "**The owner has not yet approved this text.**" -> "**The owner approved this amendment text, those later points included, on <date>** (#715 issuecomment-<id>)."

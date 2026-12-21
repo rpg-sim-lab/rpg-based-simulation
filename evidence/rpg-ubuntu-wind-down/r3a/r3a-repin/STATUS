@@ -1,0 +1,1 @@
+STATUS OK; the tests stage exited non-zero (see tests.out); tests problems: ['FAIL tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_1000t_cognition_grade_stability']

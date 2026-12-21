@@ -1,0 +1,14 @@
+{
+ "bytes_per_tick_with_margin": 10226.82,
+ "margin": 1.2,
+ "wall_s_per_tick": 0.09180000000000002,
+ "planned_ticks": 85800,
+ "projected_new_bytes": 868675992.0,
+ "free_gb_now": 24.4,
+ "free_gb_after": 23.53,
+ "projected_wall_h_serial": 2.19,
+ "projected_wall_h_workers": 1.09,
+ "workers": 2,
+ "gate_free_gb": 4.0,
+ "gate_ok": true
+}

@@ -1,0 +1,1082 @@
+{
+ "collected": 51,
+ "collect_rc": 0,
+ "ran_outcomes": 51,
+ "internal_error": [],
+ "tree_ok_before": true,
+ "tree_ok_after": true,
+ "problems": [
+  "FAIL tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_1000t_cognition_grade_stability"
+ ],
+ "guards_planned": [
+  "tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability",
+  "tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_living_world_seed123_200t_combat_narrative_grade_stability",
+  "tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_marches_seed42_200t_narrative_grade_stability",
+  "tests/unit/worldassembly/test_corpus_diversity.py::test_hero_guild_routing_seed42_1000t_cognition_grade_stability",
+  "tests/unit/worldassembly/test_corpus_diversity.py::test_urban_political_seed42_1000t_social_grade_stability"
+ ],
+ "records": [
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[dungeon_crawl_seed42_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.8,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[sandbox_world_seed42_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.8,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[dungeon_crawl_seed123_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.7,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[dungeon_crawl_seed456_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.7,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[urban_political_seed42_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.8,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[urban_political_seed123_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.7,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[urban_political_seed456_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.6,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[dungeon_crawl_seed42_2000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.8,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[dungeon_crawl_seed123_2000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.6,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[dungeon_crawl_seed456_2000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.7,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[sandbox_world_seed42_2000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.8,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[unit_selfmodel_pilot_seed42_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.6,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[hero_guild_routing_seed42_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.8,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[simq_routing_test_seed42_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.6,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[unit_faction_tension_seed42_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.6,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[unit_faction_tension_seed42_2000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.8,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[urban_political_seed42_2000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.7,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/simulation_quality/test_grade_regression.py::test_grade_within_anchor_band_long_run[generated_frontier_3_42_seed42_1000t]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 2.0,
+   "peak_rss_mb": 65.6,
+   "outcomes": {
+    "skipped": 1
+   },
+   "internal_error": false,
+   "runs_moved": false,
+   "runs_archive": null
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[frontier_extended]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 19.4,
+   "peak_rss_mb": 179.0,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 22241640,
+    "run_bytes_gz": 1454241,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "4d3df887fa5e57b289c918a57cf4bfb2c6a4d0e800986993e6580efcfc4971c4",
+    "compress_s": 0.28
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[frontier_living_world]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 18.3,
+   "peak_rss_mb": 154.8,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 20153441,
+    "run_bytes_gz": 1345845,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "abde284b568c132e9cfa932da9fee033eb8bfa2e4f2a7ae9261a9b27ebe2e196",
+    "compress_s": 0.25
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[wilderness_survival]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 10.1,
+   "peak_rss_mb": 154.8,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 6143176,
+    "run_bytes_gz": 158152,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "05bb42ffdc7e1d5f239f3e826e242ae11cd89f28f89eee9e43e8d36cc89934e4",
+    "compress_s": 0.06
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[highland_traverse]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 8.1,
+   "peak_rss_mb": 156.7,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 3129235,
+    "run_bytes_gz": 91997,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "5af49ed729544280a11ea1a224475b5136ec7f090f780a90ac16c4e576183974",
+    "compress_s": 0.05
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[swamp_border_world]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 16.2,
+   "peak_rss_mb": 156.6,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 16858324,
+    "run_bytes_gz": 1121556,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "a049113d55dda27d82f77b63039ecb817c694cbb3800b3796de058766b6843fa",
+    "compress_s": 0.22
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[crowded_frontier]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 14.2,
+   "peak_rss_mb": 137.0,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 15590507,
+    "run_bytes_gz": 1095658,
+    "archive_members": 14,
+    "source_members": 14,
+    "archive_sha256": "cbf3ed8b95b8408ef41a629cecb23e59ac7e7424657d698fa5c527f52694aa9e",
+    "compress_s": 0.2
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[resource_dense_basin]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 12.2,
+   "peak_rss_mb": 137.7,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 11974551,
+    "run_bytes_gz": 664086,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "6075a231192540507c434c890128092736e30009cce1cb72b52ed3509f959aa0",
+    "compress_s": 0.14
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[frontier_marches]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 22.4,
+   "peak_rss_mb": 195.9,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 28219088,
+    "run_bytes_gz": 1780656,
+    "archive_members": 14,
+    "source_members": 14,
+    "archive_sha256": "92f69e64189085d57bebba8f193c0a29c10f30a4b4064f7c7cb3f66c2c4a3a86",
+    "compress_s": 0.36
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[unit_faction_tension]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 14.1,
+   "peak_rss_mb": 134.2,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 11538997,
+    "run_bytes_gz": 580073,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "978a7dc0d8868da7e4d3a4c484950bdc3d6a7831037502c18e8711cb68670d5f",
+    "compress_s": 0.14
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[unit_information_source]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 10.1,
+   "peak_rss_mb": 107.4,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 5771256,
+    "run_bytes_gz": 190651,
+    "archive_members": 14,
+    "source_members": 14,
+    "archive_sha256": "673ef47b98ef4ae40044a703d2f05730a7bc19f1c6b73bb72923fddbdb04b9a6",
+    "compress_s": 0.06
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[unit_selfmodel_pilot]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 11.1,
+   "peak_rss_mb": 106.8,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 5766915,
+    "run_bytes_gz": 189932,
+    "archive_members": 14,
+    "source_members": 14,
+    "archive_sha256": "cfc148c38e102f0e25452f7c0ffd33826159cb639cabe9f21dbfc25df896899f",
+    "compress_s": 0.06
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[hero_guild_routing]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 16.2,
+   "peak_rss_mb": 126.6,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 9728330,
+    "run_bytes_gz": 539969,
+    "archive_members": 14,
+    "source_members": 14,
+    "archive_sha256": "66568c63cd0cd778cbb8514e07ac424c38c0f3b5f90935417b240e43b978ad83",
+    "compress_s": 0.15
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[dungeon_crawl]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 11.2,
+   "peak_rss_mb": 110.8,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 5526098,
+    "run_bytes_gz": 139387,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "f85ce5edf4c690f34b4a074b8ccd041999c7b4171442aba16962d61f802bca96",
+    "compress_s": 0.06
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[sandbox_world]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 16.2,
+   "peak_rss_mb": 134.2,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 11500769,
+    "run_bytes_gz": 601864,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "31fa708f7a262b81ea7efa8b99be8c600295a0c39254b44ee86be80c723e201d",
+    "compress_s": 0.18
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[generated_frontier_3_42]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 18.3,
+   "peak_rss_mb": 152.7,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 18419166,
+    "run_bytes_gz": 1195896,
+    "archive_members": 12,
+    "source_members": 12,
+    "archive_sha256": "d716ae56a96eec3f0f61121380287c612399da837e2eecb761ecb9825d8c72b1",
+    "compress_s": 0.24
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_population_stability[urban_political]",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 15.2,
+   "peak_rss_mb": 134.1,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 14709512,
+    "run_bytes_gz": 1110620,
+    "archive_members": 14,
+    "source_members": 14,
+    "archive_sha256": "16ed0114409162aea0f42130dc86305a204ae8c2f56e77694255d68c7ff4302e",
+    "compress_s": 0.21
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_generated_frontier_3_42_extended_population_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 155.3,
+   "peak_rss_mb": 192.7,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 179116603,
+    "run_bytes_gz": 11132102,
+    "archive_members": 55,
+    "source_members": 55,
+    "archive_sha256": "bc89fb41c37f4a49ada6e734797ecd080579d997f804bc813235c204eb072d9b",
+    "compress_s": 2.19
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_urban_political_seed123_500t_cognition_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 40.6,
+   "peak_rss_mb": 167.8,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 43403947,
+    "run_bytes_gz": 3169077,
+    "archive_members": 16,
+    "source_members": 16,
+    "archive_sha256": "8a97cb9cbccf73c9a61d70aec2c94e125ab00c8cc8abde9d7e0aaae211b5b015",
+    "compress_s": 0.58
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_500t_cognition_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 28.6,
+   "peak_rss_mb": 159.1,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 34756830,
+    "run_bytes_gz": 2156158,
+    "archive_members": 16,
+    "source_members": 16,
+    "archive_sha256": "9f2b98a9d8ad3a69da9a7820bed6c751349fa09fa7ef4df69f83c0ee64a29a78",
+    "compress_s": 0.45
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_1000t_cognition_grade_stability",
+   "guard": false,
+   "rc": 1,
+   "verdict": "FAIL",
+   "timed_out": false,
+   "wall_s": 56.0,
+   "peak_rss_mb": 167.3,
+   "outcomes": {
+    "failed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 74570509,
+    "run_bytes_gz": 4573607,
+    "archive_members": 21,
+    "source_members": 21,
+    "archive_sha256": "18310219f3fc8e52c891a202c564aed7e78d0761a306ad6df192c5b359648f8e",
+    "compress_s": 0.95
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_hero_guild_routing_seed42_1000t_cognition_grade_stability",
+   "guard": true,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 52.7,
+   "peak_rss_mb": 151.0,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 55373558,
+    "run_bytes_gz": 3425907,
+    "archive_members": 21,
+    "source_members": 21,
+    "archive_sha256": "70ee0fa4d4fa3dfc9f4d5c890fccd1ec2b9ccee6fd1c67975b9e8afc06c5f0cf",
+    "compress_s": 0.72
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 47.0,
+   "peak_rss_mb": 141.8,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 65576044,
+    "run_bytes_gz": 3947170,
+    "archive_members": 21,
+    "source_members": 21,
+    "archive_sha256": "6014114bd820ba9a7f7e49b7f62d2722971a4c0f87515567f8ffbd49450ab847",
+    "compress_s": 0.85
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_urban_political_seed42_1000t_social_grade_stability",
+   "guard": true,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 67.1,
+   "peak_rss_mb": 170.0,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 71026623,
+    "run_bytes_gz": 5254624,
+    "archive_members": 21,
+    "source_members": 21,
+    "archive_sha256": "b6cae60078d27c0dc1fcd0f148af3b998a85d372118aa86543a790dc166347d0",
+    "compress_s": 1.01
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_urban_political_seed123_1000t_social_economy_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 80.2,
+   "peak_rss_mb": 170.9,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 77864453,
+    "run_bytes_gz": 5620401,
+    "archive_members": 21,
+    "source_members": 21,
+    "archive_sha256": "e5f3bd013e452bbe8b58bf0c4ddd7382bbbf1fba686c6854b920f119f0399681",
+    "compress_s": 1.12
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_urban_political_selfmodel_probe_seed42_200t_social_world_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 22.4,
+   "peak_rss_mb": 190.4,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 30175718,
+    "run_bytes_gz": 1926321,
+    "archive_members": 13,
+    "source_members": 13,
+    "archive_sha256": "f1526d6e9bfb72b9422befb9758831f39f554aee164bd8f1156087f19a0b292c",
+    "compress_s": 0.41
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 20.4,
+   "peak_rss_mb": 203.2,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 25042089,
+    "run_bytes_gz": 1589704,
+    "archive_members": 13,
+    "source_members": 13,
+    "archive_sha256": "8993845147ed6c4055baa02ba19033488485b0c860487aac61096a1185e204e2",
+    "compress_s": 0.43
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_urban_political_seed42_200t_social_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 16.3,
+   "peak_rss_mb": 144.5,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 14680277,
+    "run_bytes_gz": 1035325,
+    "archive_members": 13,
+    "source_members": 13,
+    "archive_sha256": "dc33b80ce1a708e7a379871f8b0aeff91dc976df6a4529c6ec9719a984e4b42e",
+    "compress_s": 0.21
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_extended_seed42_200t_narrative_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 23.5,
+   "peak_rss_mb": 211.0,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 29082041,
+    "run_bytes_gz": 1729134,
+    "archive_members": 11,
+    "source_members": 11,
+    "archive_sha256": "e37122c4595d902aa6108b1abce0a60b7beda1500bf60520482152ebb25f565a",
+    "compress_s": 0.34
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability",
+   "guard": true,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 24.4,
+   "peak_rss_mb": 223.0,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 31214463,
+    "run_bytes_gz": 1811921,
+    "archive_members": 11,
+    "source_members": 11,
+    "archive_sha256": "af3a69459e6d5fbbbd3457863e59cc586faf0260161ed780ada2296293b77d17",
+    "compress_s": 0.36
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_living_world_seed42_200t_social_grade_stability",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 20.4,
+   "peak_rss_mb": 192.5,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 24640753,
+    "run_bytes_gz": 1521203,
+    "archive_members": 11,
+    "source_members": 11,
+    "archive_sha256": "b1affeb9bdea068929a271e920a73cd6a0af5bc1a0fe07a7ac4af10765da4fa0",
+    "compress_s": 0.33
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_living_world_seed123_200t_combat_narrative_grade_stability",
+   "guard": true,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 27.4,
+   "peak_rss_mb": 204.8,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 31119449,
+    "run_bytes_gz": 1903245,
+    "archive_members": 11,
+    "source_members": 11,
+    "archive_sha256": "ee43d85beace86329e1b458c85a90c71233895a1b57b670756785fcc0686a60a",
+    "compress_s": 0.39
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_corpus_diversity.py::test_frontier_marches_seed42_200t_narrative_grade_stability",
+   "guard": true,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 22.5,
+   "peak_rss_mb": 220.7,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 32614218,
+    "run_bytes_gz": 1979431,
+    "archive_members": 13,
+    "source_members": 13,
+    "archive_sha256": "b67838ea3bd6d486c4dd1cbe63cacdc1b491e33255bcc53d254cc84264a15e40",
+    "compress_s": 0.45
+   }
+  },
+  {
+   "node": "tests/unit/worldassembly/test_throttled_kernel_smoke.py::test_throttled_kernel_does_not_stall_or_crash_and_keeps_a_population",
+   "guard": false,
+   "rc": 0,
+   "verdict": "PASS",
+   "timed_out": false,
+   "wall_s": 7.0,
+   "peak_rss_mb": 109.3,
+   "outcomes": {
+    "passed": 1
+   },
+   "internal_error": false,
+   "runs_moved": true,
+   "runs_archive": {
+    "compress": "ok",
+    "reason": null,
+    "run_bytes_raw": 0,
+    "run_bytes_gz": 199,
+    "archive_members": 1,
+    "source_members": 1,
+    "archive_sha256": "9956488e939a37d22627e9139d8e40229a1b2cd082fb1508419386e3a617e23a",
+    "compress_s": 0.0
+   }
+  }
+ ]
+}

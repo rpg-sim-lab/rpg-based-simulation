@@ -1,0 +1,3 @@
+[pilot] urban_political_seed42_2000t__k0 rc=0 OK wall=87.05s peak=154.9MB bytes=7082611
+[pilot] crowded_frontier_seed123_200t__k0 rc=0 OK wall=18.01s peak=187.8MB bytes=1705686
+projection: {"bytes_per_tick_with_margin": 10234.116, "margin": 1.2, "wall_s_per_tick": 0.0916, "planned_ticks": 85800, "projected_new_bytes": 869298855.8, "free_gb_now": 28.87, "free_gb_after": 28.0, "projected_wall_h_serial": 2.18, "projected_wall_h_workers": 1.09, "workers": 2, "gate_free_gb": 4.0, "gate_ok": true}

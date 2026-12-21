@@ -1,0 +1,1 @@
+See final report from the analysis agent; raw outputs: r1.out (R1a/R1b/R1c), r2.out (R2), catalog.out (event types). Scripts: extract.py, analyze_r1.py, analyze_r2.py, catalog.py.

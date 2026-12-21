@@ -1,0 +1,24 @@
+{
+ "held_rows": 103,
+ "keys": 81,
+ "runs_planned": 729,
+ "rows_mapped": 103,
+ "guard_cells": 8,
+ "h1139_cells": 5,
+ "at_the_line_cells": 13,
+ "at_the_line_not_held_rows": [],
+ "ticks_total_per_offset": 40200,
+ "anchored_keys": 81,
+ "anchored_pillar_rows": 891,
+ "gate_keys": 79,
+ "row_key_map_current": true
+}
+host ok: MemAvailable 7519 MB, nothing else pinned to 4-5, loadavg 0.55 0.63 0.32
+== pilot GO rpg-planner-ubuntu R3a re-pin GO 2026-12-17, kit 42b629c629f76991df6dd75d0beaee54def33ec75aeba3b22833007634d52583, kit commit a94aa10f29be3bfa0e8a087c26b3b0500959b566, base f0d28e5561e5509cf531d27292c094c091d487da, repo /data/vboxuser/Work/rpg-based-simulation/.claude/worktrees/rpg-ubuntu, 2026-12-17T17:02:35+07:00
+START extract 17:02:35
+END extract rc=0 17:02:46 last: extract tests f0d28e556: tree ok; tool versions ok
+host ok: MemAvailable 7235 MB, nothing else pinned to 4-5, loadavg 0.70 0.66 0.33
+START pilot 17:02:46
+END pilot rc=0 17:05:12 last: projection: {"bytes_per_tick_with_margin": 10248.455999999998, "margin": 1.2, "wall_s_per_tick": 0.08200000000000002, "planned_ticks": 361800, "projected_new_bytes": 3697466263.799999, "free_gb_now": 
+pilot rc=0; projection: { "bytes_per_tick_with_margin": 10248.455999999998, "margin": 1.2, "wall_s_per_tick": 0.08200000000000002, "planned_ticks": 361800, "projected_new_bytes": 3697466263.799999, "free_gb_now": 9.44, "free_gb_after": 5.75, "projected_wall_h_serial": 8.24, "projected_wall_h_workers": 4.12, "workers": 2, "gate_free_gb": 4.0, "gate_ok": true}
+gate ok: the root is ready for: launch.sh run <go-ref>
