@@ -144,6 +144,7 @@ jobs:
           INJECT: ${{ inputs.inject_fixture }}
           STARTED: ${{ needs.plan.outputs.started }}
         run: |
+          # One overall matrix result for every shard: a missing key's reason names that result, not its own shard's (needs.shard.result is not per-matrix-leg).
           extra=""
           if [ "${INJECT}" = "true" ]; then extra="--inject-fixture"; fi
           prev=""
@@ -211,12 +212,15 @@ jobs:
         run: |
           set -e
           read -r old new <<< "${SHAS}"
+          # Run a COPY of the dispatch ref's script: a checked-out sha older than this workflow has no tools/rpg_measure/simq_nightly.py. The copy imports
+          # tools.test_architecture.* and tools.evaluate_simq from the checkout (PYTHONPATH=.); earliest supported sha: df3cb7256 (see the script's docstring).
+          cp tools/rpg_measure/simq_nightly.py "${RUNNER_TEMP}/simq_nightly.py"
           for pair in "old:${old}" "new:${new}"; do
             git checkout --detach "${pair#*:}"
             uv sync --locked --no-install-project --no-group lint
-            python tools/rpg_measure/simq_nightly.py confirm --keys ${KEYS} --out "confirm-${pair%%:*}.json"
+            PYTHONPATH=. python "${RUNNER_TEMP}/simq_nightly.py" confirm --keys ${KEYS} --out "confirm-${pair%%:*}.json"
           done
-          python tools/rpg_measure/simq_nightly.py confirm-report --old confirm-old.json --new confirm-new.json | tee confirm.md >> "$GITHUB_STEP_SUMMARY"
+          PYTHONPATH=. python "${RUNNER_TEMP}/simq_nightly.py" confirm-report --old confirm-old.json --new confirm-new.json | tee confirm.md >> "$GITHUB_STEP_SUMMARY"
       # A different name from the nightly rows, so a confirm run can never be read as a baseline.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}

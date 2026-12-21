@@ -14,7 +14,11 @@ CLI::
     python tools/rpg_measure/simq_nightly.py compare --plan plan.json --rows-dir DIR --shard-results 0=success,1=failure [--previous prev.json] --out result.json
     python tools/rpg_measure/simq_nightly.py baseline --out prev.json --exclude-run-id ID
     python tools/rpg_measure/simq_nightly.py report --result result.json
-    python tools/rpg_measure/simq_nightly.py confirm --keys K --shas A B --out confirm.json
+    python tools/rpg_measure/simq_nightly.py confirm --keys K --out confirm.json
+
+``confirm`` runs from a COPY of this script taken from the dispatch ref (the workflow copies it to $RUNNER_TEMP and runs it with PYTHONPATH=.), so it works on a
+checked-out sha that has no such script. The copy still imports ``tools.test_architecture.simq_pillar_compare``, ``simq_run_record`` and ``tools.evaluate_simq``
+from the checkout: the earliest supported sha is df3cb7256 (2026-10-19, adds ``simq_run_record``; ``simq_pillar_compare`` is c3f6202b9, ``evaluate_simq`` 6e25d4f28).
 """
 
 from __future__ import annotations
@@ -207,11 +211,13 @@ def _show(p: Pillar) -> str:
 
 
 def tracked_state(result: Mapping[str, Any]) -> Dict[str, str]:
-    """What the rolling issue follows: every pillar out of its pins (new, known, against the pins only, no baseline row) and every NEW drift inside the pins, as ``key/pillar/kind``.
+    """What the rolling issue follows: every pillar out of its pins (new, known, against the pins only, no baseline row) every NEW drift inside the pins, every status flip and every run failure, as ``key/pillar/kind`` (``key/(all)/failure`` for a failed key).
 
     A drift is tracked so a red night is never silent; the next night it is neither new nor known, so it leaves the set and the issue says RESOLVED."""
-    cells = result["new"] + result["known"] + result["pins_only"] + result["no_baseline_row"]
-    return {c["id"]: c["detail"] for c in cells}
+    cells = result["new"] + result["known"] + result["pins_only"] + result["no_baseline_row"] + result["status_flips"]
+    tracked = {c["id"]: c["detail"] for c in cells}
+    tracked.update({f"{f['key']}/(all)/failure": f["reason"] for f in result["failures"]})  # one id per key, so a key that keeps failing posts once
+    return tracked
 
 
 # --- merge range ----------------------------------------------------------------------------------------------------------------------------------------

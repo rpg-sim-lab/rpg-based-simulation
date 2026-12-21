@@ -69,3 +69,10 @@ def test_aggregate_runs_after_a_failed_shard_and_every_shard_tests_the_planned_s
 def test_old_informational_job_is_gone_from_test_yml():
     assert "simq-grade-drift" not in yaml.safe_load(TEST_YML)["jobs"]
     assert "simq-full-audit" not in TEST_YML
+
+
+def test_confirm_runs_a_copy_of_the_dispatch_refs_script_not_the_checked_out_sha():
+    run = next(s for s in steps("confirm") if s.get("name") == "Rerun the keys on both shas")["run"]
+    assert run.index('cp tools/rpg_measure/simq_nightly.py "${RUNNER_TEMP}/simq_nightly.py"') < run.index("git checkout --detach")
+    assert 'PYTHONPATH=. python "${RUNNER_TEMP}/simq_nightly.py" confirm' in run
+    assert "python tools/rpg_measure/simq_nightly.py" not in run and "PYTHONPATH=. python \"${RUNNER_TEMP}/simq_nightly.py\" confirm-report" in run

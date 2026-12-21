@@ -102,3 +102,18 @@ def test_a_new_drift_inside_the_pins_posts_once_then_resolves():
     assert len(client.comments) == 1 and "NEW" in client.comments[0] and "COMBAT/drift" in client.comments[0]
     sn.post_issue(client, result("k/AGENCY/band"), "3", "o/r")  # next night the drift is neither new nor known
     assert len(client.comments) == 2 and "RESOLVED" in client.comments[1]
+
+
+def test_a_status_flip_or_run_failure_night_posts_once_then_resolves():
+    client = FakeClient()
+    base = result("k/AGENCY/band")
+    sn.post_issue(client, base, "1", "o/r")
+    flip = result("k/AGENCY/band")
+    flip["status_flips"] = [{"key": "k", "pillar": "COMBAT", "kind": "status", "detail": "B(0.6) -> no-data", "id": "k/COMBAT/status"}]
+    flip["failures"] = [{"key": "j", "reason": "shard 1 failure"}]
+    sn.post_issue(client, flip, "2", "o/r")
+    assert len(client.comments) == 1 and "k/COMBAT/status" in client.comments[0] and "j/(all)/failure" in client.comments[0]
+    sn.post_issue(client, flip, "3", "o/r")  # still flipped and failing: the same set, no repeat post
+    assert len(client.comments) == 1
+    sn.post_issue(client, base, "4", "o/r")
+    assert len(client.comments) == 2 and "RESOLVED" in client.comments[1]
