@@ -3050,11 +3050,11 @@
     in combat/survival mode; _NON_SURVIVAL_PROJECT_KINDS condition (src/systems/event_extractor/phase.py)
     never satisfied; calibration_hits=0 across all 10 dungeon_crawl calibration runs'
 - id: STRAT-243
-  text: 'AdventureDecisionPhase.apply() eligibility filter enforces all four documented
-    criteria: Role = EntityRole.HERO (0), combat.alive = True, lifecycle.active =
-    True, and project-lock gating. Non-hero entities (monsters, shopkeepers, citizens,
-    workers, guards) are never routed through hero decision-making, even if alive
-    and active.
+  text: 'Adventure eligibility is decided per entity by the cognition profile (AdventureGoalScorer.score
+    via _supports_adventure_routing), not by the entity role label, together with
+    combat.alive = True, lifecycle.active = True and project-lock gating. A body
+    whose profile does not support adventure routing is never routed, whatever its
+    role; a hero role with an ineligible profile is excluded.
 
     '
   status: verified
@@ -3081,7 +3081,8 @@
     \ which let non-hero entities (e.g. hostiles built without an explicit role) get\
     \ routed as if they were heroes.\n"
   proof_type: parity
-  test_path: tests/unit/systems/test_spawn_lock_condition.py::TestLockHeldWhenThreatActive
+  test_path: tests/unit/domains/adventure/test_eligibility_cognition_profile.py::test_eligibility_resolves_via_cognition_profile_not_role;
+    tests/unit/domains/adventure/test_eligibility_cognition_profile.py::test_hero_role_with_ineligible_profile_excluded
   divergence_note: null
   support_boundary: null
 - id: STRAT-244

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "8841c9991592368f5aa60406096bae33501dd193",
+  "close_ts": "2026-12-20T17:31:35Z",
+  "closure_id": "TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF",
+    "claude-TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF-1797787894554"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "c5627fc0-3297-43f9-9dad-aba6add9ad3b": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "c5627fc0-3297-43f9-9dad-aba6add9ad3b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF",
+  "tier": "standard",
+  "writer": "hand"
+}

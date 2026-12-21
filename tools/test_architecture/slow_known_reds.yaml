@@ -13,9 +13,9 @@ known_reds:
     ticket: TCK-20261007-BEHAVIORAL-5K-REBASELINE-AFTER-THE-STARVATION-CHAIN-LANDS
     owner: rpg-implementer-2
     added_on: "2026-10-07"
-    expires_on: "2026-12-31"
+    expires_on: "2027-01-31"
     kind: broken
-    note: "#407 closed the attribution ticket (measurement only); rebaseline after SURV-07 and decision 25; rpg-planner warns before 11-15 if it slips. Re-dated 2026-12-15 to 2026-12-31 (#1045 7436251301 item 2, date 7436468808): rebaseline after systemic_foundation; no baseline change now."
+    note: "#407 closed the attribution ticket (measurement only); rebaseline after SURV-07 and decision 25; rpg-planner warns before 11-15 if it slips. Re-dated 2026-12-15 to 2026-12-31 (#1045 7436251301 item 2, date 7436468808): rebaseline after systemic_foundation; no baseline change now. Re-dated 2026-12-21 (#1093 7897963334): rebaseline waits on systemic_foundation."
   - match: "tests.perf.test_perf_movement*"
     ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
     owner: perf-planner
@@ -51,3 +51,17 @@ known_reds:
     expires_on: "2026-12-31"
     kind: broken
     note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first red run 37682076933 at a514e2025 (range 6e7ef56ec..a514e2025 incl. #407); cause not attributed"
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_500t_cognition_grade_stability"
+    ticket: TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED
+    owner: rpg-implementer-2
+    added_on: "2026-12-21"
+    expires_on: "2027-01-15"
+    kind: broken
+    note: "UNOWNED in Slow run 50603342732 (main 156536773); reproduced on c06874b56 CONTROL; cell at min_events (2-3 events). Owner exemption #1093 7897963334 (a broken-kind owner for a corpus guard retired at the combined re-anchor)."
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_1000t_cognition_grade_stability"
+    ticket: TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED
+    owner: rpg-implementer-2
+    added_on: "2026-12-21"
+    expires_on: "2027-01-15"
+    kind: broken
+    note: "UNOWNED in Slow run 50603342732 (main 156536773); reproduced on c06874b56 CONTROL; cell at min_events (2-3 events). Owner exemption #1093 7897963334 (a broken-kind owner for a corpus guard retired at the combined re-anchor)."

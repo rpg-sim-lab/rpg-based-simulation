@@ -141,3 +141,19 @@ or any `docs/parity_ledger/*.yaml` file.
   must name a specific commit/ticket ID, never "matches a recent pattern."
 - Do not assume `data/calibration/` is committed to git — it is not tracked (matching the repo's
   `data/runs/` cleanup convention); `mode=fast` requires a recent local calibration run to already exist.
+
+## 6. The nightly (TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE)
+
+`.github/workflows/simq-nightly.yml` replaces test.yml's old informational `simq-grade-drift` job (fast keys only, `|| true`, never red). Comparator: `tools/rpg_measure/simq_nightly.py`.
+
+- **Cadence:** every night at 06:37 UTC on main (schedule), or by dispatch. It runs every anchored key at k0 under audit_mode on GitHub runners (4 shards, one commit resolved once by the plan job). Rows go to the `simq-nightly-rows` artifact (scheduled runs only, 14 days); a dispatch or a `confirm_keys` run never becomes a baseline.
+- **Baseline:** the newest completed scheduled main run whose rows artifact is unexpired, whatever its conclusion (a red night must be able to become the next baseline). First night, or no artifact: the night is judged against the pins only and is green. A baseline LOOKUP that fails (API error, an artifact that is listed but will not download) is not "no baseline": the night is red as a `baseline` run failure and uploads no baseline rows, so the next night keeps the last good one. A key whose baseline row is missing or failed is judged against the pins only (listed "no baseline row"), never as a move.
+- **Against the pins:** `simq_pillar_compare.compare_pillar`, the rule the pytest anchor tests use: grade within ±1 band, score within max(0.05, 20% of the anchor), no-data and at-the-line cells as pinned.
+- **Against last night:** a pillar moved when its grade letter changes, its status flips (own section) or its score moves by more than max(0.05, 20% of last night's score).
+- **NEW vs KNOWN:** NEW = moved against last night, or out of the pins now but not last night. KNOWN = out of the pins both nights with no move between. A move back inside the pins is listed as improved (not a regression, does not turn the job red). The job is red on NEW, a status flip or a run failure; KNOWN stays green with a listing.
+- **Merge range:** on a NEW, improved or status-flip night the report lists the first-parent merges on main between last night's head and tonight's that touch `src/`, `data/` or `config/simulation_quality/`; one touching a scorer (`src/simulation_quality/`) or the anchors is flagged as its own cause.
+- **Seat-readable post:** scheduled runs on main keep one rolling issue (label `simq-nightly`) tracking every out-of-pins pillar every NEW drift inside the pins, every status flip and every run failure (a red night is never silent); it comments NEW/RESOLVED only when that set changes (the core is `rpg_gate_issue.run_tracker`).
+- **Confirm:** dispatch with `confirm_keys` and two SHAs reruns each key at seed offsets k=1..8 on both and reports the median score move. It runs a copy of the dispatch ref's script, so it works on shas that predate the script; the earliest supported sha is df3cb7256 (the checkout must carry `simq_run_record`, `simq_pillar_compare` and `evaluate_simq`).
+- Re-anchoring stays with `tools/test_architecture/simq_reanchor.py` after a planner ruling; the nightly never writes pins.
+
+A tracked id carries the verdict kind, so a pillar that changes kind between nights (for example band to no-data) posts RESOLVED and NEW for the same cell.

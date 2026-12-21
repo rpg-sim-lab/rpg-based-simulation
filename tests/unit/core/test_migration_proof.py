@@ -103,36 +103,34 @@ def test_movement_sidestepping_parity():
     assert new_pos in [(0.0, 1.0), (0.0, -1.0)]
 
 def test_movement_yielding_parity():
-    """Verify that MovementSystem can force lower priority entities to yield."""
+    """Verify that a body under 30% hp can force a healthier one to yield."""
     from src.engine.movement import MovementSystem
     state = AuthoritativeState(tick=1, seed=42)
     
-    # Hero (High Priority) at (0,0), Target at (1,0)
-    hero = (V2EntityBuilder(1)
-            .location(0.0, 0.0)
-            .identity(role=EntityRole.HERO)
-            .combat(readiness=100.0)
-            .build())
-    state = replace(state, entities={**state.entities, 1: hero})
+    # Mover under 30% hp (higher priority) at (0,0), target at (1,0)
+    mover = (V2EntityBuilder(1)
+             .location(0.0, 0.0)
+             .combat(hp=20, max_hp=100, readiness=100.0)
+             .build())
+    state = replace(state, entities={**state.entities, 1: mover})
     
-    # Monster (Lower Priority) at (1,0)
-    monster = (V2EntityBuilder(2)
-               .location(1.0, 0.0)
-               .identity(role=EntityRole.MONSTER)
-               .combat(readiness=100.0)
-               .build())
-    state = replace(state, entities={**state.entities, 2: monster})
+    # Healthy occupant (lower priority) at (1,0)
+    occupant = (V2EntityBuilder(2)
+                .location(1.0, 0.0)
+                .combat(readiness=100.0)
+                .build())
+    state = replace(state, entities={**state.entities, 2: occupant})
     
     # BLOCK sidestepping tiles to force yielding
     state.terrain[(0, 1)] = "WALL"
     state.terrain[(0, -1)] = "WALL"
     
     # Call resolve_move
-    updates = MovementSystem.resolve_move(state, hero, (1.0, 0.0))
+    updates = MovementSystem.resolve_move(state, mover, (1.0, 0.0))
     
-    # Hero should take (1,0)
+    # The mover should take (1,0)
     assert updates[1].new_position == (1.0, 0.0)
-    # Monster should have a new position (yielded)
+    # The occupant should have a new position (yielded)
     assert 2 in updates
     assert updates[2].new_position != (1.0, 0.0)
     assert updates[2].navigation.failure_reason is None and updates[2].navigation.failure_reason_clear is True  # a yield is a move: the clear, no code (2.214)
