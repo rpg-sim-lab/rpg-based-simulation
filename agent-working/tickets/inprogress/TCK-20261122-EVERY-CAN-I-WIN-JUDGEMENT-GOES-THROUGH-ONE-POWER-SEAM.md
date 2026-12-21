@@ -84,3 +84,5 @@ OpponentModel memory already exists. This ticket adds no new durable state unles
 ## Files Changed
 
 ## Completion Summary
+
+- Behaviour (seam effect, by design, rpg-planner ruling 2026-12-21): a badly wounded body counts one band lower, so it no longer rates a small herd as prey (test_low_hp_retreat_gate).

@@ -5,9 +5,7 @@ Bodies are compiled bodies of a gate world, moved and re-statted; every case pas
 """
 from __future__ import annotations
 
-import re
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
@@ -266,9 +264,3 @@ def test_judging_writes_nothing(world, templates):
     first = judge_power(observer, other, state, settings=RULES)
     assert judge_power(observer, other, state, settings=RULES) == first
     assert [e.to_canonical_dict() for e in state.entities.values()] == before
-
-
-def test_no_module_calls_the_judgement_yet():
-    """Step 2 of M1 item 2 adds the callers and removes this test."""
-    importing = re.compile(r"^\s*(from|import)\b.*\bpower_judgement\b", re.M)
-    assert not [p.as_posix() for p in Path("src").rglob("*.py") if importing.search(p.read_text(encoding="utf-8"))]
