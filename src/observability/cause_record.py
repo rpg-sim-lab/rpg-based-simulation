@@ -47,8 +47,17 @@ from src.core.enums import ReasonCode
 from src.core.items import food_class
 from src.core.state import AuthoritativeState, EntityState
 from src.observability.config import ObservabilityConfig
-from src.observability.queue import BoundedObservabilityQueue, PushStatus, QueueDrainWorker
-from src.observability.starvation_watch import EAT_SOURCES, WatchSettings, is_meal, load_watch_settings
+from src.observability.queue import (
+    BoundedObservabilityQueue,
+    PushStatus,
+    QueueDrainWorker,
+)
+from src.observability.starvation_watch import (
+    EAT_SOURCES,
+    WatchSettings,
+    is_meal,
+    load_watch_settings,
+)
 from src.observability.tick_facts import attacks, items_that_left
 
 logger = logging.getLogger(__name__)
@@ -65,6 +74,8 @@ _KILLED = (DeathCause.COMBAT, DeathCause.DEFEAT)
 
 @dataclass(frozen=True, slots=True)
 class CauseSettings:
+    """The sample interval and the reach radius, read from config/simulation_quality/cause_record.yaml."""
+
     hunger_sample_every: int
     food_reach_tiles: int
 
@@ -85,7 +96,7 @@ def load_cause_settings(path: Optional[os.PathLike] = None) -> CauseSettings:
     return CauseSettings(**values)
 
 
-def _open_new(directory: str, run_id: str) -> Tuple[Any, str]:
+def _open_next_free(directory: str, run_id: str) -> Tuple[Any, str]:
     """A new file for this run; a taken name gets the next suffix, so nothing is overwritten."""
     os.makedirs(directory, exist_ok=True)
     suffix = 1
@@ -108,7 +119,7 @@ class _RowFile:
     """The off-tick writer: a bounded queue, its drain worker, and the footer written directly at close."""
 
     def __init__(self, directory: str, run_id: str) -> None:
-        self._file, self.path = _open_new(directory, run_id)
+        self._file, self.path = _open_next_free(directory, run_id)
         self._lock = threading.Lock()
         self._closed = False
         self.enqueued = 0
@@ -201,11 +212,15 @@ class CauseRecord:
             self._counters["errors"] += 1
 
     def close(self) -> None:
-        self._send_header(None)
-        unrecorded = len(self._unrecorded)  # a later removal does not clear it: the body still died with no record
-        footer: Dict[str, Any] = {"type": "footer", "tick": self._last_tick, "counts": dict(sorted(self._counts.items())),
-                                  "unknown_deaths": unrecorded + self._unknown_cause, **self._counters}
-        self.file.close(footer)
+        """Write the footer and close the file. Never raises into the run's shutdown."""
+        try:
+            self._send_header(None)
+            unrecorded = len(self._unrecorded)  # a later removal does not clear it: the body still died with no record
+            footer: Dict[str, Any] = {"type": "footer", "tick": self._last_tick, "counts": dict(sorted(self._counts.items())),
+                                      "unknown_deaths": unrecorded + self._unknown_cause, **self._counters}
+            self.file.close(footer)
+        except Exception:
+            logger.exception("cause record: closing failed; the file may have no footer, which the reader refuses")
 
     def _send_header(self, seed: Optional[int]) -> None:
         if self._header_sent:
@@ -254,7 +269,7 @@ class CauseRecord:
             return  # died before the record saw it
         if record.cause is DeathCause.UNKNOWN:
             self._unknown_cause += 1
-        row = {"type": "death", "tick": tick, "eid": eid, "cause": record.cause.value, "hazard_kind": record.hazard_kind,
+        row: Dict[str, Any] = {"type": "death", "tick": tick, "eid": eid, "cause": record.cause.value, "hazard_kind": record.hazard_kind,
                "killer": None, "last_attacker": None, "hunger": entity.biological.hunger, **self._identity(entity)}
         if record.cause in _KILLED:
             row["killer"] = self._killer(prior, record.last_attacker_id)
@@ -289,11 +304,7 @@ class CauseRecord:
                 continue
             results = upd.intent_results or []
             if is_meal(before.biological.hunger, entity.biological.hunger, results, self._meal_min_drop):
-                ate = self._ate(prior, current, entity, results)
-                if not ate:
-                    self._counters["unsourced_meals"] += 1
-                rows.append({"type": "meal", "tick": current.tick, "eid": eid, "hunger_before": before.biological.hunger,
-                             "hunger_after": entity.biological.hunger, "ate": ate})
+                rows.append(self._meal_row(prior, current, entity, before, results))
             for result in results:
                 if result.accepted and result.source_kind == "CORPSE":
                     self._loot(prior, current, eid, result.source_id, rows)
@@ -301,20 +312,21 @@ class CauseRecord:
     def _ate(self, prior: AuthoritativeState, current: AuthoritativeState, entity: EntityState, results: List[Any]) -> List[Dict[str, Any]]:
         ate: List[Dict[str, Any]] = []
         for result in results:
-            way, source_id = result.source_kind, result.source_id
-            if not result.accepted or way not in EAT_SOURCES:
-                continue
-            if way in ("CARRIED_FOOD", "CORPSE_FOOD"):
-                items = [i for i in items_that_left(prior, current, entity, way, source_id) if food_class(i) is not None]
-                source = self._corpse_source(prior, source_id) if way == "CORPSE_FOOD" else {}
-                ate.extend({"way": way, "item": item, **source} for item in items)
-            elif way == "NODE":
-                node = prior.resource_nodes.get(cast(int, source_id))
-                ate.append({"way": way, "item": getattr(node, "yields_item", None), "node": source_id, "node_kind": getattr(node, "kind", None)})
-            else:
-                building = prior.buildings.get(cast(int, source_id))
-                ate.append({"way": way, "item": None, "building": source_id, "building_kind": getattr(building, "kind", None)})
+            if result.accepted and result.source_kind in EAT_SOURCES:
+                ate.extend(self._ate_by(prior, current, entity, result.source_kind, result.source_id))
         return ate
+
+    def _ate_by(self, prior: AuthoritativeState, current: AuthoritativeState, entity: EntityState, way: str, source_id: Any) -> List[Dict[str, Any]]:
+        """What one accepted meal took, as parts: one per item that left a carried stock or a corpse, one for a node, one for a building."""
+        if way in ("CARRIED_FOOD", "CORPSE_FOOD"):
+            items = [i for i in items_that_left(prior, current, entity, way, source_id) if food_class(i) is not None]
+            source = self._corpse_source(prior, source_id) if way == "CORPSE_FOOD" else {}
+            return [{"way": way, "item": item, **source} for item in items]
+        if way == "NODE":
+            node = prior.resource_nodes.get(cast(int, source_id))
+            return [{"way": way, "item": getattr(node, "yields_item", None), "node": source_id, "node_kind": getattr(node, "kind", None)}]
+        building = prior.buildings.get(cast(int, source_id))
+        return [{"way": way, "item": None, "building": source_id, "building_kind": getattr(building, "kind", None)}]
 
     @staticmethod
     def _corpse_source(prior: AuthoritativeState, corpse_id: Any) -> Dict[str, Any]:
@@ -322,6 +334,12 @@ class CauseRecord:
         dead_eid = None if corpse is None else corpse.original_entity_id
         dead = prior.entities.get(cast(int, dead_eid)) if dead_eid is not None else None
         return {"corpse": corpse_id, "dead_eid": dead_eid, "species": None if dead is None else identity_of(dead)[0]}
+
+    def _meal_row(self, prior: AuthoritativeState, current: AuthoritativeState, entity: EntityState, before: EntityState, results: List[Any]) -> Dict[str, Any]:
+        ate = self._ate(prior, current, entity, results)
+        if not ate:
+            self._counters["unsourced_meals"] += 1
+        return {"type": "meal", "tick": current.tick, "eid": entity.id, "hunger_before": before.biological.hunger, "hunger_after": entity.biological.hunger, "ate": ate}
 
     def _loot(self, prior: AuthoritativeState, current: AuthoritativeState, eid: int, corpse_id: Any, rows: List[Dict[str, Any]]) -> None:
         taker, corpse = prior.entities.get(eid), (prior.corpses or {}).get(corpse_id)
@@ -340,16 +358,19 @@ class CauseRecord:
                 verb = "loot"
             else:
                 continue
-            reason = getattr(rejection.reason, "value", rejection.reason)
-            entity = current.entities.get(eid)
-            row = {"type": "refusal", "tick": current.tick, "eid": eid, "hunger": None if entity is None else entity.biological.hunger,
-                   "verb": verb, "target": target, "reason": reason, "basis": "emitted"}
-            if verb == "eat" and reason == ReasonCode.SOURCE_DEPLETED.value:
+            row = self._emitted_refusal(current, eid, verb, target, getattr(rejection.reason, "value", rejection.reason))
+            if verb == "eat" and row["reason"] == ReasonCode.SOURCE_DEPLETED.value:
                 if eid in derived:
                     continue  # one failed EAT is one row
                 if self._derive_eat(prior, eid, row):
                     derived.add(eid)
             rows.append(row)
+
+    @staticmethod
+    def _emitted_refusal(current: AuthoritativeState, eid: int, verb: str, target: Any, reason: Any) -> Dict[str, Any]:
+        entity = current.entities.get(eid)
+        return {"type": "refusal", "tick": current.tick, "eid": eid, "hunger": None if entity is None else entity.biological.hunger,
+                "verb": verb, "target": target, "reason": reason, "basis": "emitted"}
 
     def _derive_eat(self, prior: AuthoritativeState, eid: int, row: Dict[str, Any]) -> bool:
         """Replace an emitted SOURCE_DEPLETED row by the observer's verdict. False (and the emitted row stands) when no corpse can be named."""
@@ -393,17 +414,20 @@ class CauseRecord:
                 continue
             last, now = self._hunger.get(eid, 0.0), entity.biological.hunger
             self._hunger[eid] = now
-            if last == now:
+            if last != now:
+                self._crossings(prior, current.tick, eid, (last, now), rows)
+
+    def _crossings(self, prior: AuthoritativeState, tick: int, eid: int, moved: Tuple[float, float], rows: List[Dict[str, Any]]) -> None:
+        """A line row per line this body's hunger crossed between two ticks; at the starving line going up, what it knew of to eat."""
+        last, now = moved
+        before = prior.entities.get(eid)
+        for line_id, value in self.lines.items():
+            up = last < value <= now
+            if not up and not now < value <= last:
                 continue
-            for line_id, value in self.lines.items():
-                up = last < value <= now
-                if not up and not now < value <= last:
-                    continue
-                rows.append({"type": "line", "tick": current.tick, "eid": eid, "need": NEED_HUNGER, "line": line_id,
-                             "direction": "up" if up else "down", "value": now})
-                before = prior.entities.get(eid)
-                if up and line_id == "starving" and before is not None:
-                    self._food_rows(before, prior, current.tick, rows)
+            rows.append({"type": "line", "tick": tick, "eid": eid, "need": NEED_HUNGER, "line": line_id, "direction": "up" if up else "down", "value": now})
+            if up and line_id == "starving" and before is not None:
+                self._food_rows(before, prior, tick, rows)
 
     def _food_rows(self, body: EntityState, prior: AuthoritativeState, tick: int, rows: List[Dict[str, Any]]) -> None:
         reach = self.settings.food_reach_tiles

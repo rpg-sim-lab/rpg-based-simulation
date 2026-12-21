@@ -29,10 +29,11 @@ def attacks(prior: AuthoritativeState, current: AuthoritativeState, update: Any)
     for eid, upd in (getattr(update, "entity_updates", None) or {}).items():
         combat = getattr(upd, "combat", None)
         attacker_id = getattr(combat, "attacker_id", None)
-        if attacker_id is None or getattr(combat, "hp_delta", 0) >= 0:
+        hp_delta = getattr(combat, "hp_delta", 0)
+        if attacker_id is None or hp_delta >= 0:
             continue
         victim, attacker = current.entities.get(eid), prior.entities.get(attacker_id)
         if victim is None or attacker is None:
             continue
         outcome = "kill" if getattr(combat, "outcome_kind", None) == "KILL" else "hit"
-        yield attacker, victim, outcome, -int(combat.hp_delta)
+        yield attacker, victim, outcome, -int(hp_delta)

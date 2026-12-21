@@ -96,22 +96,26 @@ def hunger_corpse_target(entity: EntityState, state: AuthoritativeState) -> Opti
     """The corpse the body was eating: the ``corpse_id`` of its held EAT task first, else the corpse its hunger objective names, else None."""
     payload = entity.task.payload or {}
     if payload.get("action") == "EAT":
-        held = (state.corpses or {}).get(payload.get("corpse_id"))
+        corpse_id = payload.get("corpse_id")
+        held = (state.corpses or {}).get(corpse_id) if isinstance(corpse_id, int) else None
         if held is not None:
             return held
+    return _objective_corpse(entity, state)
+
+
+def _objective_corpse(entity: EntityState, state: AuthoritativeState) -> Optional[Any]:
+    """The corpse the body's active hunger objective names, else None."""
     strategic = entity.strategic
     project = strategic.projects.get(strategic.current_project_id or "")
     if project is None or getattr(project, "kind", "") != "hunger":
         return None
-    for objective in project.objectives:
-        if objective.id != project.active_objective_id:
-            continue
-        if objective.target_entity_id is None and objective.target is not None:
-            try:
-                return (state.corpses or {}).get(int(objective.target))
-            except ValueError:
-                return None
-    return None
+    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    if objective is None or objective.target_entity_id is not None or objective.target is None:
+        return None
+    try:
+        return (state.corpses or {}).get(int(objective.target))
+    except ValueError:
+        return None
 
 
 def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeState) -> str:

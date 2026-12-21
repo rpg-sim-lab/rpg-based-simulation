@@ -422,12 +422,12 @@ class EventRecorder:
                 logger.error(f"Error closing simulation_events.jsonl handle: {e}")
             self._file_handle = None
 
-        # 4. Close the cause record, in its own guard.
+        self._close_causes()
+
+    def _close_causes(self) -> None:
+        """Close the cause record (its close never raises); nothing when it is off."""
         if self._causes is not None:
-            try:
-                self._causes.close()
-            except Exception as e:
-                logger.error(f"Error closing the cause record: {e}")
+            self._causes.close()
             self._causes = None
 
 
