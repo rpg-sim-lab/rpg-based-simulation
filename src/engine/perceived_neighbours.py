@@ -22,7 +22,8 @@ from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.observed_acts import attacked_me_recently
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
+    from src.core.state import EntityState
+    from src.engine.judgement_context import JudgementContext
 
 DEFAULT_RADIUS = 10.0  # tiles: the outer bound of what a decision looks at (engineering; each site keeps its own radius)
 DEFAULT_MAX_TARGETS = 5  # the saliency cap every decision site already used
@@ -30,7 +31,7 @@ DEFAULT_MAX_TARGETS = 5  # the saliency cap every decision site already used
 
 def perceived_neighbours(
     subject: "EntityState",
-    state: "AuthoritativeState",
+    state: "JudgementContext",
     radius: float = DEFAULT_RADIUS,
     *,
     max_targets: int = DEFAULT_MAX_TARGETS,
@@ -71,6 +72,6 @@ class UncappedPerceived(Tuple["EntityState", ...]):
 _BUILDER_TOKEN = object()
 
 
-def uncapped_perceived(subject: "EntityState", state: "AuthoritativeState") -> UncappedPerceived:
+def uncapped_perceived(subject: "EntityState", state: "JudgementContext") -> UncappedPerceived:
     """``perceived_neighbours`` with no saliency cap: the one way to build an ``UncappedPerceived``."""
     return UncappedPerceived(perceived_neighbours(subject, state, max_targets=sys.maxsize), _token=_BUILDER_TOKEN)

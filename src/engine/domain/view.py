@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List, Tuple, Optional, Any
+from typing import TYPE_CHECKING, List, Tuple, Optional, Any, cast
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
+    from src.engine.judgement_context import JudgementContext
 from src.engine.spatial import SpatialGrid
 from src.core.region_resolution import resolve_region_among
 from src.engine.spatial_query import SpatialQueryService
@@ -15,7 +16,7 @@ class DomainView:
 
     @staticmethod
     def get_neighbor_view(
-        state: AuthoritativeState,
+        state: JudgementContext,
         subject: EntityState,
         radius: float = 10.0
     ) -> List[tuple[int, EntityState]]:
@@ -33,7 +34,7 @@ class DomainView:
         return tuples
 
     @staticmethod
-    def _get_cached_spatial_grid(state: AuthoritativeState) -> SpatialGrid:
+    def _get_cached_spatial_grid(state: JudgementContext) -> SpatialGrid:
         """
         Retrieves or creates a SpatialGrid for the given state.
         Uses a per-object cache to ensure thread-safety and avoid collisions.
@@ -42,8 +43,9 @@ class DomainView:
         if grid is not None:
             return grid
             
-        if getattr(state, "spatial_grid", None) is not None:
-            return state.spatial_grid
+        packet_grid = getattr(state, "spatial_grid", None)
+        if packet_grid is not None:
+            return cast(SpatialGrid, packet_grid)
 
         grid = SpatialGrid(state.entities)
         object.__setattr__(state, "_spatial_grid_cache", grid)

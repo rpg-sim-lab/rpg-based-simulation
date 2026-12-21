@@ -25,7 +25,7 @@ from tests.helpers.scenario import compile_world
 
 RULES = PowerSettings(
     band_cuts=(16.0, 32.0, 64.0), band_step=1.5, observed_confidence=0.7, fought_confidence=0.9, kind_belief_confidence=0.4,
-    condition_fraction=0.5, company_radius_tiles=4, company_min_bodies=2,
+    condition_fraction=0.5, company_radius_tiles=4, company_min_bodies=2, outmatch_ratio=1.5,
 )
 ATK = (1, 20, 40, 80)  # one atk per band
 DAY = next(t for t in range(0, 4800, 100) if not is_night(t))

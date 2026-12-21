@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, List, Sequence
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.state import EntityState
-from src.domains.combat_engagement.power import apparent_power
+from src.content.power_settings import power_settings
 from src.engine.need_wake import NEED_WAKE_CADENCE
 
 # What another body can be observed doing lives in the leaf module ``observed_acts``; imported back so existing imports from here keep working.
@@ -32,6 +32,8 @@ from src.engine.observed_acts import (  # noqa: F401
     coming_for,
     distance_to,
 )
+from src.engine.perceived_neighbours import uncapped_perceived
+from src.engine.power_judgement import judge_power
 from src.engine.starvation import STARVING_LINE
 
 if TYPE_CHECKING:
@@ -47,8 +49,7 @@ CAUTIOUS_SAFETY_PRESSURE = 0.75
 WOUNDED_HP_RATIO = 0.7
 # A hostile this close (Manhattan) is adjacent: it can strike the subject now (melee reach is orthogonal, MOV-07).
 ADJACENT_DISTANCE = 1.0
-# Near hostiles outmatch the subject when their summed apparent power reaches this multiple of its own.
-OUTMATCH_RATIO = 1.5
+# Near hostiles outmatch the subject when their summed band weights reach ``outmatch_ratio`` (data: ``power_settings.yaml``); each weighs ``band_step`` to the band difference.
 
 
 class ThreatTerm(str, Enum):
@@ -96,10 +97,23 @@ def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], s
         terms.append(ThreatTerm.TARGETED)
     if any(_is_closing(entity, h, d) for h, d in zip(hostiles, distances)):
         terms.append(ThreatTerm.CLOSING)
-    near_power = sum(apparent_power(h) for h, d in zip(hostiles, distances) if d <= THREAT_RANGE)
-    if near_power > 0.0 and near_power >= OUTMATCH_RATIO * apparent_power(entity):
+    if _outmatched(entity, [h for h, d in zip(hostiles, distances) if d <= THREAT_RANGE], state):
         terms.append(ThreatTerm.OUTMATCHED)
     return terms
+
+
+def _outmatched(entity: EntityState, near: Sequence[EntityState], state: "JudgementContext") -> bool:
+    """The near hostiles together outweigh the subject. Each one weighs ``band_step`` to (its base band + its visible condition - the subject's band), read through the power seam; the company
+    term is left out because the sum already counts the group. One equal hostile weighs 1, two weigh 2."""
+    if not near:
+        return False
+    rules = power_settings()
+    perceived = uncapped_perceived(entity, state)
+    total = 0.0
+    for hostile in near:
+        judgement = judge_power(entity, hostile, state, settings=rules, perceived=perceived)
+        total += rules.band_step ** (judgement.base_band + judgement.condition_delta - judgement.own_band)
+    return total >= rules.outmatch_ratio
 
 
 def present_threats(entity: EntityState, hostiles: Sequence[EntityState], state: "JudgementContext") -> List[EntityState]:

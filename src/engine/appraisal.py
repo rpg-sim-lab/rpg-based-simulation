@@ -9,8 +9,6 @@ from __future__ import annotations
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
-from src.cognition.common_knowledge import believed_danger_rank
-from src.content.schema import PROPERTY_BANDS
 from src.core.calendar import is_night
 from src.core.items import food_class
 from src.core.species import species_of
@@ -29,6 +27,7 @@ from src.engine.body_verdicts import (  # noqa: F401
     species_pair,
     species_taboos_of,
 )
+from src.engine.power_judgement import judge_power
 from src.engine.tactical_threat import coming_for
 from src.engine.tile_distance import manhattan_tile_distance
 
@@ -82,14 +81,10 @@ def can_use_inn_meal(eater: "EntityState") -> bool:
 
 
 def can_overcome(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
-    """True when ``entity``'s own power band ranks strictly above the danger it believes ``other``'s kind poses (its KNOW-04 prior).
+    """True when ``entity``'s band ranks strictly above the band it can read for ``other``: the one power judgement (``power_judgement.judge_power``).
 
-    M0 shortcut, closed by Milestone 1's one-appraisal child: the belief is about the kind, never this individual, so it cannot see the
-    target's visible condition, the subject's own condition or a group. A coarse-band tie resolves to "cannot overcome"."""
-    species, _ = get_kind_properties(species_of(entity))
-    if species is None or species.power is None:
-        return False
-    return PROPERTY_BANDS.index(species.power) > believed_danger_rank(entity, other)
+    It sees the other's visible condition, the subject's own condition and a group, and reads the other individual only as far as the subject knows it. A tie is "cannot overcome"."""
+    return judge_power(entity, other, state).can_overcome
 
 
 def _distance(entity: "EntityState", other: "EntityState") -> float:

@@ -32,7 +32,8 @@ from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceive
 from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
+    from src.core.state import EntityState
+    from src.engine.judgement_context import JudgementContext
 
 _TOP_BAND = len(DANGER_BANDS) - 1
 _LEAST_WITS = PROPERTY_BANDS.index("medium")
@@ -65,7 +66,7 @@ class PowerJudgement:
 def judge_power(
     observer: "EntityState",
     other: "EntityState",
-    state: "AuthoritativeState",
+    state: "JudgementContext",
     *,
     settings: Optional[PowerSettings] = None,
     perceived: Optional[UncappedPerceived] = None,
@@ -123,7 +124,7 @@ def _basis(observer: "EntityState", other: "EntityState", seen: bool) -> PowerBa
 def _company(
     observer: "EntityState",
     other: "EntityState",
-    state: "AuthoritativeState",
+    state: "JudgementContext",
     rules: PowerSettings,
     perceived: Optional[UncappedPerceived],
 ) -> int:
@@ -148,7 +149,7 @@ def _company(
     return count
 
 
-def _reads_alike(observer: "EntityState", other: "EntityState", body: "EntityState", state: "AuthoritativeState") -> bool:
+def _reads_alike(observer: "EntityState", other: "EntityState", body: "EntityState", state: "JudgementContext") -> bool:
     faction, species = source_identity(other)[0], species_of(other)
     if not ((faction and source_identity(body)[0] == faction) or (species and species_of(body) == species)):
         return False
