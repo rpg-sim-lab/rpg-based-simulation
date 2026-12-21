@@ -2954,7 +2954,9 @@
 - id: STRAT-239
   text: Belief/lead staleness threshold is 50 ticks (default stale_threshold parameter
     in BeliefCycleSystem.decay_stale_leads, renamed from decay_stale_beliefs by TCK-20260908-BELIEF-CYCLE-DEAD-DECAY-METHOD-CLEANUP).
-    APPROXIMATE leads demote to VAGUE; VAGUE leads demote to EXHAUSTED. PRECISE leads
+    APPROXIMATE leads demote to VAGUE; VAGUE leads demote to EXHAUSTED, except a lead
+    about a fixed place (kind location), which stops at VAGUE; it never ends on
+    age, and a searched or given-up region only pauses it for lead_search_recheck_ticks (M1 item 4 S3, divergence 2.275). PRECISE leads
     do not decay. Doc claimed "every 100 ticks".
   status: verified
   priority: P1
@@ -3048,11 +3050,11 @@
     in combat/survival mode; _NON_SURVIVAL_PROJECT_KINDS condition (src/systems/event_extractor/phase.py)
     never satisfied; calibration_hits=0 across all 10 dungeon_crawl calibration runs'
 - id: STRAT-243
-  text: 'AdventureDecisionPhase.apply() eligibility filter enforces all four documented
-    criteria: Role = EntityRole.HERO (0), combat.alive = True, lifecycle.active =
-    True, and project-lock gating. Non-hero entities (monsters, shopkeepers, citizens,
-    workers, guards) are never routed through hero decision-making, even if alive
-    and active.
+  text: 'Adventure eligibility is decided per entity by the cognition profile (AdventureGoalScorer.score
+    via _supports_adventure_routing), not by the entity role label, together with
+    combat.alive = True, lifecycle.active = True and project-lock gating. A body
+    whose profile does not support adventure routing is never routed, whatever its
+    role; a hero role with an ineligible profile is excluded.
 
     '
   status: verified
@@ -3079,7 +3081,8 @@
     \ which let non-hero entities (e.g. hostiles built without an explicit role) get\
     \ routed as if they were heroes.\n"
   proof_type: parity
-  test_path: tests/unit/systems/test_spawn_lock_condition.py::TestLockHeldWhenThreatActive
+  test_path: tests/unit/domains/adventure/test_eligibility_cognition_profile.py::test_eligibility_resolves_via_cognition_profile_not_role;
+    tests/unit/domains/adventure/test_eligibility_cognition_profile.py::test_hero_role_with_ineligible_profile_excluded
   divergence_note: null
   support_boundary: null
 - id: STRAT-244
@@ -4770,7 +4773,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/world/perception/gate.py (species-derived profile, SenseProfileError, unprofiled counter, night step), src/engine/perception_signals.py (emitted_signals), src/engine/behavior_consumers.py (get_entity_signals, require_sense_profile), src/engine/appraisal.py (perceives), src/engine/tactical.py, data/content/living/ (night_vision, troll_senses, body signals), src/engine/checkpoint_senses.py (restore-time check), src/domains/campaigns/orchestrator.py and runner.py (build-time check), docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md Section 2.210. Tests: tests/unit/domains/campaigns/test_campaign_bodies_senses.py, tests/unit/engine/test_restored_body_senses.py, tests/unit/content/test_species_null_sense_profile.py, tests/unit/world/test_v2entitybuilder_sites_check_senses.py.'
+  v2_evidence: 'src/world/perception/gate.py (species-derived profile, SenseProfileError, unprofiled counter, night step), src/engine/perception_signals.py (emitted_signals), src/engine/behavior_consumers.py (get_entity_signals, require_sense_profile), src/engine/appraisal.py (perceives), src/engine/tactical.py, data/content/living/ (night_vision, troll_senses, body signals), src/engine/checkpoint_senses.py (restore-time check), src/domains/campaigns/orchestrator.py and runner.py (build-time check), src/systems/world_systems/generator.py (mid-run spawners) and src/content/repository.py check_sense_profiles and src/worldbuilding/compiler.py (compile-time check), docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md Section 2.210. Tests: tests/unit/domains/campaigns/test_campaign_bodies_senses.py, tests/unit/engine/test_restored_body_senses.py, tests/unit/content/test_species_null_sense_profile.py, tests/unit/world/test_v2entitybuilder_sites_check_senses.py, tests/unit/world/test_mid_run_spawn_senses.py.'
   proof_type: regression
   test_path: tests/unit/world/test_perc02a_senses_signals_night.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.210.
@@ -4972,3 +4975,14 @@
     a guard teaches no more than seeing the wolf. Follow-up: TCK-20261214-A-WITNESS-LEARNS-NOTHING-FROM-THE-FIGHT-IT-SAW (held for
     after M1, cognition milestone). Found by TCK-20261214-STRAT-273-SECTION-13-BUILT-BUT-LEDGER-STILL-MISSING.'
   support_boundary: null
+
+- id: STRAT-374
+  text: 'M1 item 4 S3 (KNOW-05, TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES): a VAGUE or APPROXIMATE lead carries no exact coordinate, on every writer and every demotion; it names a region (LeadState.area_region_id). A guild visit tells of every vein in the world by its region only, never its tile. A subject blocked on a material walks to the open tile nearest a told region''s centre, marks (intent kind, subject, region) searched in SpatialMemory.area_searches (fixed things only; the lifecycle takes wanted, found and selection from a per-intent-kind policy, material only) after lead_search_ticks ticks counted inside the region and headed where the search says, gives the region up (not searched) if it stays the destination for lead_search_give_up_ticks without them, waits lead_search_recheck_ticks in both cases, and takes a vein as a destination only once it knows it. The starvation record''s column (b) is the true set again; column (a) is what the subject believed open.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/domains/information/lead_location.py (without_coordinates), src/engine/lead_search.py, src/core/cognition.py (AreaSearch, SearchIntentKind), src/town/guild.py, src/observability/starvation_record.py, src/ai/goals/ways.py (true_ways_in_reach), docs/mechanics/04_strategic_cognition.md Leads, docs/guidelines/intentional_divergences.md Section 2.275.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_leads_without_coordinates.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.275.
+  support_boundary: 'Unit rows. The guild reads the true map (stopgap, owner #1093 7791882043) until TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS. APPROXIMATE carries the same information as VAGUE until the area band lands. 200, 800 and 600 ticks are unmeasured guesses. Guild visits run only where ENABLE_GUILD_QUEST_GENERATION is ON. The region walk/search has 0 walks and 0 looks in every gate world (q74, AREA spy). The scenario with an injected blocker is the only thing exercising it. It starts in gate worlds only when plan templates (cognition milestone) open material needs.'

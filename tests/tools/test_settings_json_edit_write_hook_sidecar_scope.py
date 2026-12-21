@@ -27,7 +27,7 @@ def _load_settings() -> dict:
 
 def _extract_run_id_snippet() -> str:
     settings = _load_settings()
-    command = settings["hooks"]["PreToolUse"][3]["hooks"][0]["command"]
+    command = [e for e in settings["hooks"]["PreToolUse"] if e.get("matcher") == "Edit|Write"][0]["hooks"][0]["command"]
     match = re.search(
         r'RUN_ID=\$\(python3 -c "(.*?)" 2>/dev/null \|\| true\)', command
     )
@@ -75,7 +75,7 @@ def test_run_id_resolution_empty_when_both_absent(tmp_path):
     # shell-level `2>/dev/null || true` around a bare extracted snippet to catch it. Use the full
     # command via bash -c instead, which does have that wrapper.
     settings = _load_settings()
-    full_command = settings["hooks"]["PreToolUse"][3]["hooks"][0]["command"]
+    full_command = [e for e in settings["hooks"]["PreToolUse"] if e.get("matcher") == "Edit|Write"][0]["hooks"][0]["command"]
 
     tickets_dir = tmp_path / TICKETS / "inprogress"
     tickets_dir.mkdir(parents=True)
@@ -125,7 +125,7 @@ def test_two_concurrent_sessions_resolve_to_their_own_run_id(tmp_path):
 
 def test_malformed_or_missing_sidecar_json_degrades_to_empty_not_traceback(tmp_path):
     settings = _load_settings()
-    full_command = settings["hooks"]["PreToolUse"][3]["hooks"][0]["command"]
+    full_command = [e for e in settings["hooks"]["PreToolUse"] if e.get("matcher") == "Edit|Write"][0]["hooks"][0]["command"]
 
     tickets_dir = tmp_path / TICKETS / "inprogress"
     tickets_dir.mkdir(parents=True)

@@ -150,7 +150,9 @@ def test_end_to_end_strategic_detour_lifecycle():
     # Injected rumor about alternate route "Ford"
     # Subject matches the failure reason
     rumor_upd = BeliefCycleSystem.process_rumor(hero, rumor_subject=blocker.subject, rumor_detail="(2.0, 2.0)", source_entity_id=99, current_tick=2)
-    hero = replace(hero, strategic=replace(hero.strategic, leads={l.id: l for l in rumor_upd.leads_add_or_update}))
+    # M1 S3 (rpg-planner, 2026-12-16): a rumour keeps no coordinate, so the detour is followed from a PRECISE report of the same place.
+    precise = [replace(l, certainty=LeadCertainty.PRECISE, detail="(2.0, 2.0)") for l in rumor_upd.leads_add_or_update]
+    hero = replace(hero, strategic=replace(hero.strategic, leads={l.id: l for l in precise}))
     
     # --- TICK 3: Detour Suggestion ---
     detours = DetourSuggestionSystem.suggest_detours(hero, current_tick=3)

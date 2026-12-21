@@ -128,6 +128,8 @@ def _record_classes(state):
     classes["BlockerState"] = BlockerState  # likewise, only once an entity holds a blocker (divergence 2.214)
     from src.core.cognition import KnownPlace
     classes["KnownPlace"] = KnownPlace  # likewise, only once an entity remembers a place (2026-12-10, rpg-planner decision, owner Q1(a) #1045 7580116693 S2b-i: the refusal row names this record)
+    from src.core.strategic import LeadState
+    classes["LeadState"] = LeadState  # likewise, only once an entity holds a lead (TCK-20261216, rpg-planner pin approval #1045 7580614369: the area_region_id row names this record)
     return classes
 
 

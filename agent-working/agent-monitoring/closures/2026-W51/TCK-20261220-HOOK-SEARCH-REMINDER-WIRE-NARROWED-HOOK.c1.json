@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1565367733f36eb783ef25127199ebc137735d8f",
+  "close_ts": "2026-12-20T18:47:54Z",
+  "closure_id": "TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK",
+    "claude-TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK-1797792472700"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "2037b159-cfc1-47fe-a4fd-74b3c25e1859": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "2037b159-cfc1-47fe-a4fd-74b3c25e1859"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK",
+  "tier": "hotfix",
+  "writer": "hand"
+}

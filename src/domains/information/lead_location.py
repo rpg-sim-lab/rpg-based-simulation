@@ -21,7 +21,12 @@ gets invented by accident later.
 from __future__ import annotations
 
 import logging
+import re
+from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
+
+from src.core.region_resolution import resolve_region_among
+from src.core.strategic import LeadCertainty
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState
@@ -42,6 +47,9 @@ def resolve_location_lead_region_id(lead: "LeadState", state: "AuthoritativeStat
     mismatch stays visible rather than disappearing into a bare `except`; neither crashes the
     caller.
     """
+    if lead.area_region_id is not None:
+        return lead.area_region_id
+
     if not lead.detail:
         return None
 
@@ -60,3 +68,28 @@ def resolve_location_lead_region_id(lead: "LeadState", state: "AuthoritativeStat
 
     region = LegalityServiceV2.get_region_for_position(coords, state)
     return region.id if region is not None else None
+
+
+# Any "number,number" pair, bare, bracketed or inside prose: what an exact coordinate looks like in a `detail`.
+_COORDINATES = re.compile(r"(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)")
+_AREA_ONLY = (LeadCertainty.VAGUE, LeadCertainty.APPROXIMATE)
+
+
+def has_coordinates(text: str) -> bool:
+    """True when ``text`` holds an exact coordinate pair."""
+    return bool(text) and _COORDINATES.search(text) is not None
+
+
+def without_coordinates(lead: "LeadState", state: Optional["AuthoritativeState"] = None) -> "LeadState":
+    """The ONE rule for what a vague report may hold (M1 item 4 S3, spec item 4, KNOW-05; F3 = 0): a VAGUE or APPROXIMATE lead carries
+    no exact coordinate. Every writer and every demotion passes its lead through here. A coordinate in ``detail`` is dropped; the region
+    holding it becomes ``area_region_id`` when ``state`` is given and one holds it. A lead of another certainty, or whose detail names no
+    coordinate, is returned unchanged. APPROXIMATE carries the same as VAGUE until the area band lands (limits line, KNOW-05)."""
+    match = _COORDINATES.search(lead.detail) if lead.detail else None
+    if lead.certainty not in _AREA_ONLY or match is None:
+        return lead
+    area = lead.area_region_id
+    if area is None and state is not None:
+        region = resolve_region_among(state.regions.values(), float(match.group(1)), float(match.group(2)))
+        area = region.id if region is not None else None
+    return replace(lead, detail="", area_region_id=area)

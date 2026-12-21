@@ -52,6 +52,10 @@ OUTPUT_REGEX_VAR = {
     "run_docker_build": "DOCKER_RE",
 }
 SCENARIO_OUTPUT = "run_scenario_lane"
+# TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS: false on a no-code diff OR a draft PR. The diff alone cannot
+# tell whether the PR is a draft, so a lane that reads it never resolves to a plain "runs".
+CODE_LANES_OUTPUT = "run_code_lanes"
+UNKNOWN_DRAFT = "unknown (draft-dependent)"
 
 _REGEX_ASSIGN = re.compile(r"^\s*(\w+_RE)='(.*)'\s*$", re.MULTILINE)
 _STEP_COMMAND_LINE = re.compile(r"^\s*(?:make|python3?\s+-m)\s", re.MULTILINE)
@@ -77,6 +81,7 @@ class Lane:
     steps: List[Step]
     flags: List[str]  # changed-files outputs its `if:` reads
     always_on: bool
+    step_gated: bool = False  # only its steps read changed-files outputs (unit-infra)
 
 
 @dataclass
@@ -89,7 +94,7 @@ class Workflow:
 @dataclass
 class LaneVerdict:
     lane: str
-    verdict: str  # "runs" | "skipped" | "runs (fail-open)"
+    verdict: str  # "runs" | "skipped" | "runs (fail-open)" | "unknown (<reason>)"
     reason: str
     hints: List[str] = field(default_factory=list)  # changed files under the lane's pytest paths
 
@@ -134,7 +139,7 @@ def load_workflow(path: Path = TEST_WORKFLOW) -> Workflow:
         except re.error as exc:
             problems.append(f"{var}: pattern does not compile ({exc})")
     for out in (cf or {}).get("outputs", {}):
-        if out != SCENARIO_OUTPUT and out not in OUTPUT_REGEX_VAR:
+        if out not in (SCENARIO_OUTPUT, CODE_LANES_OUTPUT) and out not in OUTPUT_REGEX_VAR:
             problems.append(f"{CHANGED_FILES_JOB} output {out} has no mapping in ci_lanes.OUTPUT_REGEX_VAR")
 
     lanes: List[Lane] = []
@@ -150,13 +155,16 @@ def load_workflow(path: Path = TEST_WORKFLOW) -> Workflow:
             for s in job.get("steps", [])
             if "run" in s and _is_command_step(s["run"], s.get("name") or "")
         ]
-        always_on = CHANGED_FILES_JOB not in needs
+        # A job that needs changed-files only for its STEPS' `if:` (unit-infra) runs on every PR, with fewer steps.
+        step_gated = any("needs.changed-files.outputs" in str(s.get("if", "")) for s in job.get("steps", []))
+        always_on = CHANGED_FILES_JOB not in needs or (step_gated and not flags)
         for s in steps:
-            if "pytest" in s.command and not s.paths:
+            # The pinned-readers step takes its test paths from a pin file, not from the command text.
+            if "pytest" in s.command and not s.paths and "ci_doc_reader_pins.txt" not in s.command:
                 problems.append(f"{name}: pytest step {s.name!r} names no tests/ path the resolver can map")
-        if not always_on and not flags:
+        if not always_on and not flags:  # (step-gated jobs are always_on above)
             problems.append(f"{name}: needs {CHANGED_FILES_JOB} but its if: reads no changed-files output")
-        lanes.append(Lane(name, needs, if_expr, steps, flags, always_on))
+        lanes.append(Lane(name, needs, if_expr, steps, flags, always_on, step_gated and not flags))
     return Workflow(lanes, regexes, problems)
 
 
@@ -172,6 +180,9 @@ def compute_flags(workflow: Workflow, changed: Sequence[str]) -> Dict[str, bool]
 
     result = scenario_lane_paths.classify(changed)
     flags[SCENARIO_OUTPUT] = bool(result["run"]) or not changed  # empty diff: fail open, as the classifier's main does
+    from tools.test_architecture import ci_no_code_skip
+
+    flags[CODE_LANES_OUTPUT] = ci_no_code_skip.classify(changed)  # the path half only; a draft PR also sets it false in CI
     return flags
 
 
@@ -229,28 +240,51 @@ def resolve(workflow: Workflow, changed: Sequence[str], diff_ok: bool = True) ->
         except Exception as exc:  # fail open
             flag_error = f"path-filter evaluation failed ({exc})"
     verdicts: List[LaneVerdict] = []
+    step_gated_lanes = {l.name for l in workflow.lanes if l.step_gated}
     for lane in workflow.lanes:
         hints = _hints(lane, changed)
-        if lane.always_on:
+        draft_dep = CODE_LANES_OUTPUT in lane.flags or (lane.always_on and lane.name in step_gated_lanes)
+        if lane.always_on and not draft_dep:
             verdicts.append(LaneVerdict(lane.name, "runs", "always on (no path filter)", hints))
             continue
         if flags is None:
-            verdicts.append(LaneVerdict(lane.name, "runs (fail-open)", flag_error, hints))
+            if draft_dep:
+                verdicts.append(LaneVerdict(lane.name, f"unknown ({flag_error})", flag_error, hints))
+            else:
+                verdicts.append(LaneVerdict(lane.name, "runs (fail-open)", flag_error, hints))
+            continue
+        if lane.always_on:  # step-gated (unit-infra): the job runs; which steps depends on the path flag and the draft state
+            if flags.get(CODE_LANES_OUTPUT, True):
+                verdicts.append(LaneVerdict(lane.name, UNKNOWN_DRAFT, "job runs; its heavy steps skip on a draft PR", hints))
+            else:
+                verdicts.append(LaneVerdict(lane.name, "runs", "no-code diff: only its docs, tools and pinned-reader steps run", hints))
             continue
         try:
             runs = evaluate_if(lane.if_expr, flags)
         except Exception as exc:
-            verdicts.append(LaneVerdict(lane.name, "runs (fail-open)", f"cannot evaluate its if: ({exc})", hints))
+            if draft_dep:
+                verdicts.append(LaneVerdict(lane.name, f"unknown (cannot evaluate its if: {exc})", "", hints))
+            else:
+                verdicts.append(LaneVerdict(lane.name, "runs (fail-open)", f"cannot evaluate its if: ({exc})", hints))
             continue
         reason = "path filter: " + ", ".join(f"{f}={'true' if flags.get(f) else 'false'}" for f in lane.flags)
-        verdicts.append(LaneVerdict(lane.name, "runs" if runs else "skipped", reason, hints))
+        if draft_dep and runs:
+            # Skipped by the path half is final (a draft only adds skips); running by path is not, a draft skips it.
+            verdicts.append(LaneVerdict(lane.name, UNKNOWN_DRAFT, reason, hints))
+        else:
+            verdicts.append(LaneVerdict(lane.name, "runs" if runs else "skipped", reason, hints))
     return verdicts
 
 
 def touched(workflow: Workflow, verdicts: Sequence[LaneVerdict]) -> List[LaneVerdict]:
     """Lanes this branch specifically touches: a path-filtered lane that runs, or an always-on lane with a hint."""
     always = {l.name: l.always_on for l in workflow.lanes}
-    return [v for v in verdicts if v.verdict.startswith("runs") and (not always[v.lane] or v.hints)]
+    return [v for v in verdicts if _may_run(v) and (not always[v.lane] or v.hints)]
+
+
+def _may_run(v: LaneVerdict) -> bool:
+    """`runs...` and `unknown (...)` both mean the lane may run; a local `--run` is never a draft."""
+    return v.verdict.startswith("runs") or v.verdict.startswith("unknown")
 
 
 def slow_lanes(workflows_dir: Path = WORKFLOWS_DIR) -> List[str]:
@@ -380,7 +414,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.lane:
         names = args.lane
     elif args.all:
-        names = [v.lane for v in verdicts if v.verdict.startswith("runs")]
+        names = [v.lane for v in verdicts if _may_run(v)]
     else:
         names = [v.lane for v in touched(workflow, verdicts)]
     print("")

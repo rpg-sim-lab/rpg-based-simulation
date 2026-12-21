@@ -1434,11 +1434,11 @@ def _render_tickets(tmp_path, ids, files=None, template=None, **kw):
 
 def test_t1_template_parsing_reads_order_caps_and_optional_sections_from_the_file():
     sections = pr_render.load_template()
-    assert [s.heading for s in sections][:6] == [
-        "## Summary", "## Problem", "## Change", "## Behaviour change", "## Verification", "## Revert path"]
+    assert [s.heading for s in sections][:7] == [
+        "## Summary", "## Problem", "## Change", "## Behaviour change", "## SimQ coverage", "## Verification", "## Revert path"]
     assert {s.heading: s.cap for s in sections if s.cap} == {
         "## Summary": 2, "## Problem": 4, "## Change": 4, "## Behaviour change": 3, "## Verification": 3, "## Revert path": 2}
-    assert [s.heading for s in sections if s.optional] == ["## Governing paths touched"]
+    assert [s.heading for s in sections if s.optional] == ["## Governing paths touched", "## Filed tickets"]
 
 
 @pytest.mark.parametrize("text, message", [
@@ -1452,6 +1452,33 @@ def test_t1_template_parsing_reads_order_caps_and_optional_sections_from_the_fil
 def test_t1_a_malformed_template_raises_template_error(text, message):
     with pytest.raises(pr_render.TemplateError, match=re.escape(message)):
         pr_render.parse_template(text)
+
+
+def test_simq_coverage_renders_na_without_src_and_unfilled_with_it(tmp_path):
+    (tmp_path / TICKETS).mkdir(parents=True)
+    _full_ticket(tmp_path / TICKETS, Problem="a")
+    docs_only = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["docs/guides/x.md"])["body"]
+    assert "## SimQ coverage\nn/a: no src/ change\n" in docs_only
+    with_src = _render_tickets(tmp_path, ["TCK-20261201-A"], files=["src/core/x.py"])["body"]
+    assert f"## SimQ coverage\n{pr_render.SIMQ_PLACEHOLDER}\n" in with_src
+    assert "n/a: no src/ change" not in with_src
+
+
+def test_simq_coverage_ticketless_render_follows_the_same_rule(tmp_path):
+    for files, expected in ((["docs/a.md"], "n/a: no src/ change"), (["src/a.py"], pr_render.SIMQ_PLACEHOLDER)):
+        runner = FakeRunner([_git_log_rule([]), _git_diff_rule(files)])
+        body = pr_render.render(tickets_root=tmp_path / TICKETS, run_command=runner, theme="t", scope="ai", why="w")["body"]
+        assert f"## SimQ coverage\n{expected}\n" in body
+
+
+def test_check_ignores_a_hand_written_simq_section_but_compares_the_na_text():
+    sections = pr_render.load_template()
+    rendered_src = f"## SimQ coverage\n{pr_render.SIMQ_PLACEHOLDER}\n\nCloses: X"
+    assert "## SimQ coverage" not in pr_render.compare_generated_body(
+        "## SimQ coverage\nnone, on purpose, because no behaviour change\n\nCloses: X", rendered_src, sections)["differing_sections"]
+    rendered_na = "## SimQ coverage\nn/a: no src/ change\n\nCloses: X"
+    assert "## SimQ coverage" in pr_render.compare_generated_body(
+        "## SimQ coverage\nsomething else\n\nCloses: X", rendered_na, sections)["differing_sections"]
 
 
 def test_t2_reordering_or_recapping_in_a_template_needs_no_code_change(tmp_path):
@@ -1911,3 +1938,95 @@ def test_more_ac5_the_root_cause_heading_needs_level_two_or_deeper(tmp_path, tex
     inv.mkdir(parents=True)
     (inv / "investigation.md").write_text(text, encoding="utf-8")
     assert _section(_one_ticket_body(tmp_path), "## Problem").strip() == expected
+
+
+# ---------------------------------------------------------------------------
+# TCK-20261220-PR-RENDER-FILED-TICKETS-SECTION: `## Filed tickets` lists what the branch adds under todos/ or inprogress/
+# ---------------------------------------------------------------------------
+
+def _filed_ticket(root: Path, folder: str, ticket_id: str, summary: str = "Found on #1 by a seat. Second sentence.",
+                  status: str = "OPEN", with_summary: bool = True):
+    directory = root / TICKETS / folder
+    directory.mkdir(parents=True, exist_ok=True)
+    section = f"## Request Summary\n{summary}\n\n" if with_summary else ""
+    (directory / f"{ticket_id}.md").write_text(
+        f"---\nstatus: active\nlayer: ai\nticket_id: {ticket_id}\n---\n\n# {ticket_id}\n\n## Title\nFiled {ticket_id}\n\n"
+        f"## Status\n{status}\n\n## Tier\nhotfix\n\n{section}## Test Summary\nx\n",
+        encoding="utf-8",
+    )
+    return f"{posix(TICKETS)}/{folder}/{ticket_id}.md"
+
+
+def _filed_runner(added, closing_id="TCK-20261220-CLOSER"):
+    def diff_rule(cmd):
+        return cmd[:2] == ["git", "diff"]
+
+    def diff_result(cmd):
+        if "--diff-filter=A" in cmd:
+            return CommandResult(0, "\n".join(added) + "\n", "")
+        return CommandResult(0, f"{posix(TICKETS)}/done/{closing_id}.md\n", "")
+
+    class Runner(FakeRunner):
+        def __call__(self, cmd, timeout=30):
+            if diff_rule(cmd):
+                self.calls.append(cmd)
+                return diff_result(cmd)
+            return super().__call__(cmd, timeout)
+
+    return Runner([_git_log_rule([f"{closing_id}: close"])])
+
+
+def _render_filed(tmp_path, added, **filed):
+    tickets_root = tmp_path / TICKETS
+    (tickets_root / "done").mkdir(parents=True)
+    _write_ticket(tickets_root / "done", "TCK-20261220-CLOSER", "ai", "Closer")
+    paths = [_filed_ticket(tmp_path, *spec) if isinstance(spec, tuple) else spec for spec in added]
+    return pr_render.render(tickets_root=tickets_root, run_command=_filed_runner(paths))
+
+
+def test_two_filed_tickets_render_rows_with_id_title_why_status(tmp_path):
+    result = _render_filed(tmp_path, [
+        ("todos", "TCK-20261220-FILED-ONE"),
+        ("todos/seat-communication", "TCK-20261220-FILED-TWO", "Why two. More text.", "PARKED"),
+    ])
+    section = _section(result["body"], "## Filed tickets")
+    assert "| TCK-20261220-FILED-ONE | Filed TCK-20261220-FILED-ONE | Found on #1 by a seat. | OPEN (todos) |" in section
+    assert "| TCK-20261220-FILED-TWO | Filed TCK-20261220-FILED-TWO | Why two. | PARKED (todos/seat-communication) |" in section
+    assert result["body"].index("## Tickets") < result["body"].index("## Filed tickets") < result["body"].index("## Review notes")
+
+
+def test_a_branch_that_files_nothing_has_no_filed_section(tmp_path):
+    assert "## Filed tickets" not in _render_filed(tmp_path, [])["body"]
+
+
+def test_a_modified_ticket_is_not_filed(tmp_path):
+    # `--diff-filter=A` lists only additions, so a modified todos/ ticket never reaches the section
+    _filed_ticket(tmp_path, "todos", "TCK-20261220-ONLY-EDITED")
+    assert "## Filed tickets" not in _render_filed(tmp_path, [])["body"]
+
+
+def test_a_ticket_moved_to_done_is_not_listed_as_filed(tmp_path):
+    done_path = f"{posix(TICKETS)}/done/TCK-20261220-CLOSER.md"
+    assert "## Filed tickets" not in _render_filed(tmp_path, [done_path])["body"]
+
+
+def test_a_filed_ticket_without_request_summary_says_none_recorded_and_does_not_fail(tmp_path):
+    result = _render_filed(tmp_path, [("todos", "TCK-20261220-NO-WHY", "", "OPEN", False)])
+    assert "| TCK-20261220-NO-WHY | Filed TCK-20261220-NO-WHY | (none recorded) | OPEN (todos) |" in result["body"]
+
+
+def test_a_filed_inprogress_ticket_is_listed_with_its_folder(tmp_path):
+    result = _render_filed(tmp_path, [("inprogress", "TCK-20261220-STARTED", "Why. x", "INPROGRESS")])
+    assert "INPROGRESS (inprogress)" in _section(result["body"], "## Filed tickets")
+
+
+def test_a_missing_filed_file_renders_none_recorded_cells(tmp_path):
+    result = _render_filed(tmp_path, [f"{posix(TICKETS)}/todos/TCK-20261220-GONE.md"])
+    assert "| TCK-20261220-GONE | (none recorded) | (none recorded) | (todos) |" in result["body"]
+
+
+def test_a_body_with_the_filed_section_passes_the_lint(tmp_path):
+    from tools.delivery import pr_body_lint
+    body = _render_filed(tmp_path, [("todos", "TCK-20261220-FILED-ONE")])["body"]
+    assert "## Filed tickets" in body
+    assert pr_body_lint.main(environ={"PR_BODY": body}) == 0

@@ -65,7 +65,6 @@ Consumes `ChronicleHierarchy.events` (chronicle-worthy NarrativeLedgerEntry obje
 |---|---|---|
 | `calamity` | `fatalism` | always |
 | `entity_death` | `fatalism` | payload["cause"] == "calamity" or "trauma" in cause |
-| `entity_death` | `hero_veneration` | payload["entity_role"] == "HERO" |
 | `INFLATION_SPIRAL` | `resource_scarcity_memory` | always |
 | `war_declared` | `faction_conflict_exposure` | always |
 | `territory_transferred` | `faction_conflict_exposure` | always |

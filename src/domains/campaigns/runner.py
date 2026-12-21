@@ -19,6 +19,7 @@ from src.domains.campaigns.diversity import RouteDiversityAnalyzer
 from src.domains.campaigns.scorecard import CampaignScorecardEvaluator
 from src.domains.campaigns.forbidden import ForbiddenBehaviorDetector
 
+from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState
 from src.config.profiles import RuntimeProfile, HardwareClass
 from src.platform.rng import DeterministicRNG
@@ -62,7 +63,7 @@ class SimulationAnalysisRunner:
                     trait_keys = list(spec.actors.trait_distribution.keys())
                     traits.add(trait_keys[(i - 1) % len(trait_keys)])
 
-                builder.identity(class_id=class_id, traits=traits, occupation=role)
+                builder.identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, class_id=class_id, traits=traits, occupation=role)
                 entities[i] = builder.build()
 
             state = AuthoritativeState(tick=0, seed=spec.seed, entities=entities)

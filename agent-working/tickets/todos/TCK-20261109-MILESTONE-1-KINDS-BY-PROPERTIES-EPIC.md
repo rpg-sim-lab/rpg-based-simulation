@@ -100,6 +100,31 @@ See the child tickets.
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-12-17, CHILD STATUS (rpg-planner; read against main 3699fa408; supersedes the 12-06 block below). Owner pace ruling #1093 7799439206: deliver M1 fast, repair later.
+  - **Pace rule:** a new defect is M1 HARD only if it breaks an M1 done item; everything else is filed for after M1.
+  - **Record gate:** every gate cell GREEN on the record commit EXCEPT cell 3 (urban s42 1000t), a disclosed known exception until town defence (7799439206 (a)). The 143 band reds are re-anchored after M1 and are not an M1 gate (7774351085).
+  - **CRITICAL PATH (front of the rpg queue):**
+    - (1) S3 #1154 merge, then R3a.
+    - (2) Item 2, then item 7's code step.
+    - (3) Item 6 stages: lane B starts the step-1 inventory 12-17.
+    - (4) Item 8 stages on ubuntu.
+    - Then Phase 3 measurement, the record and disclosure.
+  - Item 1: DONE (#946, #949, #952, #965).
+  - Item 2, coarse bands and the appraisal: NOT STARTED. The power-seam order was asked of rpg-designer 12-17; dispatch when S3 merges. It carries NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER and COMBAT-RISK-EVALUATION-ACCEPTABLE-AT-3X-MISMATCH.
+  - Item 3: DONE (#1046).
+  - Item 4: S0 #1048, S1 #1081, S2a #1087 and S2b #1098 merged. S3 (the last slice) is #1154: review fixes rechecked, merge ask after CI. The region-search follow-ups are filed for after M1 (TCK-20261217-REGION-SEARCH-RECHECK-AND-LOOK-END-GAPS).
+  - Item 5: DONE (#1123).
+  - Item 6: STARTED 12-17. The step-1 inventory (name branches plus HERO grants, 3 categories, proposed R1-R3) is with lane B, read-only. The rule text from rpg-designer is asked; then the stages.
+  - Item 7: INPROGRESS (investigation parked); the code step follows item 2.
+  - Item 8: 8a0 #1141 and 8c #1146 merged. 8a, 8b, 8d, 8e and R3a are open on ubuntu; R3a runs after S3 merges. The fence lifted when #1153 merged.
+  - Item 9: DONE (#1019).
+  - Item 10: MOVED OUT of M1 (7799439206 (c)), with a disclosure line in item 12.
+  - Name-check probe: DONE (b6ac7dabb). Content-alone probe: HELD for the record commit.
+  - Item 12, record and disclosure: OPEN. The disclosure lines so far are cell 3 (a), item 10 (c), drive profiles (d), and the S3 limits (2.275).
+  - Drive profiles (TCK-20261007-...): MOVED OUT of M1 (7799439206 (d)). No M1 done item reads them. If the item 6 inventory finds a name branch that can only retire through them, the smallest scope goes back to the owner via the lead.
+  - M1 HARD: held move, mode overwritten, DONE #1151. Held move with no target, DONE #1153.
+  - TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK: ruling pending a content check (lane B, 12-17). It is M1 HARD only if a species the mid-run spawners can name has no sense profile, or a gate log shows the error; otherwise it is after M1.
+  - Backlog triage of todos happens at M1 close (7799439206 (e)).
 - 2026-12-06, CHILD STATUS (rpg-planner; owner R2, #1045 7451903965; read against main 096cd7414). Done tickets are in done/ with Status DONE and a completion summary (inspected):
   - Item 1, kind=species and occupation (TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD): DONE. Steps 2-5 are #946, #949, #952, #965; in done/ since 4af5ef2a3.
   - Item 2, coarse property bands and the appraisal: NOT STARTED. Waits for the power-seam order (designer at dispatch). It carries the two moved-in measures, TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER and TCK-20260915-COMBAT-RISK-EVALUATION-ACCEPTABLE-AT-3X-MISMATCH.
@@ -113,6 +138,7 @@ See the child tickets.
   - Item 10, who a place refuses: BLOCKED on per-subject records (owner #715 6356123802). It is out of the M1 done list until those exist.
   - Name-check probe: DONE (b6ac7dabb). Content-alone probe (TCK-20261115-...): HELD. It is the milestone's done-proof and runs on the M1 record commit.
   - Item 12, the record and disclosure: OPEN. Disclosure lines are collected as items land.
+    - Item 6 R1 (option C, only if the owner picks it): no body keeps to a home range in M1; `home_range` is declared and unread as a bound; the leash code is unused (divergence 2.276).
   - Drive profiles (TCK-20261007-COMPILED-ENTITIES-GET-DEFAULT-NEED-AND-DRIVE-PROFILES-WITH-VISIBLE-PROVENANCE): NOT STARTED. An owner question comes first: scope item 1 is stale.
 - 2026-12-01, DISPATCH QUEUE (rpg-planner; was only in messages and the board): after the act-proposal strip (#1044): the XP-refill fix (own short branch, owner #715 7300561524), then item 4 slice 0 (home range and home position; own S9, G1 hash read), item 4 slices 1+, the calendar (stage 1), item 5, item 6 R1 (not before item 4's range readers), the extinction line (tooling, before the record freeze), drive profiles (owner question first: its scope item 1 is stale and rule (b) reads role, against "role-based defaults dropped"), item 2 with the one power seam (rpg-designer 4938f97b, e976c259; owner #715 7305832579; the self-rating scale mismatch is fixed with it, 7306064882; the P3 eviction ticket TCK-20261201-A-NEWLY-LEARNED-OPPONENT-MODEL-... belongs with its salience), item 7 (rule text accepted, merged docs; code step after item 2's seam), item 6 R2/R3, item 8 (owner questions Q1-Q7 asked after the strip). Order between the judge_power seam ticket and item 2: named by the designer at dispatch. Nothing here is a dispatch yes; each step keeps its own.
 - 2026-12-01, STANDING RULE CHECK: each S10 and merge recommendation walks these standing rules (hunger rows for every food-touching PR, clock line, settings-in-data, bar-design, perf read): #1044 was held because the hunger rows were missed.

@@ -1,0 +1,31 @@
+# Host queue settings (TCK-20261219-SEAT-COMMS-HOST-QUEUE-PORT). Read by tools/sessions/host_queue/config.py.
+# No host path lives here: the queue root and the live lib dir come from the env vars named below.
+version: 1
+queue_root_env: HOST_QUEUE_ROOT        # where `install` copies the vendored v5 files and where the ledger lives
+live_lib_env: HOST_QUEUE_LIVE_LIB      # tests compare SHA256SUMS to this dir when it is set
+classes:                                # by what a kit runs (see classify.py)
+  measure: rpg_measure, SimQ, hash, gate, probe or spy steps, rpg-lane kits, and anything the approver cannot prove otherwise
+  light: rpg_light.sh (pytest under tests/tools or tests/static, MemoryMax 1G, beside a measurement unless LIGHT_OK=0)
+  heavy: plain non-measure python or pytest steps on the asking seat's planner path
+floors:
+  start_mem_available_mb: 3500          # v5 starts a job only above this (it waits)
+  kill_mem_mb: 2048                     # v5 kill line for a running job
+quiet_minutes: [0, 9]                   # v5 refuses to start in :00-:09
+planner_path:
+  max_job_minutes: 60
+  max_memory_bytes: 2147483648          # 2G, provisional for testing kit 3 (N3)
+  max_standing_hours: 24
+  cap_wrappers: [timeout]
+  allowlist_commands: [echo, printf, cp, mkdir, sha256sum, cat, ls, test, "[", "[[", true, false, cd, export, set, unset, exit, date, wc, grep, awk, sed, tee, head, tail, sleep, realpath, dirname, basename, rpg_host_gate, trap, local, read, return, shift, wait]
+  allowlist_git_subcommands: [rev-parse, log, diff, status, show, ls-files, cat-file, merge-base]
+rpg_only:
+  command_names: [rpg_measure]
+  command_patterns: ["*_spy", "*_probe", "rpg_measure*", "*simq*", "*simulation_quality*"]
+  module_prefixes: [rpg_measure, src.simulation_quality]
+behaviour_kit:
+  path_marker: behaviour_kit
+  planner_stages: [static, tests]
+prune:
+  min_age_days: 14
+  apply_requires_owner_approval: true
+  owner_approval_ref: ""                # set to the #1093 comment id once the owner approves the policy; empty = --apply refuses

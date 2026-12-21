@@ -1,0 +1,122 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
+phase: open
+date: 2026-12-16
+tags: []
+---
+
+# TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
+
+## Title
+The town does not answer a bandit attack inside it: there is no group defence, guards do not converge on the attacker, and heroes fight alone
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Route
+R2
+
+## Estimate
+files 8; src 50-200; layers 3
+
+## Request Summary
+Filed by rpg-planner on the owner's order for cell 3 (#1093 7753103306, option B, relayed by lead-planner-u24 on 2026-12-16). In urban_political s42 1000t after #1139 (held-pursuit wake), two bandit_company bodies (14 and 16) stop being frozen on ENTITY_MOVE and kill 16 of the 20 dead, both hero_guild heroes included. The town falls from 25 to 10 alive out of 30 (q58 trace, PR #1140, `stored_artifacts/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE/investigation.md`, "Cell 3 follow-up"). Bandit 16 is a level-2 GUARD of bandit_company. It kills its victims one at a time: 2 shopkeepers, 4 town guards, 4 workers and both heroes. The town's guards do not converge on it, nobody forms a group against it, and each hero meets it alone. The hostility is data-driven (`faction_relationships.yaml`, `bandits_to_town` and `bandits_to_merchants`) and the bandits act as designed. What is missing is the town's answer. This is a design/balance question first and code second.
+
+## Scope
+1. Design read (rpg-designer), before any code: what the town is expected to do when a known hostile kills inside it. Who answers (guards of the attacked faction, allied factions, heroes), how far the alarm travels, and how a group forms and ends. Use existing mechanisms first: party coordination and group shared target (ch07; §2.149 "a hostile that hit you outranks the group's shared target"), the faction directives (GUARD + DEFEND_BORDER), and the PATROLLING project that GUARD's routine boost reads but nothing creates (named in TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET).
+2. Measure first on the post-#1139 main head, urban s42 1000t plus the anchor sample: per hostile kill, how many same-faction or allied combatants were within alarm range, how many moved toward the attacker, and the size of the fight (1v1 or group).
+3. Implement the ruled response as one general rule: a threat witnessed or reported in a faction's own area raises a defend response for that faction's combat-able members and allies. No kind-, role- or case-keyed exception (kinds are equal, only properties differ: #715 7074277591; no narrow exceptions to world rules: #1093 7651419538; no case-specific quick fixes: #1045 7505730069). No fixed timers. The ranges and thresholds go in a data settings file.
+4. Unit and scenario tests: guards within range converge on an attacker inside the town; a hero joins as part of a group, not alone; the response ends when the threat dies or leaves.
+5. Docs: ch04 / ch07 (defence and group response), the parity rows involved, and a divergence line if behaviour changes.
+6. Re-measure the anchor sample before readiness (behaviour PRs move pillars). Report the urban s42 1000t population at 1000t against the 10-of-30 baseline.
+
+## Out of Scope
+- Changing faction hostility data, or the number of initial bandits (owner: not more bandits, as recorded in TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET).
+- Road traffic robbery and road defence (TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET). This ticket covers threats inside the town. If the design read finds one mechanism serves both, merge them there and say so in both tickets.
+- Town conflict as a political track.
+- Cognition rework (cognition milestone).
+
+## Acceptance Criteria
+- A design ruling (rpg-designer, and the owner if it is a gameplay-direction change) is recorded in this ticket before code.
+- When a hostile kills inside a town, combat-able members of the attacked faction and its allies within the ruled range move to engage, shown in the executed measurement as more combatants per hostile engagement than the post-#1139 baseline.
+- Heroes in town meet a town-killing hostile as part of a group, in the scenario test and in the measured runs.
+- The rule has no kind, role or case keys, and its settings live in a data file.
+- The ONE re-anchor's cell 3 (urban s42 1000t ECONOMY) is re-anchored after this lands, with a label citing this ticket.
+
+## Related Tickets
+- TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE (PR #1140; the cell 3 trace)
+- TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS (cell 3 stays HELD until this ticket lands)
+- TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN (PR #1139, the change that freed the bandits)
+- TCK-20261204-BANDITS-ROB-ROAD-TRAFFIC-AND-THE-TOWN-DEFENDS-ITS-ROAD-IF-URBAN-STILL-GOES-QUIET (road defence, PATROLLING)
+- TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET (§2.149)
+- TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG (a defend response of another kind)
+- TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER (needed to measure who engaged whom)
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md
+- docs/mechanics/07_social_political_dynamics.md (party coordination)
+- docs/guidelines/intentional_divergences.md §2.149
+- docs/engine/known_limitations.md §1.6
+
+## Related Stored Artifacts
+- agent-working/staging_artifacts/TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT/design_read.md (rpg-designer's design read v2, sha256 b8170c8188e2458a of the body; cite fix only over v1 f15d192befe6da93; owner answers recorded)
+- agent-working/stored_artifacts/TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE/investigation.md (Cell 3 follow-up; on main once #1140 merges)
+
+## Related Code Areas
+- src/engine/hostility.py (ATTACK_RELATIONS)
+- data/content/social/faction_relationships.yaml
+- faction directive propagation (GUARD, DEFEND_BORDER) and group shared target selection
+
+## Assumptions / Open Questions
+- Owner chose B for cell 3 (#1093 7753103306): hold the cell, and file this ticket rather than accept the overrun as the baseline.
+- Open for the design read: is the expected answer "the town wins", or only "the town fights back as a group"? The acceptance criteria assume the second. The outcome is measured, not pinned.
+- DESIGN READ v1 (rpg-designer, 2026-12-16; main-checkout `.claude/handover/drafts/rpg-designer-town-defence-design-read.md`, sha256 f15d192befe6da93, 126 lines; inspected from code, nothing run). Summary:
+  - Cause (to be confirmed by the step-2 measurement): CombatEngageScorer proposes a fight only against a hostile the body itself sees within 10 tiles. A witness only updates its estimates. CALL_HELP is a no-op, and GUARD_ALLY and RESCUE_ALLY are never selected. Groups form only from contracts. DEFEND_BORDER and PATROLLING are dead and are not revived here.
+  - Step A: a typed ThreatReport (attacker, victim, place, tick, SEEN within 10 or HEARD within 20 via the victim's cry; `cries_out` on the body model). At most 4 per body. A report ends when the attacker is seen dead, when the place is reached and found empty, or after 300 ticks. No relaying in v1.
+  - Step A: CombatEngage widened to report attackers. Its score is today's base x defend_weight (archetype data) x closeness x relation to the victim x can-win. Low defend_weight bodies flee through the existing flee proposal. Target order gains "attacking an ally I hold a report on" after self-defence.
+  - Step B (its own step, measured apart): can_overcome counts side power (allies within 5 answering the same threat, weighted 1, 0.5, 0.25), for every kind.
+  - Step C (only if measured answerers arrive and die one at a time): a DEFENCE group contract.
+  - Pre-registered pass: median allied combatants on the same attacker within 100 ticks of its first hit is 2 or more; at least 50% of hero engagements have an ally on the same attacker; every report ends by a named cause. Deaths and the alive count are reported, not gated.
+  - Before code: a paper chain of hits needed to kill for a level-2 bandit against 1, 2 and 3 level-1 guards (owner rule 7651596373).
+  - Owner questions (answered below), sent via the lead: (1) the target is "fights back as a group"; (2) side strength in can_overcome for every kind, which lets packs hunt people; (3) the settings table in section 4 of the read.
+  - Flag: there is no hero_guild<->bandit_company relationship row. Hostility data stays out of scope; the ally relation covers heroes.
+  - rpg-planner note: defend_weight is per-archetype data, not a code branch. It still sorts bodies by archetype, so it is put to the owner in question 3 (rules #715 7074277591 and #1093 7651419538; my first draft cited 7506452892 for this, which is in fact the delivery-routes answers; the no-case-specific-fixes direction is #1045 7505730069).
+- OWNER ANSWERS (#1093 7753579941, 2026-12-16, relayed by lead-planner-u24):
+  1. Target: the town fights back as a group, not "the town wins". The pre-registered pass in the design read stands.
+  2. Step B (side strength in can_overcome) applies to every kind, as its own measured step after step A.
+  3. All settings in section 4 of the design read are accepted. defend_weight is per-archetype data.
+  - TIMING: after M1. No pickup now (#1093 7609112756, no todo pickups until M1 closes). Cell 3 of the ONE re-anchor stays HELD until this ticket lands.
+- The measurement needs the attacker on engagement events. Until the target_id ticket lands, use the defender snapshots and the tactical ATTACK records, as q58 did.
+
+## Durable state, lifecycle and clocks
+To be set by the design read. Any alarm or defend state that lasts past one tick needs a typed model, an owner, an end condition and a clock.
+
+## Problem
+With its bandits free to act, the town ends 1000 ticks with 10 of 30 alive (20 dead, 16 of them killed by two bandits), one fight at a time, because nothing makes its defenders respond together.
+
+## Approach
+Design read first, then one general defend response built on the existing group-target and faction-directive mechanisms. Settings go in a data file. Measure before and after.
+
+## Revert Path
+Revert the PR. The cell 3 re-anchor waits for this ticket, so a revert leaves it HELD.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

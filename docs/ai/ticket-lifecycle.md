@@ -272,6 +272,8 @@ Step 5 — Legacy regression
 
 **Gate:** Returns `NEEDS_CHANGES` or `BLOCKED` with violation list. The user fixes `agent-working/staging_artifacts/{id}/plan.md` and re-runs with `ticket_id`. The workflow resumes from the Review phase (Scope/Investigate/Plan are already cached).
 
+**Design fit:** a third mode of the same agent (`design-fit`), run by the domain planner outside the workflow when a plan meets the trigger in `docs/guides/delivery_process.md` ("Design-fit review"). It does not replace this review.
+
 ---
 
 ### Implement
@@ -599,7 +601,7 @@ pre-check, `tools/gate_checks/mechanics_auditor_static.py::verify_entry_test_pat
    confirm steps 2-4 above actually landed, aggregating 4 checks (as of
    `TCK-20260709-REGISTRY-REGEN-ON-CLOSE`, up from 3): `agent-working/stored_artifacts/` complete,
    `agent-working/staging_artifacts/` gone, ticket in `agent-working/tickets/done/`, exactly one `working_log.csv` row, and
-   `docs/REGISTRY.yaml` regenerated with the closing ticket's entry landed in it. The stored-artifacts,
+   the closing ticket's entry present in a freshly generated registry (temp copy; `docs/REGISTRY.yaml` is an untracked local file). The stored-artifacts,
    staging-gone and working-log conditions are report-only (`WARN`, recorded in the gate ledger); a
    `FAIL` of the other two (or unparseable script output) returns `FINALIZE_INCOMPLETE` with `failing_items` instead of
    falling through to `DONE`.

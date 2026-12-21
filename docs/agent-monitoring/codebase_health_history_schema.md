@@ -99,8 +99,8 @@ rename/add/remove is a visible breaking change here, never silent drift.
 | `test_subdirectories` | int | Count of unique parent directories of git-tracked `tests/**/*.py` files (excluding the `tests/` root itself), content-based, not a raw filesystem walk. |
 | `commit_count` | int | Total commits in the repo's full history (`git log --oneline`). |
 | `doc_count` | int | Count of git-tracked `docs/**/*.md` files. |
-| `registry_size_bytes` | int | `docs/REGISTRY.yaml`'s size in bytes at snapshot time. Captured for completeness but not rendered as its own scorecard dimension — see the scorecard's registry-size fold below. |
-| `registry_size_lines` | int | `docs/REGISTRY.yaml`'s line count at snapshot time. This is the unit the scorecard actually trends for registry size (the more human-legible of the two, matching `format_report()`'s own presentation order). |
+| `registry_size_bytes` | int or null | `docs/REGISTRY.yaml`'s size in bytes at snapshot time, read from the loader's cache copy (the file is not committed); null when not measured. Captured for completeness but not rendered as its own scorecard dimension — see the scorecard's registry-size fold below. |
+| `registry_size_lines` | int or null | `docs/REGISTRY.yaml`'s line count at snapshot time (null when not measured). This is the unit the scorecard actually trends for registry size (the more human-legible of the two, matching `format_report()`'s own presentation order). |
 | `dead_bytecode_files` | int | Count of `.pyc` files anywhere in the live tree with no corresponding `.py` source. |
 | `unused_core_dependencies` | list[string] | `pyproject.toml` `[project.dependencies]` entries with no matching `import`/`from` statement anywhere in the git-tracked tree. Not a scalar — the scorecard renders this dimension as a raw value/count, never through the Δ/arrow trend branch. |
 | `churn_lines_changed_excl_bookkeeping` | int | Total insertions+deletions across full history, excluding `agent-working/agent-monitoring/*.jsonl`, `agent-working/tickets/working_log.csv`, and `docs/REGISTRY.yaml` via a real git pathspec exclusion. |

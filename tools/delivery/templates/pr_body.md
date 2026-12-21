@@ -14,6 +14,9 @@
 ## Behaviour change
 {{behaviour_change|lines=3}}
 
+## SimQ coverage
+{{simq_coverage}}
+
 ## Verification
 {{verification|lines=3}}
 
@@ -24,6 +27,9 @@
 
 ## Tickets
 {{tickets_table}}
+
+## Filed tickets
+{{filed_tickets?}}
 
 ## Review notes
 {{hand_filled}}

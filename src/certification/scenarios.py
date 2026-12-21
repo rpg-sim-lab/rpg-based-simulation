@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import List, Optional
 from src.certification.models import ScenarioExpectations
+from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, EntityState, ItemStack
 
 
@@ -20,7 +21,7 @@ class PressureInjector:
             from src.core.builder import V2EntityBuilder
             new_entities[eid] = (V2EntityBuilder(eid)
                 .kind("human")
-                .identity(occupation="PRESSURE_TARGET")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
+                .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, occupation="PRESSURE_TARGET")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
                 .location(0.0, 0.0)
                 .combat(readiness=100.0)
                 .build())
@@ -107,7 +108,7 @@ class ArenaInjector:
             .kind("human")
             .identity(occupation="HERO")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(5.0, 5.0)
-            .identity(evolution_level=1, evolution_points=0, faction=Faction.HERO_GUILD)
+            .identity(role=EntityRole.HERO, evolution_level=1, evolution_points=0, faction=Faction.HERO_GUILD)
             .combat(hp=100, max_hp=100)
             .combat(atk=50, def_stat=10)
             .inventory(max_slots=10, gold=0)
@@ -119,7 +120,7 @@ class ArenaInjector:
             .kind("goblin")
             .identity(occupation="MONSTER")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(6.0, 5.0)
-            .identity(evolution_level=1, evolution_points=0, faction=Faction.MONSTER_HORDE)
+            .identity(role=EntityRole.HERO, evolution_level=1, evolution_points=0, faction=Faction.MONSTER_HORDE)
             .combat(hp=10, max_hp=10)
             .combat(atk=5, def_stat=5)
             .inventory(max_slots=10, items=[ItemStack("MONSTER_TOOTH", 1)])
@@ -148,7 +149,7 @@ class ArenaInjector:
             .kind("goblin")
             .identity(occupation="MONSTER")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(10.0, 10.0)
-            .identity(evolution_level=10, faction=Faction.MONSTER_HORDE)
+            .identity(role=EntityRole.HERO, evolution_level=10, faction=Faction.MONSTER_HORDE)
             .combat(hp=1000, max_hp=1000)
             .combat(atk=500, def_stat=100)
             .combat(readiness=100.0)
@@ -159,7 +160,7 @@ class ArenaInjector:
             .kind("human")
             .identity(occupation="HERO")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(11.0, 10.0)
-            .identity(evolution_level=1, faction=Faction.HERO_GUILD)
+            .identity(role=EntityRole.HERO, evolution_level=1, faction=Faction.HERO_GUILD)
             .combat(hp=5, max_hp=5)
             .combat(atk=1, def_stat=1)
             .combat(readiness=100.0)
@@ -187,7 +188,7 @@ class ArenaInjector:
             .kind("human")
             .identity(occupation="HERO")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(10.0, 9.0)
-            .identity(faction=Faction.HERO_GUILD)
+            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
             .combat(hp=100, max_hp=100)
             .combat(atk=10, def_stat=10)
             .combat(readiness=100.0)
@@ -198,7 +199,7 @@ class ArenaInjector:
             .kind("human")
             .identity(occupation="HERO")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(10.0, 11.0)
-            .identity(faction=Faction.HERO_GUILD)
+            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
             .combat(hp=100, max_hp=100)
             .combat(atk=10, def_stat=10)
             .combat(readiness=100.0)
@@ -209,7 +210,7 @@ class ArenaInjector:
             .kind("goblin")
             .identity(occupation="MONSTER")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(10.0, 10.0)
-            .identity(faction=Faction.MONSTER_HORDE)
+            .identity(role=EntityRole.HERO, faction=Faction.MONSTER_HORDE)
             .combat(hp=50, max_hp=50)
             .combat(atk=5, def_stat=5)
             .combat(readiness=100.0)
@@ -240,7 +241,7 @@ class ArenaInjector:
             .kind("human")
             .identity(occupation="HERO")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(20.0, 20.0)
-            .identity(faction=Faction.HERO_GUILD)
+            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
             .combat(hp=100, max_hp=100)
             .combat(atk=10, def_stat=10)
             .social(bonds={9: SocialBond(target_id=9, familiarity=0.8)})
@@ -252,7 +253,7 @@ class ArenaInjector:
             .kind("human")
             .identity(occupation="HERO")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(21.0, 20.0)
-            .identity(faction=Faction.HERO_GUILD)
+            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
             .combat(hp=100, max_hp=100)
             .combat(atk=10, def_stat=10)
             .combat(readiness=100.0)
@@ -263,7 +264,7 @@ class ArenaInjector:
             .kind("goblin")
             .identity(occupation="MONSTER")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(20.0, 21.0)
-            .identity(faction=Faction.MONSTER_HORDE)
+            .identity(role=EntityRole.HERO, faction=Faction.MONSTER_HORDE)
             .combat(hp=50, max_hp=50)
             .combat(atk=5, def_stat=5)
             .combat(readiness=100.0)
@@ -293,7 +294,7 @@ class ArenaInjector:
             .kind("human")
             .identity(occupation="HERO")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(5.0, 5.0)
-            .identity(evolution_level=1, faction=Faction.HERO_GUILD)
+            .identity(role=EntityRole.HERO, evolution_level=1, faction=Faction.HERO_GUILD)
             .combat(hp=100, max_hp=100)
             .combat(atk=50, def_stat=10)
             .inventory(max_slots=10, gold=0)
@@ -415,7 +416,7 @@ class GameplayInjector:
         new_entities = dict(state.entities)
         new_entities[1] = (V2EntityBuilder(1)
             .kind("human")
-            .identity(occupation="actor")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
+            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, occupation="actor")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(0.0, 0.0)
             .properties({"work_kind": "ENTITY_MOVE", "payload": {"target_position": (0.0, float(distance))}})
             .combat(readiness=100.0)
@@ -436,7 +437,7 @@ class GameplayInjector:
         from src.core.builder import V2EntityBuilder
         actor = (V2EntityBuilder(1)
             .kind("human")
-            .identity(occupation="actor")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
+            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, occupation="actor")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(0.0, 1.0)
             .interaction(target_node_id=100, progress=0)
             .inventory(max_slots=10)
@@ -464,7 +465,7 @@ class GameplayInjector:
             EntityState, ResourceNodeState, InteractionComponent, 
             InventoryComponent, IdentityComponent, NavigationComponent
         )
-        from src.core.strategic import StrategicComponent, BlockerState, LeadState
+        from src.core.strategic import StrategicComponent, BlockerState, LeadState, LeadCertainty
         from dataclasses import replace
         
         # 1. Resource Node at (1.0, 0.0)
@@ -477,7 +478,7 @@ class GameplayInjector:
         # 2. Hero at Town (0.0, 0.0) with Craft Intent but no materials
         actor = (V2EntityBuilder(1)
             .kind("human")
-            .identity(occupation="hero")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
+            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, occupation="hero")  # M1 step 4: kind is the species id; occupation is the label the fixture wrote as kind
             .location(0.0, 0.0)
             .identity(
                 craft_target="craft_steel_sword",
@@ -485,7 +486,7 @@ class GameplayInjector:
             )
             .navigation(target=(0.0, 0.0))
             .strategic(leads={
-                "lead_ore": LeadState(id="lead_ore", kind="location", subject="iron_ore", detail="1.0,0.0")
+                "lead_ore": LeadState(id="lead_ore", kind="location", subject="iron_ore", detail="1.0,0.0", certainty=LeadCertainty.PRECISE)
             })
             .inventory(
                 max_slots=10, 

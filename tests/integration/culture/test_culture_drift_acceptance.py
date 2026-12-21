@@ -4,7 +4,7 @@ Proves that two regions with different narrative histories produce measurably
 different CultureState values and entity motivation deltas.
 
   calamity_region — 3 calamity events (significance=0.85 each)
-  hero_region     — 3 entity_death HERO events (significance=0.8 each)
+  hero_region     — 3 entity_death events labelled HERO (significance=0.8 each); the label adds nothing (item 8 stage 8c)
 
 No engine is started. Derivation uses synthetic NarrativeLedgerEntry objects
 grouped by ChronicleGrouper and derived by CultureDeriver.
@@ -65,46 +65,25 @@ def _build_synthetic_ledger() -> list[NarrativeLedgerEntry]:
 
 
 @pytest.mark.integration
-def test_two_regions_diverge_after_5_episodes():
-    """Calamity region develops higher fatalism; hero region develops higher hero_veneration."""
+def test_a_calamity_region_drifts_and_a_region_of_hero_labelled_deaths_does_not():
+    """Calamity region develops fatalism; labelled deaths add no culture, so hero_region derives nothing (item 8 stage 8c)."""
     entries = _build_synthetic_ledger()
     hierarchy = ChronicleGrouper().group(entries)
     cultures = CultureDeriver.derive(hierarchy)
 
     assert "calamity_region" in cultures, "calamity_region must be in derived cultures"
-    assert "hero_region" in cultures, "hero_region must be in derived cultures"
-
-    calamity_cs = cultures["calamity_region"]
-    hero_cs = cultures["hero_region"]
-
-    # AC: calamity region has substantially higher fatalism
-    assert calamity_cs.fatalism > hero_cs.fatalism + 0.3, (
-        f"Expected calamity_region.fatalism ({calamity_cs.fatalism:.3f}) > "
-        f"hero_region.fatalism ({hero_cs.fatalism:.3f}) + 0.3"
-    )
-
-    # AC: hero region has substantially higher hero_veneration
-    assert hero_cs.hero_veneration > calamity_cs.hero_veneration + 0.3, (
-        f"Expected hero_region.hero_veneration ({hero_cs.hero_veneration:.3f}) > "
-        f"calamity_region.hero_veneration ({calamity_cs.hero_veneration:.3f}) + 0.3"
-    )
+    assert cultures["calamity_region"].fatalism > 0.3
+    assert cultures["calamity_region"].hero_veneration == 0.0
+    assert "hero_region" not in cultures
 
 
 @pytest.mark.integration
-def test_calamity_region_higher_caution_delta_than_hero_region():
-    """Caution-tag motivation delta is measurably higher in the calamity region."""
+def test_calamity_region_has_a_caution_delta_and_labelled_deaths_have_none():
+    """Caution-tag motivation delta exists for the calamity region; a region of labelled deaths derives no culture."""
     entries = _build_synthetic_ledger()
     hierarchy = ChronicleGrouper().group(entries)
     cultures = CultureDeriver.derive(hierarchy)
 
-    calamity_delta = CulturalBiasApplicator.compute_culture_delta(
-        cultures["calamity_region"], ["caution"]
-    )
-    hero_delta = CulturalBiasApplicator.compute_culture_delta(
-        cultures["hero_region"], ["caution"]
-    )
-
-    assert calamity_delta > hero_delta + 0.1, (
-        f"Expected calamity_region caution delta ({calamity_delta:.3f}) > "
-        f"hero_region caution delta ({hero_delta:.3f}) + 0.1"
-    )
+    calamity_delta = CulturalBiasApplicator.compute_culture_delta(cultures["calamity_region"], ["caution"])
+    assert calamity_delta > 0.1
+    assert "hero_region" not in cultures

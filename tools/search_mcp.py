@@ -148,15 +148,23 @@ def _run_search(query: str, top_k: int = 8, section: str | None = None,
     With `with_staleness` (what the `search_docs` tool passes), a stale index returns
     `{"results": [...], "stale": {"changed": n, "new": n, "removed": n}}` instead of the bare list, and an index whose
     manifest cannot be read gets `"stale": {"unknown": true}`; a current index still returns the bare list
-    (TCK-20261006-KNOWLEDGE-INDEX-STALE-WARNING). The results are returned either way; the warning never blocks."""
+    (TCK-20261006-KNOWLEDGE-INDEX-STALE-WARNING). From a checkout that does not own the index, the dict also carries
+    `"not_indexed": "..."`: this branch's own content is not in it. The results are returned either way; neither
+    warning blocks."""
     results = _search_shared_or_local(query, top_k=top_k, section=section, mode=mode)
     degraded = results if isinstance(results, dict) and "degraded" in results else None
     if not with_staleness or not (isinstance(results, list) or degraded):
         return results
+    notes: dict = {}
     stale = _ks.index_staleness(_DB_PATH)
+    if stale:
+        notes["stale"] = stale
+    unindexed = _ks.not_indexed_note(_DB_PATH, _TOOLS_DIR.resolve().parent)
+    if unindexed:
+        notes["not_indexed"] = unindexed
     if degraded is not None:
-        return {**degraded, "stale": stale} if stale else degraded
-    return {"results": results, "stale": stale} if stale else results
+        return {**degraded, **notes}
+    return {"results": results, **notes} if notes else results
 
 
 _DEGRADED_STARTING = "lexical_only_server_starting"
@@ -211,26 +219,38 @@ def _search_lexical(query: str, top_k: int = 8, section: str | None = None) -> l
     scores = bm25.get_scores(tokens)
     top = max(float(max(scores)), 0.0) if len(scores) else 0.0
     order = sorted(range(len(doc_ids)), key=lambda i: scores[i], reverse=True)
+    docs_root = _ks._index_owner_root(_DB_PATH)
     results: list[dict] = []
+    seen: set[str] = set()
     con = sqlite3.connect(str(_DB_PATH))
     try:
-        for i in order[: _hr.candidate_k(top_k)]:
-            if scores[i] <= 0:
+        for i in order:
+            if scores[i] <= 0 or len(seen) >= _hr.candidate_k(top_k):
                 break
+            if doc_ids[i] in seen:
+                continue
+            seen.add(doc_ids[i])
             row = _hr._fetch_row_by_doc_id(con, doc_ids[i])
             if row is None:
                 continue
-            _, doc_id, path, heading, row_section, text, _source = row
+            _, doc_id, path, heading, row_section, text, source_type = row
             if section and row_section != section:
                 continue
+            keyword_score = round(float(scores[i]) / top, 4) if top else 0.0
+            frontmatter = _hr.read_frontmatter(docs_root, path) if docs_root else None
+            weight = _hr.history_weight(query, doc_id, path, source_type, frontmatter) if docs_root else 1.0
             results.append({
                 "doc_id": doc_id, "title": _derive_title(doc_id), "heading": heading or "", "source_path": path,
-                "section": row_section or "", "score": round(float(scores[i]) / top, 4) if top else 0.0,
-                "semantic_score": 0.0, "keyword_score": round(float(scores[i]) / top, 4) if top else 0.0,
+                "section": row_section or "", "score": round(keyword_score * weight, 4),
+                "semantic_score": 0.0, "keyword_score": keyword_score,
                 "excerpt": text[:200].replace("\n", " "),
+                "authority": str((frontmatter or {}).get("authority") or _hr.UNRATED),
+                "status": str((frontmatter or {}).get("status") or _hr.UNRATED),
+                "kind": _hr.resolve_metadata(path, source_type, {})["kind"],
             })
     finally:
         con.close()
+    results.sort(key=lambda r: r["score"], reverse=True)
     return results[:top_k]
 
 
@@ -265,6 +285,8 @@ def _search(query: str, top_k: int = 8, section: str | None = None,
             bm25_obj=bm25,
             bm25_doc_ids=doc_ids,
             top_k=top_k,
+            query=query,
+            docs_root=_ks._index_owner_root(_DB_PATH),
         )
     except Exception:
         hybrid_results = []
@@ -293,6 +315,9 @@ def _search(query: str, top_k: int = 8, section: str | None = None,
             "semantic_score": round(r.semantic_score or 0.0, 4),
             "keyword_score": round(r.keyword_score or 0.0, 4),
             "excerpt": r.text[:200].replace("\n", " "),
+            "authority": r.authority,
+            "status": r.freshness,
+            "kind": r.kind,
         })
 
     results.sort(key=lambda r: r["score"], reverse=True)
@@ -310,7 +335,9 @@ def _run_health() -> dict:
         con = sqlite3.connect(str(_DB_PATH))
         chunk_count = con.execute("SELECT COUNT(*) FROM knowledge_docs").fetchone()[0]
         con.close()
+        unindexed = _ks.not_indexed_note(_DB_PATH, _TOOLS_DIR.resolve().parent)
         return {
+            **({"not_indexed": unindexed} if unindexed else {}),
             "status": "ok",
             "index_version": index_version,
             "chunks": chunk_count,

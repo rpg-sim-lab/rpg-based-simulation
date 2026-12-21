@@ -11,7 +11,7 @@ from pathlib import Path
 
 HELPERS = {"nearest_building", "nearest_resource_node", "get_nodes_near", "nearest_town_tile", "nearest_sale", "nearest_work", "nearest_inn", "nearest_serving"}
 ATTRS = {"buildings", "resource_nodes", "corpses", "town_center", "town_tiles"}
-REASONS = ("WORLD_BUILD", "ARRIVAL_OR_ACTION", "CHOSEN_TARGET", "WORLD_SIM", "OFFLINE_TOOL", "INFRA", "OBSERVER", "KNOWN_PLACE_MODULE", "S3_LEADS")
+REASONS = ("WORLD_BUILD", "ARRIVAL_OR_ACTION", "CHOSEN_TARGET", "WORLD_SIM", "OFFLINE_TOOL", "INFRA", "OBSERVER", "KNOWN_PLACE_MODULE", "TELLER_REGION")
 S2B_II = "S2B_II: TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES"
 
 # (file, enclosing function, name) -> reason. Every entry carries one of REASONS or S2B_II (the 15 sites S2b-ii removes: F1 = their count).
@@ -42,9 +42,9 @@ ALLOWLIST = {
     ('src/content/validator.py', 'CatalogValidator._validate_building_relations', 'buildings'): 'WORLD_BUILD',
     ('src/content/validator.py', 'CatalogValidator._validate_recipe_relations', 'buildings'): 'WORLD_BUILD',
     ('src/core/conservation.py', 'ResourceTransactionResolver.resolve', 'buildings'): 'ARRIVAL_OR_ACTION',
-    ('src/core/conservation.py', 'ResourceTransactionResolver.resolve', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', 'ResourceTransactionResolver.resolve', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', '_corpse_food_result', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/core/conservation.py', '_corpse_result', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', '_service_credit', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', '_shop_sell_result', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/core/conservation.py', '_wage_result', 'buildings'): 'ARRIVAL_OR_ACTION',
@@ -74,6 +74,8 @@ ALLOWLIST = {
     ('src/engine/blacksmith.py', 'BlacksmithSystem.enforce', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/building_arrival.py', '_hunger_arrival', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/building_arrival.py', 'building_arrival_update', 'buildings'): 'ARRIVAL_OR_ACTION',
+    # Scans only corpses at the position of the corpse SpatialQueryService already mapped from the body's target (the loot taboo's fallback to another corpse on that tile).
+    ('src/engine/carcass.py', 'lootable_corpse', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._entity_and_world_fields', 'buildings'): 'INFRA',
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._entity_and_world_fields', 'corpses'): 'INFRA',
     ('src/engine/checkpoint.py', 'CanonicalStateHasher._entity_and_world_fields', 'resource_nodes'): 'INFRA',
@@ -155,7 +157,7 @@ ALLOWLIST = {
     ('src/observability/run_ledger.py', 'RunLedger._count_meat', 'corpses'): 'OBSERVER',
     ('src/observability/run_ledger.py', 'RunLedger._items_that_left', 'corpses'): 'OBSERVER',
     ('src/observability/sleep_ledger.py', 'SleepLedger._lodging', 'buildings'): 'OBSERVER',
-    ('src/observability/starvation_record.py', '_attempted_way', 'resource_nodes'): 'S3_LEADS',
+    ('src/observability/starvation_record.py', '_attempted_way', 'resource_nodes'): 'OBSERVER',
     ('src/observability/warehouse/provenance_lookup.py', 'ProvenanceLookupService._resolve_id_key', 'buildings'): 'OBSERVER',
     ('src/observability/warehouse/provenance_lookup.py', 'ProvenanceLookupService.get_building_origin', 'buildings'): 'OBSERVER',
     ('src/perf/scenarios.py', 'build_metropolis_state', 'resource_nodes'): 'WORLD_BUILD',
@@ -171,7 +173,11 @@ ALLOWLIST = {
     ('src/systems/world_systems/harvesting.py', 'HarvestSystem.update', 'resource_nodes'): 'WORLD_SIM',
     ('src/systems/world_systems/navigation.py', 'FlowFieldService.get_flow_direction', 'town_center'): 'CHOSEN_TARGET',
     ('src/systems/world_systems/navigation.py', 'NavigationSystem.get_next_step', 'town_center'): 'CHOSEN_TARGET',
-    ('src/town/guild.py', 'GuildAction.visit', 'resource_nodes'): 'S3_LEADS',
+    ('src/town/guild.py', '_vein_region_leads', 'resource_nodes'): 'TELLER_REGION',   # S3: every vein, to name its region only (stopgap, #1093 7791882043); no coordinate enters a lead
+    ('src/engine/known_places.py', 'every_standing_place', 'buildings'): 'OBSERVER',   # S3: the starvation record's true column
+    ('src/engine/known_places.py', 'every_standing_place', 'resource_nodes'): 'OBSERVER',
+    ('src/engine/known_places.py', 'every_standing_place', 'corpses'): 'OBSERVER',
+    ('src/engine/lead_search.py', 'known_node_of.yields_it', 'resource_nodes'): 'KNOWN_PLACE_MODULE',   # a known node's static item, by id
     ('src/town/home_storage.py', 'HomeStorageService.transfer_from_home', 'town_center'): 'ARRIVAL_OR_ACTION',
     ('src/town/home_storage.py', 'HomeStorageService.transfer_to_home', 'town_center'): 'ARRIVAL_OR_ACTION',
     ('src/town/shop.py', 'ShopService.buy_item', 'buildings'): 'ARRIVAL_OR_ACTION',
@@ -179,7 +185,6 @@ ALLOWLIST = {
     ('src/town/town_navigation.py', 'TownNavigation.get_nearest_service', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/town/town_navigation.py', 'TownNavigation.is_in_town', 'town_center'): 'ARRIVAL_OR_ACTION',
     ('src/world/ecology.py', 'ResourceEcologyService.process_ecology', 'resource_nodes'): 'WORLD_SIM',
-    ('src/world/regional_sovereignty.py', 'RegionalSovereigntyService.process_taxation', 'buildings'): 'WORLD_SIM',
     ('src/worldassembly/context.py', 'CompileContext.register_building', 'buildings'): 'WORLD_BUILD',
     ('src/worldassembly/context.py', 'CompileContext.to_dict', 'buildings'): 'WORLD_BUILD',
     ('src/worldassembly/resolver.py', 'WorldAssemblyResolver.resolve_module_contribution', 'buildings'): 'WORLD_BUILD',

@@ -1,0 +1,132 @@
+max ticks 2000 min 200
+== R1a  (sums over 137 cells; all cells < 1 day so day index 0 only) ==
+day0 hunger_drop_sum          CONTROL=23310.5000 R3A=23610.4500 diff=+299.9500
+day0 ledger_body_ticks        CONTROL=1966358.0000 R3A=1963191.0000 diff=-3167.0000
+day0 ledger_hunger_drops      CONTROL=831.0000 R3A=842.0000 diff=+11.0000
+day0 ledger_meals             CONTROL=831.0000 R3A=842.0000 diff=+11.0000
+day0 ledger_starving_ticks    CONTROL=1131.0000 R3A=424.0000 diff=-707.0000
+day0 living_at_start_ledger   CONTROL=4004.0000 R3A=4004.0000 diff=+0.0000
+day0 meals                    CONTROL=831.0000 R3A=842.0000 diff=+11.0000
+day0 other_deaths             CONTROL=837.0000 R3A=833.0000 diff=-4.0000
+day0 starving_crossings       CONTROL=7.0000 R3A=3.0000 diff=-4.0000
+day0 weakened_crossings       CONTROL=27.0000 R3A=13.0000 diff=-14.0000
+cells where any hunger metric differs:
+  ('frontier_marches_seed456_200t', 0) {'ledger_body_ticks@d0': (13015, 12947), 'other_deaths@d0': (7, 9)}
+  ('hero_guild_routing_seed42_1000t', 0) {'hunger_drop_sum@d0': (713.0, 632.7), 'ledger_hunger_drops@d0': (20, 18), 'ledger_meals@d0': (20, 18), 'meals@d0': (20, 18)}
+  ('hero_guild_routing_seed456_500t', 0) {'ledger_body_ticks@d0': (13107, 13175), 'other_deaths@d0': (11, 10)}
+  ('sandbox_world_seed42_1000t', 0) {'hunger_drop_sum@d0': (579.35, 599.75), 'ledger_body_ticks@d0': (24529, 24542)}
+  ('sandbox_world_seed42_2000t', 0) {'hunger_drop_sum@d0': (1783.87, 1427.25), 'ledger_body_ticks@d0': (49360, 45927), 'ledger_hunger_drops@d0': (70, 57), 'ledger_meals@d0': (70, 57), 'meals@d0': (70, 57), 'other_deaths@d0': (2, 6), 'weakened_crossings@d0': (1, 0)}
+  ('sandbox_world_seed42_2000t', 1) {'hunger_drop_sum@d0': (1390.55, 1671.34), 'ledger_body_ticks@d0': (46208, 47931), 'ledger_hunger_drops@d0': (56, 66), 'ledger_meals@d0': (56, 66), 'ledger_starving_ticks@d0': (251, 124), 'meals@d0': (56, 66), 'other_deaths@d0': (6, 5), 'weakened_crossings@d0': (2, 1)}
+  ('sandbox_world_seed42_2000t', 2) {'hunger_drop_sum@d0': (1625.07, 1566.65), 'ledger_body_ticks@d0': (49947, 49826), 'ledger_hunger_drops@d0': (59, 57), 'ledger_meals@d0': (59, 57), 'meals@d0': (59, 57), 'other_deaths@d0': (4, 2), 'weakened_crossings@d0': (2, 1)}
+  ('sandbox_world_seed42_2000t', 3) {'hunger_drop_sum@d0': (1526.57, 1516.7), 'ledger_body_ticks@d0': (46884, 46022), 'ledger_hunger_drops@d0': (56, 58), 'ledger_meals@d0': (56, 58), 'ledger_starving_ticks@d0': (13, 0), 'meals@d0': (56, 58), 'other_deaths@d0': (3, 4), 'starving_crossings@d0': (1, 0), 'weakened_crossings@d0': (2, 0)}
+  ('sandbox_world_seed42_2000t', 4) {'hunger_drop_sum@d0': (1528.32, 1422.64), 'ledger_body_ticks@d0': (53526, 51667), 'ledger_hunger_drops@d0': (61, 58), 'ledger_meals@d0': (61, 58), 'ledger_starving_ticks@d0': (265, 200), 'meals@d0': (61, 58), 'other_deaths@d0': (6, 7), 'starving_crossings@d0': (2, 1), 'weakened_crossings@d0': (4, 2)}
+  ('sandbox_world_seed42_2000t', 5) {'hunger_drop_sum@d0': (1425.72, 1516.7), 'ledger_body_ticks@d0': (45803, 46022), 'ledger_hunger_drops@d0': (53, 58), 'ledger_meals@d0': (53, 58), 'ledger_starving_ticks@d0': (251, 0), 'meals@d0': (53, 58), 'starving_crossings@d0': (1, 0), 'weakened_crossings@d0': (2, 0)}
+  ('sandbox_world_seed42_2000t', 6) {'hunger_drop_sum@d0': (1425.72, 1516.7), 'ledger_body_ticks@d0': (45803, 46022), 'ledger_hunger_drops@d0': (53, 58), 'ledger_meals@d0': (53, 58), 'ledger_starving_ticks@d0': (251, 0), 'meals@d0': (53, 58), 'starving_crossings@d0': (1, 0), 'weakened_crossings@d0': (2, 0)}
+  ('sandbox_world_seed42_2000t', 7) {'hunger_drop_sum@d0': (1599.6, 1649.7), 'ledger_body_ticks@d0': (49008, 47473), 'ledger_hunger_drops@d0': (64, 69), 'ledger_meals@d0': (64, 69), 'meals@d0': (64, 69), 'other_deaths@d0': (4, 5), 'weakened_crossings@d0': (3, 2)}
+  ('sandbox_world_seed42_2000t', 8) {'hunger_drop_sum@d0': (1351.11, 1622.17), 'ledger_body_ticks@d0': (44852, 48197), 'ledger_hunger_drops@d0': (56, 64), 'ledger_meals@d0': (56, 64), 'meals@d0': (56, 64), 'other_deaths@d0': (10, 4), 'weakened_crossings@d0': (1, 0)}
+  ('simq_routing_test_seed123_500t', 0) {'ledger_body_ticks@d0': (13539, 13546)}
+  ('simq_routing_test_seed42_1000t', 0) {'hunger_drop_sum@d0': (328.95, 516.1), 'ledger_body_ticks@d0': (26604, 26607), 'ledger_hunger_drops@d0': (11, 16), 'ledger_meals@d0': (11, 16), 'meals@d0': (11, 16)}
+  ('simq_routing_test_seed42_500t', 0) {'ledger_body_ticks@d0': (13604, 13607)}
+  ('unit_faction_tension_seed42_1000t', 0) {'hunger_drop_sum@d0': (579.35, 599.75), 'ledger_body_ticks@d0': (24529, 24542)}
+  ('unit_faction_tension_seed42_2000t', 0) {'hunger_drop_sum@d0': (1783.87, 1427.25), 'ledger_body_ticks@d0': (49360, 45927), 'ledger_hunger_drops@d0': (70, 57), 'ledger_meals@d0': (70, 57), 'meals@d0': (70, 57), 'other_deaths@d0': (2, 6), 'weakened_crossings@d0': (1, 0)}
+  ('urban_political_seed123_1000t', 0) {'hunger_drop_sum@d0': (439.4, 414.35), 'ledger_body_ticks@d0': (23672, 23802)}
+  ('urban_political_seed123_1000t', 1) {'hunger_drop_sum@d0': (302.65, 315.55)}
+  ('urban_political_seed123_1000t', 3) {'hunger_drop_sum@d0': (89.5, 59.9), 'ledger_body_ticks@d0': (16455, 17658), 'ledger_hunger_drops@d0': (3, 2), 'ledger_meals@d0': (3, 2), 'meals@d0': (3, 2), 'other_deaths@d0': (25, 22)}
+  ('urban_political_seed123_1000t', 4) {'hunger_drop_sum@d0': (89.85, 155.35), 'ledger_body_ticks@d0': (16451, 17287), 'ledger_hunger_drops@d0': (3, 4), 'ledger_meals@d0': (3, 4), 'meals@d0': (3, 4), 'other_deaths@d0': (27, 23)}
+  ('urban_political_seed123_1000t', 6) {'hunger_drop_sum@d0': (370.25, 336.0), 'ledger_hunger_drops@d0': (9, 8), 'ledger_meals@d0': (9, 8), 'meals@d0': (9, 8)}
+  ('urban_political_seed123_1000t', 7) {'hunger_drop_sum@d0': (327.65, 410.95), 'ledger_body_ticks@d0': (22749, 23214), 'ledger_hunger_drops@d0': (8, 10), 'ledger_meals@d0': (8, 10), 'meals@d0': (8, 10), 'other_deaths@d0': (11, 9)}
+  ('urban_political_seed123_1000t', 8) {'hunger_drop_sum@d0': (370.25, 336.0), 'ledger_hunger_drops@d0': (9, 8), 'ledger_meals@d0': (9, 8), 'meals@d0': (9, 8)}
+  ('urban_political_seed123_500t', 0) {'ledger_body_ticks@d0': (12672, 12705), 'other_deaths@d0': (8, 7)}
+  ('urban_political_seed123_500t', 3) {'ledger_body_ticks@d0': (11623, 11786)}
+  ('urban_political_seed123_500t', 4) {'ledger_body_ticks@d0': (11522, 11555)}
+  ('urban_political_seed123_500t', 7) {'ledger_body_ticks@d0': (12705, 12681), 'other_deaths@d0': (7, 8)}
+  ('urban_political_seed42_1000t', 2) {'hunger_drop_sum@d0': (180.6, 250.75), 'ledger_body_ticks@d0': (21882, 21682), 'ledger_hunger_drops@d0': (5, 6), 'ledger_meals@d0': (5, 6), 'meals@d0': (5, 6), 'other_deaths@d0': (13, 12)}
+  ('urban_political_seed42_1000t', 8) {'hunger_drop_sum@d0': (207.6, 238.1), 'ledger_body_ticks@d0': (23955, 23530), 'other_deaths@d0': (11, 14)}
+  ('urban_political_seed42_500t', 2) {'ledger_body_ticks@d0': (12569, 12514), 'other_deaths@d0': (9, 10)}
+  ('urban_political_seed456_1000t', 0) {'hunger_drop_sum@d0': (329.25, 445.65), 'ledger_body_ticks@d0': (25675, 26042), 'ledger_hunger_drops@d0': (8, 11), 'ledger_meals@d0': (8, 11), 'meals@d0': (8, 11), 'other_deaths@d0': (8, 7)}
+  ('urban_political_seed456_500t', 0) {'ledger_body_ticks@d0': (14076, 14081)}
+== R1b ==
+kind-map conflicts {'CONTROL': 0, 'R3A': 0}
+KILL killer->victim
+  ? -> goblin: CONTROL=14 R3A=17 diff=+3
+  ? -> human: CONTROL=21 R3A=18 diff=-3
+  ? -> small_plant_eater: CONTROL=10 R3A=3 diff=-7
+  goblin -> human: CONTROL=29 R3A=28 diff=-1
+  goblin -> undead: CONTROL=2 R3A=2 diff=+0
+  human -> goblin: CONTROL=70 R3A=67 diff=-3
+  human -> human: CONTROL=509 R3A=506 diff=-3
+  human -> orc: CONTROL=2 R3A=2 diff=+0
+  human -> small_plant_eater: CONTROL=28 R3A=32 diff=+4
+  human -> undead: CONTROL=3 R3A=2 diff=-1
+  orc -> human: CONTROL=2 R3A=2 diff=+0
+  orc -> lizardfolk: CONTROL=3 R3A=5 diff=+2
+  undead -> goblin: CONTROL=2 R3A=2 diff=+0
+  undead -> human: CONTROL=2 R3A=1 diff=-1
+  wolf -> small_plant_eater: CONTROL=1 R3A=2 diff=+1
+  total 698 689
+EAT (CORPSE_FOOD meals) eater->corpse
+  ? -> corpse(kind not in event): CONTROL=13 R3A=9 diff=-4
+  human -> corpse(kind not in event): CONTROL=36 R3A=46 diff=+10
+  wolf -> corpse(kind not in event): CONTROL=3 R3A=4 diff=+1
+  total 52 59
+body_died by victim kind,cause
+  ('elf', 'DEFEAT') 1 1 0
+  ('goblin', 'COMBAT') 86 86 0
+  ('goblin', 'DEFEAT') 9 9 0
+  ('goblin', 'HAZARD') 20 20 0
+  ('human', 'COMBAT') 563 555 -8
+  ('human', 'DEFEAT') 45 46 1
+  ('human', 'HAZARD') 35 39 4
+  ('lizardfolk', 'COMBAT') 3 5 2
+  ('lizardfolk', 'DEFEAT') 1 1 0
+  ('orc', 'COMBAT') 2 2 0
+  ('orc', 'HAZARD') 4 4 0
+  ('small_plant_eater', 'COMBAT') 39 37 -2
+  ('undead', 'COMBAT') 5 4 -1
+  ('undead', 'HAZARD') 24 24 0
+== R1c ==
+77 differ; 60 same
+DIFF crowded_frontier_seed123_200t [0] | same offsets: []
+DIFF crowded_frontier_seed42_200t [0] | same offsets: []
+DIFF frontier_extended_seed42_200t [0] | same offsets: []
+DIFF frontier_extended_seed456_200t [0] | same offsets: []
+DIFF frontier_living_world_seed123_200t [0] | same offsets: []
+DIFF frontier_living_world_seed42_200t [0] | same offsets: []
+DIFF frontier_marches_seed42_200t [0] | same offsets: []
+DIFF frontier_marches_seed456_200t [0] | same offsets: []
+DIFF generated_frontier_3_42_seed123_200t [0] | same offsets: []
+DIFF generated_frontier_3_42_seed42_1000t [0] | same offsets: []
+DIFF generated_frontier_3_42_seed42_200t [0] | same offsets: []
+DIFF hero_guild_routing_seed123_500t [0] | same offsets: []
+DIFF hero_guild_routing_seed42_1000t [0] | same offsets: []
+DIFF hero_guild_routing_seed42_500t [0, 1, 5] | same offsets: [2, 3, 4, 6, 7, 8]
+DIFF hero_guild_routing_seed456_500t [0] | same offsets: []
+DIFF lifecycle_full_coverage_world_seed42_200t [0] | same offsets: []
+DIFF sandbox_world_seed137_200t [0] | same offsets: []
+DIFF sandbox_world_seed42_1000t [0] | same offsets: []
+DIFF sandbox_world_seed42_2000t [0, 1, 2, 3, 4, 5, 6, 7, 8] | same offsets: []
+DIFF sandbox_world_seed42_200t [0] | same offsets: []
+DIFF sandbox_world_seed999_200t [0] | same offsets: []
+DIFF simq_routing_test_seed123_500t [0] | same offsets: []
+DIFF simq_routing_test_seed42_1000t [0] | same offsets: []
+DIFF simq_routing_test_seed42_500t [0] | same offsets: []
+DIFF simq_routing_test_seed456_500t [0] | same offsets: []
+DIFF swamp_border_world_seed123_200t [0] | same offsets: []
+DIFF swamp_border_world_seed42_200t [0, 1, 2, 3, 4, 5, 6, 7, 8] | same offsets: []
+DIFF swamp_border_world_seed456_200t [0] | same offsets: []
+DIFF unit_faction_tension_seed123_200t [0] | same offsets: []
+DIFF unit_faction_tension_seed42_1000t [0] | same offsets: []
+DIFF unit_faction_tension_seed42_2000t [0] | same offsets: []
+DIFF unit_faction_tension_seed42_200t [0] | same offsets: []
+DIFF unit_information_density_seed123_200t [0] | same offsets: []
+DIFF unit_information_source_seed123_200t [0] | same offsets: []
+DIFF unit_selfmodel_pilot_seed123_200t [0] | same offsets: []
+DIFF unit_selfmodel_pilot_seed42_1000t [0] | same offsets: []
+DIFF unit_selfmodel_pilot_seed456_200t [0] | same offsets: []
+DIFF urban_political_seed123_1000t [0, 1, 3, 4, 6, 7, 8] | same offsets: [2, 5]
+DIFF urban_political_seed123_500t [0, 1, 3, 4, 6, 7, 8] | same offsets: [2, 5]
+DIFF urban_political_seed42_1000t [1, 2, 8] | same offsets: [0, 3, 4, 5, 6, 7]
+DIFF urban_political_seed42_2000t [0] | same offsets: []
+DIFF urban_political_seed42_500t [2, 8] | same offsets: [0, 1, 3, 4, 5, 6, 7]
+DIFF urban_political_seed456_1000t [0] | same offsets: []
+DIFF urban_political_seed456_500t [0] | same offsets: []

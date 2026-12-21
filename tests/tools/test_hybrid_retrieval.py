@@ -386,3 +386,97 @@ class TestModeRoutingGuard:
         )
         assert _ks.cmd_query(keyword_args) == 0
         assert calls == [], f"keyword mode called hybrid_fuse_and_filter: {calls}"
+
+
+# ---------------------------------------------------------------------------
+# TCK-20261031-SDLC-CONTEXT-AND-SESSION-RELIABILITY items 2a and 2b
+# ---------------------------------------------------------------------------
+
+_CURRENT = "docs/engine/current_rules.md"
+_OLD_PLAN = "docs/plans/old_rollout_plan.md"
+_IDEA = "docs/brainstorm/wild_idea.md"
+_LIVE_IDEA = "docs/brainstorm/live_idea.md"
+
+
+def _write_docs(root: Path) -> None:
+    for path, text in {
+        _CURRENT: "---\nstatus: active\nauthority: P1\n---\nbody\n",
+        _OLD_PLAN: "---\nstatus: historical\nauthority: P2\n---\nbody\n",
+        _IDEA: "# no frontmatter\n",
+        _LIVE_IDEA: "---\nstatus: active\n---\nbody\n",
+    }.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+
+
+def _fuse(tmp_path, monkeypatch, rows, *, dense, lexical, query="rollout rules", docs_root=None, top_k=8):
+    """`rows` are (doc_id, path, source_type); `dense` and `lexical` are row indexes, best first."""
+    conn = _make_docs_db(tmp_path, [(i, d, p, f"row {i}", "docs", "text", s) for i, (d, p, s) in enumerate(rows)])
+    monkeypatch.setattr(_hr, "_dense_candidates", lambda conn, vec, k: [
+        (i, rows[i][0], rows[i][1], f"row {i}", "docs", "text", rows[i][2], 0.1) for i in dense])
+    scores = [0.0] * len(rows)
+    for rank, i in enumerate(lexical):
+        scores[i] = float(len(lexical) - rank)
+    results = _hr.hybrid_fuse_and_filter(
+        conn=conn, query_vec_bytes=b"", query_tokens=query.split(), bm25_obj=_FakeBM25(scores),
+        bm25_doc_ids=[r[0] for r in rows], top_k=top_k, query=query, docs_root=docs_root)
+    conn.close()
+    return results
+
+
+def test_a_doc_id_repeated_in_a_channel_counts_once_and_keeps_the_best_row(tmp_path, monkeypatch):
+    rows = [("TCK-1", "tickets/TCK-1.md", "ticket"), ("TCK-1", "tickets/investigation.md", "investigation"),
+            ("TCK-1", "tickets/working_log.csv", "working_log")]
+    (result,) = _fuse(tmp_path, monkeypatch, rows, dense=[0, 1, 2], lexical=[0, 1, 2])
+
+    assert result.rrf_score == pytest.approx(2.0 / 61)
+    assert result.path == "tickets/TCK-1.md" and result.keyword_score == 1.0
+
+
+def test_history_ranks_below_a_current_document_at_equal_relevance(tmp_path, monkeypatch):
+    _write_docs(tmp_path)
+    rows = [("plans/old_rollout_plan", _OLD_PLAN, "doc_chunk"), ("brainstorm/wild_idea", _IDEA, "doc_chunk"),
+            ("engine/current_rules", _CURRENT, "doc_chunk"), ("brainstorm/live_idea", _LIVE_IDEA, "doc_chunk")]
+    results = _fuse(tmp_path, monkeypatch, rows, dense=[0, 1, 2, 3], lexical=[], docs_root=tmp_path)
+
+    assert [r.path for r in results] == [_CURRENT, _LIVE_IDEA, _OLD_PLAN, _IDEA]
+    by_path = {r.path: r for r in results}
+    assert (by_path[_OLD_PLAN].authority, by_path[_OLD_PLAN].freshness) == ("P2", "historical")
+    assert by_path[_IDEA].freshness == _hr.UNRATED
+
+
+@pytest.mark.parametrize("query", ["old rollout plan", "plans/old_rollout_plan", f"see {_OLD_PLAN}"])
+def test_history_named_by_the_query_is_not_down_weighted(tmp_path, monkeypatch, query):
+    _write_docs(tmp_path)
+    rows = [("plans/old_rollout_plan", _OLD_PLAN, "doc_chunk"), ("engine/current_rules", _CURRENT, "doc_chunk")]
+    results = _fuse(tmp_path, monkeypatch, rows, dense=[0, 1], lexical=[], query=query, docs_root=tmp_path)
+
+    assert [r.path for r in results] == [_OLD_PLAN, _CURRENT]
+
+
+def test_done_tickets_are_down_weighted_only_with_the_wider_reading(tmp_path, monkeypatch):
+    rows = [("TCK-20260101-A", "tickets/a.md", "ticket"), ("engine/current_rules", _CURRENT, "doc_chunk")]
+    _write_docs(tmp_path)
+
+    def order() -> list[str]:
+        conn_dir = tmp_path / str(_hr.DOWNWEIGHT_WIDER_HISTORY)
+        conn_dir.mkdir()
+        return [r.kind for r in _fuse(conn_dir, monkeypatch, rows, dense=[0, 1], lexical=[], docs_root=tmp_path)]
+
+    assert _hr.DOWNWEIGHT_WIDER_HISTORY is True  # the shipped default (owner #1093 7835279251)
+    monkeypatch.setattr(_hr, "DOWNWEIGHT_WIDER_HISTORY", False)
+    assert order() == ["ticket", "doc"]
+    monkeypatch.setattr(_hr, "DOWNWEIGHT_WIDER_HISTORY", True)
+    assert order() == ["doc", "ticket"]
+
+
+def test_missing_file_or_bad_frontmatter_does_not_raise(tmp_path, monkeypatch):
+    (tmp_path / "docs" / "brainstorm").mkdir(parents=True)
+    (tmp_path / "docs" / "brainstorm" / "bad.md").write_text("---\nstatus: [unclosed\n---\n", encoding="utf-8")
+    rows = [("brainstorm/gone", "docs/brainstorm/gone.md", "doc_chunk"),
+            ("brainstorm/bad", "docs/brainstorm/bad.md", "doc_chunk")]
+    results = _fuse(tmp_path, monkeypatch, rows, dense=[0, 1], lexical=[], docs_root=tmp_path)
+
+    assert [r.doc_id for r in results] == ["brainstorm/gone", "brainstorm/bad"]
+    assert results[0].rrf_score == pytest.approx(2.0 / 61)  # both channels rank it first: not down-weighted
+    assert results[1].rrf_score == pytest.approx(_hr.DOWNWEIGHT_FACTOR * 2.0 / 62)

@@ -47,6 +47,7 @@ Found by rpg-implementer while implementing TCK-20261214-A-HELD-PURSUIT-IS-NEVER
 ## Acceptance Criteria
 - An adjacent melee attack is legal in all weather states. Ranged effective range is unchanged.
 - Pursuit completion and the wake (the shared predicate from the held-pursuit P1) agree with legality in all weather states.
+- All three uses agree at distance 1 in RAIN/STORM/BLIZZARD: legality, pursuit completion (`src/engine/candidate_selector.py` reach check, ~L170-171) and the decision-32 wake (its reach<=1.5 orthogonal branch, which wakes today while the other two say not in reach). A test covers range 1, STORM, offset (1,0); `tests/unit/engine/test_held_pursuit_redecided.py` ~L196-197 is the gap.
 
 ## Related Tickets
 - TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN (introduces the shared reach predicate)
@@ -63,6 +64,7 @@ None.
 - src/world/environment.py (get_weather_multipliers)
 
 ## Assumptions / Open Questions
+- Fresh-eyes finding 2 on PR #1139 (rpg-planner triage, 2026-12-15): the wake and completion/legality disagree at distance 1 in bad weather, because the wake's reach<=1.5 branch does not apply the weather multiplier. Same root cause as this ticket, so it rides here, not a new ticket.
 - Pickup after the held-pursuit P1 merges, and after M1 unless the lead ranks it in (no todo pickups until M1, owner 7609112756). It is latent, so no M1 gate depends on it.
 
 ## Durable state, lifecycle and clocks

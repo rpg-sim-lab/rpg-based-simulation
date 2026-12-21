@@ -13,11 +13,14 @@ Exit 0 READY, 1 NOT READY, 2 usage or internal error.
 `--own-diff-hash` prints the sha256 of the own diff: `BASE...HEAD` without docs/REGISTRY.yaml and the monitoring
 shards, the two paths a merge of main rewrites on its own. If main and the branch touch the same file and main is then
 merged in, blob ids and context lines shift and since-approved reports CHANGED with no own edit: it fails closed.
+since-approved also passes when every path changed since the approved head is one that closing the PR's own tickets
+(its `Closes:` line) writes; a close commit plus a merge of main is neither case and fails closed.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -26,7 +29,13 @@ from typing import NamedTuple, Optional
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.append(str(_REPO_ROOT))
-from tools.agent_working_paths import AGENT_MONITORING, posix  # noqa: E402
+from tools.agent_working_paths import (  # noqa: E402
+    AGENT_MONITORING,
+    STAGING_ARTIFACTS,
+    STORED_ARTIFACTS,
+    TICKETS,
+    posix,
+)
 from tools.delivery.pr_body_lint import find_attribution  # noqa: E402
 from tools.delivery.pr_status import (  # noqa: E402
     CommandResult,
@@ -50,10 +59,12 @@ BASE_REF = "origin/main"
 OWN_DIFF_PATHSPECS = (":(top)", ":(top,exclude)docs/REGISTRY.yaml",
                       f":(top,exclude){posix(AGENT_MONITORING / 'data')}")
 PR_FIELDS = "number,state,isDraft,headRefOid,headRefName,baseRefName,body"
-# A plain text merge, which is what GitHub does with docs/REGISTRY.yaml. verify_record's empty driver cannot run, so git
-# calls the file conflicted even where the text merges cleanly (planner ruling 12-14).
+# A plain text merge, which is what GitHub does with docs/REGISTRY.yaml. An empty driver cannot run, so git calls the
+# file conflicted even where the text merges cleanly (planner ruling 12-14).
 TEXT_MERGE_DRIVER_FLAG = "merge.registry-regen.driver=git merge-file %A %O %B"
 PASS, FAIL, INFO = "PASS", "FAIL", "INFO"
+_CLOSES_LINE_RE = re.compile(r"^Closes:(.*)$", re.MULTILINE)
+_TICKET_ID_RE = re.compile(r"TCK-\d{8}-[A-Z0-9-]+")
 
 
 class Check(NamedTuple):
@@ -112,7 +123,9 @@ def _ci_check(run: CommandRunner, number: str, head: str) -> Check:
     verdict, sha = status.get("verdict"), status.get("head_sha")
     good = verdict == "GREEN" and sha == head
     note = "" if sha == head else f" (checked {sha}, not the PR head)"
-    return Check("ci", PASS if good else FAIL, f"{verdict}{note}: {status.get('reason')}")
+    skipped = [n for n in status.get("context_notes") or [] if n.startswith("superseded, skipped:")]
+    tail = "".join(f"; {n}" for n in skipped)
+    return Check("ci", PASS if good else FAIL, f"{verdict}{note}: {status.get('reason')}{tail}")
 
 
 def _merge_tree_check(run: CommandRunner, head: str) -> Check:
@@ -124,15 +137,34 @@ def _merge_tree_check(run: CommandRunner, head: str) -> Check:
     return Check("merge-tree", PASS if good else FAIL, line.text.split(" (executed: ")[0])
 
 
-def _since_approved_check(run: CommandRunner, head: str, approved: Optional[str]) -> Check:
+def _closed_ids(body: Optional[str]) -> list:
+    return [i for line in _CLOSES_LINE_RE.findall(body or "") for i in _TICKET_ID_RE.findall(line)]
+
+
+def _is_close_path(path: str, ticket_ids: list) -> bool:
+    """A path that closing one of the PR's own tickets writes; the folder part of a ticket path is free."""
+    if path in ("docs/REGISTRY.yaml", posix(TICKETS / "working_log.csv")):
+        return True
+    if path.startswith(f"{posix(AGENT_MONITORING / 'data')}/"):
+        return True
+    in_tickets = path.startswith((f"{posix(TICKETS / 'inprogress')}/", f"{posix(TICKETS / 'done')}/"))
+    return any((in_tickets and path.endswith(f"/{i}.md"))
+               or path.startswith((f"{posix(STAGING_ARTIFACTS / i)}/", f"{posix(STORED_ARTIFACTS / i)}/"))
+               for i in ticket_ids)
+
+
+def _since_approved_check(run: CommandRunner, head: str, approved: Optional[str], ticket_ids: list) -> Check:
     if not approved:
         return Check("since-approved", INFO, "not checked (no --approved-head)")
     old, old_err = own_diff_hash(run, BASE_REF, approved)
     new, new_err = own_diff_hash(run, BASE_REF, head)
     if old_err or new_err:
         return Check("since-approved", FAIL, f"NOT CHECKED: {old_err or new_err}")
-    names, err = _names(run, [approved, head])
+    # Both sides of a move are listed: a file moved out of the reviewed code is not a close path.
+    names, err = _names(run, ["--no-renames", "--no-relative", approved, head])
     changed = f"NOT CHECKED: {err}" if err else (", ".join(names) or "none")
+    if old != new and not err and names and all(_is_close_path(n, ticket_ids) for n in names):
+        return Check("since-approved", PASS, f"only close paths changed since {approved}: {changed}")
     same = "own diff unchanged" if old == new else f"own diff CHANGED ({old} -> {new})"
     return Check("since-approved", PASS if old == new else FAIL, f"{same}; files changed since {approved}: {changed}")
 
@@ -168,7 +200,7 @@ def check_pr(number: str, approved: Optional[str], run: CommandRunner) -> tuple:
         ahead = base_lines(run, Options(head=head, base=BASE_REF))[1]
         checks.append(Check("ahead-behind", INFO, ahead.text.split(" (executed: ")[0]))
         checks.append(_merge_tree_check(run, head))
-        checks.append(_since_approved_check(run, head, approved))
+        checks.append(_since_approved_check(run, head, approved, _closed_ids(pr.get("body"))))
         files, files_err = _names(run, [f"{BASE_REF}...{head}"])
         owner_text = [f for f in files if is_governing_path(f)]
         owner_detail = f"NOT CHECKED: {files_err}" if files_err else (", ".join(owner_text) or "none")

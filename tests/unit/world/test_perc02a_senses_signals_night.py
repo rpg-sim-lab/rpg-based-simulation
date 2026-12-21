@@ -152,16 +152,16 @@ def test_no_perception_is_granted_below_the_threshold_on_a_grid(catalog):
 # --- a gate error is not perception ---------------------------------------------------------------------------------------------------
 
 def test_a_gate_error_is_not_perception_and_is_logged_at_error(monkeypatch, caplog):
-    from src.engine import appraisal
+    from src.engine import appraisal, body_verdicts
     from src.core.builder import V2EntityBuilder
 
     def boom(*a, **k):
         raise RuntimeError("gate down")
 
-    monkeypatch.setattr(appraisal, "get_perception_gate", lambda: SimpleNamespace(can_perceive=boom))
+    monkeypatch.setattr(body_verdicts, "get_perception_gate", lambda: SimpleNamespace(can_perceive=boom))
     a = V2EntityBuilder(1).kind("human").location(0.0, 0.0).build()
     b = V2EntityBuilder(2).kind("human").location(1.0, 0.0).build()
-    with caplog.at_level(logging.ERROR, logger="src.engine.appraisal"):
+    with caplog.at_level(logging.ERROR, logger="src.engine.body_verdicts"):
         assert appraisal.perceives(a, b, night=False, tick=None) is False
     assert any(r.levelno == logging.ERROR and "perception gate error" in r.getMessage() for r in caplog.records)
 
@@ -358,7 +358,7 @@ def test_the_callers_hand_the_gate_the_chebyshev_reach():
 
 def test_the_gate_error_path_is_unchanged_by_touch(catalog, caplog):
     from src.core.builder import V2EntityBuilder
-    from src.engine import appraisal
+    from src.engine import appraisal, body_verdicts
 
     def at(eid, x, y):
         return V2EntityBuilder(eid).kind("not_in_content_kind").location(float(x), float(y)).combat(hp=10, max_hp=10, alive=True).lifecycle(active=True).build()
@@ -369,7 +369,7 @@ def test_the_gate_error_path_is_unchanged_by_touch(catalog, caplog):
 
     import pytest as _p
     with _p.MonkeyPatch.context() as mp:
-        mp.setattr(appraisal, "get_perception_gate", lambda: Boom())
+        mp.setattr(body_verdicts, "get_perception_gate", lambda: Boom())
         with caplog.at_level(logging.ERROR):
             assert appraisal.perceives(at(1, 0, 0), at(2, 1, 0), night=False, tick=None) is False  # adjacent, and still not perceived: a gate error is not perception
     assert any("perception gate error" in r.message for r in caplog.records)
@@ -448,8 +448,9 @@ def test_a_yield_displaces_the_occupant_and_stamps_last_moved_tick():
     from src.engine.movement import MovementSystem
     state, walker, other = _step_world(tick=7)
     occupant = replace(other, identity=replace(other.identity, role=EntityRole.MONSTER), navigation=replace(other.navigation, position=(5.0, 6.0)))
+    walker = replace(walker, combat=replace(walker.combat, hp=2))      # under 30% hp: the low-hp priority term, the only one left after R3a
     state = replace(state, entities={1: walker, 2: occupant})
-    update = MovementSystem._yield_update(walker, (5.0, 6.0), state, 7)      # the hero outranks the monster standing on its target tile
+    update = MovementSystem._yield_update(walker, (5.0, 6.0), state, 7)      # the badly hurt walker outranks the unhurt body standing on its target tile
     assert update is not None and update.entity_id == 2 and update.new_position != (5.0, 6.0)
     assert update.navigation.last_moved_tick_set == 7      # a yield is a move by the movement apply path: the displaced body made noise (rpg-designer 2026-11-18)
 

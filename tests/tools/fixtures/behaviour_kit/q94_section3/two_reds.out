@@ -1,0 +1,20 @@
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+created: 2/2 workers
+2 workers [1967 items]
+
+scheduling tests via LoadScheduling
+
+tests/tools/test_done_checker_static.py::test_disposition_ignores_src_change_from_another_tickets_commit 
+tests/api/test_manifest_api.py::test_manifest_returns_separate_protocol_and_dictionary_version 
+[gw1] [  0%] PASSED tests/tools/test_done_checker_static.py::test_disposition_ignores_src_change_from_another_tickets_commit 
+[gw1] [  0%] PASSED tests/tools/test_done_checker_static.py::test_ticket_without_disposition_still_fails_migration_when_artifacts_missing 
+[gw1] [  0%] PASSED tests/tools/test_done_checker_static.py::test_registry_check_is_read_only_by_default_and_reports_stale_file 
+[gw1] [ 98%] FAILED tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_500t_cognition_grade_stability 
+[gw1] [ 98%] FAILED tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_1000t_cognition_grade_stability 
+=========================== short test summary info ============================
+FAILED tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_500t_cognition_grade_stability
+FAILED tests/unit/worldassembly/test_corpus_diversity.py::test_simq_routing_test_seed42_1000t_cognition_grade_stability
+====== 2 failed, 1963 passed, 2 xfailed, 5 warnings in 766.70s (0:12:46) =======

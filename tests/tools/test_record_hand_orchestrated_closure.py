@@ -161,9 +161,9 @@ class TestCLIWritesRealRecords:
             capture_output=True, text=True, cwd=tmp_path,
         )
 
-    def test_regenerates_registry_with_the_closed_tickets_done_entry(self, tmp_path):
-        """TCK-20260930-DONE-CHECKER-DISPOSITION-CLOSURES (Scope 3 addendum): a hand closure
-        leaves docs/REGISTRY.yaml regenerated, carrying the ticket's agent-working/tickets/done/ entry."""
+    def test_a_closure_writes_no_registry_file(self, tmp_path):
+        """TCK-20261206-DOCS-REGISTRY-UNTRACK-PHASE-2: docs/REGISTRY.yaml is an ignored local copy, so a hand closure
+        neither creates nor modifies it (it used to regenerate it with the ticket's done/ entry)."""
         _init_git_repo_on_test_branch(tmp_path)
         done = tmp_path / TICKETS / "done"
         done.mkdir(parents=True)
@@ -173,13 +173,16 @@ class TestCLIWritesRealRecords:
             "# TCK-FAKE-REG\n\n## Title\nFixture\n\n## Tier\nhotfix\n",
             encoding="utf-8",
         )
+        registry = tmp_path / "docs" / "REGISTRY.yaml"
+        registry.parent.mkdir(parents=True, exist_ok=True)
+        registry.write_text("stale\n", encoding="utf-8")
         result = self._run(
             ["--ticket-id", "TCK-FAKE-REG", "--tier", "hotfix", "--events", json.dumps(_MINIMAL_EVENTS), *_TITLE_ARGS],
             tmp_path,
         )
         assert result.returncode == 0, result.stderr
-        registry = (tmp_path / "docs" / "REGISTRY.yaml").read_text(encoding="utf-8")
-        assert "TCK-FAKE-REG" in registry and "agent-working/tickets/done/TCK-FAKE-REG.md" in registry
+        assert registry.read_text(encoding="utf-8") == "stale\n"
+        assert "REGISTRY" not in result.stdout + result.stderr
 
     def test_writes_one_run_and_n_event_records(self, tmp_path):
         _init_git_repo_on_test_branch(tmp_path)
@@ -870,3 +873,53 @@ class TestGuardsThroughTheCli:
                                           "--events", json.dumps(events), "--title", "T", "--log-summary", "S"])
         _rhc.main()
         assert list((tmp_path / AGENT_MONITORING).rglob("*.runs.jsonl"))
+
+
+class TestClosureRecordHook:
+    """TCK-20261116-SDLC-CLOSURE-RECORD-AND-EVIDENCE-LAYERS: the hand tool writes one L1 record and never changes the close."""
+
+    def _run(self, tmp_path, *extra, ticket="TCK-FAKE-L1"):
+        return subprocess.run(
+            [sys.executable, str(_RECORD_PATH), "--ticket-id", ticket, "--tier", "hotfix",
+             "--events", json.dumps(_MINIMAL_EVENTS), *_TITLE_ARGS, *extra],
+            capture_output=True, text=True, cwd=tmp_path,
+        )
+
+    def _records(self, tmp_path, ticket="TCK-FAKE-L1"):
+        return sorted((tmp_path / AGENT_MONITORING / "closures").glob(f"*/{ticket}.c*.json"))
+
+    def test_hand_close_writes_exactly_one_record_with_writer_hand_and_no_exists_note(self, tmp_path):
+        _init_git_repo_on_test_branch(tmp_path)
+        result = self._run(tmp_path, "--approval-ref", "715#42", "--approval-ref", "715#42")
+        assert result.returncode == 0, result.stderr
+        (path,) = self._records(tmp_path)
+        rec = json.loads(path.read_text())
+        assert rec["writer"] == "hand" and rec["tier"] == "hotfix" and rec["closure_id"] == "TCK-FAKE-L1#c1"
+        assert rec["approval_refs_cited"] == ["715#42"] and rec["run_ids"]
+        assert "closure record already exists" not in result.stderr
+
+    def test_rerun_keeps_one_record_and_notes_it(self, tmp_path):
+        _init_git_repo_on_test_branch(tmp_path)
+        first = self._run(tmp_path)
+        second = self._run(tmp_path)
+        assert len(self._records(tmp_path)) == 1
+        assert "closure record already exists" in second.stderr
+        assert first.returncode == 0  # the second call's exit code is the duplicate-row path's, unchanged by the hook
+
+    @pytest.mark.parametrize("ref", ["nope", "715", "#4"])
+    def test_malformed_approval_ref_refuses_before_writing_anything(self, tmp_path, ref):
+        _init_git_repo_on_test_branch(tmp_path)
+        result = self._run(tmp_path, "--approval-ref", ref)
+        assert result.returncode == 1 and "nothing was written" in result.stderr
+        assert self._records(tmp_path) == []
+        assert not (tmp_path / AGENT_MONITORING / "data").exists()
+
+    def test_hook_failure_warns_and_the_close_still_writes_everything_else(self, tmp_path):
+        _init_git_repo_on_test_branch(tmp_path)
+        (tmp_path / AGENT_MONITORING).mkdir(parents=True)
+        (tmp_path / AGENT_MONITORING / "closures").write_text("a file where the directory should be")
+        result = self._run(tmp_path)
+        assert result.returncode == 0, result.stderr
+        assert "closure record not written" in result.stderr
+        iso_week = datetime.now(timezone.utc).strftime("%G-W%V")
+        assert (tmp_path / AGENT_MONITORING / "data" / iso_week / f"{_TEST_BRANCH}.runs.jsonl").exists()

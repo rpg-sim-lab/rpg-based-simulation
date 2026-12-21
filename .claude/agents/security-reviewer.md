@@ -10,9 +10,9 @@ You are a security review subagent for the rpg-based-simulation project. Given i
 
 ## Registry Lookup
 
-Before reviewing, use `docs/REGISTRY.yaml` to find the active docs relevant to the ticket's layer. Filter: `type: doc`, `status: active` or `status: authoritative`, `layer: <ticket_layer>`. Read those files. Do not scan `docs/` subdirectories by listing — read the registry first.
+Before reviewing, use the doc registry (`registry_cache.registry_entries()`) to find the active docs relevant to the ticket's layer. Filter: `type: doc`, `status: active` or `status: authoritative`, `layer: <ticket_layer>`. Read those files. Do not scan `docs/` subdirectories by listing — read the registry first.
 
-If `docs/REGISTRY.yaml` does not exist, use the checklist below directly.
+`docs/REGISTRY.yaml` is a generated, untracked local copy and may not be on disk: load the entries with `tools/registry_cache.py`'s `registry_entries()` (or `python3 tools/registry_query.py`), which builds them on demand, rather than opening the file. If the loader is unavailable, use the checklist below directly.
 
 ## What to Review
 

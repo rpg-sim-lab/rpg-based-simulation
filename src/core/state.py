@@ -597,8 +597,8 @@ class AttributeComponent:
 @dataclass(frozen=True, slots=True)
 class IdentityComponent:
     """Core entity characteristics and knowledge."""
-    role: int = 0 # EntityRole.HERO
-    faction: int = 0 # Faction.HERO_GUILD
+    role: int = 0 # EntityRole.HERO; stated on every src path, the default goes with TCK-20261117-TEST-FIXTURES-DECLARE-A-SPECIES-THROUGH-A-HELPER-AND-THE-BUILDER-DEFAULT-GOES
+    faction: int = 0 # Faction.HERO_GUILD; stated on every src path, the default goes with TCK-20261117-TEST-FIXTURES-DECLARE-A-SPECIES-THROUGH-A-HELPER-AND-THE-BUILDER-DEFAULT-GOES
     known_recipes: Set[str] = field(default_factory=set)
     craft_target: str | None = None
     evolution_level: int = 1
@@ -853,7 +853,7 @@ def strategic_canonical_dict(strategic: "StrategicComponent") -> Dict[str, Any]:
         } for k, v in sorted(strategic.projects.items())},
         "directives": {k: asdict(v) for k, v in sorted(strategic.directives.items())},
         "blockers": {k: v.canonical_dict() for k, v in sorted(strategic.blockers.items())},
-        "leads": {k: asdict(v) for k, v in sorted(strategic.leads.items())},
+        "leads": {k: v.canonical_dict() for k, v in sorted(strategic.leads.items())},
         "concerns": {k: asdict(v) for k, v in sorted(strategic.concerns.items())},
         "candidate_zones": {k: asdict(v) for k, v in sorted(strategic.candidate_zones.items())},
         "hypotheses": {k: asdict(v) for k, v in sorted(strategic.hypotheses.items())},

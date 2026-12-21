@@ -234,6 +234,50 @@ def next_search_target(state: Any, entity: Any, settings: PerceptionSettings) ->
     return (None, True)
 
 
+def next_cell_in_region(state: Any, entity: Any, settings: PerceptionSettings, region_id: str) -> Optional[Tuple[float, float]]:
+    """The target of the nearest unswept cell that has a standable tile in ``region_id`` (M1 item 4 S3: a look in a told region stays inside
+    it), or None when every such cell is swept."""
+    region = state.regions.get(region_id)
+    if region is None:
+        return None
+    side, now, forget = settings.search_cell_tiles, int(state.tick), settings.search_cell_forget_ticks
+    px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
+    spatial = entity.cognition.memory.spatial
+    for cell in sorted(_cells_over([_bounds(region)], side), key=lambda c: (abs(cell_centre(c, side)[0] - px) + abs(cell_centre(c, side)[1] - py), c[1], c[0])):
+        if is_swept(spatial, cell, now, forget):
+            continue
+        target = snapped_target(state, cell, side, _within_region(state, region_id))
+        if target is not None:
+            return (float(target[0]), float(target[1]))
+    return None
+
+
+def _within_region(state: Any, region_id: str) -> Any:
+    def inside(tile: Any) -> bool:
+        region = SpatialQueryService.get_region_at(state, (float(tile[0]), float(tile[1])))
+        return region is not None and region.id == region_id
+    return inside
+
+
+def looking_regions(spatial: SpatialMemory) -> Tuple[str, ...]:
+    """The told regions the body is looking in now, sorted."""
+    return tuple(sorted({r.region_id for r in spatial.area_searches.values() if r.looking()}))
+
+
+def _area_marks(state: Any, entity: Any, spatial: SpatialMemory, settings: PerceptionSettings) -> Dict[Cell, int]:
+    """The cell a body looking in a told region stands in, when it is within ``search_mark_tiles`` of that cell's in-region target."""
+    now, side = int(state.tick), settings.search_cell_tiles
+    px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
+    here = cell_of((px, py), side)
+    if is_swept(spatial, here, now, settings.search_cell_forget_ticks):
+        return {}
+    for region_id in looking_regions(spatial):
+        snap = snapped_target(state, here, side, _within_region(state, region_id))
+        if snap is not None and abs(px - snap[0]) + abs(py - snap[1]) <= settings.search_mark_tiles:
+            return {here: now}
+    return {}
+
+
 def _tier_swept(state: Any, cells: Set[Cell], allowed: Any, spatial: SpatialMemory, settings: PerceptionSettings) -> bool:
     """True when every cell of a tier is swept (unexpired) or has no standable tile in the area (the same 'counts as swept' rule ``next_search_target`` uses)."""
     side, now, forget = settings.search_cell_tiles, int(state.tick), settings.search_cell_forget_ticks
@@ -367,11 +411,13 @@ def _arrival_marks(state: Any, entity: Any, spatial: SpatialMemory, settings: Pe
     return {cell: tick for cell, tick in out.items() if not is_swept(spatial, cell, now, forget)}
 
 
-def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]], *, perceived_now: bool, night_sight: bool = False) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings, the known settlement places and how the body perceived this tick; one caller
+def marks_for(state: Any, entity: Any, spatial: SpatialMemory, records: Iterable[NavigationExperience], settings: PerceptionSettings, settlement_positions: Iterable[Tuple[float, float]], *, perceived_now: bool, night_sight: bool = False, area_sight: bool = False) -> Dict[Cell, int]:  # noqa: PLR0913 - a pure read of the state, the body, its memory, its experiences, the settings, the known settlement places and how the body perceived this tick; one caller
     """The cells this body marks swept this tick: give-up marks (gated on the RECORD's need purpose), and, for a body on an active hunger project only, the proximity mark (within ``search_mark_tiles`` of
     the cell centre or of its snapped target, and ONLY on a tick on which this body's place perception ran: ``perceived_now``, required: the caller says whether the body perceived places this tick; a mark must mean "I perceived this cell") and the arrival marks (the town
     centre within RETREAT_ARRIVAL_RADIUS, a known settlement place within one tile). A wanderer with no need project marks nothing but give-ups."""
     marks = _giveup_marks(records, spatial, int(state.tick), settings)
+    if area_sight and entity.navigation.lodged_in is None:
+        marks.update(_area_marks(state, entity, spatial, settings))
     if not hunger_project_active(entity) or entity.navigation.lodged_in is not None:   # a lodger perceives and arrives nowhere (the places readers return nothing for it), so it sweeps nothing: no proximity or arrival mark
         return marks
     if perceived_now:

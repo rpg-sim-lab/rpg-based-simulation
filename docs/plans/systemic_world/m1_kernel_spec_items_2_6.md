@@ -97,7 +97,7 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 - **Evidence today:** CONFLICTING.
   - Every place-finding site reads the true map: nearest_building and nearest_resource_node over the whole world, forage over all nodes, scavenge over all corpses, and nearest_sale / nearest_work reading true purses and pay.
   - SpatialMemory.known_resource_sites has no writer or reader.
-  - A VAGUE lead carries exact x,y.
+  - A VAGUE lead carries exact x,y. (As found then; fixed by TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES, divergence 2.275.)
   - The starvation record's "judged" column equals the true map by construction.
 
 ### Kernel spec
@@ -118,7 +118,7 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
      - it's retried only after a recheck window (engineering, e.g. 200 ticks).
 4. **What is told.**
    - A report writes a lead with its certainty. A VAGUE lead carries a region id; APPROXIMATE carries an area (center plus radius band); only PRECISE carries x,y.
-   - GuildAction.visit stops deriving coordinates from the true map. It gives region-level VAGUE leads for the veins the guild has a record of. Until records exist, that means the veins in the guild's own region.
+   - GuildAction.visit stops deriving coordinates from the true map. It gives region-level VAGUE leads for the veins the guild has a record of. Until records exist, that means the veins in the guild's own region. **Amended 2026-12-17 (owner #1093 7791882043):** until records exist the guild instead knows every vein in the world, by region only; TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS replaces this.
 5. **Starting knowledge** (owner Q3(a), #715 6937049127):
    - A person starts knowing every building of the settlement it is placed in, as remembered places seen at t0.
    - A creature with a home range starts knowing the food places inside it.
@@ -179,6 +179,8 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
 - **Reported:** HAZARD deaths per world × kind; sleep episodes by time of day. These are BALANCE.
 
 ## Item 6, stage R1 (run 2). The camp tether becomes a home range (decision 57)
+
+> **M1 scope (owner #1093 7799757328):** R1 ships only the removal of the per-spawn leash radii; `home_range` stays declared. Kernel points 2-4 and counts R1b and R1c (the pull home) move to after M1.
 
 ### Catalog text (amends SURV-06's tether sentence)
 > **A kind that keeps a home keeps to a home range its kind declares (small, medium or large). A subject strays from it for a need or a chase and drifts back when nothing pulls it away; there is no fixed leash, and a role never sets the range.**
@@ -291,7 +293,7 @@ Item 8's kernel spec (the hero is work, the guild is a membership) is in `m1_ker
 ### Kernel spec (the catalog text is ID-02's existing decision-63 amendment, which already states the rule)
 1. **The three-category inventory** (the closed de-hero epic's method, which has no stored inventory yet) is done as step 1 of this stage, over the probe's HERO and CITIZEN, WORKER, GUARD, SHOPKEEPER rows. The categories are: privilege to remove / capability to re-ground on real state / harmless naming.
 2. **My category rulings for the rows already known:**
-   - **Movement priority** (legality.py:525, occupancy_snapshot.py:33; HERO 100, MONSTER 50): category 1, removed. Equal priority with the deterministic id tie-break (owner Q9(a), #715 6937049127).
+   - **Movement priority** (legality.py:525, occupancy_snapshot.py:33; HERO 100, MONSTER 50): category 1, removed. At equal priority a blocked body never pushes the occupant aside (it sidesteps, waits or reroutes); only a body under 30% hp displaces a healthier one (owner #1093 7891135926, replacing the tie-break part of Q9(a), #715 6937049127).
    - **Hero-only AP and skills on level-up** (evolution.py:94 on main 8402940ff): category 2, re-grounded. A subject whose wits band is medium or more gains AP and spends it by choice; any other grows by its body's aptitude (owner 2026-12-02, #1045 7332882672, item 8 Q6 A). Skills are learned from its occupation's taught crafts (LEARN-03).
    - **Hero-only tax and the conquered debuff** (sovereignty :48, :82): category 1, removed. Tax is EXCH-02's share on income, for everyone.
    - **Stronghold aura for HERO_GUILD** (environment.py:83): dead branch (no stronghold writer since D71), removed.

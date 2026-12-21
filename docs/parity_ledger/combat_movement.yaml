@@ -5214,3 +5214,69 @@
   test_path: tests/unit/engine/test_held_pursuit_redecided.py
   divergence_note: See docs/guidelines/intentional_divergences.md Sections 2.270 and 2.271.
   support_boundary: "The lock ends within a bounded number of decisions in probability, not by a fixed tick count. Inherited latent limit: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER."
+- id: COMB-369
+  text: "TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED: an update that changes movement_mode on a body holding ENTITY_MOVE and decides no task ends the held move in the apply path; the strategic town fallbacks write nothing while a move is held."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (end_overwritten_move), src/core/movement_modes.py (holds_move), src/engine/apply.py (ApplyPath._apply_entity_update_to_dict), src/systems/strategic_systems/intelligence.py (both town fallbacks)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_move_mode_overwrite.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.272.
+  support_boundary: "A same-mode write over a held move does not end it."
+- id: COMB-370
+  text: "TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED: a held ENTITY_MOVE that names a target_id ends when that entity is dead, inactive or gone, whatever its movement mode or reason."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (MovementCandidateSelector.tracked_move_complete, reached from both move dispatchers through move_ends_here)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_held_move_mode_overwrite.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.273.
+  support_boundary: "A held move with no target_id is covered by COMB-371, not here."
+- id: COMB-371
+  text: "TCK-20261217-A-HELD-MOVE-WITH-NO-TARGET-AND-NO-ARRIVAL-RULE-NEVER-ENDS: a held ENTITY_MOVE with no target_id and no arrival rule of its own ends within one tile of its target_position."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/engine/candidate_selector.py (MovementCandidateSelector.arrived_in_area, reached from both move dispatchers through move_ends_here)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_move_completes_on_arriving_in_its_area.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.274.
+  support_boundary: "A walk that never gets within a tile of its point is not bounded; a SEEK_COVER move names a live threat and has no tracked kind, so it still stands on its cover point until a wake, an adjacent hostile, collapse or the threat's death (TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER)."
+  support_boundary: "A walk that never reaches its point is not bounded."
+- id: COMB-372
+  text: "TCK-20261218-M1-A-SPECIES-FIELD-EATS-OWN-KIND-REPLACES-THE-SAME-SPECIES-RULES: a body eats nothing its food taboos forbid. A species declares food_taboos (default own_species), a faction adds its own (the people factions declare own_faction), and the diet check reads the union at relation, known-place carcasses and eating at a corpse."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/core/food_taboos.py (TABOO_MATCHERS, refuses), src/engine/appraisal.py (can_eat, body_taboos, culture_taboos_of, refuses_body, refuses_body_kind), src/engine/hostility.py (relation), src/engine/known_places.py (_usable_carcass), src/engine/tactical_rest.py (eat_at_corpse_in_place_update)."
+  proof_type: regression
+  test_path: tests/unit/engine/test_food_taboos_read_by_the_diet_check.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.277.
+  support_boundary: "An unknown corpse is eaten by tactical_rest and refused by known_places; own_faction cannot apply to a carcass key, so own_species holds at selection and in place but only own_faction is missing on the scavenge path (eat_at_hunger_corpse routes to the EAT action, which reads the kind taboos again where the meal is taken (eat_at_corpse_update) and, like selection, cannot apply own_faction; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND); a body does not fear what will not eat it (a same-faction pair of people-kinds whose faction declares own_faction is no longer WARY or THREATENING; same-faction non-people pairs keep predation and fear); the faction is a stand-in for a culture list."
+- id: COMB-373
+  text: "TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE: a member of a people culture eats no person. The taboo any_people refuses a body whose kind declares the person trait, whatever the factions, at relation, known-place carcasses, eating at a corpse and looting one (the refused raw meat stays on the corpse)."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/core/food_taboos.py (TABOO_MATCHERS any_people, BodyFacts.people), src/engine/body_verdicts.py (kind_facts, can_eat, refuses_body, refuses_body_kind), data/content/foundation/traits.yaml (person), data/content/social/factions.yaml; loot: src/engine/carcass.py (corpse_take, lootable_corpse), src/engine/interaction.py, src/core/conservation.py (CORPSE branch keeps what was not taken); meal point: src/engine/domain/core_actions.py (eat_at_corpse_update); tests/unit/engine/test_loot_respects_the_food_taboos.py."
+  proof_type: regression
+  test_path: tests/unit/engine/test_food_taboos_read_by_the_diet_check.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.278.
+  support_boundary: "Per culture: a person in a culture that does not declare any_people may eat people; the faction is a stand-in for a culture list; intruder-labelled pairs lose WARY avoidance. Loot is per corpse, not per item origin; meat that already changed hands is not traced."
+- id: COMB-374
+  text: 'TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF:
+    movement priority does not read the entity role. A body under 30% hp has priority
+    100, every other body 0. A blocked body displaces an occupant only with strictly
+    higher priority, so at equal priority it never pushes the occupant aside; it sidesteps,
+    waits or reroutes (owner, #1093 7891135926, replacing the tie-break part of Q9(a),
+    #715 6937049127).'
+  status: verified
+  priority: P1
+  v2_evidence: src/engine/legality.py (LegalityServiceV2.get_entity_priority), src/engine/occupancy_snapshot.py
+    (OccupancySnapshot.from_state), src/engine/movement.py (MovementSystem._yield_update).
+  proof_type: regression
+  test_path: tests/unit/engine/test_swaps_and_yields_pay_step_time.py::test_at_equal_hp_no_body_displaces_another
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.279.
+  support_boundary: null

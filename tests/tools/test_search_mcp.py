@@ -26,6 +26,8 @@ _KS_STUB._serialize_f32 = lambda v: b""
 _KS_STUB._load_bm25 = MagicMock(return_value=(None, []))
 _KS_STUB._compute_boosts = MagicMock(return_value=(0.0, 0.0, 0.0))
 _KS_STUB._hybrid_score = MagicMock(return_value=0.5)
+_KS_STUB._index_owner_root = lambda db: None
+_KS_STUB.not_indexed_note = lambda db, root: None
 
 sys.modules.setdefault("knowledge_search", _KS_STUB)
 # sentence_transformers and sqlite_vec are lazy imports inside _ensure_loaded() —
@@ -500,3 +502,31 @@ class TestSingleServerFallbacks:
         assert [r["doc_id"] for r in out] == ["a", "b"]  # zero-score "c" is not a hit
         assert out[0]["semantic_score"] == 0.0 and out[0]["score"] == 1.0 and out[0]["source_path"] == "docs/a.md"
         assert [r["doc_id"] for r in _mod._search_lexical("damage", top_k=5, section="engine")] == ["b"]
+
+
+def test_search_lexical_down_weights_history_like_the_hybrid_path(tmp_path, monkeypatch):
+    db = tmp_path / KNOWLEDGE_INDEX / "knowledge.db"
+    db.parent.mkdir(parents=True)
+    for path, status in (("docs/old.md", "historical"), ("docs/new.md", "active")):
+        (tmp_path / path).parent.mkdir(exist_ok=True)
+        (tmp_path / path).write_text(f"---\nstatus: {status}\nauthority: P1\n---\n", encoding="utf-8")
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE knowledge_docs (doc_id TEXT, path TEXT, heading TEXT, section TEXT, text TEXT, source_type TEXT)")
+    con.executemany("INSERT INTO knowledge_docs VALUES (?,?,?,?,?,?)", [
+        ("old", "docs/old.md", "O", "docs", "damage", "doc_chunk"),
+        ("new", "docs/new.md", "N", "docs", "damage", "doc_chunk")])
+    con.commit()
+    con.close()
+
+    class Bm25:
+        @staticmethod
+        def get_scores(tokens):
+            return [2.0, 1.5]
+
+    monkeypatch.setattr(_mod, "_DB_PATH", db)
+    monkeypatch.setattr(_mod._STATE, "lexical", (Bm25, ["old", "new"]))
+    monkeypatch.setattr(_mod._ks, "_index_owner_root", lambda path: tmp_path)
+    out = _mod._search_lexical("damage", top_k=5)
+
+    assert [(r["doc_id"], r["status"], r["authority"], r["kind"]) for r in out] == [
+        ("new", "active", "P1", "doc"), ("old", "historical", "P1", "doc")]

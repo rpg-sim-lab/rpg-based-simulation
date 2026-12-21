@@ -6,6 +6,8 @@ hasher would choke on. A field is
 
 * ``covered``: the digest moved;
 * ``unhashed``: a type-correct change left the digest equal (after every ``_canonical_cache`` memo was cleared, since components cache their canonical dict);
+* ``constant``: a single-member enum. Its one value cannot carry run information, so no change exists and none can make two runs diverge; it is reported, needs no
+  allowlist row, and is probed as usual once a second member lands;
 * ``unexercised``: no type-correct change could be built (the reason says why), or hashing raised on it, which shows only that the probe was wrong.
 
 An empty container or a ``None`` optional is exercised by synthesizing one element from the type hints (``synthesize``) and probing that element's own fields in
@@ -39,6 +41,10 @@ _NS_MODULES = ("src.core.state", "src.core.cognition", "src.core.strategic", "sr
 
 class Cannot(Exception):
     """A type-correct value could not be built; the message says why."""
+
+
+class Constant(Cannot):
+    """The field is a single-member enum: it cannot change, so it is ``constant`` rather than unexercised."""
 
 
 def _namespace() -> Dict[str, Any]:
@@ -197,7 +203,7 @@ def perturb(value: Any, hint: Any) -> Tuple[Any, Optional[Any]]:
     if isinstance(value, enum.Enum):
         others = [m for m in type(value) if m is not value]
         if not others:
-            raise Cannot("single-member enum")
+            raise Constant("single-member enum")
         return others[0], None
     if isinstance(value, int):
         return value + 1, None
@@ -296,7 +302,7 @@ class Result:
     path: str
     owner: str
     field: str
-    status: str  # covered | unhashed | unexercised
+    status: str  # covered | unhashed | constant | unexercised
     reason: str = ""
 
 
@@ -332,6 +338,9 @@ def probe_state(state: Any) -> List[Result]:
             _recurse_existing(value, fpath, depth, seen, ref)  # live records first, then the synthesized one: both are probed, so a field hashed only conditionally shows
             try:
                 new, inserted = perturb(value, hint)
+            except Constant as exc:
+                results.append(Result(fpath, type(o).__name__, f.name, "constant", str(exc)))
+                continue
             except Cannot as exc:
                 results.append(Result(fpath, type(o).__name__, f.name, "unexercised", f"synthesis failed: {exc}"))
                 continue
@@ -397,14 +406,17 @@ def build_samples() -> List[Tuple[str, Any]]:
     return out
 
 
+WEAK = ('constant', 'unexercised')  # statuses a sample that did exercise the path overrides
+
+
 def merge(per_sample: List[List[Result]]) -> Dict[str, Result]:
-    """One result per path across the samples: covered or unhashed beat unexercised; a disagreement keeps ``unhashed`` and says so."""
+    """One result per path across the samples: covered or unhashed beat constant and unexercised, and constant beats unexercised; a disagreement keeps ``unhashed`` and says so."""
     merged: Dict[str, Result] = {}
     for results in per_sample:
         for r in results:
             old = merged.get(r.path)
-            if old is None or (old.status == "unexercised" and r.status != "unexercised"):
-                merged[r.path] = r
-            elif old.status != r.status and "unexercised" not in (old.status, r.status):
+            if old is None or (old.status in WEAK and r.status not in WEAK) or (old.status == "unexercised" and r.status == "constant"):
+                merged[r.path] = r  # constant (the field has one value) says more than unexercised (never reached)
+            elif old.status != r.status and old.status not in WEAK and r.status not in WEAK:
                 merged[r.path] = Result(r.path, r.owner, r.field, "unhashed", "samples disagree: " + old.status + " vs " + r.status)
     return merged

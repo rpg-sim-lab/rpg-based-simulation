@@ -106,15 +106,16 @@ def test_belief_institution_skips_non_numeric_subject_id_safely():
     assert inst.belief_strength == min(1.0, fame * OUT_GROUP_DAMPENING)
 
 
-def test_belief_institution_origin_event_prefers_posthumous_hero_death():
+def test_belief_institution_origin_event_ignores_a_hero_labelled_death():
     entries = [
         _entry(episode=0, tick=1, event_type="quest_completed", significance=0.7, subject_id="1"),
         _entry(episode=0, tick=2, event_type="quest_completed", significance=0.7, subject_id="1"),
+        _entry(episode=0, tick=3, event_type="quest_completed", significance=0.7, subject_id="1"),
         _entry(
             episode=0,
-            tick=3,
+            tick=4,
             event_type="entity_death",
-            significance=0.5,
+            significance=0.9,
             subject_id="1",
             payload={"entity_role": "HERO"},
         ),
@@ -124,7 +125,22 @@ def test_belief_institution_origin_event_prefers_posthumous_hero_death():
 
     result = BeliefInstitutionDeriver.derive(hierarchy, cs, clans)
     inst = next(iter(result.values()))
-    assert inst.origin_event_id == "0:3:entity_death:1"
+    assert inst.origin_event_id == "0:1:quest_completed:1"
+
+
+def test_belief_institution_origin_event_is_the_same_without_the_hero_label():
+    entries = [
+        _entry(episode=0, tick=1, event_type="quest_completed", significance=0.7, subject_id="1"),
+        _entry(episode=0, tick=2, event_type="quest_completed", significance=0.7, subject_id="1"),
+        _entry(episode=0, tick=3, event_type="quest_completed", significance=0.7, subject_id="1"),
+        _entry(episode=0, tick=4, event_type="entity_death", significance=0.9, subject_id="1"),
+    ]
+    cs, hierarchy = _campaign_state_with_fame(entries)
+    clans = {"clan_a": ClanState(clan_id="clan_a", member_entity_ids=(1,))}
+
+    result = BeliefInstitutionDeriver.derive(hierarchy, cs, clans)
+    inst = next(iter(result.values()))
+    assert inst.origin_event_id == "0:1:quest_completed:1"
 
 
 def test_belief_institution_adherent_entity_ids_is_clan_snapshot():

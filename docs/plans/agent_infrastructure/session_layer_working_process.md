@@ -119,8 +119,7 @@ How to read it:
 
 **Where**: `registries/session_roles.yaml` (machine fields, validated) plus prose in
 `docs/guidelines/session_roles/` (`functions/<f>.md`, `domains/<d>.md`). The
-`--agent` files `.claude/agents/session-<role>.md` are **generated** from these (never hand-written);
-M0d may force a separate directory (12.3).
+card files `tools/sessions/cards/session-<role>.md` are **generated** from these (never hand-written).
 A card names recorded decisions only through the vocabulary in `registries/session_decisions.yaml` and lists them under
 `## Cites`; the rule for a PR that accepts or amends a decision is in `docs/guides/delivery_process.md` ("Decisions named on role cards").
 
@@ -215,10 +214,9 @@ set before launch reach hooks.
 1. Resolve the role from the manifest. Unknown role: list the roster, exit.
 2. Ensure the worktree exists (section 8); create off `origin/main` if missing; `cd` into it.
 3. Compose the role card from function template + domain overlay + role entry (<= ~400 tokens).
-4. `exec claude --name <role-id> --agent session-<role>` (M0d: a `.claude/agents/session-<role>.md` file
-   **does** appear in the Agent-tool roster of every plain session in that project, so each generated file
-   needs a description that says "launcher-only, never spawn", or another location or inline definition;
-   which one is an M1 decision, with a probe that the model does not spawn it) with `SESSION_ROLE=<role>` in the
+4. `exec claude --name <role-id> --agent session-<role> --agents <json of that one card>` (M0d: every file in
+   `.claude/agents/` appears in the Agent-tool roster of every session in the project, so the cards are kept in
+   `tools/sessions/cards/` and passed inline) with `SESSION_ROLE=<role>` in the
    environment as one *input signal* (not the sole source of identity, see Binding).
    `--resume` is a flag on the launcher for continuing a named session.
 5. **Concurrency.** `max_sessions` is a per-role policy checked best-effort at launch (the launcher
@@ -783,8 +781,8 @@ destructive boundaries are deterministic guardrails from v1 and semantic ones ad
 the home-directory digest pin is deferred (section 10); message authorization is advisory in v1 (9.0);
 role identity is resolved from signals at `SessionStart`, with the name a signal and not the key
 (section 5); the writer slot belongs to the worktree, one worktree per domain, the implementer the
-only committer (sections 4, 5, 7); `.claude/agents/session-<role>.md` files are *generated* from the
-manifest (M0d may force a separate directory).
+only committer (sections 4, 5, 7); `tools/sessions/cards/session-<role>.md` files are *generated* from the
+manifest.
 
 **Decided by the owner (2026-10-09 and 2026-10-10):** the lead seat is advisory and sequencing only, with no dispatch or queue authority (2026-10-09). Cross-host handoffs go out as GitHub issues labelled `for:<role>`, which SessionStart lists for the role; the owning planner turns an accepted one into its own ticket (2026-10-10, issue #492; see `docs/guides/cross_session_messages.md`).
 
@@ -872,8 +870,8 @@ scope, acceptance criteria, related docs, test summary, files changed, completio
 tickets append one row to a working log (`agent-working/tickets/working_log.csv`) through a single sanctioned
 writer.
 
-**Tiers.** `hotfix` (self-evident, minimal): Scope -> Implement -> Test -> Parity -> Verify ->
-Finalize. `standard` (feature, refactor, substantive repair): full 10-phase pipeline plus a
+**Tiers.** `hotfix` (self-evident, minimal): Scope -> Implement -> Document-Update -> Test -> Parity ->
+Verify -> Finalize. `standard` (feature, refactor, substantive repair): full 11-phase pipeline plus a
 conditional Security-Review. `epic`: scope only, tracks child tickets; no direct implementation.
 
 **Gates.** A `done-checker` verifies a Definition of Done (13 conditions) before a ticket may move

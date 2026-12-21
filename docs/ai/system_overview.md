@@ -113,7 +113,8 @@ workflow script executing that ticket's own run was already loaded before its ow
 its own run history shows no second `architecture-reviewer` call. This is expected, not a defect;
 the first ticket to actually trigger it is a later one.
 
-Tier routing, matching this repository's own `CLAUDE.md` "Tier Routing" table:
+Tier routing (the tiers are listed in `CLAUDE.md` "Tier Routing"; the pipeline per tier is in
+`docs/guides/delivery_process.md`, "Tier Routing"):
 
 | Tier | Phases run | Use when |
 |---|---|---|

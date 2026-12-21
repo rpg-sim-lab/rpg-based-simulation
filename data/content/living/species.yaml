@@ -14,7 +14,7 @@
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "cautious_commoner"
-  natural_traits: ["humanoid", "tool_user", "social_humanoid", "keeps_coin_and_trades"]
+  natural_traits: ["humanoid", "tool_user", "social_humanoid", "keeps_coin_and_trades", "person"]
   attribute_tendencies:
     strength: "medium"
     agility: "medium"
@@ -27,6 +27,9 @@
   compatible_roles: ["hero", "worker", "citizen", "guard", "merchant", "blacksmith", "healer", "hunter", "mage", "ranger", "priest", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "medium"
+  temperament: "steady"
+  group_habit: "group"
   home_range: "none"
   common_knowledge:
     danger: "medium"
@@ -57,6 +60,9 @@
   compatible_roles: ["predator_hunter", "alpha"]
   power: "medium"
   wits: "small"
+  speed: "large"
+  temperament: "steady"
+  group_habit: "pack"
   home_range: "medium"
   common_knowledge:
     danger: "medium"
@@ -74,7 +80,7 @@
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
   drive_profile: "opportunistic_raider"
-  natural_traits: ["humanoid", "tool_user", "opportunistic", "social_humanoid", "small_body", "keeps_coin_and_trades"]
+  natural_traits: ["humanoid", "tool_user", "opportunistic", "social_humanoid", "small_body", "keeps_coin_and_trades", "person"]
   attribute_tendencies:
     strength: "low"
     agility: "medium_high"
@@ -88,6 +94,9 @@
   camp_spawn_kind: "goblin_warrior"
   power: "small"
   wits: "medium"
+  speed: "medium"
+  temperament: "timid"
+  group_habit: "group"
   home_range: "medium"
   common_knowledge:
     danger: "low"
@@ -118,6 +127,10 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
+  danger: "medium"
+  speed: "medium"
+  temperament: "aggressive"
+  group_habit: "solitary"
   home_range: "small"
   common_knowledge:
     danger: "medium"
@@ -135,7 +148,7 @@
   cognition_profile: "opportunistic_humanoid"
   intelligence_tier: "high"
   drive_profile: "opportunistic_raider"
-  natural_traits: ["humanoid", "tool_user", "large_body", "keeps_coin_and_trades"]
+  natural_traits: ["humanoid", "tool_user", "large_body", "keeps_coin_and_trades", "person"]
   attribute_tendencies:
     strength: "high"
     agility: "medium_low"
@@ -149,6 +162,9 @@
   camp_spawn_kind: "orc_warrior"
   power: "large"
   wits: "medium"
+  speed: "medium"
+  temperament: "aggressive"
+  group_habit: "group"
   home_range: "medium"
   common_knowledge:
     danger: "high"
@@ -166,7 +182,7 @@
   cognition_profile: "arcane_scholar"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
-  natural_traits: ["humanoid", "tool_user", "magic_sensitive", "social_humanoid", "keeps_coin_and_trades"]
+  natural_traits: ["humanoid", "tool_user", "magic_sensitive", "social_humanoid", "keeps_coin_and_trades", "person"]
   attribute_tendencies:
     strength: "low_medium"
     agility: "high"
@@ -180,6 +196,9 @@
   compatible_roles: ["ranger", "mage", "healer", "guard", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "large"
+  temperament: "steady"
+  group_habit: "group"
   home_range: "none"
 
 # STATE: ADDITIONAL
@@ -195,7 +214,7 @@
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
-  natural_traits: ["humanoid", "tool_user", "craftsman", "disciplined", "keeps_coin_and_trades"]
+  natural_traits: ["humanoid", "tool_user", "craftsman", "disciplined", "keeps_coin_and_trades", "person"]
   attribute_tendencies:
     strength: "medium_high"
     agility: "low_medium"
@@ -207,6 +226,9 @@
   compatible_roles: ["miner", "blacksmith", "guard", "merchant", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "small"
+  temperament: "steady"
+  group_habit: "group"
   home_range: "none"
 
 # STATE: ADDITIONAL
@@ -232,6 +254,9 @@
   compatible_roles: ["sentinel", "raider", "leader"]
   power: "medium"
   wits: "small"
+  speed: "small"
+  temperament: "aggressive"
+  group_habit: "group"
   home_range: "none"
   common_knowledge:
     danger: "high"
@@ -260,6 +285,9 @@
   compatible_roles: ["brute", "leader"]
   power: "large"
   wits: "small"
+  speed: "small"
+  temperament: "aggressive"
+  group_habit: "solitary"
   home_range: "medium"
 
 # STATE: ADDITIONAL
@@ -275,7 +303,7 @@
   cognition_profile: "practical_humanoid"
   intelligence_tier: "high"
   drive_profile: "disciplined_protector"
-  natural_traits: ["humanoid", "tool_user", "amphibious", "keeps_coin_and_trades"]
+  natural_traits: ["humanoid", "tool_user", "amphibious", "keeps_coin_and_trades", "person"]
   attribute_tendencies:
     strength: "medium"
     agility: "medium"
@@ -286,6 +314,9 @@
   compatible_roles: ["hunter", "guard", "shaman", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "medium"
+  temperament: "steady"
+  group_habit: "group"
   home_range: "none"
   common_knowledge:
     danger: "medium"
@@ -313,6 +344,10 @@
   compatible_roles: ["dragon_champion", "mage", "leader"]
   power: "large"
   wits: "large"
+  danger: "extreme"
+  speed: "large"
+  temperament: "steady"
+  group_habit: "solitary"
   home_range: "small"
 
 # STATE: ADDITIONAL
@@ -337,6 +372,9 @@
   compatible_roles: ["predator_hunter"]
   power: "small"
   wits: "small"
+  speed: "small"
+  temperament: "steady"
+  group_habit: "solitary"
   home_range: "small"
 
 # STATE: ADDITIONAL
@@ -359,6 +397,9 @@
   compatible_roles: ["guardian", "healer", "leader"]
   power: "medium"
   wits: "medium"
+  speed: "medium"
+  temperament: "steady"
+  group_habit: "solitary"
   home_range: "small"
 
 # STATE: ADDITIONAL
@@ -389,6 +430,9 @@
   compatible_roles: ["wild_creature"]
   power: "small"
   wits: "small"
+  speed: "large"
+  temperament: "timid"
+  group_habit: "group"
   home_range: "large"
   common_knowledge:
     danger: "low"

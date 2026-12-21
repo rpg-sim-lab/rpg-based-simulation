@@ -16,7 +16,7 @@ from src.content_semantics.faction import (
 )
 from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
-from src.core.enums import EntityRole, ReasonCode
+from src.core.enums import ReasonCode
 from src.core.lodging_rules import is_lodged
 from src.core.skills import SKILL_REGISTRY
 from src.engine.domain.view import DomainView
@@ -107,6 +107,11 @@ class LegalityServiceV2:
     @staticmethod
     def is_adjacent(a: Tuple[float, float], b: Tuple[float, float]) -> bool:
         return LegalityServiceV2.get_manhattan_dist(a, b) == 1
+
+    @staticmethod
+    def is_statically_open(pos: Tuple[float, float], state_or_context: Any) -> bool:
+        """True when the tile has no static obstruction (the world's extent, terrain, a building). Bodies on it are not considered."""
+        return _static_obstruction((int(pos[0]), int(pos[1])), state_or_context) is None
 
     # VERIFIED v2: cardinal_occupancy_legality
     @staticmethod
@@ -515,12 +520,8 @@ class LegalityServiceV2:
         if state is not None and hasattr(state, "occupancy_snapshot") and state.occupancy_snapshot is not None:
             return state.occupancy_snapshot.get_priority(entity.id)
 
-        base = 0
-        if entity.identity.role == EntityRole.HERO: base = 100
-        elif entity.identity.role == EntityRole.MONSTER: base = 50
-        
         hp_ratio = (entity.combat.hp / entity.combat.max_hp) if entity.combat.max_hp > 0 else 1.0
-        return base + (100 if hp_ratio < 0.3 else 0)
+        return 100 if hp_ratio < 0.3 else 0
 
     @staticmethod
     def get_engaged_hostiles(entity: EntityState, state: Any) -> List[int]:

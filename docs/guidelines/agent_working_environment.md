@@ -27,6 +27,8 @@ First-time model download: `all-MiniLM-L6-v2` (~22 MB) is downloaded automatical
 
 ---
 
+Start sessions from the checkout's real path, not through a symlink: auto memory is keyed by the path, so two spellings keep two memories (SessionStart warns).
+
 ## Which virtualenv to use (u24desktop)
 
 **Two venvs exist on purpose. Use the wrong one and you will get misleading results.**
@@ -230,8 +232,7 @@ automatically (no make target, script, CI step or session hook), and CI stays th
   and rejects the commit only for a violation that is **new or above its row** in
   `codebase/baselines/code_health_exceptions.jsonl` (a commit touching only grandfathered code passes; it uses the
   ratchet's own NEW / WORSE report); `uv-lock-check` runs `uv lock --check --offline` only when
-  `pyproject.toml` or `uv.lock` is staged (no network, ever). `post-commit` (`tools/hooks/post-commit-reindex.sh`) does two things. By default it only regenerates
-  `docs/REGISTRY.yaml` after a merge commit that left it stale. The incremental knowledge reindex is **opt-in per
+  `pyproject.toml` or `uv.lock` is staged (no network, ever). `post-commit` (`tools/hooks/post-commit-reindex.sh`) does one thing: the incremental knowledge reindex, which is **opt-in per
   clone**: it runs only after `git config --bool knowledge.reindexOnCommit true` (shared by every worktree of the clone), and
   then only when docs/ or `agent-working/tickets/done/` changed and a knowledge index exists. Without the opt-in, such a
   commit prints one skip line naming the opt-in and `make knowledge-index-update`; the reindex loads the embedding model (about
@@ -251,7 +252,7 @@ automatically (no make target, script, CI step or session hook), and CI stays th
   no change; a different one is kept and reported). An existing foreign `pre-commit` hook is kept by prek as
   `pre-commit.legacy` and still runs. Running it twice changes nothing. By contrast the older
   `make install-hooks` **overwrites** `.git/hooks/post-commit` with `cp`; use `install-prek-hooks` unless you
-  want exactly that. `post-merge` (from `make setup-merge-drivers`) and every other hook are never touched.
+  want exactly that. `post-merge` and every other hook are never touched.
 - **Bypass.** `git commit --no-verify` skips the hooks. Use it only with the owner's say-so (for example
   owner-approved debt, or fixing the gate itself), never to get a new violation past the ratchet; CI runs the
   same check as a required check and will fail the PR anyway.

@@ -168,7 +168,7 @@ def test_t1_every_condition_passes_on_a_clean_close(tmp_path: Path) -> None:
     for label in ("1 finalized and frontmatter", "2 artifacts migrated", "3 working_log row", "4 tier and priority",
                   "5 docs declared were updated", "8 gate verdicts resolved", "5 changed docs are declared"):
         assert lines[label].state == pcc.PASS, (label, lines[label])
-    assert lines["6 closure record"].state == pcc.CONDITION_6
+    assert lines["6 closure record"].state == pcc.MISSING
 
 
 @pytest.mark.parametrize("defect,label", [
@@ -948,13 +948,8 @@ def test_line_shape_is_a_dataclass_of_strings() -> None:
     assert Line("s", "l", "pass").detail == "" and Job("j", "", set()).paths == set()
 
 
-def test_f3_real_simq_grade_drift_is_event_limited_on_a_pull_request(tmp_path: Path) -> None:
-    """The real test.yml's simq-grade-drift `if:` must hit the event-limited rule, not `skipped, unexplained`."""
-    text = (REPO / pcc.WORKFLOW_REL).read_text(encoding="utf-8")
-    jobs = {j.name: j for j in pcc.parse_jobs(text)}
-    needs = {"simq-grade-drift": {"result": "skipped", "outputs": {}}}
-    c = Context(root=tmp_path, event="pull_request", changed=[], base_done=set(), needs=needs, workflow_text=text)
-    assert pcc.lane_state(c, jobs["simq-grade-drift"], jobs) == ("skipped (not run on pull_request)", "", True)
+# TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE removed the real `simq-grade-drift` job (the nightly is its own workflow), so no real
+# test.yml job uses the main/schedule-only `if:` any more; the event-limited rule stays covered by the synthetic fixture at the top of this file.
 
 
 def test_f1_real_jobs_carry_their_display_names() -> None:
@@ -962,3 +957,32 @@ def test_f1_real_jobs_carry_their_display_names() -> None:
     assert jobs["unit-infra"].display == "Unit · infra / observability"
     assert jobs["unit-infra"].matches_api_name("Unit · infra / observability")
     assert not jobs["unit-infra"].matches_api_name("unit-infra")
+
+
+# --------------------------------------------------------------------------- condition 6 (closure record)
+
+
+def _closure(root: Path, tid: str, n: int, week: str = "2026-W51", body: str | None = None) -> None:
+    d = root / AGENT_MONITORING / "closures" / week
+    d.mkdir(parents=True, exist_ok=True)
+    text = body if body is not None else json.dumps({"schema": 1, "closure_id": f"{tid}#c{n}"})
+    (d / f"{tid}.c{n}.json").write_text(text, encoding="utf-8")
+
+
+def test_condition_6_recorded_when_one_record(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    _closure(tmp_path, "TCK-A", 1)
+    assert by_label(pcc.build(ctx(tmp_path, [])))["6 closure record"].state == pcc.RECORDED
+
+
+def test_condition_6_duplicate_reports_file_count_across_weeks(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    _closure(tmp_path, "TCK-A", 1, "2026-W50")
+    _closure(tmp_path, "TCK-A", 2, "2026-W51")
+    assert by_label(pcc.build(ctx(tmp_path, [])))["6 closure record"].state == "recorded (2 files)"
+
+
+def test_condition_6_unparseable_only_is_flagged(tmp_path: Path) -> None:
+    make_tree(tmp_path)
+    _closure(tmp_path, "TCK-A", 1, body="{not json")
+    assert by_label(pcc.build(ctx(tmp_path, [])))["6 closure record"].state == pcc.FLAG
