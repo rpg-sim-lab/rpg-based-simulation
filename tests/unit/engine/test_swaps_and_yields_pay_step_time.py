@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import MovementMode
@@ -53,25 +55,38 @@ def test_an_entity_still_taking_its_step_is_not_swapped():
 
 
 def _yield_state(terrain, occupant_ready=0.0):
-    hero = (V2EntityBuilder(1).kind("actor").location(1.0, 1.0).identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
-            .combat(hp=100, max_hp=100, alive=True, readiness=100.0).navigation(movement_mode=MovementMode.WANDER).build())
-    monster = (V2EntityBuilder(2).kind("actor").location(2.0, 1.0).identity(role=EntityRole.MONSTER, faction=Faction.HERO_GUILD)
+    # The mover wins the yield because it is badly hurt (hp under 30%), not because of its role (R3a).
+    mover = (V2EntityBuilder(1).kind("actor").location(1.0, 1.0).identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
+            .combat(hp=20, max_hp=100, alive=True, readiness=100.0).navigation(movement_mode=MovementMode.WANDER).build())
+    occupant = (V2EntityBuilder(2).kind("actor").location(2.0, 1.0).identity(role=EntityRole.MONSTER, faction=Faction.HERO_GUILD)
                .combat(hp=100, max_hp=100, alive=True, readiness=100.0).navigation(movement_mode=MovementMode.WANDER).build())
-    monster = replace(monster, navigation=replace(monster.navigation, step_ready_tick=occupant_ready))
+    occupant = replace(occupant, navigation=replace(occupant.navigation, step_ready_tick=occupant_ready))
     s1 = V2EntityBuilder(3).kind("actor").location(1.0, 0.0).identity(role=EntityRole.MONSTER, faction=Faction.HERO_GUILD).combat(hp=100, max_hp=100, alive=True).build()
     s2 = V2EntityBuilder(4).kind("actor").location(1.0, 2.0).identity(role=EntityRole.MONSTER, faction=Faction.HERO_GUILD).combat(hp=100, max_hp=100, alive=True).build()
-    return AuthoritativeState(tick=TICK, seed=42, entities={1: hero, 2: monster, 3: s1, 4: s2}, terrain=terrain), hero
+    return AuthoritativeState(tick=TICK, seed=42, entities={1: mover, 2: occupant, 3: s1, 4: s2}, terrain=terrain), mover
 
 
 def test_a_yielding_occupant_pays_the_step_time_of_the_tile_it_is_moved_onto():
     terrain = {(x, y): "swamp" for x in range(-1, 5) for y in range(-1, 4)}
-    state, hero = _yield_state(terrain)
-    updates = MovementSystem.resolve_move(state, hero, (2.0, 1.0))
+    state, mover = _yield_state(terrain)
+    updates = MovementSystem.resolve_move(state, mover, (2.0, 1.0))
     assert updates[2].navigation.failure_reason is None and updates[2].navigation.failure_reason_clear is True  # a yield is a move: the clear, no code (2.214)
     assert updates[2].navigation.step_ready_tick_set == TICK + 3.0
 
 
 def test_an_occupant_still_taking_its_step_is_not_displaced():
-    state, hero = _yield_state({}, occupant_ready=TICK + 2.0)
-    updates = MovementSystem.resolve_move(state, hero, (2.0, 1.0))
+    state, mover = _yield_state({}, occupant_ready=TICK + 2.0)
+    updates = MovementSystem.resolve_move(state, mover, (2.0, 1.0))
     assert 2 not in updates or updates[2].new_position is None
+
+
+@pytest.mark.parametrize("roles", [(EntityRole.MONSTER, EntityRole.MONSTER), (EntityRole.HERO, EntityRole.HERO), (EntityRole.HERO, EntityRole.MONSTER)])
+def test_at_equal_hp_no_body_displaces_another(roles):
+    """R3a: a yield needs a strictly higher priority, and equal hp gives equal priority whatever the roles. There is no id tie-break here."""
+    state, mover = _yield_state({})
+    mover = replace(mover, identity=replace(mover.identity, role=roles[0]), combat=replace(mover.combat, hp=100))
+    occupant = state.entities[2]
+    occupant = replace(occupant, identity=replace(occupant.identity, role=roles[1]))
+    state = replace(state, entities={**state.entities, 1: mover, 2: occupant})
+    assert MovementSystem._yield_update(mover, occupant.navigation.position, state, TICK) is None
+    assert MovementSystem._yield_update(occupant, mover.navigation.position, state, TICK) is None

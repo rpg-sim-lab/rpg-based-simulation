@@ -180,3 +180,11 @@ def test_a_sample_that_exercised_a_path_beats_one_that_found_it_constant():
     covered = probe.Result("p", "O", "f", "covered")
     assert probe.merge([[constant], [covered]])["p"].status == "covered"
     assert probe.merge([[covered], [constant]])["p"].status == "covered"
+
+
+def test_constant_wins_over_unexercised_whatever_the_sample_order():
+    """#1165 7837702152: a field one sample found constant and another never reached is constant, not unexercised."""
+    constant = probe.Result("p", "O", "f", "constant", "single-member enum")
+    unexercised = probe.Result("p", "O", "f", "unexercised")
+    assert probe.merge([[unexercised], [constant]])["p"].status == "constant"
+    assert probe.merge([[constant], [unexercised]])["p"].status == "constant"

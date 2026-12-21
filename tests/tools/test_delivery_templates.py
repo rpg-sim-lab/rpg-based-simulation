@@ -49,10 +49,10 @@ def test_the_template_file_marks_review_notes_as_the_only_hand_written_section()
     assert [s.heading for s in pr_render.load_template(_TEMPLATE) if s.filler == "hand_filled"] == ["## Review notes"]
 
 
-def test_the_governing_section_is_the_only_optional_section_and_is_absent_from_the_skeleton():
+def test_the_governing_and_filed_sections_are_the_only_optional_sections_and_the_governing_one_is_absent_from_the_skeleton():
     from tools.delivery import pr_render
     optional = [s.heading for s in pr_render.load_template(_TEMPLATE) if s.optional]
-    assert optional == ["## Governing paths touched"]
+    assert optional == ["## Governing paths touched", "## Filed tickets"]
     assert "## Governing paths touched" not in _pr_template_body_only()
 
 

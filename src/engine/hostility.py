@@ -7,72 +7,28 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional, Tuple
 
-from src.content_semantics.faction import get_faction_semantics_service
-from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
-from src.core.species import species_of
-from src.engine.appraisal import Relation, appraise, can_eat, perceives, source_identity
-from src.engine.behavior_consumers import get_kind_properties
-from src.engine.engagement_hold import engagement_hold_ticks
-from src.engine.tactical_threat import attacked_me_recently, coming_for
-from src.engine.tile_distance import manhattan_tile_distance
+from src.engine.appraisal import Relation, appraise, can_eat, source_identity  # noqa: F401  (callers import source_identity from here)
+
+# The faction and engagement verdicts live in the leaf module ``body_verdicts``; they are imported back so existing imports from here keep working.
+from src.engine.body_verdicts import (  # noqa: F401
+    faction_hostile,
+    is_engaged,
+    is_wild_creature,
+)
+from src.engine.tactical_threat import attacked_me_recently
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
 
 
 ATTACK_RELATIONS = frozenset({Relation.FACTION_HOSTILE, Relation.PREDATION})
-WILD_ALIGNMENT = "wild"  # the alignment bucket of the factions animals belong to (wild_beast_pack, wild_fauna)
-
-
-def is_engaged(entity: "EntityState", other: "EntityState", tick: Optional[int] = None) -> bool:
-    """True when ``entity`` itself targets ``other`` (its own intent), or either hit the other within ``engagement_hold_ticks`` (the typed hit record both ways; data, at least the longest default attack interval), or ``other`` is coming
-    for ``entity`` (``coming_for``: its last step closed the distance within THREAT_RANGE and within ``closing_recent_ticks`` of the tick, or it hit within the window). The OTHER's task is never read (PERC-02b: a body's intent is not
-    observable); a hostile that just came up beside the subject still holds the subject's stored step (CONFLICT-04, divergence 2.89). With no ``tick`` only the entity's own target reads (``coming_for`` is False without a tick)."""
-    if entity.task.payload.get("target_id") == other.id:
-        return True
-    if tick is not None:
-        hold = engagement_hold_ticks()  # the data value (>= the longest default attack interval, validated at load), not the 10-tick window: a hit holds the pair across the attacker's cadence
-        if attacked_me_recently(entity, other, tick, hold) or attacked_me_recently(other, entity, tick, hold):
-            return True
-    return coming_for(other, entity, tick)
 
 
 def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[int]) -> bool:
     """True when either hit the other within ``ATTACKED_RECENTLY_WINDOW_TICKS`` (``attacked_me_recently``, read both ways, so a fed attacker repositioning between blows still counts).
     The victim's typed hit record only: no task is read, because an attempted attack always names its own target and would permit itself. A caller with no tick reads nothing."""
     return tick is not None and (attacked_me_recently(entity, other, tick) or attacked_me_recently(other, entity, tick))
-
-
-def is_wild_creature(entity: "EntityState") -> bool:
-    """True for a creature that eats and belongs to a faction of the wild alignment (an animal, not a people or a monster).
-
-    Properties only: a body diet and the faction's alignment bucket, read from content; no kind list and no predator label."""
-    _, body = get_kind_properties(species_of(entity))
-    if body is None or not body.diet:
-        return False
-    return get_faction_semantics_service().get_alignment_bucket(source_identity(entity)[0]) == WILD_ALIGNMENT
-
-
-def faction_hostile(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, night: bool, tick: Optional[int]) -> bool:
-    """True when ``entity`` perceives ``other`` (alive, passes the perception gate) and the faction semantics rate it hostile.
-
-    ``source`` is ``source_identity(entity)`` when the caller tests many neighbours of one entity."""
-    if not perceives(entity, other, night=night, tick=tick):
-        return False
-    if is_wild_creature(entity) or is_wild_creature(other):
-        return False  # decision 47: a wild creature is regarded by appraisal, never by faction verdict
-    dist = manhattan_tile_distance(entity.navigation.position, other.navigation.position)
-    # `intruding` is left unset (None): see the note in LegalityServiceV2.verify_attack_legality (engine/legality.py).
-    context = RelationContext(
-        distance=float(dist),
-        combat_engaged=is_engaged(entity, other, tick),
-        source_species=species_of(entity),
-        target_species=species_of(other),
-    )
-    source_faction = (source or source_identity(entity))[0]
-    target_faction = source_identity(other)[0]
-    return bool(get_faction_semantics_service().is_hostile_compat(source_faction, target_faction, context))
 
 
 def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, night: bool, tick: Optional[int]) -> Relation:
@@ -82,7 +38,7 @@ def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
     if not (can_eat(entity, other) or can_eat(other, entity)):
-        return Relation.NONE  # neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction for a people culture): nothing to appraise, and the perception gate is not run a second time
+        return Relation.NONE  # neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
     return appraise(entity, other, night=night, tick=tick)
 
 

@@ -224,8 +224,7 @@ RETIRED_AT_THE_COMBINED_REANCHOR = (
     "urban_political_selfmodel_probe_seed42_200t_social_world",
     "generated_frontier_3_42_seed123_200t_combat_narrative",
     "frontier_extended_seed123_200t_combat_progression_narrative",
-    "simq_routing_test_seed42_500t_cognition",
-    "simq_routing_test_seed42_1000t_cognition",
+    # simq_routing_test_seed42_500t_cognition and _1000t_cognition: red again on main, owned by owner exemption #1093 7897963334 (pinned below).
     "urban_political_seed123_500t_cognition",
     "unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative",
 )
@@ -259,6 +258,16 @@ def test_real_file_no_longer_owns_the_arena_tests_whose_gold_assertions_were_fix
         "tests.arena.test_arena_regional_control::test_arena_conquest_and_debuff",
     ):
         assert srr.owner_of(test_id, known) is None
+
+
+@pytest.mark.parametrize("ticks", ["500t", "1000t"])
+def test_real_file_owns_the_routing_cognition_guards_only_by_their_owner_exemption(ticks):
+    # Owner #1093 7897963334 (2026-12-21) approved a broken-kind entry for these two retired guards, each matched by its exact id.
+    known = srr.load_known_reds(REAL_KNOWN_REDS)
+    owner = srr.owner_of(f"{CORPUS}simq_routing_test_seed42_{ticks}_cognition_grade_stability", known)
+    assert owner is not None and owner["kind"] == "broken" and "7897963334" in owner["note"]
+    assert owner["ticket"] == "TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED"
+    assert srr.owner_of(f"{CORPUS}simq_routing_test_seed123_{ticks}_cognition_grade_stability", known) is None
 
 
 def test_real_file_has_no_corpus_catch_all_any_more():

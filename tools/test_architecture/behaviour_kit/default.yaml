@@ -1,0 +1,64 @@
+# Default config of the standard behaviour kit. The cell matrix is rpg-planner's ruling of 2026-12-18; a change is a reviewed data edit of this file.
+# Stages run in the listed order, strictly in series. A stage whose ticket has not landed reports "not yet automated: hand step".
+version: 1
+stages: [static, cells, tests, simq]
+cells:
+  worlds: [crowded_frontier, frontier_living_world, urban_political]
+  seeds: [42, 123, 456]
+  ticks: 7200          # hashes, hunger rows and predation pairs
+  timing:              # tick-time medians, as q94 does
+    seeds: [42]
+    ticks: 1000
+    repeats: 3
+anchor_sample: []      # SimQ anchor keys; empty until the SimQ stage ticket
+tests:                 # the tests stage; a change here is a reviewed data edit, like the cell matrix
+  marker: "not extra_slow"   # @slow runs; only extra_slow stays out (owner #1093 7709730784)
+  workers: 1                 # pytest -n; the standing host rule is 1, rpg-planner may raise it per run
+  pytest_args: [--resource-budget, large]
+  red_rerun_cap: 40          # red ids classified against base; more than this is a STOP with the rest listed
+  generic_stems: [schema, schemas, models, model, types, config, constants, utils, helpers, base, common, registry, loader]   # a bare stem like these matches half the tests; the dotted module path still names the module
+  roots: []                  # empty = every selected target; one or more directory roots = one queue job per root
+  always: [tests/mechanic_scenarios, tests/architecture, tests/unit/observability]   # event consumers break on engine and behaviour changes (testing-planner ruling 2026-12-20, AC3)
+  integration: tests/integration
+  kernel_reached: [engine, domains, observability]   # a change here also selects the integration tree (route_scope's kernel-reached rule)
+  heavy_alone: [tests/architecture/test_unwired_subject_check.py]   # run apart from its directory, as q94 did
+  domains:             # every src top-level package; a package with no directory needs a reason in no_tests
+    actions: [tests/unit/actions]
+    ai: [tests/unit/ai]
+    api: [tests/unit/api, tests/api]
+    certification: [tests/unit/certification, tests/integration/certification, tests/certification]
+    cli: [tests/unit/cli, tests/cli]
+    cognition: [tests/unit/cognition, tests/unit/motivation]
+    config: [tests/unit/config]
+    content: [tests/unit/content, tests/integration/content]
+    content_semantics: [tests/unit/content_semantics]
+    core: [tests/unit/core]
+    domains: [tests/unit/domains, tests/integration/domains]
+    economy: [tests/unit/economy, tests/unit/resource, tests/integration/economy]
+    engine: [tests/unit/engine, tests/engine, tests/unit/combat, tests/unit/movement, tests/unit/tactical, tests/unit/kernel]
+    entities: [tests/unit/entities, tests/unit/entity, tests/integration/entities]
+    lab: [tests/unit/lab, tests/unit/lab_agent, tests/integration/lab]
+    logging: [tests/logging]
+    observability: [tests/unit/observability, tests/integration/observability, tests/observability]
+    perf: [tests/unit/perf, tests/integration/perf, tests/perf]
+    platform: [tests/unit/platform]
+    progression: [tests/unit/progression, tests/integration/progression]
+    quests: [tests/unit/quest]
+    rendering: [tests/unit/rendering]
+    replay: [tests/unit/replay]
+    runtime: [tests/unit/runtime]
+    scenarios: [tests/unit/scenarios, tests/integration/scenarios, tests/scenarios]
+    simulation_quality: [tests/simulation_quality]
+    strategy: [tests/unit/strategic, tests/integration/strategic]
+    systems: [tests/unit/systems, tests/unit/social]
+    testing: []
+    town: []
+    views: [tests/unit/views]
+    world: [tests/unit/world, tests/integration/world]
+    worldassembly: [tests/unit/worldassembly, tests/integration/worldassembly]
+    worldbuilding: [tests/unit/worldbuilding, tests/integration/worldbuilding]
+    worldgeneration: [tests/unit/worldgeneration]
+    worldmodules: [tests/unit/worldmodules]
+  no_tests:
+    testing: "src/testing holds test helpers; its behaviour is exercised by every selected test, and tests/architecture is always selected"
+    town: "no test directory carries its name; its tests are reached by the named-module rule (a test that names the changed module)"

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "debcc1822b76b1805690105d8ee8bc4122e718f3",
+  "close_ts": "2026-12-20T09:37:50Z",
+  "closure_id": "TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE",
+    "claude-TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE-1797759466331"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "036641ed-9e4c-4174-a738-3f0321161083": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "036641ed-9e4c-4174-a738-3f0321161083"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -5,14 +5,16 @@ A body is a body: any death leaves its meat, whatever the cause. The meat is a t
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, List, Optional
 
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
+from src.engine.appraisal import refuses_body
 from src.engine.behavior_consumers import get_kind_properties
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState
+    from src.core.state import AuthoritativeState, CorpseState, EntityState
 
 RAW_MEAT_ITEM = "raw_meat"
 # Typed ledger kinds (Bible 03 section 3.2): where meat enters the world, and where it leaves other than by a CORPSE_FOOD or CORPSE transfer.
@@ -26,3 +28,30 @@ def body_meat(entity: "EntityState") -> List[ItemStack]:
     if body is None or body.meat_yield <= 0 or "meat" not in (body.edible_as or ()):
         return []
     return [ItemStack(item_id=RAW_MEAT_ITEM, quantity=int(body.meat_yield))]
+
+
+@dataclass(frozen=True)
+class CorpseTake:
+    """What a looter may take from a corpse: the stacks, and whether nothing at all is left for it (only refused stacks and no coin)."""
+
+    items: List[ItemStack]
+    nothing: bool
+
+
+def corpse_take(taker: "EntityState", state: "AuthoritativeState", corpse: "CorpseState") -> CorpseTake:
+    """The food taboo applied where a body takes an item (owner #1093 7859255892 pt2): raw meat on the corpse of a kind the taker's taboos forbid stays on it.
+    An item records no origin, so this is the last point the body it came from is known. The rule is per corpse, so meat the dead was carrying is refused with its own.
+    A dead body no longer in state refuses nothing, as eating in place does."""
+    dead = state.entities.get(corpse.original_entity_id)
+    refused = dead is not None and refuses_body(taker, dead)
+    items = [s for s in corpse.items if not (refused and s.item_id == RAW_MEAT_ITEM)]
+    return CorpseTake(items=items, nothing=len(items) < len(corpse.items) and not items and corpse.gold <= 0)
+
+
+def lootable_corpse(taker: "EntityState", state: "AuthoritativeState", mapped: "CorpseState") -> Optional["CorpseState"]:
+    """The corpse ``taker`` may start looting at ``mapped``'s position: ``mapped`` itself, else the highest-id other corpse there with something for it,
+    else none. So a body never channels on a corpse it would refuse, and a refused corpse does not hide another."""
+    if not corpse_take(taker, state, mapped).nothing:
+        return mapped
+    others = [c for c in state.corpses.values() if c.position == mapped.position and c.id != mapped.id and not corpse_take(taker, state, c).nothing]
+    return max(others, key=lambda c: c.id, default=None)

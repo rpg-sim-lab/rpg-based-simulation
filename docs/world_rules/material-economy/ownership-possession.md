@@ -63,7 +63,7 @@ possessor is not the legitimate owner. A stolen item is, today, indistinguishabl
 repository's own state from a legitimately-traded one. **Confirmed MISSING: no organizational/
 collective ownership with partial member access exists** — `faction_{id}_gold`
 (`src/world/regional_sovereignty.py`) is a real, accumulating per-faction vault (filled by
-taxation), but checked directly: no individual member ever withdraws from or spends it — the
+taxation; that file never ran and R3a deleted it), but checked directly: no individual member ever withdraws from or spends it — the
 "member may use some portion, does not own the entire stock" half of collective ownership is
 confirmed absent.
 

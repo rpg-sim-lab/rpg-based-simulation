@@ -5254,4 +5254,29 @@
   proof_type: regression
   test_path: tests/unit/engine/test_food_taboos_read_by_the_diet_check.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.277.
-  support_boundary: "An unknown corpse is eaten by tactical_rest and refused by known_places; own_faction cannot apply to a carcass key, so own_species holds at selection and in place but only own_faction is missing on the scavenge path (eat_at_hunger_corpse routes to corpse_meal, which checks diet only, as at base; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND); a body does not fear what will not eat it (a same-faction pair of people-kinds whose faction declares own_faction is no longer WARY or THREATENING; same-faction non-people pairs keep predation and fear); the faction is a stand-in for a culture list."
+  support_boundary: "An unknown corpse is eaten by tactical_rest and refused by known_places; own_faction cannot apply to a carcass key, so own_species holds at selection and in place but only own_faction is missing on the scavenge path (eat_at_hunger_corpse routes to the EAT action, which reads the kind taboos again where the meal is taken (eat_at_corpse_update) and, like selection, cannot apply own_faction; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND); a body does not fear what will not eat it (a same-faction pair of people-kinds whose faction declares own_faction is no longer WARY or THREATENING; same-faction non-people pairs keep predation and fear); the faction is a stand-in for a culture list."
+- id: COMB-373
+  text: "TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE: a member of a people culture eats no person. The taboo any_people refuses a body whose kind declares the person trait, whatever the factions, at relation, known-place carcasses, eating at a corpse and looting one (the refused raw meat stays on the corpse)."
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: "src/core/food_taboos.py (TABOO_MATCHERS any_people, BodyFacts.people), src/engine/body_verdicts.py (kind_facts, can_eat, refuses_body, refuses_body_kind), data/content/foundation/traits.yaml (person), data/content/social/factions.yaml; loot: src/engine/carcass.py (corpse_take, lootable_corpse), src/engine/interaction.py, src/core/conservation.py (CORPSE branch keeps what was not taken); meal point: src/engine/domain/core_actions.py (eat_at_corpse_update); tests/unit/engine/test_loot_respects_the_food_taboos.py."
+  proof_type: regression
+  test_path: tests/unit/engine/test_food_taboos_read_by_the_diet_check.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.278.
+  support_boundary: "Per culture: a person in a culture that does not declare any_people may eat people; the faction is a stand-in for a culture list; intruder-labelled pairs lose WARY avoidance. Loot is per corpse, not per item origin; meat that already changed hands is not traced."
+- id: COMB-374
+  text: 'TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF:
+    movement priority does not read the entity role. A body under 30% hp has priority
+    100, every other body 0. A blocked body displaces an occupant only with strictly
+    higher priority, so at equal priority it never pushes the occupant aside; it sidesteps,
+    waits or reroutes (owner, #1093 7891135926, replacing the tie-break part of Q9(a),
+    #715 6937049127).'
+  status: verified
+  priority: P1
+  v2_evidence: src/engine/legality.py (LegalityServiceV2.get_entity_priority), src/engine/occupancy_snapshot.py
+    (OccupancySnapshot.from_state), src/engine/movement.py (MovementSystem._yield_update).
+  proof_type: regression
+  test_path: tests/unit/engine/test_swaps_and_yields_pay_step_time.py::test_at_equal_hp_no_body_displaces_another
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.279.
+  support_boundary: null
