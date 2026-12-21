@@ -37,8 +37,7 @@ ROWS: List[Dict[str, Any]] = [
 
 
 def _footer(rows: List[Dict[str, Any]], **over: Any) -> Dict[str, Any]:
-    body = [r for r in rows if r["type"] != "header"]
-    base = {"type": "footer", "tick": 140, "counts": {}, "dropped": 0, "errors": 0, "write_failures": 0, "rows_enqueued": len(body), "rows_written": len(body)}
+    base = {"type": "footer", "tick": 140, "counts": {}, "dropped": 0, "errors": 0, "write_failures": 0, "rows_enqueued": len(rows), "rows_written": len(rows)}  # the header counts
     return {**base, **over}
 
 
