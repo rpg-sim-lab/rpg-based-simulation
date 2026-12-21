@@ -1,6 +1,12 @@
 {"ts":"2026-12-14T08:04:48Z","session_id":"61ad9519-dd20-40a6-a624-15f867c6176a","session_role":"rpg-planner","context":250265,"limit":250000,"event":"PostToolUse"}
 {"ts":"2026-12-14T11:02:18Z","session_id":"e39af7d6-867c-434f-a44f-1aafc1fa88c6","session_role":"rpg-planner","context":250197,"limit":250000,"event":"UserPromptSubmit"}
 {"ts":"2026-12-15T15:03:14Z","session_id":"c7995274-9e8e-473e-96c7-d64decb3d661","session_role":"rpg-planner-ubuntu","context":250791,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-14T12:31:05Z","session_id":"8c7113ee-2fa9-475c-a629-cf8b260aba22","session_role":"rpg-planner","context":250940,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-15T03:54:33Z","session_id":"1e297286-75a5-4513-b82d-95849d413d4d","session_role":"rpg-planner","context":250866,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-15T15:03:36Z","session_id":"80008d11-1320-41ec-96a3-0d3716085570","session_role":"lead-planner","context":251309,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-16T08:22:24Z","session_id":"e40dcaf8-bfef-4955-a5a5-54bbfc78ee09","session_role":"rpg-planner-ubuntu","context":250079,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-16T15:55:36Z","session_id":"e40dcaf8-bfef-4955-a5a5-54bbfc78ee09","session_role":"rpg-planner-ubuntu","context":257661,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-20T16:10:42Z","session_id":"b5a9c43c-1dde-439d-bc6d-1240ed6cdfa0","session_role":"rpg-planner-ubuntu","context":250574,"limit":250000,"event":"PostToolUse"}
 {"ts":"2026-12-15T14:14:36Z","session_id":"dda75598-5184-4652-8389-f8b0cdca37b7","session_role":"rpg-implementer-ubuntu","context":322354,"limit":250000,"event":"UserPromptSubmit"}
 {"ts":"2026-12-15T15:01:29Z","session_id":"dda75598-5184-4652-8389-f8b0cdca37b7","session_role":"rpg-implementer-ubuntu","context":254639,"limit":250000,"event":"UserPromptSubmit"}
 {"ts":"2026-12-14T12:31:05Z","session_id":"8c7113ee-2fa9-475c-a629-cf8b260aba22","session_role":"rpg-planner","context":250940,"limit":250000,"event":"UserPromptSubmit"}
