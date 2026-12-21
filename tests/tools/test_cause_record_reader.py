@@ -58,7 +58,7 @@ def test_trail_is_every_row_of_one_body_and_its_attacks_in_tick_order(record):
     assert [r["type"] for r in rows] == ["body", "hunger", "refusal", "meal", "attack", "line", "death"]
     assert [r["tick"] for r in rows] == sorted(r["tick"] for r in rows)
     assert rows[1] == {"type": "hunger", "tick": 50, "eid": 30, "hunger": 70.0}
-    assert [r["type"] for r in reader.trail(record, 31)] == ["attack", "death", "death"]  # the attacker is a side of the attack and the killer of eid 30's death
+    assert [r["type"] for r in reader.trail(record, 31)] == ["body", "attack", "death", "death"]  # the body row, then the attacker is a side of the attack and the killer of eid 30's death
 
 
 def test_deaths_by_cause_victim_and_killer_with_removed_rows_listed_apart(record):

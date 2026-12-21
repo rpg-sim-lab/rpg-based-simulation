@@ -27,10 +27,12 @@ from src.engine.known_places import (
     CLASS_BUILDING,
     CLASS_CARCASS,
     CLASS_NODE,
-    PLACE_ID_PREFIX,
     KnownPlace,
     every_standing_place,
+    UNKNOWN_BODY_KIND,
+    carcass_kind,
     known_place_of,
+    remembered_places_of,
     with_known_places,
 )
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
@@ -66,9 +68,7 @@ def known_food(entity: EntityState, state: AuthoritativeState) -> List[KnownPlac
 
 def refused_carcasses(entity: EntityState, state: AuthoritativeState) -> List[KnownPlace]:
     """Remembered carcasses whose kind the body's taboos forbid, nearest first."""
-    prefix = PLACE_ID_PREFIX[CLASS_CARCASS]
-    places = [p for p in entity.cognition.memory.spatial.known_places.values()
-              if p.place_id.startswith(prefix) and refuses_body_kind(entity, p.place_kind.split(":", 1)[1])]
+    places = [p for p in remembered_places_of(entity, CLASS_CARCASS) if refuses_body_kind(entity, p.place_kind.split(":", 1)[1])]
     return sorted(places, key=lambda p: (distance_to(entity, p.position), p.place_id))
 
 
@@ -120,8 +120,8 @@ def _objective_corpse(entity: EntityState, state: AuthoritativeState) -> Optiona
 
 def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeState) -> str:
     """Why a meal from ``corpse`` fails, asked in the order ``eat_at_corpse_update`` asks; ``unexplained`` when none of the three fits."""
-    dead = state.entities.get(corpse.original_entity_id)
-    if dead is not None and refuses_body_kind(entity, species_of(dead) or None):
+    kind = carcass_kind(state, corpse).split(":", 1)[1]  # the species the corpse's original body had, read by the place reader
+    if kind != UNKNOWN_BODY_KIND and refuses_body_kind(entity, kind or None):
         return FOOD_TABOO
     if distance_to(entity, corpse.position) > EAT_AT_CORPSE_REACH:
         return OUT_OF_REACH
