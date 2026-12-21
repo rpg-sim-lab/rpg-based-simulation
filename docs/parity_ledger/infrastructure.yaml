@@ -13214,7 +13214,7 @@
 - id: INFRA-443
   text: 'Cause record (report-only, OFF by default in every observability mode): with OBS_CAUSE_RECORD_DIR naming a directory, a read-only observer of the state before a tick, the state after it and the tick update writes one cause_record_<run_id>.jsonl per run, off the tick path: each death with its cause and killer (every victim kind), each meal with what was eaten, each refused eat or loot with its reason, hunger samples, the hunger line crossings, and at an upward crossing of the starving line what the body knew of to eat (food_known, memory only) beside the TRUE food in reach (food_true, read by no scorer). A header and a footer of counts close it, so a partial record never reads as zero, and cause_record_reader.py answers the usual kit questions from it. The record writes no simulation state and a run with it on has the same state hash as the run with it off.
     TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES.'
-  status: missing
+  status: verified
   priority: P2
   legacy_evidence: null
   v2_evidence: src/observability/cause_record.py (CauseRecord); src/observability/tick_facts.py; src/ai/goals/food_observation.py;
@@ -13223,4 +13223,4 @@
   test_path: tests/unit/observability/test_cause_record.py; tests/unit/ai/test_food_observation.py; tests/integration/observability/test_the_cause_record_changes_nothing_through_the_real_kernel.py;
     tests/architecture/test_cause_record_is_an_observer.py; tests/tools/test_cause_record_reader.py
   divergence_note: null
-  support_boundary: Status stays missing until the hash-neutral runs on the gate worlds (H1), the tick-cost bar (H2) and the 7200-tick completeness run (H3) have executed; executed evidence is recorded at close. Report-only and off by default. A meal's food is the take rule on the prior state, not a measured transfer.
+  support_boundary: 'Executed on head a52261b08 (host runs q186-q189, kits h_kit_v1 0ea8c2f4 and h2_kit_v1 1fa941f5): H1 state hash equal with the record on and off on crowded_frontier 42 and frontier_living_world 456 over 1000 ticks; H2 tick cost, head with the record on over base, interleaved, 9 pairs on the three gate worlds, overall median 1.0098 (bar 1.03); H3 crowded_frontier 42 over 7200 ticks, footer with dropped, errors, unknown_deaths, unknown_killers and unsourced_meals all 0. Report-only and off by default. A meal''s food is the take rule on the prior state, not a measured transfer.'
