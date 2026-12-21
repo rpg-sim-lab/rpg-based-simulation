@@ -255,10 +255,11 @@ seeding moved to the content layer by #420 (`753f98ea9`, no behaviour change). R
   goblin, spider, orc, undead and lizardfolk. Every subject is seeded once at spawn, in all three
   spawn paths (`src/content/common_knowledge_seed.py`), with one `KnowledgeFact` per declared
   species at certainty 0.3 and `source_id "common_knowledge"`. That is a belief with visible
-  provenance, never truth. `tactical.target_score` reads the acting subject's own fact for the
-  hostile's species, which pulls the danger part of the way from neutral. A kind with no belief,
-  or a hostile with no species, is neutral and recorded as `EstimateBasis.UNINFORMED`. The
-  silent built-in table and its role-name keys are gone.
+  provenance, never truth. The one power judgement (`judge_power`) reads the acting subject's own
+  fact for the hostile's species, through `believed_danger_rank`, when it has only a kind belief.
+  A kind with no belief, or a hostile with no species, is neutral ("medium"). The silent built-in
+  table, its role-name keys and the combat term of the capability estimate are gone
+  (`TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`).
 - **MISSING: experience outweighing the prior.** Nothing yet revises a kind's danger from what
   the subject lived through: `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER` (Lane A,
   in todos). Until then the prior is the subject's only view of a kind.

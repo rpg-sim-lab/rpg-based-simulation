@@ -1,7 +1,7 @@
 """The one "can I win?" judgement (M1 item 2): the observer's band for another body against its own, read from what the observer can know.
 
-A pure read of state: nothing is stored or changed. It has no caller yet. The result carries its inputs, so the verdict can be recomputed from them.
-This module imports neither ``appraisal``, ``tactical_threat`` nor ``hostility``: they are to call it.
+A pure read of state: nothing is stored or changed. Every "can I win?" read of the simulation calls it (posture, the outmatched check, hunting, target order). The result carries its inputs, so the verdict can be recomputed from them.
+This module imports neither ``appraisal``, ``tactical_threat`` nor ``hostility``: they call it.
 
 The band of the other body is its own true band only when the observer is clever enough (kind wits medium or large) and either has a recorded fight
 outcome against that body (FOUGHT) or perceives it now and already holds a memory entry for it (OBSERVED). Otherwise it is what the observer believes

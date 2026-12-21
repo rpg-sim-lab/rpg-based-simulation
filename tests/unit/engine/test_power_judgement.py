@@ -1,4 +1,4 @@
-"""The one "can I win?" judgement (M1 item 2, ``src/engine/power_judgement.py``): a pure read with no caller yet.
+"""The one "can I win?" judgement (M1 item 2, ``src/engine/power_judgement.py``): a pure read.
 
 Bodies are compiled bodies of a gate world, moved and re-statted; every case passes its own settings, so retuning the data file turns nothing red.
 ``atk`` alone sets a body's band here: true_power is atk + 1 (max_hp 10, no defence), against the cuts 16, 32 and 64.

@@ -1673,6 +1673,16 @@ formula. Combat is a second, better information source (§13.4); witnessing comb
 
 ### 13.2 True power, apparent power, and the estimate
 
+**The decision law (M1 item 2, `TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`; the one place this rule is written).** Every "can I win?" decision, whether a posture, an outmatched check, a hunt or the order of targets, reads one judgement, `judge_power(observer, other, state)`, and nothing else. It returns the other's perceived power band and the observer's own band on one scale (the cuts, `band_step`, `avoid_ratio` and the confidences are data in the power settings), the basis of the read, and its confidence:
+- **Basis.** OBSERVED: the observer perceives the other now. FOUGHT: it also holds an opponent-memory entry for this individual and its wits are at least medium, so it reads the other's true band. KIND_BELIEF: a body with low wits, or one with no species, goes by the other's apparent size and its kind's common belief (`believed_danger_rank`).
+- **One scale.** Opponent power is the observer's own power, as the unit, scaled by `band_step` to the power of (perceived band minus own band). The own band counts the observer's own wounds (a body under half hp counts itself one band lower); its `own_power` stays unscaled as the unit. The visible weapon is a signal that a body can read, never a power term, and the observation noise and the memory blend no longer reach the decision.
+- **Memory** changes the confidence and the uncertainty only, never the power or the band.
+- **Posture.** The observer avoids when `band_step` to the power of (perceived band minus own band) is strictly above `avoid_ratio`; an equal band is not avoided.
+- **Target order.** A subject ranks the hostiles it sees by perceived band against its own band (the own band is the same for each, so it cancels), then by the visible hp fraction and distance.
+- **No second path.** Outside the seam no decision module reads `true_power`, `apparent_power`, a raw combat stat of another body or a believed-danger number; a source test pins this with an empty allow-list.
+
+The staged pipeline below is how the seam builds its read of another body and what the observer's uncertainty is made of; where it says an estimate or a noise term drives a decision, the law above supersedes it.
+
 The pipeline has three distinct stages, kept distinct on purpose:
 
 ```
@@ -2024,10 +2034,7 @@ term should be derived the same way — a stable key built from `(seed, tick, ob
 observed_id)` hashed and mapped into the error range, never a call to `DeterministicRNG` or any
 other seeded-but-stateful generator.
 
-**Where the noise applies**: a witness's impression of a fight carries the observation noise into its opponent memory
-(`src/domains/combat_engagement/phase.py:217`, `perception.py:97`), and later decisions blend that memory. A fresh look at an opponent during a decision
-(`CombatEngagementDecisionService.evaluate`, `service.py:58`) has the gap-driven uncertainty but no noise. This is intended (ruled 2026-12-14). The
-fear-avoidance branch (`service.py:39`) also applies the noise; its posture is fixed to `AVOID`.
+**Where the noise applies**: nowhere in a decision or a stored impression. The decision reads the band through the seam (§13.2), and memory changes only its confidence and uncertainty, so a witness's impression of a fight is repeatable: the same fight gives the same stored estimate and uncertainty. Limits: the noise function is kept with its own tests but has no caller in the simulation; it stays as the declared seam for fallible observation until a ticket gives it one or removes it.
 
 ### 13.10 What this does not yet do
 
