@@ -172,7 +172,7 @@ def test_dead_lodged_and_out_of_sight_bodies_are_not_company(world, templates):
 
 def test_company_shares_the_others_faction_or_species(world, templates, monkeypatch):
     # Both verdicts are held equal for every body, so only the faction-or-species clause can tell them apart.
-    monkeypatch.setattr(power_judgement, "faction_hostile", lambda observer_, x, **_: False)
+    monkeypatch.setattr(power_judgement, "faction_hostile_in", lambda observer_, x, context, **_: False)
     monkeypatch.setattr(power_judgement, "can_eat", lambda x, observer_: False)
     observer, other = watched(world, templates)
     same_faction = body(templates["wolf"], 3, 13)
@@ -182,15 +182,39 @@ def test_company_shares_the_others_faction_or_species(world, templates, monkeypa
     assert judge(world, observer, other, same_species, neither).company_count == 1
 
 
-@pytest.mark.parametrize("verdict", ["faction_hostile", "can_eat"])
+@pytest.mark.parametrize("verdict", ["faction_hostile_in", "can_eat"])
 def test_a_body_the_observer_reads_differently_is_not_company(world, templates, monkeypatch, verdict):
     observer, other = watched(world, templates)
     mates = [body(templates["human"], i, 13) for i in (3, 4)]
-    if verdict == "faction_hostile":
-        monkeypatch.setattr(power_judgement, verdict, lambda observer_, x, **_: x.id == 3)
+    if verdict == "faction_hostile_in":
+        monkeypatch.setattr(power_judgement, "faction_hostile_in", lambda observer_, x, context, **_: x.id == 3)
     else:
         monkeypatch.setattr(power_judgement, verdict, lambda x, observer_: x.id == 3)
     assert judge(world, observer, other, *mates).company_count == 1
+
+
+def test_an_unseen_body_that_only_felt_hit_the_observer_is_not_company(world, templates, monkeypatch):
+    # D2: the hit record puts the attacker in the uncapped perceived set, but a counted body must also pass the gate.
+    observer, other = watched(world, templates)
+    observer = replace(observer, combat=replace(observer.combat, last_hit_tick=DAY, last_hit_attackers=(3,)))
+    mates = [body(templates["human"], i, 13) for i in (3, 4)]
+    state = state_of(world, observer, other, *mates)
+    assert {b.id for b in uncapped_perceived(observer, state)} >= {2, 3, 4}
+    real = power_judgement.perceives
+    monkeypatch.setattr(power_judgement, "perceives", lambda o, x, **kw: x.id != 3 and real(o, x, **kw))
+    assert judge_power(observer, other, state, settings=RULES).company_count == 1
+
+
+def test_company_compares_every_body_in_one_relation_context(world, templates, monkeypatch):
+    # D1: the target and each counted body are rated at the target's distance from the observer, never engaged,
+    # even when the observer targets one of them.
+    observer, other = watched(world, templates)
+    observer = replace(observer, task=replace(observer.task, payload={"target_id": 3}))
+    mates = [body(templates["human"], i, 13) for i in (3, 4)]
+    seen = []
+    monkeypatch.setattr(power_judgement, "faction_hostile_in", lambda o, x, context, **_: seen.append((x.id, context.distance, context.combat_engaged)) or False)
+    judge(world, observer, other, *mates)
+    assert seen and {(d, e) for _, d, e in seen} == {(2.0, False)}
 
 
 def test_a_body_lost_to_the_night_is_neither_observed_nor_company(world, templates):
