@@ -9,8 +9,6 @@ about the other's kind (KIND_BELIEF). Limit: OBSERVED does not require the entry
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
 from src.cognition.common_knowledge import believed_danger_rank
@@ -20,6 +18,7 @@ from src.core.calendar import is_night
 from src.core.species import species_of
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.power import true_power
+from src.domains.combat_engagement.schema import PowerBasis, PowerJudgement
 from src.engine.behavior_consumers import get_kind_properties
 from src.engine.body_verdicts import (
     can_eat,
@@ -35,32 +34,10 @@ if TYPE_CHECKING:
     from src.core.state import EntityState
     from src.engine.judgement_context import JudgementContext
 
+__all__ = ["PowerBasis", "PowerJudgement", "judge_power"]
+
 _TOP_BAND = len(DANGER_BANDS) - 1
 _LEAST_WITS = PROPERTY_BANDS.index("medium")
-
-
-class PowerBasis(str, Enum):
-    """What the other body's band was read from."""
-
-    OBSERVED = "observed"
-    FOUGHT = "fought"
-    KIND_BELIEF = "kind_belief"
-
-
-@dataclass(frozen=True, slots=True)
-class PowerJudgement:
-    """One judgement: the two bands, the verdict, and the inputs they were computed from."""
-
-    perceived_band: int
-    own_band: int
-    can_overcome: bool
-    basis: PowerBasis
-    confidence: float
-    base_band: int = 0
-    condition_delta: int = 0
-    company_count: int = 0  # counted only up to the data's company_min_bodies
-    own_base_band: int = 0
-    own_condition_delta: int = 0
 
 
 def judge_power(
@@ -87,7 +64,8 @@ def judge_power(
     company = _company(observer, other, state, rules, perceived) if seen else 0
 
     perceived_band = _clamp(base + condition + (1 if company >= rules.company_min_bodies else 0))
-    own_base = band_of(true_power(observer), rules.band_cuts)
+    own_power = true_power(observer)
+    own_base = band_of(own_power, rules.band_cuts)
     own_condition = -1 if _is_worn(observer, rules) else 0
     own_band = _clamp(own_base + own_condition)
     confidence = {
@@ -98,6 +76,7 @@ def judge_power(
     return PowerJudgement(
         perceived_band=perceived_band, own_band=own_band, can_overcome=own_band > perceived_band, basis=basis, confidence=confidence,
         base_band=base, condition_delta=condition, company_count=company, own_base_band=own_base, own_condition_delta=own_condition,
+        own_power=own_power,
     )
 
 

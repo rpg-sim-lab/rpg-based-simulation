@@ -23,19 +23,12 @@ class SelfCombatEstimateService:
     def estimate(actor: EntityState) -> SelfCombatEstimate:
         """
         Evaluate current HP, stamina, and equipment status to calculate a derived
-        subjective self combat power estimate.
+        self combat condition (modifiers and constraints; the power number is the judgement's own_power).
         """
         condition_modifiers: Dict[str, float] = {}
         constraints: list[str] = []
 
-        # 1. Base power from level and base combat stats
-        lvl = getattr(actor.identity, "evolution_level", 1)
-        base_power = float(lvl * 20.0)
-
         comb = getattr(actor, "combat", None)
-        if comb:
-            atk = getattr(comb, "atk", 10)
-            base_power += atk
 
         # 2. HP condition modifiers
         hp = getattr(comb, "hp", 100)
@@ -82,20 +75,11 @@ class SelfCombatEstimateService:
                 condition_modifiers["damaged_weapon"] = -0.2
                 constraints.append("dull_weapon")
 
-        # 5. Apply modifiers
-        final_multiplier = 1.0
-        for val in condition_modifiers.values():
-            final_multiplier += val
-        
-        final_multiplier = max(0.1, final_multiplier)
-        estimated_power = base_power * final_multiplier
-
         # Confidence
         confidence = max(0.2, min(1.0, hp_ratio * 0.8 + 0.2))
 
         return SelfCombatEstimate(
             actor_id=actor.id,
-            estimated_power=round(estimated_power, 2),
             confidence=round(confidence, 2),
             condition_modifiers=condition_modifiers,
             constraints=tuple(constraints),

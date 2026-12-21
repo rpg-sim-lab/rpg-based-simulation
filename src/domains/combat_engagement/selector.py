@@ -15,7 +15,9 @@ from src.domains.combat_engagement.schema import (
     SelfCombatEstimate,
     EngagementRiskEvaluation,
     CombatEngagementDecisionResult,
+    PowerJudgement,
 )
+from src.content.power_settings import PowerSettings, power_settings
 
 
 class CombatPostureSelector:
@@ -30,10 +32,13 @@ class CombatPostureSelector:
         opponent_est: PerceivedOpponentEstimate,
         self_est: SelfCombatEstimate,
         risk_eval: EngagementRiskEvaluation,
+        judgement: PowerJudgement,
+        rules: Optional[PowerSettings] = None,
     ) -> CombatEngagementDecisionResult:
         """
         Choose the best posture and return the decision result.
         """
+        rules = power_settings() if rules is None else rules
         posture = CombatPosture.IGNORE
         reason = "Target ignored by default."
 
@@ -64,7 +69,8 @@ class CombatPostureSelector:
 
         else:
             # Risk rejected
-            if opponent_est.estimated_power > self_est.estimated_power * 1.5:
+            # Both sides as a ratio of bands, so one band sits exactly on the boundary and is not AVOID (strict >).
+            if rules.band_step ** (judgement.perceived_band - judgement.own_band) > rules.avoid_ratio:
                 posture = CombatPosture.AVOID
                 reason = "Target appears significantly stronger, routing around."
             elif risk_eval.death_risk > 0.7:

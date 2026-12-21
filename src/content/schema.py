@@ -767,6 +767,7 @@ class PowerSettingsDefinition(CatalogBaseDefinition):
     company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance from the other body within which a companion counts")
     company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count the other one band higher")
     outmatch_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="Summed weight of the near hostiles (band_step to the band difference each) at which the subject counts itself outmatched")
+    avoid_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="A refused fight reads AVOID when the other's scaled power exceeds the actor's own times this")
 
     @field_validator("band_cuts")
     @classmethod
