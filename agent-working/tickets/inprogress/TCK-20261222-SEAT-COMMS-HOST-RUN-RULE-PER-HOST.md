@@ -92,8 +92,24 @@ Make the card line a host-neutral pointer, and state one run rule per host in "S
 Revert the commit; the cards regenerate from the reverted sources.
 
 ## Implementation Notes
+Card line is "Test runs: Short path." (the longer form with `delivery_process.md` made cards 3-4 tokens larger than at 446bb6757; planner OK'd the short form). The Reference line names delivery_process.md. Short path edited in delivery_process.md with On u24 / On ubuntu rules.
+
 
 ## Test Summary
+AC3 measured card tokens (compose_card, at 446bb6757 -> now), max 448, none larger:
+- rpg-implementer: 449 -> 446
+- rpg-implementer-ubuntu: 452 -> 448
+- agent-working-implementer: 444 -> 440
+- testing-implementer: 387 -> 384
+- codebase-implementer: 380 -> 377
+- asset-implementer: 387 -> 384
+- perf-implementer: 386 -> 383
+- architecture-implementer: 405 -> 402
+- architecture-implementer-u24: 411 -> 408
+- platform-implementer: 408 -> 405
+- platform-implementer-u24: 414 -> 411
+- agent-working-implementer-u24: 441 -> 438
+AC4 card tests: not yet run through the queue.
 
 ## Files Changed
 
