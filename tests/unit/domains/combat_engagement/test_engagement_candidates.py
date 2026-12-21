@@ -30,6 +30,7 @@ from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.hostility import relation
 from src.engine.spatial_query import SpatialQueryService
 from tests.helpers.judgement import clock
+from src.engine.power_judgement import judge_power
 
 FACTION_OF = {"wolf": "wild_beast_pack", "human": "town_council", "goblin": "goblin_warband"}
 HUNGRY = 90.0
@@ -66,7 +67,7 @@ def _wolf(eid: int = 2, pos: tuple[float, float] = (11.0, 10.0), hunger: float =
 def _apply(*bodies: EntityState) -> dict[int, EntityUpdate]:
     assert not is_night(NOON)
     state = AuthoritativeState(tick=TICK, world_time=NOON, seed=42, entities={b.id: b for b in bodies})
-    return CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate).entity_updates
+    return CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate, judge=judge_power).entity_updates
 
 
 def _posture(update: Optional[EntityUpdate]) -> tuple[Optional[int], Optional[str]]:
@@ -187,6 +188,6 @@ def test_a_dead_inactive_or_lodged_body_never_reaches_the_selector(monkeypatch: 
         return None, False
 
     state = AuthoritativeState(tick=TICK, world_time=NOON, seed=42, entities={b.id: b for b in bodies})
-    CombatEngagementPhase.apply(state, select_candidate=spy)
+    CombatEngagementPhase.apply(state, select_candidate=spy, judge=judge_power)
 
     assert offered[human.id] == [present.id]

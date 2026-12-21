@@ -16,6 +16,7 @@ from src.domains.combat_engagement import perception
 from src.domains.combat_engagement.phase import CombatEngagementPhase, opponent_subject_key
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.engine.engagement_candidates import select_engagement_candidate
+from src.engine.power_judgement import judge_power
 
 
 def _entity(ent_id, x, y, hp=100, atk=10, faction=None):
@@ -53,7 +54,7 @@ def test_nearby_witness_gains_opponent_models_for_both_real_fight_participants()
         )
     })
 
-    update = CombatEngagementPhase.apply(state, tick_update=tick_update, select_candidate=select_engagement_candidate)
+    update = CombatEngagementPhase.apply(state, tick_update=tick_update, select_candidate=select_engagement_candidate, judge=judge_power)
 
     assert witness.id in update.entity_updates
     witness_cognition = update.entity_updates[witness.id].cognition_bundle_set
@@ -77,7 +78,7 @@ def test_distant_entity_is_not_a_witness():
         )
     })
 
-    update = CombatEngagementPhase.apply(state, tick_update=tick_update, select_candidate=select_engagement_candidate)
+    update = CombatEngagementPhase.apply(state, tick_update=tick_update, select_candidate=select_engagement_candidate, judge=judge_power)
 
     assert far_away.id not in update.entity_updates
 
@@ -105,7 +106,7 @@ def test_rejected_combat_update_produces_no_witnesses():
         )
     })
 
-    update = CombatEngagementPhase.apply(state, tick_update=tick_update, select_candidate=select_engagement_candidate)
+    update = CombatEngagementPhase.apply(state, tick_update=tick_update, select_candidate=select_engagement_candidate, judge=judge_power)
 
     witness_update = update.entity_updates.get(witness.id)
     if witness_update is not None and witness_update.cognition_bundle_set is not None:
@@ -117,7 +118,7 @@ def test_no_tick_update_means_no_witnessed_combat_but_no_crash():
     actor = _entity(1, 0.0, 0.0, faction=Faction.NEUTRAL)
     state = _state([actor])
 
-    update = CombatEngagementPhase.apply(state, tick_update=None, select_candidate=select_engagement_candidate)
+    update = CombatEngagementPhase.apply(state, tick_update=None, select_candidate=select_engagement_candidate, judge=judge_power)
 
     assert isinstance(update, StateUpdate)
 
@@ -143,7 +144,7 @@ def test_witness_who_is_also_evaluating_its_own_hostile_gets_both_writes_merged(
         )
     })
 
-    update = CombatEngagementPhase.apply(state, tick_update=tick_update, select_candidate=select_engagement_candidate)
+    update = CombatEngagementPhase.apply(state, tick_update=tick_update, select_candidate=select_engagement_candidate, judge=judge_power)
 
     assert witness_actor.id in update.entity_updates
     witness_update = update.entity_updates[witness_actor.id]
@@ -181,7 +182,7 @@ def test_a_witness_impression_carries_observation_noise(monkeypatch):
         )
     })
 
-    CombatEngagementPhase.apply(_state([attacker, defender, witness]), tick_update=tick_update, select_candidate=select_engagement_candidate)
+    CombatEngagementPhase.apply(_state([attacker, defender, witness]), tick_update=tick_update, select_candidate=select_engagement_candidate, judge=judge_power)
 
     assert {(witness.id, attacker.id), (witness.id, defender.id)} <= set(calls)
 
@@ -191,7 +192,7 @@ def test_a_fresh_look_during_a_decision_carries_no_noise(monkeypatch):
     actor = _entity(1, 0.0, 0.0, faction=Faction.HERO_GUILD)
     target = _entity(2, 1.0, 1.0, faction=Faction.MONSTER_HORDE)
 
-    CombatEngagementDecisionService.evaluate(actor, target, _state([actor, target]))
+    CombatEngagementDecisionService.evaluate(actor, target, _state([actor, target]), judge_power(actor, target, _state([actor, target])))
 
     assert calls == []
 

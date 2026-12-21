@@ -15,6 +15,7 @@ from src.core.updates import SocialUpdate
 from src.systems.social_systems.relationships import RelationshipService
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.domains.combat_engagement.schema import CombatPosture
+from src.engine.power_judgement import judge_power
 
 
 def _make_entity(eid: int, faction=Faction.HERO_GUILD, hp: int = 100):
@@ -68,7 +69,7 @@ def test_fear_avoidance_posture_at_loss_threshold():
     target = _make_entity(2, Faction.MONSTER_HORDE)
     state = AuthoritativeState(tick=1, seed=42, entities={1: actor, 2: target})
 
-    result = CombatEngagementDecisionService.evaluate(actor, target, state)
+    result = CombatEngagementDecisionService.evaluate(actor, target, state, judge_power(actor, target, state))
 
     assert result.posture == CombatPosture.AVOID
     assert "fear_avoidance" in (result.reason or "")
@@ -81,7 +82,7 @@ def test_no_fear_avoidance_below_threshold():
     target = _make_entity(2, Faction.MONSTER_HORDE)
     state = AuthoritativeState(tick=1, seed=42, entities={1: actor, 2: target})
 
-    result = CombatEngagementDecisionService.evaluate(actor, target, state)
+    result = CombatEngagementDecisionService.evaluate(actor, target, state, judge_power(actor, target, state))
 
     # With 2 losses and no other overrides, posture must NOT be forced-AVOID from fear_avoidance
     assert "fear_avoidance" not in (result.reason or "")
