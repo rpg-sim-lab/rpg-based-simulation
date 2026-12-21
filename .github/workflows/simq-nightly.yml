@@ -138,11 +138,11 @@ jobs:
         env:
           RUN_ID: ${{ github.run_id }}
         run: |
-          # rc 3 = the LOOKUP failed (not "no baseline"): the night is red and uploads no baseline rows, so the next night keeps the last good baseline.
+          # any rc != 0 (3 = lookup failed, 1 = crash) is a failed LOOKUP, not "no baseline": the night is red and uploads no baseline rows, so the next night keeps the last good baseline.
           rc=0
           python tools/rpg_measure/simq_nightly.py baseline --out previous.json --exclude-run-id "${RUN_ID}" > baseline.txt || rc=$?
           cat baseline.txt
-          if [ "${rc}" = "3" ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; else echo "failed=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "${rc}" != "0" ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; else echo "failed=false" >> "$GITHUB_OUTPUT"; fi
           if [ ! -s previous.json ]; then rm -f previous.json; fi
       - name: Compare
         id: compare
@@ -158,8 +158,11 @@ jobs:
           prev=""
           if [ -f previous.json ]; then prev="--previous previous.json"; fi
           fail=""
-          if [ "${BASELINE_FAILED}" = "true" ]; then fail="--baseline-failure $(tr -d '\n' < baseline.txt | sed 's/ /_/g')"; fi
-          python tools/rpg_measure/simq_nightly.py compare --plan plan.json --rows-dir shards ${fail} \
+          if [ "${BASELINE_FAILED}" = "true" ]; then
+            BASELINE_REASON="$(tr -d '\n' < baseline.txt | sed 's/ /_/g')"
+            fail="--baseline-failure"
+          fi
+          python tools/rpg_measure/simq_nightly.py compare --plan plan.json --rows-dir shards ${fail:+"${fail}" "${BASELINE_REASON:-baseline_lookup_failed}"} \
             --shard-results "0=${SHARD_RESULT},1=${SHARD_RESULT},2=${SHARD_RESULT},3=${SHARD_RESULT}" \
             ${prev} ${extra} --combined-out rows.json --out result.json
           wall=$(( $(date +%s) - STARTED ))
