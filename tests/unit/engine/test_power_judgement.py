@@ -19,6 +19,7 @@ from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine import power_judgement
 from src.engine.body_verdicts import perceives
+from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceived
 from src.engine.power_judgement import PowerBasis, judge_power
 from tests.helpers.scenario import compile_world
 
@@ -214,8 +215,18 @@ def test_the_confidence_is_the_data_value_for_the_basis(world, templates, basis)
 def test_a_caller_may_pass_the_perceived_set(world, templates):
     observer, other = watched(world, templates)
     mates = [body(templates["human"], i, 13) for i in (3, 4)]
-    assert judge(world, observer, other, *mates, perceived=[other, *mates]) == judge(world, observer, other, *mates)
-    assert judge(world, observer, other, *mates, perceived=[]).company_count == 0
+    state = state_of(world, observer, other, *mates, when=DAY)
+    held = uncapped_perceived(observer, state)
+    assert judge(world, observer, other, *mates, perceived=held) == judge(world, observer, other, *mates)
+
+
+def test_a_capped_or_hand_built_list_is_refused_by_the_seam(world, templates):
+    observer, other = watched(world, templates)
+    mates = [body(templates["human"], i, 13) for i in (3, 4)]
+    with pytest.raises(TypeError):
+        judge(world, observer, other, *mates, perceived=[other, *mates])
+    with pytest.raises(TypeError):
+        UncappedPerceived([other, *mates])
 
 
 def test_with_no_settings_argument_the_shipped_record_is_read(world, templates):

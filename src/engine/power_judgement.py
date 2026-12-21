@@ -9,10 +9,9 @@ about the other's kind (KIND_BELIEF). Limit: OBSERVED does not require the entry
 """
 from __future__ import annotations
 
-import sys
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING, Optional, Sequence
+from typing import TYPE_CHECKING, Optional
 
 from src.cognition.common_knowledge import believed_danger_rank
 from src.content.power_settings import PowerSettings, band_of, power_settings
@@ -24,11 +23,12 @@ from src.domains.combat_engagement.power import true_power
 from src.engine.behavior_consumers import get_kind_properties
 from src.engine.body_verdicts import (
     can_eat,
-    faction_hostile,
+    faction_hostile_in,
     perceives,
+    relation_context,
     source_identity,
 )
-from src.engine.perceived_neighbours import perceived_neighbours
+from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceived
 from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
@@ -68,11 +68,13 @@ def judge_power(
     state: "AuthoritativeState",
     *,
     settings: Optional[PowerSettings] = None,
-    perceived: Optional[Sequence["EntityState"]] = None,
+    perceived: Optional[UncappedPerceived] = None,
 ) -> PowerJudgement:
     """Judge ``other`` as ``observer`` can. A tie is "cannot overcome".
 
     ``perceived`` is the observer's uncapped perceived set, for a caller that already holds it; None reads it here."""
+    if perceived is not None and not isinstance(perceived, UncappedPerceived):
+        raise TypeError("judge_power takes perceived= from uncapped_perceived(observer, state), not a capped or hand-built list")
     rules = power_settings() if settings is None else settings
     night, tick = is_night(state.world_time), state.tick
     seen = perceives(observer, other, night=night, tick=tick)
@@ -123,16 +125,19 @@ def _company(
     other: "EntityState",
     state: "AuthoritativeState",
     rules: PowerSettings,
-    perceived: Optional[Sequence["EntityState"]],
+    perceived: Optional[UncappedPerceived],
 ) -> int:
     """Perceived living bodies near ``other`` that read to the observer as ``other`` does and share its faction or species, counted up to the data's minimum.
 
     The perceived set has no saliency cap, so the count does not depend on the order of the bodies."""
     if perceived is None:
-        perceived = perceived_neighbours(observer, state, max_targets=sys.maxsize)
+        perceived = uncapped_perceived(observer, state)
+    night, tick = is_night(state.world_time), state.tick
+    # D2: a counted body is one the observer perceives by the gate; an unseen body that only felt-hit the observer is in the set but is not counted.
     near = [
         body for body in perceived
         if body.id not in (observer.id, other.id) and body.combat.alive
+        and perceives(observer, body, night=night, tick=tick)
         and manhattan_tile_distance(body.navigation.position, other.navigation.position) <= rules.company_radius_tiles
     ]
     count = 0
@@ -150,4 +155,9 @@ def _reads_alike(observer: "EntityState", other: "EntityState", body: "EntitySta
     if can_eat(body, observer) != can_eat(other, observer):
         return False
     night, tick = is_night(state.world_time), state.tick
-    return faction_hostile(observer, body, night=night, tick=tick) == faction_hostile(observer, other, night=night, tick=tick)
+    # D1: one context for both bodies, the target's distance from the observer and not engaged, so only the faction decides.
+    distance = float(manhattan_tile_distance(observer.navigation.position, other.navigation.position))
+    return (
+        faction_hostile_in(observer, body, relation_context(observer, body, distance=distance, engaged=False), night=night, tick=tick)
+        == faction_hostile_in(observer, other, relation_context(observer, other, distance=distance, engaged=False), night=night, tick=tick)
+    )
