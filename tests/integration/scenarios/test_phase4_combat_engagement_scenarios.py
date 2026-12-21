@@ -11,7 +11,9 @@ from src.core.state import CombatComponent, BiologicalComponent, PersonalityComp
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.domains.combat_engagement.schema import CombatPosture, OpponentModel
 from src.domains.combat_engagement.reassessment import CombatReassessmentService
-from src.engine.power_judgement import judge_power
+from src.domains.combat_engagement.phase import opponent_subject_key
+from src.engine.power_judgement import PowerBasis, judge_power
+from tests.unit.engine.test_power_judgement import body, state_of, templates, world  # noqa: F401 (fixtures)
 
 
 def _entity(e_id, hp=100, evolution_level=1, bravery=0.5):
@@ -82,31 +84,37 @@ def test_scenario_4_3_objective_pressure_justifies_risk():
     assert result_quest.risk_evaluation.value_score > result_normal.risk_evaluation.value_score
 
 
-def test_scenario_4_4_loss_changes_future_decision():
-    actor = _entity(1)
-    target = _entity(2)
-    state = _state([actor, target])
+def test_scenario_4_4_loss_changes_future_decision(world, templates):
+    """A lost fight puts the other's true band into the judgement (FOUGHT), and that changes the posture; the memory changes the estimate's confidence, not its power."""
+    def decide(fought):
+        # Without the loss the observer has never met the other, so it reads the kind belief; with it, the other's true band.
+        actor = body(templates["human"], 1, 10, band=1, fought=(2,) if fought else ())
+        target = body(templates["human"], 2, 12, band=3)  # far above the band its kind is believed to be
+        state = state_of(world, actor, target)
+        judgement = judge_power(actor, target, state)
+        memory = actor.cognition.memory.combat.opponent_stats.get(opponent_subject_key(2))
+        return judgement, CombatEngagementDecisionService.evaluate(actor, target, state, judgement, memory=memory)
 
-    # Evaluate target initially without memory
-    res_initial = CombatEngagementDecisionService.evaluate(actor, target, state, judge_power(actor, target, state))
+    judged_before, before = decide(fought=False)
+    judged_after, after = decide(fought=True)
+    assert (judged_before.basis, judged_after.basis) == (PowerBasis.KIND_BELIEF, PowerBasis.FOUGHT)
+    assert judged_after.perceived_band > judged_before.perceived_band
 
-    # Create memory after a bad loss
-    memory = OpponentModel(
-        subject_key="entity.2",
-        estimated_power=150.0,  # Much higher than default (20.0)
-        uncertainty=0.1,
-        confidence=0.9,
-        outcomes=("LOST",),
-    )
-
-    # Re-evaluate with memory
-    res_with_memory = CombatEngagementDecisionService.evaluate(actor, target, state, judge_power(actor, target, state), memory=memory)
-
-    # Memory changes how sure the estimate is, never the power number: more confident, less uncertain, same power
-    assert res_with_memory.opponent_estimate.uncertainty < res_initial.opponent_estimate.uncertainty
-    assert res_with_memory.opponent_estimate.confidence > res_initial.opponent_estimate.confidence
-    assert res_with_memory.opponent_estimate.estimated_power == res_initial.opponent_estimate.estimated_power
-    assert res_with_memory.posture in (CombatPosture.AVOID, CombatPosture.WATCH, CombatPosture.RETREAT)
+    # Memory changes how sure the estimate is: more confident, less uncertain.
+    assert after.opponent_estimate.uncertainty < before.opponent_estimate.uncertainty
+    assert after.opponent_estimate.confidence > before.opponent_estimate.confidence
+    # On one judgement, memory moves neither the power number nor anything but confidence and uncertainty.
+    actor = body(templates["human"], 1, 10, band=1, fought=(2,))
+    target = body(templates["human"], 2, 12, band=3)
+    state = state_of(world, actor, target)
+    memory = actor.cognition.memory.combat.opponent_stats[opponent_subject_key(2)]
+    same = judge_power(actor, target, state)
+    with_memory = CombatEngagementDecisionService.evaluate(actor, target, state, same, memory=memory)
+    without_memory = CombatEngagementDecisionService.evaluate(actor, target, state, same)
+    assert with_memory.opponent_estimate.estimated_power == without_memory.opponent_estimate.estimated_power
+    # The loss changes the next decision, through the judgement's band.
+    assert before.posture not in (CombatPosture.AVOID, CombatPosture.RETREAT)
+    assert after.posture in (CombatPosture.AVOID, CombatPosture.RETREAT)
 
 
 def test_scenario_4_5_hidden_skill_revealed_mid_combat():
