@@ -1,3 +1,4 @@
+"""Scorer for walking to a guild hall to join it (item 8 JOIN; ORG-05)."""
 from __future__ import annotations
 
 from src.ai.goals.base import GoalScore, GoalScorer
@@ -19,6 +20,7 @@ class GuildJoinScorer(GoalScorer):
     """
 
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
+        """The join want for this subject, or 0 when the world, occupation or an open record rules it out."""
         none = GoalScore(kind=GoalKind.GUILD_JOIN, utility=0.0)
         if not state.guilds:
             return none

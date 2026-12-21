@@ -1,3 +1,4 @@
+"""Guild join, leave and close-at-death phase (item 8 JOIN; ORG-05)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -27,6 +28,7 @@ class GuildJoinPhase:
 
     @staticmethod
     def resolve(state: "AuthoritativeState", update: "StateUpdate") -> "StateUpdate":
+        """Stage the join, leave and death-close GuildUpdates for this tick; the update is returned unchanged when the world has no guild."""
         if not state.guilds:
             return update
         joins, completions = GuildJoinPhase._arrivals(state, update)

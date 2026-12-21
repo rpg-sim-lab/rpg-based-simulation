@@ -32,6 +32,8 @@ from src.systems.world_systems.generator import EntityGenerator
 from src.engine.compactor import StateUpdateCompactor
 from src.engine.phase_graph import PhaseDependencyGraph
 from src.engine.pipeline_phases.fight_record import FightRecordPhase
+from src.engine.pipeline_phases.guild_join import GuildJoinPhase
+from src.engine.pipeline_phases.guild_visit import GuildVisitPhase
 from src.engine.access_audit.hook import dispatch_phase
 
 logger = logging.getLogger(__name__)
@@ -370,13 +372,9 @@ class AuthoritativeApplyPipeline:
         # TCK-20260807-QUEST-GUILDACTION-DEAD-WIRING: guild-visit arrival detection + completion.
         # Placed adjacent to quest_rewards — new project completion/lead generation is
         # conceptually part of this phase group, not earlier trust/validity phases.
-        from src.engine.pipeline_phases.guild_visit import GuildVisitPhase
         update = run_phase("guild_visit", update, lambda u: GuildVisitPhase.resolve(state, u), "ENABLE_GUILD_QUEST_GENERATION")
 
-        # Item 8 JOIN (ORG-05): joining, leaving and closing at death for guild membership. Unflagged: it is not the quest visit above.
-        from src.engine.pipeline_phases.guild_join import GuildJoinPhase
-        update = run_phase("guild_join", update, lambda u: GuildJoinPhase.resolve(state, u))
-
+        update = run_phase("guild_join", update, lambda u: GuildJoinPhase.resolve(state, u))  # item 8 JOIN (ORG-05), unflagged
         update = run_phase("shop", update, lambda u: ShopSystem.enforce(state, u))
 
         # E42C: Paid information transactions — inject intents before resolver runs.

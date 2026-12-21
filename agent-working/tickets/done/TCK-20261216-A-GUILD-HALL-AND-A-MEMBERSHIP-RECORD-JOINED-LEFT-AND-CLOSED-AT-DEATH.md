@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH
-phase: open
+phase: done
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A guild hall and a membership record, joined, left and closed at death (item 8 stages 8b + JOIN/C1)
 
 ## Status
-INPROGRESS (code, docs and tests complete on branch rpg-ubuntu-item8-stage-8b-guild-membership; the acceptance measurement is running)
+DONE
 
 ## Tier
 standard
@@ -106,9 +106,15 @@ Branch rpg-ubuntu-item8-stage-8b-guild-membership, local; main 49e3302ab and the
 - Reds caused by 8b, fixed with a stated reason: occupation-reader allowlist (+2 files that ask guild_affinity_of), true-map allowlist (GuildJoinScorer S2B_II like GuildNeedScorer; GuildJoinPhase._hall_reached CHOSEN_TARGET; follow-up count 14->15, retired by TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES), access_audit pin equals the static reads, project ended_by guard (guild field renamed closed_by), guild_action dormancy (docstring no longer names the quest action).
 - Extractor characterization, lifecycle_full_coverage_world:42, calls 93, 104, 130, 136, 165, 186 re-pinned (dungeon_crawl unchanged), planner agreed. Cause: the guild hall (7th building, RNG draw) moves entity 6's brain wake. Call 104 (tick 105): update.entity_updates has 28 keys vs 27 at CONTROL 49e3302ab, keys differ by {6}, entity state identical; the rollback-path extractor then emits plateau (+biological under NORMAL) for entity 6. With the join patched out (guild_affinity_of -> None in scorer and phase) the update still appears, and 0 guild joins/projects occur in 188 ticks. Calls 93, 130, 136, 165, 186: same entity_updates keys, same entity state, same event set under both all_off configs, reordered only.
 - Acceptance-criteria measurement (decision-76 floor and the 9 module worlds' SimQ cells): see Completion Summary.
+- Post-merge (origin/main 40516c415, #1192, merge commit 0da13323d) non-slow, split, 3G no-swap cap: determinism suite + extractor characterization + simulation_quality + unit/tools 2332 passed (1 atlas pin, fixed below); core+engine 2734; ai/content/world/worldassembly/worldbuilding/strategic 3132; api+architecture+integration/worldassembly 725; tests/tools in 3 chunks 2440+1321+3939 passed (2 reds in the first chunk were MemoryError in generate_retro under the cap; both files pass alone, 15 passed); tests/unit/observability: 120 files each pass alone; the whole dir in one process segfaults in duckdb under the cap (environment; test_duckdb_query_service passes alone, 3). No determinism, digest, characterization or SimQ pin moved after the merge: #1192 is observer-only.
+- Atlas pin test_mapping_covers_exactly_73_of_the_atlas_carded_mechanisms: guild_membership has no atlas card, unmapped set 42 to 43 (rpg-planner (a), 2026-12-22).
+- Earlier non-slow parts did not include tests/tools, tests/unit/tools and tests/simulation_quality; they are covered by the post-merge run above.
 
 ## Files Changed
 See the PR diff; main areas: src/core (guild_state, canonical_strata, state, update_models), src/engine (guild_clan_apply, pipeline_phases/guild_join, access_audit), src/ai/goals/guild_join_scorer.py, src/content/guild_affinity.py, src/worldassembly (compiler, building_profile), src/api (presenters/guilds, schemas), data/content (buildings, roles, hero_adventurers, activity_settings), tests, docs.
 
 ## Completion Summary
-Pending the acceptance measurement.
+Decision-76 floor (CONTROL 49e3302ab vs TREATMENT 257507433, seeds 42-46, 5000t): PASS. frontier_living_world 125 to 125; urban_political 92 to 85 (mean -1.40, SE 1.94), no drift; crowded_frontier 129 to 134 (+5 = floor, mean +1.00 vs 2*SE 1.10): no drift, at the line (goblin COMBAT 43 to 42, human COMBAT 75 to 79, orc COMBAT 7 to 8, orc STARVATION 1 to 2; hall or join proximity untraced); no extinctions. hero_guild_routing pass: PASS, 72 to 73.
+SimQ: four anchors re-pinned to the treatment 8-offset mean (seed42_1000t and seed42_2000t PROGRESSION, seed456_1000t COMBAT and NARRATIVE); the new tolerances do not cover 3 sd (tool flag; method owned by u24). Provenance: stored_artifacts/<this ticket>/reanchor_provenance.tsv. Corpus registry regenerated (hall adds a building). CONTROL 49e3302ab vs main 40516c415: k0 rows identical, so CONTROL stays valid.
+Mechanism registry: guild_membership entry added; wider-scope pins 437 to 438 / 284 to 285; atlas unmapped 42 to 43.
+Run data: ids in stored_artifacts/<this ticket>/data_runs_ids.txt (1026) and data_runs_ids_postmerge.txt (482, written by the post-merge test runs), cleaned by id.

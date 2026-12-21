@@ -6,7 +6,7 @@ import pytest
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.guild_affinity import guild_affinity_of
 from src.content.schema import RoleDefinition
-from src.content.validator import CatalogValidator
+from src.content.validator import guild_affinity_issues
 from src.worldassembly.building_profile import building_profile, building_spawn_region
 
 
@@ -32,8 +32,7 @@ def test_the_catalog_validator_rejects_an_affinity_that_is_not_a_guild_hall():
     bad = RoleDefinition(id="zealot", display_name="Zealot", role_family="adventurer", legacy_engine_role="HERO", guild_affinity="town_hall")
     repo.roles["zealot"] = bad
     try:
-        issues = []
-        CatalogValidator(repo)._validate_role_relations(issues)
+        issues = guild_affinity_issues(repo)
     finally:
         del repo.roles["zealot"]
     assert [(i.rule_id, i.target_id) for i in issues if i.target_id == "zealot"] == [("CAT-REL-020", "zealot")]
