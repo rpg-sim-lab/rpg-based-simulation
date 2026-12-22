@@ -222,7 +222,8 @@ under `done/` at the head and was not under `done/` at the merge base) it report
   `recorded (N files)` when a ticket has more than one; report-only);
 - the test-scope floor twice: from the CI lanes that ran, and from the closer's own Test Summary (self-reported);
 - whether an architecture verdict is recorded for each closing ticket that changes `src/`;
-- whether another open PR closes the same ticket (OD-12).
+- whether another open PR closes the same ticket (OD-12);
+- whether another no-code PR on the same track merged in the last 24 h (batching, report-only; `Standalone: <reason>` in the PR body opts out).
 
 Each line reads pass, flag, missing, recorded, skipped (with a reason), NA (with a reason) or unknown (with a
 reason). A read that fails is always unknown, never a pass.
@@ -532,7 +533,7 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 **At most one standalone no-code PR per track per day** (lead, 12-18, a speed-up under #1093 7836193209). This covers
 ticket filings, wording and small `tests/architecture` hotfixes. A second one the same day rides the track's next PR,
 unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
-post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK). It never blocks.
+post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK): the close-check job reports a no-code PR when another no-code PR on its track merged in the last 24 h (the track is the branch prefix, else the one owning domain). It never blocks.
 
 **Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
 review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)
