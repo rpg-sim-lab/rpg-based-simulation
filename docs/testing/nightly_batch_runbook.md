@@ -14,7 +14,13 @@ The trial's rules are in #634 comment 7952322902 (approved on #1093, comment 795
 
 3 worlds x 8 seeds x 7,200 ticks. Each cell is compared with the last good batch of main and with the fixed baseline. Red means an alarm, a
 cell that was not measured, or a reference that should be there and could not be read. A changed final hash is listed, never red.
-The nightly run is skipped when `src/`, `data/` and `config/` are unchanged since the last completed batch.
+The nightly run is skipped when `src/`, `data/` and `config/` are unchanged since the last completed batch. Allow 50 minutes per batch.
+
+## Taking the baseline
+
+After the workflow is on main, take a 16-seed baseline there: one dispatch with `batch` set and the default seeds (42-49), and one dispatch with
+seeds 50-57 (not a batch) on the same commit. Put both run ids in `baseline_run_ids` in one PR. The comparison with the last good batch stays
+8 seeds against 8.
 
 ## Dispatches
 
@@ -40,6 +46,6 @@ hashes; keep both artifacts and do not run a third time to get a match.
 
 ## Moving the baseline
 
-Only when a confirmed shift is accepted: put the run id (or both ids, for 16 seeds) of the batch that contains the shift in
+Only when a confirmed shift is accepted: put both run ids (16 seeds, taken as above) of the commit that contains the shift in
 `baseline_run_ids`, in a PR whose body says what moved and who accepted it. testing-planner asks for it; testing-implementer writes it.
 Run artifacts are kept 30 days; a baseline run that has expired makes every report red until the list is updated.

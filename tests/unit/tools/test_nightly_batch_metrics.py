@@ -39,6 +39,15 @@ def test_person_days_run_from_first_appearance_to_death_to_the_tick_and_removed_
     assert cell["person_pairs"] == [["human/c", "human/c", 1]]  # the wolf is no person
 
 
+def test_townspeople_leave_bandits_out_and_count_later_arrivals_at_the_end():
+    def body(eid, culture, tick=1, species="human"):
+        return {**_body(eid, species, tick), "culture": culture}
+
+    bodies = [body(1, "town"), body(2, "town"), body(3, "bandit_company"), body(4, "bandit_company"), body(5, "town", tick=900), body(6, "town", species="wolf")]
+    deaths = [_death(1, "human", 2400), _death(3, "human", 2401), _death(4, "human", 2400), _death(2, "human", 50, cause="REMOVED")]
+    assert cause_tally.townspeople(bodies, deaths, 2400) == {"start": 2, "end": 1, "day1_deaths": 1, "start_bandits_alive_day1": 1}
+
+
 def test_the_death_total_equals_the_readers_and_a_difference_is_named():
     record = _record(_body(1, "human"), _death(1, "human", 5, cause="STARVATION"))
     table = metrics.cell_from_record(record, 100, PERSONS)["deaths"]

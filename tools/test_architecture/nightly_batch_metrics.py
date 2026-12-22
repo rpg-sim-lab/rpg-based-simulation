@@ -124,6 +124,7 @@ def cell_from_record(record: Any, ticks: int, persons: Mapping[str, bool]) -> Di
         "people_deaths": sum(1 for row in deaths if _person(persons, row["species"])),
         "person_ticks": person_ticks,
         "species": species,
+        "townspeople": cause_tally.townspeople(bodies.values(), death_rows, TICKS_PER_DAY),
         "person_pairs": [[*pair, count] for pair, count in sorted(pairs.items())],
         "person_ate_person": ate,
         "person_looted_person_food": looted,

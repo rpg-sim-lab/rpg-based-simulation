@@ -9,6 +9,8 @@ from collections import Counter
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 REMOVED = "REMOVED"
+# Humans of this culture are not counted as townspeople: they are human by species only.
+OUTSIDE_CULTURE = "bandit_company"
 
 
 def who(side: Optional[Mapping[str, Any]]) -> str:
@@ -41,3 +43,23 @@ def table_problems(table: List[List[Any]], reader_deaths: Mapping[str, Any]) -> 
         ("by_killer", killers),
     )
     return [f"{name}: table {mine} != reader {reader_deaths[name]}" for name, mine in pairs if mine != reader_deaths[name]]
+
+
+def townspeople(body_rows: Iterable[Mapping[str, Any]], death_rows: Iterable[Mapping[str, Any]], ticks_per_day: int) -> Dict[str, int]:
+    """Humans outside the bandit company: how many at tick 1, how many at the end (later arrivals included), their deaths on day 1, and the
+    starting bandits still alive at the end of day 1."""
+    humans = [row for row in body_rows if row["species"] == "human"]
+    town = {row["eid"] for row in humans if row["culture"] != OUTSIDE_CULTURE}
+    ended: Dict[int, int] = {}
+    died: Dict[int, int] = {}
+    for row in death_rows:
+        ended.setdefault(row["eid"], row["tick"])
+        if row["cause"] != REMOVED:
+            died.setdefault(row["eid"], row["tick"])
+    start = {row["eid"] for row in humans if row["tick"] <= 1}
+    return {
+        "start": len(start & town),
+        "end": len(town - set(ended)),
+        "day1_deaths": sum(1 for eid in town if died.get(eid, ticks_per_day + 1) <= ticks_per_day),
+        "start_bandits_alive_day1": sum(1 for eid in start - town if ended.get(eid, ticks_per_day + 1) > ticks_per_day),
+    }

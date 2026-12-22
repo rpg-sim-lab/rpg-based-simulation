@@ -228,10 +228,18 @@ def spread_table(side: Side) -> List[str]:
     return lines
 
 
-def humans_halved(side: Side, world: str) -> str:
-    """Seeds that end with fewer than half their starting humans, as ``n of m``. Listed only, never an alarm."""
-    rows = [cell["species"]["human"] for _, cell in cells_of(side, world) if cell.get("species", {}).get("human", {}).get("at_start")]
-    return f"{sum(1 for row in rows if 2 * row['alive_end'] < row['at_start'])} of {len(rows)}"
+def townspeople_halved(side: Side, world: str) -> str:
+    """Seeds where humans outside the bandit company end below half their number at tick 1, as ``n of m``. Listed only, never an alarm."""
+    rows = [cell.get("townspeople") for _, cell in cells_of(side, world) if "error" not in cell]
+    if not rows or None in rows:
+        return "not recorded"
+    return f"{sum(1 for row in rows if 2 * row['end'] < row['start'])} of {len(rows)}"
+
+
+def townspeople_lines(side: Side, world: str) -> List[str]:
+    """Per seed: townspeople at the end and at the start, their day-1 deaths, and the starting bandits alive at the end of day 1."""
+    return [f"  - seed {seed}: {row['end']} of {row['start']} left, {row['day1_deaths']} died on day 1, {row['start_bandits_alive_day1']} starting bandit(s) alive after day 1"
+            for seed, row in ((seed, cell.get("townspeople")) for seed, cell in cells_of(side, world)) if row]
 
 
 def side_facts(side: Side) -> List[str]:
@@ -241,7 +249,8 @@ def side_facts(side: Side) -> List[str]:
         lost = {name: lost_share(side, world, name) for name in species_of_side(side, world)}
         gone = [f"{name} in {share}" for name, share in lost.items() if share]
         lines.append(f"- {world}: species with no body left at the end (share of seeds): {', '.join(gone) or 'none'}")
-        lines.append(f"- {world}: seeds ending with fewer than half their starting humans: {humans_halved(side, world)}")
+        lines.append(f"- {world}: seeds where humans outside bandit_company end below half their starting number: {townspeople_halved(side, world)}")
+        lines += townspeople_lines(side, world)
         looted = [f"seed {seed} x{cell['person_looted_person_food']}" for seed, cell in cells_of(side, world) if cell.get("person_looted_person_food")]
         if looted:
             lines.append(f"- {world}: a person looted food from a person's body (listed, not an alarm): {', '.join(looted)}")
@@ -271,7 +280,7 @@ def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = 
         alarms += [f"against {name}: {line}" for line in found]
         unjudged += [f"against {name}: {line}" for line in skipped if line.startswith("reference ")]
         sections += detail_lines(new, name, ref)
-        sections.append(f"- humans under half, reference {name}: " + ", ".join(f"{world} {humans_halved(ref, world)}" for world in worlds_of(ref)))
+        sections.append(f"- humans outside bandit_company under half, reference {name}: " + ", ".join(f"{world} {townspeople_halved(ref, world)}" for world in worlds_of(ref)))
         deaf = cannot_fire(ref)
         sections.append(f"- the extinction rule cannot fire for (against {name}): {', '.join(deaf) or 'no species'}")
     red = bool(alarms or unjudged or problems)
