@@ -1,0 +1,88 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE
+phase: open
+date: 2026-12-22
+tags: []
+---
+
+# TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE
+
+## Title
+A step toward a need reads no danger on its route: passing a known danger costs more, and the subject may still go
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Route
+R3
+
+## Estimate
+files 6-10; src 100-250; layers 2
+
+## Request Summary
+Split from TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT (its invariant A7). Designer ruling 2026-12-22: LAW P stands (a need yields only to an ACTING hostile), so A7 is a route rule: passing a known danger costs more; the subject may still go. No per-case condition (owner #1093 7651336050).
+
+## Problem
+`tactical_objective.py` walks toward a need and no code weighs a hostile next to the route (inspected, a166462ad). Two strict xfails show it: the starving worker whose FORAGE route runs onto a held raider's tile, and the gold-0 merchant whose forage steps pass a still predator at Chebyshev 1.
+
+## Approach
+A danger cost in the need step's route or destination weighing, values in data files. Shared mechanism: design-fit review on plan.md before code (#1093 7800006115); name other consumers (town return, flight destination).
+
+## Scope
+1. The cost term and its data values.
+2. Flip the two xfails, tests otherwise unchanged; first confirm each fails for the stated reason.
+3. Ch04 and AGENCY-07 evidence lines, a Bug Fix divergence, parity.
+
+## Out of Scope
+- Changing LAW P (STRAT-297) or `present_threat_terms`.
+- Fight-back; kind-specific logic.
+
+## Acceptance Criteria
+1. Both xfails pass for the stated reason and move here unchanged.
+2. A subject whose only route to food passes the danger still goes (positive control: no freeze, no starvation by refusal).
+3. A subject with an equal route away from the danger takes it.
+4. Docs, divergence and parity updated; hash change disclosed.
+
+## Related Tickets
+- TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT (record its AC1 change: A7 moved here)
+- TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md; docs/world_rules/knowledge-agency/agency-decision.md
+
+## Related Stored Artifacts
+- none
+
+## Related Code Areas
+- src/engine/tactical_objective.py, src/engine/tactical.py
+
+## Assumptions / Open Questions
+- What "known" means (perceived now, or remembered place) is for the design review. If remembered: look at `DangerReport` in `MemoryModel.dangers` first (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, step A); its plan names place avoidance as a later reader. Do not add a second record for the same fact.
+- rpg-designer 2026-12-22: if one xfail cannot pass under the route reading, bring it back before editing it.
+
+## Durable state, lifecycle and clocks
+None expected; a remembered danger would be a new record and goes through design review.
+
+## Revert Path
+Revert the PR; the xfails return.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
