@@ -4190,4 +4190,4 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Also removed, with no live effect**: the HERO_GUILD slow near a stronghold, the uncalled hero-death calamity method, the never-produced HERO/MONSTER signal kinds, the GUARD and SHOPKEEPER directive boosts and three uncalled role predicates.
 - **Limits**: `HIRE_SUPPORT` is unreachable until a hire price comes from a declared contract term (TCK-20261222-A-HIRE-PRICE-COMES-FROM-A-DECLARED-CONTRACT-TERM). The HERO quest capability multiplier and x1.10 score stay until item 8; WORKER keeps its routine boost until item 8.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Verification**: `tests/unit/domains/cooperation/test_shopkeeper_has_no_partner_exception.py`, `tests/unit/strategic/test_role_biasing.py`, `tests/unit/progression/test_genetics.py`, `tests/unit/domains/adventure/test_quest_benefit_is_not_halved.py`.
+- **Verification**: `tests/unit/domains/cooperation/test_shopkeeper_has_no_partner_exception.py`, `tests/unit/strategic/test_role_biasing.py`, `tests/unit/progression/test_genetics.py`, `tests/unit/domains/adventure/test_hero_quest_scoring.py`.
