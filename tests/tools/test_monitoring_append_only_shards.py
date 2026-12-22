@@ -87,7 +87,7 @@ def test_the_same_writes_to_the_bare_files_conflict(tmp_path, monkeypatch):
 
 
 def _rows(kind: str) -> list[dict]:
-    extra = {"manual_actions": {"category": "refusal", "seat": "s", "type": "t"}, "reset_boundary": {"kind": "HARD"},
+    extra = {"manual_actions": {"category": ma.REFUSAL_CATEGORY, "seat": "s", "type": "t"}, "reset_boundary": {"kind": "HARD"},
              "role_boundary": {"kind": "edit"}, "governing_edits": {"path": "CLAUDE.md", "basis": "path"}, "context_over": {}}[kind]
     return [{"ts": f"2026-10-1{n}T00:00:00Z", "refused_at": f"r{n}", **extra} for n in (3, 4, 5)]
 
