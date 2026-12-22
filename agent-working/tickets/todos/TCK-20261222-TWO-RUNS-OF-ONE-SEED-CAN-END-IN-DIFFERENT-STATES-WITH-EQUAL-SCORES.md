@@ -63,7 +63,8 @@ Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa
 
 ## Assumptions / Open Questions
 - Hash order is a guess, not a finding: CI leaves PYTHONHASHSEED unset.
-- All three q263 runs may agree. Then repeat with the variable unset before concluding anything.
+- Results so far, 2026-12-22 (all executed): q263, three runs of `urban_political` seed 42 at 1,000 ticks with PYTHONHASHSEED 1, 2, 1, had 0 of 43,230 leaves differ. The ubuntu lane ran seed 42 at 5,000 ticks twice (sequential executor, audit mode, PYTHONHASHSEED 0): identical. The nightly batch ran 3 worlds, 8 seeds, 7,200 ticks twice on CI at one head: final hash equal in 24 of 24 cells, but that hash is the engine fingerprint, which does not see everything the full dump sees.
+- So the difference has not been reproduced. Next: the full dump with PYTHONHASHSEED unset, and a list of what else the CI spread runs left unpinned (executor, load, shard order).
 
 ## Durable state, lifecycle and clocks
 Not known until the differing paths are named.
