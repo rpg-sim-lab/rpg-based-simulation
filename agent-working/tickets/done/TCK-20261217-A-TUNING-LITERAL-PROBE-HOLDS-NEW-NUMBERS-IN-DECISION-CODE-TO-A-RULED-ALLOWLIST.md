@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST
-phase: open
+phase: done
 date: 2026-12-17
 tags: [testing, architecture]
 ---
@@ -15,7 +15,7 @@ tags: [testing, architecture]
 A tuning-literal probe holds new numbers in decision code to a ruled allowlist
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -83,7 +83,7 @@ tools/test_architecture/tuning_literal_scan.py (new); tests/architecture/tuning_
 None (test tooling; no sim state).
 
 ## Problem
-Tuning numbers keep landing in src decision code, against owner #715 6997644382. Only a reviewer reading the diff catches them.
+Tuning numbers keep landing in src decision code, against owner #715 6997644382. Only a reviewer reading the diff catches them. The package list to hold is `tools/test_architecture/name_switch_scan.py:72`.
 
 ## Approach
 Use an allowlist-baselined AST probe that stops growth now. It holds rulings as explicit classes instead of guessing them, so rpg-planner rules the backlog later without the probe changing.
@@ -92,6 +92,18 @@ Use an allowlist-baselined AST probe that stops growth now. It holds rulings as 
 Revert the PR.
 
 ## Implementation Notes
+- `tools/test_architecture/tuning_literal_scan.py` imports `SCAN`; 446 rows (246 constants, 200 compare rows) at c0d9f5d3f, all `unruled`.
+- Plan approved with notes by testing-planner: int Enum members are skipped; a sixth file holds the frozen baseline; `renamed_from` follows one conservation rule, so a split or a partial move passes and an over-claim fails.
+- AC5 is open: rpg-planner sets the ruling deadline at the M1-close triage. Until then the probe only stops growth.
+- `make knowledge-index-update` was not run from the worktree (the search index is built from the main checkout).
 ## Test Summary
+CI on PR 1211, head b7c3e716: every check passed or was skipped by the path filter, including `Architecture / docs / static`, `Tools` (a-e and f-z), `Type check` and `Code health`. No local pytest, mypy or code-health run (no host slot); the parse-only check on the real tree reported 0 problems.
 ## Files Changed
+- tools/test_architecture/tuning_literal_scan.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/architecture/tuning_literal_baseline.yaml
+- tests/architecture/test_no_new_tuning_literals_in_decision_paths.py
+- tests/tools/test_tuning_literal_scan.py
+- docs/plans/test_architecture/design_principle_probes.md
 ## Completion Summary
+A new tuning number in a gating decision package now fails a test unless it has a ruled allowlist row. Ruling the 446 baseline rows and moving values to data stay with rpg-planner and the move tickets.

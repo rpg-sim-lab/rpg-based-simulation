@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST
 artifact_type: investigation
-phase: open
+phase: done
 date: 2026-12-22
 tags: [testing]
 ---

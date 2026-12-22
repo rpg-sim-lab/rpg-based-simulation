@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST
 artifact_type: test_plan
-phase: open
+phase: done
 date: 2026-12-22
 tags: [testing]
 ---
@@ -27,3 +27,14 @@ CI on a draft PR (`tests/architecture` and both `tests/tools` jobs). The scan it
 
 ## Negative control
 Add one literal to a temporary copy of a gating file in a synthetic tree and confirm the check fails.
+
+## Proof Plan
+Test tooling: no Bible, contract or parity entry defines behaviour. Levels and markers per `docs/testing/test_taxonomy.md`.
+
+| criterion | level | proof kind | oracle source | expected effect | selected commands |
+|---|---|---|---|---|---|
+| AC1 | unit | regression | ticket Scope 1; no Bible section or ledger id | each shape is found or not found | `pytest tests/tools/test_tuning_literal_scan.py` |
+| AC2 | unit | regression | ticket Scope 3; no Bible section or ledger id | each failure mode gives its message | `pytest tests/tools/test_tuning_literal_scan.py` |
+| AC3 | architecture | architecture guard | ticket Scope 2; `docs/world_rules/design_principles.md` P7 | the baseline is frozen, all rows unruled, sha recorded | `pytest tests/architecture/test_no_new_tuning_literals_in_decision_paths.py` |
+| AC4 | architecture | architecture guard | ticket AC4; no Bible section or ledger id | mypy, code health and tests/architecture pass | CI on PR 1211 |
+| AC5 | none | deferred | owner #1093 7799439206; no ledger id | the ruling deadline is recorded at the M1-close triage | none: not testable now |
