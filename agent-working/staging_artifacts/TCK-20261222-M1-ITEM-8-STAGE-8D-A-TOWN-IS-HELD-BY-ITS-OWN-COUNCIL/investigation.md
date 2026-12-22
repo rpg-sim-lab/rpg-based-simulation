@@ -106,7 +106,7 @@ Subject against the town owner (no context, as `serves()` calls it). Only bodies
 - Flee: `tactical.py:272` sees no threat; `:333` has nothing to avoid. No opportunity attack (`legality.py:474,545`).
 - Legality permits the hit back. AGENCY-07's amendment "when to fight back" is not met.
 - Every council body is already in this state in BASE (frontier_marches, simq_scale_stress_seed42, swamp_border_world). The trio meets the tribe only in frontier_marches.
-- Proposed fix: a row `town_to_swamp_tribe`, hostility `medium_contextual`. It gives the trio its BASE verdict (hostile when engaged or within 5 tiles), and townspeople gain it too.
+- Proposed fix: a row `town_to_swamp_tribe`, hostility `medium_contextual`. It gives the trio its BASE verdict (hostile when engaged or within 5 tiles), and townspeople gain it too. **Goal scoring is wider:** `CombatEngageScorer` always passes `combat_engaged=True`, so any contextual row counts as hostile there at up to 10 tiles (`ENTITY_TARGET_PERCEPTION_RADIUS`), before any hit. That is existing behaviour (the trio toward the tribe, townspeople toward beasts), now also townspeople toward the tribe.
 - Other one-sided pairs in BASE, from the static table: merchant_league on orc_clan and goblin_warband, hero_guild on orc_clan, swamp_tribe on arcane_circle, goblins and undead on the two cults. Not this ticket.
 
 Council and wardens: today neither declares the other and their buckets differ, so an attack between them is legal. The re-keyed rows declare them friendly, so it becomes illegal.

@@ -1,6 +1,7 @@
 """A town is held by its own council (M1 item 8, stage 8d; politics-authority.md): who holds a region at build and after a liberation, and whose purse that moves."""
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -12,12 +13,14 @@ from src.content_semantics.faction import (
     reset_faction_semantics_service,
 )
 from src.core.enums import Faction
-from src.core.state import AuthoritativeState, RegionState
+from src.core.state import AuthoritativeState, BuildingState, InventoryComponent, RegionState
 from src.core.treasury import treasury_key
 from src.core.updates import StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine.apply import ApplyPath
 from src.engine.cadence import SystemCadence
+from src.engine.place_tax import tax_on
+from src.engine.town_resolution import TownResolutionSystem
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.worldassembly.resolver import CompileProfileResolver
 from src.worldbuilding.compiler import WorldCompiler
@@ -84,9 +87,10 @@ def test_a_region_with_no_town_never_returns_to_its_declared_owner(repo):
 
 @pytest.mark.parametrize("owner", ["goblin_warband", "orc_clan"])
 def test_a_town_owner_that_reads_as_an_invader_is_refused_at_build(repo, owner):
-    """orc_clan is a rival, but a region stores its bucket (MONSTER_HORDE), and the influence law reads that as an invader."""
+    """orc_clan is a rival, but a region stores its bucket (MONSTER_HORDE), and the influence law reads that as an invader.
+    The message says it is a storage limit until M2, so nobody reads it as "orcs hold no towns"."""
     _declare(repo, "hometown", owner)
-    with pytest.raises(ValueError, match=f"'hometown' cannot be held by '{owner}'"):
+    with pytest.raises(ValueError, match=f"'hometown' cannot be held by '{owner}'.*limit of how the owner is stored.*not a rule of the world"):
         CompileProfileResolver(repo).resolve(_spec(RegionSpec(id="hometown", type="town", bounds=(0, 0, 9, 9))))
 
 
@@ -139,3 +143,17 @@ def test_a_conquered_merchant_town_returns_to_the_merchants(repo):
     _declare(repo, "hometown", "merchant_league")
     update = _dynamics(_held("TOWN", Faction.MONSTER_HORDE))
     assert update.world_updates["hometown"].owner_faction_id_set == Faction.NEUTRAL
+
+
+# ---------------------------------------------------------------- the purse a town spends
+
+def test_a_built_town_s_tax_and_upkeep_move_the_council_s_purse_only(repo):
+    """From the compiled owner, not a hand-written one: the inn is empty, so upkeep must draw on a purse."""
+    spec = _spec(RegionSpec(id="hometown", type="town", bounds=(0, 0, 20, 20)), factions=("town_council", "hero_guild"))
+    built = _build(repo, spec)
+    inn = BuildingState(id=1, kind="inn", position=(5, 5), functional=True, inventory=InventoryComponent(gold=0), maintenance_shifts_needed=1)
+    state = replace(built, tick=40, buildings={1: inn}, regions={"hometown": replace(built.regions["hometown"], tax_share=0.1)})
+    assert tax_on(state, inn, 100) == (Faction.TOWN_COUNCIL, 10)
+    moved = TownResolutionSystem.resolve(state, StateUpdate(), cadence=SystemCadence()).resource_updates
+    assert moved[COUNCIL_KEY] < 0
+    assert GUILD_KEY not in moved

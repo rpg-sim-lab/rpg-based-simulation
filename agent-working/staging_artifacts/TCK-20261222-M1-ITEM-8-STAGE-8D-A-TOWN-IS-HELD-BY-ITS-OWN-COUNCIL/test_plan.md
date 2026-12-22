@@ -21,7 +21,7 @@ Nothing here has run. All runs wait for a host gap from rpg-planner-ubuntu, one 
 | a town's declared owner wins over the default; an undeclared town gets the default; a wild region starts with no owner | the lookup |
 | a merchant-held town at influence 100: no owner write and no event over several ticks | the every-tick re-take trap |
 | an invader-held town is refused at build | the influence law would clear it |
-| an attacked council body counts a lizardfolk as hostile (engaged), both directions | the swamp-tribe fix |
+| a trio member and a townsperson, each hit by a lizardfolk, fight back or flee; a far lizardfolk that struck nobody is no enemy | the swamp-tribe fix (the townsperson case fails on BASE) |
 | a liberated town and a liberated region with no town both go to the council, with event subject `TOWN_COUNCIL` | liberation |
 | a council-held region at influence 100 emits no event and no owner write over several ticks | no repeat |
 | tax, wage top-up and upkeep move `faction_town_council_gold`; `faction_hero_guild_gold` does not move | treasury |
@@ -56,5 +56,8 @@ As in the ticket: after R3b's kit, on a base with #1203, 7,200 ticks, 3 gate wor
 - credits and debits on `faction_hero_guild_gold` after t0, 0 at head;
 - orc-trio pairs and orc trades, meals and shifts in towns, BASE and head (crowded_frontier);
 - liberated regions and their owner.
+
+- one cell of frontier_marches, seed 42, 7,200 ticks, BASE and head: town-lizardfolk and trio-lizardfolk fights, and deaths by cause;
+- the SimQ anchors of the three worlds with lizardfolk and townspeople, 200 ticks: 3 of swamp_border_world, 3 of frontier_marches, 1 of simq_scale_stress_seed42. Outside tolerance: stop, no re-pin.
 
 Stop and report: a pillar outside tolerance, or a new people-on-people pair other than the one ruling 2 covers.

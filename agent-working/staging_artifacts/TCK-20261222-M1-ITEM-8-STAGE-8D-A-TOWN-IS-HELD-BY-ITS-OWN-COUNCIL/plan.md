@@ -18,8 +18,8 @@ Evidence and tables: `investigation.md` in this folder. Approved with changes by
 - 2: option A, accepted by the owner (#1093 comment 7942190282). The PR body discloses both changes and the lost food source. An effect in a gate world other than crowded_frontier, or another people-on-people pair, is a stop.
 - 3: only `distinct_populated_factions` -1 in the 10 named worlds.
 - 4: separate ticket, filed in this PR.
-- 5: a neutral town owner is allowed and liberation skips a region its own holder has. An invader owner fails the build. Rival owner: asked, because it is stored as MONSTER_HORDE.
-- Swamp tribe: a defect; the fix is the row `town_to_swamp_tribe` in step 6 (investigation section 3), waiting for rpg-planner.
+- 5: a neutral town owner is allowed and liberation skips a region its own holder has. An invader owner fails the build. A rival owner stored as MONSTER_HORDE (orc_clan, swamp_tribe) is refused too, ruled 2026-12-22: a storage limit until M2's typed owner, not a world rule.
+- Swamp tribe: a defect; the fix is the row `town_to_swamp_tribe` in step 6 (investigation section 3), accepted 2026-12-22 with a required test.
 
 ## The questions as they were asked
 
@@ -60,7 +60,7 @@ Evidence and tables: `investigation.md` in this folder. Approved with changes by
 5. **Coin.** Buckets as in question 1. `treasury.py` docstring. In the two perf files, the region owner and the key literal move together.
 6. **Rows.** Drop hero_guild_to_goblin, goblin_to_hero_guild, merchants_to_hero_guild, hero_guild_to_merchants, hero_to_town and town_to_hero. Re-key the two forest_wardens rows to town_council with the same axes. Drop hero_guild from the five group lists. Keep `hero_guild_perspective` (8e).
 7. **Regenerate.** `make world-resolve` for the affected worlds, then the compile reports and the corpus registry through their own tools. Review the diff: only owner, bucket and faction fields may change.
-8. **Name-switch allowlist.** Remove rows that no longer match; add none.
+8. **Name-switch allowlist.** Remove rows that no longer match; add none. Scanned after step 6 (name switches, verdict sites, tuning literals): no row changes.
 9. **Docs.** `regional_sovereignty.md` (the "not implemented" note, `:24`, `:31`), ch07, ch03 section 4.1, `docs/world/regional_sovereignty_runtime_contract.md`, the CONFLICTING line under the amendment in `politics-authority.md`. Parity rows SUB-384, TOWN-206 (its `support_boundary`), WORLD-107. A divergence entry with the next free number. For rpg-planner: a note for `mechanisms.yaml:2464`.
 10. **Re-check on the final base** (with #1203): new readers of `trust`, `fear` or `resource_competition`, and the hostility tables.
 

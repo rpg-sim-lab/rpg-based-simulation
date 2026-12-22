@@ -165,9 +165,9 @@ adjusted directly, not derived.
 
 **Disposition: SCOPE BOUNDARY.**
 
-- **Amendment, a town is held by its own council (item 8; accepted by the owner 2026-12-02, #1045 7332882672, Q4 A; not implemented).**
+- **Amendment, a town is held by its own council (item 8; accepted by the owner 2026-12-02, #1045 7332882672, Q4 A; implemented by stage 8d, `TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL`, divergence 2.281).**
   > A town region's owner is the faction its content declares for that town (the existing `town_council` faction where nothing else is declared), at build and when it is taken back. Its treasury pays and receives what it does today; only the owner's name changes. No amount is minted, lost or moved by the change.
-  - **Repository evidence: CONFLICTING** (inspected at 8402940ff): the world build, the region resolver and liberation write `HERO_GUILD` as a town's owner (`src/worldbuilding/compiler.py`, `resolver.py`, `src/engine/world_dynamics.py`), while `data/content/world/runtime_regions.yaml` already declares the hometown `controlling_faction: "town_council"`, which the build ignores.
+  - **Repository evidence: SUPPORTING**: build and liberation read the holder from one lookup (`FactionSemanticsService.region_holder`): the town's declared `controlling_faction`, else `default_town_owner` in `data/content/defaults.yaml`. Before stage 8d (inspected at 8402940ff) they wrote `HERO_GUILD` and ignored the declaration. **Limit of storage, not of this rule:** a region stores one of four legacy buckets, so a town declared for a faction stored as `MONSTER_HORDE` is refused at build until M2's typed owner.
 
 ---
 

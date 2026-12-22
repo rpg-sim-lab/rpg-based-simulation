@@ -1474,7 +1474,8 @@
   support_boundary: null
 - id: WORLD-107
   text: 'Sovereignty shift WorldEvent (E52G): when a region''s influence crosses +50
-    (HERO_GUILD takeover) or -50 (MONSTER_HORDE takeover), a WorldEvent(category=SOVEREIGNTY_SHIFT,
+    (taken back by the region''s holder: TOWN_COUNCIL unless a town declares another, divergence
+    2.281) or -50 (MONSTER_HORDE takeover), a WorldEvent(category=SOVEREIGNTY_SHIFT,
     severity=0.9) is emitted into StateUpdate.world_events_add. The event carries
     region_id, subject (new owner faction name), tick, and payload={"influence": <current>,
     "prev_owner": <prior>}. Events are flushed into recent_world_events via the authoritative

@@ -128,7 +128,11 @@ Read the owner from declared data with `town_council` as the default, move the c
 Revert the PR. A checkpoint written after it holds the council key, so older checkpoints and newer ones do not mix (plan question 4).
 
 ## Implementation Notes
-- Steps 1, 2, 3 and 5 are coded, not run: `region_holder` / `region_holder_bucket` in `src/content_semantics/faction.py`, `default_town_owner` in `defaults.yaml`, build, liberation, the two buckets, `treasury.py` docstring, the two perf files.
+- Steps 1 to 6 are coded and step 9's docs are written, nothing run. Step 8 needs no change (three static scans clean). Open: step 0, step 7, all test runs, the SUB-384 parity note (after the compiled check), the `mechanisms.yaml:2464` note for rpg-planner, step 10.
+- A town cannot be declared for a faction a region stores as `MONSTER_HORDE` (`orc_clan`, `swamp_tribe`): the build refuses it. This is a storage limit until M2's typed owner, not a world rule (ruled 2026-12-22).
+- For the PR body: in frontier_marches, simq_scale_stress_seed42 and swamp_border_world townspeople now defend themselves against lizardfolk, and treat one as hostile before any hit: within 5 tiles in tactics, up to 10 tiles in goal scoring (investigation section 3).
+- For 8e: the archetype `adventurer_hero` still names `hero_guild`; only its species is read.
+- Steps 1, 2, 3 and 5: `region_holder` / `region_holder_bucket` in `src/content_semantics/faction.py`, `default_town_owner` in `defaults.yaml`, build, liberation, the two buckets, `treasury.py` docstring, the two perf files.
 - The committed `resolved/` files still name the old owner until step 7.
 
 ## Test Summary
