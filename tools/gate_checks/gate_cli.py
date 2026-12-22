@@ -25,6 +25,9 @@ from pathlib import Path
 _TOOLS = str(Path(__file__).resolve().parents[1])
 if _TOOLS not in sys.path:
     sys.path.insert(0, _TOOLS)
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+if _REPO_ROOT not in sys.path:
+    sys.path.append(_REPO_ROOT)
 
 from gate_checks import docs_search  # noqa: E402 - needs the sys.path entry above
 from gate_checks.changed_files import (  # noqa: E402,F401 - re-exported: tests and callers use gate_cli.derive_changed_files
@@ -35,6 +38,7 @@ from gate_checks.changed_files import (  # noqa: E402,F401 - re-exported: tests 
     derive_changed_files,
     is_excluded,
 )
+from tools.agent_working_paths import ticket_artifacts_dir  # noqa: E402 - needs the sys.path entry above
 
 
 def _touched_ledger_lines() -> list[str]:
@@ -48,7 +52,7 @@ def site_tag_check(args: argparse.Namespace) -> None:
 
 def site_plan_unresolved(args: argparse.Namespace) -> None:
     from gate_checks.plan_gate_static import plan_has_unresolved_questions_heading
-    path = f"agent-working/staging_artifacts/{args.ticket_id}/plan.md"
+    path = str(ticket_artifacts_dir(args.ticket_id) / "plan.md")
     print("UNRESOLVED_CHECK_JSON:" + json.dumps(plan_has_unresolved_questions_heading(path)))
 
 

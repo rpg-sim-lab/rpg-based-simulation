@@ -1053,6 +1053,20 @@ def test_both_relation_call_forms_are_chosen_by_signature_and_each_arm_reads_its
     assert got_new["attacked_me_recently_victim_on_attacker"] is True and got_new["attacked_me_recently_attacker_on_victim"] is False       # both directions, on the prior tick (10)
 
 
+def test_a_tree_whose_relation_takes_the_state_is_given_the_prior_state() -> None:
+    """A relation() whose signature takes ``state`` is called with the prior tick's state, both ways."""
+    seen: list = []
+
+    def relation_state(entity: Any, other: Any, source: Any = None, *, state: Any) -> str:
+        seen.append((entity.id, other.id, state))
+        return "PREDATION"
+
+    prior = two_bodies_prior(10, 1900)
+    got = motive_reads(relation_state).inputs(prior, 1, 2)
+    assert got["relation_form"] == "state" and "state=prior" in got["relation_call_form"]
+    assert [(a, b, s is prior) for a, b, s in seen] == [(1, 2, True), (2, 1, True)]
+
+
 def test_a_tree_that_cannot_give_a_source_is_called_with_the_default_and_says_so() -> None:     # NEW (M1)
     relation_new.calls.clear()
     got = motive_reads(relation_new, source_identity=None).inputs(two_bodies_prior(10, 0), 1, 2)
@@ -1110,7 +1124,7 @@ def test_a_relation_call_leaves_the_state_the_entities_and_the_perception_gate_c
     second = reads_.inputs(prior, 1, 2)
     after = (json.dumps([wolf.to_canonical_dict(), human.to_canonical_dict()], sort_keys=True, default=str), snapshot(gate), snapshot(factions), prior.entities[1].combat)
     assert before == after and warm == first == second and set(prior.entities) == {1, 2} and prior.tick == 10
-    assert first["relation_form"] == "night_tick" and first["relation_attacker_to_victim"] in ("PREDATION", "NONE", "WARY", "THREATENING", "FACTION_HOSTILE")
+    assert first["relation_form"] == "state" and first["relation_attacker_to_victim"] in ("PREDATION", "NONE", "WARY", "THREATENING", "FACTION_HOSTILE")
 
 
 def test_the_recount_rule_flags_a_labelling_defect_and_makes_the_cell_invalid() -> None:     # NEW (M2: the old R1 labelling check, moved to cell validity)

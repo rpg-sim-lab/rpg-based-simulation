@@ -13,10 +13,8 @@ No full-world scan.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from enum import Enum
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
-from src.content.common_knowledge_seed import COMMON_KNOWLEDGE_CERTAINTY
 from src.core.self_model import CapabilityEstimate, CapabilityEstimateComponent
 
 if TYPE_CHECKING:
@@ -32,50 +30,26 @@ class CapabilityContext:
     """
     Caller-provided context: which capabilities to estimate and their data.
 
-    combat_enemies   – list of enemy type ids to estimate combat against
     travel_regions   – list of region ids to estimate travel safety for
     gather_resources – list of resource ids to estimate gathering feasibility
     craft_recipes    – list of recipe ids to estimate crafting feasibility
 
-    enemy_data       – {enemy_key: {"danger_rating", "certainty"}}, the caller's own beliefs about each kind (KNOW-04)
     region_data      – reserved: no caller sets ``travel_regions``, so nothing reads it (region danger stays inert)
 
-    ``tactical.target_score`` fills ``enemy_data`` from the acting entity's own common-knowledge facts, keyed by the hostile's
-    species. A kind with no declared belief is estimated as neutral and recorded as ``EstimateBasis.UNINFORMED``.
+    Combat capability is not estimated here: "can I win?" is the one power judgement (``engine/power_judgement``).
     """
-    combat_enemies: Tuple[str, ...] = ()
     travel_regions: Tuple[str, ...] = ()
     gather_resources: Tuple[str, ...] = ()
     craft_recipes: Tuple[str, ...] = ()
 
     # Optional reference data provided by caller
-    enemy_data: Dict[str, Any] = field(default_factory=dict)     # {enemy_id: {level, danger_rating}}
     region_data: Dict[str, Any] = field(default_factory=dict)    # {region_id: {danger_rating}}
     resource_data: Dict[str, Any] = field(default_factory=dict)  # {resource_id: {required_tool}}
     recipe_data: Dict[str, Any] = field(default_factory=dict)    # {recipe_id: {requires_items, gold_cost}}
 
     @classmethod
-    def for_combat(cls, enemy_ids: List[str], enemy_data: Optional[Dict] = None) -> "CapabilityContext":
-        return cls(combat_enemies=tuple(enemy_ids), enemy_data=enemy_data or {})
-
-    @classmethod
     def for_crafting(cls, recipe_ids: List[str], recipe_data: Optional[Dict] = None) -> "CapabilityContext":
         return cls(craft_recipes=tuple(recipe_ids), recipe_data=recipe_data or {})
-
-
-# ── Danger beliefs (KNOW-04) ──────────────────────────────────────────────────
-# A subject's belief about how dangerous a kind is comes from its own knowledge facts (see
-# src/cognition/common_knowledge.py), handed in through CapabilityContext.enemy_data. The silent built-in per-kind table is gone:
-# with no belief the estimate is neutral and recorded as UNINFORMED.
-COMMON_KNOWLEDGE_DANGER: Dict[str, float] = {"low": 0.2, "medium": 0.5, "high": 0.75, "extreme": 0.95}
-NEUTRAL_DANGER = 0.5
-UNINFORMED_CONFIDENCE = 0.1
-
-
-class EstimateBasis(str, Enum):
-    """What a combat estimate rests on, as a typed value so a funnel can count it."""
-    COMMON_KNOWLEDGE = "common_knowledge"
-    UNINFORMED = "uninformed"
 
 
 _REGION_DANGER: Dict[str, float] = {
@@ -85,15 +59,6 @@ _REGION_DANGER: Dict[str, float] = {
     "north_ruin": 0.65,
     "deep_dungeon": 0.85,
 }
-
-
-def _belief_about(info: Dict[str, Any]) -> Tuple[float, float, EstimateBasis]:
-    """(danger, certainty, basis) from a caller-supplied belief; a weak prior pulls the danger only part of the way from neutral."""
-    prior = info.get("danger_rating")
-    if prior is None:
-        return NEUTRAL_DANGER, UNINFORMED_CONFIDENCE, EstimateBasis.UNINFORMED
-    certainty = float(info.get("certainty", COMMON_KNOWLEDGE_CERTAINTY))
-    return NEUTRAL_DANGER + certainty * (float(prior) - NEUTRAL_DANGER), certainty, EstimateBasis.COMMON_KNOWLEDGE
 
 
 class CapabilityEstimateService:
@@ -132,40 +97,10 @@ class CapabilityEstimateService:
         current_hp = getattr(entity.combat, "hp", max_hp)
         hp_frac = max(0.0, current_hp / max_hp)
 
-        atk = getattr(entity.combat, "atk", 1)
-        defense = getattr(entity.combat, "def_stat", 0)
-        level = getattr(entity.identity, "evolution_level", 1) or 1
 
         max_stamina = getattr(entity.stamina, "max_stamina", 100) or 100
         current_stamina = getattr(entity.stamina, "current", max_stamina)
         stamina_frac = max(0.0, current_stamina / max_stamina)
-
-        # ── Combat estimates ─────────────────────────────────────────────────
-        for enemy_id in context.combat_enemies:
-            key = f"combat.enemy_type.{enemy_id}"
-            danger, certainty, basis = _belief_about(context.enemy_data.get(enemy_id, {}))
-            enemy_level = context.enemy_data.get(enemy_id, {}).get("level", max(1, int(danger * 10)))
-
-            # Base estimate: atk vs enemy level, normalised
-            base_power = (atk + defense * 0.5) / max(1.0, (enemy_level * 5 + danger * 20))
-            raw_estimate = min(1.0, base_power * 1.5)
-
-            # Modifiers
-            raw_estimate *= hp_frac        # wounded = less capable
-            raw_estimate *= (0.7 + 0.3 * stamina_frac)  # tired = slightly less capable
-            raw_estimate = round(min(1.0, max(0.0, raw_estimate)), 4)
-
-            # Confidence: lower when we don't have specific data
-            confidence = UNINFORMED_CONFIDENCE if basis is EstimateBasis.UNINFORMED else certainty
-            confidence = round(confidence * hp_frac * 0.5 + confidence * 0.5, 4)
-
-            estimates[key] = CapabilityEstimate(
-                capability_key=key,
-                estimate=raw_estimate,
-                confidence=confidence,
-                source=basis.value,
-                last_updated_tick=tick,
-            )
 
         # ── Travel estimates ─────────────────────────────────────────────────
         for region_id in context.travel_regions:

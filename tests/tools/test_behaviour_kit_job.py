@@ -179,7 +179,7 @@ def test_every_exit_of_a_rendered_job_prints_the_end_line():
 
 
 # ------------------------------------------------------------------------------------------------------------ cells overrides (optional)
-OLD_BODY_SHA = "9eaa122ebed23276eb51d3fb01ef3c1bdbe54b0fde872054054348cd2f4307b7"  # the no-override render minus its four sha header lines (re-pinned when the exit 70/72 lines gained their end line)
+OLD_BODY_SHA = "245aecd4befde5584bef36c9b6f46c70173ddee40a4d23bc2de50e63e3ecf8e9"  # the no-override render minus its four sha header lines (re-pinned when a restarted job began to keep the earlier kit.out and time.out)
 SHA_LINES = __import__("re").compile(r'^(# template sha256:|# params sha256:|echo "template sha256|echo "params sha256).*\n', __import__("re").M)
 ONE_CELL = {"worlds": ["crowded_frontier"], "seeds": [42], "ticks": 1000, "spies": []}
 
@@ -250,3 +250,14 @@ def test_pins_are_a_mapping_and_a_malformed_one_is_refused_at_render():
         job.render({**PARAMS, "pins": ["x"]})
     with pytest.raises(job.JobError, match="cells.pins"):
         job.render({**PARAMS, "pins": {"state_hash": {"spy_file": "a"}}})
+
+
+def test_a_restarted_job_keeps_the_earlier_kit_out_and_time_out(tmp_path):
+    text = job.render(PARAMS)
+    block = text[text.index("for f in kit.out time.out; do"):]
+    block = block[:block.index("\ndone\n") + len("\ndone\n")]
+    for attempt in ("first", "second", "third"):
+        subprocess.run(["bash", "-uc", block], env={**os.environ, "B": str(tmp_path)}, check=True)
+        (tmp_path / "kit.out").write_text(attempt, encoding="utf-8")
+    assert [(tmp_path / n).read_text(encoding="utf-8") for n in ("kit.out.1", "kit.out.2", "kit.out")] == ["first", "second", "third"]
+    assert text.index("for f in kit.out time.out") > text.index("gate kit")  # a busy restart moves nothing

@@ -69,6 +69,7 @@ def render_md(data: Dict[str, Any]) -> str:
         f"- config sha256: `{h.get('config_sha256')}`",
         f"- host slot: {h.get('host_slot_id')}",
         f"- run id: {h.get('run_id')}",
+        *([f"- resumed attempt {h['attempt']}"] if h.get("attempt", 1) > 1 else []),
         f"- tool versions: {', '.join(f'{k} {v}' for k, v in sorted(h.get('tool_versions', {}).items()))}",
         f"- exit code: {data['exit_code']}",
         "",

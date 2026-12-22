@@ -352,7 +352,9 @@ def test_wider_scope_numbers_pinned():
     # 431 -> 438 on 2026-12-22 (TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH, item 8 8b + JOIN), a scope count and not debt: seven new modules,
     # six of them bound (`guild_membership`: guild_join.py, guild_join_scorer.py, guild_state.py, guild_clan_apply.py and guild_affinity.py; `world_composition_assembly`: building_profile.py)
     # and src/core/canonical_strata.py (the canonical dicts moved out of state.py, see unbound_files).
-    assert wider["scope_files"] == 438
+    # 431 -> 432 on 2026-12-21 (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM, PR2 step 1, rpg-planner ruling 2026-12-21; merged with main 40516c415): +src/engine/judgement_context.py (the JudgementContext protocol the judge and its callers take); unbound, a protocol with no mechanism of its own; the binding or exclusion is filed as TCK-20261221-BIND-OR-EXCLUDE-THE-POWER-SEAM-FILES-LEFT-UNBOUND-IN-THE-MECHANISM-REGISTRY.
+    # 438 + 1 = 439 on the merge of the two changes above (confirm from the check's own output).
+    assert wider["scope_files"] == 439
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -445,7 +447,10 @@ def test_wider_scope_numbers_pinned():
     # 283 -> 284 on 2026-12-21 (same ticket, rpg-planner ruling (b)): +src/ai/goals/food_observation.py, an observer-only helper, unbound by rpg-planner ruling (b) 2026-12-21; read only by src/observability/cause_record.py; candidates 67 and wired 19 unchanged.
     # 284 -> 285 on 2026-12-22 (TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH, rpg-planner ruling): +src/core/canonical_strata.py (the strategic and social
     # canonical-dict helpers moved out of core/state.py for its code-health ceiling; state-hashing infrastructure, not a mechanism, and no registry entry cites it; functions only, so no unbound candidate).
-    assert wider["unbound_files"] == 285
+    # 284 -> 284 on 2026-12-21 (same ticket, rpg-planner ruling; confirm from the check's own output): src/engine/power_judgement.py is now bound under `combat_engagement` (judge_power; -1) and src/engine/judgement_context.py is unbound (+1).
+    # 285 -> 284 on 2026-12-22 (TCK-20261221-BIND-OR-EXCLUDE-THE-POWER-SEAM-FILES-LEFT-UNBOUND-IN-THE-MECHANISM-REGISTRY, rpg-planner ruling, from the check's own output): src/engine/region_trauma.py is now cited by `regional_trauma`.
+    # Left unbound on purpose: src/content/power_settings.py (a settings loader, like pursuit_settings) and src/engine/judgement_context.py (a typing Protocol plus a guard, no behaviour).
+    assert wider["unbound_files"] == 284
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

@@ -16,6 +16,7 @@ from src.core.worker_protocol import WorkerPacket
 from src.engine.candidate_selector import ARRIVAL_ENDS_MOVE_REASONS, MovementCandidateSelector as MCS
 from src.engine.rpg_depth import LeashService
 from src.engine.worker_logic import default_simulation_worker
+from tests.helpers.judgement import clock
 
 HOME = (50.0, 50.0)
 
@@ -28,7 +29,7 @@ def _held(reason, at, target, **payload):
 
 
 def _ends(e):
-    return MCS.move_ends_here(e, {e.id: e})
+    return MCS.move_ends_here(e, {e.id: e}, context=clock())
 
 
 def test_the_set_other_branches_converge_on_names_the_within_a_tile_reasons():
@@ -77,7 +78,7 @@ def test_a_move_that_names_a_live_entity_gets_no_arrival_end() -> None:
     """A cover or guard hold on its point stays held while the entity it names lives."""
     held = _held("SEEK_COVER", (30.0, 30.0), (30.0, 30.0), target_id=2)
     other = V2EntityBuilder(2).kind("goblin").location(35.0, 30.0).build()
-    assert MCS.move_ends_here(held, {1: held, 2: other}) is False
+    assert MCS.move_ends_here(held, {1: held, 2: other}, context=clock()) is False
 
 
 def _worker_update(e):
@@ -131,7 +132,7 @@ def test_both_dispatchers_give_the_same_completion_update_for_a_safety_retreat()
     from src.engine.candidate_selector import MoveMoment
     from src.engine.executor import _entity_move_updates
     e = _held("SAFETY_PRESSURE_RETREAT", (40.0, 14.0), FRACTIONAL)
-    from_executor = _entity_move_updates(e, dict(e.task.payload), {e.id: e}, [], MoveMoment(False, 1))[e.id]
+    from_executor = _entity_move_updates(e, dict(e.task.payload), {e.id: e}, [], MoveMoment(1, clock(False, 1, {e.id: e})))[e.id]
     from_worker = _worker_update(e)
     for update in (from_executor, from_worker):
         assert update.navigation.target_clear is True and update.task.work_kind_set == "ENTITY_ACT"

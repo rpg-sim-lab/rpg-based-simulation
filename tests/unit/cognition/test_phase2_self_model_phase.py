@@ -103,11 +103,11 @@ def test_phase2_update_phase_assimilates_info_event():
 
 def test_phase2_update_phase_capability_estimates_scoped():
     entity = _entity(atk=30, level=1)
-    context = CapabilityContext.for_combat(["rat", "wolf"])
+    context = CapabilityContext(travel_regions=("hometown", "old_mine"))
 
     trace_collector = []
     new_bundle = SelfModelUpdatePhase.run(entity, tick=1, capability_context=context, trace_events_collector=trace_collector)
 
-    assert "combat.enemy_type.rat" in new_bundle.capabilities.estimates
-    assert "combat.enemy_type.wolf" in new_bundle.capabilities.estimates
+    assert "travel.region.hometown" in new_bundle.capabilities.estimates
+    assert "travel.region.old_mine" in new_bundle.capabilities.estimates
     assert any(isinstance(ev, CapabilityEstimateUpdatedEvent) for ev in trace_collector)

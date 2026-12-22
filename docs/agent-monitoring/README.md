@@ -265,9 +265,18 @@ cache write + cache read of its last request; output not counted), largest first
 transcripts live.
 
 `tools/sessions/seat_hook.py` is the in-session half: on `UserPromptSubmit` and `PostToolUse` it tells a seat at or over
-the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row
+the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row to its branch's shard
 ([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
 `.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
+
+The pilot seats of `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS` also get a note line at
+225k and, on `PreCompact`, a note check that steers the compaction summary and writes a `precompact` row; the rules are in
+`docs/guides/agent_session_reset_boundaries.md`, "Over 250k context".
+
+The same hook also prints the number of unread status lines on `UserPromptSubmit`, once per change, and on `Stop`
+tells a long-lived non-lead seat that ended with a question to the user to raise an `owner_flag` line instead
+([cross-session messages](../guides/cross_session_messages.md), "Status lines"). The `Stop` entry in
+`.claude/settings.json` is not added yet.
 
 ## Recording coverage for a hand-orchestrated closure
 
@@ -302,6 +311,12 @@ This call also appends one row to `agent-working/tickets/working_log.csv` for yo
 plus `--artifacts-path` which defaults to `agent-working/stored_artifacts/<ticket-id>` for standard/epic tier or
 `none (hotfix — no staging artifacts)` for hotfix) — **do not append that row by hand** when using
 this wrapper, or the ticket ends up with a duplicate `working_log.csv` entry.
+
+The row is staged in a per-batch `<batch>.working_log.jsonl` shard and reaches the CSV only at week close, so the CSV
+alone is behind. To read the log, run `python3 tools/working_log_writer.py --export`: it prints CSV rows plus pending
+shard rows (voids applied) to stdout and writes nothing. `read_working_log_rows()` in the same module is the Python
+form, used by `knowledge_search.py`, `ticket_stats_report.py`, `epic_staleness_check.py` and
+`validate_working_log.py`'s done-ticket coverage check.
 
 The recorder refuses two templated-events patterns before it writes anything (`ERROR:` and a non-zero exit, like the
 duplicate working-log row; `TCK-20261009-HAND-CLOSURE-TEMPLATED-EVENTS-GUARD`, from PR #457 reusing one events payload for six
@@ -375,6 +390,23 @@ label. "No gate failures" prints only when the ledger has no FAIL row and no run
 no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
 so the per-part counts can add up to more than the blocking total.
 
+## Host store for hook-written rows (parallel run)
+
+The kinds that hooks write continually (`tools`, `manual_actions`, `context_over`, `precompact`, `reset_boundary`,
+`role_boundary`, `governing_edits`) are also written to `<git-common-dir>/agent-monitoring/data/<week>/`, with the same
+file names. One clone has one store, shared by its worktrees. Git still gets every row and every reader still reads git.
+The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), or `shards` to stop writing the store.
+Do not set `store` before TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD.
+
+```
+python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]
+```
+
+It counts the rows of each kind on both sides, prints each differing file and the store size, and exits 1 on a
+difference. A git file with no store file (another host's rows) is listed apart and fails only when its branch is
+checked out in a worktree of this clone; such a checkout with code older than the dual write fails that way. Run it
+before a week is closed: after the fold, a row the store lost no longer shows, and the command only warns.
+
 ## Closing a finished week
 
 Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonical `runs.jsonl`,
@@ -384,6 +416,9 @@ Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonic
 make agent-monitoring-close-week WEEK=2026-W39
 ```
 
+- The six other append-only kinds (`manual_actions`, `reset_boundary`, `role_boundary`, `governing_edits`,
+  `context_over`, `precompact`) have per-batch shards too and are folded the same way into their bare weekly files
+  ([schema.md](schema.md), "Append-only kinds are written per branch").
 - Refuses the current ISO week and any week that has not ended (exit 2, nothing touched).
 - Deterministic and non-reordering: a kind with no shard is not touched; otherwise existing canonical
   lines keep their order and new shard lines are exact-deduplicated (counted) and appended ordered by
@@ -411,7 +446,7 @@ make agent-monitoring-close-week WEEK=2026-W39
   checkout with `git rev-parse --git-common-dir` and appends that week's rows that the canonical `tools.jsonl` lacks (full-row
   identity, so a row also in a branch shard or already folded counts once; a torn line is skipped). It is read-only on the main
   checkout: its `main.tools.jsonl` is never truncated, rewritten or staged. The close prints one line with the swept count. The same sweep
-  covers the main checkout's bare `manual_actions.jsonl`, `reset_boundary.jsonl`, `governing_edits.jsonl`, `role_boundary.jsonl` and `context_over.jsonl` for the closed week
+  covers the main checkout's `manual_actions`, `reset_boundary`, `governing_edits`, `role_boundary`, `context_over` and `precompact` rows for the closed week, from `main.<kind>.jsonl` and from the bare `<kind>.jsonl` an older checkout wrote
   (`TCK-20261110-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-NON-TOOL-SHARDS`, `TCK-20261111-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-ROLE-BOUNDARY`), one printed line per kind. Two
   limits: the other host's main checkout (u24desktop) is a different machine and is not swept, and a week that was already closed
   only gains these rows on a re-close, which is back-fill and is done deliberately, not by this sweep. A close run in the main
