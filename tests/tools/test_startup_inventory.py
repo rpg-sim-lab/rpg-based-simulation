@@ -125,3 +125,36 @@ def test_split_session_start_without_handover_marker() -> None:
     """Split session start without handover marker."""
     sizes = si.split_session_start("You are `x`. card only")
     assert sizes == {"role_card": len("You are `x`. card only"), "handover_note": 0}
+
+
+def test_new_note_heading_is_split_from_the_card() -> None:
+    """New note heading is split from the card."""
+    note = "Your handover note: /x/notes/a.md (12 chars; read it in full):\nbody"
+    sizes = si.split_session_start(f"{CARD}\n\n{note}\n\nseat-notes: reread")
+    assert sizes == {"role_card": len(CARD), "handover_note": len(note)}
+
+
+def test_over_the_cap_line_is_neither_card_nor_note() -> None:
+    """Over the cap line is neither card nor note."""
+    over = "session-roles: your handover note is 9000 chars, over the 8000 cap. Compact it."
+    note = "Your handover note: /x/notes/a.md (9000 chars; read it):\nbody"
+    sizes = si.split_session_start(f"{CARD}\n\n{over}\n{note}")
+    assert sizes == {"role_card": len(CARD), "handover_note": len(note)}
+
+
+def test_cut_session_start_is_counted_and_left_out_of_the_split_medians(tmp_path: Path) -> None:
+    """Cut session start is counted and left out of the split medians."""
+    preview = f"<persisted-output>\nOutput too large. Preview:\n{CARD}"
+    cut_rows = _session_rows()
+    cut_rows[1] = _attachment("hook_additional_context", hookName="SessionStart", content=[preview])
+    inventory = si.Inventory()
+    si.scan_session(_transcript(_session_rows(), tmp_path / "whole.jsonl"), WINDOW, {}, inventory)
+    si.scan_session(_transcript(cut_rows, tmp_path / "cut.jsonl"), WINDOW, {}, inventory)
+    cut = inventory.startups[1]
+    assert cut.cut and cut.role == "rpg-implementer"
+    assert cut.sizes["session_start_hook_total"] == len(preview)
+    assert "role_card" not in cut.sizes and "handover_note" not in cut.sizes
+    report = si.render(inventory, 7, si.parse_time("2026-12-21T00:00:00Z"))
+    assert "| rpg-implementer | 1 / 2 | 0 / 0 |" in report
+    row = next(line for line in report.splitlines() if line.startswith("| rpg-implementer | 100 |"))
+    assert f"| {len(CARD)} | {len(HANDOVER)} |" in row

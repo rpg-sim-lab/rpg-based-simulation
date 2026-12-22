@@ -10,7 +10,7 @@ numbers) and prints, per role instance:
   * SessionStart hook injections (`hook_additional_context`) counted by hook name per day.
 
 Sources: CLAUDE.md (project, from the `instructions` attachment), SessionStart hook text split into role card
-and handover note, rules_in_force (the first tool result that read it, bounded to the opening rows), skills list,
+and handover note (not for a text Claude Code cut to a `<persisted-output>` preview; those are counted), rules_in_force (the first tool result that read it, bounded to the opening rows), skills list,
 agent list, and the platform pieces (environment, model, tool list, MCP instructions, auto-mode text).
 
 The transcript reader and the role-name map are token_report.py's (TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS);
@@ -54,9 +54,12 @@ PLATFORM_ATTACHMENTS = frozenset({
 RULES_MARKER = "rules_in_force"
 RULES_WINDOW_ROWS = 120
 _ROLE_RE = re.compile(r"You are `([a-z0-9-]+)`")
-_HANDOVER_RE = re.compile(r"\n\n(?=Your handover note \(|\(no handover note)")
+# Both wordings of the note heading; the over-the-cap line may sit one newline above it and is not note text.
+_NOTE_HEAD = r"Your handover note(?: \(|: )|\(no handover note"
+_HANDOVER_RE = re.compile(rf"\n\n(?:session-roles: your handover note is [^\n]*\n)?(?={_NOTE_HEAD})")
 _AFTER_HANDOVER_RE = re.compile(r"\n\n(?=seat-notes: reread|for:\S+ issues|Open `for:)")
-_CARD_END_RE = re.compile(r"\n\n(?=session-roles:|Your handover note \(|\(no handover note)")
+_CARD_END_RE = re.compile(rf"\n\n(?=session-roles:|{_NOTE_HEAD})")
+_CUT_PREFIX = "<persisted-output>"
 _UNRESOLVED = "unresolved"
 
 
@@ -69,6 +72,7 @@ class Startup:
     started: Optional[float] = None
     first_turn: Optional[Tuple[int, int, int]] = None
     sizes: Dict[str, int] = field(default_factory=dict)
+    cut: bool = False
 
 
 @dataclass
@@ -110,6 +114,10 @@ def _note_session_start(attachment: Dict[str, Any], startup: Startup) -> None:
     match = _ROLE_RE.search(text)
     if match and startup.role == _UNRESOLVED:
         startup.role = match.group(1)
+    if text.startswith(_CUT_PREFIX):
+        # Claude Code kept only a 2 KB preview: neither part can be measured.
+        startup.cut = True
+        return
     for key, amount in split_session_start(text).items():
         _add(startup.sizes, key, amount)
 
@@ -256,6 +264,11 @@ def _median(values: List[int]) -> int:
     return int(statistics.median(values)) if values else 0
 
 
+def _cell(values: List[int]) -> str:
+    """The median, or `-` when no session could be measured (all cut)."""
+    return _fmt(_median(values)) if values else "-"
+
+
 def _fmt(value: int) -> str:
     return f"{value:,}"
 
@@ -273,6 +286,29 @@ def _by_role(startups: List[Startup]) -> Dict[str, List[Startup]]:
     return dict(sorted(grouped.items()))
 
 
+def _measured(items: List[Startup], name: str) -> List[int]:
+    """One source's bytes per session; a cut SessionStart has no card or note figure."""
+    split = name in ("role_card", "handover_note")
+    return [s.sizes.get(name, 0) for s in items if not (split and s.cut)]
+
+
+def cut_table(startups: List[Startup], split_at: Optional[float]) -> List[str]:
+    """Sessions whose SessionStart text Claude Code cut to a preview, per role, optionally around one instant."""
+    spans = [("cut", startups)]
+    if split_at is not None:
+        spans = [("before", [s for s in startups if (s.started or 0) < split_at]),
+                 ("from", [s for s in startups if (s.started or 0) >= split_at])]
+    header = ["role"] + ([f"cut {name} / sessions" for name, _ in spans] if split_at is not None
+                         else ["cut / sessions"])
+    grouped = [_by_role(items) for _, items in spans]
+    rows = []
+    for role in _by_role(startups):
+        cells = [f"{sum(s.cut for s in g.get(role, []))} / {len(g.get(role, []))}" for g in grouped]
+        rows.append([role] + cells)
+    out = ["## Cut SessionStart texts per role (left out of the role_card and handover_note medians)", ""]
+    return out + _table(header, rows)
+
+
 def role_tables(startups: List[Startup]) -> List[str]:
     """Per-role first-turn tokens (real) and median bytes per startup source (estimated)."""
     grouped = _by_role(startups)
@@ -287,13 +323,13 @@ def role_tables(startups: List[Startup]) -> List[str]:
     header = ["role"] + [f"{name} [{label}]" for name, label in SOURCES] + ["project total", "user", "platform"]
     byte_rows = []
     for role, items in grouped.items():
-        medians = {name: _median([s.sizes.get(name, 0) for s in items]) for name, _ in SOURCES}
+        medians = {name: _median(_measured(items, name)) for name, _ in SOURCES}
         by_label = {PROJECT: 0, USER: 0, PLATFORM: 0}
         for name, label in SOURCES:
             if name not in ("session_start_hook_total",):
                 by_label[label] += medians[name]
         byte_rows.append(
-            [role] + [_fmt(medians[name]) for name, _ in SOURCES]
+            [role] + [_cell(_measured(items, name)) for name, _ in SOURCES]
             + [_fmt(by_label[PROJECT]), _fmt(by_label[USER]), _fmt(by_label[PLATFORM])]
         )
     out += ["", "## Startup bytes per role (median per session; ESTIMATED bytes, not tokens)", ""]
@@ -321,11 +357,12 @@ def hook_table(hooks: Dict[Tuple[str, str], List[int]]) -> List[str]:
     return out + _table(["hook"] + days + ["total"], rows)
 
 
-def render(inventory: Inventory, days: float) -> str:
+def render(inventory: Inventory, days: float, split_at: Optional[float] = None) -> str:
     """The whole report."""
     lines = [f"# Startup context inventory, last {days:g} days", "",
              f"{inventory.files} main-session transcripts read, {len(inventory.startups)} sessions started in the window.", ""]
-    lines += role_tables(inventory.startups) + [""] + hook_table(inventory.hooks)
+    lines += role_tables(inventory.startups) + [""] + cut_table(inventory.startups, split_at) + [""]
+    lines += hook_table(inventory.hooks)
     return "\n".join(lines)
 
 
@@ -334,11 +371,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Per-role startup context: first-turn tokens and bytes per source.")
     parser.add_argument("--days", type=float, default=7.0)
     parser.add_argument("--root", default=None, help="Override the transcript root.")
+    parser.add_argument("--split-at", default=None, help="ISO time: count cut texts before and from it.")
     args = parser.parse_args(argv)
+    split_at = parse_time(args.split_at) if args.split_at else None
+    if args.split_at and split_at is None:
+        parser.error(f"--split-at is not an ISO time: {args.split_at}")
     until = dt.datetime.now(dt.timezone.utc).timestamp()
     root = Path(args.root) if args.root else DEFAULT_TRANSCRIPT_ROOT
     inventory = scan(root, (until - args.days * 86400, until), roster_seat_names()[0])
-    print(render(inventory, args.days))
+    print(render(inventory, args.days, split_at))
     return 0
 
 
