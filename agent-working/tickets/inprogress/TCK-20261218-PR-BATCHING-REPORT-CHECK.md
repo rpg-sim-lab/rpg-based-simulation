@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 The post-close check reports a standalone no-code PR that should have ridden its track's next PR
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
