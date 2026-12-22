@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-THE-BEHAVIOUR-KIT-REPORT-SAYS-WHAT-RAN-FROM-THE-RUN-OUTPUT-AND-READS-PLAINLY
-phase: open
+phase: done
 date: 2026-12-20
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The behaviour kit report says what ran from the run output and reads plainly
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -53,6 +53,7 @@ Selection rules; the ruff matcher (TCK-20261220-THE-BEHAVIOUR-KIT-STATIC-STAGE-M
 - AC3: CI green on the branch (no src import: CI instead of a host slot).
 
 ## Related Tickets
+TCK-20261222-THE-BEHAVIOUR-KIT-WORDING-GAPS-AND-ITS-UNUSED-RUFF-PARSER-ARE-CLEANED-UP-AFTER-M1 (filed by this ticket; held items 2, 3, 5).
 TCK-20261218-THE-BEHAVIOUR-KIT-TESTS-STAGE-RUNS-TOUCHED-DOMAINS-WITH-SLOW-TESTS-AND-COMPARES-REDS-WITH-BASE (#1180); TCK-20261220-THE-BEHAVIOUR-KIT-RENDERS-EACH-HOST-JOB-SCRIPT-FROM-ONE-REVIEWED-TEMPLATE-AND-ITS-PARAMS (#1177).
 
 ## Related Docs
@@ -87,7 +88,7 @@ Revert the PR.
 
 
 ## Test Summary
-- CI on the branch (no `src` import, so CI replaces a host slot).
+- CI on #1210 (no `src` import, so CI replaces a host slot): every test lane that ran passed, tools a-e and f-z included.
 - Read-only check against real kit output: every per-test line of a 5998-id run is read, and the 4 slow ids of a second run; the exit 70 and 72 paths were run with a stub gate and end with the end line.
 
 
@@ -98,3 +99,4 @@ Revert the PR.
 
 
 ## Completion Summary
+The kit report now says collected vs ran from the run output and stops on a collected @slow id with no outcome line; job exits 70 and 72 print the end line. Items 2, 3 and 5 are held in a follow-up ticket.
