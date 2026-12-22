@@ -21,7 +21,7 @@ FAMILY = "governing_edits.jsonl"
 
 
 def _rows(sink: Path) -> list[dict]:
-    return [json.loads(line) for f in sorted(sink.glob(f"*/{FAMILY}")) for line in f.read_text().splitlines()]
+    return [json.loads(line) for f in sorted(sink.glob(f"*/*.{FAMILY}")) for line in f.read_text().splitlines()]
 
 
 def _repo(tmp_path: Path) -> Path:

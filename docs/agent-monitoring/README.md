@@ -255,7 +255,7 @@ cache write + cache read of its last request; output not counted), largest first
 transcripts live.
 
 `tools/sessions/seat_hook.py` is the in-session half: on `UserPromptSubmit` and `PostToolUse` it tells a seat at or over
-the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row
+the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row to its branch's shard
 ([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
 `.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
 
@@ -374,6 +374,9 @@ Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonic
 make agent-monitoring-close-week WEEK=2026-W39
 ```
 
+- The five other append-only kinds (`manual_actions`, `reset_boundary`, `role_boundary`, `governing_edits`,
+  `context_over`) have per-batch shards too and are folded the same way into their bare weekly files
+  ([schema.md](schema.md), "Append-only kinds are written per branch").
 - Refuses the current ISO week and any week that has not ended (exit 2, nothing touched).
 - Deterministic and non-reordering: a kind with no shard is not touched; otherwise existing canonical
   lines keep their order and new shard lines are exact-deduplicated (counted) and appended ordered by
@@ -401,7 +404,7 @@ make agent-monitoring-close-week WEEK=2026-W39
   checkout with `git rev-parse --git-common-dir` and appends that week's rows that the canonical `tools.jsonl` lacks (full-row
   identity, so a row also in a branch shard or already folded counts once; a torn line is skipped). It is read-only on the main
   checkout: its `main.tools.jsonl` is never truncated, rewritten or staged. The close prints one line with the swept count. The same sweep
-  covers the main checkout's bare `manual_actions.jsonl`, `reset_boundary.jsonl`, `governing_edits.jsonl`, `role_boundary.jsonl` and `context_over.jsonl` for the closed week
+  covers the main checkout's `manual_actions`, `reset_boundary`, `governing_edits`, `role_boundary` and `context_over` rows for the closed week, from `main.<kind>.jsonl` and from the bare `<kind>.jsonl` an older checkout wrote
   (`TCK-20261110-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-NON-TOOL-SHARDS`, `TCK-20261111-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-ROLE-BOUNDARY`), one printed line per kind. Two
   limits: the other host's main checkout (u24desktop) is a different machine and is not swept, and a week that was already closed
   only gains these rows on a re-close, which is back-fill and is done deliberately, not by this sweep. A close run in the main
