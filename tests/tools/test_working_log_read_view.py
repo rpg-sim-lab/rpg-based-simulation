@@ -6,6 +6,7 @@ A closed ticket's row stays in a per-batch shard until its week closes, so every
 from __future__ import annotations
 
 import csv
+import importlib.util
 import io
 import json
 import sys
@@ -22,10 +23,22 @@ for _p in (_TOOLS, _TOOLS / "agent-monitoring"):
         sys.path.insert(0, str(_p))
 
 import epic_staleness_check  # noqa: E402
-import knowledge_search  # noqa: E402
 import working_log_writer  # noqa: E402
 from ticket_stats_report import compute_velocity  # noqa: E402
 from validate_working_log import run_validation  # noqa: E402
+
+
+
+def _load_knowledge_search():
+    """The real module under a private name: other test files put a mock in `sys.modules["knowledge_search"]`."""
+    spec = importlib.util.spec_from_file_location("knowledge_search_read_view", _TOOLS / "knowledge_search.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+knowledge_search = _load_knowledge_search()
 
 _HEADER = "timestamp,ticket_id,title,status,summary,artifacts_path\n"
 
