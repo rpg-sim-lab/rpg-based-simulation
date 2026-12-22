@@ -49,7 +49,7 @@ BLOCKED on TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD
    d. in between, bravery decides how many hits it takes; average bravery turns at about 3.
 5. Tests, 2 property-chosen pairs x 3 seeds, each with a failing control: B0 (legal strike); B1 cornered, B2 can win, B4 caught repeatedly: a strike or held swing at the attacker within 3 decisions; B3 outmatched with an escape: no turn over the whole scene; B5a an unattacked body never strikes because of this change; B5c changing only the kind label changes nothing; B7 `judge_power` is the only power reading (stub control).
 6. Measure on main after Step A, same worlds and seeds. Pre-registered direction: episodes of 3 or more hits from one attacker with neither a strike back nor an escape must fall. Report without a gate: human deaths by killer, split into turned and never turned; damage by victims who turned; attacker deaths; kills per repeat killer.
-7. AGENCY-07 evidence, Bible, divergence and parity. The PR body says that until P5 no kind always flees, so a cornered hare may turn.
+7. AGENCY-07 evidence, Bible, divergence and parity. The PR body says that until P5 no kind always flees, so a cornered hare may turn. The kit counts those fights per kind (lead-planner-u24, 2026-12-22, after telling the owner).
 
 Moved out: the ALWAYS_FLEES arms and B5b (first strikes) to TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS; B6 to TCK-20261222-A-BODY-STOPS-FEARING-AN-ATTACKER-THAT-MAY-NO-LONGER-STRIKE-IT.
 
