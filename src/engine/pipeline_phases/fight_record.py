@@ -22,7 +22,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.progression_settings import progression_settings
-from src.core.fight import FightOpponent, FightRecord
+from src.core.fight import FightMove, FightOpponent, FightRecord
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.updates import EntityUpdate
 from src.engine.patches import ComponentPatch
@@ -30,7 +30,7 @@ from src.progression.combat_xp import fight_xp
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
-    from src.core.update_models.combat import FightBlow
+    from src.core.update_models.combat import FightBlow, LearnedMove
     from src.core.updates import StateUpdate
 
 FIGHT_XP = "FIGHT_XP"
@@ -76,29 +76,38 @@ def _with_blow(record: Optional[FightRecord], blow: "FightBlow", me: int) -> Opt
         opponents.append(FightOpponent(opponent_id=opp_id, level=opp_level, band=opp_band, dealt=dealt, taken=taken))
     else:
         o = opponents[index]
-        opponents[index] = FightOpponent(opponent_id=o.opponent_id, level=o.level, band=o.band, dealt=o.dealt + dealt, taken=o.taken + taken)
+        opponents[index] = replace(o, dealt=o.dealt + dealt, taken=o.taken + taken)
     return replace(record, opponents=tuple(opponents), last_blow_tick=max(record.last_blow_tick, blow.tick))
+
+
+def _with_move(record: FightRecord, move: "LearnedMove") -> FightRecord:
+    """``record`` with this species' move set; the first ``level_before`` of the fight is kept."""
+    subject = move.rating.subject
+    before = next((m.level_before for m in record.moves if m.subject == subject), move.level_before)
+    entry = FightMove(subject=subject, level_before=before, outcome=move.rating.outcome)
+    return replace(record, moves=tuple(m for m in record.moves if m.subject != subject) + (entry,))
 
 
 @dataclass(frozen=True, slots=True)
 class FightRecordPatch(ComponentPatch):
-    """Writes CombatComponent.fight_record from EntityUpdate.fight_blows / fight_record_clear: the clear first (a grant or a death), then each blow this
+    """Writes CombatComponent.fight_record from EntityUpdate.fight_blows / fight_record_clear / learned_set (its moves): the clear first (a grant or a death), then each blow this
     body dealt or took, in update order (_with_blow). Its own patch, not CombatPatch, so a blow's attacker gets no CombatUpdate. Built by extract_patches
     right after CombatPatch, so it reads the staged combat component."""
 
     fight_blows: Tuple[Any, ...] = ()
     fight_record_clear: bool = False
+    learned_set: Tuple[Any, ...] = ()
 
     def is_noop(self) -> bool:
-        """No blow and no clear."""
-        return not self.fight_blows and not self.fight_record_clear
+        """No blow, no clear and no move."""
+        return not self.fight_blows and not self.fight_record_clear and not self.learned_set
 
     def merge(self, other: FightRecordPatch) -> FightRecordPatch:
-        """Blows concatenate; a clear in either side stays."""
+        """Blows and moves concatenate; a clear in either side stays."""
         if not other or other.is_noop():
             return self
         return FightRecordPatch(entity_id=self.entity_id, fight_blows=self.fight_blows + other.fight_blows,
-                                fight_record_clear=self.fight_record_clear or other.fight_record_clear)
+                                fight_record_clear=self.fight_record_clear or other.fight_record_clear, learned_set=self.learned_set + other.learned_set)
 
     def apply(self, entity: "EntityState", changes: Dict[str, Any]) -> None:
         """Stages the combat component with its new record (only when the record changed)."""
@@ -106,6 +115,9 @@ class FightRecordPatch(ComponentPatch):
         record = None if self.fight_record_clear else combat.fight_record
         for blow in self.fight_blows:
             record = _with_blow(record, blow, self.entity_id)
+        if record is not None:  # a cleared record keeps no move: the fight is over
+            for move in self.learned_set:
+                record = _with_move(record, move)
         if record is not combat.fight_record:
             changes["combat"] = replace(combat, fight_record=record)
 

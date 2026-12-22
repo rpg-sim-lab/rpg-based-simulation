@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.update_models.social import SocialUpdate
+from src.core.self_model import LearnedRating
 from src.core.update_models.strategic import StrategicUpdate
 
 if TYPE_CHECKING:
@@ -65,6 +66,14 @@ class FightBlow:
     attacker_band: Optional[str]
     defender_level: int
     defender_band: Optional[str]
+
+
+@dataclass(frozen=True, slots=True)
+class LearnedMove:
+    """One decisive encounter's write (M1 item 2): the rating LearnedRatingPatch stores, and the level held before this fight's move, which FightRecordPatch
+    keeps on the open fight. Per tick only, on EntityUpdate.learned_set."""
+    rating: LearnedRating
+    level_before: str
 
 
 @dataclass(frozen=True, slots=True)

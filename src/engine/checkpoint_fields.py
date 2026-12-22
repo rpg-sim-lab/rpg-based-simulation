@@ -84,6 +84,25 @@ def _combats(state: Any) -> Iterable[Any]:
         yield (f"entity {e.id}", e.combat)
 
 
+def _knowledge_models(state: Any) -> Iterable[Any]:
+    for e in (getattr(state, "entities", None) or {}).values():
+        yield (f"entity {e.id} self_model", e.self_model.knowledge)
+        yield (f"entity {e.id} cognition", e.cognition.subjective.knowledge)
+
+
+def _fight_records(state: Any) -> Iterable[Any]:
+    # after the fight_record fill: a state that predates the record itself has None here
+    for e in (getattr(state, "entities", None) or {}).values():
+        if e.combat.fight_record is not None:
+            yield (f"entity {e.id}", e.combat.fight_record)
+
+
+def _fight_opponents(state: Any) -> Iterable[Any]:
+    for label, record in _fight_records(state):
+        for opponent in record.opponents:
+            yield (label, opponent)
+
+
 def _projects(state: Any) -> Iterable[Any]:
     for e in (getattr(state, "entities", None) or {}).values():
         for project in ((getattr(getattr(e, "strategic", None), "projects", None)) or {}).values():
@@ -179,6 +198,10 @@ FIELD_RULES: List[FieldRule] = [
     # M1 item 4 S3: a state that predates region leads named no area and had searched none, so None and an empty mapping are exactly that state.
     FieldRule("area_region_id", _leads, "area_region_id", fill=lambda state, owner: None, ruling="TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES; rpg-designer 2026-12-16 Q1=A (a vague lead names a region id) and rpg-planner's ruling on the S3 plan: a state that predates region leads named no area", record="LeadState"),
     FieldRule("area_searches", _spatial_memories, "area_searches", fill=lambda state, owner: {}, ruling="TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES; rpg-designer 2026-12-16 Q2=A and Qb (walk, then a bounded look) and rpg-planner's condition that the searched mark be typed memory: a state that predates it had searched no told region", record="SpatialMemory"),
+    # M1 item 2 (learned danger): appended after the fight_record row, which must fill first. A state that predates them learned nothing.
+    FieldRule("learned", _knowledge_models, "learned", fill=lambda state, owner: {}, ruling="M1 item 2 plan v2 (design-fit F4): a state that predates learned ratings held none", record="KnowledgeModelComponent"),
+    FieldRule("species", _fight_opponents, "species", fill=lambda state, owner: None, ruling="M1 item 2 plan v2 (design-fit F4): an opponent that predates the species copy teaches nothing", record="FightOpponent"),
+    FieldRule("moves", _fight_records, "moves", fill=lambda state, owner: (), ruling="M1 item 2 plan v2 (design-fit F4): a fight that predates the moves had made none", record="FightRecord"),
 ]
 
 

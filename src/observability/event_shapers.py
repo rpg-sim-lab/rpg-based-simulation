@@ -935,7 +935,7 @@ def _only_fight_bookkeeping(e_upd: Any) -> bool:
     (rpg-planner B2: the fight record causes nothing beyond its XP, which arrives as an identity update of its own)."""
     if not isinstance(e_upd, EntityUpdate) or not e_upd.has_fight_bookkeeping():
         return False  # a test double or a non-entity update carries no fight bookkeeping
-    return dataclasses.replace(e_upd, fight_blows=(), fight_record_clear=False).is_noop()
+    return dataclasses.replace(e_upd, fight_blows=(), fight_record_clear=False, learned_set=()).is_noop()
 
 
 class ProgressionShaper:

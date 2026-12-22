@@ -828,8 +828,39 @@ class SelfModelPatch(ComponentPatch):
         )
 
     def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
-        if self.self_model_bundle_set is not None:
-            changes["self_model"] = self.self_model_bundle_set
+        bundle = self.self_model_bundle_set
+        if bundle is None:
+            return
+        from src.engine.apply import replace
+        # A bundle replaces everything but what experience taught: only LearnedRatingPatch writes `learned` (M1 item 2).
+        learned = entity.self_model.knowledge.learned
+        if bundle.knowledge.learned != learned:
+            bundle = replace(bundle, knowledge=replace(bundle.knowledge, learned=learned))
+        changes["self_model"] = bundle
+
+
+@dataclass(frozen=True, slots=True)
+class LearnedRatingPatch(ComponentPatch):
+    """The only writer of self_model.knowledge.learned. Built after SelfModelPatch, so it writes onto the staged bundle; the last write of a key wins."""
+    learned_set: Tuple[Any, ...] = ()
+
+    def is_noop(self) -> bool:
+        return not self.learned_set
+
+    def merge(self, other: LearnedRatingPatch) -> LearnedRatingPatch:
+        if not other or other.is_noop():
+            return self
+        return LearnedRatingPatch(entity_id=self.entity_id, learned_set=self.learned_set + other.learned_set)
+
+    def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
+        if not self.learned_set:
+            return
+        from src.engine.apply import replace
+        bundle = changes.get("self_model", entity.self_model)
+        learned = dict(bundle.knowledge.learned)
+        for move in self.learned_set:
+            learned[move.rating.key] = move.rating
+        changes["self_model"] = replace(bundle, knowledge=replace(bundle.knowledge, learned=learned))
 
 
 @dataclass(frozen=True, slots=True)
@@ -920,7 +951,7 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
     if update.has_fight_bookkeeping():  # after CombatPatch: it reads the staged combat component
         # Imported here: fight_record.py subclasses ComponentPatch from this module.
         from src.engine.pipeline_phases.fight_record import FightRecordPatch
-        patches.append(FightRecordPatch(entity_id, fight_blows=tuple(update.fight_blows), fight_record_clear=update.fight_record_clear))
+        patches.append(FightRecordPatch(entity_id, fight_blows=tuple(update.fight_blows), fight_record_clear=update.fight_record_clear, learned_set=tuple(update.learned_set)))
     if update.stamina_update is not None:
         p = StaminaPatch(entity_id, stamina_update=update.stamina_update)
         if not p.is_noop(): patches.append(p)
@@ -957,6 +988,8 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
     if update.self_model_bundle_set is not None:
         p = SelfModelPatch(entity_id, self_model_bundle_set=update.self_model_bundle_set)
         if not p.is_noop(): patches.append(p)
+    if update.learned_set:  # after SelfModelPatch: it writes onto whatever bundle is staged
+        patches.append(LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set)))
     if update.cognition_bundle_set is not None:
         p = CognitionPatch(entity_id, cognition_bundle_set=update.cognition_bundle_set)
         if not p.is_noop(): patches.append(p)

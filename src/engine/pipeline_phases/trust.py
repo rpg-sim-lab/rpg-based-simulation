@@ -207,6 +207,7 @@ class TrustBoundaryPhase:
                 # The fight record (levelling step 2) is written only from blows FightRecordPhase routes.
                 fight_blows=(),
                 fight_record_clear=False,
+                learned_set=(),
 
                 # Direct final position mutation is not trusted. Workers may
                 # submit NavigationUpdate intent, but not the final position.

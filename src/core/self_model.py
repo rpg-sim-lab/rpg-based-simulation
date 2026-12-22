@@ -62,6 +62,27 @@ class KnowledgeFact:
 
 
 @dataclass(frozen=True, slots=True)
+class LearnedRating:
+    """What a body's own experience taught it about a subject (Durable State Rule; M1 item 2, TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER).
+
+    Kept apart from ``KnowledgeFact``: it outweighs common knowledge and leaves the prior in place. One entry per ``key`` (the latest); it dies with the body
+    and does not go out of date. Written only by LearnedRatingPatch."""
+    aspect: str             # what is rated; "danger" is the only one written
+    subject: str            # a species id
+    outcome: str            # "killed" | "hurt_by": the decisive encounter that wrote it
+    tick: int               # for inspection only: ticks restart at 0 in each campaign episode, so no rule compares it
+    level: str              # the believed level after the move (COMMON_KNOWLEDGE_DANGER_LEVELS)
+
+    @property
+    def key(self) -> str:
+        """``<aspect>.<subject>``, the shape of the common-knowledge fact's key."""
+        return f"{self.aspect}.{self.subject}"
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        return {"aspect": self.aspect, "subject": self.subject, "outcome": self.outcome, "tick": self.tick, "level": self.level}
+
+
+@dataclass(frozen=True, slots=True)
 class UnknownFact:
     """A gap in the entity's knowledge — something the entity knows it doesn't know."""
     subject: str            # e.g. "material.moon_resin.source"
@@ -178,9 +199,10 @@ class KnowledgeModelComponent:
     facts: Dict[str, KnowledgeFact] = field(default_factory=dict)
     unknowns: Dict[str, UnknownFact] = field(default_factory=dict)
     last_updated_tick: int = 0
+    learned: Dict[str, LearnedRating] = field(default_factory=dict)  # by LearnedRating.key; must stay the LAST field (checkpoint append)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        return {
+        out: Dict[str, Any] = {
             "facts": {
                 k: {
                     "fact_type": v.fact_type,
@@ -202,6 +224,9 @@ class KnowledgeModelComponent:
             },
             "last_updated_tick": self.last_updated_tick,
         }
+        if self.learned:  # omitted when empty: a body with no experience hashes as before the field existed
+            out["learned"] = {k: v.to_canonical_dict() for k, v in sorted(self.learned.items())}
+        return out
 
 
 # ─────────────────────────────────────────────────────────────────────────────
