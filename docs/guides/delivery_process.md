@@ -118,7 +118,9 @@ computed route is heavier).
 (`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
 all three; without `## Route` the tier rule applies). Blocking is a later owner call.
 
-**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent, and every local pytest, and every script that imports `src`, goes through the host queue (or `rpg_light.sh` for tests under `tests/tools` and `tests/static`): the seat files the ask with `host_ask.sh`, its planner approves a plain non-measure job of its own seats with `python3 -m tools.sessions.host_queue.cli approve <qNN>` (a kit that runs measure, sim or probe steps, a behaviour kit with a cells stage, or any rpg-lane kit goes to `rpg-planner`), and the seat waits with `host_wait.sh` or `cli wait --max-wait`. On `waiting_host` the seat stops the phase and reports the qNN. No test run starts outside the queue; never run pytest outside it. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent. **On u24:** every local pytest, and every script that imports `src`, goes through the host queue (or `rpg_light.sh` for tests under `tests/tools` and `tests/static`): the seat files the ask with `host_ask.sh`, its planner approves a plain non-measure job of its own seats with `python3 -m tools.sessions.host_queue.cli approve <qNN>` (a kit that runs measure, sim or probe steps, a behaviour kit with a cells stage, or any rpg-lane kit goes to `rpg-planner`), and the seat waits with `host_wait.sh` or `cli wait --max-wait`. On `waiting_host` the seat stops the phase and reports the qNN. No test run starts outside the queue; never run pytest outside it. **On ubuntu** (no queue, runner or approver): scoped pytest runs directly with `--basetemp` on /data (ubuntu /tmp is a small RAM tmpfs); ask the ubuntu lead for the host slot before any measurement, long or behaviour kit, then run it detached under a `systemd-run` scope with `taskset` and `MemoryMax`, one at a time, with a /data free-space floor and cleanup by run id (#715 7189519258 S11, #1045 7412804725 S12). The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+
+**Refused or owner-only actions.** When the classifier or a permission prompt refuses an action, or the action needs the owner's approval, the seat at once sends its planner and its host lead one line: the action, the refusal, and the exact sentence the owner can type in the seat's window. Then it stops and never routes around the refusal (owner #1093 7933612626).
 
 ### Evidence tiers: SMALL, BEHAVIOUR, DESIGN
 
@@ -130,7 +132,7 @@ still picks the pipeline, and `## Route` still picks the messages.
 |---|---|---|
 | SMALL | A bug fix or narrow change that adds no durable record or field and no shared mechanism. A no-code PR is SMALL. | CI green, one review recorded, a revert path in the ticket. Any measurement runs after the merge. |
 | BEHAVIOUR | The change alters what the simulation does. | SMALL's three, plus ONE standard kit run with one report: state hashes, multi-day hunger rows, predation by pair, SimQ k0, and the `@slow` tests of every test domain the PR touches (#1093 7709730784). Not a chain of runs. |
-| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit. |
+| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit; a step that changes no behaviour shows equal state hashes instead of the kit ("PR Lifecycle"). |
 
 - **SimQ is measured nightly on main**, not re-pinned per PR (item 2). When the nightly score moves, the day's merges
   are bisected and the owning planner gets a finding.
@@ -545,6 +547,13 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 ticket filings, wording and small `tests/architecture` hotfixes. A second one the same day rides the track's next PR,
 unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
 post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK): the close-check job reports a no-code PR when another no-code PR on its track merged in the last 24 h (the track is the branch prefix, else the one owning domain). It never blocks.
+
+**A step that changes no behaviour is its own PR** (owner, #1093 7951759750). When a plan has a step that leaves the
+simulation's results unchanged (a move, a rename, a new seam that gives the old answers), that step gets its own ticket
+and its own PR, merged before the step that changes behaviour. Its proof is equal state hashes at base and head, not a
+behaviour kit; a new seam or shared mechanism still gets the design-fit review. This is the default: the planner names
+the split at plan review, and a PR that keeps both steps together gives the reason in its Review notes. Such a PR
+changes `src/`, so the ride-along rule does not apply to it.
 
 **Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
 review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)

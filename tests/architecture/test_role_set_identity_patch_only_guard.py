@@ -5,11 +5,10 @@ Two sanctioned producers of a role_set value exist in this codebase:
 - TCK-20260824-OCCUPATION-CHANGE-TRIGGER's ActionIntentAdapter branch
   (src/engine/intent/action_intent.py), constructing a fresh `IdentityUpdate(role_set=...)`.
 - TCK-20260902-COMING-OF-AGE-ARCHETYPE-CHOICE's lifecycle CHILD->ADULT archetype-choice branch
-  (src/systems/lifecycle_systems/lifecycle.py), which instead refines an already-built
-  `IdentityUpdate` via `replace(ent_upd.identity, role_set=...)` -- same typed field, same
-  authoritative apply path (IdentityPatch.apply / EntityUpdate.apply), different call shape since
-  it is composing onto an update that resolve_lifecycle() already produced for life_stage_set
-  rather than constructing a bare IdentityUpdate from scratch.
+  (src/systems/lifecycle_systems/lifecycle.py), whose `_with_first_job` builds
+  `IdentityUpdate(role_set=..., occupation_set=...)` and merges it onto the identity update
+  resolve_lifecycle() already produced for life_stage_set -- same typed field, same authoritative
+  apply path (IdentityPatch.apply / EntityUpdate.apply).
 This guard statically confirms role_set production stays confined to exactly these two sites, and
 that no bespoke parallel mutation path (a direct `replace(..., role=...)` on an IdentityComponent
 outside IdentityPatch.apply) is introduced.

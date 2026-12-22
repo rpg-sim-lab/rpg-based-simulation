@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers.judgement import clock
+
 pytestmark = pytest.mark.integration
 
 WORKER, RAIDER = 1, 34
@@ -36,7 +38,7 @@ def _preconditions(state, worker, raider):
 
     night = is_night(state.world_time)
     assert perceives(worker, raider, night=night, tick=state.tick), f"tick {state.tick}: the worker does not perceive the raider"
-    assert perceived_hostile(worker, raider, night=night, tick=state.tick), f"tick {state.tick}: the raider is not in the worker's hostile set"
+    assert perceived_hostile(worker, raider, state=clock(night, state.tick)), f"tick {state.tick}: the raider is not in the worker's hostile set"
     assert state.tick - worker.combat.last_hit_tick <= NEED_WAKE_CADENCE and raider.id in worker.combat.last_hit_attackers, f"tick {state.tick}: the hit is outside the window"
     dist = manhattan_tile_distance(worker.navigation.position, raider.navigation.position)
     assert dist > max(1, raider.combat.range), f"tick {state.tick}: the raider ({dist} tiles) is within its reach {max(1, raider.combat.range)}"

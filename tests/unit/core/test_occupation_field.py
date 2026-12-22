@@ -384,6 +384,8 @@ _OCCUPATION_ATTRIBUTE_ALLOWLIST = {
     "src/domains/campaigns/survivor_rebuild.py",  # moved from orchestrator.py:851 by #968's code-health extraction; same carry-forward read
     # the helper that reads it for the duck-typed readers, and the label readers step 3 moved off `kind` (rpg-designer 665b9718, rows 10-13, 15-23, B1-B3, B5, B9-B12)
     "src/world/calamity.py", "src/world/environment.py", "src/world/creature_territory.py",
+    # the one apply site of `occupation_set` (item 8 stage 8a, rpg-planner ruling 2026-12-22): it carries the stored value when an identity write does not name it, and decides nothing
+    "src/engine/patches.py",
     # guild membership (item 8 JOIN, ORG-05): the scorer and the phase read the occupation only to ask guild_affinity_of which guild it declares
     "src/ai/goals/guild_join_scorer.py", "src/engine/pipeline_phases/guild_join.py",
 }

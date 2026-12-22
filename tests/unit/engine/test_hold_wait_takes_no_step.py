@@ -19,6 +19,7 @@ from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
 from src.engine.candidate_selector import MovementCandidateSelector as MCS
 from src.engine.tactical_hold import held_swing_update, notice_unengaged_hostile
+from tests.helpers.judgement import clock
 
 GOAL = (40.0, 40.0)
 
@@ -79,9 +80,9 @@ def test_p1b_depends_on_p2_a_wait_without_target_clear_still_walks_and_with_it_d
     update = _as_the_actions_phase_leaves_it(update)
     assert update.navigation.movement_mode_set == MovementMode.HOLD and update.navigation.target_clear is True  # P2
     ents = {1: w, 2: h}
-    assert MCS.movement_target(w, update, ents) is None  # P1-b: the update clears the stored target, nothing is left to walk
+    assert MCS.movement_target(w, update, ents, context=clock()) is None  # P1-b: the update clears the stored target, nothing is left to walk
     without = replace(update, navigation=replace(update.navigation, target_clear=False))
-    assert MCS.movement_target(w, without, ents) == GOAL  # P1-b alone does nothing: the walk happens (the entry-tick step)
+    assert MCS.movement_target(w, without, ents, context=clock()) == GOAL  # P1-b alone does nothing: the walk happens (the entry-tick step)
 
 
 def test_the_chokepoint_hold_clears_the_stored_target_too():
@@ -99,14 +100,14 @@ def test_the_chokepoint_hold_clears_the_stored_target_too():
 def test_in_the_gap_after_the_wait_the_cleared_target_offers_no_move(kind, monkeypatch):
     w, h, update = _wait_update(kind, monkeypatch)
     after = replace(w, navigation=replace(w.navigation, target=None, movement_mode=MovementMode.HOLD))  # the wait applied
-    assert MCS.movement_target(after, None, {1: after, 2: h}) is None
+    assert MCS.movement_target(after, None, {1: after, 2: h}, context=clock()) is None
 
 
 def test_a_decided_move_with_a_target_this_tick_still_moves_from_hold():
     w = replace(_walker("ignore"), navigation=replace(_walker("ignore").navigation, movement_mode=MovementMode.HOLD))
     decided = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=GOAL, movement_mode_set=MovementMode.WANDER),
                            task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": GOAL, "reason": "KEEP_WALKING"}))
-    assert MCS.movement_target(w, decided, {1: w, 2: _hostile()}) == GOAL
+    assert MCS.movement_target(w, decided, {1: w, 2: _hostile()}, context=clock()) == GOAL
 
 
 def test_an_attack_emission_takes_no_stored_step_on_its_own_tick():
@@ -115,13 +116,13 @@ def test_an_attack_emission_takes_no_stored_step_on_its_own_tick():
     h = replace(_hostile(), navigation=replace(_hostile().navigation, position=(10.0, 11.0)))
     held = held_swing_update(_state(w, h), w, h, None, {})
     assert held is not None and held.navigation.target_clear is True
-    assert MCS.movement_target(w, held, {1: w, 2: h}) is None
+    assert MCS.movement_target(w, held, {1: w, 2: h}, context=clock()) is None
 
 
 def test_an_update_that_sets_a_target_and_clears_is_not_treated_as_a_clear():
     w = _walker("watch")
     both = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(1.0, 1.0), target_clear=True))
-    assert MCS.movement_target(w, both, {1: w, 2: _hostile()}) == (1.0, 1.0)
+    assert MCS.movement_target(w, both, {1: w, 2: _hostile()}, context=clock()) == (1.0, 1.0)
 
 
 def test_a_hold_action_success_does_not_reset_the_mode_in_the_actions_phase():

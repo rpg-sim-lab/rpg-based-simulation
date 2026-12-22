@@ -20,6 +20,9 @@ from src.world.providers.information import (
     KnowledgeFact as ProviderFact,
 )
 from src.core.strategic import LeadState
+from dataclasses import replace
+from src.engine.power_judgement import judge_power
+from tests.unit.engine.test_power_judgement import body, state_of, templates, world  # noqa: F401 (fixtures)
 
 
 # ── Scenario 2.1: Vulnerability Prioritisation ────────────────────────────────
@@ -92,39 +95,20 @@ def test_scenario_2_2_recipe_gap_and_information_need():
 
 # ── Scenario 2.3: Equipment-Aware Capability Estimates ────────────────────────
 
-def test_scenario_2_3_equipment_aware_capability_estimates():
+def test_scenario_2_3_equipment_aware_capability_estimates(world, templates):
     """
-    Better equipment (iron_sword vs bare hands) improves the entity's
-    subjective capability estimate against a wolf.
+    Better equipment (a weapon that raises atk) raises the entity's true power, which moves its own band
+    across a cut, and that flips "can I overcome a wolf" from no to yes (the one power judgement).
     """
-    # 1. Clean level 2 entity (low atk = 5)
-    entity_weak = (
-        V2EntityBuilder(1)
-        .replace_combat(CombatComponent(hp=100, max_hp=100, atk=5, def_stat=2))
-        .identity(evolution_level=2)
-        .build()
-    )
+    wolf = body(templates["wolf"], 2, 12, band=1, faction="wild_beast_pack")
+    # A level 2 body with bare hands sits in the wolf's band (no edge); with a weapon (atk +20) it is a band above.
+    bare = body(templates["human"], 1, 10, band=1, known=(2,))
+    armed = replace(bare, combat=replace(bare.combat, atk=bare.combat.atk + 20))
+    judged_bare = judge_power(bare, wolf, state_of(world, bare, wolf))
+    judged_armed = judge_power(armed, wolf, state_of(world, armed, wolf))
 
-    context = CapabilityContext.for_combat(["wolf"])
-
-    # Estimate capability for weak entity
-    bundle_weak = SelfModelUpdatePhase.run(entity_weak, capability_context=context, tick=1)
-    est_weak = bundle_weak.capabilities.estimates["combat.enemy_type.wolf"].estimate
-
-    # 2. Strong level 2 entity with iron_sword (atk = 25)
-    entity_strong = (
-        V2EntityBuilder(1)
-        .replace_combat(CombatComponent(hp=100, max_hp=100, atk=25, def_stat=2))
-        .identity(evolution_level=2)
-        .build()
-    )
-
-    bundle_strong = SelfModelUpdatePhase.run(entity_strong, capability_context=context, tick=1)
-    est_strong = bundle_strong.capabilities.estimates["combat.enemy_type.wolf"].estimate
-
-    # 3. Strong entity must have a significantly higher combat estimate
-    assert est_strong > est_weak
-    assert est_strong > 0.5
+    assert judged_armed.own_band > judged_bare.own_band
+    assert (judged_bare.can_overcome, judged_armed.can_overcome) == (False, True)
 
 
 # ── Scenario 2.4: Condition-Driven Estimates and Needs ─────────────────────────
@@ -141,10 +125,10 @@ def test_scenario_2_4_condition_driven_estimates_and_needs():
         .build()
     )
 
-    context = CapabilityContext.for_combat(["rat"])
+    context = CapabilityContext(travel_regions=("old_mine",))
     bundle_healthy = SelfModelUpdatePhase.run(entity_healthy, capability_context=context, tick=1)
 
-    est_healthy = bundle_healthy.capabilities.estimates["combat.enemy_type.rat"].estimate
+    est_healthy = bundle_healthy.capabilities.estimates["travel.region.old_mine"].estimate
     assert "healing" not in bundle_healthy.needs.active_needs
 
     # 2. Entity wounded to 20% HP
@@ -156,7 +140,7 @@ def test_scenario_2_4_condition_driven_estimates_and_needs():
 
     bundle_wounded = SelfModelUpdatePhase.run(entity_wounded, capability_context=context, tick=2)
 
-    est_wounded = bundle_wounded.capabilities.estimates["combat.enemy_type.rat"].estimate
+    est_wounded = bundle_wounded.capabilities.estimates["travel.region.old_mine"].estimate
     
     # 3. Estimate drops and healing need appears
     assert est_wounded < est_healthy

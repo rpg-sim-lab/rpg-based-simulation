@@ -84,12 +84,13 @@ From the ticket list: note IDs for cross-referencing in step 3.
 ─── Step 3: Prior ticket history via working_log.csv ──────────────────────────
 
 Extract keywords from the concern title and description (nouns, domain terms).
-Search ticket history for each keyword:
+Search ticket history (`agent-working/tickets/working_log.csv` plus rows still pending in shards, read through
+`--export`) for each keyword:
 ```
-grep -i "<keyword>" agent-working/tickets/working_log.csv
+python3 tools/working_log_writer.py --export | grep -i "<keyword>"
 ```
 
-`working_log.csv` only covers closed tickets. Also run the open-ticket overlap scanner, which
+The working log only covers closed tickets. Also run the open-ticket overlap scanner, which
 reads `agent-working/tickets/todos/`/`agent-working/tickets/inprogress/` live from disk (TCK-20260929-OPEN-TICKET-DUPLICATE-SCAN-AND-WORKFLOW-OFFER):
 ```
 python3 tools/open_ticket_overlap.py --title "<concern title>" --summary "<concern description>"

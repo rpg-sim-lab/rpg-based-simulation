@@ -18,6 +18,7 @@ from src.engine.candidate_selector import MovementCandidateSelector as MCS
 from src.engine.engagement_hold import closing_recent_ticks
 from src.engine.hostility import is_engaged
 from src.engine.tactical_threat import ThreatTerm, closed_the_distance, coming_for, hostile_acts_on, need_yields, present_threat_terms
+from tests.helpers.judgement import clock
 
 NOW = 100
 W = 10  # the shipped data value; test_the_shipped_window_is_ten pins it, so a retune names this file
@@ -51,7 +52,7 @@ def _all_four_read(subject, hostile, tick=NOW):
         "acts": hostile_acts_on(hostile, subject, tick),
         "need_yields": need_yields(subject, [hostile], tick),
         "engaged": is_engaged(subject, hostile, tick),
-        "targeted": ThreatTerm.TARGETED in present_threat_terms(subject, [hostile], tick),
+        "targeted": ThreatTerm.TARGETED in present_threat_terms(subject, [hostile], clock(tick=tick)),
     }
 
 
@@ -112,8 +113,8 @@ def test_7_a_still_hostile_beside_the_subject_no_longer_holds_the_pair_engaged_s
     names_walker = _closer(moved=0, pos=(10.0, 11.0), came_from=(10.0, 12.0))
     names_walker = replace(names_walker, task=replace(names_walker.task, payload={"action": "ATTACK", "target_id": 1}))
     ents = {1: walker, 2: names_walker}
-    recent = MCS.unengaged_adjacent_hostile(walker, ents, None, (False, 1))
-    lapsed = MCS.unengaged_adjacent_hostile(walker, ents, None, (False, W + 1))
+    recent = MCS.unengaged_adjacent_hostile(walker, ents, context=clock(False, 1))
+    lapsed = MCS.unengaged_adjacent_hostile(walker, ents, context=clock(False, W + 1))
     assert recent is False  # it just came up beside the walker: engaged, held (CONFLICT-04)
     assert lapsed is True  # it closed once and has stood since: unengaged, so the brain is woken within the cooldown
 
@@ -124,4 +125,4 @@ def test_8_no_tick_reads_no_closing():
     assert not closed_the_distance(closer, _subject(), None)
     assert not coming_for(closer, _subject(), None)
     assert not is_engaged(_subject(), closer, None)
-    assert ThreatTerm.TARGETED not in present_threat_terms(_subject(), [closer], None)
+    assert ThreatTerm.TARGETED not in present_threat_terms(_subject(), [closer], clock())

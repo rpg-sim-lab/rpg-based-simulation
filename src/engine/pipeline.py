@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 from src.engine.cadence import SystemCadence as DefaultCadence, should_run
 from src.engine.blacksmith import BlacksmithSystem
 from src.engine.engagement_candidates import select_engagement_candidate
+from src.engine.power_judgement import judge_power
 from src.engine.interaction import InteractionSystem
 from src.engine.known_places import KnownPlacesPhase
 from src.engine.legality import LegalityServiceV2
@@ -330,7 +331,7 @@ class AuthoritativeApplyPipeline:
         # this tick's own action_routing produced (attacker_id set), which is what the
         # witnessed-combat tier reads to find real fights to check for nearby witnesses -- no new
         # event field, per the spec's own citation.
-        update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate)), "ENABLE_COMBAT_ENGAGEMENT")
+        update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate, judge=judge_power)), "ENABLE_COMBAT_ENGAGEMENT")
         costs["combat_engagement"] = (time.perf_counter_ns() - t_start) / 1e6
 
         # --- Phase 4: Interaction & World Effects ---
