@@ -43,6 +43,15 @@ def test_the_summary_totals_refused_and_owner_wait_separately_and_lists_open_row
     assert "## owner_wait: 1 row(s)" in text and "p-ubuntu (ubuntu) push asked 2026-12-22T02:21:00Z" in text
 
 
+def test_an_owner_wait_closed_without_a_kind_stays_an_owner_wait(tmp_path: Path) -> None:
+    """The first row's kind stands, so the wait is summed under owner_wait."""
+    ma.record_refusal("p", "ubuntu", "push", ASKED, kind="owner_wait", data_dir=tmp_path)
+    ma.record_refusal("p", "ubuntu", "push", ASKED, approved_at="2026-12-22T02:02:04Z", data_dir=tmp_path)
+    text = ma.refusal_summary(ma.load_refusals(tmp_path), "2026-12-22")
+    assert "## refused: 0 row(s)" in text and "## owner_wait: 1 row(s)" in text
+    assert "push: 1, wait total 10.0 min" in text
+
+
 def test_refusal_rows_are_not_counted_by_the_session_layer_metric(tmp_path: Path) -> None:
     """The session-layer counts ignore refusal rows."""
     row = _record(tmp_path)

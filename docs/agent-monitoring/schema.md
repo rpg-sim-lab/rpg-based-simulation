@@ -825,7 +825,8 @@ authoritative. Report-only; no gate reads it.
 refused or owner-only action. Fields: `ts`, `category`, `source` (`refusal`), `seat`, `host`, `type` (`push`,
 `live_install`, `delete`, `settings`, `other`), `kind` (`refused`, or `owner_wait` for a wait with no refused call,
 where `refused_at` is the time asked), `refused_at`, `reported_at`, `approved_at`, `report_lag_min`, `wait_min`, `note`,
-`count`. Append-only: a later row with the same `seat`, `type` and `refused_at` closes the first. Write with
+`count`. Append-only: a later row with the same `seat`, `type` and `refused_at` closes the first; the first row's `kind`
+stands, so a close without `--kind` does not move an `owner_wait` into `refused`. Write with
 `manual_actions.py refusal`, summarise with `manual_actions.py refusals --since <date>`. The category is not one of the
 six above, so the session-layer counts do not include it.
 

@@ -108,7 +108,7 @@ Backfill rows collected by the planner (UTC):
 Backfilled 2026-12-22 with `manual_actions.py refusal` (rows in `agent-working/agent-monitoring/data/2026-W52/manual_actions.jsonl`): the four above, with the times and sources as listed. The 8b push row is open (no approval time known).
 
 ## Test Summary
-- `rpg_light.sh` run of `tests/tools/test_manual_actions_refusals.py` and `tests/tools/test_session_layer_measures.py`: 61 passed.
+- `rpg_light.sh` run of `tests/tools/test_manual_actions_refusals.py` and `tests/tools/test_session_layer_measures.py`: 62 passed (after the planner review fix: a close without `--kind` keeps the first row's kind; test added).
 - `manual_actions.py refusals --since 2026-12-21`: refused push 2 (wait 14.0 min closed, 1 open), live_install 1 (10.4 min); owner_wait push 1 (62.0 min).
 
 ## Files Changed

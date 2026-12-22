@@ -183,7 +183,7 @@ def record_refusal(seat: str, host: str, type_: str, refused_at: str, *, kind: s
 
 def load_refusals(data_dir: Path | None = None) -> list[dict]:
     """One merged record per (seat, type, refused_at), across the week folders' manual_actions files and shards. A later
-    row's non-null fields win."""
+    row's non-null fields win, except `kind`: the first row's stands, so a close without `--kind` does not move the wait."""
     from tools.agent_working_paths import AGENT_MONITORING  # noqa: PLC0415 - same lazy import as _write
 
     base = Path(data_dir) if data_dir is not None else Path(AGENT_MONITORING) / "data"
@@ -199,7 +199,10 @@ def load_refusals(data_dir: Path | None = None) -> list[dict]:
     merged: dict[tuple, dict] = {}
     for rec in sorted(rows, key=lambda r: str(r.get("ts"))):
         key = (rec.get("seat"), rec.get("type"), rec.get("refused_at"))
-        merged.setdefault(key, {}).update({k: v for k, v in rec.items() if v is not None})
+        into = merged.setdefault(key, {})
+        kind = into.get("kind") or rec.get("kind")
+        into.update({k: v for k, v in rec.items() if v is not None})
+        into["kind"] = kind
     return list(merged.values())
 
 
