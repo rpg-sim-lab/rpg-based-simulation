@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a166462ad22eef6055537e8d76e5d28b415a48f4",
+  "close_ts": "2026-12-22T11:47:10Z",
+  "closure_id": "TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE",
+    "claude-TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE-1797940028935"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "d6f561b7-325c-4cb9-9cba-f11e17a7981c": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "d6f561b7-325c-4cb9-9cba-f11e17a7981c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE",
+  "tier": "standard",
+  "writer": "hand"
+}

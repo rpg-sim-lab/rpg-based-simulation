@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import pickle
 import shutil
 from pathlib import Path
@@ -46,7 +47,7 @@ class _Run:
     audit) runs only with `replay_digest_every_tick` on, so every run here turns it on."""
 
     def __init__(self, world: str, seed: int = 42, **extra_flags: Any) -> None:
-        self.run_id = f"digest_memo_{world}_{seed}_{id(self)}"
+        self.run_id = f"digest_memo_{world}_{seed}_{os.getpid()}_{id(self)}"
         self.kernel = build_kernel(world, seed, self.run_id)
         self.kernel._profile = self.kernel._profile.model_copy(update={"replay_digest_every_tick": True})
         if extra_flags:
