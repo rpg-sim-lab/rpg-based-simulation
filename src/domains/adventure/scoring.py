@@ -20,8 +20,7 @@ from typing import TYPE_CHECKING, Any, Dict, Optional
 from src.cognition.capability_estimate import CapabilityContext, CapabilityEstimateService
 from src.core.state import EntityState, ResourceNodeState
 from src.domains.adventure.schema import RouteFamily, AdventureRouteOption
-from src.engine.faction_constants import DEFEND_BORDER, TRADE_ROUTE, COMMISSION_QUEST
-from src.core.enums import DiplomaticState
+from src.engine.faction_constants import COMMISSION_QUEST
 
 if TYPE_CHECKING:
     from src.core.models.quests import QuestOpportunity
@@ -190,18 +189,6 @@ class AdventureRouteScorer:
         # Additive boosts applied when directives are provided (None = no boost).
         if faction_directives is not None:
             from src.core.enums import EntityRole as _ER
-            # GUARD + patrol (HUNT_WEAK_ENEMY): boost when any DEFEND_BORDER active
-            if entity.identity.role == _ER.GUARD and route.family == RouteFamily.HUNT_WEAK_ENEMY:
-                if any(d.directive_kind == DEFEND_BORDER for d in faction_directives):
-                    urgency += 2.0
-            # SHOPKEEPER + trade routes: boost when any faction has allied relations
-            if (
-                entity.identity.role == _ER.SHOPKEEPER
-                and route.family in (RouteFamily.GATHER_RESOURCE, RouteFamily.SELL_LOOT_FOR_GOLD)
-                and factions is not None
-                and any(DiplomaticState.ALLIED in fs.diplomatic_relations.values() for fs in factions.values())
-            ):
-                urgency += 1.5
             # HERO + quest: boost when any COMMISSION_QUEST directive active
             if entity.identity.role == _ER.HERO and route.family == RouteFamily.QUEST_OPPORTUNITY:
                 if any(d.directive_kind == COMMISSION_QUEST for d in faction_directives):
