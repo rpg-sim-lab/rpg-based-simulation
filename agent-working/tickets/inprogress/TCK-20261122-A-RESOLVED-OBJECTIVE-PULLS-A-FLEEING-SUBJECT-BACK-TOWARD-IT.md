@@ -15,7 +15,7 @@ tags: []
 Step A of the goblin-30 fix: a RESOLVED objective keeps pulling a subject, so a decided flight is pulled back toward the finished goal again and again; flight must hold while its threat holds
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -54,7 +54,7 @@ rpg-designer's ruling on motive stage 2 (#715 7076126573; read notes at /mnt/dat
 - Kind-specific logic of any sort.
 
 ## Acceptance Criteria
-1. A1-A7 hold in all 6 cases, and each fails on its control.
+1. A1-A6 hold in all 6 cases, and each fails on its control. CHANGED 2026-12-22 (rpg-planner; rpg-designer ruling F2): A7 and its two strict xfails moved to TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE (was: A1-A7).
 2. The re-trace: R7 no-decision PASS where it failed, and R6 within 2× BASE.
 3. Docs, divergence and parity updated in the same change; hash change disclosed.
 4. Any changed existing test expectation is an owner ask.
