@@ -26,6 +26,7 @@ from src.engine.appraisal import (
 from src.engine.behavior_consumers import get_catalog
 from src.engine.hostility import relation
 from tests.helpers.scenario import compile_world
+from tests.helpers.judgement import clock
 
 HUNGRY = HUNT_HUNGER + 40.0
 # The factions that declare own_faction, pinned as authoring intent ("people cultures"): a change is a deliberate, reviewed edit (plan v6 F4).
@@ -88,7 +89,7 @@ def test_a_body_list_is_the_species_list_plus_the_culture_list(world):
 def test_two_hungry_wolves_do_not_prey_on_each_other(world):
     a = _hungry(_first(world, "wolf"))
     b = _hungry(_twin(_first(world, "wolf"), a))
-    assert relation(a, b, night=False, tick=5) is Relation.NONE and relation(b, a, night=False, tick=5) is Relation.NONE
+    assert relation(a, b, state=clock(False, 5)) is Relation.NONE and relation(b, a, state=clock(False, 5)) is Relation.NONE
     assert not can_eat(a, b) and refuses_body(a, b)
 
 
@@ -106,7 +107,7 @@ def test_two_hungry_bodies_of_one_people_faction_do_not_prey_on_each_other(world
     human = _hungry(_in_faction(_first(world, "human"), "bandit_company"))
     goblin = _beside(_in_faction(_first(world, "goblin"), "bandit_company"), human)
     assert refuses_body(human, goblin) and can_eat(human, goblin) is False  # the own_faction taboo, not the diet
-    assert relation(human, goblin, night=False, tick=5) is Relation.NONE and relation(goblin, human, night=False, tick=5) is Relation.NONE
+    assert relation(human, goblin, state=clock(False, 5)) is Relation.NONE and relation(goblin, human, state=clock(False, 5)) is Relation.NONE
     outsider = _in_faction(human, "neutral")
     assert not refuses_body(outsider, goblin) and can_eat(outsider, goblin)  # control: the diet allows it; a faction with no taboo does not refuse it
 
@@ -129,7 +130,7 @@ def test_people_of_two_different_declaring_cultures_do_not_eat_each_other(world:
     human = _hungry(_in_faction(_first(world, "human"), "town_council"))
     goblin = _hungry(_beside(_in_faction(_first(world, "goblin"), "hero_guild"), human))
     assert not can_eat(human, goblin) and not can_eat(goblin, human)
-    assert relation(human, goblin, night=False, tick=5) is not Relation.PREDATION and relation(goblin, human, night=False, tick=5) is not Relation.PREDATION
+    assert relation(human, goblin, state=clock(False, 5)) is not Relation.PREDATION and relation(goblin, human, state=clock(False, 5)) is not Relation.PREDATION
 
 
 def test_the_taboo_is_on_people_only_and_a_wild_body_still_preys_on_a_person(world: AuthoritativeState) -> None:
@@ -211,7 +212,7 @@ def test_a_same_species_pair_runs_the_perception_gate_at_most_once(world, monkey
     real = appraisal.perceives
     for module in (appraisal, body_verdicts):  # appraise reads it here, faction_hostile there
         monkeypatch.setattr(module, "perceives", lambda *a, **k: calls.append(1) or real(*a, **k))
-    assert relation(human, mate, night=False, tick=5) is not Relation.PREDATION
+    assert relation(human, mate, state=clock(False, 5)) is not Relation.PREDATION
     assert len(calls) <= 1
 
 

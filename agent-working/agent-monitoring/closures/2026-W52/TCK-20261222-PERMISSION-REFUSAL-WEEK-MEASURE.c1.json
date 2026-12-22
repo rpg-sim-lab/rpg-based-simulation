@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c0d9f5d3f5687d0790e87f659a17394545b08b9d",
+  "close_ts": "2026-12-22T04:47:40Z",
+  "closure_id": "TCK-20261222-PERMISSION-REFUSAL-WEEK-MEASURE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-4ef6ced34e6b4ae4",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261222-PERMISSION-REFUSAL-WEEK-MEASURE",
+    "claude-TCK-20261222-PERMISSION-REFUSAL-WEEK-MEASURE-1797914858335"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4cf895f7-71a6-4fd5-8a77-31a158ee1589": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "4cf895f7-71a6-4fd5-8a77-31a158ee1589"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-PERMISSION-REFUSAL-WEEK-MEASURE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

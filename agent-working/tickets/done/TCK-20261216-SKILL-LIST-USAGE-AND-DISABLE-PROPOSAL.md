@@ -89,6 +89,7 @@ Run on u24, 2026-12-22, `--days 30`. **Nothing was changed; every disable below 
 - Proposal: 58 of 65 entries, 24,818 chars, about 8,272 tokens at 3 chars per token. 15 synced claude.ai skills are 11,149 of it and 19 built-ins 9,222.
 - Zero use in 30 days is not proof of no value: `code-review`, `security-review` and the retro are occasional by nature.
 - Not documented by Claude Code: `skillOverrides` for built-in names other than the docs' example, for `anthropic-skills:` names, and for workflow entries. Try one before relying on it.
+- After `syncClaudeAiSkills: false` (#1093 7939178923), 2026-12-22: a new `claude -p` process at 06:07Z listed 0 synced skills, while a `/clear` in an old process still listed 15 (agent-working-planner-u24). The first interactive relaunch seen (agent-working-implementer-u24) listed 0 synced skills, 50 entries (65 minus the 15).
 
 Report: skill list of 2026-12-22: 65 entries, 26740 chars parsed, 26739 chars in the listing. Uses since 2026-11-22.
 

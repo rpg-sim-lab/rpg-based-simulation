@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-22T04:47:38.322517Z", "ticket_id": "TCK-20261222-PERMISSION-REFUSAL-WEEK-MEASURE", "title": "Record permission refusals and owner-only waits for one week", "status": "DONE", "summary": "manual_actions refusal/refusals subcommands, four backfill rows, schema.md", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
