@@ -47,6 +47,7 @@ Lead-planner-u24 asked for the fix to ride the next agent-working PR. The 456-to
 2. **`docs/guides/delivery_process.md`, "Short path (R0, R1)":** state the host-queue sentence as the u24 rule ("On u24: ..."). Add the ubuntu rule above as a second sentence ("On ubuntu: ..."). Keep the rest of the sentence unchanged.
 3. Regenerate the cards with `tools/sessions/generate_agents.py`. Measure the largest card per function with card.py's `estimate_tokens`; all must be at or under 456 and no larger than before this change.
 4. The planner pointer ("Host jobs: `delivery_process.md`, Short path.") is already host-neutral. Leave it unchanged.
+- Rule A (owner #1093 7933612626, via the lead): a card line and a `delivery_process.md` paragraph after Short path say that a refused or owner-only action goes at once to the planner and host lead (action, refusal, the owner's sentence), then the seat stops. Implementer card carries the line itself; the planner card carries the pointer "Refused or owner-only action: Short path.". Text moved off the cards goes word for word into the function files' Reference.
 
 ## Out of Scope
 - Any change to the host queue code (C3b, TCK-20261222-SEAT-COMMS-HOST-QUEUE-V6-LANE-CANCEL-TIMEOUT).
@@ -58,6 +59,7 @@ Lead-planner-u24 asked for the fix to ride the next agent-working PR. The 456-to
 - [ ] AC2: "Short path" carries an "On u24" rule and an "On ubuntu" rule, the ubuntu rule as stated in Request Summary.
 - [ ] AC3: Card sizes are measured and listed in the ticket: none over 456, none larger than at 446bb6757.
 - [ ] AC4: The card tests pass through the host queue (`tests/tools/test_session_*.py`, `tests/tools/test_host_queue_*.py`).
+- [ ] AC5 (#1093 7933612626): the Short path paragraph "Refused or owner-only actions" exists; the implementer card carries "Refused/owner-only action: message planner + host lead (action, refusal, owner's sentence); never bypass."; the planner card carries the pointer; the moved phrases are in the Reference sections of implementer.md and planner.md; largest implementer card 453, largest planner card 454, none over 456 (ubuntu lead OK via agent-working-planner-u24).
 
 ## Related Tickets
 - TCK-20261222-SEAT-COMMS-HOST-QUEUE-C3-GO-LIVE (#1202), which added the line.
