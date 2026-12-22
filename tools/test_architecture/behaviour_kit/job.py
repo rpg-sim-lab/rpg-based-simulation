@@ -16,13 +16,18 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
+import yaml
+
 from tools.test_architecture.behaviour_kit import config as config_mod
 
 TEMPLATE = Path(__file__).with_name("templates") / "host_job.sh.tmpl"
 KIT_NAME, PARAMS_NAME = "kit.sh", "params.json"
 SCALARS = ("base", "head", "kit_head", "repo", "python", "job_dir", "host_gate")
 LISTS = ("stages", "roots")
+# Optional cells overrides of default.yaml. Absent means "as the default"; an absent key leaves the render and the params sha exactly as they were before these existed.
+OPTIONAL = ("worlds", "seeds", "ticks", "spies")
 PARAM_NAMES = frozenset(SCALARS + LISTS)
+OVERRIDE_MARK = "@@OVERRIDE_STEP@@"
 SHA = re.compile(r"^[0-9a-f]{40}$")
 PLACEHOLDER = re.compile(r"@@([A-Z_]+)@@")
 ENV = {"repo": "BEHAVIOUR_KIT_REPO", "python": "BEHAVIOUR_KIT_PYTHON", "host_gate": "BEHAVIOUR_KIT_HOST_GATE"}
@@ -42,7 +47,7 @@ def params_sha(params: Mapping[str, Any]) -> str:
 
 def validate(params: Mapping[str, Any]) -> Dict[str, Any]:
     """Exactly the known params, each of the right shape. Returns a normalized copy."""
-    unknown, missing = sorted(set(params) - PARAM_NAMES), sorted(PARAM_NAMES - set(params))
+    unknown, missing = sorted(set(params) - PARAM_NAMES - set(OPTIONAL)), sorted(PARAM_NAMES - set(params))
     if unknown:
         raise JobError(f"unknown param(s): {', '.join(unknown)}")
     if missing:
@@ -69,7 +74,50 @@ def validate(params: Mapping[str, Any]) -> Dict[str, Any]:
     bad = [s for s in out["stages"] if s not in config_mod.KNOWN_STAGES]
     if bad:
         raise JobError(f"stages: unknown stage(s) {', '.join(bad)}; known: {', '.join(config_mod.KNOWN_STAGES)}")
+    out.update(_overrides(params))
     return out
+
+
+def _overrides(params: Mapping[str, Any]) -> Dict[str, Any]:
+    """The optional cells overrides, validated through the config layer itself (the same validators ``default.yaml`` goes through), so a bad value refuses at render time."""
+    given = {k: params[k] for k in OPTIONAL if k in params and params[k] is not None}
+    if not given:
+        return {}
+    raw = yaml.safe_load(config_mod.DEFAULT_CONFIG.read_text(encoding="utf-8"))
+    default_worlds = tuple(raw["cells"]["worlds"])
+    for key, value in given.items():
+        if key == "ticks":
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise JobError("ticks: must be a positive integer")
+        elif not isinstance(value, list) or any(isinstance(v, bool) or not isinstance(v, int if key == "seeds" else str) for v in value):
+            raise JobError(f"{key}: must be a list of {'integers' if key == 'seeds' else 'strings'}")
+    bad = [w for w in given.get("worlds", []) if w not in default_worlds]
+    if bad:
+        raise JobError(f"worlds: unknown world(s) {', '.join(bad)}; known: {', '.join(default_worlds)}")
+    raw["cells"].update(given)
+    try:
+        config_mod.parse(yaml.safe_dump(raw, sort_keys=False))
+    except config_mod.ConfigError as exc:
+        raise JobError(str(exc)) from exc
+    return {k: (list(v) if isinstance(v, list) else v) for k, v in given.items()}
+
+
+def override_step(p: Mapping[str, Any]) -> str:
+    """The one extra script step for a job that overrides the cell matrix: it records the overrides, then sets them on the job config (config.load validates them again)."""
+    over = {k: p[k] for k in OPTIONAL if k in p}
+    if not over:
+        return ""
+    text = json.dumps(over, sort_keys=True)
+    return (
+        f"echo cells overrides {shlex.quote(text)}\n"
+        f"printf '%s\\n' {shlex.quote(text)} > \"$B/overrides.json\"\n"
+        "\"$PY\" -B - \"$CONFIG\" \"$B/overrides.json\" <<'PYEOF' || { echo \"override build failed\"; echo \"HOST JOB ENDED rc=75\"; exit 75; }\n"
+        "import json\nimport sys\nimport yaml\n"
+        "raw = yaml.safe_load(open(sys.argv[1], encoding=\"utf-8\"))\n"
+        "raw[\"cells\"].update(json.load(open(sys.argv[2], encoding=\"utf-8\")))\n"
+        "open(sys.argv[1], \"w\", encoding=\"utf-8\").write(yaml.safe_dump(raw, sort_keys=False))\n"
+        "PYEOF\n"
+    )
 
 
 def render(params: Mapping[str, Any], template: Optional[bytes] = None) -> str:
@@ -80,9 +128,12 @@ def render(params: Mapping[str, Any], template: Optional[bytes] = None) -> str:
     values.update({k.upper(): shlex.quote(" ".join(p[k])) for k in LISTS})
     values["TEMPLATE_SHA"], values["PARAMS_SHA"] = sha256_bytes(raw), params_sha(p)
     text = raw.decode("utf-8")
-    names = set(PLACEHOLDER.findall(text))
+    names = set(PLACEHOLDER.findall(text)) - {"OVERRIDE_STEP"}
     if names - set(values):
         raise JobError(f"the template names placeholder(s) with no param: {', '.join(sorted(names - set(values)))}")
+    step = override_step(p)
+    text = text.replace(OVERRIDE_MARK + "\n", step)  # a line of its own: no overrides drops the line, so the render is the old one
+    names = set(PLACEHOLDER.findall(text))
     out = PLACEHOLDER.sub(lambda m: values[m.group(1)], text)
     left = PLACEHOLDER.findall(out)
     if left:
@@ -145,6 +196,10 @@ def add_arguments(ap: Any) -> None:
     ap.add_argument("--kit-head", help="40-hex sha of the kit code that runs (the queue's HEAD_WANT)")
     ap.add_argument("--stages", help="comma or space separated stage list, in order")
     ap.add_argument("--roots", default="", help="comma or space separated test roots (tests.roots); empty = every selected target")
+    ap.add_argument("--worlds", default=None, help="override cells.worlds of default.yaml (comma or space separated)")
+    ap.add_argument("--seeds", default=None, help="override cells.seeds (integers)")
+    ap.add_argument("--ticks", type=int, default=None, help="override cells.ticks")
+    ap.add_argument("--spies", default=None, help="override cells.spies (names in the spy directory; state_hash is always on)")
     ap.add_argument("--out-dir", type=Path, help="where kit.sh and params.json are written")
     ap.add_argument("--job-dir", default=None, help="the host folder the job writes its outputs to (default: --out-dir, absolute)")
     ap.add_argument("--repo", default=os.environ.get(ENV["repo"]), help=f"the git checkout the kit worktree is added to (or ${ENV['repo']})")
@@ -163,6 +218,12 @@ def main(args: Any) -> int:
         return 2
     job_dir = args.job_dir or str(args.out_dir.resolve())
     params = {"base": args.base, "head": args.head, "kit_head": args.kit_head, "stages": _csv(args.stages), "roots": _csv(args.roots), "repo": args.repo, "python": args.python, "job_dir": job_dir, "host_gate": args.host_gate}
+    try:
+        over = {"worlds": _csv(args.worlds) if args.worlds is not None else None, "seeds": [int(x) for x in _csv(args.seeds)] if args.seeds is not None else None, "ticks": args.ticks, "spies": _csv(args.spies) if args.spies is not None else None}
+    except ValueError:
+        print("behaviour_kit job: --seeds must be integers", file=sys.stderr)
+        return 2
+    params.update({k: v for k, v in over.items() if v is not None})
     try:
         kit, meta = write(params, args.out_dir)
     except JobError as exc:

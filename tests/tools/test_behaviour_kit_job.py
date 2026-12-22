@@ -143,3 +143,54 @@ def test_a_render_of_kit_3s_q131_params_holds_every_guard_line_of_its_hand_writt
         "HOST JOB ENDED rc=",
     ):
         assert guard in text, guard
+
+
+# ------------------------------------------------------------------------------------------------------------ cells overrides (optional)
+OLD_BODY_SHA = "c2d2f695fcd55f39faf0ddf3c7c1373c2e4ccac05d409a16b23dd40fdc963b2d"  # the golden render before the overrides existed, minus its four sha header lines
+SHA_LINES = __import__("re").compile(r'^(# template sha256:|# params sha256:|echo "template sha256|echo "params sha256).*\n', __import__("re").M)
+ONE_CELL = {"worlds": ["crowded_frontier"], "seeds": [42], "ticks": 1000, "spies": []}
+
+
+def test_a_render_without_overrides_is_the_old_render_but_for_its_four_sha_lines():
+    import hashlib
+
+    text = job.render(PARAMS)
+    assert hashlib.sha256(SHA_LINES.sub("", text).encode()).hexdigest() == OLD_BODY_SHA
+    assert "overrides" not in text and "OVERRIDE" not in text
+
+
+def test_an_override_render_records_and_applies_the_overrides_and_params_json_holds_them(tmp_path):
+    params = {**PARAMS, "stages": ["cells"], **ONE_CELL}
+    text = job.render(params)
+    assert 'echo cells overrides ' in text and '"seeds": [42]' in text and "overrides.json" in text and "OVERRIDE" not in text
+    assert text.index("overrides.json") < text.index("config assert failed")  # applied before the config is asserted
+    job.write(params, tmp_path)
+    assert json.loads((tmp_path / job.PARAMS_NAME).read_text(encoding="utf-8"))["ticks"] == 1000
+    assert job.check(tmp_path)[0] == 0
+
+
+def test_the_override_changes_the_params_sha_and_a_no_override_params_sha_is_unchanged():
+    assert job.params_sha(job.validate(PARAMS)) == job.params_sha(PARAMS)
+    assert job.params_sha(job.validate({**PARAMS, **ONE_CELL})) != job.params_sha(PARAMS)
+
+
+@pytest.mark.parametrize("override, needle", [
+    ({"worlds": ["nowhere"]}, "unknown world"),
+    ({"worlds": "crowded_frontier"}, "worlds: must be a list"),
+    ({"seeds": [0.5]}, "seeds: must be a list of integers"),
+    ({"seeds": []}, "cells.seeds"),
+    ({"ticks": 0}, "ticks: must be a positive integer"),
+    ({"ticks": True}, "ticks: must be a positive integer"),
+    ({"spies": ["no_such_spy"]}, "unknown spy"),
+    ({"spies": ["state_hash"]}, "always on"),
+])
+def test_a_bad_override_is_refused_before_any_host_work(override, needle):
+    with pytest.raises(job.JobError, match=needle):
+        job.render({**PARAMS, **override})
+
+
+def test_the_cli_overrides_reach_params_json_and_a_bad_seed_is_refused(tmp_path, capsys):
+    base = ["job", "--base", "a" * 40, "--head", "b" * 40, "--kit-head", "c" * 40, "--stages", "cells", "--repo", "/srv/repo", "--python", "/srv/py", "--host-gate", "/srv/gate.sh", "--out-dir", str(tmp_path)]
+    assert cli.main([*base, "--worlds", "crowded_frontier", "--seeds", "42", "--ticks", "1000"]) == 0
+    assert json.loads((tmp_path / job.PARAMS_NAME).read_text(encoding="utf-8"))["seeds"] == [42]
+    assert cli.main([*base, "--seeds", "x"]) == 2 and "--seeds must be integers" in capsys.readouterr().err
