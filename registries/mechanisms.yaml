@@ -199,7 +199,7 @@ mechanisms:
 
   - id: tactical_decision
     layer: entity
-    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. The tactical pass runs a fixed reflex order before the goal path (inventory: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED); each reflex firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267)."
+    summary: "Decides in the moment what a creature does when danger is near: attack, hold its ground, back away or run. In current worlds the choice to attack is almost never taken. Since PERC-02b (divergence 2.211) it reads only what it can observe of another body: a threat is one that closed the distance within THREAT_RANGE or hit within the window (coming_for), never the other body's task; an adjacent pair stays engaged for ENGAGEMENT_HOLD_TICKS after a hit. The tactical pass runs a fixed reflex order before the goal path (inventory: TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED); each reflex firing is traced under OBS_REFLEX_TRACE. A held sleep or rest is broken by strong hunger or by a hit that took health (divergence 2.267). A creature neither hunts nor fears a body it will not eat: its declared food taboos, and for a people culture any person (divergence 2.278)."
     systems: [combat]
     depends_on: []
     state: done
@@ -2464,53 +2464,14 @@ mechanisms:
           `town_resolution.py` with `KeyError(-1)`. Fixed by
           `TCK-20261003-REGION-OWNER-NONE-SENTINEL-PERSISTED-RAW`.
         - `src/world/regional_sovereignty.py::RegionalSovereigntyService` (regional taxation and
-          conquest debuffs) is still a zero-caller `orphan`, distinct from this mechanism. It is
+          conquest debuffs) was a zero-caller `orphan`, distinct from this mechanism. It was
           tracked by `TCK-20260917-REGIONAL-SOVEREIGNTY-SERVICE-ORPHAN-TAXATION-DEBUFFS` and parked
-          as dormant under owner decision 7. Registered as its own entry,
-          `regional_levy_and_conquest_debuffs`, on 2026-10-26.
+          as dormant under owner decision 7. It had its own entry, `regional_levy_and_conquest_debuffs`
+          (registered 2026-10-26). R3a (`TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF`)
+          deleted the file and removed that entry.
         - The territory views' OBSERVED OUTCOME axis is a hardcoded constant
           (`generate_territory_control_view.py:74`). It cannot reflect this runtime evidence until
           the tooling reads it. That is a decision-7 foundation finding.
-  - id: regional_levy_and_conquest_debuffs
-    layer: region
-    summary: "Would tax heroes and buildings in an owned region and weaken fighters in a conquered one. It is written but never run, so no tax or penalty applies today."
-    systems: [world, faction]
-    depends_on: []
-    state: orphan
-    implemented_by: [src/world/regional_sovereignty.py::RegionalSovereigntyService]
-    verified:
-      instrument: code_trace
-      verdict: observed
-      date: "2026-10-26"
-      note: >-
-        Registered 2026-10-26 by TCK-20260917-REGIONAL-SOVEREIGNTY-SERVICE-ORPHAN-TAXATION-DEBUFFS so
-        the orphan finding lives on an entry of its own, not only in `regional_sovereignty`'s prose.
-        A periodic levy on heroes (2.0 gold) and functional buildings (10.0 gold) every 100 ticks, and a
-        conquered-region combat debuff (atk/def x0.8, speed x0.9, gated on a monster-horde owner).
-        Orphan, backing (a) static and decisive at 3533fde71: `RegionalSovereigntyService`,
-        `process_taxation` and `apply_sovereignty_debuffs` are named nowhere in `src/`, `tests/` or
-        `tools/` outside their own definitions. The only other mention of the file is an allowlist
-        string in `tests/architecture/test_legacy_enum_usage_boundaries.py:65`, not a call, and
-        `src/ai/goals/region_stabilization_scorer.py:28` only lists the file in a comment. With no importer
-        there is no runtime path to probe, so this absence verdict does not need the runtime corroboration
-        TCK-20260930-MECHANISM-ABSENCE-VERDICTS-NEED-RUNTIME-EVIDENCE added for reachable-but-unconstructed
-        classes. `docs/audits/unreachable_code_inventory.{json,csv}` lists both methods as unreached.
-        **Disposition: not to be wired as written.** (1) The live tax is a different rule. Owner decisions 51
-        and 58 (EXCH-02, amendment of 2026-10-09; `docs/world_rules/material-economy/economy-exchange.md`) say
-        a treasury is paid a share of a sale or a wage and that "a periodic levy on everyone present is not a
-        tax this world uses"; the per-head levy was removed (#536, divergence 2.108) and the share is
-        `src/engine/place_tax.py` through `src/engine/shop_sale.py`. This class's levy is the retired shape.
-        (2) The conquered-region penalty has a live, different implementation:
-        `src/engine/town_resolution.py` (`region.suppression_active`: non-owner entities take atk/def -20% and
-        speed -10%, wired at `src/engine/pipeline.py:339`). This class's `apply_sovereignty_debuffs` also
-        returns an `EntityUpdate` with no fields set, so it would change nothing if it were called. Wiring would
-        therefore either revive a retired rule or duplicate a live one: a behaviour change, not a fix, and out
-        of reach until after the D73 step (roadmap §12.5). If a periodic levy or a monster-held debuff is ever wanted it is a new,
-        declared feature that replaces this class; whether to delete the class is a separate decision.
-        `docs/world/regional_sovereignty_runtime_contract.md` ("Taxation -- `regional_sovereignty.py`", every
-        100 ticks) attributed taxation to this file and was wrong on both counts; it was corrected in the same
-        ticket (its Taxation and Sovereignty-debuffs sections now state today's rule and keep the orphan's numbers
-        as a record, and its regression-test list no longer cites test_long_run_stability.py for taxation).
   - id: demographic_cohort_cycle
     layer: region
     summary: "Populations are tracked in age groups, with births and deaths over time. The cycle runs, but in practice it produces no births or deaths because the groups are too small."
@@ -3849,6 +3810,7 @@ mechanisms:
       - src/engine/known_places.py::KnownPlacesPhase
       - src/engine/known_places.py::known_work_place
       - src/engine/known_places.py::known_sale_place
+      - src/engine/known_places.py::remembered_places_of
       - src/engine/known_places.py::arrival_refusals
       - src/engine/known_places.py::with_refusals
       - src/engine/work_shift.py::shift_payable
@@ -3869,6 +3831,7 @@ mechanisms:
         Starting knowledge is also an S1 write (starting_places, the same function at t0 and at a birth): a settled keeper of coin knows the buildings of its settlement-type region at t0, and a homed creature knows the usable food within home_food_radius_tiles (data, 10) of its home. A newborn takes its mother's home, else its birth tile (newborn_home, src/entities/archetype_factory.py), and starts with the same rules at its birth tick.
         Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done. **Reader S2a, 2026-12-09** (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the food choice (opening_steps, scorers, live_record_route), the inn choice (work_shift.nearest_inn), the gather project's node check (intelligence.py) and the food-opportunity concern (intake.py) read the subject's own known places, never the world's live nodes. The SEARCH step (src/engine/search_cells.py, still unbound and counted in the owner-approved 279 pin) sweeps world-anchored cells near before far (search_look_wait_cells 3, owner-approved). **Reader S2b-i, 2026-12-11** (TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES): the earn step finds its workplace or shop among the subject's own known places by the sign (known_work_place: work offered; known_sale_place: serves SELL; nearest by Manhattan, ties by place id; open; not refused within place_recheck_ticks, data 600), never the world's map; work_shift.nearest_work and shop_sale.nearest_sale no longer exist. The purse, the pay and whether the faction is served are read at the DOOR: arrival_refusals writes KnownPlace.refused_tick (with_refusals keeps the first tick while the same door refuses again inside the window, and a clearing verdict removes it), and a refused place is not chosen again until the window has passed. SEEK_WORK stays in the step list closed for good (owner Q1(a) #1045 7580116693). SEARCH carries a typed purpose (food or earn). The SEARCH blocker counts a known workplace only if work_shift.shift_survivable holds. Evidence: tests/unit/engine/test_hiring_and_shop_places_are_known_places.py and test_true_map_place_lookups_have_an_allowlist.py (F1: no decision-path true-map place lookup outside world build and arrival, apart from the 15 S2B_II sites); the S2b-i measure arms (F2 = 0 on head). Still partial: S2b-ii (sleep, guild, adventure and town-centre reads) is to come. Known hold recorded in the ticket: orcs at a stronghold with no food within 80 tiles hold at hunger 100 through the night (a design item). **Desperation and night, 2026-12-12** (TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT): the SEARCH area takes more rings of regions as hunger rises (a ring with nothing in reach takes the nearest region), and from the starving line a body may search in the dark with short-lived marks when its own senses reach every searchable class at search_night_reach_tiles (no kind's sight changes; today only small_plant_eater qualifies).
         **Leads told by others (S3, 2026-12-16)** (TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES): a VAGUE or APPROXIMATE lead carries the region only, never a coordinate; a guild visit tells every vein by its region only. A material blocker with such a lead walks to the told region and looks there; only ticks inside the region and headed where the search says count (lead_search_ticks 200 mark it searched; lead_search_give_up_ticks 800 as the destination without them gives it up, unsearched; lead_search_recheck_ticks 600, data), recorded as a typed searched mark (AreaSearch, keyed intent kind, subject, region; fixed things only) in spatial memory. The lifecycle does not know why the body searches: a policy per intent kind (material only) supplies wanted, found and selection. A lead about a fixed place never ends on age; a searched or given-up region only pauses it for the recheck window, and no search sets it EXHAUSTED. S2b-ii is still to come.
+        **Observer reader, 2026-12-21** (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES): remembered_places_of lists every remembered place of a class, usable or not, for the cause record; it is an observer read, never a decision read.
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)

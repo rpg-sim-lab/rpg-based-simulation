@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "2d05d9767bd0fbcd9bb69a1dd1befae21d0a938e",
+  "close_ts": "2026-12-21T22:28:24Z",
+  "closure_id": "TCK-20261222-SEAT-COMMS-HOST-QUEUE-C3-GO-LIVE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-SEAT-COMMS-HOST-QUEUE-C3-GO-LIVE",
+    "claude-TCK-20261222-SEAT-COMMS-HOST-QUEUE-C3-GO-LIVE-1797892103098"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "84a1d1c1-a6cd-4783-9851-3fc245c6ff08": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "84a1d1c1-a6cd-4783-9851-3fc245c6ff08"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-SEAT-COMMS-HOST-QUEUE-C3-GO-LIVE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

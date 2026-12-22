@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import weakref
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Dict, FrozenSet, Optional, Set, Tuple
 
 from src.content_semantics.faction import (
@@ -33,6 +34,8 @@ logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
+
+PERSON_TRAIT = "person"  # the declared trait of a kind of people (data/content/foundation/traits.yaml; owner #1093 7859255892)
 
 def perceives(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int], include_dead: bool = False) -> bool:
     """True when ``entity`` perceives the living ``other`` through the perception gate. ``night`` (the caller's ``is_night(state.world_time)``) lowers vision two levels
@@ -66,6 +69,7 @@ class _TabooCache:
     def __init__(self) -> None:
         self.species: Dict[Optional[str], FrozenSet[str]] = {}
         self.faction: Dict[Optional[str], FrozenSet[str]] = {}
+        self.people: Dict[str, Optional[bool]] = {}
         self.union: Dict[Tuple[Optional[str], Optional[str]], FrozenSet[str]] = {}
         self.pair: Dict[Tuple[Optional[str], Optional[str]], Tuple[bool, bool]] = {}
         self.warned: Set[str] = set()
@@ -121,9 +125,22 @@ def body_taboos(body: BodyFacts) -> FrozenSet[str]:
     return found
 
 
+def kind_facts(species_id: Optional[str]) -> BodyFacts:
+    """What a kind id alone answers: its species and whether it is a kind of people. THE one constructor of kind-only facts, so no reader can leave ``people`` unfilled.
+    No id gives no facts; an id the catalogue does not hold keeps its species (own_species still matches) and leaves ``people`` unknown."""
+    if not species_id:
+        return BodyFacts()
+    catalog = get_catalog()
+    cache = _cache_for(catalog)
+    if species_id not in cache.people:
+        species = catalog.get_species(species_id)
+        cache.people[species_id] = None if species is None else PERSON_TRAIT in species.natural_traits
+    return BodyFacts(species=species_id, people=cache.people[species_id])
+
+
 def facts(body: "EntityState") -> BodyFacts:
-    """What a taboo can ask of ``body``: its species and its resolved faction (one resolver, ``source_identity``)."""
-    return BodyFacts(species=species_of(body) or None, faction=source_identity(body)[0] or None)
+    """What a taboo can ask of ``body``: the facts of its kind and its resolved faction (one resolver, ``source_identity``)."""
+    return replace(kind_facts(species_of(body)), faction=source_identity(body)[0] or None)
 
 
 def species_pair(eater_species: Optional[str], body_species: Optional[str]) -> Tuple[bool, bool]:
@@ -137,7 +154,7 @@ def species_pair(eater_species: Optional[str], body_species: Optional[str]) -> T
         _, eater_body = get_kind_properties(eater_species)
         _, other_body = get_kind_properties(body_species)
         fits = eater_body is not None and other_body is not None and bool(set(eater_body.diet or ()) & set(other_body.edible_as or ()))
-        refused = refuses(species_taboos_of(eater_species), BodyFacts(species=eater_species), BodyFacts(species=body_species))
+        refused = refuses(species_taboos_of(eater_species), kind_facts(eater_species), kind_facts(body_species))
         found = cache.pair[key] = (fits, refused)
     return found
 
@@ -148,7 +165,7 @@ def _culture_refuses(eater: "EntityState", body: "EntityState", eater_species: O
     eater_facts = facts(eater)
     taboos = body_taboos(eater_facts)
     if not needs_fact(taboos, "faction"):
-        return refuses(taboos, BodyFacts(species=eater_species), BodyFacts(species=body_species))
+        return refuses(taboos, kind_facts(eater_species), kind_facts(body_species))
     return refuses(taboos, eater_facts, facts(body))
 
 
@@ -160,9 +177,9 @@ def refuses_body(eater: "EntityState", body: "EntityState") -> bool:
 
 
 def refuses_body_kind(eater: "EntityState", body_kind: Optional[str]) -> bool:
-    """True when one of the eater's food taboos forbids a body of ``body_kind`` known only by its kind (a carcass key: no faction is known, so only species relations can match)."""
+    """True when one of the eater's food taboos forbids a body of ``body_kind`` known only by its kind (a carcass key: no faction is known, so only the kind's own facts, its species and whether it is a person, can match)."""
     eater_facts = facts(eater)
-    return refuses(body_taboos(eater_facts), eater_facts, BodyFacts(species=body_kind or None))
+    return refuses(body_taboos(eater_facts), eater_facts, kind_facts(body_kind))
 
 
 def can_eat(eater: "EntityState", other: "EntityState") -> bool:

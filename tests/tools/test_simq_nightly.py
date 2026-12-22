@@ -1,0 +1,162 @@
+"""SimQ nightly comparator (TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE): fixture rows, a tmp git repo, no engine run."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from tools.rpg_measure import simq_nightly as sn
+
+KEY = "sandbox_world_seed42_200t"
+PIN = {"AGENCY": {"grade": "B", "score": 0.60}, "COMBAT": {"grade": "C", "score": 0.50}}
+
+
+def row(pillar, grade, score, key=KEY):
+    return {"key": key, "pillar": pillar, "status": "ok", "grade": grade, "score": score, "min_events": None, "events": 9}
+
+
+def doc(rows, sha="aaa", failures=()):
+    return {"sha": sha, "rows": list(rows), "failures": list(failures)}
+
+
+def run(tonight, previous, anchors=None):
+    return sn.compare({KEY: PIN} if anchors is None else anchors, tonight, previous)
+
+
+NIGHT0 = doc([row("AGENCY", "B", 0.60), row("COMBAT", "C", 0.50)], "n0")
+
+
+def test_grade_beyond_band_is_a_pin_move_and_new_against_last_night():
+    res = run(doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)
+    assert [c["pillar"] for c in res["new"]] == ["AGENCY"] and res["red"]
+
+
+def test_score_exactly_at_tolerance_is_not_a_move():
+    tonight = doc([row("AGENCY", "B", 0.60 + 0.12), row("COMBAT", "C", 0.50 + 0.10)], "n1")  # 20% of the anchor, still inside the pin tolerance
+    res = run(tonight, NIGHT0)
+    assert not res["new"] and not res["red"]
+
+
+def test_score_just_above_tolerance_is_a_move():
+    res = run(doc([row("AGENCY", "B", 0.60 + 0.1201), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)
+    assert [c["id"] for c in res["new"]] == [f"{KEY}/AGENCY/score"]
+
+
+def test_any_letter_change_against_last_night_is_new_even_inside_the_pins():
+    res = run(doc([row("AGENCY", "A", 0.60), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)  # B -> A is inside the +-1 band
+    assert [(c["kind"]) for c in res["new"]] == ["drift"] and res["red"]
+    assert list(sn.tracked_state(res)) == [f"{KEY}/AGENCY/drift"]  # a red night is never silent: the drift is tracked, so the issue posts it
+
+
+def test_status_flip_has_its_own_section():
+    flipped = {"key": KEY, "pillar": "COMBAT", "status": "no-data", "grade": None, "score": None, "min_events": 3, "events": 1}
+    res = run(doc([row("AGENCY", "B", 0.60), flipped], "n1"), NIGHT0)
+    assert [c["pillar"] for c in res["status_flips"]] == ["COMBAT"] and not res["new"]
+    assert "Status flips" in sn.render_report(res, [])
+
+
+def test_move_present_last_night_is_known():
+    out = doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1")
+    res = run(doc(out["rows"], "n2"), out)
+    assert [c["pillar"] for c in res["known"]] == ["AGENCY"] and not res["new"] and not res["red"]
+
+
+def test_move_new_tonight_is_new():
+    res = run(doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)
+    assert res["new"] and not res["known"]
+
+
+def test_move_back_into_the_pins_is_improved_not_a_regression():
+    out = doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1")
+    res = run(NIGHT0, out)
+    assert [c["pillar"] for c in res["improved"]] == ["AGENCY"] and not res["red"]
+    assert "not a regression" in sn.render_report(res, [])
+
+
+def test_no_previous_rows_reports_against_the_pins_only_and_is_not_new():
+    res = run(doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1"), None)
+    assert [c["pillar"] for c in res["pins_only"]] == ["AGENCY"] and not res["new"] and not res["red"] and not res["baseline"]
+    assert "No baseline tonight" in sn.render_report(res, [])
+
+
+def test_key_missing_or_failed_in_baseline_is_pins_only_not_a_move():
+    tonight = doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1")
+    for baseline in (doc([row("COMBAT", "C", 0.50)], "n0"),  # AGENCY row missing
+                     doc([], "n0", [{"key": KEY, "reason": "shard 1 failure"}])):  # the whole key failed in the baseline
+        res = run(tonight, baseline)
+        assert not res["new"] and not res["red"]
+        assert {c["pillar"] for c in res["no_baseline_row"]} >= {"AGENCY"}
+
+
+def test_missing_shard_marks_its_planned_keys_as_run_failures(tmp_path):
+    plan = {"sha": "s", "shards": [[KEY], ["other_seed1_200t"]]}
+    (tmp_path / "rows-0.json").write_text(json.dumps(doc([row("AGENCY", "B", 0.6)], "s")))
+    combined = sn.collect(plan, tmp_path, {0: "success", 1: "failure"})
+    assert combined["failures"] == [{"key": "other_seed1_200t", "reason": "shard 1 failure"}]
+    res = sn.compare({KEY: PIN, "other_seed1_200t": PIN}, combined, None)
+    assert res["red"] and res["failures"][0]["key"] == "other_seed1_200t"
+
+
+def test_a_failed_key_makes_the_night_red():
+    res = run(doc([], "n1", [{"key": KEY, "reason": "calibrate_simq rc=1"}]), NIGHT0)
+    assert res["red"] and res["failures"]
+
+
+def test_green_on_known_only_red_on_new():
+    out = doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1")
+    assert not run(doc(out["rows"], "n2"), out)["red"]
+    assert run(out, NIGHT0)["red"]
+
+
+def test_plan_shards_cover_every_anchor_key_once():
+    anchors = json.loads(sn.ANCHORS.read_text(encoding="utf-8"))
+    keys = sn.anchor_keys(anchors)
+    shards = sn.plan_shards(keys, 4)
+    assert sorted(k for s in shards for k in s) == sorted(keys) and len(keys) == 81
+    assert sum(len(v) for k in keys for v in [anchors[k]]) == 891  # 11 pillars per key
+
+
+def test_every_anchor_parses_with_the_comparator():
+    anchors = json.loads(sn.ANCHORS.read_text(encoding="utf-8"))
+    res = sn.compare(anchors, doc([], "x", []), None)
+    assert res["cells"] == 891  # every pin parses; with no rows each cell is a run failure, which is the point of a nightly
+
+
+def test_confirm_median_move():
+    assert sn.median_move({"A": [0.5, 0.6, 0.7]}, {"A": [0.7, 0.8, 0.9]}) == {"A": 0.2}
+
+
+# --- merge range ---------------------------------------------------------------------------------------------------------------------------------------
+
+
+def _git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _merge(repo, name, path):
+    _git(repo, "checkout", "-q", "-b", name)
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text(name)
+    _git(repo, "add", "-A"); _git(repo, "commit", "-qm", name)
+    _git(repo, "checkout", "-q", "main"); _git(repo, "merge", "-q", "--no-ff", "-m", f"merge {name}", name)
+
+
+def test_merge_range_drops_docs_only_and_flags_a_scorer(tmp_path):
+    _git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "README").write_text("x"); _git(tmp_path, "add", "-A"); _git(tmp_path, "commit", "-qm", "init")
+    old = _git(tmp_path, "rev-parse", "HEAD")
+    _merge(tmp_path, "docs", "docs/a.md")
+    _merge(tmp_path, "engine", "src/engine/x.py")
+    _merge(tmp_path, "scorer", "src/simulation_quality/s.py")
+    merges = sn.merge_range(tmp_path, old, "HEAD")
+    assert [m["subject"] for m in merges] == ["merge scorer", "merge engine"]
+    assert [m["own_cause"] for m in merges] == [True, False]
+
+
+def test_report_lists_merges_only_when_something_moved():
+    res = run(doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)
+    text = sn.render_report(res, [{"sha": "abcdef0123456789", "subject": "merge x", "own_cause": True, "files": 3}])
+    assert "merge x" in text and "its own cause" in text

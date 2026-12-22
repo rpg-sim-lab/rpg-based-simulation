@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d789349277ac8ffb41e8a69c3900be67716a161f",
+  "close_ts": "2026-12-21T04:50:28Z",
+  "closure_id": "TCK-20261221-MECHANISM-VIEWS-BUILT-IN-CI#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-eda5175cb6984e08",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261221-MECHANISM-VIEWS-BUILT-IN-CI",
+    "claude-TCK-20261221-MECHANISM-VIEWS-BUILT-IN-CI-1797828626290"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "77c4f6c4-29e0-4c70-a814-02fe3820fd94": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "77c4f6c4-29e0-4c70-a814-02fe3820fd94"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-MECHANISM-VIEWS-BUILT-IN-CI",
+  "tier": "standard",
+  "writer": "hand"
+}

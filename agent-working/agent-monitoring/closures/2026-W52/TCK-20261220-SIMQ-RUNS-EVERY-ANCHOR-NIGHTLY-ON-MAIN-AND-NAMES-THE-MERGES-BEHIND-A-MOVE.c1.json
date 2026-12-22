@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "70eaba6e26ba8ed3d886b99977980698b20644a7",
+  "close_ts": "2026-12-21T01:24:52Z",
+  "closure_id": "TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-93968d5598624969",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE",
+    "claude-TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE-1797816281126"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "29c2ae98-c6df-4399-a93f-e74cd8588f6a": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "29c2ae98-c6df-4399-a93f-e74cd8588f6a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE",
+  "tier": "standard",
+  "writer": "hand"
+}

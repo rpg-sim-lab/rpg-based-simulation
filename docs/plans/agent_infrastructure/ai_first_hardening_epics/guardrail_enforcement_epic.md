@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P0
 audience: agent
@@ -8,6 +8,8 @@ tags: [ai, hooks, security, agent-monitoring]
 ---
 
 # Epic Plan — Guardrail Enforcement
+
+Landed: TCK-20260817-ARCHITECTURE-BOUNDARY-HARDENING-EPIC, TCK-20260904-DOC-COVERAGE-REVERSE-CHECK, TCK-20260904-TEST-SCOPER-HANG-GUARD; home: none, the done tickets hold the record; marked historical on the OK of agent-working-planner-u24 (2026-12-21).
 
 **Tracking ticket**: no single epic ticket. Done tickets carry the work named below: `TCK-20260817-ARCHITECTURE-BOUNDARY-HARDENING-EPIC`
 (M1), `TCK-20260904-DOC-COVERAGE-REVERSE-CHECK` (M2) and `TCK-20260904-TEST-SCOPER-HANG-GUARD` (M3).

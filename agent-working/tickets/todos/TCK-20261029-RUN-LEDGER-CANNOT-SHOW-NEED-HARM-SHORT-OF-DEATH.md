@@ -75,6 +75,8 @@ New RunLedger counters, per world-run, keyed the same way as the existing behavi
 - Placement (rpg-planner): lane C after #779 and PAIRED-WRITES, or lane A after :1610, whichever is free first. Best before the switch ticket's counts so they can use it. Not dispatched.
 
 ## Implementation Notes
+- Update 2026-12-21 (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES): the cause record's `need-harm` and `compare` commands now answer counters 2 and 3 (entity-ticks and distinct bodies at each hunger line, per species) in any observability mode when the record is on. Counter 1 stays in `SleepLedger`. This ticket stays open.
+
 ## Test Summary
 ## Files Changed
 ## Completion Summary

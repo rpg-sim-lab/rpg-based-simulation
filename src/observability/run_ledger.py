@@ -31,6 +31,7 @@ from src.core.treasury import total_coin
 from src.observability.events import SimulationEvent
 from src.observability.lifecycle_payloads import death_cause_name
 from src.observability.starvation_watch import EAT_SOURCES, WatchSettings, is_meal
+from src.observability.tick_facts import attacks, items_that_left
 
 LEDGER_LIVE_EVENT = "rpg_gate_ledger_live"
 LEDGER_TALLY_EVENT = "rpg_gate_ledger_tally"
@@ -215,27 +216,10 @@ class RunLedger:
             source = getattr(result, "source_kind", None)
             if not getattr(result, "accepted", False) or source not in ("CARRIED_FOOD", "CORPSE_FOOD"):
                 continue
-            for item_id in cls._items_that_left(prior, current, entity, source, getattr(result, "source_id", None)):
+            for item_id in items_that_left(prior, current, entity, source, getattr(result, "source_id", None)):
                 if eats_outside_its_diet(entity, item_id):
                     key = _key(group, source, item_id)
                     cls._diet_breaches[key] = cls._diet_breaches.get(key, 0) + 1
-
-    @staticmethod
-    def _items_that_left(prior: AuthoritativeState, current: AuthoritativeState, entity: Any, source: str, source_id: Any) -> List[str]:
-        """The item ids whose quantity fell on the carried stack (CARRIED_FOOD) or on the named body (CORPSE_FOOD) across the tick."""
-        if source == "CARRIED_FOOD":
-            before, after = prior.entities[entity.id].inventory.items, entity.inventory.items
-        else:
-            body_before, body_after = (prior.corpses or {}).get(source_id), (current.corpses or {}).get(source_id)
-            before, after = (body_before.items if body_before else []), (body_after.items if body_after else [])
-        remaining: Dict[str, float] = {}
-        for stack in after:
-            remaining[stack.item_id] = remaining.get(stack.item_id, 0.0) + stack.quantity
-        left: List[str] = []
-        for stack in before:
-            if stack.quantity > remaining.get(stack.item_id, 0.0):
-                left.append(stack.item_id)
-        return left
 
     @classmethod
     def _count_hunger_drop(cls, group: str, results: List[Any], moved: bool = True) -> None:
@@ -302,15 +286,7 @@ class RunLedger:
 
     @classmethod
     def _count_attacks(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
-        for eid, upd in (getattr(update, "entity_updates", None) or {}).items():
-            combat = getattr(upd, "combat", None)
-            attacker_id = getattr(combat, "attacker_id", None)
-            if attacker_id is None or getattr(combat, "hp_delta", 0) >= 0:
-                continue
-            victim, attacker = current.entities.get(eid), prior.entities.get(attacker_id)
-            if victim is None or attacker is None:
-                continue
-            outcome = "kill" if getattr(combat, "outcome_kind", None) == "KILL" else "hit"
+        for attacker, victim, outcome, _ in attacks(prior, current, update):
             key = _key(kind_group(attacker), int(is_person(attacker)), int(is_person(victim)), outcome)
             cls._attacks[key] = cls._attacks.get(key, 0) + 1
 

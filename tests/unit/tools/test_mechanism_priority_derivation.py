@@ -316,16 +316,33 @@ def test_wiring_map_classdef_check_script_passes_on_real_files():
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_make_target_generates_priority_view():
-    result = subprocess.run(
-        ["make", "mechanism-priority-view"], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60,
+def test_make_target_generates_priority_view(tmp_path):
+    """`make -n` proves the target runs the generator without rewriting the tracked view
+    (TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED); the generator itself runs into tmp_path."""
+    dry = subprocess.run(
+        ["make", "-n", "mechanism-priority-view"], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60,
     )
-    assert result.returncode == 0, result.stdout + result.stderr
+    assert dry.returncode == 0, dry.stdout + dry.stderr
+    assert "generate_mechanism_priority_view.py" in dry.stdout
+    out = tmp_path / "priority_view.md"
+    run = subprocess.run(
+        [sys.executable, "tools/mechanism_registry/generate_mechanism_priority_view.py", "--output", str(out)],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=60,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    text = out.read_text(encoding="utf-8")
+    assert "Mechanism Priority View" in text and "Do not hand-edit" in text
     check = subprocess.run(
-        [sys.executable, "tools/mechanism_registry/generate_mechanism_priority_view.py", "--check"],
+        [sys.executable, "tools/mechanism_registry/generate_mechanism_priority_view.py", "--output", str(out), "--check"],
         cwd=REPO_ROOT, capture_output=True, text=True, timeout=30,
     )
     assert check.returncode == 0, check.stdout + check.stderr
+    out.write_text(text + "tampered\n", encoding="utf-8")
+    bad = subprocess.run(
+        [sys.executable, "tools/mechanism_registry/generate_mechanism_priority_view.py", "--output", str(out), "--check"],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=30,
+    )
+    assert bad.returncode != 0 and "STALE" in bad.stdout
 
 
 def test_generator_check_mode_detects_staleness(tmp_path):
