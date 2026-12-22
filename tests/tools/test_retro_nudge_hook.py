@@ -102,7 +102,7 @@ def _run_on_note(tmp_path, tool_name, tool_input, session_id):
     return json.loads(proc.stdout)["hookSpecificOutput"]["additionalContext"] if proc.stdout.strip() else ""
 
 
-def test_a_note_over_the_cap_warns_on_every_write_even_after_the_once_per_session_nudge(tmp_path):
+def test_a_note_over_the_cap_warns_once_per_length_band_even_after_the_once_per_session_nudge(tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     note = tmp_path / ".claude" / "handover" / "some-seat.md"
     note.parent.mkdir(parents=True)
@@ -111,9 +111,12 @@ def test_a_note_over_the_cap_warns_on_every_write_even_after_the_once_per_sessio
     history.write_text("x" * 9000)
     (tmp_path / ".claude" / ".retro_nudge_state.json").write_text(json.dumps({"session_id": "s1", "ts": 0}))
 
-    for tool, tool_input in (("Write", {"file_path": str(note)}), ("Edit", {"file_path": str(note)}),
-                             ("Bash", {"command": "cat > .claude/handover/some-seat.md"})):
-        assert "some-seat.md is 8001 chars" in _run_on_note(tmp_path, tool, tool_input, "s1")
+    assert "some-seat.md is 8001 chars" in _run_on_note(tmp_path, "Write", {"file_path": str(note)}, "s1")
+    for tool, tool_input in (("Edit", {"file_path": str(note)}), ("Bash", {"command": "cat > .claude/handover/some-seat.md"})):
+        assert _run_on_note(tmp_path, tool, tool_input, "s1") == ""
+    assert "some-seat.md is 8001 chars" in _run_on_note(tmp_path, "Write", {"file_path": str(note)}, "s2")
+    note.write_text("x" * 9001)
+    assert "some-seat.md is 9001 chars" in _run_on_note(tmp_path, "Write", {"file_path": str(note)}, "s1")
     assert _run_on_note(tmp_path, "Write", {"file_path": str(history)}, "s1") == ""
     assert _run_on_note(tmp_path, "Read", {"file_path": str(note)}, "s1") == ""
 
