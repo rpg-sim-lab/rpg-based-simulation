@@ -127,6 +127,18 @@ source marked `project`, `user` or `platform`, and the hook `additionalContext` 
 sizes are bytes, so an estimate (about 3-4 per token). Sub-agent transcripts and `/mnt/data2/rpg-wt-*` project
 directories are not read.
 
+## Skill List Report
+
+`python3 tools/agent-monitoring/skill_list_report.py [--days 30]` (read-only,
+`TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL`) answers a different question from the metric above: which entries
+of a seat's skill list are used at all. It takes the newest initial `skill_listing` from this host's transcripts, gives
+each entry its source and size in characters, counts uses per skill in three channels (`Skill` call, `/name` slash
+command, and a `Workflow` call or other skill load) with the last date and the seats, and prints a disable proposal
+grouped by source. A tag-routed project skill with no use is listed apart, not proposed. It changes no setting. Limits:
+an agent that only reads a `SKILL.md` is not counted; transcripts older than the Claude Code retention are gone; a
+skill used rarely (a weekly retro, a yearly audit) can show zero, so read `last use` across runs. Only names, dates,
+seat titles and counts are printed, never transcript text.
+
 ## Done-Ticket Monitoring Coverage Audit
 
 `tools/agent-monitoring/done_ticket_monitoring_coverage.py` is a separate, read-only audit
