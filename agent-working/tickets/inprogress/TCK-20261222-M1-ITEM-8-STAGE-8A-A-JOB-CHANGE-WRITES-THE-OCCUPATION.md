@@ -15,7 +15,7 @@ tags: []
 Item 8 stage 8a: a job change and coming of age write the occupation (the occupation writer)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -113,6 +113,8 @@ Add `occupation_set` to `IdentityUpdate` and apply it in `IdentityPatch`. Have t
 Revert the PR. The new field defaults to None, so the old update and checkpoint shapes still load.
 
 ## Implementation Notes
+- 2026-12-22: base merged (8b head 4ae02ff06, merge commit eb066f923). No code written yet.
+- STOPPED on the open question about CHANGE_OCCUPATION's target: the legacy role number maps to several content roles, so no content id can be derived from it. Asked rpg-planner-ubuntu. Detail and options: staging investigation.md, "Blocking question".
 
 ## Test Summary
 
