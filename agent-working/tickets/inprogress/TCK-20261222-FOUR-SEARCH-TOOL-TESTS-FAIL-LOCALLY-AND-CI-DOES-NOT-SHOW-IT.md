@@ -15,7 +15,7 @@ tags: [testing]
 Four search-tool tests fail locally and CI does not show it
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -75,6 +75,16 @@ Fix the stub leak first; then measure the query on the refreshed index.
 Revert the PR; tests only unless the slow query needs a tool fix.
 
 ## Implementation Notes
+Measurement only, 2026-12-22, main 8858107a3 (main checkout), index refreshed by host job q272 (18953 chunks), `rpg_light.sh` (1G cap was enough), interpreter `.venv-knowledge`. No fix made yet.
+
+| test | result | error | why CI does not show it |
+|---|---|---|---|
+| `TestQueryHappyPath::test_query_completes_within_2_seconds`, alone | fail | query took 6.33 s, limit 2 s | `slow`, so only slow-regression selects it; CI's `uv sync` does not install the `knowledge` extra, so it skips |
+| `TestLiveQueryDocsMechanics::test_existing_ticket_query_still_works`, alone | fail | top 5 are all `docs/`, no ticket or investigation | same |
+| `TestRunSearchFusionWiring::test_lexical_only_match_surfaced` | alone pass; after `test_search_server.py` fail | `'doc-rare' in []` | CI collects `test_search_mcp.py` before `test_search_server.py`; in that order 58 of 58 pass |
+| `TestSingleServerFallbacks::test_search_lexical_ranks_by_bm25_alone_without_the_model` | alone pass; after `test_search_server.py` fail | `TypeError: expected string or bytes-like object, got 'MagicMock'` | same |
+
+The last two fail the same way with the lean `.venv`; the first two skip there ("sentence-transformers / sqlite-vec not installed"). The CI skip is read from the workflow and that local run, not from a CI log. Not measured: where the 6.33 s is spent, and whether a ticket can be found at all under the current ranking.
 
 ## Test Summary
 
