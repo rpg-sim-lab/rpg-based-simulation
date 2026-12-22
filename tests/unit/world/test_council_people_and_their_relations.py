@@ -27,8 +27,9 @@ from tests.helpers.clock import DAY_WORLD_TIME
 TICK = 100
 # Who a council-held town serves: a person of each catalog faction, all of a species that keeps coin, so only the faction decides.
 REFUSED = frozenset({"goblin_warband", "bandit_company", "orc_clan", "moon_cult", "undead_remnants", "dragon_cult"})
-# The two council bodies that meet a lizardfolk: a member of the trio, and a townsperson.
-COUNCIL_BODIES = [pytest.param(EntityRole.HERO, "hero", id="trio"), pytest.param(EntityRole.CITIZEN, None, id="townsperson")]
+# The council bodies that meet a lizardfolk: a member of the trio, a townsperson, and a town guard (no engage path of its own: hostility never reads the role).
+COUNCIL_BODIES = [pytest.param(EntityRole.HERO, "hero", id="trio"), pytest.param(EntityRole.CITIZEN, None, id="townsperson"),
+                  pytest.param(EntityRole.GUARD, None, id="guard")]
 
 
 @pytest.fixture(scope="module")
@@ -127,12 +128,13 @@ def test_tactics_do_not_count_an_unengaged_lizardfolk_past_five_tiles_as_hostile
     assert relation(townsperson, far, state=_day(townsperson, far)) is not Relation.FACTION_HOSTILE
 
 
+@pytest.mark.parametrize("role", [pytest.param(EntityRole.CITIZEN, id="townsperson"), pytest.param(EntityRole.GUARD, id="guard")])
 @pytest.mark.parametrize("tiles,chosen", [(7, True), (10, True), (11, False)])
-def test_a_townsperson_may_choose_to_fight_a_lizardfolk_up_to_ten_tiles_away_before_any_hit(catalog, tiles, chosen):
+def test_a_townsperson_or_guard_may_choose_to_fight_a_lizardfolk_up_to_ten_tiles_away_before_any_hit(catalog, role, tiles, chosen):
     """Disclosed, not wished for: `CombatEngageScorer` always asks as if a fight were on, so the contextual row counts at its whole radius
     (TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT)."""
-    townsperson = _body(catalog, 1, "town_council")
+    body = _body(catalog, 1, "town_council", role=role)
     lizardfolk = _body(catalog, 2, "swamp_tribe", pos=(10.0 + tiles, 10.0), species="lizardfolk")
-    state = _day(townsperson, lizardfolk)
-    score = CombatEngageScorer().score(townsperson, state)
+    state = _day(body, lizardfolk)
+    score = CombatEngageScorer().score(body, state)
     assert (score.target_entity_id == lizardfolk.id and score.utility > 0.0) is chosen
