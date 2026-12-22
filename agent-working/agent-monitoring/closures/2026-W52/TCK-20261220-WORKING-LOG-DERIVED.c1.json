@@ -1,0 +1,24 @@
+{
+  "approval_refs_cited": [
+    "1093#7950561442"
+  ],
+  "base_sha": "5558e3d3094161c13644d0a89c8cf50554bfda9d",
+  "close_ts": "2026-12-22T12:39:00Z",
+  "closure_id": "TCK-20261220-WORKING-LOG-DERIVED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-WORKING-LOG-DERIVED",
+    "claude-TCK-20261220-WORKING-LOG-DERIVED-1797943139107"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4bf2a5fc-ea63-429e-ae72-c7605c1ba894": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "4bf2a5fc-ea63-429e-ae72-c7605c1ba894"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-WORKING-LOG-DERIVED",
+  "tier": "standard",
+  "writer": "hand"
+}

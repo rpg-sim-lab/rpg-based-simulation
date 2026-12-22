@@ -103,7 +103,7 @@ These agents handle the pre-implementation and post-implementation phases of a d
 **Role:** Investigates a pre-ticket proposal concern and returns structured JSON findings for `create-tickets.js`'s Structure phase — distinct from `investigator`, which operates on an existing ticket and writes markdown files. Read-only: its `tools:` frontmatter field omits `Edit`, `Write`, and `NotebookEdit`, since this phase never needs to change repo state.
 
 **What it does:**
-- Works through the same mandatory context-scan ordering as `investigator`/`CLAUDE.md`'s Context Scan rule: semantic `search_docs` retrieval → graphify query → `docs/REGISTRY.yaml` (layer + tag match) → `agent-working/tickets/working_log.csv` cross-reference → code file reads → test discovery → AC-signal derivation → tier assessment
+- Works through the same mandatory context-scan ordering as `investigator`/`CLAUDE.md`'s Context Scan rule: semantic `search_docs` retrieval → graphify query → `docs/REGISTRY.yaml` (layer + tag match) → working-log cross-reference (`tools/working_log_writer.py --export`) → code file reads → test discovery → AC-signal derivation → tier assessment
 - Never writes files to disk — returns JSON only
 
 **Inputs:** A concern object (`id`, `title`, `description`, `domain_area`, `type_hint`, `priority_hint`, `raw_excerpts`) and a derived `registryLayers` list — supplied per-call in the invocation prompt. No ticket file is required or read.
