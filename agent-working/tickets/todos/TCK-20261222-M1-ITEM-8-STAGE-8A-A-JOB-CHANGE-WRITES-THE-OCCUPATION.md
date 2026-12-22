@@ -1,0 +1,121 @@
+---
+status: active
+layer: core
+authority: P1
+audience: agent
+ticket_id: TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION
+phase: open
+date: 2026-12-22
+tags: []
+---
+
+# TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION
+
+## Title
+Item 8 stage 8a: a job change and coming of age write the occupation (the occupation writer)
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 14; src 1-150; layers 3
+
+## Request Summary
+Stage 8a of M1 item 8 (TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP), from the kernel spec `docs/plans/systemic_world/m1_kernel_spec_item_8.md` section 3 point 1 and section 4 "8a". Picked for a parallel ubuntu seat under owner #1093 7933880250 (more parallel seats). rpg-planner (u24) ruled GO on 2026-12-22 (relayed to rpg-planner-ubuntu by message; recorded here and in the PR body under owner rule #1093 7921032607 B), with the constraint below.
+
+Today `IdentityComponent.occupation` (`src/core/state.py:625`) is set only at build. A job change writes `role_set` alone (`src/engine/intent/action_intent.py:283-305`), and coming of age writes `role_set` alone (`src/systems/lifecycle_systems/lifecycle.py:298`). So a body's occupation label goes stale the first time it changes work. 8b's guild JOIN reads that label (`guild_affinity_of(entity.identity.occupation)`, `src/ai/goals/guild_join_scorer.py:27`), so a stale label sends a body to the wrong hall or to none.
+
+## Scope
+1. `IdentityUpdate.occupation_set: Optional[str] = None` (`src/core/updates.py`, typed, appended last), applied by `IdentityPatch` (`src/engine/patches.py`, next to `role_set` at about :221). Add it everywhere an `IdentityUpdate` field must be listed: merge, replay form, worker codec and checkpoint. Find these by grepping for an existing field such as `class_id_set`, and record the list.
+2. CHANGE_OCCUPATION (`src/engine/intent/action_intent.py:283-305`) writes `occupation_set` with the destination's content role id (a `roles.yaml` id, never an EntityRole name). `role_set` is still written, and it follows from that role's declared `legacy_engine_role`, in one direction only (spec point 1).
+3. Coming of age writes `occupation_set` the same way at its write site (`src/systems/lifecycle_systems/lifecycle.py:298`).
+4. Tests:
+- a job change and coming of age each set both fields;
+- `role_set` equals the declared legacy role of the written occupation;
+- a destination with no content role writes neither field and fails as the branch fails today;
+- the new field round-trips through replay form, the worker codec and the checkpoint;
+- determinism suite and digest pins.
+5. Bible ch01/ch04 and the parity row for the occupation writer, plus an intentional-divergences entry if the measured behaviour moves (next free number on main at commit time).
+
+## Out of Scope
+- **Removing any read.** `src/ai/coming_of_age.py` and `src/ai/goals/occupation_change_scorer.py` are item 6 rows R3-18 and R3-17, which stay on u24 ("8a writes; item 6 removes reads", rpg-planner 2026-12-22). 8a adds the writer only. Where the write must be wired through those files, add the write and leave every `role` read in place.
+- The adventuring candidate, leaving adventuring and the death readers: those are stage 8c, which merges after R3 (#634 7738824590).
+- Town owner and treasury: stage 8d.
+- Deletions: stage 8e.
+- Lane A files: `src/engine/tactical.py`, `src/engine/power_judgement.py`, `src/engine/body_verdicts.py`, `src/domains/combat_engagement/*`.
+- R3b's files: TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED.
+
+## Acceptance Criteria
+- [ ] Base: branch from this ticket branch and merge `rpg-ubuntu-item8-stage-8b-guild-membership` first, or rebase on main once 8b merges. 8b's JOIN reads the occupation, and both change `src/core/updates.py` (different hunks).
+- [ ] Every CHANGE_OCCUPATION success and every coming-of-age assignment writes `occupation_set` from a content role id. A static check or test shows no `occupation_set` built from an EntityRole name.
+- [ ] `role_set` is still written, and equals the written role's `legacy_engine_role`.
+- [ ] No role read is removed from `coming_of_age.py` or `occupation_change_scorer.py` (the diff shows additions only in those two files, or no change).
+- [ ] The new field passes the merge, replay form, worker codec and checkpoint tests. The determinism suite and digest pins pass, or each moved pin is re-pinned with its cause line.
+- [ ] Ceilings reported, with no raise unless a retiring ticket is named (#715 6785100551). The access-audit declarations are updated if the patch apply path changes.
+- [ ] Behaviour kit before the PR, after the lead grants the host slot:
+  - D76 floor (frontier_living_world, urban_political, crowded_frontier; seeds 42-46; 5000t; audit_mode; PYTHONHASHSEED=0; seed-42 base-vs-base check);
+  - CONTROL = the base it last merged;
+  - G1 counted as the spec defines it;
+  - any SimQ cell that moves is re-pinned only for treatment-minus-CONTROL, with attribution;
+  - the kit lives on `evidence/8a-<scope>-kit`, never in the PR.
+- [ ] Parity row, Bible line and divergence entry as in Scope 5. The PR body lists the @slow tests run and the tickets filed (#1093 7709730784, 7887341564).
+
+## Related Tickets
+- TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP (item 8 parent)
+- TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH (8b; this stage's base)
+- TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES (item 6; R3-17, R3-18 and the 8a-tied rows R3-08/10-13/16-21 and U-05..08 follow this stage)
+- TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED (no file overlap)
+
+## Related Docs
+- docs/plans/systemic_world/m1_kernel_spec_item_8.md (section 3 point 1; section 4 8a; section 5 G1)
+- docs/world_rules/foundations/identity.md (ID-02)
+- docs/mechanics/04_strategic_cognition.md section 9 (coming of age)
+- docs/mechanics/01_entity_anatomy.md
+
+## Related Stored Artifacts
+- evidence/item8-rule-text-inputs (accepted-v2 rule text, sha256 3bd182b9)
+
+## Related Code Areas
+- src/core/updates.py (IdentityUpdate)
+- src/engine/patches.py (IdentityPatch.apply)
+- src/engine/intent/action_intent.py:283-305 (CHANGE_OCCUPATION)
+- src/systems/lifecycle_systems/lifecycle.py:298 (coming-of-age write site)
+- src/ai/coming_of_age.py, src/ai/goals/occupation_change_scorer.py (choosers; reads stay)
+- src/core/state.py:625 (IdentityComponent.occupation)
+- src/content/resolver.py:379, :529 (legacy_engine_role)
+
+## Assumptions / Open Questions
+- The spec's file list names `coming_of_age.py`, but the coming-of-age write happens at `lifecycle.py:298`, and `coming_of_age.py` only chooses. Write at the write site. If the chooser returns an EntityRole rather than a content id, map it through the catalog at the write site and record the mapping. Never match an id in code; if no catalog mapping exists, stop and ask rpg-planner-ubuntu.
+- CHANGE_OCCUPATION's `target_id` today carries `role_<int>`. If a content id cannot be derived from it without a name match, stop and ask rpg-planner-ubuntu before changing the intent shape.
+
+## Durable state, lifecycle and clocks
+`IdentityComponent.occupation` already exists, is serialized (`state.py:645`) and is set at build. 8a adds the typed update path that changes it during a run, applied only through `IdentityPatch`. It has no clock and no expiry; it changes only on a job change or coming of age.
+
+## Problem
+A body's occupation label is written once, at build. Changing work later updates only the legacy role number, so anything that reads the occupation (8b's guild join today, and 8c and item 6 later) sees the old job.
+
+## Approach
+Add `occupation_set` to `IdentityUpdate` and apply it in `IdentityPatch`. Have the two existing job writers (CHANGE_OCCUPATION and the coming-of-age write) set it from the content role id, and derive `role_set` from that role's declared legacy role. Remove no reads.
+
+## Revert Path
+Revert the PR. The new field defaults to None, so the old update and checkpoint shapes still load.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
