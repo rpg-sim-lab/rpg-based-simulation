@@ -63,7 +63,7 @@ The study's levers are writing the note before the crossing (about -8%/day) and 
 - Start-up trimming (study lever 3, under 1%/day).
 
 ## Acceptance Criteria
-1. The 225k warning fires once per session on a pilot seat only, with tests at 224k, 225k and 250k and for a non-pilot seat.
+1. The 225k warning fires once per threshold crossing on a pilot seat only (re-armed below 225k, so it fires again after a compaction), with tests at 224k, 225k and 250k and for a non-pilot seat.
 2. The PreCompact check returns current, stale or missing for fixture notes, with tests, and prints the steering text. On a stale note it warns and does not block, unless the plan's exit-2 case was agreed by the lead.
 3. The settings/launcher diffs for scope 2 and 3 go to the lead as one owner ask, exact diff. Nothing is applied before the owner's yes.
 4. Scope 4 is verified on one live compaction and recorded in the pilot report, or the gap is named.

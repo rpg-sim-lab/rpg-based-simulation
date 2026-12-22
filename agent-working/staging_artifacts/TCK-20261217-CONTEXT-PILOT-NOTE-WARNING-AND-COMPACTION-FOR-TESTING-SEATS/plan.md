@@ -18,23 +18,36 @@ Code starts after #1219 merges. Base for `context_size.py`: `eddae97a9`. No `src
 
 ```python
 NOTE_WARNING_AT = 225_000
-COMPACTION_PILOT_ROLES = ("testing-planner", "testing-implementer")
-PILOT_AUTOCOMPACT_WINDOW = 283_000  # compacts near 250k (investigation Q1, inferred)
+COMPACTION_PILOT_SEATS = ("testing-planner", "testing-implementer")  # exact instances; -2 is not in (#1093 7804351652)
+PILOT_AUTOCOMPACT_WINDOW = 283_000  # proposal; see section 6
+PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py with the flag
 ```
 
-The seat is resolved with `guard.find_session_instance`; its role (instance suffix stripped) is matched, so `testing-implementer-2` is in the pilot.
+The hook matches the exact instance from `guard.find_session_instance`; `launch.py` matches `target.instance`. `testing-implementer-2` stays out and serves as the same-role comparison in the report.
 
-## 2. Note warning at 225k
+## 2. Warnings at 225k and 250k
 
-`context_size.note_warning(payload)`, added to `seat_hook._checks` for `UserPromptSubmit` and `PostToolUse`. Text: `context N >= 225k: bring the handover note up to date now (Reconciled line, open items); compaction or reset follows at 250k`. Marker `<state>/note_due/<session>`, re-armed below 225k. Silent at 250k and above, where the existing line fires. Once per crossing, not once per session: after a compaction the session id stays, and a strict once-per-session line would never fire again (AC1 wording; planner to confirm).
+No second check: `context_warning()` reads the transcript tail once per hook call and picks the line from that one number. The transcript is not read twice.
 
-The existing 250k line ("reset at your next non-critical stop") is unchanged, also on pilot seats.
+| Seat | Tokens | Line |
+|---|---|---|
+| any non-pilot | >= 250k | today's line, unchanged |
+| pilot | 225k to 250k | `context N >= 225k: bring the handover note up to date now (Reconciled line, open items); compaction or reset follows at 250k` |
+| pilot, window live | >= 250k | `context N >= 250k: do not ask for /clear, compaction follows on this seat; keep the handover note current and take no new large step` |
+| pilot, window not live | >= 250k | today's line |
+
+"Window live" means the hook's environment has `SEAT_AUTOCOMPACT_WINDOW`, which only the `launch.py` diff of section 6 sets, next to the flag. So the text changes with the relaunch and not before. It says the seat was launched with the window, not that `/autocompact` has not changed it since.
+
+Each line fires once per crossing with its own marker (`note_due/`, `context_over/`), re-armed below its threshold; after a compaction the session id stays and both fire again. The `context_over` row is written as today.
+
+Time the hook before and after on one large transcript (same payload, 5 runs, median) and put both numbers in the ticket.
 
 ## 3. PreCompact check
 
 `seat_notes.precompact_state(note_path, page, root, last_activity)` returns `(current|stale|missing, reasons)`:
 - missing: no note file.
-- stale: any `note_flags` result; no `## NOW` heading with at least one item; or note mtime older than `last_activity`, the later of the HEAD commit time in the payload `cwd` and the last `SendMessage` sent or cross-session message received in the transcript tail (2 MB, the hook has 5 s).
+- stale: any `note_flags` result; no `## NOW` heading with at least one item; or note mtime more than 10 minutes older than `last_activity`.
+- `last_activity`: the later of the seat's own last commit (`git log -g --grep-reflog='^commit'` on the worktree's HEAD, so merges fetched from others do not count) and the last `SendMessage` it sent whose message has `type: request` or `type: handoff` (transcript tail, 2 MB). Messages received do not count. The 10-minute tolerance covers writing the note just before the commit or dispatch it records.
 
 `seat_hook`: `PreCompact` prints plain text and exits 0, always. Text (under 2,000 chars): keep the handover note path, open items, branch heads, PR, ticket and job ids in the summary; when stale or missing, "the note was stale at compaction (reasons): update it before any other step". Pilot seats only. Each run appends one row (`ts, session_id, seat, trigger, state, reasons`) through `resolve_write_target("precompact", ...)`; a failed write is ignored. No exit 2.
 
@@ -48,16 +61,25 @@ No code now. Verify on the first live pilot compaction that the reread lines app
 
 ## 6. Owner ask (via the lead), one ask, exact diffs
 
-`tools/sessions/launch.py`, in `build_command` (plus the import of the two constants and a launch test):
+To state in the ask:
+- The owner's text says an auto-compact window of about 250k; the proposal is 283k. The window is not the point where compaction fires. The one documented pair (400K window, compaction at about 367K) fits a fixed 33k margin (window 283k) and a proportional one (window about 270k) alike; which is right is unknown until a busy seat compacts. 283k is the upper of the two.
+- The flag takes effect only after the two seats are relaunched through `launch.py`. A seat started by hand has no window.
+- The `PreCompact` entry runs on every seat's auto-compaction and prints only for the two pilot seats.
+- Compactions seen today are idle ones (about 54.5 minutes idle). The window matters only for a busy seat.
+
+`tools/sessions/launch.py`, in `build_command` (plus the import of the constants and a launch test):
 
 ```diff
      cmd += ["--name", target.instance, "--agent", agent_name(target.role), "--agents", agent_definition(target.role, root)]
-+    if target.role.role in COMPACTION_PILOT_ROLES:
+-    return cmd, {"SESSION_ROLE": target.instance}
++    env = {"SESSION_ROLE": target.instance}
++    if target.instance in COMPACTION_PILOT_SEATS:
 +        cmd += ["--autocompact", str(PILOT_AUTOCOMPACT_WINDOW)]
-     return cmd, {"SESSION_ROLE": target.instance}
++        env[PILOT_WINDOW_ENV] = str(PILOT_AUTOCOMPACT_WINDOW)
++    return cmd, env
 ```
 
-A flag, not the env var: `--dry-run` shows it, child processes do not inherit it, and `/autocompact` can still change it in the seat. It takes effect at the seat's next launch or resume through `launch.py` only.
+A flag, not `CLAUDE_CODE_AUTO_COMPACT_WINDOW`: `--dry-run` shows it, child processes do not inherit a window, and `/autocompact` can still change it in the seat.
 
 `.claude/settings.json`, a new key in `hooks`:
 
@@ -82,22 +104,19 @@ Order: code PR (sections 1 to 3 and 5, inert without the two diffs except the 22
 
 Window: 5 working days or 10 compactions on the pilot seats, whichever comes first. Sources: transcripts (`compact_boundary`, request usage), run records, the `precompact` rows.
 1. Per testing-implementer compaction: mid-ticket or boundary (investigation Q3).
-2. Requests and ITE from the 250k crossing to reset or compaction, against 11 requests / 0.32M ITE; also from 225k. ITE computed as the lead's study does (#634 7801916927); get the formula from the lead, do not reinvent it.
+2. Each compaction is first split by the gap since the previous assistant row: idle (45 minutes or more) or window-triggered. Requests and ITE from the 250k crossing to reset or compaction, against 11 requests / 0.32M ITE; also from 225k. `testing-implementer-2` is reported beside them. ITE computed as the lead's study does (#634 7801916927); get the formula from the lead, do not reinvent it.
 3. PreCompact rows by state and reason; blocked is 0 by design.
 4. Lost open items: after each compaction the seat restates its open items and its planner diffs them.
-Also: `preTokens` of each pilot compaction against 250k (checks the 283k window).
+Also: `preTokens` of each window-triggered pilot compaction against 250k (checks the 283k window).
 
 ## Scope guards
 
-No change for non-pilot seats beyond nothing at all: every new behaviour is gated on the role. No second note checker. No blocking.
+Non-pilot seats see no change: every new behaviour is gated on the exact instance. No second note checker. No blocking.
 
 ## Acceptance criteria map
 
 AC1 section 2; AC2 section 3; AC3 section 6; AC4 section 4 and 7; AC5 section 5; AC6 section 7; AC7 CI.
 
-## Open for the planner
+## Settled by the planner (12-22)
 
-1. `testing-implementer-2` in the pilot? Plan says yes (same role).
-2. AC1 "once per session" read as once per crossing?
-3. Ticket says ~250k autoCompactWindow; the plan sets 283k so that compaction happens near 250k. Agree?
-4. Auto-compaction already happens on seats today (cause not established). The study's baseline and the pilot's saving may both be affected: tell the lead with the owner ask.
+Exact instances only; once per crossing (AC1 reworded); 283k as the proposal with its uncertainty stated; idle compaction is the known cause of today's compactions.

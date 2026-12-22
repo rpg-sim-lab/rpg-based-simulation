@@ -23,7 +23,9 @@ Labels: **D** documented (code.claude.com, read 2026-12-22), **O** observed on u
 - **The window is not the trigger point.** D: the `auto` window on 1M models is 400K and compaction happens at about 367K. I: trigger is about window - 33k, so compaction at ~250k needs a window of ~283k. A window of 250k would compact near 217k, before the 225k warning.
 - O: `~/.claude/settings.json` has `modelSettings` for `claude-opus-5-5` (800000) and `claude-sonnet-5-5` (600000) only (file modified 2026-12-22 15:22). Today's seats run `-5-6` models, which have no entry. The ticket's "800k / 600k" describes the 5-5 entries.
 - O: transcripts under `~/.claude/projects/` hold 334 `compact_boundary` rows, all `auto`. Since 12-17 `preTokens` runs 203k to 352k, including testing seats. So auto-compaction already happens, below both configured and default windows.
-- Not explained. I (unconfirmed): the hooks page counts "idle compaction" as `auto`, which could compact below the window. The pilot report must separate these from window-triggered ones if the transcript allows it; `compactMetadata` shows no field that obviously does.
+- Cause (lead's study, #634 7801916927): the 48 auto-compactions from 12-13 to 12-17 all fired after about 54.5 minutes idle, just before the 1 h cache expiry, 41 of them at 200-283k.
+- O: the 37 `compact_boundary` rows from 12-17 on fit it: every one follows the last assistant row by 45-65 minutes (median 54.7), `preTokens` 203k-352k. None looks window-triggered.
+- So the window only matters for a busy seat, and the `PreCompact` hook also covers idle compactions. Whether the window setting changes idle compaction is not documented.
 
 ## Q2: what PreCompact gets, and exit 2
 
