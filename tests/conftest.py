@@ -367,30 +367,10 @@ def _reset_catalog_registries():
     _restore_catalog_registries()
 
 
-@pytest.fixture(autouse=True)
-def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
-    """A Kernel built on a MOCKED rng writes its run output under tmp_path, never into the real data/runs.
-
-    Such a kernel used to leave run folders named after the mock in the working copy. Only a kernel that draws its own default run id from a
-    mock rng is affected (the draw is where the kernel names its run); every kernel on a real rng, one with an explicit run_id, and a repository
-    that names its own base_dir keep their behaviour, and a test that deliberately checks data/runs opts out with ``@pytest.mark.real_data_runs``."""
-    if request.node.get_closest_marker("real_data_runs"):
-        yield
-        return
-    if _SNAPSHOT is None:
-        # src has not been imported yet, so no Kernel exists to redirect. If the test imports it in its body the redirect
-        # cannot be installed any more, so say so instead of letting a Kernel write into the real data/runs.
-        yield
-        if "src.engine.kernel" in sys.modules:
-            pytest.fail(
-                "this test imported src inside its body; the kernel output redirect did not run. Import src at the top "
-                "of the test module (then the root conftest sets everything up), or mark the test real_data_runs.",
-                pytrace=False,
-            )
-        return
+def _redirect_mocked_rng_output(kernel_module: Any, monkeypatch: Any, tmp_path: Any) -> None:
+    """Send the run output of a Kernel on a mocked rng to tmp_path until the test's monkeypatch is undone."""
     from unittest.mock import NonCallableMock
 
-    from src.engine import kernel as kernel_module
     from src.observability.reporting import artifact_repository as repo_module
 
     state = {"mocked": False}
@@ -407,6 +387,52 @@ def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
 
     monkeypatch.setattr(kernel_module, "new_run_id", new_run_id)
     monkeypatch.setattr(repo_module.RunArtifactRepository, "__init__", redirected)
+
+
+class _AfterFirstKernelImport(importlib.abc.MetaPathFinder):
+    """Run `install` right after the body of ``src.engine.kernel`` has executed, once, then step aside."""
+
+    def __init__(self, install: Any) -> None:
+        self._install = install
+
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> Any:
+        if fullname != "src.engine.kernel" or self not in sys.meta_path:
+            return None
+        sys.meta_path.remove(self)
+        spec = importlib.util.find_spec(fullname)
+        if spec is None or spec.loader is None:
+            return spec
+        run_module = spec.loader.exec_module
+
+        def run_module_then_install(module: Any) -> None:
+            run_module(module)
+            self._install(module)
+
+        spec.loader.exec_module = run_module_then_install
+        return spec
+
+
+@pytest.fixture(autouse=True)
+def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
+    """A Kernel built on a MOCKED rng writes its run output under tmp_path, never into the real data/runs.
+
+    Such a kernel used to leave run folders named after the mock in the working copy. Only a kernel that draws its own default run id from a
+    mock rng is affected (the draw is where the kernel names its run); every kernel on a real rng, one with an explicit run_id, and a repository
+    that names its own base_dir keep their behaviour, and a test that deliberately checks data/runs opts out with ``@pytest.mark.real_data_runs``."""
+    if request.node.get_closest_marker("real_data_runs"):
+        yield
+        return
+    if _SNAPSHOT is None:
+        # src is not imported yet, so no Kernel exists. If the test imports it in its body, install right after the kernel module ran.
+        armed = _AfterFirstKernelImport(lambda kernel_module: _redirect_mocked_rng_output(kernel_module, monkeypatch, tmp_path))
+        sys.meta_path.insert(0, armed)
+        yield
+        if armed in sys.meta_path:
+            sys.meta_path.remove(armed)
+        return
+    from src.engine import kernel as kernel_module
+
+    _redirect_mocked_rng_output(kernel_module, monkeypatch, tmp_path)
     yield
 
 

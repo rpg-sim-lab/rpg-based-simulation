@@ -104,14 +104,44 @@ def _child_pytest(tmp_path: Path, test_source: str, plugin_source: str = "") -> 
     )
 
 
-def test_a_test_that_imports_src_in_its_body_fails_loudly_not_into_real_data_runs(tmp_path: Path) -> None:
-    """B1 of the review: the kernel-output redirect cannot be installed once the test body imports src, so the test fails."""
-    done = _child_pytest(tmp_path, "def test_lazy():\n    import src.engine.kernel  # noqa: F401\n")
-    assert done.returncode != 0, done.stdout[-1500:]
-    assert "imported src inside its body; the kernel output redirect did not run" in done.stdout
+_REAL_RNG = "from src.platform.rng import DeterministicRNG\n    rng = DeterministicRNG(1)"
+_MOCK_RNG = "from unittest.mock import MagicMock\n    rng = MagicMock()"
 
-    marked = _child_pytest(tmp_path, "import pytest\n\n@pytest.mark.real_data_runs\ndef test_lazy():\n    import src.engine.kernel  # noqa: F401\n")
-    assert marked.returncode == 0, marked.stdout[-1500:]
+
+def _body_import_test(name: str, rng: str, redirected: bool, marker: str = "") -> str:
+    """A test that imports the kernel in its body, names a run and checks where a default repository would write."""
+    return (
+        f"{marker}def {name}(tmp_path):\n    from src.engine import kernel\n    from src.observability.reporting.artifact_repository "
+        f"import RunArtifactRepository\n    {rng}\n    kernel.new_run_id(rng)\n"
+        f"    assert (RunArtifactRepository().base_dir == str(tmp_path / 'data_runs')) is {redirected}\n\n"
+    )
+
+
+@pytest.mark.parametrize(("rng", "redirected"), [(_REAL_RNG, False), (_MOCK_RNG, True)], ids=["real", "mock"])
+def test_a_kernel_imported_in_the_test_body_is_redirected_like_any_other(tmp_path: Path, rng: str, redirected: bool) -> None:
+    """The redirect is installed late, right after the kernel module runs; the next test in the process gets the normal path."""
+    source = _body_import_test("test_first", rng, redirected) + _body_import_test("test_second", _MOCK_RNG, True)
+    done = _child_pytest(tmp_path, source)
+    assert done.returncode == 0 and "2 passed" in done.stdout, done.stdout[-1500:]
+    assert not (tmp_path / "data" / "runs").exists()
+
+
+def test_an_armed_installer_whose_test_never_imports_src_leaves_nothing_behind(tmp_path: Path) -> None:
+    """Each test arms its own installer and removes it at teardown, without importing src."""
+    source = (
+        "import sys\n\ndef test_no_src():\n    assert 'src' not in sys.modules\n\n"
+        "def test_after():\n    armed = [f for f in sys.meta_path if type(f).__name__ == '_AfterFirstKernelImport']\n"
+        "    assert len(armed) == 1 and 'src' not in sys.modules  # this test's own, never an earlier one's\n"
+    )
+    done = _child_pytest(tmp_path, source)
+    assert done.returncode == 0 and "2 passed" in done.stdout, done.stdout[-1500:]
+
+
+def test_real_data_runs_still_opts_out_of_the_late_redirect(tmp_path: Path) -> None:
+    """The opt-out marker also covers a kernel imported in the body."""
+    source = "import pytest\n\n" + _body_import_test("test_marked", _MOCK_RNG, False, "@pytest.mark.real_data_runs\n")
+    done = _child_pytest(tmp_path, source)
+    assert done.returncode == 0, done.stdout[-1500:]
 
 
 def test_a_failed_snapshot_makes_every_later_test_fail_instead_of_running_without_isolation(tmp_path: Path) -> None:
