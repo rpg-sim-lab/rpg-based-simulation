@@ -771,12 +771,13 @@ def is_game_code(path: str) -> bool:
 
 def track_of(head_ref: str, changed: list[str]) -> "tuple[str | None, str]":
     """(track, how): the branch prefix naming a domain, else the one domain owning every owned changed file."""
-    candidates = [(d.name, d.name) for d in load_roster().domains] + list(BRANCH_ALIASES.items())
+    roster = load_roster()
+    candidates = [(d.name, d.name) for d in roster.domains] + list(BRANCH_ALIASES.items())
     best = max((dom for pre, dom in candidates if head_ref.startswith((pre + "-", pre + "/"))),
                key=len, default=None)
     if best:
         return best, "prefix"
-    domains = {r.domains[0] for p in changed if (r := route_path(p)).status == OWNED and r.domains}
+    domains = {r.domains[0] for p in changed if (r := route_path(p, roster)).status == OWNED and r.domains}
     return (next(iter(domains)), "route") if len(domains) == 1 else (None, "")
 
 
@@ -793,9 +794,27 @@ def _parse_ts(value: object) -> datetime | None:
         return None
 
 
+def _closed_since(api: Api, repo_path: str, since: datetime) -> "tuple[list, int]":
+    """Closed PRs, newest update first, stopping at the first page whose last item was updated before `since`.
+
+    merged_at <= updated_at, so nothing merged inside the window can be on a later page.
+    """
+    items: list = []
+    page = 1
+    while True:
+        status, body = api(f"{repo_path}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page={page}")
+        if status != 200 or not isinstance(body, list):
+            return [], status or -1
+        items += body
+        last = _parse_ts(body[-1].get("updated_at")) if body else None
+        if len(body) < 100 or (last is not None and last < since):
+            return items, 200
+        page += 1
+
+
 def _recent_no_code(ctx: Context, track: str, since: datetime) -> "tuple[list[str], str]":
     """(#n of the other no-code PRs merged on the track since `since`, '' or an `unknown (...)` state)."""
-    prs, status = _paged(ctx.api, f"/repos/{ctx.repo}/pulls?state=closed&sort=updated&direction=desc")
+    prs, status = _closed_since(ctx.api, f"/repos/{ctx.repo}", since)
     if status != 200:
         return [], f"unknown (pulls API {status})"
     recent = []

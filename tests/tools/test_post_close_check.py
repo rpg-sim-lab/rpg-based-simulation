@@ -1081,3 +1081,15 @@ def test_batching_t9_over_the_cap_is_unknown(tmp_path: Path) -> None:
     many = [merged(100 + n, 1) for n in range(pcc.OD12_MAX_PRS + 1)]
     line = batching(tmp_path, {THIS: (200, {"body": ""}), CLOSED: (200, many)})
     assert line.state.startswith("unknown (") and "cap" in line.state
+
+
+def test_batching_paging_stops_once_a_page_is_older_than_the_window(tmp_path: Path) -> None:
+    old = (NOW - timedelta(hours=40)).isoformat()
+    page1 = [{**merged(100 + n, 40), "updated_at": old} for n in range(100)]
+    calls: list[str] = []
+    c = ctx(tmp_path, ["agent-working/tickets/done/TCK-X.md"], api=fake_api(
+        {THIS: (200, {"body": ""}), CLOSED: (200, page1), "/repos/o/r/pulls?state=closed&sort=updated&direction=desc"
+                                                          "&per_page=100&page=2": (200, [])}, calls))
+    c.head_ref = "aw-mine"
+    assert pcc.batching_line(c, now=NOW).state == pcc.PASS
+    assert not any("page=2" in x for x in calls)
