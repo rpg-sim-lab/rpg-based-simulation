@@ -119,7 +119,11 @@ def _append_row(payload: dict, session_id: str, tokens: int, limit: int, state_r
         record = {"ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "session_id": session_id,
                   "session_role": find_session_instance(state_root, session_id), "context": tokens, "limit": limit,
                   "event": payload.get("hook_event_name")}
-        target = _toplevel(payload.get("cwd") or ".") / AGENT_MONITORING / "data" / now.strftime("%G-W%V") / ROWS_FILE
+        from monitoring_batch_identifier import resolve_write_target  # noqa: PLC0415 - only on a crossing
+
+        week = now.strftime("%G-W%V")
+        tree = _toplevel(payload.get("cwd") or ".")
+        target = resolve_write_target(ROWS_FILE.removesuffix(".jsonl"), iso_week=week, cwd=tree)
         target.parent.mkdir(parents=True, exist_ok=True)
         write_line(target, json.dumps(record, separators=(",", ":")))
     except Exception:  # noqa: BLE001 - monitoring write failure never fails the caller

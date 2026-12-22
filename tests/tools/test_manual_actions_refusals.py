@@ -27,7 +27,7 @@ def test_a_closing_row_pairs_with_the_first_and_nothing_is_edited(tmp_path: Path
     """A second row closes the first; the first line stays."""
     _record(tmp_path)
     _record(tmp_path, approved_at="2026-12-22T02:02:29Z")
-    lines = next(tmp_path.glob("*/manual_actions.jsonl")).read_text(encoding="utf-8").splitlines()
+    lines = next(tmp_path.glob("*/*.manual_actions.jsonl")).read_text(encoding="utf-8").splitlines()
     assert len(lines) == 2
     [merged] = ma.load_refusals(tmp_path)
     assert merged["wait_min"] == 10.4
