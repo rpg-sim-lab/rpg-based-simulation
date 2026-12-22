@@ -40,9 +40,9 @@ Today a town region belongs to `Faction.HERO_GUILD` at build and at liberation, 
 rpg-planner (u24) said OK to start on 2026-12-22, by message, on two conditions: it reads this brief before dispatch, and it reads the plan before any `src/` change. G4 below replaces the spec's G4, and the 24,000-tick window is not required (#1093 7836193209: one standard kit per behaviour PR).
 
 ## Scope
-1. **Region owner at build.** `src/worldbuilding/compiler.py:563` and `src/worldassembly/resolver.py:976` read the town's declared faction. The default is `town_council`, declared in data.
+1. **Region owner at build.** `src/worldbuilding/compiler.py:563` and `src/worldassembly/resolver.py:976` read the town's declared faction. `data/content/world/runtime_regions.yaml` already declares a `controlling_faction` per region (hometown: town_council), which the build ignores: use that declaration if it fits, and do not add a second one. The default is `town_council`. Only town regions start reading it: the same file declares owners for wild and hostile regions too, and those regions keep starting with no owner, as today.
 2. **Region owner at liberation.** `src/engine/world_dynamics.py:155-156`, including the string `"HERO_GUILD"` written into the SOVEREIGNTY_SHIFT event. The MONSTER_HORDE side (`:159`, `src/world/influence.py:63`) is item 6 stage R2's and stays.
-3. **Treasury.** The town's coin sits under the council's key (`src/core/treasury.py`, `_compile_factions` in `src/worldbuilding/compiler.py:373-395`). Rename the key literals in `src/perf/scenarios.py:448` and `src/perf/governance_scenarios.py:54`.
+3. **Treasury.** The town's coin sits under the council's key, with the starting amounts ruled below (`src/core/treasury.py`, `_compile_factions` in `src/worldbuilding/compiler.py:373-395`). Rename the key literals in `src/perf/scenarios.py:448` and `src/perf/governance_scenarios.py:54`.
 4. **Bodies.** The three hero_adventurers bodies (`data/content/world_modules/hero_adventurers.yaml`) and `EntityGenerator.spawn_hero` (`src/systems/world_systems/generator.py:150`) take the council's faction. Occupation `hero` is kept.
 5. **Relationship rows.** `data/content/social/faction_relationships.yaml` and the group lists in `perspectives.yaml`, as in spec section 8: drop the rows that have a town_council twin, and re-key the two forest_wardens rows.
 6. Tests, the three parity rows, the Bible lines (ch07 and `docs/mechanics/regional_sovereignty.md`), and a divergence entry with the next free number at commit time.
@@ -50,14 +50,15 @@ rpg-planner (u24) said OK to start on 2026-12-22, by message, on two conditions:
 ## Out of Scope
 - Deleting `Faction.HERO_GUILD`, the `hero_guild` faction or `hero_guild_perspective`: stage 8e. Nine or more simulation scenarios still use the perspective.
 - `src/world/environment.py` (stronghold aura): R3b removes `get_aura_multipliers`. Do not edit the file.
-- `src/world/regional_sovereignty.py:48, :82`: R3.
 - A typed treasury per catalog faction: M2.
 - Files of #1203, 8a (3e8e9aec3) and R3b (31b046c03).
 
 ## Acceptance Criteria
 - [ ] No town region is owned by `Faction.HERO_GUILD` at build or after a liberation, in any world.
-- [ ] G4 at t0: total coin and the town purse as ruled under "Open question 1"; no coin under `faction_hero_guild_gold`.
-- [ ] G4 on every tick, in each arm: change in total coin = declared mints - declared sinks, residual 0. No credit to `faction_hero_guild_gold` at head.
+- [ ] G4 at t0: total coin equals BASE's, and the town owner's purse equals the town owner's purse in BASE (3,000 in the gate worlds).
+- [ ] G4 on every tick, in each arm: change in total coin = declared mints - declared sinks, residual 0.
+- [ ] At head, `faction_hero_guild_gold` has no credit and no debit after t0. It may hold coin.
+- [ ] The plan has a t0 table for every world, not only the gate worlds: town owner's purse and total coin, BASE and head. A world whose declared factions make the ruling impossible is listed for rpg-planner to rule.
 - [ ] A before/after table of `serves()` for every faction in factions.yaml against the town owner (old: hero_guild, new: town_council). It is computed statically. Each changed cell is explained in the PR.
 - [ ] A checkpoint or campaign carry-over that holds `faction_hero_guild_gold` loses no coin, or the plan shows that none can be loaded across this change.
 - [ ] New numbers live in `data/`. The tuning-literal gate (#1211) passes; only rpg-planner writes law/move/not_tuning.
@@ -88,13 +89,14 @@ rpg-planner (u24) said OK to start on 2026-12-22, by message, on two conditions:
 ## Assumptions / Open Questions
 Read by rpg-planner-ubuntu on main 5f9962387 by grep and reading; nothing was run.
 
-**Open question 1 (rpg-planner rules before any src change): the t0 purse.** The three G4 conditions sent on 2026-12-22 cannot all hold. `_compile_factions` adds 1,000 coin per declared faction to its legacy bucket. All three gate worlds declare hero_guild, forest_wardens and dwarven_mine_clan (all in bucket HERO_GUILD) and town_council. So BASE should start with 3,000 in the hero-guild purse, which towns spend, and 1,000 in the council purse, which no town spends. Total equal, town purse equal to 3,000, and nothing under the old key leaves the council's own 1,000 without a place.
-- A (recommended): add both. The council starts with 4,000 and the total is unchanged. The towns can spend 1,000 more than in BASE; the PR says so and the hunger rows show it.
-- B: the council starts with 3,000 and its idle 1,000 is not created. Town spending is unchanged; the total is 1,000 lower at t0, as a declared change.
-- Not an option: only re-pointing the owner. The town purse would fall from 3,000 to 1,000, and 3,000 would sit under the old key.
+**The t0 purse: RULED by rpg-planner on 2026-12-22 (message to rpg-planner-ubuntu).** The accepted rule (politics-authority.md, owner #1045 7332882672) says the treasury "pays and receives what it does today; only the owner's name changes. No amount is minted, lost or moved by the change."
+- By reading: `_compile_factions` adds 1,000 coin per declared faction to its legacy bucket. All three gate worlds declare hero_guild, forest_wardens and dwarven_mine_clan (bucket HERO_GUILD) and town_council. So BASE starts with 3,000 in the purse towns spend and 1,000 idle in the council's.
+- At head the council's purse, which towns spend, starts at 3,000: town_council, forest_wardens and dwarven_mine_clan at 1,000 each.
+- hero_guild keeps its own 1,000 under `faction_hero_guild_gold`, idle. Stage 8e removes it with the faction.
+- The total is 4,000, as in BASE.
 
 **The plan answers each of these before any src change:**
-1. forest_wardens and dwarven_mine_clan stay in bucket HERO_GUILD. Where does their starting coin go, in the gate worlds and in the other worlds that declare them, so that none is credited to the old key?
+1. How does the wardens' and the dwarves' coin reach the council's purse? Changing their `legacy_engine_bucket` to TOWN_COUNCIL in factions.yaml is the plain way, but it also changes the bucket of their bodies. List every reader of the bucket, with the effect. If one changes a decision, bring rpg-planner the alternative.
 2. Liberation covers any region, not only towns. Which declared faction does a region with no town get?
 3. `src/domains/campaigns/runner.py:66` and `src/testing/scenario_runner.py:59` still build HERO_GUILD bodies: move them, or list them for 8e with the effect.
 4. What happens to a checkpoint or a campaign carry-over holding the old key?
