@@ -16,6 +16,7 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
+from src.engine.danger_reports import report_target_id, reported_dangers
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,
@@ -225,31 +226,56 @@ class CombatEngageScorer(GoalScorer):
                 combat_engaged=True))
         ]
         
-        if not hostiles:
-            return GoalScore(kind=GoalKind.COMBAT_ENGAGE, utility=0.0)
-            
-        nearest_hostile = min(
-            hostiles,
-            key=lambda n: abs(n.navigation.position[0] - entity.navigation.position[0]) +
-                          abs(n.navigation.position[1] - entity.navigation.position[1])
-        )
-        
-        utility = 40.0
-        utility += entity.identity.personality.bravery * 40.0
-        
-        # Stamina contribution
-        if hasattr(entity, "stamina") and entity.stamina.max_stamina > 0:
-            utility += (entity.stamina.current / entity.stamina.max_stamina) * 20.0
-            
-        utility = max(0.0, utility)
-        return GoalScore(
-            kind=GoalKind.COMBAT_ENGAGE,
-            utility=utility,
-            target_id=str(nearest_hostile.id),
-            target_pos=nearest_hostile.navigation.position,
-            target_entity_id=nearest_hostile.id,
-            metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY},
-        )
+        base = _engage_base(entity)
+        return _seen_or_reported(entity, state, base, _seen_engage(entity, base, hostiles))
+
+
+def _engage_base(entity: EntityState) -> float:
+    """The engage score of a hostile the subject sees: its bravery and stamina."""
+    utility = 40.0
+    utility += entity.identity.personality.bravery * 40.0
+
+    # Stamina contribution
+    if hasattr(entity, "stamina") and entity.stamina.max_stamina > 0:
+        utility += (entity.stamina.current / entity.stamina.max_stamina) * 20.0
+
+    return max(0.0, utility)
+
+
+def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
+    """The candidate on the nearest hostile the subject sees, or a zero score."""
+    if not hostiles:
+        return GoalScore(kind=GoalKind.COMBAT_ENGAGE, utility=0.0)
+    nearest = min(
+        hostiles,
+        key=lambda n: abs(n.navigation.position[0] - entity.navigation.position[0]) +
+                      abs(n.navigation.position[1] - entity.navigation.position[1])
+    )
+    return GoalScore(
+        kind=GoalKind.COMBAT_ENGAGE,
+        utility=base,
+        target_id=str(nearest.id),
+        target_pos=nearest.navigation.position,
+        target_entity_id=nearest.id,
+        metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY},
+    )
+
+
+def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: float, seen: GoalScore) -> GoalScore:
+    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it."""
+    answers = reported_dangers(entity, state)
+    if not answers:
+        return seen
+    best = max(answers, key=lambda a: (a.factor, a.report.last_tick, -a.report.affected_id))
+    if base * best.factor <= seen.utility:
+        return seen
+    return GoalScore(
+        kind=GoalKind.COMBAT_ENGAGE,
+        utility=base * best.factor,
+        target_id=report_target_id(best.report),
+        target_pos=best.report.place,
+        metadata={"obj_kind": ObjectiveKind.REACH_LOCATION},
+    )
 
 
 class CombatRetreatScorer(GoalScorer):

@@ -29,6 +29,7 @@ from src.core.strategic import (
     end_record,
     note_threat_state,
 )
+from src.engine.danger_reports import is_report_objective, report_outcome
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -132,9 +133,12 @@ def objective_outcome(
     hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState"
 ) -> Optional[ObjectiveOutcome]:
     """The one predicate for "has this project's active objective ended": a retreat by its threat, entity-targeted objectives by their target, contract projects
-    by their contract. Shared by the evaluator and the work queue."""
+    by their contract, a reported answer by its report. Shared by the evaluator and the work queue."""
     if project.kind == GoalKind.COMBAT_RETREAT:
         return retreat_outcome(hero, state, project, objective)
+    if is_report_objective(project, objective):
+        reported = report_outcome(hero, project, objective)
+        return None if reported is None else ObjectiveOutcome(*reported)
     outcome = entity_target_outcome(hero, state, objective) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
     return None if outcome is None else ObjectiveOutcome(*outcome)
 

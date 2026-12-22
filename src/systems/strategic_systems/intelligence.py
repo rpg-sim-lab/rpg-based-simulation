@@ -130,6 +130,7 @@ from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, contract_project_id
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
+from src.engine.danger_reports import has_new_report
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 from src.systems.strategic_systems.town_targeting import nearest_town_tile
@@ -275,7 +276,7 @@ class StrategicIntelligenceSystem:
                 pending_inventory = InventoryService.apply_update(entity.inventory, ent_upd.inventory)
             
             eval_concerns = should_run(state.tick, e_id, cadence.concern_evaluation)
-            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence)
+            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or has_new_report(entity, state.tick)
             
             if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads and not entity.navigation.giveup_records:  # F2 v2.2a C(a): a pending give-up record takes the slow pass (the one consume site)
                 nav_changed = False
@@ -492,7 +493,7 @@ class StrategicIntelligenceSystem:
                 strat_up = replace(strat_up, concerns_add_or_update=concerns_to_add)
 
             # --- 3. Strategic Intents ---
-            if should_run(state.tick, e_id, cadence.strategic_intelligence):
+            if eval_intents:
                 temp_entity = entity
                 active_blockers = {**entity.strategic.blockers}
                 for b in strat_up.blockers_add_or_update:

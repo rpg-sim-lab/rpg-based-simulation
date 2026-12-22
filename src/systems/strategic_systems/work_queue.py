@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Tuple, List, Set, Optional, TYPE_CHECKING
 from src.core.state import EntityState
 from src.core.strategic import ProjectStatus, ObjectiveStatus, ContractStatus
+from src.engine.danger_reports import has_new_report
 from src.systems.strategic_systems.entity_target_objective import project_transition_pending
 
 if TYPE_CHECKING:
@@ -48,7 +49,7 @@ class StrategicWorkQueue:
         if update.force_full_scan or dirty is None:
             return tuple(eligible_ids)
 
-        tier1: List[int] = []  # failed action/path
+        tier1: List[int] = []  # failed action/path, or a new danger report
         tier2: List[int] = []  # unresolved blockers
         tier3: List[int] = []  # active project transition
         tier4: List[int] = []  # biological emergency
@@ -66,7 +67,7 @@ class StrategicWorkQueue:
             # 1. Failed action / path
             nav_fail = entity.navigation.wait_count >= 5 or entity.navigation.oscillation_count >= 3
             intent_fail = any(not r.accepted for r in entity.identity.latest_intent_results)
-            if nav_fail or intent_fail:
+            if nav_fail or intent_fail or has_new_report(entity, state.tick):  # a new danger report is weighed this pass
                 tier1.append(e_id)
                 added = True
 
