@@ -12,6 +12,7 @@ from src.core.state import CombatComponent, BiologicalComponent, PersonalityComp
 from src.domains.combat_engagement.phase import CombatEngagementPhase
 from src.engine.engagement_candidates import select_engagement_candidate
 from tests.tools.perf_assertions import assert_perf_threshold
+from src.engine.power_judgement import judge_power
 
 
 def _entity(e_id, x=0.0, y=0.0):
@@ -52,11 +53,11 @@ def test_performance_budget_100_entities():
 
     # Warmup — at least 10 ticks to amortize JIT/import costs per contract §3.2
     for _ in range(10):
-        CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
+        CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate, judge=judge_power)
 
     # Measure execution time (single sample after warmup)
     start = time.perf_counter()
-    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate)
+    update = CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate, judge=judge_power)
     end = time.perf_counter()
 
     duration_ms = (end - start) * 1000.0

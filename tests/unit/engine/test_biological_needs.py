@@ -17,6 +17,7 @@ from src.engine.service_reach import service_tile
 from src.core.update_models.resources import ResourceTransferIntent
 from src.engine.service_prices import EAT_PRICE_GOLD, INN_MEAL_HUNGER
 from src.engine.town_resolution import TownResolutionSystem
+from tests.helpers.judgement import clock
 
 
 @pytest.fixture(scope="module")
@@ -208,16 +209,16 @@ def _forager(hunger, berries=0):
 
 def test_a_hungry_subject_carrying_food_eats_it_with_no_building():
     from src.engine.tactical_rest import EAT_CARRIED_MIN_HUNGER, eat_carried_update
-    upd = eat_carried_update(_forager(EAT_CARRIED_MIN_HUNGER, berries=1), [])
+    upd = eat_carried_update(_forager(EAT_CARRIED_MIN_HUNGER, berries=1), [], clock())
     assert upd.task.payload_set["action"] == "EAT" and upd.task.payload_set["reason"] == "EAT_CARRIED"
-    assert eat_carried_update(_forager(EAT_CARRIED_MIN_HUNGER - 1, berries=1), []) is None  # a meal would be wasted
-    assert eat_carried_update(_forager(90.0), []) is None  # nothing carried: no relief from this action (no engine charity)
+    assert eat_carried_update(_forager(EAT_CARRIED_MIN_HUNGER - 1, berries=1), [], clock()) is None  # a meal would be wasted
+    assert eat_carried_update(_forager(90.0), [], clock()) is None  # nothing carried: no relief from this action (no engine charity)
 
 
 def test_a_present_threat_outranks_eating_carried_food(monkeypatch):
     import src.engine.tactical_rest as tactical_rest
     monkeypatch.setattr(tactical_rest, "present_threat_terms", lambda entity, hostiles, tick=None: ["threat"])
-    assert tactical_rest.eat_carried_update(_forager(90.0, berries=1), [object()]) is None
+    assert tactical_rest.eat_carried_update(_forager(90.0, berries=1), [object()], clock()) is None
 
 
 def test_eating_consumes_the_carried_item_and_removes_its_hunger():

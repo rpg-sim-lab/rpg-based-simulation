@@ -15,12 +15,12 @@ being clearly outmatched. Merely seeing a hostile somewhere is not such a threat
 from __future__ import annotations
 
 from enum import Enum
-from typing import List, Optional, Sequence
+from typing import TYPE_CHECKING, List, Sequence
 
+from src.content.power_settings import power_settings
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.core.state import EntityState
-from src.domains.combat_engagement.power import apparent_power
 from src.engine.need_wake import NEED_WAKE_CADENCE
 
 # What another body can be observed doing lives in the leaf module ``observed_acts``; imported back so existing imports from here keep working.
@@ -32,7 +32,12 @@ from src.engine.observed_acts import (  # noqa: F401
     coming_for,
     distance_to,
 )
+from src.engine.perceived_neighbours import uncapped_perceived
+from src.engine.power_judgement import judge_power
 from src.engine.starvation import STARVING_LINE
+
+if TYPE_CHECKING:
+    from src.engine.judgement_context import JudgementContext
 
 # A subject whose safety disposition is above this is "cautious" for the SAFETY_PRESSURE_RETREAT branch (the
 # value that gate has always used; content has levels 0.9 and 0.75 and below, so it separates high from the rest).
@@ -44,8 +49,7 @@ CAUTIOUS_SAFETY_PRESSURE = 0.75
 WOUNDED_HP_RATIO = 0.7
 # A hostile this close (Manhattan) is adjacent: it can strike the subject now (melee reach is orthogonal, MOV-07).
 ADJACENT_DISTANCE = 1.0
-# Near hostiles outmatch the subject when their summed apparent power reaches this multiple of its own.
-OUTMATCH_RATIO = 1.5
+# Near hostiles outmatch the subject when their summed band weights reach ``outmatch_ratio`` (data: ``power_settings.yaml``); each weighs ``band_step`` to the band difference.
 
 
 class ThreatTerm(str, Enum):
@@ -77,11 +81,12 @@ def perceived_threats(entity: EntityState, neighbors: List[EntityState]) -> List
     ]
 
 
-def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> List[ThreatTerm]:
+def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], state: "JudgementContext") -> List[ThreatTerm]:
     """
     The AGENCY-07 threat terms that hold for `entity` given the hostiles it perceives, in a fixed order; empty when
     nothing present threatens it (seeing a distant, untargeting hostile at full health is not a threat).
     """
+    tick = state.tick
     terms: List[ThreatTerm] = []
     if entity.combat.hp / max(1, entity.combat.max_hp) < WOUNDED_HP_RATIO:
         terms.append(ThreatTerm.WOUNDED)
@@ -92,21 +97,34 @@ def present_threat_terms(entity: EntityState, hostiles: Sequence[EntityState], t
         terms.append(ThreatTerm.TARGETED)
     if any(_is_closing(entity, h, d) for h, d in zip(hostiles, distances)):
         terms.append(ThreatTerm.CLOSING)
-    near_power = sum(apparent_power(h) for h, d in zip(hostiles, distances) if d <= THREAT_RANGE)
-    if near_power > 0.0 and near_power >= OUTMATCH_RATIO * apparent_power(entity):
+    if _outmatched(entity, [h for h, d in zip(hostiles, distances) if d <= THREAT_RANGE], state):
         terms.append(ThreatTerm.OUTMATCHED)
     return terms
 
 
-def present_threats(entity: EntityState, hostiles: Sequence[EntityState], tick: Optional[int] = None) -> List[EntityState]:
+def _outmatched(entity: EntityState, near: Sequence[EntityState], state: "JudgementContext") -> bool:
+    """The near hostiles together outweigh the subject. Each one weighs ``band_step`` to (its base band + its visible condition - the subject's band), read through the power seam; the company
+    term is left out because the sum already counts the group. One equal hostile weighs 1, two weigh 2."""
+    if not near:
+        return False
+    rules = power_settings()
+    perceived = uncapped_perceived(entity, state)
+    total = 0.0
+    for hostile in near:
+        judgement = judge_power(entity, hostile, state, settings=rules, perceived=perceived)
+        total += rules.band_step ** (judgement.base_band + judgement.condition_delta - judgement.own_band)
+    return total >= rules.outmatch_ratio
+
+
+def present_threats(entity: EntityState, hostiles: Sequence[EntityState], state: "JudgementContext") -> List[EntityState]:
     """The perceived ``hostiles`` when they make a present threat to ``entity`` (`present_threat_terms` is non-empty), else none: the ONE test that a panic flight
     (`TacticalDecisionSystem`), a retreat project's adoption (`CombatRetreatScorer`) and its completion (`retreat_outcome`) share (TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT)."""
-    return list(hostiles) if hostiles and present_threat_terms(entity, hostiles, tick) else []
+    return list(hostiles) if hostiles and present_threat_terms(entity, hostiles, state) else []
 
 
-def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float, tick: Optional[int] = None) -> bool:
+def safety_retreat_warranted(entity: EntityState, hostiles: Sequence[EntityState], safety_pressure: float, state: "JudgementContext") -> bool:
     """A cautious subject retreats only from a present threat; it never retreats from a hostile merely seen."""
-    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles, tick))
+    return bool(hostiles) and safety_pressure > CAUTIOUS_SAFETY_PRESSURE and bool(present_threat_terms(entity, hostiles, state))
 
 
 def _hit_acts_on(hostile: EntityState, subject: EntityState, tick: int) -> bool:

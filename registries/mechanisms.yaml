@@ -346,7 +346,7 @@ mechanisms:
     systems: [combat]
     depends_on: [personality]
     state: done
-    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService, src/engine/engagement_candidates.py::select_engagement_candidate]
+    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService, src/engine/engagement_candidates.py::select_engagement_candidate, src/engine/power_judgement.py::judge_power]
     verified:
       instrument: scenario
       verdict: observed
@@ -1815,7 +1815,7 @@ mechanisms:
     implemented_by:
       - src/cognition/knowledge_model.py::KnowledgeModelService
       - src/content/common_knowledge_seed.py::seeded_knowledge
-      - src/cognition/common_knowledge.py::combat_capability_against
+      - src/cognition/common_knowledge.py::believed_danger_rank
     verified:
       instrument: scenario
       verdict: observed
@@ -1836,7 +1836,7 @@ mechanisms:
         through a real `Kernel.tick_once()`; with the flag off (real default), it stays empty.
         Positive control confirms `KnowledgeModelService.assimilate()` itself is not broken.
         KNOW-04 (TCK-20260912-CAPABILITY-CONTEXT-REGION-ENEMY-DATA-ALWAYS-EMPTY): `seeded_knowledge` seeds each subject's
-        common-knowledge danger facts at spawn and `combat_capability_against` reads them; seeding runs at spawn regardless of
+        common-knowledge danger facts at spawn and `believed_danger_rank` reads them for the power seam; seeding runs at spawn regardless of
         `ENABLE_SELF_MODEL_COGNITION`; the update service stays gated.
   - id: causal_spatial_memory
     layer: entity

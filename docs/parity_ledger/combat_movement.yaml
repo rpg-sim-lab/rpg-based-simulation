@@ -4201,24 +4201,23 @@
   divergence_note: null
   support_boundary: null
 - id: COMB-316
-  text: Tactical target-selection sort (TacticalDecisionSystem.target_score()) incorporates
-    a subjective capability-estimate signal -- an entity that reads itself as more
-    capable of beating a specific hostile kind prioritizes that hostile higher, ahead
-    of raw HP/distance but behind group focus-fire bias and target-selection hysteresis.
-    The signal comes from the acting entity's own common-knowledge fact about the
-    hostile's species (KNOW-04); a kind with no declared belief is neutral and recorded
-    as uninformed.
+  text: Tactical target-selection sort (TacticalDecisionSystem.target_score()) orders
+    hostiles by the one power judgement -- an entity that stands more bands above a
+    hostile (own band minus perceived band) prioritizes that hostile higher, ahead
+    of the visible hp fraction and distance but behind group focus-fire bias and target-selection
+    hysteresis. The judgement is the only combat-capability read; the earlier subjective
+    capability estimate is removed.
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: TacticalDecisionSystem.target_score() folds -capability_confidence
-    into the sort tuple, read through src/cognition/common_knowledge.py::combat_capability_against
-    from entity.self_model.knowledge.facts['danger.<species>'] (seeded at spawn from
-    SpeciesDefinition.common_knowledge in all three spawn paths, certainty 0.3, source_id
-    common_knowledge). The silent _ENEMY_DANGER table is removed (it matched 0 of
-    666 compiled kinds, so the term used to be a constant). Ad hoc, read-only. Landed
+  v2_evidence: TacticalDecisionSystem.target_score() judges each hostile once with judge_power
+    and folds -(own_band - perceived_band) into the sort tuple; the hp term is the
+    hostile's visible fraction (hp / max_hp), not raw hp. combat_capability_against,
+    the combat term of CapabilityEstimateService, CapabilityContext.for_combat and
+    combat_enemies, and TacticalDecisionSystem.select_best_target are deleted. The
+    kind belief the judgement reads for an unmet body is believed_danger_rank. Landed
     in TCK-20260831-CAPABILITY-DRIVEN-TARGETING; the belief source in TCK-20260912-CAPABILITY-CONTEXT-REGION-ENEMY-DATA-ALWAYS-EMPTY
-    (divergence 2.82).
+    (divergence 2.82); the single seam in TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM.
   proof_type: unit
   test_path: tests/unit/combat/test_capability_driven_targeting.py
   divergence_note: null

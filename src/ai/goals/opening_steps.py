@@ -19,7 +19,6 @@ from typing import List, Optional, Tuple
 
 from src.ai.goals.base import OpeningStepKind
 from src.content.perception_settings import perception_settings
-from src.core.calendar import is_night
 from src.core.cognition import KnownPlace
 from src.core.items import food_hunger_recovery
 from src.core.state import (
@@ -135,7 +134,7 @@ def _hunt_step(entity: EntityState, state: AuthoritativeState) -> OpeningStep:
     relation is read again at every decision, so a subject that is fed or no longer perceives the target stops hunting."""
     best, best_distance = None, 0.0
     for other in perceived_neighbours(entity, state, HUNT_RADIUS):
-        if relation(entity, other, night=is_night(state.world_time), tick=state.tick) is not Relation.PREDATION:
+        if relation(entity, other, state=state) is not Relation.PREDATION:
             continue
         distance = _within(entity, other.navigation.position, HUNT_RADIUS)
         if distance is not None and (best is None or distance < best_distance):

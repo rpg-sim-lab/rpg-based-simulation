@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "40516c4150230573d3dff47cb7ab5404f4ec7e8a",
+  "close_ts": "2026-12-22T01:51:18Z",
+  "closure_id": "TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM",
+    "claude-TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM-1797904274568"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9de6e4d3-7839-4059-bc2f-65697bb81aa7": "rpg-implementer"
+  },
+  "session_ids": [
+    "9de6e4d3-7839-4059-bc2f-65697bb81aa7"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM",
+  "tier": "standard",
+  "writer": "hand"
+}
