@@ -139,7 +139,8 @@ New tests: tests/tools/test_host_queue_v6.py. Runs through the host queue (kit s
 - Known gap: (iii) no test runs a nested `systemd-run --user --scope` child in the foreground; the session TERM covers it by design.
 - Known gap: the interim: main's cli is v5 and writes no caps row; planners approve from this branch's tree until the PR merges.
 - CI on #1208 at 747d1e6b4 ran the 3 scope tests and they failed (`Tools · f–z`). Cause: `tests/tools/conftest.py` gives every tools test a tmp `XDG_RUNTIME_DIR`; the skip probe ran before that, so it passed, and the tests could not reach the user manager on a runner with no `DBUS_SESSION_BUS_ADDRESS` (u24 has it set, so q241 passed there). Fix: the 3 tests get the real `XDG_RUNTIME_DIR` back, and the probe now requires a nested scope that is listed and a `MemoryMax` that kills. Reproduced on u24 with `env -u DBUS_SESSION_BUS_ADDRESS`. Whether the runner runs or skips them is shown only by CI at the new head.
-- q255 (head 0d91db903, planner-approved, on u24): rc 0; the 3 scope tests ran and passed (`3 passed, 38 deselected`); v6 + vendored files 46 passed, 1 skipped (the live-lib compare, `HOST_QUEUE_LIVE_LIB` unset; no scope test skipped).
+- q255 (head 0d91db903, planner-approved, on u24): rc 0; the 3 scope tests ran and passed with `DBUS_SESSION_BUS_ADDRESS` unset, as on CI (`3 passed, 38 deselected`); v6 + vendored files 46 passed, 1 skipped (the live-lib compare, `HOST_QUEUE_LIVE_LIB` unset; no scope test skipped).
+- Merged head 106929b38 (main 0c9347c21, no conflict), light run of the six `test_host_queue*.py` files on u24: 148 passed, 1 skipped (the same live-lib compare).
 
 ## Files Changed
 tools/sessions/host_queue/v6/ (new, SHA256SUMS), tools/sessions/host_queue/{approve,cli,control,install}.py, tests/tools/test_host_queue_v6.py, docs/guides/host_queue.md, agent-working monitoring data.
