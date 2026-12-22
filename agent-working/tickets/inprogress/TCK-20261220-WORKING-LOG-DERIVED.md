@@ -41,7 +41,7 @@ Option B of the plan (staging_artifacts/TCK-20261220-WORKING-LOG-DERIVED/plan.md
 Left on the CSV alone, with reason:
 - working_log_duplicate_check.py and working_log_content_duplicate_check.py: their ceilings are pinned counts on the CSV.
 - monitoring_integrity_backlog_check.py: pinned backlog counts on the CSV.
-- closure_view.py --unrecorded-since: unchanged by the planner's choice.
+- closure_view.py --unrecorded-since: it looks for rows that have no closure record, so its input is left as it was.
 
 ## Out of Scope
 RPG code and measurement; the C1 worker lifecycle (D3); any permission, deny-list, gate-policy or role change except the owner item named here.
@@ -65,7 +65,7 @@ None.
 tools/working_log_writer.py, tools/agent-monitoring/record_hand_orchestrated_closure.py, tools/gate_checks/done_checker_static.py, tests/tools/
 
 ## Assumptions / Open Questions
-CLAUDE.md wording for this row goes in TCK-20261220-CLAUDE-MD-RETIRE-WORDING (one owner diff), not here. The row is on the owner's retire list (#1093 7884291197): the planner tells the lead that the writer stays; do not close this ticket before that answer.
+CLAUDE.md wording for this row goes in TCK-20261220-CLAUDE-MD-RETIRE-WORDING (one owner diff), not here. The row was on the owner's retire list (#1093 7884291197); the owner took it off on 2026-12-22 (#1093 7950561442, item 1): keep the writer, fix the readers, one small PR.
 
 The scope and acceptance criteria were replaced on 2026-12-22 because the original AC1 cannot be met: `summary` matches another source on 0 of 66 rows since the first closure record (investigation.md). Original text:
 - Scope: A generator builds the working log view from done/ tickets + closure/run records; append_working_log_row() and the closure tool stop writing once the generated view matches the CSV for all rows since a cut date; done-checker's working-log condition reads the derived view.
@@ -106,10 +106,14 @@ Real data, before (CSV only) and after (view):
 |---|---|---|
 | rows | 3388 | 3422 |
 | knowledge_search working-log documents | 3388 | 3422 |
-| velocity closures (unparseable 0) | 3388 (CSV rows) | 3422 |
+| velocity closures (unparseable 0) | 3388 | 3422 |
 | done/ tickets without a row (validate_working_log) | 209 | 175 |
 
+Velocity was run on this tree with both the old and the new `compute_velocity` by agent-working-planner-u24: 3388 -> 3422, 0 unparseable in both; the only days that differ are 12-21 (+9) and 12-22 (+25).
+
 Difference 34 = 34 pending shard rows (31 shard files), 0 voids, 0 already in the CSV, 0 repeated between shards. No other difference. The 175 still missing were missing from the CSV and the shards.
+
+knowledge_search tests with their packages (`.venv-knowledge`, light launcher; CI does not install these, so it skips them): fast set with the new read-view tests 101 passed; slow set 24 passed, 2 failed, 0 skipped. Both failures also happen at `af7c1cf46` against a copy of the same index: `test_query_completes_within_2_seconds` (6.92 s here, 6.89 s base, limit 2 s) and `test_existing_ticket_query_still_works` (no ticket result in the built index). Not run: `test_build_docs_chunk_count_exceeds_500` and `test_build_completes_under_five_minutes` (full builds of the real corpus, too slow under the 1G light limit).
 
 ## Files Changed
 - `tools/working_log_writer.py`
@@ -132,4 +136,4 @@ Difference 34 = 34 pending shard rows (31 shard files), 0 voids, 0 already in th
 - this ticket
 
 ## Completion Summary
-One read view over the working log (CSV plus pending shard rows) was added with an `--export` print, and the listed CSV-only readers and agent instructions now use it. The writer is unchanged. The ticket stays open until the planner has the lead's answer on the retire row.
+One read view over the working log (CSV plus pending shard rows) was added with an `--export` print, and the listed CSV-only readers and agent instructions now use it. The writer is unchanged.
