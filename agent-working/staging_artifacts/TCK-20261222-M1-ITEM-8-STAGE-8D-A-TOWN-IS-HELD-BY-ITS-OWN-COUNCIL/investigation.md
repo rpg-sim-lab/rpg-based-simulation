@@ -1,0 +1,154 @@
+---
+status: active
+layer: world
+authority: P1
+audience: agent
+ticket_id: TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL
+artifact_type: investigation
+tags: [faction, economy, social, world]
+---
+
+# Investigation: a town is held by its own council (8d)
+
+Read on 2026-12-22 at d808dfdd7 (main 5f9962387 plus the ticket). By grep, reading and two scripts that only parse the committed yaml/json. No world was compiled, no test or probe was run. Every table is a static emulation until the compiled check runs in a host gap.
+
+## 1. The ruled t0 amounts do not match the committed worlds
+
+The ticket (and the ruling built on it) says the gate worlds start with 3,000 in the purse towns spend. By reading, they start with **1,000**.
+
+- `_compile_factions` (`src/worldbuilding/compiler.py:372-396`) calls `get_faction_enum(id, context=context)`. It uses the catalog bucket only for ids in `context.legacy_factions`. For any other id it guesses from words in the name.
+- `context.legacy_factions` is filled only from factions that have a **population** (`src/worldassembly/resolver.py:962-971`). The committed `resolved/compile_context.json` files show the same.
+- All 17 catalog factions are declared in every world, so each world holds 17,000 in treasuries. But `forest_wardens` and `dwarven_mine_clan` contain none of the guessed words. With no population they land in NEUTRAL, not HERO_GUILD.
+- `dwarven_mine_clan` has a population in no world. `forest_wardens` has one in two: `frontier_extended` and `simq_scale_stress_seed42`.
+- Independent support: `TCK-20261009-FACTION-TREASURY-IS-ONE-TYPED-ACCOUNT-EXCH-02-C`, `probes/paired_table_main_vs_batch3.txt:125`, recorded the hero treasury at 985 after three 5-gold top-ups, in 15 runs over urban_political, frontier_living_world and crowded_frontier. That is a start of 1,000.
+
+The rule itself still holds: the owner's purse at head must equal BASE's. Only the number changes.
+
+The name guess puts the coin of unpopulated factions in the wrong bucket (up to 10 factions per world). That is an existing defect. Fixing it here would change purses, which the rule forbids, so it needs its own ticket (rpg-planner's call).
+
+### t0 table, every world
+
+"Head" is the plan's option A (wardens and dwarves bucketed TOWN_COUNCIL). Treasuries only: entity, building and ground coin do not depend on the faction of a body by reading, and the compiled check must confirm it with `total_coin`.
+
+| world | town regions owned | BASE owner purse (HERO_GUILD) | head owner purse (council) | BASE council purse (idle) | head hero_guild purse (idle) | all treasuries BASE = head |
+|---|---|---|---|---|---|---|
+| camp_maturity_calibration_pilot | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| crowded_frontier | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| dungeon_crawl | none | no owner (1,000 in the bucket) | no owner (1,000 in the bucket) | 1,000 | 1,000 | 17,000 |
+| frontier_extended | hometown, trading_hometown | 2,000 | 2,000 | 1,000 | 1,000 | 17,000 |
+| frontier_living_world | hometown, trading_hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| frontier_marches | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| generated_frontier_3_42 | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| hero_guild_routing | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| highland_traverse | none | no owner (1,000 in the bucket) | no owner (1,000 in the bucket) | 1,000 | 1,000 | 17,000 |
+| lifecycle_full_coverage_world | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| mechanic_scenario_combat_judgement_withdrawal | none | no owner (1,000 in the bucket) | no owner (1,000 in the bucket) | 1,000 | 1,000 | 17,000 |
+| quest_dense_frontier | none | no owner (1,000 in the bucket) | no owner (1,000 in the bucket) | 1,000 | 1,000 | 17,000 |
+| resource_dense_basin | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| sandbox_world | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| simq_routing_test | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| simq_scale_stress_seed42 | hometown | 2,000 | 2,000 | 1,000 | 1,000 | 17,000 |
+| swamp_border_world | hometown, trading_hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| unit_faction_tension | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| unit_information_density | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| unit_information_routing_pilot | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| unit_information_source | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| unit_selfmodel_pilot | hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| urban_political | hometown, trading_hometown | 1,000 | 1,000 | 1,000 | 1,000 | 17,000 |
+| wilderness_survival | none | no owner (1,000 in the bucket) | no owner (1,000 in the bucket) | 1,000 | 1,000 | 17,000 |
+
+No world makes the ruling impossible. In 17 of the 19 worlds with an owned town, the council's own 1,000 already equals BASE's 1,000, so the key change alone meets it. The other two need the wardens' 1,000 to move with the towns. `highland_traverse`'s hometown is type `settlement`, so it has no owner today and keeps none.
+
+## 2. serves(), every faction
+
+Subject against the town owner (no context, as `serves()` calls it). Only bodies whose species keeps coin are served at all.
+
+| subject faction | old: hero_guild | new: town_council | changed |
+|---|---|---|---|
+| hero_guild | served | served | no |
+| town_council | served | served | no |
+| neutral | served | served | no |
+| wild_beast_pack | not hostile (keeps no coin) | not hostile (keeps no coin) | no |
+| goblin_warband | refused | refused | no |
+| merchant_league | served | served | no |
+| bandit_company | refused | refused | no |
+| forest_wardens | served | served | no |
+| **orc_clan** | **served** | **refused** | **yes** |
+| dwarven_mine_clan | served | served | no |
+| moon_cult | refused | refused | no |
+| undead_remnants | refused | refused | no |
+| arcane_circle | served | served | no |
+| swamp_tribe | served | served | no |
+| dragon_cult | refused | refused | no |
+| spirit_court | not hostile (keeps no coin) | not hostile (keeps no coin) | no |
+| wild_fauna | not hostile (keeps no coin) | not hostile (keeps no coin) | no |
+
+`orc_clan` has no perspective and no row toward hero_guild, so `is_hostile` answered: alignment `rival` is not `invader`, not hostile. It has a row toward town_council (`orc_clan_to_town`, hostility high). So orcs lose trade, meals, beds and paid work in towns. Seven worlds hold orcs and an owned town: crowded_frontier (a gate world), frontier_marches, frontier_extended, generated_frontier_3_42, lifecycle_full_coverage_world, resource_dense_basin, simq_scale_stress_seed42.
+
+## 3. The trio's relations change when they join the council
+
+`hero_guild` has a perspective; `town_council` has none. So the trio stops being judged by perspective labels and is judged by rows, then by the legacy fallback. Human trio, relation rows re-keyed as the ticket says:
+
+| other faction | change |
+|---|---|
+| **orc_clan** | orc toward trio: not hostile -> **hostile**, at any distance. Trio toward orc: hostile only when engaged or within 5 tiles -> **hostile always**. |
+| swamp_tribe | trio toward lizardfolk when engaged: hostile -> not hostile. The other direction is unchanged, and an attack stays legal when engaged. |
+| arcane_circle, spirit_court, wild_fauna | no hostility, but an attack becomes legal: nothing is declared either way, so `_attack_permitted` compares buckets (`legality.py:245-246`). Townspeople are in this state today. |
+| town_council | ally of another faction -> same faction. `are_entities_allied` is now true, so townspeople and trio count as each other's allies in the outnumbered check (`cognition.py:141`) and in grief at a death (`intake.py:46`); no faction sentiment arises between them. |
+| the rest | no change |
+
+**An orc-trio pair is a people-on-people pair that starts more readily than in BASE.** The ticket says such a pair stops the stage. It follows from an existing row, `orc_clan_to_town`, so it needs a ruling before the kit, not after. Gate world affected: crowded_frontier. The trio is not in frontier_living_world, and urban_political has no orcs.
+
+Council and wardens: today neither declares the other and their buckets differ, so an attack between them is legal. The re-keyed rows declare them friendly, so it becomes illegal.
+
+## 4. Readers of the legacy bucket (plan question 1)
+
+What changes if `forest_wardens` and `dwarven_mine_clan` move from HERO_GUILD to TOWN_COUNCIL:
+
+| reader | effect |
+|---|---|
+| `compiler._compile_factions` | the wanted effect: a populated wardens faction's 1,000 joins the council's purse |
+| `legality._attack_permitted` fallback (`:245-246`) | **a decision reader.** Wardens-council: already declared by the re-keyed rows, so the bucket adds nothing. Dwarves-council: attack legal -> illegal. Dwarves-trio: stays illegal; without the re-bucket it would become legal. No world has a dwarf-clan body today. |
+| `town_resolution.py:120` suppression | latent: no writer in `src/` turns suppression on |
+| `environment.py:83` stronghold aura | dead (R3b removes it) |
+| `faction.py` `get_alignment_bucket`, `is_hostile` | read the bucket only for ids missing from the catalog: no effect |
+| `region_threat_classifier.py:162` | accepts both buckets; the class has no caller in `src/` |
+| `place_tax.offering_faction_payer` | both `faction_source=` writers in `src/` pass None, so nobody is charged |
+| campaign carry-forward (`orchestrator.py:592-612, :867`) | groups by the bucket number: these bodies move from `faction_0` to `faction_2` in alive status and social-memory keys |
+| `archetype_factory`, `entity_spawner`, newborns (`mother.identity.faction`) | store the new number; no decision |
+| state fingerprint, presenters, inspector, vitals, `semantic_entity_index.by_faction` | hash and display; the index has no caller outside its own module |
+| `metrics.faction_power` | keyed by region owner, not by body |
+
+Hostility, taboos, hazard immunity and personality read the catalog id in `properties["faction_id"]`, not the bucket.
+
+## 5. Region owner
+
+- Only `hometown` and `trading_hometown` are type `town` in any committed world. `runtime_regions.yaml` declares `hometown: town_council`. `trading_hometown` is a namespaced id with no entry, so it takes the default. Every town therefore resolves to `town_council`.
+- **Liberation reaches places that are not towns.** `registries/mechanisms.yaml:2464` records `goblin_camp` going None -> HERO_GUILD at t1203 (frontier_living_world) and t1503 (frontier_marches).
+- Using the declared owner for such a region would be wrong: goblin_camp declares goblin_warband, so it would be "liberated" back to the goblins.
+- **A trap for later content:** the liberation test re-fires while influence >= 50 and the owner is not a protector (`world_dynamics.py:154`). Towns start at influence 100. A town whose declared owner is not `defender`-aligned would be re-taken every tick, with an event each time. No town declares one today (`settled_quarter_district` declares merchant_league, but it is not a town region).
+- The current guard `new_owner != owner_fid` compares "HERO_GUILD" with a lower-case id, so it is always true.
+
+## 6. SOVEREIGNTY_SHIFT readers
+
+`event_shapers.py:1306` and `event_extractor.py:179` read the category, and the shaper copies the subject into a payload. `aggregators.py:32` groups events by (region, category, subject). `orchestrator.py:634` skips categories outside its significance map. **No reader compares the subject with "HERO_GUILD".** One test does: `tests/unit/world/test_sovereignty_events.py`.
+
+## 7. Checkpoints and carry-over
+
+By grep, `src/` has no loader that rebuilds an `AuthoritativeState` from a file: `checkpoint.py` computes digests. A campaign carry-over holds entities, factions, relations and narrative; nothing in `src/domains/campaigns` names `global_resources`. So no treasury coin can cross this change. A saved campaign survivor from the trio keeps `faction=0` and `faction_id=hero_guild`, which stays a valid faction until 8e.
+
+## 8. Committed resolved files
+
+- A composition world runs `resolved/world.resolved.yaml` with `resolved/compile_context.json`, never its `world.yaml` (`WorldRepository.load_world_with_context`). `region_ownership: {hometown: 0}` is stored there and **overrides** the compiler (`compiler.py:564`). A code change alone would change nothing in any committed world.
+- All worlds with an owned town, a trio or wardens must be resolved again. `test_resolved_snapshot_freshness.py` compares `world.resolved.yaml` only, so a stale `compile_context.json` would pass unseen.
+- **Pins that move beyond the owner and the key:** the trio is the only hero_guild population in 10 worlds, and each of them also has town_council bodies. `distinct_populated_factions` drops by 1 there: `world_compile_report.json`, `EXPECTED_DISTINCT_POPULATED_FACTIONS` (`tests/unit/worldassembly/test_corpus_diversity.py`) and the generated `config/simulation_quality/corpus_registry.yaml` (`faction_density`).
+
+## 9. Other sites
+
+- `src/perf/scenarios.py:427` and `src/perf/governance_scenarios.py:34` make HERO_GUILD the region owner. The key literals at `:448` and `:54` must move together with them, or upkeep would find an empty purse.
+- `spawn_hero` has one caller, `src/certification/scenarios.py:52`.
+- `campaigns/runner.py:66` and `scenario_runner.py:59` build bodies in a state with no region and no other faction, so their faction decides nothing there.
+
+## Scripts
+
+`/data/vboxuser/rpg3-8d/` on the ubuntu host: `t0_table.py`, `t0_md.py`, `hostility_tables.py` (local, not committed).
