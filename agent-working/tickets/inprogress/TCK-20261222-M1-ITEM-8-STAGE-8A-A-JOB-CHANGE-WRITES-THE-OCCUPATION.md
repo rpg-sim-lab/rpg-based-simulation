@@ -117,6 +117,8 @@ Revert the PR. The new field defaults to None, so the old update and checkpoint 
 - STOPPED on the open question about CHANGE_OCCUPATION's target: the legacy role number maps to several content roles, so no content id can be derived from it. Asked rpg-planner-ubuntu. Detail and options: staging investigation.md, "Blocking question".
 
 - Plan step 1 done (allowed ahead of the ruling by rpg-planner-ubuntu, 2026-12-22): the field, `is_noop`, `merge`, `IdentityPatch.apply`. The two methods went over their complexity ceilings, so the repeated set-or-keep test moved into `_overwrite_changes` and `_set_or_stored`; no ceiling changed. No writer sets the field yet.
+- The two helpers are behaviour-identical to the per-field ifs they replace: `IdentityUpdate._overwrite_changes` (updates.py) covers role, faction, craft target, evolution level, life stage, class, unspent_ap_set and occupation in `merge`; `_set_or_stored` (patches.py) covers the same fields except unspent_ap_set in `IdentityPatch.apply`. The unspent_ap_set/delta branch in `apply` is untouched. Basis: reading, reviewed by rpg-planner-ubuntu 2026-12-22 on f0c1d8831, plus the scoped tests; no before/after run was made.
+- The K3 census question and the role-id question are both with rpg-planner (u24). K3 stays red and unedited until the answer is relayed.
 
 ## Test Summary
 - Step 1: new tests/unit/core/test_occupation_update.py. Scoped run (core, component patches, progression, strategic, architecture, not slow): 1324 passed, 1 failed. Determinism and occupation reachability: 72 passed.
