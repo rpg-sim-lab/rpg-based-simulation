@@ -1075,6 +1075,7 @@ mechanisms:
     state: done
     implemented_by:
       - src/core/enums.py::EntityRole
+      - src/content/open_job.py::open_job_of
     verified:
       instrument: scenario
       verdict: observed
@@ -1096,6 +1097,11 @@ mechanisms:
         own compiled role) takes the other real branch instead and grants no AP (negative control)
         -- confirms `role`'s own value, not merely that a level-up happened, selects the outcome.
         Same-tick, immediate (no §5.1 horizon concern).
+
+        `open_job_of` bound 2026-12-22 (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION, item 8 stage 8a, rpg-planner-ubuntu ruling): it decides which role and
+        occupation a body has after a job change or on coming of age. It reads `open_job` and `legacy_engine_role` from the warmed role catalog, and has two callers:
+        `ActionIntentAdapter._change_occupation` (`src/engine/intent/action_intent.py`) and `_with_first_job` (`src/systems/lifecycle_systems/lifecycle.py`). Evidence for this
+        binding: code trace, `tests/unit/content/test_open_job.py` and `tests/unit/core/test_occupation_update.py`; the 2026-09 scenario above does not cover it.
 
   # ── Entity layer — Modification (2, atlas `entity-modification`) ───────────────────────────
 

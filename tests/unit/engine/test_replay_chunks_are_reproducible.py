@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import shutil
 from dataclasses import replace
 from pathlib import Path
@@ -41,7 +42,7 @@ class _Run:
 
     def __init__(self, tag: str, flags: Optional[Dict[str, Any]] = None, seed: int = 42, every_tick: bool = True,
                  prepare: Optional[Callable[[Any], None]] = None) -> None:
-        run_id = f"replay_repro_{tag}_{seed}"
+        run_id = f"replay_repro_{tag}_{seed}_{os.getpid()}"  # every xdist worker builds its own module fixtures
         run_dir = Path("data") / "runs" / run_id
         shutil.rmtree(run_dir, ignore_errors=True)
         kernel = build_kernel(WORLD, seed, run_id)

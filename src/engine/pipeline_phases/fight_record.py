@@ -124,6 +124,30 @@ class FightRecordPatch(ComponentPatch):
             changes["combat"] = replace(combat, fight_record=record)
 
 
+@dataclass(frozen=True, slots=True)
+class LearnedRatingPatch(ComponentPatch):
+    """The only writer of self_model.knowledge.learned. Built after SelfModelPatch, so it writes onto the staged bundle; the last write of a key wins."""
+    learned_set: Tuple[Any, ...] = ()
+
+    def is_noop(self) -> bool:
+        """True when the fight taught nothing."""
+        return not self.learned_set
+
+    def merge(self, other: LearnedRatingPatch) -> LearnedRatingPatch:
+        """Both sets of moves in order, so the later write of a key wins."""
+        if not other or other.is_noop():
+            return self
+        return LearnedRatingPatch(entity_id=self.entity_id, learned_set=self.learned_set + other.learned_set)
+
+    def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
+        """Write each move's rating under its key onto the staged self model."""
+        if not self.learned_set:
+            return
+        bundle = changes.get("self_model", entity.self_model)
+        ratings = {move.rating.key: move.rating for move in self.learned_set}
+        changes["self_model"] = bundle.with_learned({**bundle.knowledge.learned, **ratings})
+
+
 def _dies_this_tick(upd: Optional[EntityUpdate]) -> bool:
     return upd is not None and upd.combat is not None and upd.combat.alive_set is False
 

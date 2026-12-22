@@ -188,7 +188,7 @@
 - id: ENTITY-026
   mutation_source: "EntityUpdate.learned_set (Tuple[LearnedMove, ...])"
   status: silent
-  evidence: "grep -rn \"learned_set\\|LearnedMove\\|LearnedRating\" src/observability/ -- the only match is src/observability/event_shapers.py (the plateau check that ignores bookkeeping-only updates); no event reads or emits on it. Built by src/engine/pipeline_phases/kind_experience.py::learned_moves, set by src/engine/pipeline_phases/fight_record.py::FightRecordPhase, applied by src/engine/patches.py::LearnedRatingPatch to entity.self_model.knowledge.learned (and the fight record's moves)."
+  evidence: "grep -rn \"learned_set\\|LearnedMove\\|LearnedRating\" src/observability/ -- the only match is src/observability/event_shapers.py (the plateau check that ignores bookkeeping-only updates); no event reads or emits on it. Built by src/engine/pipeline_phases/kind_experience.py::learned_moves, set by src/engine/pipeline_phases/fight_record.py::FightRecordPhase, applied by src/engine/pipeline_phases/fight_record.py::LearnedRatingPatch to entity.self_model.knowledge.learned (and the fight record's moves)."
   event_types: []
   notes: "TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER added this field: what a decisive encounter teaches a body about a species' danger. No event reports a learned rating, a disclosed gap; the ratings are listed in the entity detail view. A rating event is out of this ticket's scope."
 

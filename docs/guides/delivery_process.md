@@ -132,7 +132,7 @@ still picks the pipeline, and `## Route` still picks the messages.
 |---|---|---|
 | SMALL | A bug fix or narrow change that adds no durable record or field and no shared mechanism. A no-code PR is SMALL. | CI green, one review recorded, a revert path in the ticket. Any measurement runs after the merge. |
 | BEHAVIOUR | The change alters what the simulation does. | SMALL's three, plus ONE standard kit run with one report: state hashes, multi-day hunger rows, predation by pair, SimQ k0, and the `@slow` tests of every test domain the PR touches (#1093 7709730784). Not a chain of runs. |
-| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit. |
+| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit; a step that changes no behaviour shows equal state hashes instead of the kit ("PR Lifecycle"). |
 
 - **SimQ is measured nightly on main**, not re-pinned per PR (item 2). When the nightly score moves, the day's merges
   are bisected and the owning planner gets a finding.
@@ -547,6 +547,13 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 ticket filings, wording and small `tests/architecture` hotfixes. A second one the same day rides the track's next PR,
 unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
 post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK): the close-check job reports a no-code PR when another no-code PR on its track merged in the last 24 h (the track is the branch prefix, else the one owning domain). It never blocks.
+
+**A step that changes no behaviour is its own PR** (owner, #1093 7951759750). When a plan has a step that leaves the
+simulation's results unchanged (a move, a rename, a new seam that gives the old answers), that step gets its own ticket
+and its own PR, merged before the step that changes behaviour. Its proof is equal state hashes at base and head, not a
+behaviour kit; a new seam or shared mechanism still gets the design-fit review. This is the default: the planner names
+the split at plan review, and a PR that keeps both steps together gives the reason in its Review notes. Such a PR
+changes `src/`, so the ride-along rule does not apply to it.
 
 **Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
 review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)

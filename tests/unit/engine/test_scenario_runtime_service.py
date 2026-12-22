@@ -42,6 +42,21 @@ def _shutdown_service(request):
     # sentinel in conftest.py catches leaks.
 
 
+@pytest.fixture(autouse=True)
+def _no_frame_pacing(monkeypatch):
+    """The service builds its own Kernel; nothing here asserts pacing, so no tick sleeps out the budget. The manifest of these kernels still says paced."""
+    from src.engine.scenario_runtime import ScenarioRuntimeService
+
+    build = ScenarioRuntimeService._build_kernel
+
+    def unpaced(self):
+        kernel = build(self)
+        kernel._no_frame_pacing = True
+        return kernel
+
+    monkeypatch.setattr(ScenarioRuntimeService, "_build_kernel", unpaced)
+
+
 # ── AC4: enum importable ──────────────────────────────────────────────────────
 
 class TestScenarioObjectiveStateEnum:

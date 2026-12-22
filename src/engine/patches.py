@@ -1,7 +1,7 @@
 # Compliance IDs: PERF-015
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Dict, Any, List, Optional, Self, Tuple, TYPE_CHECKING
+from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 
 from src.core.approach_memory import approach_after
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
@@ -171,6 +171,11 @@ class InteractionPatch(ComponentPatch):
                 )
 
 
+def _set_or_stored(set_value: Any, stored: Any) -> Any:
+    """The value a `*_set` field leaves: the update's own when it sets one, else the stored value (None means no write)."""
+    return stored if set_value is None else set_value
+
+
 @dataclass(frozen=True, slots=True)
 class IdentityPatch(ComponentPatch):
     identity: Optional[Any] = None # IdentityUpdate
@@ -216,16 +221,18 @@ class IdentityPatch(ComponentPatch):
         cds = dict(new_id.cooldowns)
         ls = new_id.life_stage
         cls_id = new_id.class_id
+        occ = new_id.occupation
 
         if self.identity:
             u_id = self.identity
-            if u_id.role_set is not None: rl = u_id.role_set
-            if u_id.faction_set is not None: fac = u_id.faction_set
+            rl = _set_or_stored(u_id.role_set, rl)
+            fac = _set_or_stored(u_id.faction_set, fac)
             rec |= set(u_id.recipes_learned)
-            if u_id.craft_target is not None: tgt = u_id.craft_target
-            if u_id.evolution_level_set is not None: lvl = u_id.evolution_level_set
-            if u_id.life_stage_set is not None: ls = u_id.life_stage_set
-            if u_id.class_id_set is not None: cls_id = u_id.class_id_set
+            tgt = _set_or_stored(u_id.craft_target, tgt)
+            lvl = _set_or_stored(u_id.evolution_level_set, lvl)
+            ls = _set_or_stored(u_id.life_stage_set, ls)
+            cls_id = _set_or_stored(u_id.class_id_set, cls_id)
+            occ = _set_or_stored(u_id.occupation_set, occ)
             ep += u_id.evolution_points_delta
             if u_id.veterancy_points_delta != 0:
                 proc_id = VeterancyService.process_points(new_id, u_id.veterancy_points_delta)
@@ -258,7 +265,7 @@ class IdentityPatch(ComponentPatch):
                                           territory_maturity=tm, learned_skills=frozenset(sk),
                                           traits=frozenset(tr), active_breakthroughs=frozenset(brk),
                                           cooldowns=ReadOnlyDict(cds), group_id=gid, properties=ReadOnlyDict(props),
-                                          latest_intent_results=intents)
+                                          latest_intent_results=intents, occupation=occ)
 
 
 
@@ -839,30 +846,6 @@ class SelfModelPatch(ComponentPatch):
 
 
 @dataclass(frozen=True, slots=True)
-class LearnedRatingPatch(ComponentPatch):
-    """The only writer of self_model.knowledge.learned. Built after SelfModelPatch, so it writes onto the staged bundle; the last write of a key wins."""
-    learned_set: Tuple[Any, ...] = ()
-
-    def is_noop(self) -> bool:
-        """True when the fight taught nothing."""
-        return not self.learned_set
-
-    def merge(self, other: LearnedRatingPatch) -> LearnedRatingPatch:
-        """Both sets of moves in order, so the later write of a key wins."""
-        if not other or other.is_noop():
-            return self
-        return LearnedRatingPatch(entity_id=self.entity_id, learned_set=self.learned_set + other.learned_set)
-
-    def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
-        """Write each move's rating under its key onto the staged self model."""
-        if not self.learned_set:
-            return
-        bundle = changes.get("self_model", entity.self_model)
-        ratings = {move.rating.key: move.rating for move in self.learned_set}
-        changes["self_model"] = bundle.with_learned({**bundle.knowledge.learned, **ratings})
-
-
-@dataclass(frozen=True, slots=True)
 class CognitionPatch(ComponentPatch):
     # TCK-20260914-COGNITION-BUNDLE-SET-WHOLE-OBJECT-REPLACE-HAZARD: this merge() reproduces the
     # identical whole-object-replace pattern as EntityUpdate.merge()'s own cognition_bundle_set
@@ -919,11 +902,13 @@ def _experience_patches(entity_id: int, update: EntityUpdate) -> List[ComponentP
     """The experience patches of ``update``: navigation experience, then what a fight taught (empty ones left out).
 
     Both layer onto a staged bundle, so they follow the self model and cognition bundle patches."""
-    patches: Tuple[ComponentPatch, ...] = (
-        NavigationExperiencePatch(entity_id, navigation_experience=update.navigation_experience),
-        LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set)),
-    )
-    return [p for p in patches if not p.is_noop()]
+    navigation = NavigationExperiencePatch(entity_id, navigation_experience=update.navigation_experience)
+    patches: List[ComponentPatch] = [] if navigation.is_noop() else [navigation]
+    if update.learned_set:
+        # Imported here: fight_record.py subclasses ComponentPatch from this module.
+        from src.engine.pipeline_phases.fight_record import LearnedRatingPatch
+        patches.append(LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set)))
+    return patches
 
 
 def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch]:

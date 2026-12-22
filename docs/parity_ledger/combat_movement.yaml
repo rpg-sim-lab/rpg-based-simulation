@@ -4216,7 +4216,7 @@
     the combat term of CapabilityEstimateService, CapabilityContext.for_combat and
     combat_enemies, and TacticalDecisionSystem.select_best_target are deleted. The
     kind belief the judgement reads for an unmet body is believed_danger_rank (what the body
-    learned from its own fights, else the common belief; STRAT-375). Landed
+    learned from its own fights, else the common belief; STRAT-376). Landed
     in TCK-20260831-CAPABILITY-DRIVEN-TARGETING; the belief source in TCK-20260912-CAPABILITY-CONTEXT-REGION-ENEMY-DATA-ALWAYS-EMPTY
     (divergence 2.82); the single seam in TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM.
   proof_type: unit
