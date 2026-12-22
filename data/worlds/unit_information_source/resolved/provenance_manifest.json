@@ -1,16 +1,16 @@
 {
-  "manifest_id": "prov_a9848db7cab6831d",
+  "manifest_id": "prov_8252ef924b2c0cfd",
   "world_id": "unit_information_source",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "f26e73885a28246da6ad53c2224b3ce3b15d7ed38db68d9ab52f9c8ad7b3eb25",
+  "catalog_fingerprint": "0857e8adb24e997a19374574a90f1ce49bd720c2c6755ffb7c133ce5d516ae7a",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
-    "hero_adventurers": "9b0ff1d383b294faebd459136cfd085f19277a5b0f0bc57c18438ef3b8956c84"
+    "hero_adventurers": "6a69482428801f4ec418eba722efb6f120c19404a7030f1e11d66899f60c9314"
   },
   "composition_fingerprint": "789ef3edd7716f87b66ef829d66eab629d57d5f3558c569e10709c4eada65b64",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "a9848db7cab6831d572a2e0213b04532cc394180b2e1ea42b8bb2d5b9f7acb15",
-  "created_at": "2026-11-18T03:46:50.974412Z",
+  "content_fingerprint": "8252ef924b2c0cfde0adc3968fcfc21703e35e9b9add4e139ac237de6e547b0d",
+  "created_at": "2026-12-17T08:12:34.074179Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -554,6 +554,19 @@
       "details": {
         "count": 1,
         "spawn_region": "hometown"
+      }
+    },
+    "guild_hall_0": {
+      "element_id": "guild_hall_0",
+      "element_type": "building",
+      "source_module": "hero_adventurers",
+      "recipe_type": "building_layout",
+      "parameters": {},
+      "profiles": {
+        "building_type": "guild_hall"
+      },
+      "details": {
+        "region": "hometown"
       }
     }
   }

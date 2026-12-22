@@ -3,3 +3,5 @@
 {"ts":"2026-12-21T04:49:52.397553Z","category":"handover_recovery","source":"sample","session_id":"7ceb5752-ca90-4da5-8a42-734365685975","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-21T09:53:26.341020Z","category":"handover_recovery","source":"sample","session_id":"6ffe3080-5a81-4d5e-a754-224c3e91877d","session_role":"rpg-planner","batch":null,"count":1}
 {"ts":"2026-12-21T16:49:54.370447Z","category":"handover_recovery","source":"sample","session_id":"ad6f5d5a-edf9-4ec8-ba1a-aba6446dc361","session_role":"rpg-planner","batch":null,"count":1}
+{"ts":"2026-12-21T07:59:32.799222Z","category":"handover_recovery","source":"sample","session_id":"05a74115-ba4c-4490-89a3-84121fc666de","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}
+{"ts":"2026-12-22T04:38:32.417701Z","category":"handover_recovery","source":"sample","session_id":"12649053-2272-4308-9e43-b6fc18b59cdd","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}

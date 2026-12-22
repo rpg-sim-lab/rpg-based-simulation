@@ -2,11 +2,11 @@
 
 Generated from `registries/mechanisms.yaml` — regenerate with `make mechanism-registry-view`. Do not hand-edit.
 
-All 113 mechanisms, one row each, sorted by priority (`layer weight × transitive dependent-count`) descending. Deliberately not truncated — see `docs/brainstorm/mechanism_priority_view.md` for the focused, unverified-only, top-25 "verify next" ranking, and `docs/brainstorm/mechanism_verification_view.md` for the full verification ledger with notes. This view exists to answer a third, different question: what matters most, and do we know it works, in a single read.
+All 114 mechanisms, one row each, sorted by priority (`layer weight × transitive dependent-count`) descending. Deliberately not truncated — see `docs/brainstorm/mechanism_priority_view.md` for the focused, unverified-only, top-25 "verify next" ranking, and `docs/brainstorm/mechanism_verification_view.md` for the full verification ledger with notes. This view exists to answer a third, different question: what matters most, and do we know it works, in a single read.
 
 **Node-set note**: this is the first view generated after `TCK-20260916-MECHANISM-REGISTRY-COMPLETENESS-PASS` confirmed the registry's own node set was incomplete (75 mechanisms, atlas-only seed) and registered 11 real mechanisms the original seed never carded (now 86, for `src/domains/`/`src/systems/` — `src/engine/`/`src/core/`/`src/ai/` remain out of that pass's scope). Any earlier figure computed against the 75-mechanism set — the prior unverified count, priority ranking, or dependency-hub count — was computed against a node set later found to be missing 11 real mechanisms and should be treated as superseded by this view.
 
-**49 runtime-verified, 56 static (`code_trace`)-verified, 8 unverified** — of 113 total.
+**49 runtime-verified, 57 static (`code_trace`)-verified, 8 unverified** — of 114 total.
 
 | Mechanism | Layer | State | Evidence | Verdict | Priority | Transitive Dependents |
 |---|---|---|---|---|---|---|
@@ -28,6 +28,7 @@ All 113 mechanisms, one row each, sorted by priority (`layer weight × transitiv
 | `quest_generation_sourcing` | entity | orphan | runtime | contradicted | 5 | 1 |
 | `race_archetype` | entity | done | static | observed | 5 | 1 |
 | `world_composition_assembly` | world | done | runtime | observed | 5 | 5 |
+| `guilds` | group | partial | static | observed | 4 | 1 |
 | `inventory_trade_conservation` | world | partial | static | observed | 4 | 4 |
 | `campaigns` | world | done | static | observed | 3 | 3 |
 | `diplomacy` | faction | done | static | observed | 3 | 1 |
@@ -77,7 +78,7 @@ All 113 mechanisms, one row each, sorted by priority (`layer weight × transitiv
 | `genetics_aptitude` | entity | partial | static | observed | 0 | 0 |
 | `gods_pantheon_blessings` | world | gap | unverified | unverified | 0 | 0 |
 | `group_coordination` | group | partial | static | observed | 0 | 0 |
-| `guilds` | group | partial | static | observed | 0 | 0 |
+| `guild_membership` | group | done | static | observed | 0 | 0 |
 | `information_trust_deception` | entity | orphan | runtime | observed | 0 | 0 |
 | `intent_requirement_gating` | entity | done | runtime | inconclusive | 0 | 0 |
 | `interaction_channeling` | entity | done | static | observed | 0 | 0 |

@@ -303,7 +303,7 @@ def test_prune_apply_refuses_without_owner_approval_and_dry_run_deletes_nothing(
     picked, _ = prune.plan(root, CFG, lambda t: True, lambda j: False, now=NOW)
     assert (root / "host_runs/q1").is_dir()
     with pytest.raises(PermissionError, match="owner approval"):
-        prune.apply(root, CFG, picked)
+        prune.apply(root, dataclasses.replace(CFG, prune_owner_ref=""), picked)
     assert (root / "host_runs/q1").is_dir()
 
 

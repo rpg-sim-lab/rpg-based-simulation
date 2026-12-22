@@ -6,6 +6,8 @@ cells:
   worlds: [crowded_frontier, frontier_living_world, urban_political]
   seeds: [42, 123, 456]
   ticks: 7200          # hashes, hunger rows and predation pairs
+  spies: []            # spy plugins (tools/rpg_measure/behaviour_probes/spies/<name>.py); state_hash is always on
+  hash_every: 100      # a state hash every N ticks
   timing:              # tick-time medians, as q94 does
     seeds: [42]
     ticks: 1000

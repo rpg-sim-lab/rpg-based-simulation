@@ -1,0 +1,466 @@
+"""The behaviour kit's cells stage, the spy library, the probe host and the pins: fake spies, a fake kernel and a fake process (no ``src`` import, no host)."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any, Dict, List
+
+import pytest
+
+from tools.rpg_measure.behaviour_probes import cell_probe
+from tools.rpg_measure.behaviour_probes import spies as spy_lib
+from tools.test_architecture.behaviour_kit import config as config_mod
+from tools.test_architecture.behaviour_kit import spy_pins
+from tools.test_architecture.behaviour_kit.cells_stage import CellsStage, params_sha
+from tools.test_architecture.behaviour_kit.model import PASS, STOP
+from tools.test_architecture.behaviour_kit.static_stage import Context
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+class Thing:
+    @staticmethod
+    def act() -> int:
+        return 1
+
+
+class Lonely:
+    @staticmethod
+    def act() -> int:
+        return 1
+
+
+TARGETS = {"fake.mod.Thing.act": (Thing, "act"), "fake.mod.Lonely.act": (Lonely, "act")}
+
+
+def fake_resolve(dotted: str):
+    if dotted not in TARGETS:
+        raise LookupError(f"{dotted}: no importable module")
+    return TARGETS[dotted]
+
+
+class ProcessPoolExecutorFake:
+    pass
+
+
+class FakeKernel:
+    def __init__(self, bodies: int = 2, pool: bool = False) -> None:
+        self.state = SimpleNamespace(n=0, entities={i: object() for i in range(bodies)})
+        self._executor = ProcessPoolExecutorFake() if pool else object()
+
+    def tick_once(self) -> None:
+        self.state.n += 1
+        Thing.act()
+
+
+def hasher(state: Any) -> str:
+    return f"h{state.n}"
+
+
+SPY_FILES = {
+    "good_patch": 'NAME="good_patch"\nKIND="patch"\nPATCH_TARGETS=("fake.mod.Thing.act",)\nclass H:\n    c=0\n    def on_tick(self,ctx,tick): pass\n    def on_call(self,ctx,t,a,k,r): self.c+=1\n    def on_end(self,ctx): return []\n    def records(self): return {"seen": self.c}\ndef make_hooks(): return H()\n',
+    "blind_patch": 'NAME="blind_patch"\nKIND="patch"\nPATCH_TARGETS=("fake.mod.Lonely.act",)\nclass H:\n    def on_tick(self,ctx,tick): pass\n    def on_call(self,ctx,t,a,k,r): pass\n    def on_end(self,ctx): return []\n    def records(self): return {}\ndef make_hooks(): return H()\n',
+    "unresolved": 'NAME="unresolved"\nKIND="patch"\nPATCH_TARGETS=("fake.mod.Gone.act",)\nclass H:\n    def on_tick(self,ctx,tick): pass\n    def on_call(self,ctx,t,a,k,r): pass\n    def on_end(self,ctx): return []\n    def records(self): return {}\ndef make_hooks(): return H()\n',
+    "exempt": 'NAME="exempt"\nKIND="patch"\nPATCH_TARGETS=("fake.mod.Lonely.act",)\nEXEMPT_WORLDS={"w2": "no predators in w2"}\nclass H:\n    def on_tick(self,ctx,tick): pass\n    def on_call(self,ctx,t,a,k,r): pass\n    def on_end(self,ctx): return []\n    def records(self): return {}\ndef make_hooks(): return H()\n',
+    "empty_reader": 'NAME="empty_reader"\nKIND="reader"\nclass H:\n    def on_tick(self,ctx,tick): pass\n    def on_call(self,ctx,t,a,k,r): pass\n    def on_end(self,ctx): return []\n    def records(self): return {}\ndef make_hooks(): return H()\n',
+    "raiser": 'NAME="raiser"\nKIND="reader"\nclass H:\n    def on_tick(self,ctx,tick): raise ValueError("boom")\n    def on_call(self,ctx,t,a,k,r): pass\n    def on_end(self,ctx): return [1]\n    def records(self): return {"x": 1}\ndef make_hooks(): return H()\n',
+    "perturb": 'NAME="perturb"\nKIND="reader"\nclass H:\n    def on_tick(self,ctx,tick):\n        if ctx.world == "w2" and tick == 3: ctx.kernel.state.n += 100\n    def on_call(self,ctx,t,a,k,r): pass\n    def on_end(self,ctx): return [1]\n    def records(self): return {"x": 1}\ndef make_hooks(): return H()\n',
+    "live": 'NAME="live"\nKIND="reader"\nclass H:\n    def on_tick(self,ctx,tick): self.o = ctx.kernel\n    def on_call(self,ctx,t,a,k,r): pass\n    def on_end(self,ctx): return [1]\n    def records(self): return {"o": self.o}\ndef make_hooks(): return H()\n',
+    "reads_run_dir": 'NAME="reads_run_dir"\nKIND="reader"\nclass H:\n    def on_tick(self,ctx,tick): pass\n    def on_call(self,ctx,t,a,k,r): pass\n    def on_end(self,ctx): return [str(ctx.run_dir)]\n    def records(self): return {}\ndef make_hooks(): return H()\n',
+}
+SUMMARIES = {"good_patch": "def summarise(cells):\n    return [f'{k}: {v[\"seen\"]} seen' for k, v in sorted(cells.items())]\n"}
+
+
+@pytest.fixture
+def spy_dir(tmp_path: Path) -> Path:
+    d = tmp_path / "spies"
+    d.mkdir()
+    shutil_state = spy_lib.HERE
+    for name in ("state_hash", "state_hash_summary"):
+        (d / f"{name}.py").write_text((shutil_state / f"{name}.py").read_text(encoding="utf-8"), encoding="utf-8")
+    for name, text in SPY_FILES.items():
+        (d / f"{name}.py").write_text(text, encoding="utf-8")
+    for name, text in SUMMARIES.items():
+        (d / f"{name}_summary.py").write_text(text, encoding="utf-8")
+    return d
+
+
+# ----------------------------------------------------------------------------------------------------------------------------- the spy API
+def test_available_lists_spies_not_summaries(spy_dir):
+    assert "state_hash" in spy_lib.available(spy_dir) and "good_patch_summary" not in spy_lib.available(spy_dir)
+
+
+def test_the_built_in_state_hash_spy_loads_and_the_real_directory_lists_it():
+    assert spy_lib.load("state_hash").kind == "reader" and spy_lib.available() == ["state_hash"]
+
+
+@pytest.mark.parametrize("body, message", [
+    ('NAME="x"\nKIND="patch"\nPATCH_TARGETS=()\ndef make_hooks(): pass', "needs PATCH_TARGETS"),
+    ('NAME="x"\nKIND="reader"\nPATCH_TARGETS=("a.b",)\ndef make_hooks(): pass', "no PATCH_TARGETS"),
+    ('NAME="other"\nKIND="reader"\ndef make_hooks(): pass', "NAME must equal"),
+    ('NAME="x"\nKIND="odd"\ndef make_hooks(): pass', "KIND"),
+    ('NAME="x"\nKIND="reader"\n', "make_hooks"),
+    ('NAME="x"\nKIND="patch"\nPATCH_TARGETS=("a.b",)\nMIN_CALLS=0\ndef make_hooks(): pass', "hides a blind spy"),
+    ('NAME="x"\nKIND="patch"\nPATCH_TARGETS=("a.b",)\nEXEMPT_WORLDS={"w": " "}\ndef make_hooks(): pass', "non-empty reason"),
+])
+def test_a_spy_file_that_breaks_the_api_is_refused(tmp_path, body, message):
+    (tmp_path / "x.py").write_text(body, encoding="utf-8")
+    with pytest.raises(spy_lib.SpyError, match=message):
+        spy_lib.load("x", tmp_path)
+
+
+def test_a_missing_spy_and_a_bad_name_are_refused(tmp_path):
+    with pytest.raises(spy_lib.SpyError):
+        spy_lib.load("nope", tmp_path)
+    with pytest.raises(spy_lib.SpyError):
+        spy_lib.load("../x", tmp_path)
+
+
+def test_summary_modules_import_without_src():
+    code = "import sys; sys.modules['src']=None; import importlib.util as u, pathlib; " \
+           "p=pathlib.Path(sys.argv[1]); s=u.spec_from_file_location('m',p); m=u.module_from_spec(s); s.loader.exec_module(m); print(m.summarise({}))"
+    for path in sorted(spy_lib.HERE.glob("*_summary.py")):
+        proc = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(path)], capture_output=True, text=True, check=False)
+        assert proc.returncode == 0, proc.stderr
+
+
+# --------------------------------------------------------------------------------------------------------------------------- the probe host
+def run(spy_dir: Path, names: List[str], kernel: FakeKernel = None, world: str = "w1", ticks: int = 6, every: int = 2, run_dir=None) -> Dict[str, Any]:
+    decls = [spy_lib.load(n, spy_dir) for n in ("state_hash", *names)]
+    return cell_probe.run_cell(kernel or FakeKernel(), decls, world, 42, ticks, hasher, every, run_dir, fake_resolve)
+
+
+def test_the_hash_spy_records_every_n_ticks_and_one_json_serialisable_doc_comes_back(spy_dir):
+    doc = run(spy_dir, [])
+    assert doc["spies"]["state_hash"]["records"]["hashes"] == [[2, "h2"], [4, "h4"], [6, "h6"]]
+    assert doc["final_hash"] == "h6" and doc["schema"] == 1 and doc["blind"] == []
+    json.dumps(doc)
+
+
+def test_a_patch_spy_counts_calls_and_restores_the_target(spy_dir):
+    original = Thing.act
+    doc = run(spy_dir, ["good_patch"])
+    assert doc["spies"]["good_patch"]["calls"] == {"fake.mod.Thing.act": 6} and doc["spies"]["good_patch"]["records"] == {"seen": 6}
+    assert Thing.act is original
+
+
+def test_a_blind_patch_spy_an_unresolved_target_and_an_empty_reader_land_in_blind(spy_dir):
+    doc = run(spy_dir, ["blind_patch", "unresolved", "empty_reader"])
+    assert {(b["spy"]) for b in doc["blind"]} == {"blind_patch", "unresolved", "empty_reader"}
+    assert any("did not resolve" in b["reason"] for b in doc["blind"] if b["spy"] == "unresolved")
+
+
+def test_a_reader_spy_on_an_empty_cell_is_not_blind(spy_dir):
+    assert run(spy_dir, ["empty_reader"], FakeKernel(bodies=0))["blind"] == []
+
+
+def test_an_exempt_world_makes_a_silent_spy_a_note_not_blind_and_other_worlds_stay_blind(spy_dir):
+    quiet = run(spy_dir, ["exempt"], world="w2")
+    assert quiet["blind"] == [] and quiet["exempt"][0]["exempt"] == "no predators in w2"
+    assert run(spy_dir, ["exempt"], world="w1")["blind"][0]["spy"] == "exempt"
+
+
+def test_a_spy_exception_is_counted_with_its_text_never_swallowed(spy_dir):
+    rec = run(spy_dir, ["raiser"], ticks=3, every=1)["spies"]["raiser"]
+    assert rec["errors"] == 3 and "ValueError: boom" in rec["error_texts"][0]
+
+
+def test_a_record_that_holds_a_live_object_cannot_become_a_cell_json(spy_dir):
+    with pytest.raises(TypeError):
+        run(spy_dir, ["live"])
+
+
+def test_the_executor_class_and_pool_kind_are_in_the_cell_json(spy_dir):
+    doc = run(spy_dir, [], FakeKernel(pool=True))
+    assert doc["pool_kind"] == "process" and doc["executor"].endswith("ProcessPoolExecutorFake")
+    assert run(spy_dir, [])["pool_kind"] == "none"
+
+
+def test_one_ctx_shape_reaches_on_end_with_the_run_dir(spy_dir, tmp_path):
+    doc = run(spy_dir, ["reads_run_dir"], run_dir=tmp_path / "rd")
+    assert doc["blind"] == []
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------- pins
+def make_tree(root: Path, body: str = "x = 1\n") -> Path:
+    (root / "pkg").mkdir(parents=True, exist_ok=True)
+    (root / "pkg" / "mod.py").write_text(body, encoding="utf-8")
+    (root / "pkg" / "sub").mkdir(exist_ok=True)
+    (root / "pkg" / "sub" / "__init__.py").write_text("y = 1\n", encoding="utf-8")
+    return root
+
+
+def test_resolve_target_finds_a_module_a_class_method_and_a_package_init(tmp_path):
+    tree = make_tree(tmp_path)
+    assert spy_pins.resolve_target(tree, "pkg.mod.func") == tree / "pkg" / "mod.py"
+    assert spy_pins.resolve_target(tree, "pkg.mod.Cls.meth") == tree / "pkg" / "mod.py"
+    assert spy_pins.resolve_target(tree, "pkg.sub.func") == tree / "pkg" / "sub" / "__init__.py"
+    with pytest.raises(LookupError):
+        spy_pins.resolve_target(tree, "pkg.gone.func")
+
+
+def test_pins_pass_when_unchanged_and_stop_when_a_spy_file_or_a_target_module_changed(tmp_path):
+    tree, spy = make_tree(tmp_path / "t"), tmp_path / "spy.py"
+    spy.write_text("a", encoding="utf-8")
+    pins = {"s": spy_pins.pin_for(tree, spy, ["pkg.mod.func"])}
+    assert spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]}) == ([], [])
+    spy.write_text("b", encoding="utf-8")
+    assert "spy file of s differs" in spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]})[0][0]
+    spy.write_text("a", encoding="utf-8")
+    (tree / "pkg" / "mod.py").write_text("x = 2\n", encoding="utf-8")
+    assert "target module pkg/mod.py" in spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]})[0][0]
+
+
+def test_a_patch_spy_without_a_pin_is_a_stop_and_a_reader_spy_without_one_is_a_note(tmp_path):
+    tree, spy = make_tree(tmp_path / "t"), tmp_path / "spy.py"
+    spy.write_text("a", encoding="utf-8")
+    stops, notes = spy_pins.compare({}, tree, {"p": spy, "r": spy}, {"p": ["pkg.mod.func"], "r": []})
+    assert len(stops) == 1 and "spy p has no pin" in stops[0] and "must be pinned" in stops[0]
+    assert len(notes) == 1 and "spy r has no pin" in notes[0]
+    assert spy_pins.compare({"other": {}}, tree, {"r": spy}, {})[0] == []
+
+
+def test_a_git_reader_pins_the_same_bytes_as_the_tree_reader(tmp_path):
+    tree, spy = make_tree(tmp_path / "t"), tmp_path / "spy.py"
+    spy.write_text("a", encoding="utf-8")
+    for cmd in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]):
+        subprocess.run(["git", "-C", str(tree), *cmd], check=True, capture_output=True)
+    sha = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    (tree / "pkg" / "mod.py").write_text("changed after the commit\n", encoding="utf-8")  # the pin reads the commit, not the working tree
+    from_git = spy_pins.pin_with(spy_pins.git_reader(tree, sha), spy, ["pkg.mod.func", "pkg.gone.func"])
+    assert from_git["modules"]["pkg/mod.py"] == __import__("hashlib").sha256(b"x = 1\n").hexdigest()
+    assert from_git["modules"]["unresolved:pkg.gone.func"] == "missing"
+
+
+# --------------------------------------------------------------------------------------------------------------------------------- config
+def cfg_with(**cells: Any) -> str:
+    text = (config_mod.DEFAULT_CONFIG).read_text(encoding="utf-8")
+    for key, value in cells.items():
+        text = text.replace("cells:\n", f"cells:\n  {key}: {json.dumps(value)}\n", 1) if f"  {key}:" not in text else text.replace(
+            [ln for ln in text.splitlines() if ln.startswith(f"  {key}:")][0], f"  {key}: {json.dumps(value)}", 1)
+    return text
+
+
+@pytest.mark.parametrize("cells, message", [
+    ({"spies": ["nope"]}, "unknown spy nope"),
+    ({"spies": "state_hash"}, "must be a"),
+    ({"spies": ["state_hash"]}, "always on"),
+    ({"hash_every": 0}, "positive integer"),
+])
+def test_bad_cells_spies_and_hash_every_are_refused(cells, message):
+    with pytest.raises(config_mod.ConfigError, match=message):
+        config_mod.parse(cfg_with(**cells))
+
+
+def test_the_default_config_has_no_extra_spies_and_a_hash_cadence():
+    cfg = config_mod.load()
+    assert cfg.spies == () and cfg.hash_every == 100 and cfg.pins == {}
+
+
+@pytest.mark.parametrize("pins", [{"state_hash": {"spy_file": "a"}}, {"other": {"spy_file": "a", "modules": {}}}, {"state_hash": {"spy_file": 1, "modules": {}}}, {"state_hash": {"spy_file": "a", "modules": {"p": 1}}}, ["x"]])
+def test_a_malformed_pin_is_refused(pins):
+    with pytest.raises(config_mod.ConfigError, match="cells.pins"):
+        config_mod.parse(cfg_with(pins=pins))
+
+
+def test_a_well_formed_pin_for_state_hash_is_accepted():
+    assert config_mod.parse(cfg_with(pins={"state_hash": {"spy_file": "a", "modules": {}}})).pins["state_hash"]["spy_file"] == "a"
+
+
+# ----------------------------------------------------------------------------------------------------------------------------- the stage
+class FakeProbe:
+    """Stands in for ``run_process``: runs the real ``run_cell`` on a fake kernel and writes the json and the ``.out`` the probe would."""
+
+    def __init__(self, spy_dir: Path, fail_on: str = "", pool: bool = False) -> None:
+        self.spy_dir, self.fail_on, self.pool = spy_dir, fail_on, pool
+        self.calls: List[List[str]] = []
+
+    def __call__(self, argv, cwd, env, out, stdin=None, timeout=0) -> int:
+        argv = list(argv)
+        self.calls.append(argv)
+        assert env["PYTHONHASHSEED"] == "0" and "-B" in argv and env["PYTHONPATH"] == str(cwd)
+        world, seed, ticks, path = argv[3], int(argv[4]), int(argv[5]), argv[6]
+        names = argv[argv.index("--spies") + 1].split(",") if "--spies" in argv else []
+        every, psha = int(argv[argv.index("--hash-every") + 1]), argv[argv.index("--params-sha") + 1]
+        if self.fail_on and self.fail_on in path:
+            out.write_text("Traceback\n", encoding="utf-8")
+            return 1
+        doc = cell_probe.run_cell(FakeKernel(pool=self.pool), [spy_lib.load(n, self.spy_dir) for n in ("state_hash", *names)], world, seed, ticks, hasher, every, None, fake_resolve)
+        doc["params_sha"], doc["runner"] = psha, "PINNED"
+        Path(path).write_text(json.dumps(doc), encoding="utf-8")
+        out.write_text(f"cell_probe: ok world={world} seed={seed} ticks={ticks} final_hash={doc['final_hash']} blind={len(doc['blind'])}\n", encoding="utf-8")
+        return 0
+
+
+def make_ctx(tmp_path: Path, process, spies=(), worlds=("w1", "w2"), seeds=(42, 7), pins="auto", gate=lambda: 0, ticks=6, hash_every=2) -> Context:
+    trees = {}
+    for side in ("base", "head"):
+        trees[side] = make_tree(tmp_path / side)
+    if pins == "auto":  # what `behaviour_kit job` renders: a pin for state_hash and each listed spy
+        spy_dir = tmp_path / "spies"
+        pins = {n: spy_pins.pin_for(trees["head"], spy_dir / f"{n}.py", spy_lib.load(n, spy_dir).patch_targets) for n in ("state_hash", *spies) if (spy_dir / f"{n}.py").is_file()}
+    base_cfg = config_mod.load()
+    cfg = type(base_cfg)(**{**base_cfg.__dict__, "worlds": worlds, "seeds": seeds, "ticks": ticks, "spies": tuple(spies), "hash_every": hash_every, "pins": pins or {}})
+    out = tmp_path / "out"
+    out.mkdir(exist_ok=True)
+    return Context(REPO, "/venv/bin/python", "b" * 40, "h" * 40, trees, out, cfg, process, lambda argv: "", gate)
+
+
+def stage(spy_dir: Path) -> CellsStage:
+    return CellsStage(spy_dir)
+
+
+def test_a_clean_run_passes_runs_every_cell_and_one_twin_per_world(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, spies=["good_patch"]))
+    assert res.status == PASS and res.stops == []
+    assert len(probe.calls) == 2 * 2 * 2 + 2  # base+head x worlds x seeds, plus one twin per world
+    assert sum(1 for c in probe.calls if "--spies" not in c) == 2
+    assert any("good_patch: cells_head_w1_s42: 6 seen" in n for n in res.notes) and any(n.startswith("state_hash: state_hash cells_head_w1_s42") for n in res.notes)
+    assert any("twin of w1 s42" in n and "equal" in n for n in res.notes) and res.notes[-1].startswith("cells: 8 cells")
+
+
+def test_the_cell_commands_carry_the_params_sha_and_the_summary_pass_rule(tmp_path, spy_dir):
+    ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["good_patch"])
+    res = stage(spy_dir).run(ctx)
+    assert all(c.passed for c in res.commands) and len(res.commands) == 10
+    doc = json.loads((ctx.out / "cells" / "cells_head_w1_s42.json").read_text(encoding="utf-8"))
+    assert doc["schema"] == 1 and doc["params_sha"] == params_sha(ctx, ["good_patch"])
+
+
+def test_a_blind_spy_is_a_stop_naming_the_spy_and_the_cell(tmp_path, spy_dir):
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir), spies=["blind_patch"]))
+    assert res.status == STOP and any("blind spy blind_patch on cells_head_w1_s42" in s and "0 calls" in s for s in res.stops)
+
+
+def test_a_blind_stop_on_a_process_pool_says_the_target_may_run_in_worker_processes(tmp_path, spy_dir):
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir, pool=True), spies=["blind_patch"]))
+    assert any("target may run in worker processes" in s for s in res.stops)
+
+
+def test_an_unresolved_target_and_an_empty_reader_are_stops(tmp_path, spy_dir):
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir), spies=["unresolved", "empty_reader"]))
+    assert any("blind spy unresolved" in s and "did not resolve" in s for s in res.stops) and any("blind spy empty_reader" in s for s in res.stops)
+
+
+def test_an_exempt_world_is_a_note_with_the_reason_and_the_other_world_is_a_stop(tmp_path, spy_dir):
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir), spies=["exempt"]))
+    assert any("silent spy exempt on cells_head_w2_s42 is exempt: no predators in w2" in n for n in res.notes)
+    assert any("blind spy exempt on cells_head_w1_s42" in s for s in res.stops) and not any("cells_head_w2" in s for s in res.stops)
+
+
+def test_a_spy_error_is_a_stop_with_its_text(tmp_path, spy_dir):
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir), spies=["raiser"], seeds=(42,), worlds=("w1",)))
+    assert any("spy raiser raised" in s and "ValueError: boom" in s for s in res.stops)
+
+
+def test_a_spy_that_perturbs_one_world_is_caught_by_that_worlds_twin_naming_the_tick(tmp_path, spy_dir):
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir), spies=["perturb"]))
+    twin_stops = [s for s in res.stops if "twin of" in s]
+    assert len(twin_stops) == 1 and "twin of w2 s42" in twin_stops[0] and "first differ at tick 4" in twin_stops[0]
+
+
+def test_a_final_hash_difference_alone_is_a_stop(tmp_path, spy_dir):
+    stage_ = stage(spy_dir)
+    stops: List[str] = []
+    res = SimpleNamespace(stops=stops, notes=[])
+    stage_._compare_twin(res, "w1", 42, {"final_hash": "a", "spies": {"state_hash": {"records": {"hashes": [[2, "x"]]}}}}, {"final_hash": "b", "spies": {"state_hash": {"records": {"hashes": [[2, "x"]]}}}})
+    assert stops == ["cells: twin of w1 s42: the final hashes differ"]
+
+
+def test_a_pin_mismatch_stops_before_any_cell_runs(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    ctx = make_ctx(tmp_path, probe, spies=["good_patch"])  # pins rendered from the files as reviewed
+    (spy_dir / "good_patch.py").write_text(SPY_FILES["good_patch"] + "# edited\n", encoding="utf-8")
+    res = stage(spy_dir).run(ctx)
+    assert res.status == STOP and probe.calls == [] and "spy file of good_patch differs" in res.stops[0]
+
+
+def test_a_patch_spy_with_no_pins_is_a_stop_before_any_cell_runs(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, spies=["good_patch"], pins={}))
+    assert res.status == STOP and probe.calls == [] and any("spy good_patch has no pin" in s and "must be pinned" in s for s in res.stops)
+
+
+def test_reader_spies_only_with_no_pins_run_with_a_note(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, spies=["empty_reader"], pins={}, worlds=("w1",), seeds=(42,)))
+    assert any("spy state_hash has no pin" in n for n in res.notes) and probe.calls
+
+
+def test_a_hash_cadence_longer_than_the_run_is_a_stop(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, ticks=6, hash_every=7))
+    assert res.status == STOP and probe.calls == [] and "hash_every 7 is larger than ticks 6" in res.stops[0]
+
+
+def test_a_twin_that_compared_zero_hashes_is_a_stop():
+    stops: List[str] = []
+    empty = {"final_hash": "a", "spies": {"state_hash": {"records": {"hashes": []}}}}
+    CellsStage._compare_twin(SimpleNamespace(stops=stops, notes=[]), "w1", 42, empty, empty)
+    assert len(stops) == 1 and "compared nothing" in stops[0]
+
+
+def test_a_target_module_difference_between_base_and_head_is_a_note_not_a_stop(tmp_path, spy_dir):
+    (spy_dir / "tgt.py").write_text('NAME="tgt"\nKIND="patch"\nPATCH_TARGETS=("pkg.mod.func",)\nclass H:\n    def on_tick(self,c,t): pass\n    def on_call(self,*a): pass\n    def on_end(self,c): return []\n    def records(self): return {}\ndef make_hooks(): return H()\n', encoding="utf-8")
+    ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["tgt"])
+    (ctx.trees["base"] / "pkg" / "mod.py").write_text("x = 2\n", encoding="utf-8")  # the pin was rendered from head, so only base differs
+    res = stage(spy_dir).run(ctx)
+    assert any("target module of tgt pkg.mod.func differs base vs head" in n for n in res.notes) and not any("pins" in s for s in res.stops)
+
+
+def test_a_cell_json_with_the_wrong_schema_or_params_sha_is_a_stop(tmp_path, spy_dir):
+    class Bad(FakeProbe):
+        def __call__(self, argv, cwd, env, out, stdin=None, timeout=0):
+            rc = super().__call__(argv, cwd, env, out)
+            doc = json.loads(Path(argv[6]).read_text(encoding="utf-8"))
+            doc["schema"] = 2
+            Path(argv[6]).write_text(json.dumps(doc), encoding="utf-8")
+            return rc
+
+    res = stage(spy_dir).run(make_ctx(tmp_path, Bad(spy_dir)))
+    assert res.status == STOP and "schema 2" in res.stops[0]
+
+
+def test_a_cell_that_crashes_ends_the_stage_as_a_stop_with_the_reason(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir, fail_on="cells_head_w1_s42")
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe))
+    assert res.status == STOP and "does not end in its summary line" in res.stops[0] and not any(c for c in probe.calls if "cells_head_w2" in c[6])
+
+
+def test_resume_skips_a_cell_with_the_same_params_sha_and_lists_it(tmp_path, spy_dir):
+    ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["good_patch"], seeds=(42,), worlds=("w1",))
+    stage(spy_dir).run(ctx)
+    again = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(Context(**{**ctx.__dict__, "process": again}))
+    assert again.calls == [] and any(n.startswith("resumed cells") and "cells_head_w1_s42" in n for n in res.notes)
+
+
+def test_a_different_params_sha_reruns_the_cell(tmp_path, spy_dir):
+    ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["good_patch"], seeds=(42,), worlds=("w1",))
+    stage(spy_dir).run(ctx)
+    again = FakeProbe(spy_dir)
+    other = Context(**{**ctx.__dict__, "process": again, "head": "c" * 40})
+    stage(spy_dir).run(other)
+    assert len(again.calls) == 3
+
+
+def test_a_busy_host_between_cells_is_a_host_busy_stop(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    seen = iter([0, 9])
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, gate=lambda: next(seen, 9)))
+    assert res.host_busy and res.status == STOP and len(probe.calls) == 1
+
+
+def test_an_unknown_spy_in_the_stage_is_a_stop(tmp_path, spy_dir):
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir), spies=["not_there"]))
+    assert res.status == STOP and "not_there" in res.stops[0]
+
+
+def test_the_registry_wires_the_cells_stage():
+    from tools.test_architecture.behaviour_kit.stages import registry
+
+    assert isinstance(registry()["cells"], CellsStage)
