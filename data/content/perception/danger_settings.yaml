@@ -7,7 +7,7 @@
 # danger_report_forget_ticks: a report not refreshed for this many ticks is forgotten (owner).
 # report_merge_radius_tiles: a report that names no attacker merges with one about the same victim placed within this many tiles (first pass).
 # defend_far_factor: the closeness factor at the hearing edge (owner).
-# relation_factor: by how the holder stands to the victim: same_faction, trusted (the catalog row holder to victim has hostility none and trust high), other, hostile (owner; rpg-designer).
+# relation_factor: by how the holder stands to the victim: same_faction, trusted (the catalog row holder to victim has hostility none and trust high), other (hostility none and some lower trust; any other victim counts 0), hostile (owner; rpg-designer).
 # cannot_win_factor: the factor on the answer when the attacker is known and the holder judges it cannot overcome it; unknown attacker counts as 1.0 (first pass, not in the plan's table).
 - id: "danger_settings"
   display_name: "Danger settings"
