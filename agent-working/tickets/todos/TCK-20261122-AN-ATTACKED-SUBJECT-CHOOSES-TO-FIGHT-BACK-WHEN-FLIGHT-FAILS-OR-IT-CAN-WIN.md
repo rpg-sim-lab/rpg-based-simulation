@@ -88,6 +88,13 @@ BLOCKED on TCK-20261122-A-PREY-MAY-NOT-STRIKE-ITS-PREDATOR-BETWEEN-THE-PREDATORS
 Any "caught N times in this flight" counter must be typed, scoped to one flight, and end with it.
 
 ## Implementation Notes
+- Evidence, 2026-12-22 (found by TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL, head f4f458a09): a struck subject whose posture gate rejects the risk stands and neither strikes nor flees.
+  - Staging: real kernel, 20 ticks, a human of town_council (hp 92 of 100, a hit record of 8 one tick old) beside an adjacent lizardfolk of even power. Only the human's bravery differs.
+  - Bravery 0.0: posture `watch`. The tactical pass emits ATTACK at ticks 109 and 119; `ActionRouter._posture_withholds` (`src/engine/domain/action_router.py:149`, returned at line 114) withholds both as ACTION_WITHHELD_BY_POSTURE and the task is emptied in the same tick. No flight in 20 ticks.
+  - Bravery 0.5: posture `probe`, the ATTACK lands at tick 109 (lizardfolk hp 100 to 96).
+  - So a decision to fight back in the tactical pass is not enough: this ticket must also decide what the posture gate does with it, or a withheld body needs a flight.
+  - By hand arithmetic, not run: at even bands with no greed and no grudge the gate accepts from bravery of about 0.39 to 0.44; one band weaker, about 0.78 to 0.83.
+  - Compiled bravery in one world and one seed (`swamp_border_world`, 42): eight workers 0.102 to 0.837. How often this happens in play is not measured.
 
 ## Test Summary
 

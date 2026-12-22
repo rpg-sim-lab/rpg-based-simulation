@@ -6,7 +6,9 @@ never a name written here, so a stale committed world or the old holder fails th
 - Purse: an inn with an empty purse is topped up, and its worker paid, out of the council's treasury; the hero guild's does not move.
 - Service: an orc that holds the same shift at the same inn is not paid, because its people are declared hostile to the council. Control: the same
   orc in a town nobody holds is paid, so its species, its coin habits and the staging are not the reason.
-- Hostility: a townsperson struck by a lizardfolk fights back or flees. Before the row `town_to_swamp_tribe` it had no enemy there.
+- Hostility: a worker `swamp_border_world` compiles, struck by a lizardfolk, strikes back. Before the row `town_to_swamp_tribe` it had no enemy
+  there. The row only makes the lizardfolk an enemy: whether a given person strikes is still its own risk judgement (the combat posture, which reads
+  bravery and power), so the least brave worker of the same town neither strikes nor flees. Never read this as "townspeople defend themselves".
 - Guard: the guard `swamp_border_world` compiles, itself unhurt, takes a lizardfolk three tiles away as its target. The claim is only that a guard counts
   a perceived lizardfolk as an enemy, never that a guard answers an attack: it does the same whether or not the lizardfolk has struck anyone.
 
@@ -41,7 +43,7 @@ PURSE = 1000.0
 INN = 10
 SHIFT_TICKS_AND_UPKEEP = 260  # one shift (200 ticks) plus the upkeep ticks before it
 FIGHT_START, FIGHT_TICKS = 100, 20
-GUARD_WORLD, GUARD = "swamp_border_world", "frontier_guard"
+GUARD_WORLD, GUARD, WORKER = "swamp_border_world", "frontier_guard", "village_worker"
 TOWNSPERSON_ID, LIZARDFOLK_ID = 9001, 9002  # above every id the world compiles
 
 
@@ -59,10 +61,22 @@ def _body(eid, species, faction_id, pos):
 
 
 @pytest.fixture(scope="module")
-def compiled_guard():
-    """The first town guard a committed world compiles, with its own stats, kit and post."""
-    guards = [e for e in compile_world(GUARD_WORLD).entities.values() if (e.identity.properties or {}).get("archetype_id") == GUARD]
-    return min(guards, key=lambda e: e.id)
+def compiled_council_people():
+    """The council's people a committed world compiles, lowest id first, each with its own stats, kit, traits and post."""
+    people = [e for e in compile_world(GUARD_WORLD).entities.values() if (e.identity.properties or {}).get("faction_id") == "town_council"]
+    return sorted(people, key=lambda e: e.id)
+
+
+@pytest.fixture(scope="module")
+def compiled_guard(compiled_council_people):
+    """The first town guard of them."""
+    return next(e for e in compiled_council_people if e.identity.properties.get("archetype_id") == GUARD)
+
+
+@pytest.fixture(scope="module")
+def compiled_workers(compiled_council_people):
+    """The town's workers among them, lowest id first: ordinary townspeople of one archetype, so they differ in traits and not in stats."""
+    return [e for e in compiled_council_people if e.identity.properties.get("archetype_id") == WORKER]
 
 
 def _struck(victim, attacker_id, tick):
@@ -116,22 +130,44 @@ def test_control_the_same_orc_is_paid_in_a_town_nobody_holds():
     assert final.entities[1].inventory.gold == WAGE_GOLD
 
 
-def test_a_townsperson_struck_by_a_lizardfolk_fights_back_or_flees():
-    lizardfolk = _body(2, "lizardfolk", "swamp_tribe", (11.0, 10.0))
-    townsperson = _body(1, "human", "town_council", (10.0, 10.0))
-    struck = _struck(townsperson, 2, FIGHT_START - 1)
-    kernel = _kernel(AuthoritativeState(tick=FIGHT_START, seed=1, entities={1: struck, 2: lizardfolk}, world_time=DAY_WORLD_TIME))
-    answered = False
+def _answer_to_a_lizardfolk(townsperson):
+    """(struck back, fled, the posture it recorded toward the lizardfolk) for `townsperson` just struck by the lizardfolk beside it."""
+    x, y = townsperson.navigation.position
+    lizardfolk = _body(LIZARDFOLK_ID, "lizardfolk", "swamp_tribe", (x + 1.0, y))
+    struck = _struck(townsperson, LIZARDFOLK_ID, FIGHT_START - 1)
+    kernel = _kernel(AuthoritativeState(tick=FIGHT_START, seed=1, entities={struck.id: struck, LIZARDFOLK_ID: lizardfolk}, world_time=DAY_WORLD_TIME))
+    fled = False
     try:
         for _ in range(FIGHT_TICKS):
             kernel.tick_once()
-            person = kernel.state.entities[1]
-            payload = person.task.payload if isinstance(person.task.payload, dict) else {}
-            fights = payload.get("action") in ("ATTACK", "SKILL") and payload.get("target_id") == 2
-            answered = answered or fights or person.navigation.movement_mode == MovementMode.RETREAT
+            fled = fled or kernel.state.entities[struck.id].navigation.movement_mode == MovementMode.RETREAT
+        known = kernel.state.entities[struck.id].identity.properties
+        posture = known.get("last_combat_posture") if known.get("last_combat_posture_target") == LIZARDFOLK_ID else None
+        return kernel.state.entities[LIZARDFOLK_ID].combat.last_attacker_id == struck.id, fled, posture
     finally:
         kernel.shutdown()
-    assert answered, "the townsperson did nothing about the lizardfolk that struck it"
+
+
+def test_a_compiled_worker_struck_by_a_lizardfolk_strikes_back(compiled_workers):
+    """The first worker, with the bravery the compiler gave it (0.767 in this one world at seed 42). Not a claim about every townsperson: see the next two."""
+    worker = compiled_workers[0]
+    struck_back, _, posture = _answer_to_a_lizardfolk(worker)
+    assert struck_back, f"worker {worker.id}, bravery {worker.identity.personality.bravery:.3f}, posture {posture}"
+
+
+def test_the_least_brave_compiled_worker_struck_by_a_lizardfolk_neither_strikes_nor_flees(compiled_workers):
+    """Unaltered (bravery 0.102 in this one world at seed 42). It knows its enemy, holds a posture toward it, and `ActionRouter._posture_withholds` stops its
+    blow. Today's behaviour, not a wish: TCK-20261122-AN-ATTACKED-SUBJECT-CHOOSES-TO-FIGHT-BACK-WHEN-FLIGHT-FAILS-OR-IT-CAN-WIN is to change it."""
+    timid = min(compiled_workers, key=lambda e: (e.identity.personality.bravery, e.id))
+    assert timid.id != compiled_workers[0].id
+    assert _answer_to_a_lizardfolk(timid) == (False, False, "watch"), f"worker {timid.id}, bravery {timid.identity.personality.bravery:.3f}"
+
+
+def test_control_the_worker_that_strikes_back_does_nothing_with_no_bravery(compiled_workers):
+    """The first worker again; only its bravery differs, so bravery and not its post or its stats decides."""
+    worker = compiled_workers[0]
+    coward = replace(worker, identity=replace(worker.identity, personality=replace(worker.identity.personality, bravery=0.0)))
+    assert _answer_to_a_lizardfolk(coward) == (False, False, "watch")
 
 
 @pytest.mark.parametrize("strikes_a_townsperson", [True, False], ids=["struck_a_townsperson", "control_struck_nobody"])

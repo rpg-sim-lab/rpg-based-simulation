@@ -21,7 +21,7 @@ No test here has run; steps 0 and 7 have (investigation section 10). All runs wa
 | a town's declared owner wins over the default; an undeclared town gets the default; a wild region starts with no owner | the lookup |
 | a merchant-held town at influence 100: no owner write and no event over several ticks | the every-tick re-take trap |
 | an invader-held town is refused at build | the influence law would clear it |
-| a trio member and a townsperson, each hit by a lizardfolk, fight back or flee; a far lizardfolk that struck nobody is no enemy | the swamp-tribe fix (the townsperson case fails on BASE) |
+| a trio member and a townsperson, each hit by a lizardfolk, choose to fight back or flee (the tactical choice, before the posture gate); a far lizardfolk that struck nobody is no enemy | the swamp-tribe fix (the townsperson case fails on BASE) |
 | a liberated town and a liberated region with no town both go to the council, with event subject `TOWN_COUNCIL` | liberation |
 | a council-held region at influence 100 emits no event and no owner write over several ticks | no repeat |
 | tax, wage top-up and upkeep move `faction_town_council_gold`; `faction_hero_guild_gold` does not move | treasury |
@@ -29,7 +29,7 @@ No test here has run; steps 0 and 7 have (investigation section 10). All runs wa
 | `spawn_hero` and the trio are council bodies with occupation `hero` | bodies |
 | wardens and council: declared, not hostile, attack illegal, both directions | re-keyed rows |
 | `serves()` for every catalog faction against a council-held town equals the table | the orc change is pinned on purpose |
-| `tests/mechanic_scenarios/test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py`, real kernel ticks: the council purse pays a townsperson's shift, an orc is not paid for the same shift (control: paid where nobody holds the town), a struck townsperson answers a lizardfolk | the mechanic fires in a kernel run (rpg-planner, 12-22) |
+| `tests/mechanic_scenarios/test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py`, real kernel ticks: the council purse pays a townsperson's shift, an orc is not paid for the same shift (control: paid where nobody holds the town), a struck compiled worker strikes back at a lizardfolk, the least brave one and the first at bravery 0.0 are withheld by the posture gate, a compiled guard takes a weak lizardfolk as its target | the mechanic fires in a kernel run (rpg-planner, 12-22) |
 
 Each test must fail on BASE for its own reason; the "wild region starts with no owner" case and the orc control pass on both and are guards.
 

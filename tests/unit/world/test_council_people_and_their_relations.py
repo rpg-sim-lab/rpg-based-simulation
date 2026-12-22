@@ -108,6 +108,7 @@ def test_no_row_and_no_other_perspective_names_the_hero_guild(catalog):
 
 @pytest.mark.parametrize("role,occupation", COUNCIL_BODIES)
 def test_a_council_body_hit_by_a_lizardfolk_fights_back_or_flees(catalog, role, occupation):
+    """The tactical choice only. In a tick the combat posture may still withhold the blow (the kernel scenario of the council town shows both outcomes)."""
     lizardfolk = _body(catalog, 2, "swamp_tribe", pos=(11.0, 10.0), species="lizardfolk")
     victim = _hit_by(_body(catalog, 1, "town_council", role=role, occupation=occupation), lizardfolk)
     state = _day(victim, lizardfolk)
