@@ -86,11 +86,17 @@ Flip the writer flag back; shards resume in git.
 ## Test Summary
 105 `tests/tools` and `tests/static` files naming the writer or a module that writes through it, plus the read-view
 test from #1229, on the light launcher after merging main (2c3ff8ce6): all passed except two
-`test_secret_redact.py` cases, red on this host because the root disk has under 10 GB free; CI must show them green.
+`test_secret_redact.py` cases, red on this host because the root disk has under 10 GB free; CI showed them green on efbd95ce0.
+
+Review found that `test_monitoring_hook_subdirectory_cwd.py` mirrored its probe rows into the real store, because a
+`git worktree` shares the git common dir. It now runs in a `git clone --shared` and checks the real store gains no
+probe row. Over 118 tool/static files (the list above plus the ones that add a worktree or name a hook) the real store's
+files and sizes did not change; the 3 rows written before the fix stay, older than any trial `--since` time.
 
 ## Files Changed
 `tools/agent-monitoring/monitoring_store.py`, `tools/agent-monitoring/monitoring_store_compare.py`,
-`tools/agent-monitoring/writer.py`, `tests/tools/test_monitoring_store.py`, `docs/agent-monitoring/README.md`.
+`tools/agent-monitoring/writer.py`, `tests/tools/test_monitoring_store.py`,
+`tests/tools/test_monitoring_hook_subdirectory_cwd.py`, `docs/agent-monitoring/README.md`.
 
 ## Completion Summary
 The hook-written kinds are written to git and to a store under the git common dir (`both`). Readers stay on git. The
