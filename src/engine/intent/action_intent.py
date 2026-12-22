@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import Mapping, Any, Dict, Optional, Tuple
 from collections.abc import Mapping as MappingType
 
+from src.content.open_job import open_job_of
 from src.core.state import EntityState, ItemStack
 from src.core.updates import EntityUpdate, NavigationUpdate, InventoryUpdate, BiologicalUpdate, ResourceTransferIntent, IdentityUpdate
 from src.world.providers.requirements import Requirement, RequirementEvaluator
@@ -61,6 +62,30 @@ class ActionIntentAdapter:
             execution_result=f"FAILED_REQUIREMENTS: {reason}",
         ))
         return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
+
+    @classmethod
+    def _change_occupation(cls, entity: Any, intent: ActionIntent, reqs: list) -> Dict[int, EntityUpdate]:
+        """The open job the ``role_<int>`` target names, written as an occupation and the legacy role it declares; a target with no open job writes neither.
+
+        A plain typed update: ``IdentityPatch.apply`` (src/engine/patches.py) stays the only code that commits either field."""
+        role_str = intent.target_id.removeprefix("role_") if isinstance(intent.target_id, str) else ""
+        if not role_str.isdigit():
+            return cls._refuse(entity, intent, reqs, "unparseable_role_target")
+        job = open_job_of(int(role_str))
+        if job is None:
+            return cls._refuse(entity, intent, reqs, "no_open_job_for_role")
+        cls._traces.append(IntentTrace(
+            intent_kind=intent.kind,
+            actor_id=intent.actor_id,
+            why_selected=intent.reason or "change occupation",
+            opportunity_source_id=intent.source_opportunity_id,
+            requirements_checked=tuple(reqs),
+            execution_result="SUCCESS",
+        ))
+        return {entity.id: EntityUpdate(
+            entity_id=entity.id,
+            identity=IdentityUpdate(role_set=job.legacy_role, occupation_set=job.role_id),
+        )}
 
     @classmethod
     def execute(
@@ -281,29 +306,7 @@ class ActionIntentAdapter:
             return {entity.id: result.entity_updates[entity.id]}
 
         elif intent.kind == "CHANGE_OCCUPATION":
-            # Sole new producer of IdentityUpdate(role_set=...) in the codebase -- a plain
-            # EntityUpdate, the same typed-update shape every other branch in this function
-            # already returns. Does not call replace() on EntityState/IdentityComponent directly
-            # and does not construct an IdentityPatch itself: extract_patches()
-            # (src/engine/patches.py:700-702) and IdentityPatch.apply() (patches.py:170-228)
-            # remain the only code that ever builds or applies an IdentityPatch.
-            role_str = intent.target_id.removeprefix("role_") if isinstance(intent.target_id, str) else None
-            valid = bool(role_str) and role_str.isdigit()
-            trace = IntentTrace(
-                intent_kind=intent.kind,
-                actor_id=intent.actor_id,
-                why_selected=intent.reason or "change occupation",
-                opportunity_source_id=intent.source_opportunity_id,
-                requirements_checked=tuple(reqs),
-                execution_result="SUCCESS" if valid else "FAILED_REQUIREMENTS: unparseable_role_target",
-            )
-            cls._traces.append(trace)
-            if not valid:
-                return {entity.id: EntityUpdate(entity_id=entity.id, readiness_delta=0.0)}
-            return {entity.id: EntityUpdate(
-                entity_id=entity.id,
-                identity=IdentityUpdate(role_set=int(role_str)),
-            )}
+            return cls._change_occupation(entity, intent, reqs)
 
         else:
             router_payload["action"] = intent.kind
