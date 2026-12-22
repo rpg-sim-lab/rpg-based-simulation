@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 SCHEMA = "nightly-batch/v1"
 LOST_SHARE = Fraction(5, 8)
 LEVEL = 0.01
+POWER = 0.8
 REMOVED = "REMOVED"
 
 Side = Sequence[Mapping[str, Any]]
@@ -43,6 +44,22 @@ def t_upper_tail(t: float, df: int) -> float:
     if x < (a + 1) / (a + b + 2):
         return 0.5 * front * _betacf(a, b, x) / a
     return 0.5 * (1.0 - front * _betacf(b, a, 1.0 - x) / b)
+
+
+def t_critical(df: int, tail: float) -> float:
+    """The t with P(T > t) = ``tail`` (< 0.5)."""
+    low, high = 1e-9, 1e3
+    for _ in range(100):
+        middle = (low + high) / 2
+        low, high = (middle, high) if t_upper_tail(middle, df) > tail else (low, middle)
+    return low
+
+
+def detectable_share(values: Sequence[float]) -> float:
+    """The shift of the mean, as a share of it, that two sides of this size and spread catch 4 times in 5 at the alarm level."""
+    seeds = len(values)
+    df = 2 * seeds - 2
+    return (t_critical(df, LEVEL) + t_critical(df, 1 - POWER)) * statistics.stdev(values) * math.sqrt(2 / seeds) / statistics.fmean(values)
 
 
 def worse_at_level(new: Sequence[float], ref: Sequence[float], higher_is_worse: bool) -> bool:
@@ -184,8 +201,8 @@ def _causes(side: Side, world: str) -> Dict[str, int]:
 
 
 def spread_table(side: Side) -> List[str]:
-    """Per world, the spread over seeds of people's deaths and person-days."""
-    lines = ["| world | seeds | people's deaths mean / sd / min-max | person-days mean / sd / min-max |", "|---|---|---|---|"]
+    """Per world, the spread over seeds of people's deaths and person-days, and the shift each could show."""
+    lines = ["| world | seeds | people's deaths mean / sd / min-max / caught 4 in 5 | person-days mean / sd / min-max / caught 4 in 5 |", "|---|---|---|---|"]
     for world in worlds_of(side):
         cells = [cell for _, cell in cells_of(side, world) if "error" not in cell]
         if len(cells) < 2:
@@ -194,8 +211,22 @@ def spread_table(side: Side) -> List[str]:
         columns = []
         for key, scale in (("people_deaths", 1), ("person_ticks", _ticks_per_day(side))):
             values = [cell[key] / scale for cell in cells]
-            columns.append(f"{statistics.fmean(values):.1f} / {statistics.stdev(values):.1f} / {min(values):.1f}-{max(values):.1f}")
+            caught = f"{detectable_share(values):.0%}" if statistics.fmean(values) else "-"
+            columns.append(f"{statistics.fmean(values):.1f} / {statistics.stdev(values):.1f} / {min(values):.1f}-{max(values):.1f} / {caught}")
         lines.append(f"| {world} | {len(cells)} | {columns[0]} | {columns[1]} |")
+    return lines
+
+
+def side_facts(side: Side) -> List[str]:
+    """What the batch shows on its own: species gone by the last tick, and food a person looted from a person's body."""
+    lines = []
+    for world in worlds_of(side):
+        lost = {name: lost_share(side, world, name) for name in species_of_side(side, world)}
+        gone = [f"{name} in {share}" for name, share in lost.items() if share]
+        lines.append(f"- {world}: species with no body left at the end (share of seeds): {', '.join(gone) or 'none'}")
+        looted = [f"seed {seed} x{cell['person_looted_person_food']}" for seed, cell in cells_of(side, world) if cell.get("person_looted_person_food")]
+        if looted:
+            lines.append(f"- {world}: a person looted food from a person's body (listed, not an alarm): {', '.join(looted)}")
     return lines
 
 
@@ -212,7 +243,7 @@ def detail_lines(new: Side, name: str, ref: Side) -> List[str]:
     return lines
 
 
-def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = ()) -> Dict[str, Any]:
+def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = (), figures: str = "") -> Dict[str, Any]:
     """``alarm``: a stop trigger fired. ``red``: an alarm, a cell not measured or a reference that should be there and is not (``problems``)."""
     alarms = defects(new, list(references.values()))
     unjudged = [line for world in worlds_of(new) for line in not_measured(new, world)]
@@ -226,5 +257,6 @@ def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = 
     lines = [f"## Nightly batch: {'RED' if red else 'green'} (head `{new[0]['sha']}`)", f"Compared against: {', '.join(references) or 'nothing'}"]
     for title, items in (("Alarms", alarms), ("Not measured", unjudged), ("Reference problems", problems)):
         lines += [f"### {title}"] + [f"- {item}" for item in items] if items else []
-    lines += ["### Spread per world"] + spread_table(new) + sections
+    lines += ["### Spread per world"] + spread_table(new) + ([figures.strip()] if figures else [])
+    lines += ["### This batch"] + side_facts(new) + sections
     return {"alarm": bool(alarms), "red": red, "alarms": alarms, "not_measured": unjudged, "markdown": "\n".join(lines) + "\n"}

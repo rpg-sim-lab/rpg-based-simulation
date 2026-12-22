@@ -9,8 +9,6 @@ on:
   schedule:
     # Once a day, clear of the other schedules; GitHub may start it hours late.
     - cron: "17 17 * * *"
-  push:
-    branches: [testing-nightly-batch]  # TEMPORARY: removed before the PR is ready (a test fails while it is here)
   workflow_dispatch:
     inputs:
       ref:
@@ -34,11 +32,6 @@ on:
 concurrency:
   group: nightly-batch-${{ github.ref }}
   cancel-in-progress: false
-
-env:
-  # TEMPORARY smoke override, removed with the push trigger.
-  TEMP_SEEDS: ""
-  TEMP_TICKS: ""
 
 jobs:
   plan:
@@ -69,7 +62,7 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
-          SEEDS: ${{ inputs.seeds || env.TEMP_SEEDS }}
+          SEEDS: ${{ inputs.seeds }}
           BATCH: ${{ inputs.batch }}
         run: |
           python -m tools.test_architecture.nightly_batch_runs plan --event "$EVENT" --ref-name "$REF_NAME" --sha "$(git rev-parse HEAD)" \
@@ -100,7 +93,7 @@ jobs:
           SEEDS: ${{ matrix.seeds }}
           SHA: ${{ needs.plan.outputs.sha }}
         run: |
-          python -m tools.test_architecture.nightly_batch_runs shard-config --world "$WORLD" --seeds "$SEEDS" ${TEMP_TICKS:+--ticks "$TEMP_TICKS"} --out shard.yaml
+          python -m tools.test_architecture.nightly_batch_runs shard-config --world "$WORLD" --seeds "$SEEDS" --out shard.yaml
           OBS_CAUSE_RECORD_DIR="$PWD/cause-records" python -m tools.test_architecture.rpg_gate_harness --config shard.yaml \
             --metrics-module tools.test_architecture.nightly_batch_metrics --out docs-out --workers 2 --timeout 3000 --sha "$SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

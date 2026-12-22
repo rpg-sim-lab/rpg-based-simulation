@@ -93,6 +93,10 @@ Reuse the gate harness with a second config and a metrics module that reads the 
 Delete the workflow; the daily gate and today's rules are untouched.
 
 ## Implementation Notes
+Full batch before the merge: GitHub run 51071236167 attempt 1, commit d655b09b9 (temporary push trigger, since removed), 24/24 cells measured, green.
+Wall time per shard (minutes): urban_political 9.0 and 8.6, crowded_frontier 17.0 and 16.9, frontier_living_world 25.5 and 43.5; whole run 47 minutes
+(plan estimated 15-20 per shard). Per cell 3 to 32 minutes; peak memory 147-343 MB. No hard-law row, no person eating a person, no unknown death;
+one cell (crowded_frontier seed 44) has a person looting food from a person's body. Smoke before it: run 51070430801 (500 ticks, seed 42).
 
 ## Test Summary
 

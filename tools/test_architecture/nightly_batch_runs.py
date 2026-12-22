@@ -203,7 +203,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
     given = [int(part) for part in args.reference_run_ids.replace(",", " ").split()]
     references, problems = find_references(Github(args.repo), settings, summary["run_id"], given)
-    result = compare.report([summary], references, problems)
+    result = compare.report([summary], references, problems, settings.get("trial_text_figures", ""))
     notes = []
     if not given and "last good batch" not in references and not problems:
         notes.append("No earlier good batch of main was found.")

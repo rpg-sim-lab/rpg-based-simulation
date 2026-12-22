@@ -111,3 +111,16 @@ def test_a_repeat_names_each_differing_cell_with_both_hashes():
     assert compare.repeat_differences(first, first) == []
     (line,) = compare.repeat_differences(first, second)
     assert "seed 43" in line and "h43" in line and "x" in line and "people_deaths" in line
+
+
+def test_the_detectable_shift_grows_with_the_spread_and_shrinks_with_seeds():
+    assert compare.t_critical(14, 0.01) == pytest.approx(2.624, abs=0.001)
+    narrow, wide = [99, 101] * 4, [90, 110] * 4
+    assert compare.detectable_share(wide) > compare.detectable_share(narrow) > compare.detectable_share(narrow * 2)
+    assert compare.detectable_share(wide) == pytest.approx((2.624 + 0.868) * 10.690 * 0.5 / 100, rel=0.001)
+
+
+def test_the_report_shows_lost_species_looted_food_and_the_trial_figures_without_a_reference():
+    new = _side([_cell(42 + i, alive=0 if i < 2 else 1, person_looted_person_food=int(i == 3)) for i in range(8)])
+    text = compare.report(new, {}, figures="TRIAL FIGURES")["markdown"]
+    assert "wolf in 1/4" in text and "seed 45 x1" in text and "TRIAL FIGURES" in text
