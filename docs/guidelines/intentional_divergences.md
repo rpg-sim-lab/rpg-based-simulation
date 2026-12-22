@@ -4191,3 +4191,11 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Removed**: the weapon power term, the noise and the blend in the decision, `SelfCombatEstimate.estimated_power` and its condition modifiers (dead state), the combat term of the capability estimate with `combat_capability_against`, `CapabilityContext.for_combat` and `select_best_target`.
 - **Rationale**: **Unified** (one scale, one reader) and **Intentional Gameplay Change** (rpg-planner rulings on plan v3, 2026-12-20).
 - **Verification**: `tests/unit/engine/test_power_reads_go_through_the_seam.py`, `tests/unit/engine/test_power_judgement.py`, `tests/integration/scenarios/test_phase4_combat_engagement_scenarios.py`.
+
+### 2.281 A Body's Own Fights Teach It A Species' Danger, Ahead Of Common Knowledge (ch04 section 13.6; KNOW-04; STRAT-375; TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER)
+- **Legacy Behavior**: a body's belief about a species' danger was the common-knowledge fact it spawned with (medium with none), whatever it lived through.
+- **New Behavior**: a decisive encounter moves the belief one level, within one band of the body's own power (rule text: Bible chapter 04 section 13.6). Only the KIND_BELIEF basis of the power judgement reads it.
+- **Behaviour change**: a body that wins easily gets bolder toward strangers of that species, people included, down to one band below its own.
+- **Disclosed**: the loss is summed over all opponents of a species and a species moves once per fight; if a target healed during a fight two bodies can each have dealt more than half its max hp, and both learn; a kill whose killer's last blow was `fight_quiet_ticks` or more earlier, or a death by hazard or starvation, teaches nothing.
+- **Rationale**: **Intentional Gameplay Change** (rpg-designer direction ruling B, 2026-12-22).
+- **Verification**: `tests/unit/engine/test_kind_experience.py`.

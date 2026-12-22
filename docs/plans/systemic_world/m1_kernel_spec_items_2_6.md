@@ -245,8 +245,9 @@ Written by rpg-designer on 2026-11-17, before the items' code (roadmap §12.3, "
    - A tie is no: the wolf (1) against a person it believes medium (1), wounded (−1 → 0), gives yes, so the xfail is removed as fixed.
    - Owner Q10(a), #715 6937049127: a tie means cannot overcome.
 5. **Experience.**
-   - A typed per-kind fact, `KindExperience(species, outcome, tick)`, is recorded on a decisive encounter: a kill, or a loss of more than half one's hp to it.
-   - Each one moves the subject's belief about that kind by one level, toward what happened, clamped to the scale.
+   - A typed per-kind rating, `LearnedRating` (aspect `danger`, species, outcome, tick, level), is recorded on a decisive encounter: a kill in which it dealt more than half the other's health, or a loss of more than half one's hp to that species.
+   - Each one moves the subject's belief about that kind by one level, toward what happened, no further than one band from its own.
+   - The loss is summed over all opponents of the species, and a species moves once per fight (a loss replaces a kill's move).
    - Provenance is "experience", which outweighs "common knowledge" (KNOW-04).
    - It's bounded: one fact per species, the latest.
    - That is the mechanism TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER found missing, so that ticket closes into this item.

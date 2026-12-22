@@ -464,6 +464,8 @@ make then, against real data.
 
 **Accepted outcome:** ships with these values, with no caller of the judgement.
 
+**Added by `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`:** `decisive_hp_fraction` (0.5), the share of a max hp above which damage taken from a species, or dealt to a body that dies, teaches that species' danger. A first value (BALANCE), kept apart from `NEAR_DEATH_HP_RATIO` (D-12).
+
 ---
 
 ## Related

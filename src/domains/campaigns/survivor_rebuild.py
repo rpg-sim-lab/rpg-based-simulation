@@ -8,6 +8,7 @@ from dataclasses import replace as dc_replace
 from typing import Any, Dict
 
 from src.core.models.inventory import EquipSlot
+from src.core.self_model import LearnedRating
 from src.core.species import SpeciesNotDeclaredError
 from src.core.state import EntityState, PersonalityComponent
 from src.core.updates import SocialUpdate
@@ -77,7 +78,16 @@ def _base_body(eid: int, cf: Any) -> EntityState:
         )
         .build()
     )
-    return base
+    return _with_learned(base, cf)
+
+
+def _with_learned(base: EntityState, cf: Any) -> EntityState:
+    """``base`` holding what the survivor learned (initial-episode construction; in a tick only LearnedRatingPatch writes it)."""
+    if not cf.learned:
+        return base
+    ratings = {r.key: r for r in (LearnedRating(**d) for d in cf.learned)}
+    knowledge = dc_replace(base.self_model.knowledge, learned=ratings)
+    return dc_replace(base, self_model=dc_replace(base.self_model, knowledge=knowledge))
 
 
 def _carried_equipment(base: EntityState, cf: Any) -> Any:

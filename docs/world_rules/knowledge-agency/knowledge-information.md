@@ -260,9 +260,11 @@ seeding moved to the content layer by #420 (`753f98ea9`, no behaviour change). R
   A kind with no belief, or a hostile with no species, is neutral ("medium"). The silent built-in
   table, its role-name keys and the combat term of the capability estimate are gone
   (`TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`).
-- **MISSING: experience outweighing the prior.** Nothing yet revises a kind's danger from what
-  the subject lived through: `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER` (Lane A,
-  in todos). Until then the prior is the subject's only view of a kind.
+- **Built: experience outweighing the prior** (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`, divergence 2.281). A decisive encounter, a
+  kill in which it dealt more than half the other's health or a loss of more than half its own
+  health to the species, moves the subject's belief one level toward what happened, no further
+  than one band from its own. The learned rating is read before the prior, and the prior stays.
+  Trusted reports about a kind remain MISSING.
 - **Disclosed by 2.82:** all humans share one prior, so a raider and a guard are not told apart
   (milestone 1's appraisal reads what is seen, decisions 44 and 47). Region `danger_level`
   stays inert. Target choice changed in 0 of 131 and 0 of 213 decisions on the two measured

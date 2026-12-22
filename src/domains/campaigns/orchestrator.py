@@ -578,6 +578,7 @@ class CampaignOrchestrator:
                 veterancy_rank=entity.identity.veterancy_rank,
                 known_recipes=tuple(sorted(entity.identity.known_recipes)),
                 occupation=entity.identity.occupation,
+                learned=tuple(r.to_canonical_dict() for _, r in sorted(entity.self_model.knowledge.learned.items())),
             )
 
         return result

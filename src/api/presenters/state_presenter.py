@@ -87,6 +87,12 @@ def present_entity_quests(entity: EntityState, status: str = "all", offset: int 
             "quests": [_quest_dto(q) for q in quests[offset:offset + limit]]}
 
 
+def _learned_danger(entity: EntityState) -> List[Dict[str, Any]]:
+    """What the entity learned from its own fights about each species' danger, by species (M1 item 2)."""
+    ratings = sorted(entity.self_model.knowledge.learned.values(), key=lambda r: r.key)
+    return [{"species": r.subject, "level": r.level, "outcome": r.outcome, "tick": r.tick} for r in ratings if r.aspect == "danger"]
+
+
 def _species_and_size(entity: EntityState) -> Dict[str, Optional[str]]:
     """The entity's species id and the species' declared power band (small, medium, large), or null for both. Never derived here."""
     species_id = species_of(entity)
@@ -206,6 +212,7 @@ class StatePresenter:
             },
             "quests": [_quest_dto(q) for q in detail_quests],
             "quests_total": len(all_quests),
+            "learned_danger": _learned_danger(entity),
             "social": {
                 "trust": {str(k): v for k, v in entity.social.trust_history.items()},
                 "public_reputation": entity.social.public_reputation,
