@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-ARTIFACTS-ONE-LOCATION
-phase: inprogress
+phase: done
 date: 2026-12-20
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 R11: staging artifacts are moved to stored_artifacts at close: keep them in one stable location per ticket
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -105,3 +105,13 @@ Light runs (`tests/tools` only): the 33 files naming a changed file, 1020 passed
 - `tests/tools/test_ticket_artifacts_location.py`
 
 ## Completion Summary
+The done checker and the plan gate accept a ticket's artifacts written straight into `stored_artifacts/<ticket>/`, which
+never move; `staging_artifacts/` is still read while it exists. A reopened ticket must change a stored file. Left for
+TCK-20261220-CLAUDE-MD-RETIRE-WORDING: switching the writers (cards, workflows, skills, `CLAUDE.md`) and the settings
+sidecar reminder. CI has not run on this branch.
+
+Open: `docs/engine/contracts/context_packet_contract.md` (section 6, owned by rpg) records that in-progress artifacts
+stay out of the registry because they sit in `staging_artifacts/`. A writer that uses `stored_artifacts/` early is
+listed in the registry's `artifact_files` and its investigation is indexed, against that section's reason (d). Not
+edited here; raised to the planner. It takes effect when the writers switch.
+
