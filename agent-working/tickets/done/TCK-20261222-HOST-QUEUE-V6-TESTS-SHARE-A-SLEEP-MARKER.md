@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-HOST-QUEUE-V6-TESTS-SHARE-A-SLEEP-MARKER
-phase: inprogress
+phase: done
 date: 2026-12-22
 tags: [delivery, escaped-defect]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, escaped-defect]
 Host queue v6 tests: parallel cases look for the same sleep process, so main goes red
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -67,6 +67,7 @@ None.
 
 ## Problem
 The [cancel] and [timeout] cases both start `sleep 3063`, and the foreground test's two cases both start `sleep 3064`. CI runs the file with `-n auto --dist loadgroup` and no group, so one case's `pgrep -f` can find the other case's live sleep. Inspected in the source; not yet reproduced.
+At af7c1cf46: tests/tools/test_host_queue_v6.py:451 and :463 (scope case), :490 and :502 (foreground case).
 Failure class: test isolation (shared process name under parallel workers).
 
 ## Approach
@@ -83,9 +84,10 @@ All through rpg_light.sh, 2026-12-22.
 - Before the change, with an unrelated `sleep 3063` running, [cancel] failed on the pgrep assert; after it, the same run passed.
 - Before the change, [cancel] alone 20 times with no other sleep: 20 passed, 0 failed.
 - After: test_host_queue_v6.py and test_agent_working_paths_guard.py serial: 52 passed, none skipped, both scope cases ran; no `sleep 306*` left.
-- `-n 4 --dist loadgroup` (AC4) not run: rpg_light.sh refuses those options.
+- AC4 (`-n 4 --dist loadgroup`) is not yet passed: rpg_light.sh refuses `-n` and `--dist`. The parallel proof is this PR's "Tools · f–z" run, and the merge waits for that run (agent-working-planner-u24, 2026-12-22).
 
 ## Files Changed
 - tests/tools/test_host_queue_v6.py
 
 ## Completion Summary
+Cause shown: two parallel cases used one `sleep` duration, so one saw the other's live process. Each of the four checks now has its own. AC1 to AC3 met; AC4 waits on the PR's CI run.
