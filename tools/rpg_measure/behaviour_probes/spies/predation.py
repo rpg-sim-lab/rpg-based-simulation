@@ -5,6 +5,7 @@ kill-time (prior) state; ``feeding`` is what ``is_feeding_kill`` says. This coun
 counted evaluations (lane B's q94 section D). A patch spy because the cause record has no relation on a kill. ``people`` lists the species with the trait
 ``keeps_coin_and_trades``, for the summary's person-on-person line only; rows are never split by it.
 """
+import inspect
 from collections import Counter
 
 NAME = "predation"
@@ -51,16 +52,37 @@ class Kills:
         return [{"attacker": k[0], "victim": k[1], "relation": k[2], "feeding": k[3], "kills": n, "first_tick": self.first[k]} for k, n in sorted(self.rows.items())]
 
 
+def relation_form(relation):
+    """Which call form the tree under test takes, read from the signature (never from a caught TypeError, which would hide one raised inside ``relation``).
+
+    ``state``: the prior state as ``state=`` (main since #1203). ``night_tick``: ``night=`` and ``tick=`` (the older trees a comparison runs on).
+    """
+    params = inspect.signature(relation).parameters
+    if "state" in params:
+        return "state"
+    if "night" in params and "tick" in params:
+        return "night_tick"
+    raise ValueError(f"unsupported relation() signature {sorted(params)}: the spy knows 'state' and 'night_tick'")
+
+
+def make_classify(relation, is_feeding_kill, is_night):
+    """``classify(state, killer, victim)`` for this tree's ``relation`` form."""
+    form = relation_form(relation)
+
+    def classify(state, killer, victim):
+        extra = {"state": state} if form == "state" else {"night": is_night(state.world_time), "tick": state.tick}
+        verdict = relation(killer, victim, **extra)
+        return str(getattr(verdict, "name", verdict)), is_feeding_kill(state, killer.id, victim)
+
+    return classify
+
+
 def engine_kills():
     from src.core.calendar import is_night
     from src.core.species import species_of
     from src.engine.hostility import is_feeding_kill, relation
 
-    def classify(state, killer, victim):
-        verdict = relation(killer, victim, night=is_night(state.world_time), tick=state.tick)
-        return str(getattr(verdict, "name", verdict)), is_feeding_kill(state, killer.id, victim)
-
-    return Kills(classify, species_of)
+    return Kills(make_classify(relation, is_feeding_kill, is_night), species_of)
 
 
 class _Hooks:

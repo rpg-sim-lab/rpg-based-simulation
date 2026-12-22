@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace as NS
 
+import pytest
+
 from tools.rpg_measure.behaviour_probes import cell_probe
 from tools.rpg_measure.behaviour_probes import spies as spy_lib
 from tools.test_architecture.behaviour_kit.cells_stage import CellsStage
@@ -110,11 +112,13 @@ def test_a_head_only_unresolved_crossing_is_a_finding_and_a_censored_one_is_not(
     assert late["findings"] == [] and both["findings"] == []
 
 
-def test_a_new_extinction_a_short_run_and_open_accounting_are_stops():
+def test_a_new_extinction_is_a_finding_and_a_short_run_or_open_accounting_is_a_stop():
     gone = [{**_cell()["groups"][0], "extinction": True}]
     broken = [{**_cell()["groups"][0], "accounting_closes": False}]
-    assert "extinct on head" in hunger_table({"cells_base_w_s1": _cell(), "cells_head_w_s1": _cell(groups=gone)})["stops"][0]
-    assert hunger_table({"cells_base_w_s1": _cell(groups=gone), "cells_head_w_s1": _cell(groups=gone)})["stops"] == []
+    out = hunger_table({"cells_base_w_s1": _cell(), "cells_head_w_s1": _cell(groups=gone)})
+    assert out["stops"] == [] and len(out["findings"]) == 1 and "extinct on head" in out["findings"][0]
+    assert any(n.endswith("not censored): 0") for n in out["notes"]) and not any("extinct" in n for n in out["notes"])
+    assert hunger_table({"cells_base_w_s1": _cell(groups=gone), "cells_head_w_s1": _cell(groups=gone)})["findings"] == []
     assert "saw 1 of 4800" in hunger_table({"cells_base_w_s1": _cell(), "cells_head_w_s1": _cell(observed=1)})["stops"][0]
     assert "does not close" in hunger_table({"cells_base_w_s1": _cell(), "cells_head_w_s1": _cell(groups=broken)})["stops"][0]
 
@@ -158,6 +162,30 @@ def test_other_causes_are_not_kills_and_a_killer_not_on_record_is_counted_apart(
     prior = state(0, body(1, kind="wolf"), body(2, kind="goblin"), body(3, kind="goblin"))
     found.observe(prior, state(1, body(1, kind="wolf"), dead("STARVATION", None), dead("COMBAT", 99, eid=3)))
     assert found.report() == [] and found.no_attacker == 1
+
+
+@pytest.mark.parametrize("form", ["state", "night_tick"])
+def test_the_relation_call_form_is_read_from_the_signature(form):
+    seen = {}
+
+    def by_state(entity, other, source=None, *, state):
+        seen.update(state=state)
+        return NS(name="PREDATION")
+
+    def by_night_tick(entity, other, source=None, *, night=False, tick=None):
+        seen.update(night=night, tick=tick)
+        return NS(name="PREDATION")
+
+    relation = by_state if form == "state" else by_night_tick
+    at = NS(tick=7, world_time=3)
+    classify = PREDATION.make_classify(relation, lambda s, attacker, victim: True, lambda world_time: world_time == 3)
+    assert classify(at, NS(id=1), NS(id=2)) == ("PREDATION", True)
+    assert seen == ({"state": at} if form == "state" else {"night": True, "tick": 7})
+
+
+def test_an_unknown_relation_signature_is_refused():
+    with pytest.raises(ValueError, match="unsupported relation"):
+        PREDATION.relation_form(lambda entity, other: None)
 
 
 def _kill(attacker, victim, n=1, feeding=True):

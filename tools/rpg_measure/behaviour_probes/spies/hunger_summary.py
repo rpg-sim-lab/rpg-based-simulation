@@ -3,7 +3,8 @@
 Stdlib only. A cell's records are ``{"ticks", "ticks_per_day", "flag_day_fraction", "days", "groups", "episodes", "first_diff"}``: ``days`` and ``groups`` are the hunger
 observer's per species-day and per species rows, ``episodes`` its starving-line episodes, ``first_diff`` (head cells) the first hashed tick that differs from base.
 Lines left out of lane B's table: the two per-arm lines (EntityGenerator calls, leash and kit flags), which belong to the leash kit. A FINDING is a head-only unresolved
-crossing that starved, or is still unresolved and not censored. A STOP is a species that goes extinct on head and not on base, a cell that did not see every tick, or one whose population accounting does not close.
+crossing that starved, or is still unresolved and not censored. A species that goes extinct on head and not on base is returned as a finding for a person to read, not a STOP (owner #1093 7883066824) and not one of the numbered FINDINGS lines.
+A STOP is a cell that did not see every tick, or one whose population accounting does not close.
 """
 from __future__ import annotations
 
@@ -119,6 +120,7 @@ def summarise(cells: Mapping[str, Cell]) -> Dict[str, List[str]]:
     notes: List[str] = []
     findings: List[str] = []
     stops: List[str] = []
+    extinct: List[str] = []
     matrix: Dict[Tuple[str, int], Dict[str, Cell]] = {}
     for label, cell in cells.items():
         match = _LABEL.match(label)
@@ -144,9 +146,9 @@ def summarise(cells: Mapping[str, Cell]) -> Dict[str, List[str]]:
             pooled.setdefault(world, {}).setdefault(arm, []).append(pair[arm])
         gone = sorted(_extinct(pair["head"]) - _extinct(pair["base"]))
         if gone:
-            stops.append(f"{world} s{seed}: extinct on head and not on base: {', '.join(gone)}")
+            extinct.append(f"{world} s{seed}: extinct on head and not on base: {', '.join(gone)}")
     for world in sorted(pooled):
         _pooled_lines(world, seeds, pooled[world], notes)
     notes.append(f"===== FINDINGS (head-only unresolved crossings that starved or are still unresolved and not censored): {len(findings)}")
     notes += [f"   {row}" for row in findings]
-    return {"notes": notes, "findings": findings, "stops": stops}
+    return {"notes": notes, "findings": findings + extinct, "stops": stops}

@@ -44,7 +44,7 @@ One command: `kit run --base <40-hex> --head <40-hex> [--config <yaml>] --out <d
    Outputs:
    - the first-diff tick per cell (or "identical");
    - the four per-day hunger rows per side, plus unresolved crossings on head that base lacks (each is a FINDING);
-   - predation pair counts, base vs head, with generic STOP lines: a kind goes extinct, or a new same-kind or person-on-person pair appears.
+   - predation pair counts, base vs head, with generic STOP lines: a new same-kind or person-on-person pair appears. A kind that goes extinct on head and not on base is a finding to disclose, not a STOP (owner #1093 7883066824).
 
    A spy-neutrality control (instrumented final hash equals the uninstrumented final hash) runs on one cell per kit run. The full matrix runs only when a probe version changes.
 
