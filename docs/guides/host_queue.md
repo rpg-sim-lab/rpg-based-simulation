@@ -23,7 +23,7 @@ settings: `registries/host_queue.yaml` (`v6:` block). Ticket: `TCK-20261222-SEAT
 ## Running, timeout, memory
 
 The cap clock starts at launch, after the claim and every gate wait. The kit runs in its own session under
-`systemd-run --user --scope -p MemoryMax=<cap>M` and `timeout`. A timeout or a cancel sends one SIGTERM to the kit (a second would cut its EXIT trap short), waits `kill_grace_seconds`
+`systemd-run --user --scope -p MemoryMax=<cap>M -p OOMPolicy=continue`. The time cap is the runner's own deadline (it writes `host_runs/<id>/timeout` when it fires; only that marker makes `timed_out`, so a kit that exits 124 itself is `stopped`). A timeout or a cancel sends one SIGTERM to every process of the job's session (kits run work in the foreground, so bash defers its EXIT trap until the child ends; a second TERM would cut the trap short), waits `kill_grace_seconds`
 (120), then SIGKILL, so a kit's EXIT trap can delete its scratch trees. The whole session is signalled, so a scope the kit opened
 itself (`systemd-run --user --scope`) goes down with it. Limits: for a kit that nests its own scopes the outer MemoryMax does not
 cap the real work and an inner OOM shows as the kit's own rc (`stopped`, not `oom_killed`); the time cap and cancel stay exact.
@@ -35,11 +35,11 @@ New terminal statuses: `cancelled`, `timed_out`, `oom_killed` (written by the ru
 `python3 -m tools.sessions.host_queue.cli cancel <qNN> --reason "<text>"`. Allowed to the asking seat, the planner who approved the
 job, and rpg-planner. A waiting job is withdrawn. A running job gets a flag file the runner polls (every 2 s); the row stays
 `running` until the runner has ended the session, then says `cancelled by <who> at <time>: <reason>`. A job that has already ended
-is refused. Every cancel writes an audit row.
+is refused. Every cancel request writes a `cancel-request` audit row; the `cancelled` status is written only when the runner ended a live job (a cancel that arrives after a clean finish leaves `ended`; one that arrives during the timeout grace leaves `timed_out`).
 
 ## Stale asks
 
-An `asked` row older than `stale_ask_hours` (24) is marked `expired` the next time any job is approved, with an audit row that names
+An `asked` row older than `stale_ask_hours` (24) is marked `expired` the next time any job is approved through the CLI (`cli approve`; `host_approve.sh` does not run expiry), with an audit row that names
 the seat; its seat can ask again. Approved and running rows never expire and always count as measure-active.
 
 ## Install and revert

@@ -131,6 +131,8 @@ def approve(  # noqa: PLR0913 - the public seam names every input the v5 approve
             job_class = "measure"
         path = "standing" if standing_id != "-" else ("rpg" if is_rpg else "planner")
         minutes, mem_mb = resolve_caps(cfg, is_rpg, cap_minutes, cap_mem_mb)
+        if ext.caps_table(root).get(job_id) is not None:
+            raise Refusal("cap", f"{job_id} already has a cap row; a cap is written once")
         ext.caps_table(root).upsert({"id": job_id, "minutes": str(minutes), "memory_mb": str(mem_mb),
                                      "lane": "short" if minutes <= cfg.short_lane_max_minutes else "long",
                                      "set_by": approver.instance, "set_at": _now()})

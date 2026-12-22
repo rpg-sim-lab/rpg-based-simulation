@@ -47,18 +47,10 @@ end_session() {
   local i; for i in $(seq 1 "$HQ_KILL_GRACE_SECONDS"); do pgrep -s "$1" >/dev/null 2>&1 || break; sleep 1 {lockfd}>&-; done
   pkill -KILL -s "$1" 2>/dev/null
 }
-# A cancel: TERM goes ONCE to the kit's `timeout` wrapper, which passes it to the kit (a second TERM would cut short the kit's
-# EXIT trap, which deletes its scratch trees). It gets the whole grace to finish; then the rest of the session is ended.
+# Cancel and timeout end the job the same way: ONE TERM to every process of the job's session (kits run their work in the
+# foreground, so bash defers its EXIT trap until the child ends; the child must get the TERM too), then the whole grace for the
+# session to empty (the EXIT trap deletes scratch trees), then KILL. A second TERM would cut the trap short.
 stop_job() {
-  local t i st
-  t=$(pgrep -s "$1" -x timeout | head -n 1)
-  if [ -n "$t" ]; then
-    kill -TERM "$t" 2>/dev/null
-    for i in $(seq 1 "$HQ_KILL_GRACE_SECONDS"); do
-      st=$(hq_pid_stat "$1") && [ "${st%% *}" != Z ] || break
-      sleep 1 {lockfd}>&-
-    done
-  fi
   end_session "$1"
 }
 on_signal() {
@@ -115,7 +107,7 @@ claim() {
 
 # 0 = the job ran (or was stopped before its start); 1 = nothing was claimed.
 run_job() {
-  local id=$1 seat kit sha head envtext rdir copy rc last status jobfd v capmin capmem lane cap_s t0 elapsed oomf oomn cancelled=0 st cwho creason cat
+  local id=$1 seat kit sha head envtext rdir copy rc last status jobfd v capmin capmem lane cap_s t0 elapsed oomf oomn cancelled=0 timedout=0 acted st cwho creason cat
   local -a envs=() scope=()
   exec {jobfd}>>"$HQ_DIR/host_job.lock" || { say "cannot open the job lock"; return 1; }
   if ! flock -n "$jobfd"; then note_wait "a process of an earlier job still holds host_job.lock ($id is next)"; exec {jobfd}>&-; return 1; fi
@@ -148,23 +140,32 @@ run_job() {
   # The cap clock starts here, at launch: the claim, the kit copy and every wait above are not part of it.
   say "$id start seat=$seat lane=$lane cap=${capmin}min/${capmem}MB head=$head env=$envtext kit=$kit"
   if ! { hq_scratch && [ "${HQ_NO_SCOPE:-0}" = 1 ]; }; then
-    scope=(systemd-run --user --scope --quiet --collect --unit="hq-$id-$$" -p "MemoryMax=${capmem}M" -p MemorySwapMax=0 --)
+    scope=(systemd-run --user --scope --quiet --collect --unit="hq-$id-$$" -p "MemoryMax=${capmem}M" -p MemorySwapMax=0 -p OOMPolicy=continue --)
   fi
   # bash runs the checked copy. setsid gives the job its own session; it keeps the job lock and not the runner lock.
-  # Inside the scope: timeout --foreground (one TERM to the kit only, then KILL after the grace; the kit's children are ended by end_session), then the scope's oom_kill count is written to $oomf.
+  # Inside the scope: the kit runs in the foreground of a wrapper that ignores nothing but survives TERM (trap :), so it can write the
+# scope's oom_kill count to $oomf after the kit is gone. OOMPolicy=continue keeps the wrapper alive when the kernel kills the kit.
+  # The deadline is the runner's own (below); it writes $rdir/timeout when it fires.
   (
     for v in $(compgen -e); do [[ $v == *_WANT ]] && unset "$v"; done
     unset PYTHONPATH HOST_QUEUE_DIR HOST_QUEUE_REPO SEAT
     exec setsid -w env HEAD_WANT="$head" ${envs[@]+"${envs[@]}"} ${scope[@]+"${scope[@]}"} bash -c '
-      timeout --foreground --kill-after="$2" "$1" bash "$3"; rc=$?
+      trap : TERM
+      bash "$1"; rc=$?
       cg=$(sed -n "s/^0:://p" /proc/self/cgroup); n=$(awk "/^oom_kill /{print \$2}" "/sys/fs/cgroup$cg/memory.events" 2>/dev/null)
-      echo "${n:-0}" > "$4"; exit $rc' _ "$cap_s" "$HQ_KILL_GRACE_SECONDS" "$copy" "$oomf"
+      echo "${n:-0}" > "$2"; exit $rc' _ "$copy" "$oomf"
   ) </dev/null >"$rdir/console.log" 2>&1 {lockfd}>&- &
   child=$!; t0=$SECONDS
   hq_record_pid "$id" "$child" || say "$id: could not record the kit pid"
-  # `cli cancel` writes $rdir/cancel (who, reason, time) while the row is still "running"; the job is ended by session here.
+  # `cli cancel` writes $rdir/cancel while the row is still "running"; the deadline is checked here too. Whichever comes first ends
+  # the job by session; the other is then ignored (a cancel in the timeout grace keeps timed_out, and no second TERM goes out).
   while st=$(hq_pid_stat "$child") && [ "${st%% *}" != Z ]; do
-    if [ -e "$rdir/cancel" ]; then cancelled=1; stop_job "$child"; break; fi
+    if [ -e "$rdir/cancel" ]; then
+      acted=0; pgrep -s "$child" >/dev/null 2>&1 && acted=1
+      if [ $acted -eq 1 ]; then cancelled=1; stop_job "$child"; fi
+      break
+    fi
+    if [ $((SECONDS - t0)) -ge "$cap_s" ]; then timedout=1; : > "$rdir/timeout"; stop_job "$child"; break; fi
     sleep "${HQ_POLL_SECONDS:-2}" {lockfd}>&- {jobfd}>&- & wait $!
   done
   wait "$child"; rc=$?
@@ -175,10 +176,10 @@ run_job() {
   last=$(grep -a -v '^[[:space:]]*$' "$rdir/console.log" | tail -n 1 | tr '\t' ' ' | tr -d '\000-\037\177' | cut -c1-200)
   status=ended; [ $rc -ne 0 ] && status=stopped
   if [ $rc -eq 0 ] && [ -z "$last" ]; then status=stopped; last="rc 0 but the kit printed nothing"; fi
-  if [ $cancelled -eq 1 ]; then
+  if [ $timedout -eq 0 ] && [ $cancelled -eq 1 ] && [ $rc -ne 0 ]; then
     IFS=$'\t' read -r cwho creason cat < "$rdir/cancel"
     status=cancelled; last=$(printf 'cancelled by %s at %s: %s' "$cwho" "$cat" "$creason" | tr -d '\000-\037\177' | cut -c1-200)
-  elif [ $rc -eq 124 ] || { [ $rc -eq 137 ] && [ $elapsed -ge "$cap_s" ]; }; then
+  elif [ $timedout -eq 1 ] && [ -e "$rdir/timeout" ]; then
     status=timed_out; last="time cap ${capmin} min reached (rc $rc after ${elapsed}s): $last"; last=${last:0:200}
   elif [ "$oomn" -gt 0 ] && [ $rc -ne 0 ]; then
     status=oom_killed; last="memory cap ${capmem} MB reached (oom_kill $oomn, rc $rc): $last"; last=${last:0:200}

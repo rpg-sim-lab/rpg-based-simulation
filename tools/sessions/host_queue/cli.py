@@ -22,6 +22,11 @@ def _root(args: argparse.Namespace, env_name: str) -> Path:
     return Path(raw)
 
 
+def _live_roots(cfg) -> tuple[Path, ...]:  # noqa: ANN001
+    """The live queue root and the live lib dir, from the env vars the config names (empty when unset)."""
+    return tuple(Path(v) for v in (os.environ.get(cfg.queue_root_env, ""), os.environ.get(cfg.live_lib_env, "")) if v)
+
+
 def _gh_cited(job_id: str) -> bool:
     try:
         out = subprocess.run(["gh", "pr", "list", "--state", "open", "--json", "title,body", "--limit", "200"], capture_output=True, text=True, timeout=60, check=True)
@@ -90,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 
         root = _root(args, cfg.queue_root_env)
         if args.cmd == "install":
             vdir = install.V6_DIR if args.version == "v6" else install.V5_DIR
-            print("\n".join(install.install(root, args.force, vdir, cfg=cfg, scratch=args.scratch)))
+            print("\n".join(install.install(root, args.force, vdir, cfg=cfg, scratch=args.scratch, live_roots=_live_roots(cfg))))
             return 0
         roster = load_roster(REPO_ROOT)
         if args.cmd == "wait":

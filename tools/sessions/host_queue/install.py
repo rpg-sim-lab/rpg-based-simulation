@@ -82,9 +82,11 @@ def verify_live(live_lib: Path, directory: Path = V5_DIR) -> list[str]:
     return [n for n, sha in read_table(directory).items() if not (live_lib / n).is_file() or actual_sha(live_lib / n) != sha]
 
 
-def install(root: Path, force: bool = False, directory: Path = V5_DIR, cfg=None, scratch: bool = False) -> list[str]:  # noqa: ANN001
+def install(root: Path, force: bool = False, directory: Path = V5_DIR, cfg=None, scratch: bool = False, live_roots: tuple[Path, ...] = ()) -> list[str]:  # noqa: ANN001, PLR0913 - one argument per install fact
     """Install. A v6 install also writes the env file from `cfg`; `scratch` adds the test-only marker (never on a live root)."""
     verify_vendored(directory)
+    if scratch and any(root.resolve() == live.resolve() for live in live_roots):
+        raise InstallError(f"{root} is the live queue root: --scratch (it lets the runner skip the host gate) is for test roots only")
     root.mkdir(parents=True, exist_ok=True)
     copied = []
     for name, sha in read_table(directory).items():

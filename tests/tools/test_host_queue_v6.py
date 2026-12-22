@@ -252,7 +252,7 @@ def test_the_asker_the_approving_planner_and_rpg_planner_may_cancel_a_running_jo
     assert row_of(root, "q1")[6] == "running"
     who_, reason, at = (root / "host_runs" / "q1" / "cancel").read_text(encoding="utf-8").rstrip("\n").split("\t")
     assert (who_, reason, at) == (who.instance, "runaway", NOW.strftime(STAMP))
-    audit = [r for r in ext.audit_table(root).rows() if r["action"] == "cancel"]
+    audit = [r for r in ext.audit_table(root).rows() if r["action"] == "cancel-request"]
     assert len(audit) == 1 and audit[0]["actor_instance"] == who.instance and audit[0]["reason"] == "runaway"
 
 
@@ -262,7 +262,7 @@ def test_any_other_role_is_refused_and_nothing_is_written(tmp_path: Path, who: A
     root = _running(tmp_path)
     with pytest.raises(Refusal, match="neither the asker"):
         control.cancel(root, "q1", who, ROSTER, "x", now=NOW, wait=1)
-    assert not (root / "host_runs" / "q1" / "cancel").exists() and not [r for r in ext.audit_table(root).rows() if r["action"] == "cancel"]
+    assert not (root / "host_runs" / "q1" / "cancel-request").exists() and not [r for r in ext.audit_table(root).rows() if r["action"] == "cancel"]
 
 
 def test_cancel_needs_a_reason_and_a_finished_job_is_never_relabelled(tmp_path: Path) -> None:
@@ -445,6 +445,53 @@ def test_a_job_over_its_memory_cap_is_oom_killed(tmp_path: Path) -> None:
     _finish(proc, 90)
     row = row_of(root, "q1")
     assert row[6] == "oom_killed" and "memory cap 100 MB" in row[9], row
+
+
+@needs_bash
+@pytest.mark.parametrize("how", ["cancel", "timeout"])
+def test_a_foreground_child_gets_the_term_so_the_exit_trap_runs_inside_the_grace(tmp_path: Path, how: str) -> None:
+    """H1: the kit's work runs in the FOREGROUND (no `&`), so bash defers its EXIT trap; the session-wide TERM ends the child and the trap runs."""
+    root = make_root_v6(tmp_path)
+    started, trap = tmp_path / "started", tmp_path / "trap_ran"
+    queue_job(root, tmp_path, "q1", f"trap 'touch {trap}' EXIT\ntouch {started}\nsleep 3064", minutes=600 if how == "cancel" else 3)
+    proc = start_runner(root)
+    wait_status(root, "q1", {"running"})
+    if how == "cancel":
+        deadline = time.monotonic() + 20
+        while not started.exists() and time.monotonic() < deadline:
+            time.sleep(0.1)
+        control.cancel(root, "q1", RPG, ROSTER, "foreground", wait=5)
+    t0 = time.monotonic()
+    _finish(proc)
+    assert row_of(root, "q1")[6] == ("cancelled" if how == "cancel" else "timed_out")
+    assert trap.exists() and time.monotonic() - t0 < 30
+    assert subprocess.run(["pgrep", "-f", "sleep 3064"], capture_output=True, check=False).returncode == 1
+
+
+@needs_bash
+def test_a_kit_that_exits_124_by_itself_is_stopped_not_timed_out(tmp_path: Path) -> None:
+    """M1: timed_out comes only from the runner's own deadline marker."""
+    root = make_root_v6(tmp_path)
+    queue_job(root, tmp_path, "q1", "echo exiting\nexit 124", minutes=600)
+    _finish(start_runner(root))
+    assert row_of(root, "q1")[6] == "stopped" and row_of(root, "q1")[7] == "124"
+
+
+def test_install_scratch_is_refused_on_the_live_root(tmp_path: Path) -> None:
+    """L1: the marker that lets the runner skip the host gate never goes onto the live root."""
+    live = tmp_path / "live"
+    with pytest.raises(install.InstallError, match="live queue root"):
+        install.install(live, directory=install.V6_DIR, cfg=CFG, scratch=True, live_roots=(live,))
+    assert not (live / install.SCRATCH_MARKER).exists()
+
+
+def test_a_second_cap_row_for_one_job_is_refused(tmp_path: Path) -> None:
+    """L4: the Python cap upsert refuses an existing row, as the bash one does."""
+    root = _asked(tmp_path)
+    ext.caps_table(root).upsert({"id": "q1", "minutes": "5", "memory_mb": "100", "lane": "short", "set_by": "x", "set_at": "t"})
+    with pytest.raises(Refusal, match="already has a cap row"):
+        _approve(root, RPG, cap_minutes=5, cap_mem_mb=100)
+    assert row_of(root, "q1")[6] == "asked"
 
 
 def test_the_light_gate_is_the_one_the_runner_sources() -> None:

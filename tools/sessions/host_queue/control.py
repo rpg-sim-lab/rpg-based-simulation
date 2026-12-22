@@ -80,7 +80,7 @@ def cancel(root: Path, job_id: str, who: Approver, roster: Roster, reason: str, 
         if not (who.instance == row[SEAT_COL] or is_approver or who.role == RPG_PLANNER):
             raise Refusal("approver", f"{who.role} is neither the asker of {job_id}, the planner who approved it, nor {RPG_PLANNER}")
         at = _stamp(now)
-        _audit(root, at, "cancel", job_id, "-", who, reason)
+        _audit(root, at, "cancel-request", job_id, "-", who, reason)
         folder = root / "host_runs" / job_id
         folder.mkdir(parents=True, exist_ok=True)
         line = "\t".join(x.replace("\t", " ").replace("\n", " ") for x in (who.instance, reason, at)) + "\n"
