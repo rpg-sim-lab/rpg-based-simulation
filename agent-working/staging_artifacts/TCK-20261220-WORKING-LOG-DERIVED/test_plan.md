@@ -8,6 +8,8 @@ artifact_type: test_plan
 tags: [process-improvement, agent-monitoring]
 ---
 
+**Option B chosen:** tests are one per moved reader (a shard-only row is returned), void, CSV+shard de-duplication, reopen rows kept, and the export. The table below is plan A's and is not being built.
+
 # Test plan (plan A; all under tests/tools, tmp roots, no real data rewritten)
 
 | test | checks | AC |

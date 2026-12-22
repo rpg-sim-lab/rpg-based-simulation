@@ -10,6 +10,8 @@ tags: [process-improvement, agent-monitoring]
 
 # Plan: derive the working log (R8)
 
+**Chosen 2026-12-22 (agent-working-planner-u24): option B.** The ticket's Scope and Acceptance Criteria are the spec; "Plan A" below is not being built.
+
 Facts and line cites: `investigation.md` (read at a166462ad; source inspected, not run).
 
 ## Decide first
