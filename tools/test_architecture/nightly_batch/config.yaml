@@ -1,0 +1,16 @@
+# Nightly batch of the one-week long-run trial (.github/workflows/nightly-batch.yml; runbook: docs/testing/nightly_batch_runbook.md).
+# The harness reads worlds, seeds, ticks and stale_after_days; the two run id keys are read by tools/test_architecture/nightly_batch_runs.py.
+worlds: [crowded_frontier, frontier_living_world, urban_political]
+seeds: [42, 43, 44, 45, 46, 47, 48, 49]
+ticks: 7200
+stale_after_days: 30
+
+# The fixed trial-start baseline: workflow run ids, loaded together as one side. Set and moved only by a PR, which is the written record.
+baseline_run_ids: []
+# A cleared alarm: alarmed run id -> the fresh-seed run id that cleared it. The last-good side then loads both.
+cleared_run_ids: {}
+
+# Printed under the measured spread, for comparison (#634 comment 7952322902, section 6).
+trial_text_figures: >-
+  Trial text (5 seeds, 5,000 ticks, an eating group standing in for people): caught 4 in 5 needs people's deaths up about 30% in the two frontier
+  worlds and 68% in urban_political, or person-days down about 35% (crowded_frontier), 58% (frontier_living_world) and 73% (urban_political).
