@@ -437,7 +437,7 @@ def test_a_scope_the_kit_opens_is_ended_with_the_job(tmp_path: Path, how: str) -
 def test_a_job_over_its_memory_cap_is_oom_killed(tmp_path: Path) -> None:
     """AC3: the outer scope's MemoryMax kills a job that allocates past its cap; the oom_kill count makes the row oom_killed."""
     root = make_root_v6(tmp_path)
-    kit = write_kit(tmp_path, "kit.sh", "#!/usr/bin/env bash\npython3 -c \"x = bytearray(400 * 1024 * 1024); import time; time.sleep(30)\"\necho done\n")
+    kit = write_kit(tmp_path, "kit.sh", "#!/usr/bin/env bash\npython3 -c \"x = b'a' * (400 * 1024 * 1024); import time; time.sleep(30)\" || exit 7\necho done\n")
     from tests.tools.host_queue_support import head_sha
     add_row(root, "q1", ASKER, kit, status="approved", extra={5: head_sha(), 12: "2026-12-22T00:00:00Z"})
     add_caps(root, "q1", 10, mem_mb=100)
