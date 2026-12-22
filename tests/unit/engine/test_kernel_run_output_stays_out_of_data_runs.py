@@ -13,12 +13,18 @@ from src.engine.kernel import Kernel
 REAL_RUNS = os.path.abspath("data/runs")
 
 
-def _runs():
-    return set(os.listdir(REAL_RUNS)) if os.path.isdir(REAL_RUNS) else set()
+def _private_cwd(tmp_path, monkeypatch):
+    """A cwd with its own empty ``data/runs``. The kernel loads ``data/content`` relative to the cwd into process-wide singletons, so every other
+    ``data/`` entry is linked in. Other xdist workers write the real ``data/runs`` at the same time, so it cannot be compared before and after."""
+    (tmp_path / "data").mkdir()
+    for entry in os.listdir("data"):
+        if entry != "runs":
+            (tmp_path / "data" / entry).symlink_to(os.path.abspath(os.path.join("data", entry)))
+    monkeypatch.chdir(tmp_path)
 
 
-def test_a_kernel_on_a_mocked_rng_writes_no_run_folder_into_the_real_data_runs(tmp_path):
-    before = _runs()
+def test_a_kernel_on_a_mocked_rng_writes_no_run_folder_into_the_real_data_runs(tmp_path, monkeypatch):
+    _private_cwd(tmp_path, monkeypatch)
     kernel = Kernel(profile=PROD_SMALL, state=AuthoritativeState(tick=0, seed=1), rng=MagicMock(), flags={"no_replay": True})
     try:
         assert not os.path.abspath(kernel._artifact_repo.base_dir).startswith(REAL_RUNS)
@@ -26,7 +32,8 @@ def test_a_kernel_on_a_mocked_rng_writes_no_run_folder_into_the_real_data_runs(t
         assert "Mock" not in kernel._run_id
     finally:
         kernel.shutdown()
-    assert _runs() == before
+    assert not (tmp_path / "data" / "runs").exists()  # a write to the default, relative ``data/runs`` lands here
+    assert not os.path.exists(os.path.join(REAL_RUNS, kernel._run_id))
 
 
 def test_a_kernel_on_a_real_rng_keeps_the_real_default_base(tmp_path):
