@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-22T04:55:33.053033Z", "ticket_id": "TCK-20261222-LAUNCH-LOW-DISK-WARNING-WALKS-EVERY-WORKTREE", "title": "A seat launch with low free disk starts in seconds", "status": "DONE", "summary": "launch warning sizes only run-data folders, 10s limit", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

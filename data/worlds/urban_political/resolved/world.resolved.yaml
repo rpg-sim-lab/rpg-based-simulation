@@ -255,6 +255,9 @@ buildings:
 - id: healer_hut_0
   type: healer_hut
   region: hometown
+- id: guild_hall_0
+  type: guild_hall
+  region: hometown
 - id: trading_bld_0
   type: shop
   region: trading_hometown

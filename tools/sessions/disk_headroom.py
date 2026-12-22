@@ -7,7 +7,8 @@ size, so a session can look before a measurement batch. It never deletes, moves 
 
 Two costs, kept apart on purpose: `free_bytes()` is one `statvfs` and is what the launcher and the
 SessionStart hook call on every start; `measure()` walks every worktree (tens of seconds on a full disk
-with ~50 of them) and runs only when free space is already below the threshold, or when asked for by hand.
+with ~50 of them) and runs only when asked for by hand. `measure_run_data()` sizes only the run-data folders, under a
+deadline: it is what the launcher's low-space warning uses (TCK-20261222-LAUNCH-LOW-DISK-WARNING-WALKS-EVERY-WORKTREE).
 Sizes are allocated blocks (`st_blocks * 512`, what `du` reports), without following symlinks.
 
     python3 tools/sessions/disk_headroom.py [--json] [--threshold-gb N]
@@ -26,6 +27,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -36,6 +38,7 @@ THRESHOLD_ENV = "SESSION_DISK_THRESHOLD_GB"
 RUN_DATA_DIRS = ("data/runs", "reports/release_proof")
 GB = 1024**3
 TOP_HOLDERS = 3
+WARNING_TIME_LIMIT_S = 10.0
 
 
 @dataclass(frozen=True)
@@ -76,11 +79,14 @@ def free_bytes(root: Path | str = _REPO_ROOT) -> int:
     return shutil.disk_usage(str(root)).free
 
 
-def dir_bytes(path: Path) -> int:
-    """Allocated bytes under `path` (symlinks not followed); 0 for a missing path."""
+def dir_bytes(path: Path, deadline: float | None = None) -> int:
+    """Allocated bytes under `path` (symlinks not followed); 0 for a missing path. Past `deadline` (a `time.monotonic()`
+    value, checked before each directory) raises `TimeoutError`."""
     total = 0
     stack = [str(path)]
     while stack:
+        if deadline is not None and time.monotonic() > deadline:
+            raise TimeoutError(f"sizing {path} passed its time limit")
         current = stack.pop()
         try:
             with os.scandir(current) as it:
@@ -122,6 +128,21 @@ def worktree_entries(root: Path) -> list[tuple[str, str]]:
     return entries
 
 
+def _run_data_bytes(wt: Path, deadline: float | None = None) -> int:
+    return sum(dir_bytes(wt / d, deadline) + (_own_size(wt / d) if (wt / d).is_dir() else 0) for d in RUN_DATA_DIRS)
+
+
+def measure_run_data(root: Path | str, deadline: float) -> Headroom:
+    """Free space and each worktree's run data only; `total_bytes` of a row is 0 (not measured). Enough for
+    `warning_line`. Raises `TimeoutError` past `deadline`."""
+    root = Path(root)
+    usage = shutil.disk_usage(str(root))
+    rows = [WorktreeUsage(path, branch, _run_data_bytes(Path(path), deadline), 0)
+            for path, branch in worktree_entries(root)]
+    rows.sort(key=lambda w: (-w.run_data_bytes, w.path))
+    return Headroom(usage.free, usage.total, tuple(rows))
+
+
 def measure(root: Path | str = _REPO_ROOT) -> Headroom:
     """The full report. Walks every worktree: call only when free space is low or asked for by hand."""
     root = Path(root)
@@ -129,8 +150,7 @@ def measure(root: Path | str = _REPO_ROOT) -> Headroom:
     rows = []
     for path, branch in worktree_entries(root):
         wt = Path(path)
-        run_data = sum(dir_bytes(wt / d) + (_own_size(wt / d) if (wt / d).is_dir() else 0) for d in RUN_DATA_DIRS)
-        rows.append(WorktreeUsage(path, branch, run_data, dir_bytes(wt) + _own_size(wt)))
+        rows.append(WorktreeUsage(path, branch, _run_data_bytes(wt), dir_bytes(wt) + _own_size(wt)))
     rows.sort(key=lambda w: (-w.run_data_bytes, w.path))
     return Headroom(usage.free, usage.total, tuple(rows))
 
@@ -212,7 +232,7 @@ def low_space_line(free: int, limit: int) -> str | None:
 
 
 def warning_line(h: Headroom, limit: int) -> str | None:
-    """`low_space_line` plus the largest run-data holders, from a full measurement."""
+    """`low_space_line` plus the largest run-data holders."""
     base = low_space_line(h.free_bytes, limit)
     if base is None:
         return None

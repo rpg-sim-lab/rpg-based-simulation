@@ -83,3 +83,14 @@
   max_hp: 850
   service_profile_id: "arcane_service"
   themes: ["arcane", "moon"]
+
+# STATE: ADDITIONAL
+# Item 8 stage 8b (ORG-05): the hall of the adventurers' guild. A module that lists it gets one guild holding it (hosts_guild). The hall is coin-neutral: no upkeep
+# shifts, no till, no stock, no service. Membership gives nothing (owner ruling Q3); the hall is where a person joins.
+- id: "guild_hall"
+  display_name: "Guild Hall"
+  hp: 800
+  max_hp: 800
+  themes: ["village"]
+  maintenance_shifts: 0
+  hosts_guild: true
