@@ -332,6 +332,7 @@
 
 # STATE: ADDITIONAL — TCK-20260627-P2C-ARCHETYPE-DIST: underrepresented role expansion
 - id: "town_healer"
+  defend_weight: 0.1
   display_name: "Town Healer"
   species: "human"
   faction: "town_council"

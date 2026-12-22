@@ -162,6 +162,17 @@ def test_the_answer_follows_the_archetype_weight_and_the_relation_to_the_victim(
     assert factor(_guard(3, 5)) > factor(_guard(3, 15))
 
 
+@pytest.mark.parametrize("holder_faction, victim_faction, expected", [
+    ("town_council", "merchant_league", 0.3),        # hostility none, trust medium
+    ("town_council", "wild_fauna", 0.0),             # no relationship row
+    ("undead_remnants", "wild_beast_pack", 0.0),     # hostility none, trust none
+])
+def test_another_faction_is_answered_only_through_a_row_with_no_hostility_and_some_trust(holder_faction, victim_faction, expected):
+    holder, victim = _body(3, holder_faction, 15, "frontier_guard"), _victim(faction=victim_faction)
+    relation, ally = dr._relation(holder, victim, danger_settings())
+    assert relation == expected and not ally
+
+
 def test_a_reported_score_never_exceeds_the_seen_one_and_a_tie_goes_to_the_seen_target():
     guard = _with(_guard(3, 2), _report())
     score = CombatEngageScorer().score(guard, _state(_bandit(), _victim(), guard))

@@ -220,16 +220,20 @@ def _defend_weight(entity: "EntityState") -> float:
 
 
 def _relation(holder: "EntityState", affected: Optional["EntityState"], settings: DangerSettings) -> Tuple[float, bool]:
-    """(factor, is an ally) for how ``holder`` stands to the victim, from the two factions and the relationship catalog."""
+    """(factor, is an ally) for how ``holder`` stands to the victim, from the two factions and the relationship catalog.
+
+    Anyone but the holder's own faction is answered only through a catalog row with hostility "none" and some trust: a victim gone from the world, or a faction with no row, gets 0."""
     if affected is None:
-        return settings.other_factor, False
+        return 0.0, False
     if are_entities_allied(holder, affected):
         return settings.same_faction_factor, True
     distance = manhattan_tile_distance(holder.navigation.position, affected.navigation.position)
     if are_entities_hostile(holder, affected, RelationContext(distance=distance, combat_engaged=True)):
         return settings.hostile_factor, False
     row = get_faction_semantics_service().relationship(source_identity(holder)[0], source_identity(affected)[0])
-    if row is not None and row.axes.get("hostility") == "none" and row.axes.get("trust") == "high":
+    if row is None or row.axes.get("hostility") != "none" or row.axes.get("trust") in (None, "none"):
+        return 0.0, False
+    if row.axes.get("trust") == "high":
         return settings.trusted_factor, True
     return settings.other_factor, False
 
