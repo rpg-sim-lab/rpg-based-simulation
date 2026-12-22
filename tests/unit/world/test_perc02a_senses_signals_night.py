@@ -2,6 +2,7 @@
 (TCK-20261109-M1-HONEST-PERCEPTION-DEFAULTS; divergence 2.210; STRAT-352)."""
 from __future__ import annotations
 
+import inspect
 import logging
 import re
 from pathlib import Path
@@ -9,11 +10,16 @@ from types import SimpleNamespace
 
 import pytest
 
+from src.content.perception_settings import perception_settings
 from src.content.repository import CatalogRepository
 from src.core.species import SenseProfileError
-from src.content.perception_settings import perception_settings
-from src.world.perception.gate import PerceptionGate, _lower_level, _LEVEL_TO_FLOAT
+from src.engine.appraisal import appraise
+from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.hostility import attack_allowed, perceived_hostile, relation
 from src.engine.perception_signals import emitted_signals
+from src.engine.tactical import _has_tactical_hostiles, _need_path_first, _prey_in_sight
+from src.engine.tactical_avoid import classify_neighbours
+from src.world.perception.gate import _LEVEL_TO_FLOAT, PerceptionGate, _lower_level
 
 NIGHT_SIGHTED_PROFILES = {"goblin_alert_senses", "predator_smell_senses", "spider_vibration_senses", "undead_dread_senses", "troll_senses"}
 
@@ -152,8 +158,8 @@ def test_no_perception_is_granted_below_the_threshold_on_a_grid(catalog):
 # --- a gate error is not perception ---------------------------------------------------------------------------------------------------
 
 def test_a_gate_error_is_not_perception_and_is_logged_at_error(monkeypatch, caplog):
-    from src.engine import appraisal, body_verdicts
     from src.core.builder import V2EntityBuilder
+    from src.engine import appraisal, body_verdicts
 
     def boom(*a, **k):
         raise RuntimeError("gate down")
@@ -191,7 +197,10 @@ def test_a_body_model_may_declare_a_magic_signal_and_only_known_keys_and_levels(
 @pytest.fixture()
 def broken_human(catalog):
     """The module catalog installed as the warmed one the build paths read, with `human` declaring a sense profile that does not exist."""
-    from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+    from src.engine.behavior_consumers import (
+        configure_behavior_consumers,
+        reset_behavior_consumers,
+    )
     human = catalog.species["human"]
     catalog.species["human"] = human.model_copy(update={"sense_profile": "nope"})
     configure_behavior_consumers(catalog)
@@ -204,7 +213,10 @@ def broken_human(catalog):
 
 @pytest.fixture()
 def good_catalog(catalog):
-    from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+    from src.engine.behavior_consumers import (
+        configure_behavior_consumers,
+        reset_behavior_consumers,
+    )
     configure_behavior_consumers(catalog)
     try:
         yield catalog
@@ -213,7 +225,10 @@ def good_catalog(catalog):
 
 
 def test_the_shared_resolver_returns_the_species_profile_and_refuses_the_rest(good_catalog):
-    from src.content.species_senses import require_species_sense_profile, species_sense_profile
+    from src.content.species_senses import (
+        require_species_sense_profile,
+        species_sense_profile,
+    )
     assert require_species_sense_profile("troll", "test").id == "troll_senses"
     assert species_sense_profile(good_catalog, "no_such_species") is None  # the gate counts this as unprofiled
     for bad in ("no_such_species", None, ""):
@@ -229,7 +244,11 @@ def test_the_gate_and_the_build_paths_read_the_same_profile(good_catalog):
 
 
 def test_archetype_path_refuses_a_content_species_without_a_usable_profile(broken_human):
-    from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext, require_archetype_senses
+    from src.entities.archetype_factory import (
+        ArchetypeEntityFactory,
+        EntitySpawnContext,
+        require_archetype_senses,
+    )
     from src.entities.runtime_contract import ResolvedEntityRuntimeContract
     contract = ResolvedEntityRuntimeContract(
         archetype_id="human_worker", species_id="human", faction_id="town_council", role_id="worker", kind="humanoid", hp=80, max_hp=80, atk=8, def_stat=4,
@@ -250,10 +269,10 @@ def test_archetype_helper_accepts_a_species_with_a_profile(good_catalog):
 
 
 def test_legacy_spawn_path_refuses_a_species_without_a_usable_profile(broken_human):
+    from src.core.enums import EntityRole, Faction
     from src.entities.archetype_factory import EntitySpawnContext
     from src.worldassembly.entity_spawner import WorldEntitySpawner
     from src.worldassembly.models import ResolvedEntityProfile
-    from src.core.enums import EntityRole, Faction
     profile = ResolvedEntityProfile(legacy_role=int(EntityRole.HERO), legacy_faction=int(Faction.HERO_GUILD), hp=10, max_hp=10, atk=1, def_stat=1, attack_range=1, readiness=1.0,
                                     inventory_seed="0", cognition_seed="0", spawn_position=(1.0, 1.0), species_id="human")
     with pytest.raises(SenseProfileError):
@@ -273,9 +292,10 @@ def test_compile_path_refuses_a_content_species_without_a_usable_profile(broken_
 def test_a_population_failing_both_declarations_raises_the_diet_error_first():
     """An unknown species fails the diet declaration AND the sense profile; the diet error (InvalidWorldSpecError) is the one raised."""
     from types import SimpleNamespace
+
+    from src.content.species_senses import require_species_sense_profile
     from src.worldbuilding.diet_declaration import require_declared_population_species
     from src.worldbuilding.schema import InvalidWorldSpecError
-    from src.content.species_senses import require_species_sense_profile
     pop = SimpleNamespace(role="merchant", faction="merchant_league")
     with pytest.raises(SenseProfileError):
         require_species_sense_profile("no_such_species_xyz", "w1")  # the sense check alone would refuse it too
@@ -290,6 +310,7 @@ def test_a_population_failing_both_declarations_raises_the_diet_error_first():
 def test_a_population_with_a_diet_but_no_usable_profile_raises_the_sense_error(broken_human):
     """With the diet declared, the second check runs: a typed SenseProfileError naming the species and the dangling profile."""
     from types import SimpleNamespace
+
     from src.worldbuilding.diet_declaration import require_declared_population_species
     pop = SimpleNamespace(role="merchant", faction="merchant_league")
     with pytest.raises(SenseProfileError) as err:
@@ -444,6 +465,7 @@ def test_a_move_that_changes_no_position_writes_no_last_moved_tick():
 
 def test_a_yield_displaces_the_occupant_and_stamps_last_moved_tick():
     from dataclasses import replace
+
     from src.core.enums import EntityRole
     from src.engine.movement import MovementSystem
     state, walker, other = _step_world(tick=7)
@@ -482,14 +504,7 @@ def test_the_step_clock_survives_apply_and_a_later_position_move():
 # --- every production caller dates its signals: the tick reaches emitted_signals (rpg-designer 2026-11-18, C2) ----------------------------------
 
 # function name -> the index of its `tick` among the positional arguments (a call may also name it `tick=`)
-_TICK_POSITION = {
-    "emitted_signals": 2, "get_entity_signals": 1, "perceives": 3, "appraise": 3, "relation": 4, "faction_hostile": 4, "perceived_hostile": 4,
-    "classify_neighbours": 4, "_has_tactical_hostiles": 3, "unengaged_adjacent_hostile": 3, "attack_allowed": 3, "_adjacent_hostile": 4, "_prey_in_sight": 3, "_need_path_first": 2,
-}
-# The only production caller that passes no tick, so every body it looks at reads STILL. 02b migrates it onto perceived_neighbours and removes this list.
-_UNDATED_UNTIL_02B = {
-    ("engine/candidate_selector.py", "engaged_adjacent_hostile"),         # the movement layer's engaged-adjacent test: it passes reach (derived from positions in appraisal.perceives) but no tick or night
-}
+_TICK_POSITION = {"emitted_signals": 2, "get_entity_signals": 1, "perceives": 3, "faction_hostile": 4}
 
 
 def test_every_production_caller_of_the_signal_chain_passes_a_tick():
@@ -506,4 +521,12 @@ def test_every_production_caller_of_the_signal_chain_passes_a_tick():
                 if any(k.arg == "tick" for k in call.keywords) or len(call.args) > _TICK_POSITION[name]:
                     continue
                 undated.add((str(path.relative_to(root)), fn.name))
-    assert undated <= _UNDATED_UNTIL_02B, f"production callers that read every body as still (give them state.tick): {sorted(undated - _UNDATED_UNTIL_02B)}"
+    assert not undated, f"production callers that read every body as still (give them state.tick): {sorted(undated)}"
+
+
+def test_every_judgement_above_the_perception_gate_takes_its_clock_from_a_required_state() -> None:
+    """These read the tick from the state or context they are handed, so a caller cannot leave the signals undated."""
+    for fn, name in ((appraise, "state"), (relation, "state"), (perceived_hostile, "state"), (attack_allowed, "state"), (classify_neighbours, "state"),
+                     (_has_tactical_hostiles, "state"), (_prey_in_sight, "state"), (_need_path_first, "state"),
+                     (MovementCandidateSelector._adjacent_hostile, "context"), (MovementCandidateSelector.unengaged_adjacent_hostile, "context"), (MovementCandidateSelector.engaged_adjacent_hostile, "context")):
+        assert inspect.signature(fn).parameters[name].default is inspect.Parameter.empty, f"{fn.__name__}.{name} must be required"

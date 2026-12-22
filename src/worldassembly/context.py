@@ -19,6 +19,8 @@ def _empty_building_purse(profile: Any) -> Optional[set]:
         left_out.add("hires_for_pay")
     if not profile.beds:
         left_out.add("beds")
+    if not profile.hosts_guild:
+        left_out.add("hosts_guild")
     return left_out or None
 
 

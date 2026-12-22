@@ -13,6 +13,7 @@ from src.core.movement_modes import MovementMode
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.scenario import compile_world
+from tests.helpers.judgement import clock
 
 MERCHANT, HUNTER = 37, 45
 INN = (40.0, 31.0)
@@ -132,7 +133,7 @@ def test_a_held_panic_beside_a_real_tactical_hostile_keeps_the_freeze_and_does_n
                .navigation(movement_mode=MovementMode.WANDER).lifecycle(active=True).build())
     inn = BuildingState(id=20003, kind="inn", position=INN, functional=True)
     state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}, buildings={20003: inn}, blocked_tiles={(40, 31)}, building_tiles={}, terrain={})
-    assert _has_tactical_hostiles(hero, [monster])
+    assert _has_tactical_hostiles(hero, [monster], clock())
     update = _decide(state, hero)
     assert _reason(update) == "PANIC_RETREAT" and _action(update) != "ATTACK"
     assert tuple(update.task.payload_set["target_position"]) == (39.0, 31.0)  # still the hold

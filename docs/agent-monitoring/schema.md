@@ -648,14 +648,23 @@ Already covered by the existing `agent-working/agent-monitoring/data/*/*.jsonl m
 
 ---
 
-## `role_boundary` (`agent-working/agent-monitoring/data/YYYY-Www/role_boundary.jsonl`)
+## Append-only kinds are written per branch
+
+`manual_actions`, `reset_boundary`, `role_boundary`, `governing_edits`, `context_over` and `precompact` are written to
+`<identifier>.<kind>.jsonl` through `monitoring_batch_identifier.resolve_write_target()`, like runs, events and tools
+(`TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS`). The bare `<kind>.jsonl` they used before is one file
+every branch appended to: GitHub does not apply the `merge=union` attribute, so merging one PR left the others
+CONFLICTING. Readers take the bare file and the shards of a week together (`monitoring_shard_paths.week_kind_paths()`),
+and a week close folds the shards into the bare weekly file, skipping exact duplicate lines.
+
+## `role_boundary` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.role_boundary.jsonl`)
 
 Advisory, log-only session-layer boundary events (`TCK-20261004-SESSION-LAYER-M5C-READ-ONLY-ALLOWLISTS-AND-ROLE-BOUNDARY-EVENTS`;
 plan `docs/plans/agent_infrastructure/session_layer_working_process.md` sections 9.0 and 10). Like
 `claim_detections`, this is its own file family: it is not an `events` row, so it carries no `agent`,
 `phase` or `run_id`, never reaches the `vocabulary_drift` ratchet, and no gate reads it. Written by
 `tools/sessions/boundary.py`, called from `tools/sessions/guard.py` only for a tool call the guard has
-already allowed, through the shared `writer.py::write_line()` (own `role_boundary.jsonl.lock`). It warns the
+already allowed, through the shared `writer.py::write_line()` (one lock per target file). It warns the
 session (hook `additionalContext`) and logs; it never denies or asks. A write failure is swallowed.
 
 Emitted for a **resolved** role only, once per `(kind, path class or target)` per session
@@ -672,7 +681,7 @@ instance; never the `agent` vocabulary), `function`, `domain`, `tool`. Covered b
 window (plan section 10; M7). "Unusual route" is deliberately not its own kind: a routed path is still an edit in another domain, so it is
 folded into `edit_outside_owns` (`owner_seats` shows where it should have gone); M7 can split it if the data shows it recurs.
 
-## `governing_edits` (`agent-working/agent-monitoring/data/YYYY-Www/governing_edits.jsonl`)
+## `governing_edits` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.governing_edits.jsonl`)
 
 Report-only attempts on governing paths (`TCK-20261031-GOVERNING-FILE-EDITS-VISIBLE-TO-OWNER`; plan
 `docs/plans/agent_infrastructure/AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md` sections 7 and 28a). Its own file family like
@@ -701,7 +710,7 @@ and period, in both directions (attempts with no merged commit, and merged commi
 commit" can mean either. Hook scripts wired from directories outside the list are not covered. Covered by the existing
 `agent-working/agent-monitoring/data/*/*.jsonl merge=union` glob.
 
-## `context_over` (`agent-working/agent-monitoring/data/YYYY-Www/context_over.jsonl`)
+## `context_over` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.context_over.jsonl`)
 
 One row each time a seat's context crosses the limit (`TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`), written by
 `tools/sessions/context_size.py::context_warning()` through `writer.py::write_line()` into the checkout the session works
@@ -709,7 +718,14 @@ in. A session warns once per crossing; a read below the limit re-arms it, so a c
 second row. Fields: `ts`, `session_id`, `session_role` (the bound instance, else null), `context` (input + cache write +
 cache read of the last request), `limit`, `event` (the hook event that saw it). No message content. No row is written
 until the hook is wired into `.claude/settings.json`. Covered by the `data/*/*.jsonl merge=union` glob, and the week close
-sweeps the main checkout's file like `reset_boundary.jsonl`.
+sweeps the main checkout's file like the other append-only kinds (above).
+
+## `precompact` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.precompact.jsonl`)
+
+One row per compaction of a pilot seat (`TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
+written by `tools/sessions/seat_notes.py::precompact_text()`. Fields: `ts`, `session_id`, `seat`, `trigger`, `state`
+(`current`, `stale`, `missing`, or `unknown` when the check failed), `reasons`. No message content. Rows appear once the
+pilot seats are relaunched; the `PreCompact` hook is in `.claude/settings.json`. Folded and swept like the other append-only kinds.
 
 ## `gate_verdicts` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.gate_verdicts.jsonl`)
 
@@ -812,7 +828,7 @@ them `unresolved`. It is a separate field from `agent`: the `agent` vocabulary a
 are untouched. Stamped by `record_run.py`, `record_events.py` and `record_hand_orchestrated_closure.py`; a value
 the caller already supplied is kept. `tools` rows are deliberately not stamped.
 
-**`manual_actions`** (`agent-working/agent-monitoring/data/YYYY-Www/manual_actions.jsonl`, own file family): the
+**`manual_actions`** (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.manual_actions.jsonl`, own file family): the
 headline metric, repeated instructions per category (`role_reminder`, `routing_correction`, `manual_wake`,
 `worktree_correction`, `boundary_reminder`, `handover_recovery`). Fields: `ts`, `category`, `source` (`sample` or
 `tally`), `session_id`, `session_role`, `batch`, `count`. Never records the prompt text. `sample` rows come from the
@@ -820,6 +836,15 @@ headline metric, repeated instructions per category (`role_reminder`, `routing_c
 messages matching a category phrase, so decisions, design feedback, questions and requirements are untagged and it
 under-counts. `tally` rows are the owner's own line per batch (`manual_actions.py tally <category> --batch <id>`),
 authoritative. Report-only; no gate reads it.
+
+**`permission_refusal` rows** (same file; `TCK-20261222-PERMISSION-REFUSAL-WEEK-MEASURE`, owner #1093 7933868484): one
+refused or owner-only action. Fields: `ts`, `category`, `source` (`refusal`), `seat`, `host`, `type` (`push`,
+`live_install`, `delete`, `settings`, `other`), `kind` (`refused`, or `owner_wait` for a wait with no refused call,
+where `refused_at` is the time asked), `refused_at`, `reported_at`, `approved_at`, `report_lag_min`, `wait_min`, `note`,
+`count`. Append-only: a later row with the same `seat`, `type` and `refused_at` closes the first; the first row's `kind`
+stands, so a close without `--kind` does not move an `owner_wait` into `refused`. Write with
+`manual_actions.py refusal`, summarise with `manual_actions.py refusals --since <date>`. The category is not one of the
+six above, so the session-layer counts do not include it.
 
 **Batch latency** is derived on demand (`tools/agent-monitoring/batch_latency.py <PR...>`, or `generate_retro.py
 --latency-prs`), with no batch registry and no stored file: implementation (dispatch to PR green), finalization (PR

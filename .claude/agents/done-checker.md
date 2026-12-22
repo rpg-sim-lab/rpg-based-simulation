@@ -114,12 +114,15 @@ Check each condition. Mark PASS, FAIL, or N/A with evidence.
      judgment call.
    - Files Changed, Implementation Notes, Test Summary sections are filled in.
 
-4. **Staging artifacts complete in `agent-working/staging_artifacts/{ticket_id}/`** _(N/A for hotfix)_
+4. **Ticket artifacts complete** _(N/A for hotfix)_
+   - The artifacts folder is `agent-working/staging_artifacts/{ticket_id}/` while that folder exists, else
+     `agent-working/stored_artifacts/{ticket_id}/` (the stable location; nothing moves). Below it is `<artifacts>/`.
    - If tier is `hotfix`: mark N/A.
+   - A reopened ticket's stored files do not count unless one of them changed: the script says so.
    - Otherwise: `plan.md`, `investigation.md`, `test_plan.md` must exist and be non-empty.
 
 5. **Tests were run and updated**
-   - Check `agent-working/staging_artifacts/{ticket_id}/test_plan.md` for the test commands used.
+   - Check `<artifacts>/test_plan.md` for the test commands used.
    - Confirm tests pass by reviewing any output or test logs referenced.
    - Confirm new behavior has test coverage.
 
@@ -133,7 +136,7 @@ Check each condition. Mark PASS, FAIL, or N/A with evidence.
    - Confirm a row exists for this ticket with correct format: `timestamp,ticket_id,title,status,summary,artifacts_path`.
 
 8. **No undocumented decisions**
-   - Review `agent-working/staging_artifacts/{ticket_id}/investigation.md` and `plan.md`.
+   - Review `<artifacts>/investigation.md` and `plan.md`.
    - Any non-obvious implementation choice must be explained there.
 
 9. **Repo state is consistent**
@@ -159,8 +162,8 @@ Check each condition. Mark PASS, FAIL, or N/A with evidence.
 
 12. **Frontmatter present and valid in ticket and artifacts** _(N/A for hotfix if no staging artifacts exist)_
     - Run `python3 tools/validate_frontmatter.py agent-working/tickets/inprogress/{ticket_id}.md` — must exit 0.
-    - Run `python3 tools/validate_frontmatter.py agent-working/staging_artifacts/{ticket_id}/` — must exit 0.
-      (Artifacts are still in agent-working/staging_artifacts/ at done-check time; finalize moves them to agent-working/stored_artifacts/.)
+    - Run `python3 tools/validate_frontmatter.py <artifacts>/` — must exit 0.
+      (An artifacts folder still under staging_artifacts/ is moved to stored_artifacts/ by Finalize.)
     - If tier is `hotfix` and no staging artifacts exist: mark N/A.
 
 13. **Agent monitoring records** _(pre-marked PASS — written by workflow after READY_TO_CLOSE)_

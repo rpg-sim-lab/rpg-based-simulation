@@ -45,13 +45,13 @@ rows:
   reason: 'disclosed per #1093 7836541049: a cooperation candidate is excluded or flagged when hostile (R2)'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/body_verdicts.py
-  symbol: faction_hostile
+  symbol: _rated_hostile
   callee: is_hostile_compat
   kind: call
   count: 1
   pair: true
   reason: 'disclosed per #1093 7836541049: R1 root: the perceived pair''s faction verdict at the engagement or distance context (perception gate first, decision 47: a wild creature on either side gives
-    False)'
+    False); moved from faction_hostile into _rated_hostile by the PR2 refactor'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/candidate_selector.py
   symbol: MovementCandidateSelector._adjacent_hostile
@@ -175,11 +175,11 @@ rows:
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/power_judgement.py
   symbol: _reads_alike
-  callee: faction_hostile
+  callee: faction_hostile_in
   kind: call
   count: 2
   pair: true
-  reason: 'disclosed per #1093 7836541049: company count: bodies whose faction_hostile reading matches the target''s (item 2 PR1; no production caller until PR2)'
+  reason: 'disclosed per #1093 7836541049: company count: the power judgement compares two bodies'' faction verdicts under one relation context (item 2 PR1 added it, PR2 gave it its production caller; the call moved from faction_hostile to faction_hostile_in)'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/serves.py
   symbol: serves

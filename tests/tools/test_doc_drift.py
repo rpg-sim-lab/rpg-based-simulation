@@ -300,6 +300,19 @@ def test_excluded_classes_and_brainstorm_are_skipped(fx):
     assert result["flagged"] == 0 and result["excluded"] == {"archive": 1, "audit": 1}
 
 
+def test_a_historical_plan_with_a_dead_path_is_skipped(fx):
+    """R16: a closed plan is not flagged for a path that no longer resolves; the same text in an active plan is."""
+    body = "Read src/engine/gone.py.\n"
+    fx.write("docs/plans/closed.md", doc(body=body).replace("status: active", "status: historical"))
+    fx.commit()
+    result = doc_drift.detect(fx.repo())
+    assert result["flagged"] == 0 and result["excluded"] == {"historical-status": 1}
+    fx.write("docs/plans/open.md", doc(body=body))
+    fx.commit()
+    flagged = {r["path"] for rows in doc_drift.detect(fx.repo())["ranked"].values() for r in rows}
+    assert flagged == {"docs/plans/open.md"}
+
+
 def test_detect_reads_the_pin_and_leaves_the_tree_untouched(fx):
     detect_fixture(fx)
     fx.write("docs/guides/old.md", doc(body="Edited and uncommitted, no cited paths.\n"))

@@ -16,6 +16,7 @@
     fatigue: {active: 0.6, rest: 1.0}
     harvesting: {active: 1.0, rest: 0.2}
     guild: {active: 1.0, rest: 0.2}
+    guild_join: {active: 1.0, rest: 0.2}
     z_adventure_route: {active: 1.0, rest: 0.2}
     social: {active: 1.0, rest: 0.2}
     social_contract: {active: 1.0, rest: 0.2}

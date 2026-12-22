@@ -43,4 +43,4 @@ def test_existing_fields_keep_their_place_and_new_fields_come_last(cls, pinned):
 
 def test_the_binding_fields_and_the_group_counter_are_last_today():
     assert tuple(f.name for f in dataclasses.fields(GroupRecord))[-3:] == ("contract_holder_id", "dissolution_reason", "dissolution_contract_status")
-    assert dataclasses.fields(AuthoritativeState)[-1].name == "next_group_id"
+    assert tuple(f.name for f in dataclasses.fields(AuthoritativeState))[-2:] == ("next_group_id", "guilds")  # guilds (item 8 stage 8b) is appended after the counter

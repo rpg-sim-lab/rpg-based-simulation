@@ -12,7 +12,6 @@ from __future__ import annotations
 from dataclasses import replace as dataclass_replace
 from typing import Dict, List, Optional, Protocol, Tuple
 
-from src.core.calendar import is_night
 from src.core.lodging_rules import is_lodged
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import RiskLevel
@@ -23,7 +22,7 @@ from src.domains.combat_engagement.memory_store import (
     store_opponent_model,
 )
 from src.domains.combat_engagement.resolver import PostureIntentResolver
-from src.domains.combat_engagement.schema import OpponentModel
+from src.domains.combat_engagement.schema import OpponentModel, PowerJudgement
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.systems.strategic_systems.belief import BeliefEntry
 
@@ -175,6 +174,7 @@ def _apply_witnessed_combat(
     state: AuthoritativeState,
     tick_update: Optional[StateUpdate],
     entity_updates: Dict[int, EntityUpdate],
+    judge: PowerJudge,
 ) -> None:
     """
     Sec 13.7: a witness is any other entity within perception radius of a real fight's own
@@ -211,7 +211,7 @@ def _apply_witnessed_combat(
                 subject_key = opponent_subject_key(target.id)
                 base_cognition = _read_through_cognition(witness.id, witness.cognition, entity_updates, tick_update)
                 prior_memory = base_cognition.memory.combat.opponent_stats.get(subject_key)
-                estimate = OpponentPerceptionService.estimate(witness, target, memory=prior_memory, state=state)
+                estimate = OpponentPerceptionService.estimate(witness, target, judge(witness, target, state), memory=prior_memory)
                 _merge_observation_into_updates(
                     entity_updates, witness, target.id, estimate, state, outcome_severity=0.3,
                     tick_update=tick_update,
@@ -253,9 +253,20 @@ class EngagementCandidateSelector(Protocol):
     """
 
     def __call__(
-        self, actor: EntityState, nearby: List[EntityState], *, night: bool, tick: int
+        self, actor: EntityState, nearby: List[EntityState], *, state: AuthoritativeState
     ) -> Tuple[Optional[EntityState], bool]:
         """Return (body, is_attack_target), or (None, False) when no body is worth appraising."""
+        ...
+
+
+class PowerJudge(Protocol):
+    """
+    The one "can I win?" judgement, `engine/power_judgement.judge_power`. The engine supplies it beside the candidate selector:
+    it reads engine perception and hostility, and this domain layer sits below the engine.
+    """
+
+    def __call__(self, observer: EntityState, other: EntityState, state: AuthoritativeState) -> PowerJudgement:
+        """Return the observer's judgement of `other`."""
         ...
 
 
@@ -281,6 +292,7 @@ class CombatEngagementPhase:
         tick_update: Optional[StateUpdate] = None,
         *,
         select_candidate: EngagementCandidateSelector,
+        judge: PowerJudge,
     ) -> StateUpdate:
         """
         Evaluate eligible actors on the bodies around them that they would attack or are wary of.
@@ -310,7 +322,6 @@ class CombatEngagementPhase:
         # between src.engine and src.domains.combat_engagement.
         from src.engine.spatial_query import SpatialQueryService
 
-        night = is_night(state.world_time)
 
         # Real spatial index query -- see the TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER
         # comment below for why this replaced a dead hand-rolled grid check.
@@ -338,7 +349,7 @@ class CombatEngagementPhase:
                 for e in (state.entities.get(nid) for nid in nearby_ids if nid != actor.id)
                 if e is not None and e.combat.alive and e.lifecycle.active and not is_lodged(e)  # F3: a lodger is never a target
             ]
-            target, is_attack_target = select_candidate(actor, nearby, night=night, tick=state.tick)
+            target, is_attack_target = select_candidate(actor, nearby, state=state)
 
             if target is None:
                 # TCK-20260904-COMBAT-RISK-BELIEF-PRODUCER-DESIGN (correction, 2026-09-08): the
@@ -403,7 +414,9 @@ class CombatEngagementPhase:
             prior_memory = base_cognition.memory.combat.opponent_stats.get(subject_key)
 
             # 2. Subjective Pre-combat evaluation
-            result = CombatEngagementDecisionService.evaluate(actor, target, state, memory=prior_memory)
+            result = CombatEngagementDecisionService.evaluate(
+                actor, target, judge(actor, target, state), memory=prior_memory
+            )
 
             # A posture (and its bridge mapping) is a verdict about a fight, so only an attack target gets one.
             strat_upd: Optional[StrategicUpdate] = None
@@ -472,7 +485,7 @@ class CombatEngagementPhase:
         # TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-POWER (Sec 13.7): witnessed-combat third tier.
         # Runs after the main per-actor loop above so a witness who is also itself evaluating its
         # own nearest hostile this tick gets both writes merged, not overwritten.
-        _apply_witnessed_combat(state, tick_update, entity_updates)
+        _apply_witnessed_combat(state, tick_update, entity_updates, judge)
 
         if entity_updates:
             update = StateUpdate(entity_updates=entity_updates)
