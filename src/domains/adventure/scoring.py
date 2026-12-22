@@ -222,8 +222,7 @@ class AdventureRouteScorer:
                     benefit = benefit * depletion_fraction
 
         # ── QUEST_OPPORTUNITY capability matching ─────────────────────────────
-        # HERO entities score quests proportional to their capability match.
-        # Non-HERO entities find quests half as attractive as generic harvesting.
+        # HERO entities score quests proportional to their capability match; every other body takes the route's own benefit.
         if route.family == RouteFamily.QUEST_OPPORTUNITY:
             from src.core.enums import EntityRole
             is_hero = entity.identity.role == EntityRole.HERO
@@ -250,9 +249,6 @@ class AdventureRouteScorer:
                         elif ratio > 0.0:
                             capability_match = 0.5
                 benefit = benefit * (1.0 + capability_match)
-            else:
-                # Non-HERO entities find quest opportunities less attractive
-                benefit = benefit * 0.5
 
         # Risk penalty deflated by bravery, inflated by caution
         risk_multiplier = max(0.1, (1.0 + caution * 0.8) - bravery * 0.6)
