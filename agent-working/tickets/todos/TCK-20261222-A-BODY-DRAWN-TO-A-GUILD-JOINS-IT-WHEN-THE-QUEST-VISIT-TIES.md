@@ -33,7 +33,7 @@ R2
 files 6; src <=50; layers 1
 
 ## Request Summary
-Fix the defect found by TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE. Child of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP. BLOCKED on rpg-planner's ruling between the options below.
+Fix the defect found by TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE. Child of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP. BLOCKED on rpg-designer's choice between the options below.
 
 ## Scope
 The fix that rpg-planner rules, one of:
@@ -48,7 +48,7 @@ Open points from the diagnosis, listed so they are not lost:
 1. Whether a full run joins with the quest flag OFF (not measured).
 2. Why some eligible bodies rarely compete (unit_selfmodel_pilot: 2 and 4 competitions in 1000 ticks; crowded_frontier body 33: 8 in 2000, all won by combat_engage).
 
-Also: eligible bodies have no guild at all in generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_world.
+Not a gap: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_world do not list `hero_adventurers`, so their eligible bodies have no guild, which is correct by G7; frontier_marches has one eligible body 230 tiles from its hall.
 
 ## Acceptance Criteria
 - The strict xfail in tests/mechanic_scenarios/test_guild_join_through_kernel.py is removed and the case passes with the flag ON.
@@ -72,7 +72,8 @@ Also: eligible bodies have no guild at all in generated_frontier_3_42, simq_scal
 - src/core/strategic.py (GoalKind tie order), src/systems/strategic_systems/intelligence.py
 
 ## Assumptions / Open Questions
-- Which option: rpg-planner.
+- Which option: rpg-designer (rpg-planner recommends A).
+- This is a behaviour PR; it waits for a landing window.
 
 ## Durable state, lifecycle and clocks
 Not known until the option is ruled; none of A, B or C is expected to add a record.

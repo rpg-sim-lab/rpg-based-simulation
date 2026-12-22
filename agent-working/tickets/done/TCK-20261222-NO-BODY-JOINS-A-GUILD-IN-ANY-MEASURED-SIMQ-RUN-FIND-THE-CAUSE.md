@@ -110,7 +110,7 @@ Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
 
 **Stale texts for the fix (src, not edited here):** the `GuildNeedScorer` docstring (src/ai/goals/scorers.py) and the `ENABLE_GUILD_QUEST_GENERATION` comment (src/domains/optimization/feature_flags.py) say the default does not reach a run; the kernel merges it. docs/guides/feature_flags.md had four rows saying OFF for flags the registry sets ON and no row for seven flags; fixed here.
 
-**Halls:** eligible bodies with no guild at all in generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_world; frontier_marches has one eligible body 230 tiles from its hall.
+**Halls:** generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_world do not list `hero_adventurers`, so their eligible bodies have no guild, which is correct by G7; frontier_marches has one eligible body 230 tiles from its hall.
 
 **Open:** (1) whether a full run joins with the flag OFF (not measured); (2) why some eligible bodies rarely compete (unit_selfmodel_pilot 2 and 4 competitions in 1000 ticks; crowded_frontier body 33, 8 in 2000, all won by combat_engage).
 
@@ -124,7 +124,7 @@ Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
 ## Completion Summary
 Known gap: whether a full run joins with the quest flag OFF is not measured.
 Known gap: why some eligible bodies rarely compete is open.
-Known gap: eligible bodies have no guild at all in generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_world.
+Halls: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_world do not list `hero_adventurers`, so their eligible bodies have no guild, which is correct by G7; frontier_marches has one eligible body 230 tiles from its hall.
 
 Cause found and confirmed: with the quest flag ON (the kernel default) the quest visit and the join both want 25.0, an exact tie broken by name order (`guild` before `guild_join`). No behaviour changed. One strict xfail test (the flag-ON case of tests/mechanic_scenarios/test_guild_join_through_kernel.py) holds the expected behaviour. Limits are recorded in the docs.
 
