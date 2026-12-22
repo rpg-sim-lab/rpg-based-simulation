@@ -42,7 +42,8 @@ def kernel(entities, beds=2, inn_gold=0, extra_buildings=None, governor=None):
     buildings = {INN_ID: inn, **(extra_buildings or {})}
     state = AuthoritativeState(tick=1, seed=1, entities={e.id: e for e in entities}, regions={"r1": region}, buildings=buildings,
                                next_entity_id=max(e.id for e in entities) + 1, next_node_id=1000, terrain={(x, y): "plain" for x in range(30) for y in range(30)})
-    return Kernel(profile(), state, DeterministicRNG(1), governor=PinnedNormalGovernor() if governor is None else governor)
+    return Kernel(profile(), state, DeterministicRNG(1), governor=PinnedNormalGovernor() if governor is None else governor,
+                  flags={"no_frame_pacing": True})  # no test here asserts pacing; without it each tick sleeps out the budget
 
 
 def run(k, ticks):

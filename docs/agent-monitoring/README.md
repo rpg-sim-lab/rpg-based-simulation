@@ -312,6 +312,12 @@ plus `--artifacts-path` which defaults to `agent-working/stored_artifacts/<ticke
 `none (hotfix — no staging artifacts)` for hotfix) — **do not append that row by hand** when using
 this wrapper, or the ticket ends up with a duplicate `working_log.csv` entry.
 
+The row is staged in a per-batch `<batch>.working_log.jsonl` shard and reaches the CSV only at week close, so the CSV
+alone is behind. To read the log, run `python3 tools/working_log_writer.py --export`: it prints CSV rows plus pending
+shard rows (voids applied) to stdout and writes nothing. `read_working_log_rows()` in the same module is the Python
+form, used by `knowledge_search.py`, `ticket_stats_report.py`, `epic_staleness_check.py` and
+`validate_working_log.py`'s done-ticket coverage check.
+
 The recorder refuses two templated-events patterns before it writes anything (`ERROR:` and a non-zero exit, like the
 duplicate working-log row; `TCK-20261009-HAND-CLOSURE-TEMPLATED-EVENTS-GUARD`, from PR #457 reusing one events payload for six
 tickets): a `Parity` event with status `ok` when the ticket changed no `docs/parity_ledger/` file (record it as
@@ -383,6 +389,23 @@ its own line and never as a block. The runs that ended in a non-DONE status foll
 label. "No gate failures" prints only when the ledger has no FAIL row and no run ended in a gate failure. A window with
 no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
 so the per-part counts can add up to more than the blocking total.
+
+## Host store for hook-written rows (parallel run)
+
+The kinds that hooks write continually (`tools`, `manual_actions`, `context_over`, `precompact`, `reset_boundary`,
+`role_boundary`, `governing_edits`) are also written to `<git-common-dir>/agent-monitoring/data/<week>/`, with the same
+file names. One clone has one store, shared by its worktrees. Git still gets every row and every reader still reads git.
+The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), or `shards` to stop writing the store.
+Do not set `store` before TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD.
+
+```
+python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]
+```
+
+It counts the rows of each kind on both sides, prints each differing file and the store size, and exits 1 on a
+difference. A git file with no store file (another host's rows) is listed apart and fails only when its branch is
+checked out in a worktree of this clone; such a checkout with code older than the dual write fails that way. Run it
+before a week is closed: after the fold, a row the store lost no longer shows, and the command only warns.
 
 ## Closing a finished week
 
