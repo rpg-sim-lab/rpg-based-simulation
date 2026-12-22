@@ -10,7 +10,7 @@ tags: [observability]
 
 # Plan
 
-Approved by testing-planner 2026-12-22 with five changes, folded in below; one point of change 4 is open. No code until Kit #2 is merged. Branch from the merged main; re-check the investigation's facts first. No `src/` change, no reader change.
+Approved by testing-planner 2026-12-22 with five changes, folded in below; run C (change 4) approved the same day. No code until Kit #2 is merged. Branch from the merged main; re-check the investigation's facts first. No `src/` change, no reader change.
 
 ## D1. Default on, and what still stops
 Strictness comes from the spies, not from the switch. The switch only says whether a record is written.
@@ -46,10 +46,10 @@ One queue job for rpg-planner's slot (a measure job), after the code is pushed a
 
 - **A, the kit (AC1):** cells stage only, base `0c9347c21`, head `a166462ad` (#1203 and its parent; both have #1192), kit from our branch, seed 42, 3 worlds, 7200 ticks: 6 cells + 3 twins = 9 runs. Then `cause_record_reader.py deaths` on each of the 6 record files, compared with the table's totals.
 - **B, cost (AC3, AC4):** head only, crowded_frontier, seed 42, 7200 ticks, record on and off, 2 repeats in the order off, on, on, off = 4 runs under `/usr/bin/time -v`: final hash and hashed ticks, wall time, max RSS, record bytes. The twins in A already compare record on against off in all three worlds. The ticket says that wall time was measured in one world only.
-- **About 13 runs, a bit over 1 hour** at about 5 min each (q188: 4:54). Memory under 1 GB, one process at a time.
+- **With C, 14 runs, a bit over 1 hour** at about 5 min each (q188: 4:54). Memory under 1 GB, one process at a time.
 - A pre-#1192 base is covered by unit tests only.
 
-### Outside check against q238 (open)
+### Outside check against q238
 The check asked for: frontier_living_world, seed 42, human deaths by killer kind, against q238's table (`power-bands/out_killers_v1/hk_table.out`: base 12 = human 11, goblin 1; head 23 = human 19, spider 2, wolf 2).
 
 Read 2026-12-22, nothing run:
@@ -58,7 +58,10 @@ Read 2026-12-22, nothing run:
 - `c04e5e299` has no cause record, so the base number 12 cannot be reproduced from a record.
 - `02764455` has the record. `02764455..a166462ad` also differs in `src/engine`, `src/worldassembly` and `src/worldbuilding` (#1206), so A's head column need not equal 23.
 
-Proposed, waiting for testing-planner: add **C**, one direct cell at `02764455` (frontier_living_world, seed 42, 7200 ticks, recording off, record on). Its final hash must equal q238's (`c5b1c24c8fda...`) and its human deaths by killer kind must read human 19, spider 2, wolf 2, or each difference is explained. About 5 more minutes. The base number stays unchecked, and A's table is not compared with q238.
+Run **C** (approved by testing-planner 2026-12-22): one direct cell at `02764455`, frontier_living_world, seed 42, 7200 ticks, recording off, record on, about 5 more minutes.
+- **Pass:** its final hash equals q238's in full (`c5b1c24c8fda013b26650591b8a37ad1ecb6463434de3ec7e7bf75d0be29c701`, from `out_killers_v1/hk/cells_head/head_frontier_living_world_s42_twin.json`) and human deaths read 23: human 19, spider 2, wolf 2.
+- **A different hash:** the death counts prove nothing either way. Stop and report it; do not explain it.
+- The base number (12) stays unchecked, and A's table is not compared with q238.
 
 ## Steps
 1. `cell_probe.py`: store the tally.

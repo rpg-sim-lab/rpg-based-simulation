@@ -83,6 +83,7 @@ Flip the default, call the reader per cell, add one table to the report.
 Set the default back to off and drop the table; the kit then reports as Kit #2 left it.
 
 ## Implementation Notes
+Outside check (testing-planner, 2026-12-22): only q238's head (`02764455`, 23 human deaths) is checked, by run C in plan D5. Its base 12 stays unchecked, because `c04e5e299` writes no cause record.
 
 ## Test Summary
 

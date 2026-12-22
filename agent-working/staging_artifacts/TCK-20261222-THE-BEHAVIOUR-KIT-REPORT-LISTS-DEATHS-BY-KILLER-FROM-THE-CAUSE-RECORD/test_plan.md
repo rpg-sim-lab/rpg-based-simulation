@@ -15,7 +15,7 @@ Nothing run yet.
 ## Proof Plan
 **Expected effect:** a kit run prints a death table with no option given; its sums equal the reader's; a bad or absent record reads "not measured" and does not stop a job that has no needing spy; state hashes are equal with the record on and off. No simulation behaviour changes.
 
-**Selected commands:** CI on the feature branch for the `tests/tools/test_behaviour_kit_*.py` files, the static checks and `tests/architecture`; the host job in plan D5 (with C if testing-planner accepts it).
+**Selected commands:** CI on the feature branch for the `tests/tools/test_behaviour_kit_*.py` files, the static checks and `tests/architecture`; the host job in plan D5 with its run C.
 
 ## Tests (fake probe and hand-written records, no simulation)
 - AC2, each of: no footer, lost rows (`dropped` > 0), no file, a pre-#1192 base (no file on the base side only). Without a needing spy: not STOP, "not measured" with the reason, never 0; the header reads "measured: n of m cells". "Tree too old" and "record missing or refused" read differently. With a needing spy: STOP naming side and cell (control).
