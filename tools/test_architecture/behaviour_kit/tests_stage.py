@@ -1,7 +1,7 @@
 """The tests stage: the touched domains' tests (@slow included), then every red compared with base by test id.
 
 Order, strictly serial, the host gate before every command: one pytest per selected group on head, a ``--collect-only`` for the @slow list, then each red id rerun alone
-on head and (when its file exists there) on base. A group that does not account for every selected test, has no summary or shows INTERNALERROR is a STOP. A red on head
+on head and (when its file exists there) on base. A group that does not account for every selected test, has no summary or shows INTERNALERROR is a STOP, and so is a collected @slow id with no outcome line in a group's ``-v`` output. A red on head
 that is green on base, or new, is a FINDING; a red on both is "pre-existing". Past ``red_rerun_cap`` reds the rest are listed unclassified and the stage is a STOP.
 The pytest basetemp is removed after the ``.out`` files are written.
 """
@@ -57,11 +57,12 @@ class TestsStage:
         env = clean_env(ctx.python, tmp)
         base_argv = [ctx.python, "-B", "-m", "pytest", "-p", "no:cacheprovider", "-v", "--no-header", "-o", "addopts=", "-rfE", f"--basetemp={basetemp}", *cfg.pytest_args]
         try:
-            self._run_groups(ctx, result, groups, base_argv, env)
-            if not result.stops:
-                self._slow_list(ctx, result, groups, base_argv, env)
+            labels = self._run_groups(ctx, result, groups, base_argv, env)
+            collected = not result.stops and self._slow_list(ctx, result, groups, base_argv, env)
             if not result.stops:
                 self._reds(ctx, result, groups, base_argv, env)
+            if collected:
+                self._slow_outcomes(ctx, result, labels)
         finally:
             if basetemp.exists():  # S11: after the .out files are written
                 shutil.rmtree(basetemp, ignore_errors=True)
@@ -86,15 +87,17 @@ class TestsStage:
     def _pytest(self, ctx: Context, label: str, tree: Path, argv: Sequence[str], env: Dict[str, str], summary: "re.Pattern[str]" = PYTEST_SUMMARY, ok: frozenset = frozenset({0, 1})) -> Command:
         return Command(label, list(argv), tree, env, summary, ok)
 
-    def _run_groups(self, ctx: Context, result: StageResult, groups: List[List[str]], base_argv: List[str], env: Dict[str, str]) -> None:
+    def _run_groups(self, ctx: Context, result: StageResult, groups: List[List[str]], base_argv: List[str], env: Dict[str, str]) -> List[str]:
         cfg = ctx.config.tests
+        labels: List[str] = []
         for group in groups:
             label = "tests_" + _slug(group[0] if len(group) == 1 else f"files_{len(group)}")
             deselect = [a for h in cfg.heavy_alone if any(t != h and h.startswith(t.rstrip("/") + "/") for t in group) for a in ("--deselect", h)]
             argv = [*base_argv, "-m", cfg.marker, "-n", str(cfg.workers), *deselect, *group]
             res = self._step(ctx, result, self._pytest(ctx, label, ctx.trees["head"], argv, env))
             if res is None:
-                return
+                break
+            labels.append(label)
             if res.passed:
                 text = (ctx.out / f"{label}.out").read_text(encoding="utf-8", errors="replace")
                 comp = pytest_parse.completeness(text)
@@ -102,20 +105,30 @@ class TestsStage:
                 if not comp.ok:
                     result.stops.append(f"tests: {label} did not account for every selected test ({comp.describe()}); a failed step, not a red list")
             if result.stops:
-                return
+                break
+        return labels
 
-    def _slow_list(self, ctx: Context, result: StageResult, groups: List[List[str]], base_argv: List[str], env: Dict[str, str]) -> None:
+    def _slow_list(self, ctx: Context, result: StageResult, groups: List[List[str]], base_argv: List[str], env: Dict[str, str]) -> bool:
+        """Collects the @slow ids; True when the list was read and agrees with pytest's own count."""
         targets = [t for g in groups for t in g]
         argv = [*[a for a in base_argv if a != "-v"], "-p", "no:xdist", "--collect-only", "-q", "-m", f"slow and {ctx.config.tests.marker}", *targets]
         res = self._step(ctx, result, self._pytest(ctx, "tests_slow_collect", ctx.trees["head"], argv, env, COLLECT_SUMMARY, frozenset({0, RC_NO_TESTS})))
         if res is None or not res.passed:
-            return
+            return False
         text = (ctx.out / "tests_slow_collect.out").read_text(encoding="utf-8", errors="replace")
         result.slow_tests = pytest_parse.slow_ids(text)
         expected = pytest_parse.collected_count(text)
         if expected is not None and expected != len(result.slow_tests):  # q131: a tree-form listing (-v with -q) parsed to 0 ids and nothing said so
             result.stops.append(f"tests: the @slow collect-only output says {expected} selected but {len(result.slow_tests)} test ids were read from it")
         (ctx.out / "slow_tests.txt").write_text("".join(f"{t}\n" for t in result.slow_tests), encoding="utf-8")
+        return expected is None or expected == len(result.slow_tests)
+
+    def _slow_outcomes(self, ctx: Context, result: StageResult, labels: List[str]) -> None:
+        text = "\n".join((ctx.out / f"{label}.out").read_text(encoding="utf-8", errors="replace") for label in labels)
+        seen = pytest_parse.outcomes(text, result.slow_tests)
+        result.slow_ran = [t for t in result.slow_tests if seen.get(t, "SKIPPED") != "SKIPPED"]
+        result.slow_skipped = [t for t in result.slow_tests if seen.get(t) == "SKIPPED"]
+        result.stops += [f"tests: a collected @slow test has no outcome line in its group's .out: {t}" for t in result.slow_tests if t not in seen]
 
     def _reds(self, ctx: Context, result: StageResult, groups: List[List[str]], base_argv: List[str], env: Dict[str, str]) -> None:
         cfg = ctx.config.tests

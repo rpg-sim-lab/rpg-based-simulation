@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -145,8 +147,39 @@ def test_a_render_of_kit_3s_q131_params_holds_every_guard_line_of_its_hand_writt
         assert guard in text, guard
 
 
+def _run_job(tmp_path, job_dir: Path, path_prefix: str = "") -> "subprocess.CompletedProcess[str]":
+    gate = tmp_path / "gate.sh"
+    gate.write_text("rpg_host_gate() { return 0; }\n", encoding="utf-8")
+    script = tmp_path / "kit.sh"
+    script.write_text(job.render({**PARAMS, "job_dir": str(job_dir), "host_gate": str(gate), "repo": str(tmp_path)}), encoding="utf-8")
+    env = {**os.environ, "PATH": path_prefix + os.environ["PATH"]}
+    env.pop("HEAD_WANT", None)
+    return subprocess.run(["bash", str(script)], capture_output=True, text=True, env=env, timeout=30)
+
+
+def test_a_job_directory_that_cannot_be_made_exits_70_with_the_end_line(tmp_path):
+    (tmp_path / "blocker").write_text("a file, not a directory", encoding="utf-8")
+    res = _run_job(tmp_path, tmp_path / "blocker" / "job")
+    assert res.returncode == 70 and res.stdout.splitlines()[-1] == "HOST JOB ENDED rc=70"
+
+
+def test_a_kit_worktree_that_cannot_be_entered_exits_72_with_the_end_line(tmp_path):
+    fake_git = tmp_path / "bin" / "git"
+    fake_git.parent.mkdir()
+    fake_git.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")  # "worktree add" succeeds and makes nothing
+    fake_git.chmod(0o755)
+    res = _run_job(tmp_path, tmp_path / "job", f"{fake_git.parent}{os.pathsep}")
+    assert res.returncode == 72 and res.stdout.splitlines()[-1] == "HOST JOB ENDED rc=72"
+
+
+def test_every_exit_of_a_rendered_job_prints_the_end_line():
+    lines = job.render({**PARAMS, "stages": ["cells"], **ONE_CELL}).splitlines()
+    exits = [n for n, line in enumerate(lines) if re.search(r"\bexit (\d+|\$rc)\b", line)]
+    assert exits and all("HOST JOB ENDED" in lines[n] or "HOST JOB ENDED" in lines[n - 1] for n in exits), [lines[n] for n in exits]
+
+
 # ------------------------------------------------------------------------------------------------------------ cells overrides (optional)
-OLD_BODY_SHA = "c2d2f695fcd55f39faf0ddf3c7c1373c2e4ccac05d409a16b23dd40fdc963b2d"  # the golden render before the overrides existed, minus its four sha header lines
+OLD_BODY_SHA = "9eaa122ebed23276eb51d3fb01ef3c1bdbe54b0fde872054054348cd2f4307b7"  # the no-override render minus its four sha header lines (re-pinned when the exit 70/72 lines gained their end line)
 SHA_LINES = __import__("re").compile(r'^(# template sha256:|# params sha256:|echo "template sha256|echo "params sha256).*\n', __import__("re").M)
 ONE_CELL = {"worlds": ["crowded_frontier"], "seeds": [42], "ticks": 1000, "spies": []}
 
