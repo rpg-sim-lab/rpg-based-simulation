@@ -6,3 +6,5 @@
 {"ts":"2026-12-22T03:08:55Z","session_id":"ad6f5d5a-edf9-4ec8-ba1a-aba6446dc361","session_role":"rpg-planner","context":250852,"limit":250000,"event":"PostToolUse"}
 {"ts":"2026-12-22T03:57:03Z","session_id":"6bb83813-be4c-490f-acb5-2b641baca0a8","session_role":"rpg-planner","context":257422,"limit":250000,"event":"PostToolUse"}
 {"ts":"2026-12-22T04:34:55Z","session_id":"c265fc56-9f63-41ad-bb67-f2baef59dcba","session_role":"rpg-planner","context":250435,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-22T08:04:42Z","session_id":"c265fc56-9f63-41ad-bb67-f2baef59dcba","session_role":"rpg-planner","context":250087,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-22T10:07:37Z","session_id":"62bfd62d-eeca-4b04-bc40-3a5421963013","session_role":"rpg-planner","context":250422,"limit":250000,"event":"PostToolUse"}
