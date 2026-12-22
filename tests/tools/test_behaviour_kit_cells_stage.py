@@ -457,6 +457,16 @@ def test_resume_skips_a_cell_with_the_same_params_sha_and_lists_it(tmp_path, spy
     assert again.calls == [] and any(n.startswith("resumed cells") and "cells_head_w1_s42" in n for n in res.notes)
 
 
+def test_a_restart_over_cells_with_a_summary_stop_ends_in_stop_again(tmp_path, spy_dir):
+    (spy_dir / "good_patch_summary.py").write_text("def summarise(cells):\n    return {'stops': ['rows do not add up: ' + ', '.join(sorted(cells))]}\n", encoding="utf-8")
+    ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["good_patch"], seeds=(42,), worlds=("w1",))
+    first = stage(spy_dir).run(ctx)
+    again = FakeProbe(spy_dir)
+    second = stage(spy_dir).run(Context(**{**ctx.__dict__, "process": again}))
+    assert again.calls == [] and first.status == second.status == STOP
+    assert first.stops == second.stops and any("good_patch: rows do not add up" in s for s in second.stops)
+
+
 def test_a_different_params_sha_reruns_the_cell(tmp_path, spy_dir):
     ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["good_patch"], seeds=(42,), worlds=("w1",))
     stage(spy_dir).run(ctx)

@@ -36,5 +36,6 @@ Set `tests.roots` in a copy of the config to run one directory root per job.
 A rendered `kit.sh` can be restarted in its own job directory, for example after rc 9. `run` accepts a non-empty `--out` only when `attempt.json` there names the same base, head, config sha256 and kit head; anything else is refused and the message says what differs.
 
 - Only cells that passed are reused (`cells/<label>.passed` holds the sha256 of the cell json). A half-written json, a cell with a STOP and both cells of a twin mismatch run again.
+- A STOP from a spy's summary is not cleared by a restart: a summary depends only on the cell jsons, which are reused. Use a new job directory.
 - Everything else from the earlier attempt moves into `attempt_<N>/` and is never deleted. Static and tests start again.
 - The job keeps the earlier `kit.out` and `time.out` as `kit.out.<n>` and `time.out.<n>`. The report header says `resumed attempt N`.
