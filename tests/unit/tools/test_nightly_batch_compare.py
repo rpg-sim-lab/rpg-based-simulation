@@ -131,3 +131,13 @@ def test_a_species_already_lost_in_more_than_three_eighths_is_listed_as_one_the_
     ref = _side([_cell(42 + i, alive=0 if i < lost else 1) for i in range(8)])
     assert bool(compare.cannot_fire(ref)) is listed
     assert f"cannot fire for (against baseline): {'w: wolf' if listed else 'no species'}" in compare.report(ref, {"baseline": ref})["markdown"]
+
+
+def test_seeds_ending_under_half_their_humans_are_listed_for_both_sides_and_never_alarm():
+    def side(ends):
+        return _side([_cell(42 + i, species={"human": {"at_start": 24, "alive_end": end, "body_ticks": 50}}) for i, end in enumerate(ends)])
+
+    assert compare.humans_halved(side([0, 11, 12, 24]), WORLD) == "2 of 4"  # 12 of 24 is half, not fewer
+    result = compare.report(side([1] * 8), {"baseline": side([20] * 8)})
+    assert not result["alarm"] and "fewer than half their starting humans: 8 of 8" in result["markdown"]
+    assert "humans under half, reference baseline: w 0 of 8" in result["markdown"]
