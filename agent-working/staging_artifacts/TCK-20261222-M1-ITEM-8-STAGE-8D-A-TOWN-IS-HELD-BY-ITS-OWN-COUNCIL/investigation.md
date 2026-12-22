@@ -93,21 +93,23 @@ Subject against the town owner (no context, as `serves()` calls it). Only bodies
 |---|---|
 | **orc_clan** | orc toward trio: not hostile -> **hostile**, at any distance. Trio toward orc: a contextual threat -> **hostile at any distance**. Today the trio may already choose to fight an orc it perceives within 10 tiles, because goal scoring counts a contextual threat as hostile there (the tactical layer: engaged, or within 5 tiles). |
 | swamp_tribe | trio toward lizardfolk when engaged: hostile -> not hostile. The other direction is unchanged, and an attack stays legal when engaged. |
-| arcane_circle, spirit_court, wild_fauna | no hostility, but an attack becomes legal: nothing is declared either way, so `_attack_permitted` compares buckets (`legality.py:245-246`). Townspeople are in this state today. |
+| arcane_circle, spirit_court, wild_fauna | no hostility, but an attack becomes legal: nothing is declared either way, so `_attack_permitted` compares buckets (`legality.py:239-240`). Townspeople are in this state today. |
 | town_council | ally of another faction -> same faction. `are_entities_allied` is now true, so townspeople and trio count as each other's allies in the outnumbered check (`cognition.py:141`) and in grief at a death (`intake.py:46`); no faction sentiment arises between them. |
 | the rest | no change |
 
 **An orc-trio pair is a people-on-people pair that starts more readily than in BASE.** The ticket says such a pair stops the stage. It follows from an existing row, `orc_clan_to_town`, so it needs a ruling before the kit, not after. Gate world affected: crowded_frontier. The trio is not in frontier_living_world, and urban_political has no orcs.
 
-**Swamp tribe: the trio stops fighting back (a defect, answered 2026-12-22 by reading; nothing run).** Attacked by a lizardfolk, a council body neither fights nor flees:
+**Swamp tribe: the trio stops fighting back (a defect, answered 2026-12-22 by reading, line numbers rechecked at a166462ad; nothing run).** Attacked by a lizardfolk, a council body neither fights nor flees:
 - `town_council` has no perspective and no row toward `swamp_tribe`, so `is_hostile_compat` falls back to `is_hostile` (`faction.py:223-227`): defender against rival, not hostile. The species row is never read.
-- `hostility.relation` (`hostility.py:38-41`) returns NONE: not faction hostile, and neither may eat the other. A recent hit does not change it.
+- `hostility.relation` (`hostility.py:41-46`) returns NONE: not faction hostile, and neither may eat the other. A recent hit does not change it.
 - Fight: `tactical.py:306,347` has no hostile; `CombatEngageScorer` (`scorers.py:228`) scores 0; the recent-hit case in `engagement_candidates.py:43` is for wild creatures only.
-- Flee: `tactical.py:272` sees no threat; `:333` has nothing to avoid. No opportunity attack (`legality.py:474,545`).
+- Flee: `tactical.py:272` sees no threat; `:333` has nothing to avoid. No opportunity attack (`legality.py:466,537`).
 - Legality permits the hit back. AGENCY-07's amendment "when to fight back" is not met.
 - Every council body is already in this state in BASE (frontier_marches, simq_scale_stress_seed42, swamp_border_world). The trio meets the tribe only in frontier_marches.
 - Proposed fix: a row `town_to_swamp_tribe`, hostility `medium_contextual`. It gives the trio its BASE verdict (tactics: hostile when engaged or within 5 tiles), and townspeople gain it too. **Goal scoring is wider:** `CombatEngageScorer` always passes `combat_engaged=True`, so any contextual row counts as hostile there at up to 10 tiles (`ENTITY_TARGET_PERCEPTION_RADIUS`), before any hit. That is existing behaviour (the trio toward the tribe, townspeople toward beasts), now also townspeople toward the tribe. Ruled 2026-12-22: the row stands and the range is disclosed; `TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT` is filed for the scorer.
 - Other one-sided pairs in BASE, from the static table: merchant_league on orc_clan and goblin_warband, hero_guild on orc_clan, swamp_tribe on arcane_circle, goblins and undead on the two cults. Not this ticket.
+
+**Company count, new with #1203** (`power_judgement.py`, `_reads_alike`): a body near the other one counts as its company when it shares its faction or species and reads the same to the observer. An orc now rates trio and townspeople alike as hostile, so it can count one as the other's company and judge them a band stronger. At BASE it could not, because the trio was not hostile to it. The lizardfolk row changes no count: both bodies are read at one distance, not engaged.
 
 Council and wardens: today neither declares the other and their buckets differ, so an attack between them is legal. The re-keyed rows declare them friendly, so it becomes illegal.
 
@@ -118,7 +120,7 @@ What changes if `forest_wardens` and `dwarven_mine_clan` move from HERO_GUILD to
 | reader | effect |
 |---|---|
 | `compiler._compile_factions` | the wanted effect: a populated wardens faction's 1,000 joins the council's purse |
-| `legality._attack_permitted` fallback (`:245-246`) | **a decision reader.** Wardens-council: already declared by the re-keyed rows, so the bucket adds nothing. Dwarves-council: attack legal -> illegal. Dwarves-trio: stays illegal; without the re-bucket it would become legal. No world has a dwarf-clan body today. |
+| `legality._attack_permitted` fallback (`:239-240`) | **a decision reader.** Wardens-council: already declared by the re-keyed rows, so the bucket adds nothing. Dwarves-council: attack legal -> illegal. Dwarves-trio: stays illegal; without the re-bucket it would become legal. No world has a dwarf-clan body today. |
 | `town_resolution.py:120` suppression | latent: no writer in `src/` turns suppression on |
 | `environment.py:83` stronghold aura | dead (R3b removes it) |
 | `faction.py` `get_alignment_bucket`, `is_hostile` | read the bucket only for ids missing from the catalog: no effect |

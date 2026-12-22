@@ -32,7 +32,7 @@ Each behaviour PR today gets a hand-written kit (lane B's q92 for item 6 R1, q94
 
 ## Shape
 
-One command: `kit run --base <40-hex> --head <40-hex> [--config <yaml>] --out <dir>`. It runs inside a host slot (it checks the host queue and busy_gate itself; rc 9 is a stop), builds base and head as detached worktrees off the root disk, and writes one report (`report.md` plus `report.json`).
+One command: `kit run --base <40-hex> --head <40-hex> [--config <yaml>] --out <dir>`. It runs inside a host slot (it checks the host queue and busy_gate itself; rc 9 is a stop), builds base and head as detached worktrees off the root disk, and writes one report (`report.md` plus `report.json`). A stopped run may be restarted in the same `--out`: only its passed cells are reused (details: `tools/test_architecture/behaviour_kit/README.md`, "Restarting a stopped run").
 
 1. **Preflight.** Full shas only. Pinned helper shas, tool versions and the config hash go into the report header. The tree is checked clean before and after the run, including `data/runs`.
 2. **Static, base vs head.** ruff, mypy with a fresh cache through `mypy_baseline filter`, code health, import contracts. A new finding on head is a FINDING.

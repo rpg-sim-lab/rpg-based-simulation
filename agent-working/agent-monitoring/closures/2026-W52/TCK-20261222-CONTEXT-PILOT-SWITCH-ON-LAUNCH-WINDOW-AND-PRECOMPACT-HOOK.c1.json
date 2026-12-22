@@ -1,0 +1,24 @@
+{
+  "approval_refs_cited": [
+    "1093#7944111649"
+  ],
+  "base_sha": "de12faf075d7aa8da982a97d6267edfa071d373c",
+  "close_ts": "2026-12-22T09:20:43Z",
+  "closure_id": "TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK",
+    "claude-TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK-1797931242100"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "cec57fff-19ee-428c-bba5-afd20916328e": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "cec57fff-19ee-428c-bba5-afd20916328e"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK",
+  "tier": "hotfix",
+  "writer": "hand"
+}

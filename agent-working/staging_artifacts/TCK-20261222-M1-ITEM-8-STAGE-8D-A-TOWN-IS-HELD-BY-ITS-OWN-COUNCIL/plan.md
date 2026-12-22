@@ -48,7 +48,7 @@ Evidence and tables: `investigation.md` in this folder. Approved with changes by
 
 ## Steps
 
-0. **Host gap, before any edit (BASE).** Compile all 24 worlds and record every treasury key and `total_coin`. If any row differs from the t0 table, stop and report.
+0. **Host gap, before any edit (BASE).** BASE is an unmodified checkout of a166462ad, the main sha merged on 2026-12-22 (rpg-planner-ubuntu). Compile all 24 worlds and record every treasury key and `total_coin`. If any row differs from the t0 table, stop and report.
 1. **One place that names a town's owner.**
    - `data/content/defaults.yaml` gets `default_town_owner: "town_council"`; `DefaultCompileProfile` gets the field, required to name a catalog faction.
    - `FactionSemanticsService.region_holder(region_id, is_town)` returns the declared `controlling_faction` for a town region that has one, else the default. Its bucket comes from `get_legacy_faction_bucket`.

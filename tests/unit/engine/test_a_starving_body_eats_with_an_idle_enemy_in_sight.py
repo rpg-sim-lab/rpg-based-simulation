@@ -17,6 +17,7 @@ from src.engine.starvation import STARVING_LINE
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_rest import eat_at_corpse_in_place_update, eat_carried_update, in_danger
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.judgement import clock
 
 TICK = 300
 JUST_UNDER_THE_LINE = STARVING_LINE - 0.01
@@ -38,7 +39,7 @@ def _hostile(at=(22.0, 10.0), stepped_from=None):
 
 
 def _carried(hunger, hostile):
-    return eat_carried_update(_body(hunger, berries=True), [hostile], TICK)
+    return eat_carried_update(_body(hunger, berries=True), [hostile], clock(tick=TICK))
 
 
 def _at_corpse(hunger, hostile):
@@ -53,7 +54,7 @@ PATHS = pytest.mark.parametrize("meal", [_carried, _at_corpse], ids=["carried", 
 
 def test_the_idle_hostile_is_a_present_threat_to_the_wounded_body():
     """The staging: without this the rows below would pass for the wrong reason."""
-    assert in_danger(_body(STARVING_LINE, berries=True), [_hostile()], TICK)
+    assert in_danger(_body(STARVING_LINE, berries=True), [_hostile()], clock(tick=TICK))
 
 
 @PATHS

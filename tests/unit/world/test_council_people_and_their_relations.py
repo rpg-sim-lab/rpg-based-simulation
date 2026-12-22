@@ -60,6 +60,11 @@ def _hit_by(body, attacker):
                                         last_hit_attackers=(attacker.id,), last_hit_damages=(8,)))
 
 
+def _day(*bodies):
+    """The bodies in one state by day, so sight does not decide the answer."""
+    return AuthoritativeState(tick=TICK, seed=1, entities={b.id: b for b in bodies}, world_time=DAY_WORLD_TIME)
+
+
 # ---------------------------------------------------------------- bodies
 
 def test_a_spawned_hero_is_a_council_body_whose_work_is_adventuring():
@@ -86,8 +91,9 @@ def test_a_council_town_serves_every_people_but_its_declared_enemies(catalog):
 def test_the_wardens_and_the_council_are_declared_friends_and_may_not_strike_each_other(catalog, attacker, target):
     assert any(r.source_faction == attacker and r.target_faction == target for r in catalog.faction_relationships.values())
     a, b = _body(catalog, 1, attacker), _body(catalog, 2, target, pos=(11.0, 10.0))
-    assert relation(a, b, night=False, tick=TICK) is not Relation.FACTION_HOSTILE
-    assert LegalityServiceV2.verify_attack_legality(a, b, AuthoritativeState(tick=TICK, seed=1, entities={1: a, 2: b})) == (
+    state = _day(a, b)
+    assert relation(a, b, state=state) is not Relation.FACTION_HOSTILE
+    assert LegalityServiceV2.verify_attack_legality(a, b, state) == (
         False, ReasonCode.FRIENDLY_FIRE_ILLEGAL)
 
 
@@ -103,11 +109,11 @@ def test_no_row_and_no_other_perspective_names_the_hero_guild(catalog):
 def test_a_council_body_hit_by_a_lizardfolk_fights_back_or_flees(catalog, role, occupation):
     lizardfolk = _body(catalog, 2, "swamp_tribe", pos=(11.0, 10.0), species="lizardfolk")
     victim = _hit_by(_body(catalog, 1, "town_council", role=role, occupation=occupation), lizardfolk)
-    state = AuthoritativeState(tick=TICK, seed=1, entities={1: victim, 2: lizardfolk})
-    assert relation(victim, lizardfolk, night=False, tick=TICK) is Relation.FACTION_HOSTILE
-    assert relation(lizardfolk, victim, night=False, tick=TICK) is Relation.FACTION_HOSTILE
+    state = _day(victim, lizardfolk)
+    assert relation(victim, lizardfolk, state=state) is Relation.FACTION_HOSTILE
+    assert relation(lizardfolk, victim, state=state) is Relation.FACTION_HOSTILE
 
-    intent = TacticalDecisionSystem.evaluate_entity_intent(victim, state, neighbors=[lizardfolk])
+    intent = TacticalDecisionSystem.evaluate_entity_intent(state, victim, neighbors=[lizardfolk])
     payload = (intent.task.payload_set or {}) if intent.task else {}
     fights = payload.get("action") in ("ATTACK", "SKILL") and payload.get("target_id") == lizardfolk.id
     flees = intent.navigation is not None and intent.navigation.movement_mode_set == MovementMode.RETREAT
@@ -118,7 +124,7 @@ def test_tactics_do_not_count_an_unengaged_lizardfolk_past_five_tiles_as_hostile
     """The tactical layer only: goal scoring reads the same row wider (the next test)."""
     townsperson = _body(catalog, 1, "town_council")
     far = _body(catalog, 2, "swamp_tribe", pos=(17.0, 10.0), species="lizardfolk")
-    assert relation(townsperson, far, night=False, tick=TICK) is not Relation.FACTION_HOSTILE
+    assert relation(townsperson, far, state=_day(townsperson, far)) is not Relation.FACTION_HOSTILE
 
 
 @pytest.mark.parametrize("tiles,chosen", [(7, True), (10, True), (11, False)])
@@ -127,6 +133,6 @@ def test_a_townsperson_may_choose_to_fight_a_lizardfolk_up_to_ten_tiles_away_bef
     (TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT)."""
     townsperson = _body(catalog, 1, "town_council")
     lizardfolk = _body(catalog, 2, "swamp_tribe", pos=(10.0 + tiles, 10.0), species="lizardfolk")
-    state = AuthoritativeState(tick=TICK, seed=1, entities={1: townsperson, 2: lizardfolk}, world_time=DAY_WORLD_TIME)
+    state = _day(townsperson, lizardfolk)
     score = CombatEngageScorer().score(townsperson, state)
     assert (score.target_entity_id == lizardfolk.id and score.utility > 0.0) is chosen

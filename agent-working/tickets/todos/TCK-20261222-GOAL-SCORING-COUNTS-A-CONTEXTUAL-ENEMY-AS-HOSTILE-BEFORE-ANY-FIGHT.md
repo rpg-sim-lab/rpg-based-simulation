@@ -33,9 +33,9 @@ R2
 files 6; src small; layers 2
 
 ## Request Summary
-A contextual hostility row (`medium_contextual`, or a perspective's contextual group) means "an enemy when a fight is on, or within 5 tiles". `CombatEngageScorer` (`src/ai/goals/scorers.py:225`) always passes `combat_engaged=True`, so the row counts as hostile at the scorer's whole radius, 10 tiles, before any hit. A body can choose to walk over and start a fight that the row does not ask for. The tactical layer passes the real answer (`is_engaged`, `src/engine/body_verdicts.py:233`), so the two layers disagree between 5 and 10 tiles.
+A contextual hostility row (`medium_contextual`, or a perspective's contextual group) means "an enemy when a fight is on, or within 5 tiles". `CombatEngageScorer` (`src/ai/goals/scorers.py:225`) always passes `combat_engaged=True`, so the row counts as hostile at the scorer's whole radius, 10 tiles, before any hit. A body can choose to walk over and start a fight that the row does not ask for. The tactical layer passes the real answer (`is_engaged`, `src/engine/body_verdicts.py:234`), so the two layers disagree between 5 and 10 tiles.
 
-Every `src/` site that passes a constant `combat_engaged=True` (read 2026-12-22 at 5f9962387; nothing run):
+Every `src/` site that passes a constant `combat_engaged=True` (read 2026-12-22 at a166462ad, which holds #1203; nothing run):
 
 | site | what it decides | kind |
 |---|---|---|
@@ -47,9 +47,9 @@ Every `src/` site that passes a constant `combat_engaged=True` (read 2026-12-22 
 | `src/systems/strategic_systems/intelligence.py:188` `_threat_resolved` | whether a survival lock may end | **feeds a goal choice** |
 | `src/systems/strategic_systems/intelligence.py:344` | whether an arrival confirms a lead | belief update |
 | `src/domains/cooperation/providers.py:111` | who is left out as a partner | chooses a partner |
-| `src/engine/tactical_threat.py:75` `perceived_threats` | whom to flee, and what wakes a worker | tactical choice (flight) |
-| `src/engine/legality.py:474` `check_flanking` | flanked or surrounded | legality and geometry only |
-| `src/engine/legality.py:545` `get_engaged_hostiles_at_pos` | opportunity attacks and sidestep cost, adjacent bodies | legality and geometry only |
+| `src/engine/tactical_threat.py:79` `perceived_threats` | whom to flee, and what wakes a worker | tactical choice (flight) |
+| `src/engine/legality.py:466` `check_flanking` | flanked or surrounded | legality and geometry only |
+| `src/engine/legality.py:537` `get_engaged_hostiles_at_pos` | opportunity attacks and sidestep cost, adjacent bodies | legality and geometry only |
 | `src/engine/combat.py:493` | splash victims | legality only |
 | `src/engine/combat_rewards.py:98` | reward class after a fight | no choice; a fight did happen |
 

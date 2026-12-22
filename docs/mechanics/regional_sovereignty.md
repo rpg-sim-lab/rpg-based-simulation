@@ -11,7 +11,7 @@ last_verified: 2026-09-25
 ## 1. Sovereignty (Territorial Control)
 Regional Sovereignty represents the authoritative ownership of a world region by a specific faction. It is a dynamic state driven by **Regional Influence**.
 
-**A town is held by its own council** (item 8 stage 8d, owner 2026-12-02, #1045 7332882672; rule text in `docs/world_rules/institutions-politics/politics-authority.md`; divergence 2.281; `TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL`):
+**A town is held by its own council** (item 8 stage 8d, owner 2026-12-02, #1045 7332882672; rule text in `docs/world_rules/institutions-politics/politics-authority.md`; divergence 2.282; `TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL`):
 - A town region's owner is the faction its content declares for it (`controlling_faction` in `data/content/world/runtime_regions.yaml`), else `default_town_owner` in `data/content/defaults.yaml` (`town_council`). Every other region starts with no owner.
 - A region taken back goes to the same holder. A region with no town goes to the default holder, never to the owner its content declares for it, which may be the faction it was taken back from.
 - A region its own holder already has is not taken again.

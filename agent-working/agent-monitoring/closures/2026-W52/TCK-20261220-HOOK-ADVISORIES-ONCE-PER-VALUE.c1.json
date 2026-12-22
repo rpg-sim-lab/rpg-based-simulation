@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d0cbc87ded9c72f8353764f046057be41b5bbae6",
+  "close_ts": "2026-12-22T06:22:06Z",
+  "closure_id": "TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE",
+    "claude-TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE-1797920524823"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "497bb888-7353-4371-88d2-da2d8edcff77": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "497bb888-7353-4371-88d2-da2d8edcff77"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE",
+  "tier": "standard",
+  "writer": "hand"
+}

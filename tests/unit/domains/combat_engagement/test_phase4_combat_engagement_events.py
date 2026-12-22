@@ -10,6 +10,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.state import CombatComponent, BiologicalComponent, PersonalityComponent, AuthoritativeState
 from src.domains.combat_engagement.service import CombatEngagementDecisionService
 from src.domains.combat_engagement.schema import CombatPosture
+from src.engine.power_judgement import judge_power
 
 
 def _entity(e_id):
@@ -41,7 +42,7 @@ def test_combat_engagement_decision_result_contains_detailed_trace():
     state = _state([actor, target])
 
     # Run evaluation
-    result = CombatEngagementDecisionService.evaluate(actor, target, state)
+    result = CombatEngagementDecisionService.evaluate(actor, target, judge_power(actor, target, state))
 
     # Verify decision includes required diagnostic telemetry
     assert result.actor_id == 1
