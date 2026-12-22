@@ -132,7 +132,8 @@ Check each condition. Mark PASS, FAIL, or N/A with evidence.
    - If parity changed: check `docs/parity_ledger/` updated (at minimum the relevant YAML file).
 
 7. **`agent-working/tickets/working_log.csv` entry added**
-   - Read `agent-working/tickets/working_log.csv`.
+   - Run `python3 tools/working_log_writer.py --export | grep "<ticket_id>"` (CSV rows plus rows still pending in
+     shards; do not read the CSV alone).
    - Confirm a row exists for this ticket with correct format: `timestamp,ticket_id,title,status,summary,artifacts_path`.
 
 8. **No undocumented decisions**

@@ -312,6 +312,12 @@ plus `--artifacts-path` which defaults to `agent-working/stored_artifacts/<ticke
 `none (hotfix — no staging artifacts)` for hotfix) — **do not append that row by hand** when using
 this wrapper, or the ticket ends up with a duplicate `working_log.csv` entry.
 
+The row is staged in a per-batch `<batch>.working_log.jsonl` shard and reaches the CSV only at week close, so the CSV
+alone is behind. To read the log, run `python3 tools/working_log_writer.py --export`: it prints CSV rows plus pending
+shard rows (voids applied) to stdout and writes nothing. `read_working_log_rows()` in the same module is the Python
+form, used by `knowledge_search.py`, `ticket_stats_report.py`, `epic_staleness_check.py` and
+`validate_working_log.py`'s done-ticket coverage check.
+
 The recorder refuses two templated-events patterns before it writes anything (`ERROR:` and a non-zero exit, like the
 duplicate working-log row; `TCK-20261009-HAND-CLOSURE-TEMPLATED-EVENTS-GUARD`, from PR #457 reusing one events payload for six
 tickets): a `Parity` event with status `ok` when the ticket changed no `docs/parity_ledger/` file (record it as
