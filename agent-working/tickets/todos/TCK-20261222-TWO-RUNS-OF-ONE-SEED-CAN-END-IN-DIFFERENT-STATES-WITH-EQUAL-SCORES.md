@@ -33,7 +33,7 @@ R2
 files 4; src 1-150; layers 1
 
 ## Request Summary
-Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa00228c3e174b169b1e0a0ea27291, tree a166462ad). A rerun of the k=1 job under audit_mode repeated `fingerprint_hash`, every pillar and the overall score on 81 of 81 keys, but `end_state_hash` (the kit's full state dump, seed excluded) on only 79. It differs on `urban_political_seed42_1000t` and `urban_political_seed42_2000t`. So some state outside the engine fingerprint does not repeat. The cause is not known.
+Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa00228c3e174b169b1e0a0ea27291, tree a166462ad). A rerun of the k=1 job under audit_mode repeated `fingerprint_hash`, every pillar and the overall score on 81 of 81 keys, but `end_state_hash` (the kit's full state dump, seed excluded) on only 79. It differs on `urban_political_seed42_1000t` and `urban_political_seed42_2000t`. So some state outside the engine fingerprint does not repeat. A second rerun (k=0, 81 runs, same day) repeated the scores 81 of 81 and the end state 80 of 81; the one that differs is `urban_political_seed42_1000t` again. The cause is not known.
 
 ## Scope
 - Name the first differing state paths and their writer (host kit q263: two runs with one PYTHONHASHSEED, one with another).
