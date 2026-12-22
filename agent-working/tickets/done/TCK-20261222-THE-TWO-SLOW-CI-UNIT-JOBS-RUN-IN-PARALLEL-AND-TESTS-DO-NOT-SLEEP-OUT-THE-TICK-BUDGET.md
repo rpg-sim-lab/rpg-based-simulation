@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-THE-TWO-SLOW-CI-UNIT-JOBS-RUN-IN-PARALLEL-AND-TESTS-DO-NOT-SLEEP-OUT-THE-TICK-BUDGET
-phase: inprogress
+phase: done
 date: 2026-12-22
 tags: [testing, delivery, performance]
 ---
@@ -15,7 +15,7 @@ tags: [testing, delivery, performance]
 The two slow CI unit jobs run in parallel, and unit tests do not sleep out the tick budget
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -83,7 +83,7 @@ Source: owner decision #1093 7946559057 (2026-12-22), options A and B of the CI 
 None. No simulation state or behaviour changes.
 
 ## Problem
-Both jobs run serially and are the longest in the pipeline (510-575 s for the longest on the last four green main runs; Integration 382-417 s).
+Both jobs run serially and are the longest in the pipeline (510-575 s for the longest on the last four green main runs; Integration 382-417 s). Job definitions: .github/workflows/test.yml:1.
 
 ## Approach
 Isolate the colliding tests, turn off frame pacing where no test asserts it, then switch both jobs to xdist.
@@ -102,9 +102,28 @@ Revert the `test.yml` commit to go back to serial; the test fixes are safe to ke
 - AC1/AC2: five parallel runs of each job on 3d59f3f22 (run 51036004744, the first run and four re-runs), all green, all with the serial counts (core 4846/3 skipped, infra 5380/2).
 - AC6 job seconds. Serial (run 51033115771, one sample): core 661, infra 579. Parallel attempts 1-5: core 379, 255, 246, 299, 285 (median 285); infra 245, 370, 359, 364, 355 (median 359).
 - AC5: Tools a-e, Tools f-z and Architecture / docs / static were green on both runs.
-- Not exercised: the pinned doc-reader call in unit-infra runs only on no-code and draft PRs, so its `-n auto` did not run in these runs.
+- Pinned doc-reader call (draft PR #1227, run 51051940713 on 510baf8ad, two attempts): green, per call 3 / 1661+1 skipped / 122 passed, equal to serial draft runs 50976544894 and 50971865882.
+- AC3 (host job q260, two archives of 920ff2d6e, one with four deliberate breaks): without the breaks 46 passed; with them 15 failed, 31 passed. Every break fails on the guarded assertion.
+
+| Break (only in the broken tree) | Guarding test | Failing assertion |
+|---|---|---|
+| `replay_form` returns the update unchanged | `test_replay_chunks_are_reproducible.py`, byte-equality tests (lines 138, 150, 155, 196) | `assert ['chunk_0000.json'] == []` (the chunks of two runs differ) |
+| the audit hook returns a changed update | `test_audit_on_and_off_give_the_same_hash_and_event_count`, both worlds (line 68) | `on_hash == off_hash` |
+| the kernel writes `data/runs/stray_write` | `test_a_kernel_on_a_mocked_rng_writes_no_run_folder_into_the_real_data_runs` (line 35) | `assert not (tmp_path / "data" / "runs").exists()` |
+| the profile tool writes a chunk into the run folder | `test_a_tiny_replay_run_records_...` (line 137) | `assert not list(own_runs[0].glob("chunk_*.json"))` |
+
 - AC4: the 16 `lodging_kernel` importers and `test_scenario_runtime_service.py` hold no timing or pacing assertion (grep for clock, elapsed, duration, budget and pacing names). Their assertions are unchanged; tests that set or read frame pacing elsewhere are untouched.
 
 ## Files Changed
+- .github/workflows/test.yml
+- tests/unit/engine/test_replay_chunks_are_reproducible.py
+- tests/unit/engine/access_audit/test_audit_flag_and_equivalence.py
+- tests/unit/engine/test_canonical_digest_equals_reference.py
+- tests/unit/engine/test_kernel_run_output_stays_out_of_data_runs.py
+- tests/unit/engine/lodging_kernel.py
+- tests/unit/engine/test_scenario_runtime_service.py
+- tests/unit/perf/test_profile_tick_contract.py
+- tests/unit/observability/warehouse/test_phase24_behavior_metric_ingestion.py
 
 ## Completion Summary
+Both unit jobs run their tests with xdist, the tests that shared a run folder no longer do, and the lodging and scenario tests no longer sleep out the tick budget. Median job time in five runs: core 285 s (serial sample 661 s), infra 359 s (serial sample 579 s); infra varied between 245 and 370 s. No src change.
