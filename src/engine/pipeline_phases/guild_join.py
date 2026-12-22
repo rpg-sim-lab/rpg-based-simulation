@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Dict, List, Optional
 
-from src.content.guild_affinity import guild_affinity_of
+from src.content.guild_affinity import guild_affinity_of, guild_settings
 from src.core.strategic import GoalKind, ObjectiveStatus, ProjectStatus
 from src.core.update_models.world import GuildUpdate
 from src.core.updates import EntityUpdate, StrategicUpdate
@@ -12,9 +12,6 @@ from src.core.updates import EntityUpdate, StrategicUpdate
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate
-
-_JOIN_REACH = 1.0  # a body within this walking distance of the hall has arrived (the reach guild_visit uses)
-
 
 class GuildJoinPhase:
     """Joining, leaving and closing at death for guild membership (item 8 JOIN; ORG-05). The only producer of GuildUpdates; ApplyPath is the only writer.
@@ -103,4 +100,4 @@ class GuildJoinPhase:
         if hall is None or hall.id not in getattr(state.guilds.get(hall.kind), "building_ids", ()):
             return None
         reach = abs(entity.navigation.position[0] - hall.position[0]) + abs(entity.navigation.position[1] - hall.position[1])
-        return hall.kind if reach <= _JOIN_REACH else None
+        return hall.kind if reach <= guild_settings().join_reach else None

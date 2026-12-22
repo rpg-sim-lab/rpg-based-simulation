@@ -519,6 +519,12 @@ class BlockerSettingsDefinition(CatalogBaseDefinition):
         return value
 
 
+class GuildSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the guild join's tuning values (item 8 JOIN; ORG-05): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint."""
+    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, level with the guild visit")
+    join_reach: float = Field(..., ge=0.0, description="Walking distance to the hall within which a body has arrived")
+
+
 class NavigationExperienceSettingsDefinition(CatalogBaseDefinition):
     """Schema for the navigation experience memory's balance values (the #996 rework, design section 9): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint (the run's identity). All five are integers >= 1."""
     oscillation_review_delay: int = Field(..., ge=1, strict=True, description="Ticks after an oscillation give-up before the place is due for another try; an integer >= 1")
