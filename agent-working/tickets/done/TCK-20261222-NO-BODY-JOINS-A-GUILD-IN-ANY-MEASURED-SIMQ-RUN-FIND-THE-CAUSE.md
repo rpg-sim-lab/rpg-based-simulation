@@ -124,4 +124,4 @@ Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
 ## Completion Summary
 Cause found and confirmed: with the quest flag ON (the kernel default) the quest visit and the join both want 25.0, an exact tie broken by name order (`guild` before `guild_join`). No behaviour changed. One strict xfail test (the flag-ON case of tests/mechanic_scenarios/test_guild_join_through_kernel.py) holds the expected behaviour. Limits are recorded in the docs.
 
-The fix waits for rpg-planner's ruling: (A) the join comes first on a tie, (B) the visit scores 0 until the body is a member, or (C) a utility changes. No fix ticket is filed yet, so the xfail cites this ticket.
+The fix waits for rpg-planner's ruling: (A) the join comes first on a tie, (B) the visit scores 0 until the body is a member, or (C) a utility changes. The fix is TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES (todos/, blocked on that ruling); the xfail cites it. After the c604b06ae rerun only the xfail reason string changed. Push and PR: decided by rpg-planner-ubuntu under the owner rule #1045 7580614369.

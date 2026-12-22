@@ -65,7 +65,7 @@ def _run(state, body_id):
 @pytest.mark.slow
 @pytest.mark.parametrize("quest_visit", [
     "OFF",
-    pytest.param("ON", marks=pytest.mark.xfail(strict=True, reason="TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE: with the quest visit on (the kernel default) no join project is ever held")),
+    pytest.param("ON", marks=pytest.mark.xfail(strict=True, reason="TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES: with the quest visit on (the kernel default) no join project is ever held")),
 ])
 def test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record(quest_visit):
     joined, took, ran_with, trail = _run(*_setup(quest_visit))
