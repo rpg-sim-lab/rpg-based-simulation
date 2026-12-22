@@ -396,8 +396,10 @@ Do not set `store` before TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD.
 python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]
 ```
 
-It counts the rows of each kind on both sides, prints the store size, and exits 1 on a difference. A checkout whose
-code predates the dual write writes git only, so its rows show as `git_only`.
+It counts the rows of each kind on both sides, prints each differing file and the store size, and exits 1 on a
+difference. A git file with no store file (another host's rows) is listed apart and fails only when its branch is
+checked out in a worktree of this clone; such a checkout with code older than the dual write fails that way. Run it
+before a week is closed: after the fold, a row the store lost no longer shows, and the command only warns.
 
 ## Closing a finished week
 

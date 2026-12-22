@@ -6,9 +6,12 @@
 For each moved kind it counts the rows at or after `--since` (the time the dual write reached this host) in the
 store and in git, and matches them line by line, duplicates counted. Git rows live in several checkouts at once, so
 the git side of one file is the union, over every worktree of this clone, of that file and of the week's folded
-`<kind>.jsonl`. Exit 1 when a row is on one side only. With `--week` it also renders that week's retro from each
-side and exits 1 when they differ. The token report reads session transcripts, not these rows, so it has no
-second side to compare. The store size is printed. Read-only for both sides.
+`<kind>.jsonl`. A git file the store has no file for is another host's (or older code's): it is listed apart and
+fails only when its branch is checked out in a worktree of this clone. Exit 1 when a row is on one side only; each
+such file is printed. Weeks that end before `--since` are not read. Run it before a week is closed: after the fold,
+a row the store lost cannot be told from another host's. With `--week` it also renders that week's retro from each
+side and exits 1 when they differ. The token report reads session transcripts, not these rows, so it has no second
+side to compare. The store size is printed. Read-only for both sides.
 """
 from __future__ import annotations
 
@@ -16,10 +19,12 @@ import argparse
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
-from collections import Counter
+from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
@@ -28,9 +33,13 @@ for _entry in (str(_REPO_ROOT), str(_HERE)):
     if _entry not in sys.path:
         sys.path.append(_entry)
 
+import monitoring_batch_identifier as batches  # noqa: E402
 import monitoring_store as store  # noqa: E402
 
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
+
+
+_WEEK_DIR = re.compile(r"\d{4}-W\d{2}$")
 
 
 def checkouts(root: Path) -> list[Path]:
@@ -57,38 +66,74 @@ def _lines(path: Path, since: str) -> Counter:
     return found
 
 
-def collect(store_data: Path, git_data: list[Path], kind: str, since: str) -> tuple[dict, dict]:
-    """({(week, file name): store rows}, {(week, file name): git rows}) for one kind."""
-    names = {(p.parent.name, p.name) for data in [store_data, *git_data] for p in data.glob(f"*/*.{kind}.jsonl")}
+def local_batches(roots: list[Path]) -> set[str]:
+    """The batch names of the branches checked out in the clone's worktrees (read from HEAD; writes nothing)."""
+    branches = (batches._branch_from_head_file(root) for root in roots)
+    return {batches.sanitize_for_filename(branch) for branch in branches if branch}
+
+
+def index_files(data_dirs: list[Path], first_week: str) -> dict[tuple[str, str], list[Path]]:
+    """{(week, file name): paths} of the `.jsonl` files of every week from `first_week` on; older weeks are not listed."""
+    found: dict[tuple[str, str], list[Path]] = defaultdict(list)
+    for data in data_dirs:
+        for week_dir in data.glob("*"):
+            if _WEEK_DIR.match(week_dir.name) and week_dir.name >= first_week:
+                for path in week_dir.glob("*.jsonl"):
+                    found[week_dir.name, path.name].append(path)
+    return found
+
+
+def _union(paths: list[Path], since: str) -> Counter:
+    rows: Counter = Counter()
+    for path in paths:
+        rows |= _lines(path, since)
+    return rows
+
+
+def collect(store_files: dict, git_files: dict, kind: str, since: str, local: set[str]) -> tuple[dict, dict, dict]:
+    """({file: store rows}, {file: git rows}, {file: git rows the store is not expected to hold}), file = (week, name)."""
+    suffix = f".{kind}.jsonl"
     ours: dict = {}
     theirs: dict = {}
-    for week, name in sorted(names):
-        mine = _lines(store_data / week / name, since)
-        git: Counter = Counter()
-        for data in git_data:
-            git |= _lines(data / week / name, since)
+    elsewhere: dict = {}
+    for key in sorted(k for k in {*store_files, *git_files} if k[1].endswith(suffix)):
+        mine = _union(store_files.get(key, []), since)
+        git = _union(git_files.get(key, []), since)
+        if key not in store_files and key[1][: -len(suffix)] not in local:
+            if git:
+                elsewhere[key] = git
+            continue
         if mine - git:  # folded since it was written: the row is in the week's `<kind>.jsonl` now
-            folded: Counter = Counter()
-            for data in git_data:
-                folded |= _lines(data / week / f"{kind}.jsonl", since)
-            git |= mine & folded
+            git |= mine & _union(git_files.get((key[0], f"{kind}.jsonl"), []), since)
         if mine or git:
-            ours[week, name] = mine
-            theirs[week, name] = git
-    return ours, theirs
+            ours[key] = mine
+            theirs[key] = git
+    return ours, theirs, elsewhere
 
 
-def compare(store_data: Path, git_data: list[Path], since: str) -> tuple[list[dict], dict]:
-    """One row of counts per moved kind, and the collected rows by kind."""
-    table, rows = [], {}
+def compare(store_data: Path, roots: list[Path], since: str) -> dict:
+    """The comparison of the clone's store with the checkouts in `roots`, from `since` on.
+
+    `table` is one row of counts per moved kind, `differing` the files with a row on one side only, `elsewhere` the
+    git files the store is not expected to hold, `folded` the (week, kind) pairs already folded in some checkout, and
+    `rows` the matched rows by kind.
+    """
+    first_week = datetime.fromisoformat(since.replace("Z", "+00:00")).strftime("%G-W%V")
+    store_files = index_files([store_data], first_week)
+    git_files = index_files([root / AGENT_MONITORING / "data" for root in roots], first_week)
+    local = local_batches(roots)
+    out: dict = {"table": [], "differing": [], "elsewhere": [], "folded": [], "rows": {}}
     for kind in store.MOVED_KINDS:
-        ours, theirs = collect(store_data, git_data, kind, since)
-        rows[kind] = (ours, theirs)
-        table.append({"kind": kind, "store": sum(sum(c.values()) for c in ours.values()),
-                      "git": sum(sum(c.values()) for c in theirs.values()),
-                      "store_only": sum(sum((c - theirs[k]).values()) for k, c in ours.items()),
-                      "git_only": sum(sum((c - ours[k]).values()) for k, c in theirs.items())})
-    return table, rows
+        ours, theirs, elsewhere = collect(store_files, git_files, kind, since, local)
+        out["rows"][kind] = (ours, theirs)
+        out["folded"] += sorted((week, kind) for week, name in git_files if name == f"{kind}.jsonl")
+        out["elsewhere"] += [(week, name, sum(rows.values())) for (week, name), rows in elsewhere.items()]
+        only = [(key, sum((ours[key] - theirs[key]).values()), sum((theirs[key] - ours[key]).values())) for key in ours]
+        out["differing"] += [(week, name, s, g) for (week, name), s, g in only if s or g]
+        out["table"].append({"kind": kind, "store": sum(sum(c.values()) for c in ours.values()),
+                             "git": sum(sum(c.values()) for c in theirs.values()),
+                             "store_only": sum(s for _, s, _ in only), "git_only": sum(g for _, _, g in only)})
+    return out
 
 
 def _side_dir(base: Path, rows: dict, side: int) -> Path:
@@ -137,12 +182,20 @@ def main(argv: list[str] | None = None) -> int:
     if store_data is None:
         print("ERROR: no git common directory", file=sys.stderr)
         return 2
-    git_data = [c / AGENT_MONITORING / "data" for c in checkouts(_REPO_ROOT)]
-    table, rows = compare(store_data, git_data, args.since)
+    result = compare(store_data, checkouts(_REPO_ROOT), args.since)
+    rows = result["rows"]
     print("kind             store    git  store_only  git_only")
-    for r in table:
+    for r in result["table"]:
         print(f"{r['kind']:<15}{r['store']:>7}{r['git']:>7}{r['store_only']:>12}{r['git_only']:>10}")
-    differs = any(r["store_only"] or r["git_only"] for r in table)
+    for week, name, store_only, git_only in result["differing"]:
+        print(f"differs: {week}/{name} store_only={store_only} git_only={git_only}")
+    elsewhere = result["elsewhere"]
+    print(f"not written by the store on this host: {len(elsewhere)} files, {sum(n for _, _, n in elsewhere)} rows")
+    for week, name, count in elsewhere:
+        print(f"  {week}/{name} rows={count}")
+    for week, kind in result["folded"]:
+        print(f"WARNING: {week} has a folded {kind}.jsonl: a row the store lost that is only there does not show")
+    differs = bool(result["differing"])
     if args.week:
         with tempfile.TemporaryDirectory() as tmp:
             texts = [retro_text(_side_dir(Path(tmp) / f"side{i}", rows, i), args.week, Path(tmp) / f"out{i}")

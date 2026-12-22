@@ -111,10 +111,12 @@ def test_this_ticket_lands_the_dual_write():
     assert store.MODE == "both" and store.MODE in store.MODES
 
 
+def _compare(main: Path, worktree: Path) -> dict:
+    return compare_cmd.compare(main / ".git" / store.STORE_DIRNAME / "data", [main, worktree], SINCE)
+
+
 def _table(main: Path, worktree: Path) -> dict:
-    data = [c / AGENT_MONITORING / "data" for c in (main, worktree)]
-    table, _ = compare_cmd.compare(main / ".git" / store.STORE_DIRNAME / "data", data, SINCE)
-    return {r["kind"]: r for r in table}
+    return {r["kind"]: r for r in _compare(main, worktree)["table"]}
 
 
 def test_compare_is_equal_across_worktrees_after_dual_writes_and_keeps_duplicate_rows(clone):
@@ -148,6 +150,39 @@ def test_compare_reports_a_row_on_one_side_only(clone, side):
     assert _table(main, worktree)["tools"][side] == 1
 
 
+def test_another_hosts_file_is_listed_apart_and_does_not_fail(clone):
+    main, worktree = clone
+    _shard(worktree, "other-host-branch.tools.jsonl").write_text(_row(1) + "\n" + _row(2) + "\n")
+    result = _compare(main, worktree)
+    assert result["differing"] == []
+    assert result["elsewhere"] == [(WEEK, "other-host-branch.tools.jsonl", 2)]
+
+
+def test_a_local_branch_the_store_never_got_is_a_difference(clone):
+    main, worktree = clone
+    _shard(worktree, "wt.tools.jsonl").write_text(_row(1) + "\n")  # `wt` is checked out; no store file
+    result = _compare(main, worktree)
+    assert result["differing"] == [(WEEK, "wt.tools.jsonl", 0, 1)] and result["elsewhere"] == []
+
+
+def test_weeks_that_end_before_since_are_not_read(clone):
+    main, worktree = clone
+    old = worktree / AGENT_MONITORING / "data" / "2026-W48" / "wt.tools.jsonl"
+    old.parent.mkdir(parents=True)
+    old.write_text(_row(1) + "\n")  # a row dated in range: only the folder says it is old
+    result = _compare(main, worktree)
+    assert result["differing"] == [] and result["elsewhere"] == []
+
+
+def test_a_folded_week_in_range_is_reported(clone):
+    main, worktree = clone
+    target = _shard(worktree, "wt.tools.jsonl")
+    writer.write_line(target, _row(1))
+    assert _compare(main, worktree)["folded"] == []
+    target.rename(target.parent / "tools.jsonl")
+    assert _compare(main, worktree)["folded"] == [(WEEK, "tools")]
+
+
 def test_the_command_renders_the_same_retro_from_both_sides_and_exits_on_a_difference(clone, monkeypatch, capsys):
     main, worktree = clone
     target = _shard(worktree, "wt.tools.jsonl")
@@ -159,6 +194,8 @@ def test_the_command_renders_the_same_retro_from_both_sides_and_exits_on_a_diffe
     assert compare_cmd.main(["--since", SINCE, "--week", WEEK]) == 0
     out = capsys.readouterr().out
     assert f"retro {WEEK}: identical" in out and "store: " in out
+    assert "not written by the store on this host: 0 files, 0 rows" in out
     with target.open("a") as handle:
         handle.write(_row(9) + "\n")
     assert compare_cmd.main(["--since", SINCE]) == 1
+    assert f"differs: {WEEK}/wt.tools.jsonl store_only=0 git_only=1" in capsys.readouterr().out

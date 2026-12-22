@@ -37,7 +37,7 @@ Child of TCK-20261219-SEAT-COMMUNICATION-EPIC, re-scoped to the agent-working pr
 
 ## Scope
 Step 1 of 2 (amended 2026-12-22 after plan review; B1 landed as #1217). Only the hook-written kinds move: tools, manual_actions, context_over, precompact, reset_boundary, role_boundary, governing_edits. These kinds stay in git because CI, closure_view and the done-checker read committed files: runs, events, gate_verdicts, working_log, working_log_voids, closures, closure_integration. working_log shards are unchanged (owner #1093 7950561442 item 1).
-One helper gives the write root and the read roots per kind; the store is `<git-common-dir>/agent-monitoring/data/<week>/`. A tracked flag has the values `shards`, `both`, `store`; this ticket lands `both`, so git still gets every row. It adds a compare command (rows per kind; retro and token_report output from each side) and a store size report.
+One helper gives the write root and the read roots per kind; the store is `<git-common-dir>/agent-monitoring/data/<week>/`. A tracked flag has the values `shards`, `both`, `store`; this ticket lands `both`, so git still gets every row. It adds a compare command (rows per kind; retro output from each side; token_report reads session transcripts, not these rows) and a store size report.
 In `both`, readers use one side only (git), never a merge of the two.
 
 ## Out of Scope
@@ -45,7 +45,7 @@ The switch to `store`, the week-close fold and the warning changes (TCK-20261222
 
 ## Acceptance Criteria
 1. With the flag at `both`, every moved kind is written to git and to the store; the compare command reports equal row counts per kind and exits non-zero on a difference.
-2. Retro and token_report give identical output from either side on the same rows.
+2. The retro gives identical output from either side on the same rows.
 3. An unwritable store leaves the hook at exit 0 and the git row written.
 4. The flag at `shards` writes nothing to the store, tested.
 5. The compare command prints the store size.
@@ -81,7 +81,7 @@ Flip the writer flag back; shards resume in git.
 - The mirror is in `writer.write_line`/`write_lines`, so no writer changed. A row is mirrored only for a per-batch shard (`<batch>.<kind>.jsonl`) under a checkout's monitoring data directory; folded weekly files are not.
 - The store is found from the target's own checkout by reading `.git` and `commondir` (no subprocess: a hook runs on every tool call).
 - `store` mode is implemented in the writer and tested, but nothing reads the store yet: step 2 owns the switch.
-- token_report reads session transcripts, not these rows, so AC2 has no second side for it.
+- The compare command lists a git file with no store file apart (other host), fails it only when its branch is checked out here, skips weeks before `--since`, and warns for a folded week.
 
 ## Test Summary
 
