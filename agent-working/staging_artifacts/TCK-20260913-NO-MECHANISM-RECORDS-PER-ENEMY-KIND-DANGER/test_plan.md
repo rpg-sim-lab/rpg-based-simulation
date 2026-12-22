@@ -20,7 +20,7 @@ Nothing has been run. Every run needs a host slot.
 - Kill: floor `low`; a move that changes nothing still writes the outcome.
 - Loss summed over two attackers of one species; two species in one fight teach two records.
 - Kill then loss: loss rule from `level_before`. Loss then kill, and two kills: one move. A second fight moves again.
-- One-blow kill and a first-tick crossing (projection). A finishing blow with overkill on a body under half hp teaches nothing.
+- One-blow kill and a first-tick crossing (projection). A body at 40% hp killed by a hit worth 80% of its max hp teaches nothing.
 - Healing: two bodies that each dealt more than half both learn.
 - A bystander, a body that dies this tick, a starvation or hazard death, an opponent with no species: nothing.
 - `believed_danger_rank`: learned over common knowledge; none gives today's value.

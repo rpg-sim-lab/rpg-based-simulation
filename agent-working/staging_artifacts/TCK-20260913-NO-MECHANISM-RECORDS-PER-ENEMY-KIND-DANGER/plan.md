@@ -57,9 +57,9 @@ One data value, `decisive_hp_fraction: 0.5`, in `data/content/strategy/power_set
   its open fight exceeds the fraction of the dead body's max hp. The finishing blow does not matter. A group kill may teach nobody (intended).
 - **Projection:** the record in state lacks this tick's blows, so the writer first applies `_with_blow` over the routed blows, then tests. Without
   this, one-blow kills and first-tick crossings are missed.
-- **Overkill (my addition, needs your OK):** blow damage is not capped at the target's remaining hp, so a finishing blow on a half-dead body would
+- **Overkill (approved by rpg-planner, 2026-12-22; learning test only):** blow damage is not capped at the target's remaining hp, so a finishing blow on a half-dead body would
   count its whole damage and pass the half mark, against the designer's "finishing a half-dead body teaches nothing". The writer counts this tick's
-  damage to a dying body as at most its hp at the start of the tick. The stored `dealt` and fight XP are unchanged.
+  damage to a dying body as at most its hp at the start of the tick. The stored `dealt` and fight XP stay unchanged.
 - **Healing (planner's question): accepted.** If the target healed during the fight, two bodies can each deal more than half its max hp. Each really
   did that damage, so both learn. No new state. The kit counts kills with two or more learners.
 - Accepted losses of credit: the last blow was `fight_quiet_ticks` (40) or more earlier, or a hazard or starvation is what kills.
