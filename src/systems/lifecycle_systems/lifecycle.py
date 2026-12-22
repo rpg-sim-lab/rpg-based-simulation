@@ -33,7 +33,8 @@ def _with_first_job(ent_upd: EntityUpdate, chosen_role: int) -> EntityUpdate:
     job = open_job_of(chosen_role)
     if job is None:
         return ent_upd
-    return replace(ent_upd, identity=replace(ent_upd.identity or IdentityUpdate(), role_set=job.legacy_role, occupation_set=job.role_id))
+    first_job = IdentityUpdate(role_set=job.legacy_role, occupation_set=job.role_id)
+    return replace(ent_upd, identity=ent_upd.identity.merge(first_job) if ent_upd.identity else first_job)
 
 
 if TYPE_CHECKING:

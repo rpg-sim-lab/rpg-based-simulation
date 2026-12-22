@@ -154,6 +154,8 @@ Revert the PR. The new field defaults to None, so the old update and checkpoint 
 - One known red: tests/unit/kernel/test_live_signal_golden.py fails the same way on the base without 8a (eb066f923). 8b's later commit 4b66f420b re-records the golden for its new phase; the comparison of this tree's recording with that file is in the report to the planner. It clears with the main merge.
 - tests/mechanic_scenarios including @slow at 8c92d86f7: 244 passed, 2 xfailed, 1 xpassed, 1 warning in 251.82s (0:04:11)
 - the 1 xpassed is `test_hunting_kill_to_meat.py::test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` (`strict=False`, timing-dependent, owner #1093 7696934760, TCK-20261116-A-HUNGRY-HUNTER-EATS-ONE-PORTION); it also xpasses on the base tree eb066f923, so it is not from this change
+- 2026-12-22, main d0cbc87de merged (#1206), merge commit 9411886bd; every file 8a did not change is main's copy. Scoped groups after the merge: kernel 141, content+core 899, engine 2276 (3 skipped), progression+strategic+social+ai 1963, domains+observability 2596 with the same two DuckDB out-of-memory failures as before (they pass alone), world groups 1433, integration strategic+worldassembly 129.
+- mypy's CI gate flagged `_with_first_job` (`ent_upd.identity` may be None). The first fix (5a13f7e0c) hid the writer from `test_role_set_identity_patch_only_guard.py`, which went red; the helper now merges a plain `IdentityUpdate(role_set=..., occupation_set=...)`. After it: mypy gate rc 0, and lifecycle tests + tests/architecture + tests/static 1020 passed, 1 skipped.
 - Not run yet: the behaviour kit.
 
 ## Files Changed
