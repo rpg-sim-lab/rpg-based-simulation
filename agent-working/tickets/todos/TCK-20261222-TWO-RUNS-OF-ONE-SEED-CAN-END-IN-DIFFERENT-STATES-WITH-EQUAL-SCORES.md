@@ -44,7 +44,10 @@ Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa
 - The SimQ limits and re-pin.
 
 ## Acceptance Criteria
-- [ ] The differing paths and their writer are named from an executed run.
+- [x] The differing paths are named from an executed run (q279); the writer is named by reading.
+- [ ] Both writers keep first-seen order and drop duplicates (no set in between), with no sort that hides the transaction order.
+- [ ] Every other place in `src/` where a set of strings becomes a list or tuple that reaches state is listed in the ticket: fixed here if it is the same one-line shape, filed otherwise.
+- [ ] The engine fingerprint of the anchor runs is unchanged.
 - [ ] Runs of both keys under different PYTHONHASHSEED values end with one `end_state_hash`.
 - [ ] A test fails on the old code and passes on the new.
 
@@ -62,12 +65,17 @@ Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa
 - src/engine/checkpoint.py
 
 ## Assumptions / Open Questions
-- Hash order is a guess, not a finding: CI leaves PYTHONHASHSEED unset.
+- Hash order was a guess at filing; it is confirmed below.
 - Results so far, 2026-12-22 (all executed): q263, three runs of `urban_political` seed 42 at 1,000 ticks with PYTHONHASHSEED 1, 2, 1, had 0 of 43,230 leaves differ. The ubuntu lane ran seed 42 at 5,000 ticks twice (sequential executor, audit mode, PYTHONHASHSEED 0): identical. The nightly batch ran 3 worlds, 8 seeds, 7,200 ticks twice on CI at one head: final hash equal in 24 of 24 cells, but that hash is the engine fingerprint, which does not see everything the full dump sees.
 - So the difference has not been reproduced. Next: the full dump with PYTHONHASHSEED unset, and a list of what else the CI spread runs left unpinned (executor, load, shard order).
 
+- CAUSE FOUND 2026-12-23 (host kit q279, executed: head 4ec38720e, six runs of `urban_political` seed 42 at 1,000 ticks, PYTHONHASHSEED unset). One run of six ended with another `end_state_hash` (b72ee95b against d6ea2ba1). Exactly 2 of 43,230 leaves differ: `processed_transaction_ids[11]` and `[12]` hold the same two ids (`wage:2:20000:608`, `wage:22:20000:608`) in swapped order. The engine fingerprint is equal in all six.
+- Writer (inspected on main d4b3f3b4c, not executed): `src/core/updates.py` (the world update merge) and `src/engine/economy.py` build the list with `list(<set of strings>)`, and `src/engine/apply.py` extends the state with it. The order of a set of strings follows the hash seed. q263 missed it because two ids land in the same order by chance often enough.
+- Effect found so far: the readers only test membership, so no decision changes. The order still reaches durable state.
+- This answers the first scope line: it is real state, not an artefact of the dump.
+
 ## Durable state, lifecycle and clocks
-Not known until the differing paths are named.
+`AuthoritativeState.processed_transaction_ids`: append-only list, order must follow the order of the transactions. No new field.
 
 ## Problem
 Same seed and same inputs must give the same state. Here the scores repeat but the state does not, so the engine's own fingerprint would not show it.
