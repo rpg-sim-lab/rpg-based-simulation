@@ -43,9 +43,9 @@ def _request(rid: str, minute: float, context: int, tool: tuple[str, dict] | Non
             "message": {"id": rid, "usage": _usage(context, **usage), "content": content}}
 
 
-def _boundary(minute: float, pre_tokens: int) -> list[dict]:
+def _boundary(minute: float, pre_tokens: int, trigger: str = "auto") -> list[dict]:
     return [{"type": "system", "subtype": "compact_boundary", "timestamp": _at(minute),
-             "compactMetadata": {"trigger": "auto", "preTokens": pre_tokens}},
+             "compactMetadata": {"trigger": trigger, "preTokens": pre_tokens}},
             {"type": "user", "isCompactSummary": True, "timestamp": _at(minute),
              "message": {"content": SENTINEL + "x" * (400 - len(SENTINEL))}}]
 
@@ -94,8 +94,19 @@ def test_compaction_split_crossing_and_after_side(tmp_path):
     assert first["after_ite"] == round(sizes[50_000] + sizes[60_000])
     assert first["after_upper_ite"] == round(sum(sizes.values()))
     assert idle["kind"] == "idle" and not idle["compared"]  # exactly 45 minutes after the last row
-    assert never["before_ite"] == 0 and not never["compared"]
+    assert never["before_ite"] == 0 and never["compared"]
+    assert report["totals"]["compared"] == 2 and report["totals"]["never_crossed"] == 1
+
+
+def test_window_compaction_under_250k_is_compared_and_a_manual_one_is_not(tmp_path):
+    rows = [_request("a", 0, 247_000), *_boundary(1, 247_000), _request("b", 2, 40_000),
+            _request("c", 3, 260_000), *_boundary(4, 270_000, trigger="manual")]
+    report = _report([_write(tmp_path, "a", "testing-planner", rows)])
+    under, manual = report["pilot"]
+    assert under["compared"] and not under["crossed"] and under["before_ite"] == 0
+    assert not manual["compared"]
     assert report["totals"]["compared"] == 1
+    assert "of which 1 never crossed 250k" in cpr.render(report)
 
 
 def test_after_side_counts_one_request_when_nothing_reads_the_note(tmp_path):

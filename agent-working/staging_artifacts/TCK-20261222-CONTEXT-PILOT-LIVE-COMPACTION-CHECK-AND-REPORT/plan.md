@@ -34,7 +34,7 @@ A seat is matched by the exact `agent-name` of the transcript. Request rows foll
 | `precompact` rows | counted by `state` and `reasons`, from every worktree's and the main checkout's `data/*/*precompact.jsonl`, deduplicated |
 | `/clear` baseline | the study's 0.55M (0.32M + 0.23M), printed as the constant it is |
 
-Only window-triggered compactions that crossed 250k are compared with `/clear` and counted in the totals. Idle ones and ones that never crossed replace no `/clear`: listed apart. With no window-triggered one by the end date, the report says the question is unanswered.
+Every window-triggered compaction with trigger `auto` is compared with `/clear` and counted in the totals, with "before" 0 when it never crossed 250k (the 283k window can fire just under it); how many never crossed is printed. Idle ones and trigger `manual` replace no `/clear`: listed apart. With no window-triggered one by the end date, the report says the question is unanswered.
 
 The table also prints pilot totals, the window end condition (10 compactions or 2026-12-29T10:00Z), and `testing-implementer-2` apart.
 

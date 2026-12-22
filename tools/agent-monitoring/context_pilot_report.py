@@ -253,7 +253,7 @@ def describe(session: Session, boundary: Boundary, runs: Sequence[dict]) -> dict
         "seat": session.seat, "session_id": session.session_id, "at": iso(boundary.at), "trigger": boundary.trigger,
         "kind": "idle" if idle else "window", "pre_tokens": boundary.pre_tokens,
         "gap_min": None if boundary.gap_s is None else round(boundary.gap_s / 60, 1),
-        "crossed": bool(crossed), "compared": bool(crossed) and not idle, "cache": cache_case(boundary),
+        "crossed": bool(crossed), "compared": not idle and boundary.trigger == "auto", "cache": cache_case(boundary),
         "before_ite": round(before), "call_low": round(low), "call_high": round(high),
         "after_ite": round(rule), "after_upper_ite": round(upper), "mid_ticket": tickets,
     }
@@ -312,7 +312,8 @@ def totals(rows: Sequence[dict]) -> dict:
         label = f"{bound} with call ({call.split('_')[1]})" if call else f"{bound} without call"
         figures[label] = {"mean": round(statistics.mean(values)), "median": round(statistics.median(values))}
     sides = {f["mean"] < CLEAR_BASELINE_ITE for f in figures.values()}
-    return {"compared": len(compared), "clear_baseline": CLEAR_BASELINE_ITE, "figures": figures,
+    return {"compared": len(compared), "never_crossed": sum(not r["crossed"] for r in compared),
+            "clear_baseline": CLEAR_BASELINE_ITE, "figures": figures,
             "comparison_depends_on_rule": len(sides) > 1}
 
 
@@ -360,15 +361,15 @@ def render(report: dict) -> str:
            "Compactions per seat: " + ", ".join(f"{s} {n}" for s, n in report["per_seat"].items()),
            *(_line(r) for r in report["pilot"])]
     if total["compared"]:
-        out.append(f"Window-triggered past 250k ({total['compared']}), ITE per compaction against /clear "
-                   f"{CLEAR_BASELINE_ITE}; the call figures are estimates:")
+        out.append(f"Window-triggered ({total['compared']}, of which {total['never_crossed']} never crossed 250k), ITE per "
+                   f"compaction against /clear {CLEAR_BASELINE_ITE}; the call figures are estimates:")
         out += [f"  {name}: mean {f['mean']}, median {f['median']}" for name, f in total["figures"].items()]
         if total["comparison_depends_on_rule"]:
             out.append("  The comparison with /clear changes between these figures.")
     elif window["ended"]:
-        out.append("No window-triggered compaction past 250k in the window: the cost question is unanswered.")
+        out.append("No window-triggered compaction in the window: the cost question is unanswered.")
     else:
-        out.append("No window-triggered compaction past 250k yet.")
+        out.append("No window-triggered compaction yet.")
     out.append("precompact rows (seat, state, reasons, count):")
     out += [f"  {r['seat']} {r['state']} {r['reasons']} {r['rows']}" for r in report["precompact"]] or ["  none"]
     out.append("Beside the pilot, not a control:")
