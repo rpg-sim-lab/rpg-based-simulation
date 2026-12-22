@@ -5,6 +5,7 @@ import math
 from typing import Optional, Any, Dict, List, Literal, Tuple
 from enum import Enum
 from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator, ValidationInfo
+from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.enums import ReasonCode
 from src.core.food_taboos import validate_taboos
 
@@ -144,6 +145,7 @@ class BodyModelDefinition(CatalogBaseDefinition):
     edible_as: Optional[List[str]] = Field(None, description="Food classes this body feeds when eaten; [] declares none, absent is undeclared (decision 44)")
     meat_yield: int = Field(0, ge=0, description="Raw meat units a dead body of this kind leaves (0 for a body that does not feed meat)")
     signals: Optional[Dict[str, str]] = Field(None, description="PERC-02: signal levels this body gives off that differ from the body-derived default (keys: visibility, noise, scent, vibration, life, magic)")
+    cries_out: bool = Field(True, description="Whether a body of this model cries out when a damaging hit takes it, so others can hear the attack")
 
     @field_validator("signals")
     @classmethod
@@ -394,6 +396,7 @@ class EntityArchetypeDefinition(CatalogBaseDefinition):
     skill_profile: Optional[str] = Field(None, description="Referenced SkillProfileDefinition ID")
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
+    defend_weight: float = Field(0.0, ge=0.0, le=1.0, description="How strongly a body of this archetype answers a reported attack (0 = it does not)")
     newborn_role: Optional[Literal["MONSTER", "CITIZEN"]] = Field(
         None,
         description="M1 births: the role a child of a mother built from this archetype is born with (a child has no job, so a job role is refused here). Required when the species has a reproduction profile (checked at load); absent otherwise",
@@ -763,6 +766,29 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
         """Reject a lower bound above the upper one."""
         if self.press_on_min > self.press_on_max:
             raise ValueError("press_on_min must not exceed press_on_max")
+        return self
+
+
+class DangerSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the numbers of the town's answer to an attack: a one-record family like `defaults`, so the values are part of the catalog fingerprint."""
+    alarm_hear_radius_tiles: int = Field(..., ge=1, strict=True, description="Outer bound on hearing a cry; not below the sight radius")
+    cry_noise_level: str = Field(..., description="Noise a crying body gives off, on the signal ladder")
+    danger_reports_max: int = Field(..., ge=1, strict=True, description="Reports one body holds; the oldest last_tick is evicted")
+    danger_report_forget_ticks: int = Field(..., ge=1, strict=True, description="A report not refreshed for this many ticks is forgotten")
+    report_merge_radius_tiles: int = Field(..., ge=0, strict=True, description="Places within this many tiles merge for a report that names no attacker")
+    defend_far_factor: float = Field(..., ge=0.0, le=1.0, description="Closeness factor at the hearing edge")
+    relation_factor: Dict[str, float] = Field(..., description="Factor by how the holder stands to the victim: same_faction, trusted, other, hostile; each in [0, 1]")
+    cannot_win_factor: float = Field(..., ge=0.0, le=1.0, description="Factor when the attacker is known and judged impossible to overcome")
+
+    @model_validator(mode="after")
+    def validate_values(self) -> "DangerSettingsDefinition":
+        """Keep every factor in [0, 1] (so a reported target never outscores a seen one), the noise level on the ladder and the cry reaching at least as far as sight."""
+        if set(self.relation_factor) != {"same_faction", "trusted", "other", "hostile"} or not all(0.0 <= v <= 1.0 for v in self.relation_factor.values()):
+            raise ValueError("relation_factor needs exactly same_faction, trusted, other and hostile, each in [0, 1]")
+        if self.cry_noise_level not in SIGNAL_LEVELS:
+            raise ValueError(f"cry_noise_level must be one of {SIGNAL_LEVELS}")
+        if self.alarm_hear_radius_tiles < ENTITY_TARGET_PERCEPTION_RADIUS:
+            raise ValueError(f"alarm_hear_radius_tiles must not be below the sight radius {ENTITY_TARGET_PERCEPTION_RADIUS}")
         return self
 
 

@@ -97,6 +97,7 @@
 
 # STATE: REDESIGNED-CORE
 - id: "village_worker"
+  defend_weight: 0.1
   display_name: "Village Worker"
   species: "human"
   faction: "town_council"
@@ -113,6 +114,7 @@
 
 # STATE: ADDITIONAL
 - id: "frontier_guard"
+  defend_weight: 1.0
   display_name: "Frontier Guard"
   species: "human"
   faction: "town_council"
@@ -129,6 +131,7 @@
 
 # STATE: ADDITIONAL
 - id: "traveling_merchant"
+  defend_weight: 0.1
   display_name: "Traveling Merchant"
   species: "human"
   faction: "merchant_league"
@@ -145,6 +148,7 @@
 
 # STATE: ADDITIONAL
 - id: "village_blacksmith"
+  defend_weight: 0.3
   display_name: "Village Blacksmith"
   species: "human"
   faction: "town_council"
@@ -424,6 +428,7 @@
 
 # STATE: ADDITIONAL — TCK-20260628-E-PARTY-LOOP: HERO-role archetype for multi-hero orchestration
 - id: "adventurer_hero"
+  defend_weight: 0.8
   display_name: "Adventurer Hero"
   species: "human"
   faction: "hero_guild"

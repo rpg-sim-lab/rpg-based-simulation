@@ -1,0 +1,23 @@
+# The numbers of the town's answer to an attack (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, step A). One record; no code default.
+# Accepted by the owner (#1093 7753579941) where marked (owner); the others are first passes, not measured.
+# alarm_hear_radius_tiles: the outer bound on hearing a cry, and the distance at which closeness reaches defend_far_factor (owner). The perception gate decides inside it, so a
+#   medium-hearing body hears at about 16 (arithmetic from the gate and perception_settings.yaml, not executed). Must not be below the sight radius (10).
+# cry_noise_level: the noise a body that cries out gives off, on the signal ladder.
+# danger_reports_max: reports one body holds; the oldest last_tick is evicted (owner).
+# danger_report_forget_ticks: a report not refreshed for this many ticks is forgotten (owner).
+# report_merge_radius_tiles: a report that names no attacker merges with one about the same victim placed within this many tiles (first pass).
+# defend_far_factor: the closeness factor at the hearing edge (owner).
+# relation_factor: by how the holder stands to the victim: same_faction, trusted (the catalog row holder to victim has hostility none and trust high), other, hostile (owner; rpg-designer).
+# cannot_win_factor: the factor on the answer when the attacker is known and the holder judges it cannot overcome it; unknown attacker counts as 1.0 (first pass, not in the plan's table).
+- id: "danger_settings"
+  display_name: "Danger settings"
+  description: "Hearing a cry, the reports a body holds and how an answer to one is scored"
+  schema_version: "dangersettings.v1"
+  alarm_hear_radius_tiles: 20
+  cry_noise_level: "very_high"
+  danger_reports_max: 4
+  danger_report_forget_ticks: 300
+  report_merge_radius_tiles: 3
+  defend_far_factor: 0.5
+  relation_factor: {same_faction: 1.0, trusted: 0.8, other: 0.3, hostile: 0.0}
+  cannot_win_factor: 0.5
