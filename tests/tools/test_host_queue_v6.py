@@ -52,10 +52,24 @@ needs_bash = pytest.mark.skipif(not have_flock(), reason="flock is needed by the
 
 
 def _systemd_scope_works() -> bool:
+    """True only when a user scope really starts, shows in `systemctl --user list-units`, and its MemoryMax lands in the cgroup
+    (a CI runner can run `systemd-run --user --scope true` and still not do either, which the nested-scope and OOM tests need)."""
+    unit = f"hqprobe-{os.getpid()}"
     try:
-        return subprocess.run(["systemd-run", "--user", "--scope", "--quiet", "--collect", "true"], capture_output=True, timeout=20, check=False).returncode == 0
+        proc = subprocess.Popen(["systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={unit}", "-p", "MemoryMax=64M", "-p", "MemorySwapMax=0",
+                                 "bash", "-c", "cat /proc/self/cgroup > /dev/null; sleep 4"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return False
+    try:
+        time.sleep(1.5)
+        listed = subprocess.run(["systemctl", "--user", "list-units", "--type=scope", "--no-legend", f"{unit}*"], capture_output=True, text=True, timeout=20, check=False).stdout.strip()
+        limit = subprocess.run(["systemctl", "--user", "show", f"{unit}.scope", "-p", "MemoryMax", "--value"], capture_output=True, text=True, timeout=20, check=False).stdout.strip()
+        return bool(listed) and limit == "67108864"
     except (OSError, subprocess.SubprocessError):
         return False
+    finally:
+        proc.kill()
+        proc.wait()
 
 
 needs_scope = pytest.mark.skipif(not _systemd_scope_works(), reason="systemd-run --user --scope is not available to this user")
