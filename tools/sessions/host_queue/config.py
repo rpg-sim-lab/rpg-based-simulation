@@ -35,6 +35,12 @@ class Config:
     prune_min_age_days: int
     prune_requires_owner: bool
     prune_owner_ref: str
+    short_lane_max_minutes: int
+    aging_after_shorts: int
+    kill_grace_seconds: int
+    max_cap_minutes: int
+    max_cap_memory_mb: int
+    stale_ask_hours: int
 
 
 def _get(d: dict[str, Any], *path: str) -> Any:
@@ -71,4 +77,10 @@ def load_config(root: Path = REPO_ROOT) -> Config:
         prune_min_age_days=int(_get(raw, "prune", "min_age_days")),
         prune_requires_owner=bool(_get(raw, "prune", "apply_requires_owner_approval")),
         prune_owner_ref=str(_get(raw, "prune", "owner_approval_ref") or ""),
+        short_lane_max_minutes=int(_get(raw, "v6", "short_lane_max_minutes")),
+        aging_after_shorts=int(_get(raw, "v6", "aging_after_shorts")),
+        kill_grace_seconds=int(_get(raw, "v6", "kill_grace_seconds")),
+        max_cap_minutes=int(_get(raw, "v6", "max_cap_minutes")),
+        max_cap_memory_mb=int(_get(raw, "v6", "max_cap_memory_mb")),
+        stale_ask_hours=int(_get(raw, "v6", "stale_ask_hours")),
     )

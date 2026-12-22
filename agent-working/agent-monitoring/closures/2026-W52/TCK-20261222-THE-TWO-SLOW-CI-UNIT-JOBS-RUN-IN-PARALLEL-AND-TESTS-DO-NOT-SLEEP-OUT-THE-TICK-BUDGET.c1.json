@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a166462ad22eef6055537e8d76e5d28b415a48f4",
+  "close_ts": "2026-12-22T14:00:57Z",
+  "closure_id": "TCK-20261222-THE-TWO-SLOW-CI-UNIT-JOBS-RUN-IN-PARALLEL-AND-TESTS-DO-NOT-SLEEP-OUT-THE-TICK-BUDGET#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-40b7ea011229447f",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261222-THE-TWO-SLOW-CI-UNIT-JOBS-RUN-IN-PARALLEL-AND-TESTS-DO-NOT-SLEEP-OUT-THE-TICK-BUDGET",
+    "claude-TCK-20261222-THE-TWO-SLOW-CI-UNIT-JOBS-RUN-IN-PARALLEL-AND-TESTS-DO-NOT-SLEEP-OUT-THE-TICK-BUDGET-1797948056004"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "bf8f74cd-8206-471d-93a6-bb22f87d67a9": "testing-implementer-2"
+  },
+  "session_ids": [
+    "bf8f74cd-8206-471d-93a6-bb22f87d67a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-THE-TWO-SLOW-CI-UNIT-JOBS-RUN-IN-PARALLEL-AND-TESTS-DO-NOT-SLEEP-OUT-THE-TICK-BUDGET",
+  "tier": "standard",
+  "writer": "hand"
+}
