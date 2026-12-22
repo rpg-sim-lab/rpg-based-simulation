@@ -15,7 +15,7 @@ tags: [determinism, observability]
 The replay of a run that adds an entity is not byte-reproducible: the added entity's live timeline (random event id, wall-clock times) is written into the chunk
 
 ## Status
-OPEN (filed by rpg-planner-ubuntu; not dispatched)
+INPROGRESS
 
 ## Tier
 hotfix
@@ -25,6 +25,12 @@ bug
 
 ## Priority
 P2
+
+## Route
+R2
+
+## Estimate
+files 5; src small; layers 1
 
 ## Request Summary
 Found by the gate cell of TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE (#715 GO 7256536379; crowded_frontier seed 46, 5000 ticks, 8bf2d56e6 against 4c571d2e6; result STOP; seal /home/vboxuser/hc-gate/out/SHA256SUMS sha256 570c57ddfbdea044ae3a23bbf97b565ae5c00be7ce0de46d9558abe20d72deea). One replay event differs: chunk_0041 event 60, REFINED_UPDATE at tick 4170, only `payload.update.entities_add[0].timeline`. It is the text of a deque with one `demographic_birth` SimulationEvent; `event_id`, `timestamp` and `created_at` differ, everything else is equal. Gate metrics and the final hash are equal (timeline is not in the canonical state).
@@ -65,6 +71,7 @@ Reading by rpg-planner (u24), relayed by lead-planner 2026-11-29, inspected on o
 - TCK-20261129-REPLAY-STATE-HASH-FOLLOWS-A-DECLARED-CADENCE
 - TCK-20261124-A-WALL-CLOCK-TIMER-IN-THE-REPLAY-STREAM-MAKES-REPLAY-FILES-NON-REPRODUCIBLE
 - TCK-20261031-SIMULATION-EVENT-ID-IS-A-RANDOM-UUID-SO-NO-EVENT-STREAM-IS-REPRODUCIBLE
+- TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER (filed from this ticket)
 
 ## Related Docs
 - docs/engine/contracts/replay_contract.md
@@ -86,10 +93,41 @@ Reading by rpg-planner (u24), relayed by lead-planner 2026-11-29, inspected on o
 ## Durable state, lifecycle and clocks
 Adds no durable state. `EntityState.timeline` is in-memory, non-canonical, bounded at 200 entries; the fix changes only the replay copy.
 
+## Problem
+A replayed added entity carried its live `timeline`, whose events hold a random id and wall-clock times and which the kernel appends to after the emit, so two same-seed runs wrote different chunks.
+
+## Approach
+`StateUpdate.replay_form` replaces each added entity with `dataclasses.replace(e)`; `EntityState.__post_init__` gives the copy its own empty timeline. The kernel's update and the live entity are untouched, and an empty `entities_add` is left as it is.
+
+## Revert Path
+Revert the commit. Only replay chunk bytes change.
+
 ## Implementation Notes
+Cause, shown by a run: frontier_living_world seed 42, 120 ticks, a staged pregnancy due at tick 0 (2 births), PYTHONHASHSEED=0, run twice on main c0d9f5d3f. The chunks differ only in the two `entities_add[].timeline` values.
+
+Search 1, other live, clock or random fields in the replayed update:
+- Live or mutable: none found besides `timeline`. All 241 events of that run were serialised at emit and again at write; only `entities_add[].timeline` (2) changed. It was also the only value reaching the sink's `str(obj)` fallback.
+- Clock or uuid: none seen besides the events inside `timeline`, over 200 ticks of frontier_living_world and of crowded_frontier plus the birth run. This covers what those runs carried, not every possible field.
+- Hash-seed order: string sets are written in hash order (seen on `dirty_set.region_ids`, hash seed 7 against 0). Not fixed here (rpg-planner-ubuntu, option B): filed as TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER, and the documents state the limit "at one PYTHONHASHSEED (DET-PORT-0)".
+
+Search 2, can the background write iterate the deque while the kernel appends:
+- The chunk is not lost. The sink writes the deque with `str()`, and CPython 3.13 copies a deque before calling the elements' repr: 300 of 300 writes succeeded in a stress test with another thread appending constantly.
+- The size estimate after the write (`dataclasses.asdict` in `ReplayManager._execute_persistence`) deep-copies the deque in Python. In the same stress test it raised "deque mutated during iteration" in 281 of 300 tries. `except Exception: pass` swallows it, so the cost is that chunk's size average and budget warning. Seen only under stress, not in a normal run.
+- With the fix the replay copy holds no live deque, so neither can happen through an added entity.
+
+Readers of the replayed `timeline`: none in src/ or tools/ (`replay_reader` takes only id, kind and archetype_id from an added entity).
 
 ## Test Summary
+- Red on the unfixed code (12-22, 2 failed, 19 passed): `test_two_runs_that_add_an_entity_write_byte_equal_replay_chunks` (chunk_0000.json differs) and `test_replay_form_gives_an_added_entity_its_own_empty_timeline_and_keeps_every_component` (the live event is in the copy).
+- Green after the fix: the same file, all 21 pass.
+- No digest moved: the staged-birth run gives the same final digest and TICK_END hashes with `replay_form` on and off (12 ticks), and in the 120-tick probe the chunks before and after the fix, which hold a state fingerprint per tick, differ only in the two `timeline` values. Gate metrics were not rerun: they do not read the replay copy's `timeline`.
+- Two fixed 120-tick runs with 2 births write byte-equal chunks.
 
 ## Files Changed
+- src/core/updates.py (`StateUpdate.replay_form`)
+- tests/unit/engine/test_replay_chunks_are_reproducible.py
+- docs/engine/contracts/replay_contract.md, docs/engine/deterministic_execution.md
+- docs/parity_ledger/infrastructure.yaml (new INFRA-444)
+- agent-working/tickets/todos/TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER.md (filed)
 
 ## Completion Summary
