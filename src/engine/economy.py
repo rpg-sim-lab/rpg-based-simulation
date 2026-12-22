@@ -56,7 +56,7 @@ class ResourceTransactionSystem:
         new_corpses_remove, new_corpses_update = list(update.corpses_remove), list(update.corpses_add_or_update)
         new_trace = list(update.transaction_trace)
         new_rejection_events = list(update.rejection_events)
-        processed_ids = set(update.processed_transaction_ids)
+        processed_ids = dict.fromkeys(update.processed_transaction_ids)  # ordered: a set of strings would follow PYTHONHASHSEED
         new_resource_updates = dict(update.resource_updates)
         new_owed = list(update.owed_add_or_update)  # debts a short treasury took on instead of paying a reward
         source_debits: Dict[int, InventoryUpdate] = {}  # what accepted transfers took from another entity's own inventory (an inheritance)
@@ -69,7 +69,7 @@ class ResourceTransactionSystem:
         reservations = {}
 
         # Phase E5.3: In-tick idempotency tracking
-        in_tick_processed_ids = set()
+        in_tick_processed_ids: dict[str, None] = {}
 
         # Phase E5.8 Fix: Deterministic resolution order (by ID)
         for e_id in sorted(refined_entity_updates.keys()):
@@ -150,7 +150,7 @@ class ResourceTransactionSystem:
                                 new_resource_updates[m_key] = new_resource_updates.get(m_key, 0.0) + item.quantity
 
                             if intent.transaction_id:
-                                in_tick_processed_ids.add(intent.transaction_id)
+                                in_tick_processed_ids[intent.transaction_id] = None
                                 
                             final_intent_results.append(IntentResult(
                                 transaction_id=intent.transaction_id, accepted=True, reason=result.reason,
@@ -211,7 +211,7 @@ class ResourceTransactionSystem:
                                 new_resource_updates[m_key] = new_resource_updates.get(m_key, 0.0) + item.quantity
                             
                             if intent.transaction_id:
-                                in_tick_processed_ids.add(intent.transaction_id)
+                                in_tick_processed_ids[intent.transaction_id] = None
                                 
                             final_intent_results.append(IntentResult(
                                 transaction_id=intent.transaction_id, accepted=True, reason=res.reason,
@@ -275,7 +275,7 @@ class ResourceTransactionSystem:
             corpses_add_or_update=new_corpses_update,
             transaction_trace=new_trace,
             rejection_events=new_rejection_events,
-            processed_transaction_ids=list(processed_ids.union(in_tick_processed_ids)),
+            processed_transaction_ids=list(processed_ids | in_tick_processed_ids),
             world_events_add=existing_world_events
         )
 
