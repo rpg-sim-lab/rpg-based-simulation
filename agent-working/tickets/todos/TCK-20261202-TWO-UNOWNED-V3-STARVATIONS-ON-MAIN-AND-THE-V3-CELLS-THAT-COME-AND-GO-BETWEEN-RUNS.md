@@ -102,7 +102,7 @@ Nothing to revert: no code.
 - 2026-12-22 (rpg-planner), two more rows of the same kind, read from issue #1097 (scheduled run 50809376361, head d7e2567c0; no cause read, no run repeated). Both are new against run 50616146045 (f294d0dca) and unowned:
   - crowded_frontier/43: orc 37 starves at t4994 with FORAGE untried.
   - frontier_living_world/45: small_plant_eater 52 starves at t1148 with CARRIED_FOOD untried.
-- 2026-12-23 (rpg-planner), read from the scheduled run 51061886588 (head 5558e3d30, after #1203; no cause read). The two rows above are gone and two others came, so the cells still move between main commits:
+- 2026-12-22 (rpg-planner), read from the scheduled run 51061886588 (head 5558e3d30, after #1203; no cause read). The two rows above are gone and two others came, so the cells still move between main commits:
   - crowded_frontier/46: goblin 28 starves at t3872 with FORAGE untried.
   - frontier_living_world/46: wolf 46 starves at t4959 with HUNT_EAT_RAW and SCAVENGE untried.
 
