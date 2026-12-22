@@ -78,8 +78,23 @@ and in `delivery_process.md`). Writers are not switched: that follows the owner'
 standalone move script; the rollback test covers the staging-then-move close. `done-checker.md` is under
 `.claude/agents/**`, which agent-working owns. This ticket's own artifacts follow the current `CLAUDE.md` rule (staging).
 
+Review change (planner): stored files of an earlier closure no longer satisfy `staging_artifacts_complete`. That
+condition is report-only, before and after this ticket, so the old flow warned and did not block; this restores the
+warning. `frontmatter_valid`, which blocks, is unchanged.
+
+AC2, what the readers do with an open ticket whose artifacts sit in `stored_artifacts/`
+(`test_the_readers_see_an_open_tickets_stored_artifacts`):
+- Registry: the open ticket's entry lists the files under `artifact_files`.
+- Search index: `investigation.md` is indexed with the ticket id and source type `investigation`.
+- PR render: the root-cause text is read from it.
+Effect of indexing open drafts: a search can return an unfinished investigation beside closed ones, and the result
+carries no open or closed mark. Under staging the draft was not indexed.
+
+For TCK-20261220-CLAUDE-MD-RETIRE-WORDING: the `.claude/settings.json` sidecar reminder matches `staging_artifacts/`
+paths and not `stored_artifacts/`.
+
 ## Test Summary
-Light runs (`tests/tools` only): the 33 files naming a changed file, 1012 passed. Other directories: CI.
+Light runs (`tests/tools` only): the 33 files naming a changed file, 1020 passed. Other directories: CI.
 
 ## Files Changed
 - `tools/agent_working_paths.py`

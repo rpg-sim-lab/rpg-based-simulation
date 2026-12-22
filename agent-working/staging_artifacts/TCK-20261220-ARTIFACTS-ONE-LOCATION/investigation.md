@@ -20,8 +20,11 @@ tags: [process-improvement, agent-monitoring]
   plan gate in `gate_cli.py`.
 - `stored_artifacts/` and `staging_artifacts/` both route as unowned, so writing there early raises no boundary advisory.
 
+## Reopened tickets
+The stored folder keeps an earlier closure's files. Under the move flow a reopened ticket with no new files got a
+report-only warning; the check now gives the same warning unless a required file differs from the merge base.
+
 ## Gaps found, not fixed here
-- A reopened ticket with an older `stored_artifacts/` folder would pass on the old files; under the move flow it failed.
 - `.claude/settings.json`'s sidecar reminder matches `staging_artifacts/` paths, not `stored_artifacts/`; an edit under
   `tickets/` still triggers it. Settings are not edited by this seat.
 - Agent cards, workflow prompts, skills and `CLAUDE.md` still tell writers to use `staging_artifacts/`. `CLAUDE.md` wording

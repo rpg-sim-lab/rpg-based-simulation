@@ -118,6 +118,7 @@ Check each condition. Mark PASS, FAIL, or N/A with evidence.
    - The artifacts folder is `agent-working/staging_artifacts/{ticket_id}/` while that folder exists, else
      `agent-working/stored_artifacts/{ticket_id}/` (the stable location; nothing moves). Below it is `<artifacts>/`.
    - If tier is `hotfix`: mark N/A.
+   - A reopened ticket's stored files do not count unless one of them changed: the script says so.
    - Otherwise: `plan.md`, `investigation.md`, `test_plan.md` must exist and be non-empty.
 
 5. **Tests were run and updated**

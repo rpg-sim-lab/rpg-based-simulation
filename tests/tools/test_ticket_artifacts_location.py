@@ -6,6 +6,8 @@ each planted defect runs against both locations.
 from __future__ import annotations
 
 import argparse
+import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -20,21 +22,41 @@ from tools.agent_working_paths import (
     TICKETS,
     ticket_artifacts_dir,
 )
+from tools.delivery.pr_render import _investigation_root_cause
 from tools.gate_checks import gate_cli
 from tools.gate_checks.done_checker_static import (
+    CLOSURES_DIR,
     check_docs_to_update_coverage,
     check_frontmatter_valid,
     check_migration_complete,
     check_staging_artifacts_complete,
 )
+from tools.generate_registry import collect_tickets
+from tools.knowledge_search import _collect_corpus
 
 TID = "TCK-FAKE"
+CLOSED_DONE = TICKETS / "done" / f"{TID}.md"
+CLOSED_IN_FOLDER = TICKETS / "done" / "some-epic" / f"{TID}.md"
+CLOSURE_RECORD = CLOSURES_DIR / "2026-W01" / f"{TID}.c1.json"
 ROOTS = [STAGING_ARTIFACTS, STORED_ARTIFACTS]
+
+
+def _git(*args: str) -> None:
+    subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args], check=True, capture_output=True)
+
+
+def _publish_main() -> None:
+    """Commit everything and make it the origin/main the branch starts from."""
+    _git("add", "-A")
+    _git("commit", "-q", "--allow-empty", "-m", "main")
+    _git("update-ref", "refs/remotes/origin/main", "HEAD")
 
 
 @pytest.fixture(autouse=True)
 def _repo(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    _git("init", "-q")
+    _publish_main()
     ticket = TICKETS / "inprogress" / f"{TID}.md"
     ticket.parent.mkdir(parents=True)
     ticket.write_text(TICKET_FM.format(ticket_id=TID, tier="standard"), encoding="utf-8")
@@ -139,3 +161,64 @@ def test_the_plan_gate_reads_the_plan_where_it_lives(root, capsys):
     gate_cli.site_plan_unresolved(argparse.Namespace(ticket_id=TID))
 
     assert capsys.readouterr().out.strip() == "UNRESOLVED_CHECK_JSON:true"
+
+
+def _close_on_main(marker) -> None:
+    _write_artifact_dir(STORED_ARTIFACTS / TID, TID)
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("closed\n", encoding="utf-8")
+    _publish_main()
+
+
+@pytest.mark.parametrize("marker", [CLOSED_DONE, CLOSED_IN_FOLDER, CLOSURE_RECORD], ids=["done", "folder", "record"])
+def test_a_reopened_ticket_with_the_old_files_fails(marker):
+    _close_on_main(marker)
+
+    status, evidence = check_staging_artifacts_complete(TID, "standard")
+
+    assert status == "FAIL"
+    assert "earlier closure" in evidence
+
+
+@pytest.mark.parametrize("committed", [False, True], ids=["uncommitted", "committed"])
+def test_a_reopened_ticket_with_a_changed_plan_passes(committed):
+    _close_on_main(CLOSED_DONE)
+    plan = STORED_ARTIFACTS / TID / "plan.md"
+    plan.write_text(plan.read_text(encoding="utf-8") + "\nSecond pass.\n", encoding="utf-8")
+    if committed:
+        _git("commit", "-q", "-am", "reopen")
+
+    assert check_staging_artifacts_complete(TID, "standard")[0] == "PASS"
+
+
+def test_a_never_closed_ticket_with_artifacts_already_on_main_passes():
+    _write_artifact_dir(STORED_ARTIFACTS / TID, TID)
+    _publish_main()
+
+    assert check_staging_artifacts_complete(TID, "standard")[0] == "PASS"
+
+
+def test_when_git_cannot_answer_the_stored_files_do_not_pass():
+    _write_artifact_dir(STORED_ARTIFACTS / TID, TID)
+    _git("update-ref", "-d", "refs/remotes/origin/main")
+
+    status, evidence = check_staging_artifacts_complete(TID, "standard")
+
+    assert status == "FAIL"
+    assert "git failed" in evidence
+
+
+def test_the_readers_see_an_open_tickets_stored_artifacts():
+    _write_artifact_dir(STORED_ARTIFACTS / TID, TID)
+    investigation = STORED_ARTIFACTS / TID / "investigation.md"
+    investigation.write_text("# i\n\n## Root cause\nThe draft cause.\n", encoding="utf-8")
+    repo = Path.cwd()
+
+    entry = next(e for e in collect_tickets(repo) if e["ticket_id"] == TID)
+    assert str(investigation) in entry["artifact_files"]
+
+    indexed = [d for d in _collect_corpus(repo) if d["source_type"] == "investigation"]
+    assert [d["id"] for d in indexed] == [TID]
+
+    text, source = _investigation_root_cause({"ticket_id": TID}, {"tickets_root": repo / TICKETS})
+    assert text == "The draft cause." and str(investigation) in source
