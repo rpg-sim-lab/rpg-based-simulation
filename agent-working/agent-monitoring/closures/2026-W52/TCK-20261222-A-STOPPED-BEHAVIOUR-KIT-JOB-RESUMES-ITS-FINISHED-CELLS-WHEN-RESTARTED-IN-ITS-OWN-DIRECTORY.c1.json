@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "84e9e8d77e872f1fb2fd161a1a92e34e467c5e6d",
+  "close_ts": "2026-12-22T08:57:41Z",
+  "closure_id": "TCK-20261222-A-STOPPED-BEHAVIOUR-KIT-JOB-RESUMES-ITS-FINISHED-CELLS-WHEN-RESTARTED-IN-ITS-OWN-DIRECTORY#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-A-STOPPED-BEHAVIOUR-KIT-JOB-RESUMES-ITS-FINISHED-CELLS-WHEN-RESTARTED-IN-ITS-OWN-DIRECTORY",
+    "claude-TCK-20261222-A-STOPPED-BEHAVIOUR-KIT-JOB-RESUMES-ITS-FINISHED-CELLS-WHEN-RESTARTED-IN-ITS-OWN-DIRECTORY-1797929860072"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9f3da2bb-9338-4573-93df-5a85e420a107": "testing-implementer"
+  },
+  "session_ids": [
+    "9f3da2bb-9338-4573-93df-5a85e420a107"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-A-STOPPED-BEHAVIOUR-KIT-JOB-RESUMES-ITS-FINISHED-CELLS-WHEN-RESTARTED-IN-ITS-OWN-DIRECTORY",
+  "tier": "hotfix",
+  "writer": "hand"
+}
