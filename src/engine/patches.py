@@ -933,9 +933,12 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
         if not p.is_noop(): patches.append(p)
     if update.has_fight_bookkeeping():  # after CombatPatch: it reads the staged combat component
         # Imported here: fight_record.py subclasses ComponentPatch from this module.
-        from src.engine.pipeline_phases.fight_record import FightRecordPatch, LearnedRatingPatch
+        from src.engine.pipeline_phases.fight_record import (
+            FightRecordPatch,
+            LearnedRatingPatch,
+        )
         patches.append(FightRecordPatch(entity_id, fight_blows=tuple(update.fight_blows), fight_record_clear=update.fight_record_clear, learned_set=tuple(update.learned_set)))
-        learned = [LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set))] if update.learned_set else []
+        learned = [LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set))]  # applying an empty one writes nothing
     if update.stamina_update is not None:
         p = StaminaPatch(entity_id, stamina_update=update.stamina_update)
         if not p.is_noop(): patches.append(p)
