@@ -104,10 +104,10 @@ N/A: tooling and seat notes only; no simulation state.
 Past 250k, a seat spends a median of 11 requests and 0.32M ITE before a /clear, mostly bringing its note up to date. Compaction is cheaper, but only safe when the note is current.
 
 ## Approach
-Warn at ~225k so the note is current before the line. Compact at ~250k on two pilot seats, behind a PreCompact note check. Measure whether implementer compactions land mid-ticket.
+Warn the two pilot seats at ~225k so the note is current before the line. Check the note before a compaction and steer the summary. The launch window and the hook entry that switch compaction on are filed separately.
 
 ## Revert Path
-Revert the PR, and the owner reverts the settings/launcher diff. The seats return to the 250k warning and a manual /clear.
+Revert the PR. No settings or launcher change is in it, so the seats return to the 250k warning and a manual /clear.
 
 ## Implementation Notes
 Plan sections 1 to 3 and 5. Constants in `context_size.py`; note check and PreCompact text in `seat_notes.py`; `seat_hook.py` prints it as plain text; `precompact` added to the week-close append-only kinds. The `launch.py` and `.claude/settings.json` diffs (plan section 6) are not applied: owner ask.
@@ -119,10 +119,13 @@ AC3: the owner ask was sent 2026-12-22 and both diffs approved (#1093 7944111649
 Dispatch detection for the note check (planner review of 767bacb09): the guide's `type:` line never appears in real messages, so a sent message also counts when it opens with dispatch, request or handoff, after the sender's seat name if it leads with one, or with `work:` there (the seat-name prefix and `work:` go beyond the review's ask). Run read-only over the testing-planner transcripts of the last 5 days: 14 of 250 sent messages count, all 14 real dispatches by eye. A dispatch worded any other way is not seen, for example "#1123 is merged ... do the resync now as dispatched".
 
 ## Test Summary
-`rpg_light.sh`: 186 passed (context, pilot, notes, shards, seat status, settings freshness, stop advisory, week close) and 315 passed (the other tests naming the changed modules, launch, batch identifier). Negative check: `test_context_pilot.py` on the unchanged tree gives 22 setup errors (the constants do not exist).
+`rpg_light.sh`: 519 passed over the tests naming the changed modules, after merging main.
+Negative check: `test_context_pilot.py` on the unchanged tree fails in setup (the constants do not exist).
+Known gap: compaction is not switched on; no live compaction has run.
+Known gap: a dispatch that does not open with dispatch, request, handoff or `work:` is not counted as the seat's last activity.
 
 ## Files Changed
 `tools/sessions/{context_size,seat_notes,seat_hook}.py`, `tools/agent-monitoring/week_close.py`, `tests/tools/{test_context_pilot,test_monitoring_append_only_shards}.py`, `docs/guides/agent_session_reset_boundaries.md`.
 
 ## Completion Summary
-Note warning, PreCompact note check and guide text are in. AC1, AC2, AC3 and AC5 are met; AC7 is confirmed by the PR's CI. The diffs are filed as TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK, the live compaction check and pilot report as TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
+The two testing seats get a 225k note line and a PreCompact note check; the launch window, the hook entry and the pilot report are filed as two follow-up tickets.
