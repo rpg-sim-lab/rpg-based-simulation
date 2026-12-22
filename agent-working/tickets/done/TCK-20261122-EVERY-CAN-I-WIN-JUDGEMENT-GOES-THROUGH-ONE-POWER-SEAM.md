@@ -73,6 +73,15 @@ None.
 ## Durable state, lifecycle and clocks
 OpponentModel memory already exists. This ticket adds no new durable state unless v2 is chosen; then the plan names it.
 
+## Problem
+Several "can I win" reads (CONFLICT-03 hunting and wariness appraisal, tactical_threat OUTMATCHED, faction and avoid paths) compared power inline instead of asking one judge, so the estimate could differ between callers and bypass what the observer perceives.
+
+## Approach
+Added judge_power(observer, other, state) as the one power-judgement seam, bound under combat_engagement; every caller now asks it, the source test's allow-list is empty, power bands live in data/content/strategy/power_settings.yaml. Behaviour change measured (q213), ruled by rpg-planner, pins moved with disclosure.
+
+## Revert Path
+Revert the squash commit. It removes the seam and settings file, restores the inline comparisons, and the pinned fixtures (kernel_runs.jsonl, three corpus anchors) go back with it; no durable state was added.
+
 ## Implementation Notes
 - 2026-12-20 (rpg-planner): this ticket is M1 item 2 PR2 and closes with it. All of S2 of the designer's build order (every can-I-win read, empty-allow-list source test), D1-D3 and the perceived= contract of TCK-20261217 (stored plan.md "PR2 open decisions"), the judge_power binding under combat_engagement, docs and parity, one measurement. KindExperience is PR3 with its own design-fit.
 
