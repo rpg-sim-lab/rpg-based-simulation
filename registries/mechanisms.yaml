@@ -3845,6 +3845,9 @@ mechanisms:
       - src/engine/danger_reports.py::reported_dangers
       - src/core/cognition.py::DangerReport
       - src/domains/combat_engagement/real_combat.py::real_combat_pairs
+      - src/ai/goals/report_answer.py::report_outcome
+      - src/core/danger_report_objective.py::is_report_objective
+      - src/core/danger_report_objective.py::has_new_report
     verified:
       instrument: code_trace
       verdict: observed

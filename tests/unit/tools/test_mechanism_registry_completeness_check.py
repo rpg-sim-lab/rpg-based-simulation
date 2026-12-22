@@ -360,8 +360,9 @@ def test_wider_scope_numbers_pinned():
     # 440 confirmed on 2026-12-22 after merging main 8858107a3, from the check's own output (unbound_files is now 284, main's own change).
     # +2 scope files, +1 unbound on 2026-12-22 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, rpg-planner ruling, from the check's own output): +src/engine/danger_reports.py (bound under `attack_reports`)
     # and +src/content/danger_settings.py (unbound, a settings loader like pursuit_settings).
-    # 440 + 2 = 442 on the merge of main d4b3f3b4c (confirm from the check's own output).
-    assert wider["scope_files"] == 442
+    # 440 + 2 = 442 on the merge of main d4b3f3b4c (predicted; it missed two more new files).
+    # 442 -> 444 on 2026-12-23 (same ticket, rpg-planner approves, from the check's own output): +src/ai/goals/report_answer.py and +src/core/danger_report_objective.py, both cited under `attack_reports`, so unbound_files stays 285.
+    assert wider["scope_files"] == 444
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -457,7 +458,7 @@ def test_wider_scope_numbers_pinned():
     # 284 -> 284 on 2026-12-21 (same ticket, rpg-planner ruling; confirm from the check's own output): src/engine/power_judgement.py is now bound under `combat_engagement` (judge_power; -1) and src/engine/judgement_context.py is unbound (+1).
     # 285 -> 284 on 2026-12-22 (TCK-20261221-BIND-OR-EXCLUDE-THE-POWER-SEAM-FILES-LEFT-UNBOUND-IN-THE-MECHANISM-REGISTRY, rpg-planner ruling, from the check's own output): src/engine/region_trauma.py is now cited by `regional_trauma`.
     # Left unbound on purpose: src/content/power_settings.py (a settings loader, like pursuit_settings) and src/engine/judgement_context.py (a typing Protocol plus a guard, no behaviour).
-    # 284 -> 285 on 2026-12-22: src/content/danger_settings.py (see scope_files above); confirm from the check's own output.
+    # 284 -> 285 on 2026-12-22: src/content/danger_settings.py (see scope_files above); confirmed from the check's own output 2026-12-23.
     assert wider["unbound_files"] == 285
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
