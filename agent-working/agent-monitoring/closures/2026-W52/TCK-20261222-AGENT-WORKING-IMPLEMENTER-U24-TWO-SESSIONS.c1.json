@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "588b845a15d6235ddc76a37b3c9123282cd23b01",
+  "close_ts": "2026-12-22T02:44:37Z",
+  "closure_id": "TCK-20261222-AGENT-WORKING-IMPLEMENTER-U24-TWO-SESSIONS#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-570d3c4e049a4de5",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261222-AGENT-WORKING-IMPLEMENTER-U24-TWO-SESSIONS",
+    "claude-TCK-20261222-AGENT-WORKING-IMPLEMENTER-U24-TWO-SESSIONS-1797907475413"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "3d5edfa6-f4ca-47fc-a414-7f12e8fce7b8": "agent-working-planner-u24"
+  },
+  "session_ids": [
+    "3d5edfa6-f4ca-47fc-a414-7f12e8fce7b8"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-AGENT-WORKING-IMPLEMENTER-U24-TWO-SESSIONS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

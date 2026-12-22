@@ -466,6 +466,9 @@ buildings:
 - id: healer_hut_0
   type: healer_hut
   region: hometown
+- id: guild_hall_0
+  type: guild_hall
+  region: hometown
 - id: watchtower_0
   type: watchtower
   region: river_ford

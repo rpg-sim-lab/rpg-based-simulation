@@ -119,6 +119,36 @@ caller explicitly passes `all_tools` to `generate()` — never inferred from the
 `.claude/skills/` filesystem scan. Visibility only — no skill is auto-invoked or auto-deprecated
 based on this flag.
 
+## Advisory Lines Print Once Per Value
+
+The PostToolUse advisories (disk headroom, week close, retro nudge, seat-note cap) go through
+`tools/sessions/advisory_once.py` (`TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE`): a session sees each one once, and again
+when its value changes (free whole GB; the close-week line's text (weeks and their shard counts); the count of runs; the note's length in 500-character
+bands). Each print adds a `tools` shard row `tool: advisory:<name>`, `status: emitted`, with `advisory_value` (first 80
+characters) and `suppressed_since_last`. Emitted plus suppressed counts come from those two; calls suppressed after a
+session's last print are never written, and two parallel runs of one hook can lose a count. Blocking hooks do not go
+through it.
+
+## Startup Context Inventory
+
+`python3 -B tools/agent-monitoring/startup_inventory.py --days 7` (report-only,
+`TCK-20261220-CONTEXT-STARTUP-INVENTORY`) prints, per seat role, the median first-turn tokens, the startup bytes per
+source marked `project`, `user` or `platform`, and the hook `additionalContext` injections per hook per day. Source
+sizes are bytes, so an estimate (about 3-4 per token). Sub-agent transcripts and `/mnt/data2/rpg-wt-*` project
+directories are not read.
+
+## Skill List Report
+
+`python3 tools/agent-monitoring/skill_list_report.py [--days 30]` (read-only,
+`TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL`) answers a different question from the metric above: which entries
+of a seat's skill list are used at all. It takes the newest initial `skill_listing` from this host's transcripts, gives
+each entry its source and size in characters, counts uses per skill in three channels (`Skill` call, `/name` slash
+command, and a `Workflow` call or other skill load) with the last date and the seats, and prints a disable proposal
+grouped by source. A tag-routed project skill with no use is listed apart, not proposed. It changes no setting. Limits:
+an agent that only reads a `SKILL.md` is not counted; transcripts older than the Claude Code retention are gone; a
+skill used rarely (a weekly retro, a yearly audit) can show zero, so read `last use` across runs. Only names, dates,
+seat titles and counts are printed, never transcript text.
+
 ## Done-Ticket Monitoring Coverage Audit
 
 `tools/agent-monitoring/done_ticket_monitoring_coverage.py` is a separate, read-only audit
@@ -364,8 +394,8 @@ make agent-monitoring-close-week WEEK=2026-W39
   that week.
 - `retro_nudge_hook.py` adds a report-only line when a finished week still holds shards. It never blocks
   and the close is never scheduled: one session closes one week, and the implementer commits it.
-- The same hook warns, on every call and outside its once-per-session gate, when a Write, Edit or shell command leaves
-  a seat handover note over the 8000 characters SessionStart shows.
+- The same hook warns when a Write, Edit or shell command leaves a seat handover note over the 8000 characters
+  SessionStart shows.
 
 - **Retro tool rows are selected by their own `ts`** (`TCK-20261110-RETRO-READERS-SELECT-TOOL-ROWS-BY-TS`). Tool rows have carried
   `run_id=None` since W42 (adhoc-null attribution), so `generate_retro.py` picks a week's or `--days` window's tool rows with

@@ -361,8 +361,9 @@ class GuildNeedScorer(GoalScorer):
     this read, so a run is OFF unless its profile sets the flag. A new gameplay behavior, not a
     validated replacement of existing behavior.
 
-    Targets `town_hall` (not a dedicated "guild" building — no world in the real content corpus
-    ever declares one; `town_hall` is present in every world) via
+    Targets `town_hall` (not the `guild_hall` the hero_adventurers module declares since item 8
+    stage 8b: that hall is where a person JOINS, through GuildJoinScorer; this quest visit is
+    unchanged and `town_hall` is present in every world) via
     `SpatialQueryService.nearest_building()`, the SAME pattern `EatScorer`/`SleepScorer` already
     use successfully — `target_id=str(building.id)` is a real int-castable building ID,
     correctly resolved by TacticalDecisionSystem._resolve_target_position() without any change
