@@ -87,6 +87,8 @@ def install(root: Path, force: bool = False, directory: Path = V5_DIR, cfg=None,
     verify_vendored(directory)
     if scratch and any(root.resolve() == live.resolve() for live in live_roots):
         raise InstallError(f"{root} is the live queue root: --scratch (it lets the runner skip the host gate) is for test roots only")
+    if scratch and (root / "host_queue.tsv").exists() and not (root / SCRATCH_MARKER).exists():
+        raise InstallError(f"{root} already holds a queue ledger without the scratch marker, so it is a live root: --scratch is for new test roots only")
     root.mkdir(parents=True, exist_ok=True)
     copied = []
     for name, sha in read_table(directory).items():

@@ -485,6 +485,16 @@ def test_install_scratch_is_refused_on_the_live_root(tmp_path: Path) -> None:
     assert not (live / install.SCRATCH_MARKER).exists()
 
 
+def test_install_scratch_is_refused_on_a_root_that_already_holds_a_live_ledger(tmp_path: Path) -> None:
+    """L1 (follow-up i): a root with a ledger and no scratch marker is live whatever the env says."""
+    root = tmp_path / "queue"
+    install.install(root, directory=install.V6_DIR, cfg=CFG)
+    (root / "host_queue.tsv").write_text("#id\n", encoding="utf-8")
+    with pytest.raises(install.InstallError, match="live root"):
+        install.install(root, force=True, directory=install.V6_DIR, cfg=CFG, scratch=True)
+    assert not (root / install.SCRATCH_MARKER).exists()
+
+
 def test_a_second_cap_row_for_one_job_is_refused(tmp_path: Path) -> None:
     """L4: the Python cap upsert refuses an existing row, as the bash one does."""
     root = _asked(tmp_path)
