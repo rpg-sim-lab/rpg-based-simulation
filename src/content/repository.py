@@ -67,6 +67,7 @@ from src.content.schema import (
     SpawnTableDefinition,
     ClassTableDefinition,
     BlockerSettingsDefinition,
+    GuildSettingsDefinition,
     EngagementSettingsDefinition,
     ActivitySettingsDefinition,
     InterruptionSettingsDefinition,
@@ -162,6 +163,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
+    ContentFamilySpec("strategy.guild_settings", "strategy/guild_settings.yaml", GuildSettingsDefinition, "guild_settings", required=False),  # item 8 JOIN: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.activity_settings", "strategy/activity_settings.yaml", ActivitySettingsDefinition, "activity_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.engagement_settings", "strategy/engagement_settings.yaml", EngagementSettingsDefinition, "engagement_settings", required=False),  # PERC-02b: a one-record family, so its value is in the catalog fingerprint
@@ -373,6 +375,7 @@ class CatalogRepository(ProfileLookups):
     def _init_settings_indices(self) -> None:
         """The indices of the one-record settings families (values that move a run, kept in data)."""
         self.blocker_settings: Dict[str, BlockerSettingsDefinition] = {}
+        self.guild_settings: Dict[str, GuildSettingsDefinition] = {}
         self.navigation_experience_settings: Dict[str, NavigationExperienceSettingsDefinition] = {}
         self.engagement_settings: Dict[str, EngagementSettingsDefinition] = {}
         self.activity_settings: Dict[str, ActivitySettingsDefinition] = {}
@@ -706,6 +709,7 @@ class CatalogRepository(ProfileLookups):
             "class_table": self.class_tables,
             "defaults": self.defaults,
             "blocker_settings": self.blocker_settings,
+            "guild_settings": self.guild_settings,
             "navigation_experience_settings": self.navigation_experience_settings,
             "engagement_settings": self.engagement_settings,
             "activity_settings": self.activity_settings,

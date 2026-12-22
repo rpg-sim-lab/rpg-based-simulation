@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import Dict, Iterable, List, Optional
 
 SUMMARY_LINE = re.compile(r"^=+ .* in [\d.]+s")
 COLLECTED = re.compile(r"collected (\d+) items?(?: / (\d+) deselected)?(?: / (\d+) selected)?")
@@ -13,6 +13,9 @@ OUTCOMES = re.compile(r"(\d+) (failed|passed|skipped|xfailed|xpassed|errors?)\b"
 INTERNALERROR = re.compile(r"^INTERNALERROR>", re.M)
 # Only a status token that starts a line (after the optional xdist worker prefix) and is followed by a test id with ``::`` is a red; the word in a test name or a message is not.
 RED_LINE = re.compile(r"^(?:\[gw\d+\] \[ *\d+%\] )?(?:FAILED|ERROR) (?P<id>tests/\S+?::\S.*?)(?: - .*)?\s*$", re.M)
+
+# A per-test line of a ``-v`` run under xdist, or a ``-rfE`` short-summary line (no worker prefix, `` - message`` after the id).
+STATUS_LINE = re.compile(r"^(?:\[gw\d+\] \[ *\d+%\] )?(?P<status>PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS) (?P<rest>tests/.*)$", re.M)
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,18 @@ def completeness(text: str) -> Completeness:
 def red_ids(text: str) -> List[str]:
     """Sorted unique test ids of every FAILED or ERROR line that names a test (``path::name``)."""
     return sorted({m.group("id").strip() for m in RED_LINE.finditer(text)})
+
+
+def outcomes(text: str, ids: Iterable[str]) -> Dict[str, str]:
+    """The status of each of ``ids`` that has a line in ``text``; an id with no line is absent. A status other than SKIPPED wins over SKIPPED."""
+    wanted, seen = set(ids), {}
+    for m in STATUS_LINE.finditer(text):
+        test_id = m.group("rest").rstrip()
+        if test_id not in wanted:
+            test_id = test_id.split(" - ", 1)[0]
+        if test_id in wanted and seen.get(test_id, "SKIPPED") == "SKIPPED":
+            seen[test_id] = m.group("status")
+    return seen
 
 
 def slow_ids(text: str) -> List[str]:

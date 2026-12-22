@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c0d9f5d3f5687d0790e87f659a17394545b08b9d",
+  "close_ts": "2026-12-22T04:56:20Z",
+  "closure_id": "TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST",
+    "claude-TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST-1797915378476"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b98ba55c-f8b3-4c76-a97c-fa37a928a59b": "testing-implementer-2"
+  },
+  "session_ids": [
+    "b98ba55c-f8b3-4c76-a97c-fa37a928a59b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261217-A-TUNING-LITERAL-PROBE-HOLDS-NEW-NUMBERS-IN-DECISION-CODE-TO-A-RULED-ALLOWLIST",
+  "tier": "standard",
+  "writer": "hand"
+}

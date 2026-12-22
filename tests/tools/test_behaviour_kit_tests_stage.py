@@ -7,7 +7,7 @@ from typing import Callable, Dict, List
 import pytest
 
 from tools.test_architecture.behaviour_kit import config as config_mod
-from tools.test_architecture.behaviour_kit import pytest_parse, test_selector
+from tools.test_architecture.behaviour_kit import pytest_parse, report, test_selector
 from tools.test_architecture.behaviour_kit.model import FINDINGS, PASS, STOP
 from tools.test_architecture.behaviour_kit.static_stage import Context
 from tools.test_architecture.behaviour_kit.tests_stage import TestsStage
@@ -153,7 +153,8 @@ def test_slow_ids_keep_only_test_id_lines():
 class FakePytest:
     """Stands in for pytest by what the command asks: a group run, a collect-only, or a rerun of one id."""
 
-    def __init__(self, reds: Dict[str, int] = (), head_green=(), base_green=(), group_items=3, no_summary=False, internal=False, slow_tree=False, base_missing=()):
+    def __init__(self, reds: Dict[str, int] = (), head_green=(), base_green=(), group_items=3, no_summary=False, internal=False, slow_tree=False, base_missing=(), slow_status="PASSED"):
+        self.slow_status = slow_status
         self.slow_tree = slow_tree
         self.base_missing = set(base_missing)
         self.reds = list(reds)
@@ -181,6 +182,8 @@ class FakePytest:
         if self.internal:
             lines.append("INTERNALERROR> boom")
         lines += [f"FAILED {r} - assert 0" for r in self.reds]
+        if self.slow_status:
+            lines.append(f"[gw0] [100%] {self.slow_status} {SLOW} ")
         if not self.no_summary:
             lines.append(f"=== {len(self.reds)} failed, {self.group_items - len(self.reds)} passed in 1.0s ===")
         out.write_text("\n".join(lines) + "\n")
@@ -207,6 +210,7 @@ def make_ctx(tmp_path, fake, gate: Callable[[], int] = lambda: 0, changed=("src/
 
 
 RED_A = "tests/unit/views/test_a.py::test_x"
+SLOW = "tests/unit/views/test_a.py::test_slow_one"
 RED_NEW = "tests/unit/views/test_new.py::test_n"
 
 
@@ -218,6 +222,40 @@ def test_a_clean_run_passes_and_lists_the_slow_tests_and_removes_its_basetemp(tm
     assert (tmp_path / "out/slow_tests.txt").read_text() == "tests/unit/views/test_a.py::test_slow_one\n"
     assert any("-n" in c and c[c.index("-n") + 1] == "1" for c in fake.calls)  # the standing host rule
     assert res.selection and any("domain of views" in s for s in res.selection)
+
+
+def _pr_block(res) -> str:
+    text = report.render_md(report.build({}, [res], [], {}, {}, 0))
+    return text[text.index("## Paste into PR body"):]
+
+
+@pytest.mark.parametrize("status, ran, counts", [
+    ("PASSED", [SLOW], "collected 1, ran 1\n"),
+    ("XFAIL", [SLOW], "collected 1, ran 1\n"),
+    ("SKIPPED", [], "collected 1, ran 0, skipped 1\n"),
+])
+def test_the_report_says_what_ran_from_the_group_output(tmp_path, status, ran, counts):
+    res = TestsStage().run(make_ctx(tmp_path, FakePytest(slow_status=status)))
+    assert res.status == PASS and res.slow_ran == ran
+    assert counts in _pr_block(res)
+
+
+def test_a_collected_slow_test_with_no_outcome_line_is_a_stop(tmp_path):
+    res = TestsStage().run(make_ctx(tmp_path, FakePytest(slow_status=None)))
+    assert res.status == STOP and res.slow_ran == []
+    assert res.stops == [f"tests: a collected @slow test has no outcome line in its group's .out: {SLOW}"]
+    assert "collected 1, ran 0, no outcome line 1\n" in _pr_block(res)
+
+
+def test_a_stage_that_stopped_before_the_outcomes_does_not_claim_any_test_ran(tmp_path):
+    res = TestsStage().run(make_ctx(tmp_path, FakePytest(no_summary=True)))
+    assert res.slow_ran is None and "outcomes not read" in _pr_block(res)
+
+
+def test_outcomes_read_the_real_line_shapes():
+    ids = ["tests/a.py::t[x - y]", "tests/a.py::u", "tests/a.py::v", "tests/a.py::w"]
+    text = "[gw0] [  0%] XFAIL tests/a.py::t[x - y] \n[gw1] [ 43%] SKIPPED tests/a.py::u \nFAILED tests/a.py::v - assert 0\nnoise PASSED tests/a.py::w\n"
+    assert pytest_parse.outcomes(text, ids) == {ids[0]: "XFAIL", ids[1]: "SKIPPED", ids[2]: "FAILED"}
 
 
 def test_a_red_that_is_green_on_base_is_a_finding_and_a_red_on_both_is_pre_existing(tmp_path):
