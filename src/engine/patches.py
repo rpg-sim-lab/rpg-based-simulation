@@ -899,16 +899,9 @@ class NavigationExperiencePatch(ComponentPatch):
 
 
 def _experience_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch]:
-    """The experience patches of ``update``: navigation experience, then what a fight taught (empty ones left out).
-
-    Both layer onto a staged bundle, so they follow the self model and cognition bundle patches."""
-    navigation = NavigationExperiencePatch(entity_id, navigation_experience=update.navigation_experience)
-    patches: List[ComponentPatch] = [] if navigation.is_noop() else [navigation]
-    if update.learned_set:
-        # Imported here: fight_record.py subclasses ComponentPatch from this module.
-        from src.engine.pipeline_phases.fight_record import LearnedRatingPatch
-        patches.append(LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set)))
-    return patches
+    """The navigation experience patch of ``update`` (one, or none when it carries no experience update or an empty one)."""
+    patch = NavigationExperiencePatch(entity_id, navigation_experience=update.navigation_experience)
+    return [] if patch.is_noop() else [patch]
 
 
 def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch]:
@@ -917,6 +910,7 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
     Preserves precise evaluation order for derived stats calculation.
     """
     patches: List[ComponentPatch] = []
+    learned: List[ComponentPatch] = []  # applied last: it writes onto the staged self model
     if update.kind_set is not None:
         patches.append(KindPatch(entity_id, kind_set=update.kind_set))
     if update.lifecycle is not None or update.active is not None:
@@ -939,8 +933,9 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
         if not p.is_noop(): patches.append(p)
     if update.has_fight_bookkeeping():  # after CombatPatch: it reads the staged combat component
         # Imported here: fight_record.py subclasses ComponentPatch from this module.
-        from src.engine.pipeline_phases.fight_record import FightRecordPatch
+        from src.engine.pipeline_phases.fight_record import FightRecordPatch, LearnedRatingPatch
         patches.append(FightRecordPatch(entity_id, fight_blows=tuple(update.fight_blows), fight_record_clear=update.fight_record_clear, learned_set=tuple(update.learned_set)))
+        learned = [LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set))] if update.learned_set else []
     if update.stamina_update is not None:
         p = StaminaPatch(entity_id, stamina_update=update.stamina_update)
         if not p.is_noop(): patches.append(p)
@@ -980,5 +975,5 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
     if update.cognition_bundle_set is not None:
         p = CognitionPatch(entity_id, cognition_bundle_set=update.cognition_bundle_set)
         if not p.is_noop(): patches.append(p)
-    patches.extend(_experience_patches(entity_id, update))  # last: after the cognition bundle, so it layers on whatever cognition is staged
+    patches.extend(_experience_patches(entity_id, update) + learned)  # last: after the cognition bundle, so it layers on whatever cognition is staged
     return patches

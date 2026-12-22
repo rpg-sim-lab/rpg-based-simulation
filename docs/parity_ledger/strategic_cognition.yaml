@@ -5004,7 +5004,7 @@
   priority: P1
   legacy_evidence: null
   v2_evidence: 'src/engine/pipeline_phases/kind_experience.py (learned_moves), src/engine/pipeline_phases/fight_record.py (FightRecordPhase, LearnedRatingPatch), src/cognition/common_knowledge.py (believed_danger_level), docs/mechanics/04_strategic_cognition.md Section 13.6, docs/guidelines/intentional_divergences.md Section 2.283.'
-  proof_type: unit
+  proof_type: regression
   test_path: tests/unit/engine/test_kind_experience.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.283.
   support_boundary: 'Own fights only: no witness and no report teaches a rating. Place and hazard danger have no writer. Keyed by species alone, so people of one species share one rating.'
