@@ -38,7 +38,6 @@ import monitoring_store as store  # noqa: E402
 
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
-
 _WEEK_DIR = re.compile(r"\d{4}-W\d{2}$")
 
 
