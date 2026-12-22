@@ -85,13 +85,16 @@ Run the pilot, then measure from transcripts, run records and the `precompact` r
 Report only; nothing to revert.
 
 ## Implementation Notes
-(to be filled by the implementer)
+`tools/agent-monitoring/context_pilot_report.py` (rerun it for the report; `--json` stores the numbers). Planner's plan changes are in plan.md sections 3, 4 and 5.3.
+Checks on real transcripts, 2026-12-22: pilot seats' compactions since 12-07, script against a direct count: 22 and 22, no difference in time or preTokens. `/clear` crossing function over the study's selection (sessions from 12-12 16h, next session a /clear before 12-17 12:00): 27 crossed, median 11 requests and 321,799 ITE, against the study's 11 and 0.32M. The cut-off hour is mine: the study folder records none; to 12-18 the figures are 28, 10.5 and 317,630. The 0.23M start-up figure was not re-derived.
+Still open: the live reread check, the pilot window and the report.
 
 ## Test Summary
-(to be filled by the implementer)
+`tests/tools/test_context_pilot_report.py`: 19 passed (rpg_light.sh). Code health ratchet on both files: rc 0.
 
 ## Files Changed
-(to be filled by the implementer)
+- tools/agent-monitoring/context_pilot_report.py (new)
+- tests/tools/test_context_pilot_report.py (new)
 
 ## Completion Summary
 (to be filled by the implementer)
