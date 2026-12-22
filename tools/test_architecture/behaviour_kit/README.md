@@ -9,7 +9,7 @@ Stages and their config (`default.yaml`, a reviewed data edit): `static` (ruff, 
 - Selection: `git diff --name-only base head` picks test directories by touched `src/` package (`tests.domains`), the integration tree for kernel-reached packages, the `always` directories, changed test files, and every test file that names a changed module as a whole word. Every selected target is listed in the report with its reasons; packages with no directory are listed as uncovered.
 - Run: one pytest per group on head, `-m "not extra_slow"` (so @slow runs), `-n 1`, the host gate before each command. A group that does not account for every selected test, has no summary or shows INTERNALERROR is a STOP.
 - Reds: each red id is rerun alone on head and on base. Red on head only = FINDING; red on both = pre-existing. More than `red_rerun_cap` (40) reds = STOP with the rest listed.
-- The @slow tests that ran are listed in the report and in `slow_tests.txt`.
+- The @slow tests are listed in the report (collected vs ran, from each group's `-v` output; a collected id with no outcome line is a STOP) and in `slow_tests.txt`.
 
 ## Queue jobs
 

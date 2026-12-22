@@ -54,6 +54,12 @@ Open questions for the lead:
 - (b) Should `law` rows cite the Bible chapter, or only the parity-ledger id?
 - (c) Timing: is the scan code with a provisional all-`move` baseline acceptable now, with rpg-planner's rulings after M1? Or should both wait until after M1?
 
+## P7 as built
+
+`tools/test_architecture/tuning_literal_scan.py`, held by `tests/architecture/test_no_new_tuning_literals_in_decision_paths.py`. At its baseline it found 446 rows, all `unruled`. The count is above the estimate above, which did not count class-level constants.
+
+Recorded limits (a new number in these shapes passes): lower-case class field defaults (dataclass fields, 453 on c0d9f5d3f), argument defaults, numbers in arithmetic or passed to a call, numbers inside dict, tuple, list or set constants, tuple-unpacking assignment, and an Enum subclass of a local Enum base. The check cannot tell who wrote a ruling, nor that a raised count on a ruled row is a new number that inherits it.
+
 ## Lead rulings (lead-planner-u24, 2026-12-17)
 
 - Order: P3+P4 and P8 first (S, low false positives). P7 second. P1 after the cognition milestone, recorded as a limit.
