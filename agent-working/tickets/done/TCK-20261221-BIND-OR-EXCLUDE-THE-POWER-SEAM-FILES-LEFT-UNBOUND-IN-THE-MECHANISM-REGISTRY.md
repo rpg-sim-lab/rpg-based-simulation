@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261221-BIND-OR-EXCLUDE-THE-POWER-SEAM-FILES-LEFT-UNBOUND-IN-THE-MECHANISM-REGISTRY
-phase: open
+phase: done
 date: 2026-12-21
 tags: [registry]
 ---
@@ -15,7 +15,7 @@ tags: [registry]
 Bind or exclude the power-seam files left unbound in the mechanism registry
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -72,9 +72,18 @@ Bind each file or exclude it with a reason, then lower the pin.
 Revert the registry and pin commit.
 
 ## Implementation Notes
+rpg-planner rulings (2026-12-22):
+- src/engine/region_trauma.py: bound by path under `regional_trauma` (it holds that mechanism's hazard-growth line).
+- src/engine/power_judgement.py: already bound under `combat_engagement`; no change.
+- src/content/power_settings.py: stays unbound (a settings loader, like pursuit_settings).
+- src/engine/judgement_context.py: stays unbound (a typing Protocol plus a guard, no behaviour).
+unbound_files pin 285 -> 284, the check's own number. Later raises for these two unbound files cite this ticket.
 
 ## Test Summary
+tests/unit/tools/test_mechanism_registry*.py before the pin change: 154 passed, 1 failed (the pin, "284 == 285"); the completeness file after it: 14 passed. mechanism-registry-validate, -html-check, atlas-check and wiring-map-classdef-check pass. ruff on the test file: 23 findings, the same count as main's copy.
 
 ## Files Changed
+registries/mechanisms.yaml, tests/unit/tools/test_mechanism_registry_completeness_check.py
 
 ## Completion Summary
+Each power-seam file is now bound or left unbound with a recorded reason. No src change, so no parity or Bible update.
