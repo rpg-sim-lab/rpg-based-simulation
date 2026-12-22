@@ -55,7 +55,7 @@ rpg-planner (u24) said OK to start on 2026-12-22, by message, on two conditions:
 
 ## Acceptance Criteria
 - [ ] No town region is owned by `Faction.HERO_GUILD` at build or after a liberation, in any world.
-- [ ] G4 at t0: total coin equals BASE's, and the town owner's purse equals the town owner's purse in BASE (3,000 in the gate worlds).
+- [ ] G4 at t0: total coin equals BASE's, and the town owner's purse equals the town owner's purse in BASE (1,000 in the gate worlds; every world: the t0 table in investigation.md section 1).
 - [ ] G4 on every tick, in each arm: change in total coin = declared mints - declared sinks, residual 0.
 - [ ] At head, `faction_hero_guild_gold` has no credit and no debit after t0. It may hold coin.
 - [ ] The plan has a t0 table for every world, not only the gate worlds: town owner's purse and total coin, BASE and head. A world whose declared factions make the ruling impossible is listed for rpg-planner to rule.
@@ -95,6 +95,10 @@ Read by rpg-planner-ubuntu on main 5f9962387 by grep and reading; nothing was ru
 - hero_guild keeps its own 1,000 under `faction_hero_guild_gold`, idle. Stage 8e removes it with the faction.
 - The total is 4,000, as in BASE.
 
+**Correction, ruled by rpg-planner on 2026-12-22:** the gate worlds' purse is 1,000, not 3,000, and all treasuries hold 17,000. The unpopulated wardens' and dwarves' coin sits in the NEUTRAL bucket. The t0 table in investigation.md section 1 replaces the amounts above; the rule is unchanged.
+
+**Orcs: accepted by the owner on 2026-12-22 (#1093 comment 7942190282).** Towns stop serving and hiring orcs, and orcs and the trio become enemies on sight. The PR body discloses both, and that orcs lose a food source (TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH is open).
+
 **The plan answers each of these before any src change:**
 1. How does the wardens' and the dwarves' coin reach the council's purse? Changing their `legacy_engine_bucket` to TOWN_COUNCIL in factions.yaml is the plain way, but it also changes the bucket of their bodies. List every reader of the bucket, with the effect. If one changes a decision, bring rpg-planner the alternative.
 2. Liberation covers any region, not only towns. Which declared faction does a region with no town get?
@@ -124,6 +128,8 @@ Read the owner from declared data with `town_council` as the default, move the c
 Revert the PR. A checkpoint written after it holds the council key, so older checkpoints and newer ones do not mix (plan question 4).
 
 ## Implementation Notes
+- Steps 1, 2, 3 and 5 are coded, not run: `region_holder` / `region_holder_bucket` in `src/content_semantics/faction.py`, `default_town_owner` in `defaults.yaml`, build, liberation, the two buckets, `treasury.py` docstring, the two perf files.
+- The committed `resolved/` files still name the old owner until step 7.
 
 ## Test Summary
 

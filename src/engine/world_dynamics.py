@@ -152,9 +152,12 @@ class WorldDynamicsSystem:
             # -- see TCK-20260924-REGIONAL-SOVEREIGNTY-THRESHOLD-DISAGREEMENT
             new_owner = None
             if current_influence >= FactionInfluenceService.LIBERATION_THRESHOLD and (owner_fid is None or not _sem.is_protector(owner_fid)):
-                world_upd = replace(world_upd, owner_faction_id_set=Faction.HERO_GUILD)
-                new_owner = "HERO_GUILD"
-                changed = True
+                # A region its own holder already has is not re-taken: a neutral holder (a merchant-held town) is no protector.
+                holder = _sem.region_holder_bucket(r_id, is_town=region.kind == "TOWN")
+                if region.owner_faction_id != holder:
+                    world_upd = replace(world_upd, owner_faction_id_set=holder)
+                    new_owner = holder.name
+                    changed = True
             elif current_influence <= FactionInfluenceService.CONQUEST_THRESHOLD and (owner_fid is None or not _sem.is_invader(owner_fid)):
                 world_upd = replace(world_upd, owner_faction_id_set=Faction.MONSTER_HORDE)
                 new_owner = "MONSTER_HORDE"

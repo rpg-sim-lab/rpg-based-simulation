@@ -85,7 +85,7 @@
   influence_role: "protector"
   common_species: ["elf", "human", "spirit"]
   themes: ["forest", "sacred"]
-  legacy_engine_bucket: "HERO_GUILD"
+  legacy_engine_bucket: "TOWN_COUNCIL"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
   hazard_immunities: ["NATURAL_TERRAIN"]
 
@@ -109,7 +109,7 @@
   influence_role: "economic_actor"
   common_species: ["dwarf"]
   themes: ["dwarven", "mine"]
-  legacy_engine_bucket: "HERO_GUILD"
+  legacy_engine_bucket: "TOWN_COUNCIL"
   food_taboos: ["own_faction", "any_people"]  # a people culture: its members eat no person and do not eat one another (item 6; stand-in for a culture list)
 
 # STATE: ADDITIONAL

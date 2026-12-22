@@ -99,6 +99,16 @@ Subject against the town owner (no context, as `serves()` calls it). Only bodies
 
 **An orc-trio pair is a people-on-people pair that starts more readily than in BASE.** The ticket says such a pair stops the stage. It follows from an existing row, `orc_clan_to_town`, so it needs a ruling before the kit, not after. Gate world affected: crowded_frontier. The trio is not in frontier_living_world, and urban_political has no orcs.
 
+**Swamp tribe: the trio stops fighting back (a defect, answered 2026-12-22 by reading; nothing run).** Attacked by a lizardfolk, a council body neither fights nor flees:
+- `town_council` has no perspective and no row toward `swamp_tribe`, so `is_hostile_compat` falls back to `is_hostile` (`faction.py:223-227`): defender against rival, not hostile. The species row is never read.
+- `hostility.relation` (`hostility.py:38-41`) returns NONE: not faction hostile, and neither may eat the other. A recent hit does not change it.
+- Fight: `tactical.py:306,347` has no hostile; `CombatEngageScorer` (`scorers.py:228`) scores 0; the recent-hit case in `engagement_candidates.py:43` is for wild creatures only.
+- Flee: `tactical.py:272` sees no threat; `:333` has nothing to avoid. No opportunity attack (`legality.py:474,545`).
+- Legality permits the hit back. AGENCY-07's amendment "when to fight back" is not met.
+- Every council body is already in this state in BASE (frontier_marches, simq_scale_stress_seed42, swamp_border_world). The trio meets the tribe only in frontier_marches.
+- Proposed fix: a row `town_to_swamp_tribe`, hostility `medium_contextual`. It gives the trio its BASE verdict (hostile when engaged or within 5 tiles), and townspeople gain it too.
+- Other one-sided pairs in BASE, from the static table: merchant_league on orc_clan and goblin_warband, hero_guild on orc_clan, swamp_tribe on arcane_circle, goblins and undead on the two cults. Not this ticket.
+
 Council and wardens: today neither declares the other and their buckets differ, so an attack between them is legal. The re-keyed rows declare them friendly, so it becomes illegal.
 
 ## 4. Readers of the legacy bucket (plan question 1)
@@ -127,6 +137,7 @@ Hostility, taboos, hazard immunity and personality read the catalog id in `prope
 - **Liberation reaches places that are not towns.** `registries/mechanisms.yaml:2464` records `goblin_camp` going None -> HERO_GUILD at t1203 (frontier_living_world) and t1503 (frontier_marches).
 - Using the declared owner for such a region would be wrong: goblin_camp declares goblin_warband, so it would be "liberated" back to the goblins.
 - **A trap for later content:** the liberation test re-fires while influence >= 50 and the owner is not a protector (`world_dynamics.py:154`). Towns start at influence 100. A town whose declared owner is not `defender`-aligned would be re-taken every tick, with an event each time. No town declares one today (`settled_quarter_district` declares merchant_league, but it is not a town region).
+- **A rival owner has the same problem as an invader.** `orc_clan` and `swamp_tribe` are stored as MONSTER_HORDE, which `influence.py` reads as an invader and clears. The code refuses them at build; ruling 5 allows rivals, so rpg-planner was asked.
 - The current guard `new_owner != owner_fid` compares "HERO_GUILD" with a lower-case id, so it is always true.
 
 ## 6. SOVEREIGNTY_SHIFT readers

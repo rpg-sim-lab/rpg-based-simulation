@@ -10,9 +10,18 @@ tags: [faction, economy, social, world]
 
 # Plan: a town is held by its own council (8d)
 
-Evidence and tables: `investigation.md` in this folder. **No `src/` or `data/` change until rpg-planner OKs this plan.**
+Evidence and tables: `investigation.md` in this folder. Approved with changes by rpg-planner on 2026-12-22 (739ddd775).
 
-## Rulings needed first
+## Rulings (2026-12-22)
+
+- 1: 1,000 accepted; the t0 table replaces 3,000 / 4,000. A compile that differs from the table is a stop.
+- 2: option A, accepted by the owner (#1093 comment 7942190282). The PR body discloses both changes and the lost food source. An effect in a gate world other than crowded_frontier, or another people-on-people pair, is a stop.
+- 3: only `distinct_populated_factions` -1 in the 10 named worlds.
+- 4: separate ticket, filed in this PR.
+- 5: a neutral town owner is allowed and liberation skips a region its own holder has. An invader owner fails the build. Rival owner: asked, because it is stored as MONSTER_HORDE.
+- Swamp tribe: a defect; the fix is the row `town_to_swamp_tribe` in step 6 (investigation section 3), waiting for rpg-planner.
+
+## The questions as they were asked
 
 1. **The t0 number.** The gate worlds' town purse is 1,000 at BASE, not 3,000 (investigation section 1). Recommended: keep the rule "head owner purse = BASE owner purse, world by world" and replace "3,000 / 4,000" in the ticket with the t0 table. The compiled check confirms the table before any edit.
 2. **Orcs.** Two effects follow from the existing row `orc_clan_to_town` (hostility high):
@@ -43,7 +52,8 @@ Evidence and tables: `investigation.md` in this folder. **No `src/` or `data/` c
 1. **One place that names a town's owner.**
    - `data/content/defaults.yaml` gets `default_town_owner: "town_council"`; `DefaultCompileProfile` gets the field, required to name a catalog faction.
    - `FactionSemanticsService.region_holder(region_id, is_town)` returns the declared `controlling_faction` for a town region that has one, else the default. Its bucket comes from `get_legacy_faction_bucket`.
-   - It raises for a town whose declared owner is not a protector, because that owner would be re-taken every tick.
+   - It raises for a town whose owner reads as an invader once stored as its bucket.
+   - Liberation skips a region its own holder already has, so a merchant-held town is not re-taken every tick.
 2. **Build.** `resolver.py:976` and `compiler.py:563` call it. Other regions still start with no owner.
 3. **Liberation.** `world_dynamics.py:155-156` calls it. The event subject comes from the owner chosen. The MONSTER_HORDE branch (`:158-161`) and `influence.py:63` are not touched.
 4. **Bodies.** The three recipes and the `factions:` list in `hero_adventurers.yaml`, and `spawn_hero`, take `town_council`. Occupation `hero` stays. The module description stops naming the hero_guild faction.

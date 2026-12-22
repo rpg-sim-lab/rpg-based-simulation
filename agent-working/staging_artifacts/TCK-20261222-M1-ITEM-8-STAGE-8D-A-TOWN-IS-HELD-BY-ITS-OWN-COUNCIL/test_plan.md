@@ -19,7 +19,9 @@ Nothing here has run. All runs wait for a host gap from rpg-planner-ubuntu, one 
 | every committed world: each town region compiles with owner TOWN_COUNCIL | owner at build, read through the committed `compile_context.json` |
 | a fresh resolve's `region_ownership` and `legacy_factions` equal the committed ones | a stale context fails (no test covers it today) |
 | a town's declared owner wins over the default; an undeclared town gets the default; a wild region starts with no owner | the lookup |
-| a town declaring a non-protector owner is refused at build | the every-tick re-take trap |
+| a merchant-held town at influence 100: no owner write and no event over several ticks | the every-tick re-take trap |
+| an invader-held town is refused at build | the influence law would clear it |
+| an attacked council body counts a lizardfolk as hostile (engaged), both directions | the swamp-tribe fix |
 | a liberated town and a liberated region with no town both go to the council, with event subject `TOWN_COUNCIL` | liberation |
 | a council-held region at influence 100 emits no event and no owner write over several ticks | no repeat |
 | tax, wage top-up and upkeep move `faction_town_council_gold`; `faction_hero_guild_gold` does not move | treasury |
