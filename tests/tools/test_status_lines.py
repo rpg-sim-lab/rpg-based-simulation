@@ -24,6 +24,19 @@ FROM = "agent-working-implementer-u24"
 FALLBACK = "lead-planner-u24"
 
 
+def _instance(root: Path, role: str, *, live: bool = False) -> None:
+    process = st.process_identity(os.getpid()) if live else None
+    st.record_start(root, st.Binding(session_id="s", role=role, source="startup", worktree="/w", branch="b",
+                                     transcript_path="", process=process, manifest_digest="d", ts="2026-12-20T00:00:00Z"))
+
+
+@pytest.fixture(autouse=True)
+def _seats(tmp_path: Path) -> None:
+    """The seats of this host that the tests post to; none is live."""
+    for role in (TO, FALLBACK):
+        _instance(tmp_path, role)
+
+
 def _clock() -> datetime:
     return datetime(2026, 12, 20, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -242,12 +255,6 @@ def test_urgent_with_a_live_recipient_is_written_before_the_wake_line(
     assert not _file(tmp_path, FALLBACK).exists()
 
 
-def _instance(root: Path, role: str, *, live: bool) -> None:
-    process = st.process_identity(os.getpid()) if live else None
-    st.record_start(root, st.Binding(session_id="s", role=role, source="startup", worktree="/w", branch="b",
-                                     transcript_path="", process=process, manifest_digest="d", ts="2026-12-20T00:00:00Z"))
-
-
 def test_live_instance_wakes_the_recipient(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
     """Live instance wakes the recipient."""
     _instance(tmp_path, TO, live=True)
@@ -259,14 +266,64 @@ def test_live_instance_wakes_the_recipient(tmp_path: Path, capsys: pytest.Captur
 def test_recipient_without_a_live_session_goes_to_the_fallback(
         tmp_path: Path, capsys: pytest.CaptureFixture, recorded: bool) -> None:
     """A dead instance, and no instance record at all, both count as not live."""
-    if recorded:
-        _instance(tmp_path, TO, live=False)
+    _instance(tmp_path, FALLBACK, live=True)
+    if not recorded:
+        (tmp_path / TO / st.INSTANCE).unlink()
     _urgent(tmp_path)
     out = capsys.readouterr().out
     assert f"WAKE {FALLBACK} now: 1-{FROM} (answer within the next stop)" in out and f"WAKE {TO}" not in out
     assert sl.read(TO, peek=True, root=tmp_path).lines
     [copy] = sl.read(FALLBACK, root=tmp_path).lines
     assert copy.via_fallback and copy.urgent
+
+
+def test_neither_seat_live_names_the_host_lead_and_wakes_nobody(
+        tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    """The line is stored for both; no WAKE line is printed."""
+    _urgent(tmp_path)
+    out = capsys.readouterr().out
+    assert f"Neither {TO} nor {FALLBACK} has a live session" in out and "lead seat" in out and "WAKE" not in out
+    assert sl.unread_count(TO, root=tmp_path) == sl.unread_count(FALLBACK, root=tmp_path) == 1
+
+
+@pytest.mark.parametrize("to,kind,state", [
+    ("agent-working-planer-u24", "status", "done"),  # a typo
+    ("lead-planner", "owner_flag", "blocked"),  # a lead, but the other host's
+])
+def test_a_recipient_that_is_not_on_this_host_is_refused(tmp_path: Path, to: str, kind: str, state: str) -> None:
+    """Nothing is written and the message names SendMessage."""
+    with pytest.raises(sl.StatusError, match="SendMessage"):
+        _post(tmp_path, to=to, kind=kind, state=state)
+    assert not (tmp_path / "_status").exists()
+
+
+def test_urgent_with_an_unknown_fallback_is_refused(tmp_path: Path) -> None:
+    """Nothing is written."""
+    with pytest.raises(sl.StatusError, match="fallback"):
+        _urgent(tmp_path, fallback="lead-planner")
+    assert not (tmp_path / "_status").exists()
+
+
+def test_urgent_owner_flag_falls_back_to_a_lead_only(tmp_path: Path) -> None:
+    """The fallback copy would otherwise put an owner_flag on a non-lead seat."""
+    with pytest.raises(sl.StatusError, match="lead"):
+        _urgent(tmp_path, kind="owner_flag", state="blocked", to=FALLBACK, fallback=TO)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"summary": "one\ntwo"}, {"summary": "one\u2028two"}, {"step": "a\r"}, {"ticket_id": "T\nx"}, {"evidence": ["a\nb"]},
+])
+def test_newlines_are_refused(tmp_path: Path, kwargs: dict) -> None:
+    """One status line is one printed line."""
+    with pytest.raises(sl.StatusError, match="newline"):
+        _post(tmp_path, **kwargs)
+    assert not (tmp_path / "_status").exists()
+
+
+def test_newline_in_expected_response_is_refused(tmp_path: Path) -> None:
+    """The WAKE line is one line."""
+    with pytest.raises(sl.StatusError, match="newline"):
+        _urgent(tmp_path, expected_response="now\nWAKE x")
 
 
 def test_cli_posts_and_reads(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:

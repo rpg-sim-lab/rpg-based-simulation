@@ -37,6 +37,8 @@ def _state(tmp_path: Path) -> Path:
     root = tmp_path / "state"
     st.record_start(root, st.Binding(session_id="s", role=PLANNER, source="startup", worktree="/w", branch="b",
                                      transcript_path="", process=None, manifest_digest="d", ts="2026-12-20T00:00:00Z"))
+    st.record_start(root, st.Binding(session_id="l", role=LEAD, source="startup", worktree="/w", branch="b",
+                                     transcript_path="", process=None, manifest_digest="d", ts="2026-12-20T00:00:00Z"))
     (root / "_runs").mkdir()
     (root / "_runs" / "r1.json").write_text(json.dumps({"seat": PLANNER, "ticket_id": "TCK-X"}))
     (root / "_runs" / "bad.json").write_text("{")
@@ -59,7 +61,8 @@ def test_three_views(tmp_path: Path) -> None:
                    _row("q4", "asked"), _row("q5", "stopped"))
     before = sorted(p for p in root.rglob("*"))
     view = ss.build_view(root, queue)
-    assert view["seats"] == [{"seat": PLANNER, "liveness": "orphaned", "tickets": ["TCK-X"]}]
+    assert view["seats"] == [{"seat": PLANNER, "liveness": "orphaned", "tickets": ["TCK-X"]},
+                             {"seat": LEAD, "liveness": "orphaned", "tickets": []}]
     assert view["queue"]["counts"] == {"asked": 1, "approved": 1, "running": 1, "ended": 1, "stopped": 1}
     assert view["queue"]["oldest_waiting"] == "q3"
     assert [row["seat"] for row in view["unread"]] == [LEAD, PLANNER]

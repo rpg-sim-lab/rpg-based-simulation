@@ -37,6 +37,12 @@ Revision 2 (12-20) folds testing-planner R1-R5, design-fit F1-F7 (`review_findin
 - Tests: each of the five classes accepted; missing severity, response or fallback rejected; the durable write precedes the printed WAKE line, which names recipient, id and expected response; with no live session the line is re-posted to the fallback role and the WAKE names the fallback; the cap warning appears past 200 carried lines and nothing is dropped; urgent sorts first; urgent survives rotation.
 - Acceptance criterion added: an urgent line is durably written, the poster is told whom to wake (recipient, or fallback when none is live), and it is never silently dropped.
 
+## Recipient and text checks (approved addition, planner review of 5b14a5014, 12-22)
+- The store is local to the host. A recipient with no instance record under the state root is not on it: a non-urgent post raises `StatusError`, writes nothing and names SendMessage. An urgent post still goes to the fallback; a fallback with no instance record refuses the post. A known seat that is not live is accepted.
+- Neither recipient nor fallback live: no `WAKE` line; the poster is told to message its host's lead seat.
+- A newline in summary, step, expected_response, ticket_id or evidence is refused (one printed line per status line).
+- An urgent owner_flag's fallback must be a lead too (the copy goes there).
+
 ## seat_status.py (read-only, for the lead)
 Three views: (1) seats x tickets (instance records plus run records when `_runs/` exists); (2) host queue state from a v5 ledger given by `--queue` or `HOST_QUEUE_ROOT`: parsed by an explicit 14-column count, any other width prints "ledger format unrecognised" and exits 0 (F6); counts of asked/approved/running/ended and the oldest waiting id; (3) unread lines per seat, owner_flag first, using the same seq logic as `unread_count`. Read-only means: no lock, no cursor move, a torn last line tolerated. A missing queue path gives an empty view, exit 0. `--json` for tests. Fixtures are labelled "inspected" (copied from a v5 ledger header); N3: once C3 lands, a test compares the fixture header with the vendored `host_queue_common.sh` header.
 

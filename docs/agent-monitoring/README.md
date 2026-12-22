@@ -239,6 +239,11 @@ the limit to reset at its next non-critical stop, once per crossing, and writes 
 ([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
 `.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
 
+The same hook also prints the number of unread status lines on `UserPromptSubmit`, once per change, and on `Stop`
+tells a long-lived non-lead seat that ended with a question to the user to raise an `owner_flag` line instead
+([cross-session messages](../guides/cross_session_messages.md), "Status lines"). The `Stop` entry in
+`.claude/settings.json` is not added yet.
+
 ## Recording coverage for a hand-orchestrated closure
 
 If you close a ticket without going through the `Workflow` tool's `implement-ticket.js` pipeline,

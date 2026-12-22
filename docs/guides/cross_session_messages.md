@@ -29,7 +29,7 @@ Each class is defined once here. `accepts_dispatch_from` is the receiving role's
 | Class | Who may send | Who may receive | Effect |
 |---|---|---|---|
 | `finding` | any role | any role | No obligation to act. The receiver verifies before acting on it. |
-| `fyi`, `ack` | not messages | n/a | Post a status line instead (see "Status lines"). |
+| `fyi`, `ack` | not messages on one host | n/a | Post a status line instead (see "Status lines"). Across hosts an `fyi` stays a `SendMessage` message. |
 | `question` | any role, directly to the **named semantic owner** (`tools/sessions/route.py <path>` names it), across domains | the owner | The owner answers, or bounces once (see Rules). |
 | `status-request` | `lead-planner`, `lead-planner-u24`; each only to sessions on its own host | any role on the sender's host | Asks for a status line. Information only: it never authorizes work, and the receiver may answer or ignore it. |
 | `status-report` | any role | the lead seat on the sender's host (`lead-planner` on ubuntu, `lead-planner-u24` on u24desktop) | A short status (state, blocker, next step). No obligation to act; the lead's reading of it is advice, never a queue change. |
@@ -60,15 +60,21 @@ Plain prose stays legal; the envelope is a convention and is linted nowhere.
 reads its own with `status_lines.py read` (`--peek` keeps the cursor). The lead's view of seats, the host queue
 and unread lines is `tools/sessions/seat_status.py`. Lines live under the session state root, never in the repo.
 
+- **Same host only:** lines reach only seats that have started on this host; `post` refuses any other recipient.
+  A cross-host `fyi` stays a `SendMessage` message (lead to lead, below).
+- **Until the C5 change lands:** the role cards still list `fyi` and `ack` as messages.
+
 - **Kinds:** `status`, `question` (needs `--requires-action`), `finding`, `owner_flag`. The legal states per kind
   are in `tools/sessions/status_schema.py`.
 - **Owner flags:** `owner_flag` goes to a lead seat only, and the lead alone turns it into an owner ask. A
   long-lived seat that is not the lead never asks the owner directly; a Stop-time advisory
-  (`tools/sessions/stop_advisory.py`) tells a seat that does.
+  (`tools/sessions/stop_advisory.py`) tells a seat that does, once the C5 `.claude/settings.json` `Stop` entry lands;
+  until then it does not run.
 - **Urgent:** `--urgent` needs `--urgency` (blocked_work, new_defect, data_loss_or_security, broken_shared_infra
   or real_deadline), `--severity`, `--expected-response` and `--fallback <seat>`. Nothing wakes the recipient by
   itself: `post` prints `WAKE <seat> now: <id>` and the **posting** seat sends that line with `SendMessage`. With
-  no live session for the recipient, the line is also posted to the fallback seat.
+  no live session for the recipient, the line is also posted to the fallback seat; with neither live, message your
+  host's lead seat.
 
 ## Who handles each state
 

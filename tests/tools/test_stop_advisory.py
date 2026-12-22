@@ -149,6 +149,7 @@ def test_unread_line_prints_once_per_change(monkeypatch: pytest.MonkeyPatch, tmp
     """Unread line prints once per change."""
     monkeypatch.setattr(st, "state_root", lambda cwd=".": tmp_path)
     _bind(tmp_path, PLANNER, "s1")
+    _bind(tmp_path, LEAD, "s2")
     payload = {"hook_event_name": "UserPromptSubmit", "session_id": "s1"}
     assert seat_hook.unread_line(payload) is None
     sl.post(LEAD, PLANNER, "status", "done", "one", root=tmp_path)

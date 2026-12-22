@@ -9,6 +9,9 @@ one lock file `<to>.lock` for both, and `_status/_cursors/<reader>.json` with `{
 per-recipient integer assigned under the lock and is the only order; `ts` is display only. Rotation never drops a line
 some known reader has not read; the recipient is always a known reader (no cursor file counts as cursor 0).
 Posting and rotation lock; reading does not. An urgent line is written first, then the poster is told whom to wake.
+
+The store is local to this host: a recipient with no instance record under the state root is not on it. A non-urgent
+line to such a recipient is refused; an urgent one is also copied to its fallback, which must have a record.
 """
 from __future__ import annotations
 
@@ -268,6 +271,11 @@ def _validate(line: StatusLine) -> None:
         raise ValueError(f"summary must be 1..{SUMMARY_MAX} characters")
     if not all(isinstance(item, str) for item in line.evidence):
         raise ValueError("evidence must be a list of path or sha strings")
+    for name in ("summary", "step", "expected_response", "ticket_id", "evidence"):
+        value = getattr(line, name)
+        for text in value if isinstance(value, tuple) else (value,):
+            if text and text.splitlines() != [text]:  # one line is printed per status line
+                raise ValueError(f"{name} must not contain a newline")
     if line.kind == "question" and not line.requires_action:
         raise ValueError("a question needs requires_action")
     if line.kind == "owner_flag" and not _is_lead(line.to):
@@ -284,6 +292,8 @@ def _validate(line: StatusLine) -> None:
     if not line.expected_response or len(line.expected_response) > RESPONSE_MAX:
         raise ValueError(f"an urgent line needs expected_response of 1..{RESPONSE_MAX} characters")
     st._check_role(line.fallback or "")
+    if line.kind == "owner_flag" and not _is_lead(line.fallback or ""):
+        raise ValueError(f"an owner_flag falls back to a lead seat only, not {line.fallback!r}")
 
 
 def _rotate(root: Path, to: str) -> None:
@@ -325,6 +335,20 @@ def _append(root: Path, line: StatusLine, limit_bytes: int) -> StatusLine:
     return line
 
 
+def _on_this_host(root: Path, role: str) -> bool:
+    """A seat that has ever started here has an instance record; an unreadable one still counts."""
+    return (st.role_dir(root, role) / st.INSTANCE).is_file()
+
+
+def _check_recipient(root: Path, line: StatusLine) -> None:
+    """Refuse a line that no seat on this host would read."""
+    if not line.urgent and not _on_this_host(root, line.to):
+        raise StatusError(f"{line.to!r} has no instance record on this host, so it would never read this line; "
+                          "check the id, or use SendMessage for another host")
+    if line.urgent and not _on_this_host(root, str(line.fallback)):
+        raise StatusError(f"fallback {line.fallback!r} has no instance record on this host; name a seat of this host")
+
+
 def _has_live_session(root: Path, role: str) -> bool:
     try:
         instance = st.read_instance(root, role)
@@ -339,7 +363,7 @@ def post(from_role: str, to: str, kind: str, state: str, summary: str, *, ticket
          expected_response: str | None = None, fallback: str | None = None, root: Path | None = None,
          now: Callable[[], datetime] | None = None, limit_bytes: int = LIMIT_BYTES) -> StatusLine:
     """Validate and append one line. For an urgent line, also print whom the POSTING seat should wake: the recipient
-    when it has a live session, else the fallback role (the line is posted there too)."""
+    when it has a live session, else the fallback role (the line is posted there too), else the host's lead."""
     stamp = (now() if now else datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
     line = StatusLine(v=VERSION, seq=0, id="", ts=stamp, from_role=from_role, to=to, kind=kind, state=state,
                       requires_action=bool(requires_action), summary=summary, evidence=tuple(evidence),
@@ -350,6 +374,7 @@ def post(from_role: str, to: str, kind: str, state: str, summary: str, *, ticket
     except ValueError as exc:
         raise StatusError(str(exc)) from exc
     root = _root(root)
+    _check_recipient(root, line)
     written = _append(root, line, limit_bytes)
     if not written.urgent:
         return written
@@ -358,7 +383,11 @@ def post(from_role: str, to: str, kind: str, state: str, summary: str, *, ticket
     else:
         copy = _append(root, replace(line, to=str(fallback), via_fallback=True), limit_bytes)
         print(f"{to} has no live session; the line was also posted to {fallback}.")
-        print(f"WAKE {fallback} now: {copy.id} ({expected_response})")
+        if _has_live_session(root, str(fallback)):
+            print(f"WAKE {fallback} now: {copy.id} ({expected_response})")
+        else:
+            print(f"Neither {to} nor {fallback} has a live session: message your host's lead seat with SendMessage "
+                  f"({expected_response}).")
     return written
 
 

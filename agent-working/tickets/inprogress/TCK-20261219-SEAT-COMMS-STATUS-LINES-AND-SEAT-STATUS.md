@@ -42,7 +42,7 @@ Plan C2 and section 2. status_lines.py post|read under the state root (flock app
 Settings or CLAUDE.md edits (C5 bundle).
 
 ## Acceptance Criteria
-AC1: post/read/cursor and concurrent-append tests. AC2: the advisory fires only for long-lived non-lead seats. AC3: seat_status prints the three views from fixtures. AC4: the compact reconcile check has a pass and a fail test.
+AC1: post/read/cursor and concurrent-append tests. AC2: the advisory fires only for long-lived non-lead seats. AC3: seat_status prints the three views from fixtures. AC4: the compact reconcile check has a pass and a fail test. AC5: an urgent line is durably written, the poster is told whom to wake (recipient, or fallback when none is live), and it is never silently dropped.
 
 ## Related Tickets
 TCK-20261219-SEAT-COMMUNICATION-EPIC (parent); sequence in SEQUENCE.md of this folder.
@@ -72,6 +72,12 @@ Status files and one read-only status view.
 Revert the PR.
 
 ## Implementation Notes
+Built to plan Revision 2.1. `needs_user` on run records and the designer-subscriber wiring wait for C1; the `.claude/settings.json` `Stop` entry and card edits are C5, so the Scope lines naming them are not done here.
+- The urgent path tests for a live session with `state.read_instance` + `state.liveness` (the plan named `find_session_instance`, which maps a session id to a seat; corrected in plan.md, planner agreed 12-22). No instance record counts as not live.
+- Rotation: the previous generation keeps every line some known reader has not read, plus the current file; nothing unread is dropped.
+- Stop output shape confirmed against the hooks reference (12-22). The reference now also lists `additionalContext` for Stop; the plan's `decision: block` is kept.
+- The queue view also counts `stopped` jobs; the live v6 ledger has the same 14-column header as `ledger.HEADER`.
+- One sentence added to the guide intro: `fyi`/`ack` in plan 9.0/9.2 are now status lines.
 
 ## Test Summary
 
