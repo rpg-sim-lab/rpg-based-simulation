@@ -145,6 +145,17 @@ def _sent(kind: str, at: int, name: str = "SendMessage") -> dict[str, Any]:
             "message": {"content": [{"type": "tool_use", "name": name, "input": {"message": f"Do X.\ntype: {kind}\n"}}]}}
 
 
+@pytest.mark.parametrize(("message", "counts"), [
+    ("Dispatch (hotfix): fix X", True), ("dispatch from testing-planner: do Y", True), ("**Handoff**: the plan", True),
+    ("REQUEST: rerun", True), ("Do X.\ntype: request\n", True), ("fyi: dispatch done", False), ("dispatched it", False),
+    ("testing-planner DISPATCH: kit 3", True), ("testing-planner dispatch (queued): TCK-X", True),
+    ("testing-planner, work: #1204 is merged", True), ("testing-planner: TCK-X is dispatched to testing", False),
+    ("testing-planner fyi: #1171 merged", False), ("testing-planner correction to the CI-skip dispatch", False),
+])
+def test_which_sent_messages_are_dispatches(message: str, counts: bool) -> None:
+    assert bool(sn._DISPATCH.search(message)) is counts
+
+
 def test_only_a_sent_request_or_handoff_counts(repo: Path) -> None:
     received = {"type": "user", "timestamp": "2027-01-01T00:00:00Z", "message": {"content": "type: request \"SendMessage\""}}
     path = _transcript(repo, [_sent("request", EPOCH), _sent("handoff", EPOCH + 10), _sent("fyi", EPOCH + 20), received])

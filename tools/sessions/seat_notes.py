@@ -42,7 +42,11 @@ _RECONCILED = re.compile(r"^[\s>*_-]*reconciled against\b(.*)$", re.IGNORECASE |
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 _PAST_SECTIONS = ("lessons", "history")  # the template's sections that record the past: a superseded id there is fine
 _VERSION = re.compile(r"rules_in_force[\s:=`]+(\d{4}-\d{2}-\d{2}|[0-9a-f]{7,40})\b")
-_DISPATCH = re.compile(r"^\s*type:\s*(request|handoff)\b", re.IGNORECASE | re.MULTILINE)
+# A message that opens with the word, after the sender's own seat name if it leads with one (how seats write a
+# dispatch: "Dispatch (hotfix): ...", "testing-planner DISPATCH: ...", "..., work: ..."), or carries the guide's type line.
+_DISPATCH = re.compile(r"\A\W*(?:[\w-]+-(?:planner|implementer|designer)(?:-\w+)*[,:]?\s+)?\W*"
+                       r"(?:(?:dispatch|request|handoff)\b|work:)|^\s*type:\s*(?:request|handoff)\b",
+                       re.IGNORECASE | re.MULTILINE)
 DISPATCH_TAIL_BYTES = 2 * 1024 * 1024
 STALE_TOLERANCE_SECONDS = 600  # covers writing the note just before the commit or dispatch it records
 PRECOMPACT_ROWS_KIND = "precompact"

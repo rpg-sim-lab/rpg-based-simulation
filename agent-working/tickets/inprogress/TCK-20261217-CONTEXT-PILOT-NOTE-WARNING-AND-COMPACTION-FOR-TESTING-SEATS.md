@@ -47,14 +47,11 @@ The study's levers are writing the note before the crossing (about -8%/day) and 
    - Its stdout steers the compact summary: keep the open items, the branch heads and the ids.
    - Default (lead, 2026-12-17): on a stale note, warn and steer the summary; do not block. A blocked auto-compaction on an idle seat lets the seat keep growing with nobody watching, which is the waste this pilot cuts. Exit 2 only if the plan states what happens when nobody is at the seat, and the lead agrees.
    - Registering the hook in `.claude/settings.json` is an **owner ask via the lead with the exact diff**.
-4. **Start after compaction.** SessionStart `source=compact` already rereads the note and the rules page (`session_start_hook.py` REREAD_SOURCES, from TCK-20261213-SEAT-NOTES). Verify it on a pilot seat; add only what is missing (e.g. an open-items restate line, coordinated with RESET-LOSS scope 1).
+4. Moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
 5. **Standing rule text.** In `docs/guides/agent_session_reset_boundaries.md` ("Over 250k context"): one 250k threshold for every seat, and an implementer resets at a ticket boundary when the next full cycle won't fit under 250k. Cite #1093 7804351652. The rules_in_force row already carries it (lead, 2026-12-17); no row text is needed.
-6. **Pilot report** after the pilot window (the plan proposes its length; at least 5 working days or 10 compactions on the two seats, whichever comes first). The report covers:
-   - for each testing-implementer compaction, whether it landed mid-ticket (between dispatch and close) or at a boundary. This is the evidence for or against a separate implementer threshold.
-   - requests and ITE from crossing to reset or compaction, vs the study baseline (median 11 requests / 0.32M).
-   - how many compactions the PreCompact hook blocked or warned on, and why.
-   - any open item lost across a compaction (cross-check with the seat's planner).
-   It is stored as an artifact, with a summary to the lead for the owner.
+6. Moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
+
+Split of the same approved work (owner #1093 7804351652): scope 4 and 6 (AC4, AC6) moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
 
 ## Out of Scope
 - Changing the 250k threshold, or any seat other than testing-planner and testing-implementer (rollout is a new owner decision after the report).
@@ -66,12 +63,13 @@ The study's levers are writing the note before the crossing (about -8%/day) and 
 1. The 225k warning fires once per threshold crossing on a pilot seat only (re-armed below 225k, so it fires again after a compaction), with tests at 224k, 225k and 250k and for a non-pilot seat.
 2. The PreCompact check returns current, stale or missing for fixture notes, with tests, and prints the steering text. On a stale note it warns and does not block, unless the plan's exit-2 case was agreed by the lead.
 3. The settings/launcher diffs for scope 2 and 3 go to the lead as one owner ask, exact diff. Nothing is applied before the owner's yes.
-4. Scope 4 is verified on one live compaction and recorded in the pilot report, or the gap is named.
+4. Moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
 5. The guide states the standing rule, citing #1093 7804351652.
-6. The pilot report exists with the four measures in scope 6, and its summary went to the lead.
+6. Moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
 7. tests/tools passes on GitHub CI.
 
 ## Related Tickets
+- TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT (split: live compaction check and report)
 - TCK-20261217-RESET-LOSS-GUARD-RESTATE-OPEN-ITEMS-AND-VERIFY-NOTE-IDS (note checker, restate line; share helpers)
 - TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING (context_size.py, the 250k warning)
 - TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE (reread on compact, seat_notes.py)
@@ -114,7 +112,9 @@ Plan sections 1 to 3 and 5. Constants in `context_size.py`; note check and PreCo
 
 Hook time (PostToolUse, one 172 MB transcript, median of 5): 101.8 ms before, 102.3 ms after.
 
-Open: AC3 (owner ask), AC4 and AC6 (live compaction and pilot report).
+Open: AC3 (owner ask).
+
+Dispatch detection for the note check (planner review of 767bacb09): the guide's `type:` line never appears in real messages, so a sent message also counts when it opens with dispatch, request or handoff, after the sender's seat name if it leads with one, or with `work:` there (the seat-name prefix and `work:` go beyond the review's ask). Run read-only over the testing-planner transcripts of the last 5 days: 14 of 250 sent messages count, all 14 real dispatches by eye. A dispatch worded any other way is not seen, for example "#1123 is merged ... do the resync now as dispatched".
 
 ## Test Summary
 `rpg_light.sh`: 186 passed (context, pilot, notes, shards, seat status, settings freshness, stop advisory, week close) and 315 passed (the other tests naming the changed modules, launch, batch identifier). Negative check: `test_context_pilot.py` on the unchanged tree gives 22 setup errors (the constants do not exist).
