@@ -41,10 +41,15 @@ Each test must fail on BASE for its own reason; the "wild region starts with no 
 
 ## Scoped runs
 
-1. `tests/unit/resource`, `tests/unit/world`, `tests/unit/worldbuilding`, `tests/unit/worldassembly`, `tests/integration/world`, `tests/integration/worldassembly`.
-2. `tests/integration/combat`, `tests/unit/engine` legality files, `tests/certification`, `tests/perf` scenario builders.
-3. `tests/architecture`, content validation, the parity schema gate, `tests/tools/test_corpus_registry.py`.
-4. The @slow tests of every domain touched, at least `tests/mechanic_scenarios` (#1093 7709730784), listed in the PR body.
+Widened by rpg-planner-ubuntu on 2026-12-22, because hero faction, relations, treasury and world dynamics are named across many directories. One pytest at a time, three stages:
+
+1. **first:** the kernel scenario and the council relations tests on head; the scenario and the townsperson-hit test on BASE (red proof); diversity, corpus registry and committed-town tests.
+2. **scoped**, without the slow marks: all of `tests/unit`, `tests/integration`, `tests/simulation_quality`, `tests/api`, `tests/regression`, `tests/arena`, `tests/mechanic_scenarios`, `tests/certification`, `tests/perf`, `tests/architecture`, `tests/static`, `tests/engine`, `tests/observability`, `tests/refactor`, the parity schema gate, and the `tests/tools` files that name a changed faction or world or read content. Then mypy, code health and import contracts.
+3. **slow** (#1093 7709730784, listed in the PR body): the @slow tests of `mechanic_scenarios`, `arena`, `certification`, `unit/engine`, `unit/worldbuilding`, `unit/worldassembly` and `integration/world`, and the named @slow files elsewhere that use a changed world or faction.
+
+Left out of slow: the slow SimQ grade anchors (the kit covers its 7), the perf timing tests, and files whose bodies and factions are hand-built and touch nothing 8d changes.
+
+A red test that pins the old faction or owner is reported by id; its pin is not moved (ruling 3).
 
 ## Compiled check (host gap)
 
