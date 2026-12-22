@@ -27,7 +27,7 @@ repair
 P1
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 4; src 0; layers 1
@@ -85,7 +85,7 @@ Lead-planner-u24 asked for the fix to ride the next agent-working PR. The 456-to
 N/A: no src change.
 
 ## Problem
-Every implementer card tells ubuntu seats to file runs with `host_ask.sh`, but ubuntu has no queue, so the rule cannot be followed there.
+docs/guidelines/session_roles/functions/implementer.md:14: Every implementer card tells ubuntu seats to file runs with `host_ask.sh`, but ubuntu has no queue, so the rule cannot be followed there.
 
 ## Approach
 Make the card line a host-neutral pointer, and state one run rule per host in "Short path".

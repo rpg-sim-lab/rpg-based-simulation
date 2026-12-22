@@ -27,7 +27,7 @@ refactor
 P2
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 2; src 0; layers 1
@@ -51,7 +51,7 @@ TCK-20261219-SEAT-COMMUNICATION-EPIC (parent); sequence in SEQUENCE.md of this f
 agent-working/staging_artifacts/TCK-20261219-SEAT-COMMUNICATION-EPIC/plan.md @ 19902700f; design_review_v1.md and design_review_v2.md in the same folder; docs/guides/cross_session_messages.md; docs/guides/agent_session_reset_boundaries.md
 
 ## Related Stored Artifacts
-none
+agent-working/stored_artifacts/TCK-20261222-SEAT-COMMS-HOST-QUEUE-V6-LANE-CANCEL-TIMEOUT/ (plan, investigation, test_plan): this ticket's work was done inside C3b, whose artifacts cover it.
 
 ## Related Code Areas
 tools/sessions/, tools/agent-monitoring/token_report.py, registries/session_roles.yaml
