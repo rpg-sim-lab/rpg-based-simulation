@@ -11,3 +11,5 @@
 {"ts":"2026-12-21T07:59:32.799222Z","category":"handover_recovery","source":"sample","session_id":"05a74115-ba4c-4490-89a3-84121fc666de","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}
 {"ts":"2026-12-22T04:38:32.417701Z","category":"handover_recovery","source":"sample","session_id":"12649053-2272-4308-9e43-b6fc18b59cdd","session_role":"rpg-implementer-ubuntu","batch":null,"count":1}
 {"ts":"2026-12-22T08:42:14.556934Z","category":"handover_recovery","source":"sample","session_id":"cec57fff-19ee-428c-bba5-afd20916328e","session_role":"agent-working-implementer-u24-2","batch":null,"count":1}
+{"ts":"2026-12-22T04:20:10.854812Z","category":"handover_recovery","source":"sample","session_id":"b98ba55c-f8b3-4c76-a97c-fa37a928a59b","session_role":"testing-implementer-2","batch":null,"count":1}
+{"ts":"2026-12-22T10:18:14.651001Z","category":"handover_recovery","source":"sample","session_id":"bf8f74cd-8206-471d-93a6-bb22f87d67a9","session_role":"testing-implementer-2","batch":null,"count":1}
