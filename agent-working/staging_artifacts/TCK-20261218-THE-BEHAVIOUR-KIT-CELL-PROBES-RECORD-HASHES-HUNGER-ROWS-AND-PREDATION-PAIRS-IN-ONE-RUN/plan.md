@@ -54,3 +54,5 @@ So the hunger rows look readable without a patch spy, contrary to the expectatio
 
 ## Decisions since
 Q1 (a): patch the kill apply; each row carries attacker kind, victim kind and predation yes/no; AC3 reports both numbers and the difference. Q4: timing medians move to a P3 follow-up filed in the kit #2 PR; edit ticket scope 4.
+
+Library part (items 5 and 6, review notes N2-N8) is coded; no spy yet. Built beyond the review text: the host loads the cause record with the refusing reader and hands spies both the file (`ctx.cause_record`) and the parsed record (`ctx.cause_rows`), and the probe sets and clears the cell's environment itself.

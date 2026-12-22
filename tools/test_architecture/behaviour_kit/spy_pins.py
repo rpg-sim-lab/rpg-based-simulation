@@ -1,6 +1,6 @@
 """Pins for a reviewed cells job: the sha256 of each spy file and of every module its patch targets live in. Stdlib only.
 
-``behaviour_kit job`` renders the pins at job time (spy files from the kit's tree, target modules from the ``head`` commit) and carries them in ``cells.pins``, ``params.json`` and
+``behaviour_kit job`` renders the pins at job time (spy, summary and data files from the kit's tree, target modules from the ``head`` commit) and carries them in ``cells.pins``, ``params.json`` and
 the params sha; the cells stage compares them with the trees before any cell runs, so a reviewed job runs what was reviewed. A target module that differs between base and
 head is expected in a behaviour PR (a note, never a pin failure): pins compare against the one tree they were rendered from. Pins are never silently off: a patch spy without a
 pin is a STOP, a reader spy without one is a note.
@@ -49,8 +49,9 @@ def resolve_target(tree: Path, dotted: str) -> Path:
         raise LookupError(f"{exc} under {tree}") from exc
 
 
-def pin_with(read: Reader, spy_file: Path, patch_targets: Sequence[str]) -> Dict[str, Any]:
-    """``{"spy_file": sha, "modules": {path relative to the tree: sha}}``; a target that does not resolve is recorded with the sha ``missing``."""
+def pin_with(read: Reader, spy_file: Path, patch_targets: Sequence[str], extras: Optional[Mapping[str, Path]] = None) -> Dict[str, Any]:
+    """``{"spy_file": sha, "modules": {path relative to the tree: sha}}``, plus ``"extras": {file name: sha}`` when the spy has a summary or data files; a target that
+    does not resolve is recorded with the sha ``missing``."""
     modules: Dict[str, str] = {}
     for target in patch_targets:
         try:
@@ -59,15 +60,18 @@ def pin_with(read: Reader, spy_file: Path, patch_targets: Sequence[str]) -> Dict
             modules[rel] = hashlib.sha256(data or b"").hexdigest()
         except LookupError:
             modules[f"unresolved:{target}"] = "missing"
-    return {"spy_file": sha256_file(spy_file), "modules": modules}
+    pin: Dict[str, Any] = {"spy_file": sha256_file(spy_file), "modules": modules}
+    if extras:
+        pin["extras"] = {name: sha256_file(path) for name, path in sorted(extras.items())}
+    return pin
 
 
-def pin_for(tree: Path, spy_file: Path, patch_targets: Sequence[str]) -> Dict[str, Any]:
-    return pin_with(tree_reader(tree), spy_file, patch_targets)
+def pin_for(tree: Path, spy_file: Path, patch_targets: Sequence[str], extras: Optional[Mapping[str, Path]] = None) -> Dict[str, Any]:
+    return pin_with(tree_reader(tree), spy_file, patch_targets, extras)
 
 
-def compare(pins: Mapping[str, Mapping[str, Any]], tree: Path, spies: Mapping[str, Path], targets: Mapping[str, Sequence[str]]) -> Tuple[List[str], List[str]]:
-    """``(stops, notes)``. A spy file or target module that differs from its pin, or a patch spy with no pin, is a STOP; a reader spy with no pin is a note."""
+def compare(pins: Mapping[str, Mapping[str, Any]], tree: Path, spies: Mapping[str, Path], targets: Mapping[str, Sequence[str]], extras: Optional[Mapping[str, Mapping[str, Path]]] = None) -> Tuple[List[str], List[str]]:
+    """``(stops, notes)``. A spy, summary or data file or a target module that differs from its pin, or a patch spy with no pin, is a STOP; a reader spy with no pin is a note."""
     stops: List[str] = []
     notes: List[str] = []
     for name in sorted(spies):
@@ -77,6 +81,11 @@ def compare(pins: Mapping[str, Mapping[str, Any]], tree: Path, spies: Mapping[st
             continue
         if sha256_file(spies[name]) != pin.get("spy_file"):
             stops.append(f"pins: spy file of {name} differs from its pin (the job was reviewed against another file)")
+        files = {f: sha256_file(path) for f, path in (extras or {}).get(name, {}).items()}
+        pinned_files = dict(pin.get("extras", {}))
+        for f in sorted(set(files) | set(pinned_files)):
+            if files.get(f) != pinned_files.get(f):
+                stops.append(f"pins: {name}: file {f} differs from its pin" if f in files and f in pinned_files else f"pins: {name}: file {f} is " + ("not in the pin" if f in files else "pinned but absent"))
         now = pin_for(tree, spies[name], targets.get(name, ()))["modules"]
         pinned = dict(pin.get("modules", {}))
         for module, sha in sorted(pinned.items()):

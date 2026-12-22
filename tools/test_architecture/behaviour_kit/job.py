@@ -25,7 +25,7 @@ KIT_NAME, PARAMS_NAME = "kit.sh", "params.json"
 SCALARS = ("base", "head", "kit_head", "repo", "python", "job_dir", "host_gate")
 LISTS = ("stages", "roots")
 # Optional cells overrides of default.yaml. Absent means "as the default"; an absent key leaves the render and the params sha exactly as they were before these existed.
-OPTIONAL = ("worlds", "seeds", "ticks", "spies", "pins")  # pins are rendered by `main` from the spy files and the head commit, never typed
+OPTIONAL = ("worlds", "seeds", "ticks", "spies", "pins", "hash_every", "twin_all", "recording", "cause_record")  # pins are rendered by `main` from the spy files and the head commit, never typed
 PARAM_NAMES = frozenset(SCALARS + LISTS)
 OVERRIDE_MARK = "@@OVERRIDE_STEP@@"
 SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -89,15 +89,23 @@ def _overrides(params: Mapping[str, Any]) -> Dict[str, Any]:
         if key == "pins":
             if not isinstance(value, dict):
                 raise JobError("pins: must be a mapping of spy name to its pins")
-        elif key == "ticks":
+        elif key in ("ticks", "hash_every"):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-                raise JobError("ticks: must be a positive integer")
+                raise JobError(f"{key}: must be a positive integer")
+        elif key == "twin_all":
+            if not isinstance(value, bool):
+                raise JobError("twin_all: must be true or false")
+        elif key in ("recording", "cause_record"):
+            if value not in ("on", "off"):
+                raise JobError(f"{key}: must be on or off")
         elif not isinstance(value, list) or any(isinstance(v, bool) or not isinstance(v, int if key == "seeds" else str) for v in value):
             raise JobError(f"{key}: must be a list of {'integers' if key == 'seeds' else 'strings'}")
     bad = [w for w in given.get("worlds", []) if w not in default_worlds]
     if bad:
         raise JobError(f"worlds: unknown world(s) {', '.join(bad)}; known: {', '.join(default_worlds)}")
     raw["cells"].update(given)
+    if "hash_every" in given and given["hash_every"] > raw["cells"]["ticks"]:
+        raise JobError(f"hash_every: {given['hash_every']} is larger than ticks {raw['cells']['ticks']}")
     try:
         config_mod.parse(yaml.safe_dump(raw, sort_keys=False))
     except config_mod.ConfigError as exc:
@@ -112,7 +120,7 @@ def render_pins(spies: Sequence[str], repo: str, head: str) -> Dict[str, Any]:
 
     read = spy_pins.git_reader(Path(repo), head)
     try:
-        return {n: spy_pins.pin_with(read, d.path, d.patch_targets) for n in (spy_lib.BUILTIN, *spies) for d in [spy_lib.load(n)]}
+        return {n: spy_pins.pin_with(read, d.path, d.patch_targets, spy_lib.pinned_extras(d)) for n in (spy_lib.BUILTIN, *spies) for d in [spy_lib.load(n)]}
     except spy_lib.SpyError as exc:
         raise JobError(f"pins: {exc}") from exc
 
@@ -215,6 +223,10 @@ def add_arguments(ap: Any) -> None:
     ap.add_argument("--seeds", default=None, help="override cells.seeds (integers)")
     ap.add_argument("--ticks", type=int, default=None, help="override cells.ticks")
     ap.add_argument("--spies", default=None, help="override cells.spies (names in the spy directory; state_hash is always on)")
+    ap.add_argument("--hash-every", type=int, default=None, help="override cells.hash_every")
+    ap.add_argument("--twin-all", action="store_true", default=None, help="a state_hash-only twin of every head cell (a new probe version)")
+    ap.add_argument("--recording", choices=("on", "off"), default=None, help="override cells.recording, on every cell")
+    ap.add_argument("--cause-record", choices=("on", "off"), default=None, help="override cells.cause_record: each cell writes its own cause record")
     ap.add_argument("--out-dir", type=Path, help="where kit.sh and params.json are written")
     ap.add_argument("--job-dir", default=None, help="the host folder the job writes its outputs to (default: --out-dir, absolute)")
     ap.add_argument("--repo", default=os.environ.get(ENV["repo"]), help=f"the git checkout the kit worktree is added to (or ${ENV['repo']})")
@@ -235,6 +247,7 @@ def main(args: Any) -> int:
     params = {"base": args.base, "head": args.head, "kit_head": args.kit_head, "stages": _csv(args.stages), "roots": _csv(args.roots), "repo": args.repo, "python": args.python, "job_dir": job_dir, "host_gate": args.host_gate}
     try:
         over = {"worlds": _csv(args.worlds) if args.worlds is not None else None, "seeds": [int(x) for x in _csv(args.seeds)] if args.seeds is not None else None, "ticks": args.ticks, "spies": _csv(args.spies) if args.spies is not None else None}
+        over.update({k: getattr(args, k) for k in ("hash_every", "twin_all", "recording", "cause_record")})
     except ValueError:
         print("behaviour_kit job: --seeds must be integers", file=sys.stderr)
         return 2

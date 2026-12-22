@@ -217,3 +217,24 @@ def test_pins_are_a_mapping_and_a_malformed_one_is_refused_at_render():
         job.render({**PARAMS, "pins": ["x"]})
     with pytest.raises(job.JobError, match="cells.pins"):
         job.render({**PARAMS, "pins": {"state_hash": {"spy_file": "a"}}})
+
+
+def test_the_new_cells_settings_reach_params_json_and_the_override_step(tmp_path):
+    base = ["job", "--base", "a" * 40, "--head", "b" * 40, "--kit-head", "c" * 40, "--stages", "tests", "--repo", "/srv/repo", "--python", "/srv/py", "--host-gate", "/srv/gate.sh", "--out-dir", str(tmp_path)]
+    assert cli.main([*base, "--hash-every", "1", "--twin-all", "--recording", "off", "--cause-record", "on"]) == 0
+    doc = json.loads((tmp_path / job.PARAMS_NAME).read_text(encoding="utf-8"))
+    assert (doc["hash_every"], doc["twin_all"], doc["recording"], doc["cause_record"]) == (1, True, "off", "on")
+    assert '"recording": "off"' in (tmp_path / job.KIT_NAME).read_text(encoding="utf-8") and job.check(tmp_path)[0] == 0
+
+
+@pytest.mark.parametrize("override, needle", [
+    ({"hash_every": 0}, "hash_every: must be a positive integer"),
+    ({"hash_every": 7201}, "larger than ticks"),
+    ({"hash_every": 100, "ticks": 50}, "larger than ticks"),
+    ({"twin_all": "yes"}, "twin_all: must be true or false"),
+    ({"recording": "maybe"}, "recording: must be on or off"),
+    ({"cause_record": True}, "cause_record: must be on or off"),
+])
+def test_a_bad_new_setting_is_refused_at_render(override, needle):
+    with pytest.raises(job.JobError, match=needle):
+        job.render({**PARAMS, **override})
