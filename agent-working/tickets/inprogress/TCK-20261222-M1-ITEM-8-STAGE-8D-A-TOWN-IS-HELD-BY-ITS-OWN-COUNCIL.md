@@ -146,6 +146,14 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
 
 ## Test Summary
 
+Stage `first` of the test plan, 2026-12-22, BASE a166462ad. `scoped` and `slow` have not run.
+
+| start | head | result |
+|---|---|---|
+| 20:11 | f4f458a09 | 1 failed, 20 passed on head: the townsperson struck by a lizardfolk did not strike back, because the posture gate on main withholds the blow at bravery 0.0. Restaged with compiled workers in 4f68bfb12. BASE failed as expected; diversity, registry and committed towns 127 passed. |
+| 21:28 | 4f68bfb12 | Head 23 passed, then the script stopped (exit 72) before any BASE test: the 20:11 BASE run had left `data/runs` in the scratch BASE export, and the check that BASE is unmodified refused it. `src` and `data` were otherwise identical. The folder was moved aside, not deleted; the script was not changed. |
+| 21:29 | 4f68bfb12 | Whole stage again. Head 23 passed. BASE red proof: scenario 7 failed and 1 passed (the nobody-holds control), relations 7 failed and 2 passed (a lizardfolk at 11 tiles). Diversity, registry and committed towns 127 passed. Every test matches the expected line. |
+
 ## Files Changed
 
 ## Completion Summary

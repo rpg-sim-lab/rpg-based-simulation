@@ -10,7 +10,7 @@ tags: [faction, economy, social, world]
 
 # Test plan: a town is held by its own council (8d)
 
-No test here has run; steps 0 and 7 have (investigation section 10). All runs wait for a host gap from rpg-planner-ubuntu, one scoped pytest at a time.
+Stage `first` has run and is green at 4f68bfb12 (ticket, Test Summary); `scoped` and `slow` have not. Steps 0 and 7 are done (investigation section 10). Further runs wait for a host gap from rpg-planner-ubuntu, one scoped pytest at a time.
 
 ## New tests
 
