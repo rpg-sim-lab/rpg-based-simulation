@@ -269,6 +269,10 @@ the limit to reset at its next non-critical stop, once per crossing, and writes 
 ([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
 `.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
 
+The pilot seats of `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS` also get a note line at
+225k and, on `PreCompact`, a note check that steers the compaction summary and writes a `precompact` row; the rules are in
+`docs/guides/agent_session_reset_boundaries.md`, "Over 250k context".
+
 The same hook also prints the number of unread status lines on `UserPromptSubmit`, once per change, and on `Stop`
 tells a long-lived non-lead seat that ended with a question to the user to raise an `owner_flag` line instead
 ([cross-session messages](../guides/cross_session_messages.md), "Status lines"). The `Stop` entry in
@@ -389,8 +393,8 @@ Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonic
 make agent-monitoring-close-week WEEK=2026-W39
 ```
 
-- The five other append-only kinds (`manual_actions`, `reset_boundary`, `role_boundary`, `governing_edits`,
-  `context_over`) have per-batch shards too and are folded the same way into their bare weekly files
+- The six other append-only kinds (`manual_actions`, `reset_boundary`, `role_boundary`, `governing_edits`,
+  `context_over`, `precompact`) have per-batch shards too and are folded the same way into their bare weekly files
   ([schema.md](schema.md), "Append-only kinds are written per branch").
 - Refuses the current ISO week and any week that has not ended (exit 2, nothing touched).
 - Deterministic and non-reordering: a kind with no shard is not touched; otherwise existing canonical
@@ -419,7 +423,7 @@ make agent-monitoring-close-week WEEK=2026-W39
   checkout with `git rev-parse --git-common-dir` and appends that week's rows that the canonical `tools.jsonl` lacks (full-row
   identity, so a row also in a branch shard or already folded counts once; a torn line is skipped). It is read-only on the main
   checkout: its `main.tools.jsonl` is never truncated, rewritten or staged. The close prints one line with the swept count. The same sweep
-  covers the main checkout's `manual_actions`, `reset_boundary`, `governing_edits`, `role_boundary` and `context_over` rows for the closed week, from `main.<kind>.jsonl` and from the bare `<kind>.jsonl` an older checkout wrote
+  covers the main checkout's `manual_actions`, `reset_boundary`, `governing_edits`, `role_boundary`, `context_over` and `precompact` rows for the closed week, from `main.<kind>.jsonl` and from the bare `<kind>.jsonl` an older checkout wrote
   (`TCK-20261110-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-NON-TOOL-SHARDS`, `TCK-20261111-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-ROLE-BOUNDARY`), one printed line per kind. Two
   limits: the other host's main checkout (u24desktop) is a different machine and is not swept, and a week that was already closed
   only gains these rows on a re-close, which is back-fill and is done deliberately, not by this sweep. A close run in the main

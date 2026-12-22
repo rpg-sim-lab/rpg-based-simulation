@@ -6,7 +6,9 @@
 
 The number is `real_token_usage.context_of` of the newest transcript's last main-chain assistant row with non-zero usage:
 input + cache write + cache read, output tokens not counted. A failed call is written with zero usage and is skipped.
-`context_warning()` is the check `seat_hook.py` runs inside a session. Transcripts are only read; no message text is kept.
+`context_warning()` is the check `seat_hook.py` runs inside a session. The two pilot seats of
+TCK-20261217-CONTEXT-PILOT get a note line at 225k and, when launched with a compaction window, a carry-on line at 250k
+(their reset line returns at 275k). Transcripts are only read; no message text is kept.
 """
 from __future__ import annotations
 
@@ -35,6 +37,13 @@ DEFAULT_HOURS = 24.0
 MARKER_DIR = "context_over"  # under the session state root; the underscore keeps it from being read as a role
 ROWS_FILE = "context_over.jsonl"
 _NAME_ROWS = ("agent-name", "custom-title")
+NOTE_WARNING_AT = 225_000
+COMPACTION_PILOT_SEATS = ("testing-planner", "testing-implementer")  # exact instances; `-2` is not in
+PILOT_AUTOCOMPACT_WINDOW = 283_000
+PILOT_FALLBACK_AT = 275_000  # no compaction by here: the reset line returns
+PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py together with the flag
+NOTE_MARKER_DIR = "note_due"
+FALLBACK_MARKER_DIR = "context_fallback"
 
 
 def _scan(lines: list[bytes]) -> tuple[str, int | None]:
@@ -107,32 +116,74 @@ def _toplevel(cwd: str) -> Path:
     return Path(out.stdout.strip())
 
 
-def _append_row(payload: dict, session_id: str, tokens: int, limit: int, state_root: Path) -> None:
-    """One `context_over` row in the session's own checkout. A write that fails never costs the warning."""
+def append_row(kind: str, record: dict, cwd: str) -> None:
+    """One row in the session's own checkout, `<batch>.<kind>.jsonl`. A write that fails never costs the caller."""
     try:
+        from monitoring_batch_identifier import resolve_write_target  # noqa: PLC0415 - only on a crossing
         from writer import write_line  # noqa: PLC0415 - only on a crossing
 
-        from tools.agent_working_paths import AGENT_MONITORING  # noqa: PLC0415 - only on a crossing
-        from tools.sessions.guard import find_session_instance  # noqa: PLC0415 - only on a crossing
-
         now = datetime.now(timezone.utc)
-        record = {"ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "session_id": session_id,
-                  "session_role": find_session_instance(state_root, session_id), "context": tokens, "limit": limit,
-                  "event": payload.get("hook_event_name")}
-        from monitoring_batch_identifier import resolve_write_target  # noqa: PLC0415 - only on a crossing
-
-        week = now.strftime("%G-W%V")
-        tree = _toplevel(payload.get("cwd") or ".")
-        target = resolve_write_target(ROWS_FILE.removesuffix(".jsonl"), iso_week=week, cwd=tree)
+        row = {"ts": now.strftime("%Y-%m-%dT%H:%M:%SZ"), **record}
+        target = resolve_write_target(kind, iso_week=now.strftime("%G-W%V"), cwd=_toplevel(cwd))
         target.parent.mkdir(parents=True, exist_ok=True)
-        write_line(target, json.dumps(record, separators=(",", ":")))
+        write_line(target, json.dumps(row, separators=(",", ":")))
     except Exception:  # noqa: BLE001 - monitoring write failure never fails the caller
         pass
 
 
+def _seat(state_root: Path, session_id: str) -> str | None:
+    """The role instance this session holds; None when unbound or unreadable."""
+    try:
+        from tools.sessions.guard import find_session_instance  # noqa: PLC0415 - only near the limit
+
+        return find_session_instance(state_root, session_id)
+    except Exception:  # noqa: BLE001 - an unreadable binding is an unbound session
+        return None
+
+
+def _append_row(payload: dict, session_id: str, tokens: int, limit: int, state_root: Path) -> None:
+    """One `context_over` row."""
+    record = {"session_id": session_id, "session_role": _seat(state_root, session_id), "context": tokens,
+              "limit": limit, "event": payload.get("hook_event_name")}
+    append_row(ROWS_FILE.removesuffix(".jsonl"), record, payload.get("cwd") or ".")
+
+
+def _claim(marker: Path) -> bool:
+    """True for the one caller that creates `marker`: of parallel tool calls only one warns."""
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        marker.touch(exist_ok=False)
+    except FileExistsError:
+        return False
+    return True
+
+
+def _note_line(tokens: int, limit: int, marker: Path, state_root: Path, session_id: str) -> str | None:
+    """A pilot seat's early line, between `NOTE_WARNING_AT` and the limit."""
+    if marker.exists() or _seat(state_root, session_id) not in COMPACTION_PILOT_SEATS or not _claim(marker):
+        return None
+    return (f"context {tokens} >= {NOTE_WARNING_AT // 1000}k: bring the handover note up to date now "
+            f"(Reconciled line, open items); compaction or reset follows at {limit // 1000}k")
+
+
+def _reset_line(tokens: int, limit: int) -> str:
+    return (f"context {tokens} >= {limit // 1000}k: reset at your next non-critical stop; "
+            "take no new step or task before it")
+
+
+def _window_line(tokens: int, limit: int, first: bool, fallback: Path) -> str | None:
+    """The limit line of a pilot seat launched with a compaction window."""
+    if tokens >= PILOT_FALLBACK_AT:
+        return _reset_line(tokens, limit) if _claim(fallback) else None
+    if not first:
+        return None
+    return (f"context {tokens} >= {limit // 1000}k: carry on with the current ticket or step so compaction can fire; "
+            "start no new ticket; do not ask for /clear")
+
+
 def context_warning(payload: dict, limit: int = CONTEXT_THRESHOLD) -> str | None:
-    """The line for a session at or over `limit`, once per crossing; None otherwise. A read below the limit removes the
-    session's marker, so the next crossing warns again."""
+    """The line this read calls for, once per crossing; None otherwise. A read below a line's threshold removes its
+    marker, so the next crossing warns again."""
     transcript = payload.get("transcript_path")
     session_id = re.sub(r"[^A-Za-z0-9_-]", "", str(payload.get("session_id") or ""))[:64]
     if not transcript or not session_id:
@@ -141,18 +192,20 @@ def context_warning(payload: dict, limit: int = CONTEXT_THRESHOLD) -> str | None
     if tokens is None:
         return None
     state_root = st.state_root(payload.get("cwd") or ".")
-    marker = state_root / MARKER_DIR / session_id
+    note, over, fallback = (state_root / name / session_id
+                            for name in (NOTE_MARKER_DIR, MARKER_DIR, FALLBACK_MARKER_DIR))
+    for marker, threshold in ((note, NOTE_WARNING_AT), (over, limit), (fallback, PILOT_FALLBACK_AT)):
+        if tokens < threshold:
+            marker.unlink(missing_ok=True)
     if tokens < limit:
-        marker.unlink(missing_ok=True)
-        return None
-    marker.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        marker.touch(exist_ok=False)  # exclusive create: of parallel tool calls only one warns
-    except FileExistsError:
-        return None
-    _append_row(payload, session_id, tokens, limit, state_root)
-    return (f"context {tokens} >= {limit // 1000}k: reset at your next non-critical stop; "
-            "take no new step or task before it")
+        return _note_line(tokens, limit, note, state_root, session_id) if tokens >= NOTE_WARNING_AT else None
+    live = bool(os.environ.get(PILOT_WINDOW_ENV)) and _seat(state_root, session_id) in COMPACTION_PILOT_SEATS
+    first = _claim(over)
+    if first:
+        _append_row(payload, session_id, tokens, limit, state_root)
+    if live:
+        return _window_line(tokens, limit, first, fallback)
+    return _reset_line(tokens, limit) if first else None
 
 
 def main(argv: list[str] | None = None) -> int:

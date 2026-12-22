@@ -38,6 +38,12 @@ stop and takes no new step or task until it has reset. It does not wait for the 
 writes the handover note and proposes `/clear`. The Universal blockers above still hold. Before reaching the limit, send
 heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary.
 For this rule, a local-only commit whose branch and sha are in the seat's handover note is not a blocker.
+There is one 250k threshold for every seat, and an implementer also resets at a ticket boundary, below the threshold,
+when the next full cycle will not fit under 250k (#1093 7804351652).
+
+Pilot, `testing-planner` and `testing-implementer` only (owner exception, #1093 7944111649): at 225k they are told to bring the handover note up to date.
+Once launched with a compaction window, compaction replaces their `/clear`: at 250k they finish the current step and
+start no new ticket, and at 275k without a compaction the reset rule above returns.
 
 ## Boundary map
 

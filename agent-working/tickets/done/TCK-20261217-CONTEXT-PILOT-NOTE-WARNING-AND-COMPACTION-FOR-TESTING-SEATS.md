@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS
-phase: open
+phase: done
 date: 2026-12-17
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 Pilot on the two testing seats: a note warning at ~225k, auto-compaction at ~250k guarded by a PreCompact note check, and a report on whether implementer compactions land mid-ticket
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -47,14 +47,11 @@ The study's levers are writing the note before the crossing (about -8%/day) and 
    - Its stdout steers the compact summary: keep the open items, the branch heads and the ids.
    - Default (lead, 2026-12-17): on a stale note, warn and steer the summary; do not block. A blocked auto-compaction on an idle seat lets the seat keep growing with nobody watching, which is the waste this pilot cuts. Exit 2 only if the plan states what happens when nobody is at the seat, and the lead agrees.
    - Registering the hook in `.claude/settings.json` is an **owner ask via the lead with the exact diff**.
-4. **Start after compaction.** SessionStart `source=compact` already rereads the note and the rules page (`session_start_hook.py` REREAD_SOURCES, from TCK-20261213-SEAT-NOTES). Verify it on a pilot seat; add only what is missing (e.g. an open-items restate line, coordinated with RESET-LOSS scope 1).
+4. Moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
 5. **Standing rule text.** In `docs/guides/agent_session_reset_boundaries.md` ("Over 250k context"): one 250k threshold for every seat, and an implementer resets at a ticket boundary when the next full cycle won't fit under 250k. Cite #1093 7804351652. The rules_in_force row already carries it (lead, 2026-12-17); no row text is needed.
-6. **Pilot report** after the pilot window (the plan proposes its length; at least 5 working days or 10 compactions on the two seats, whichever comes first). The report covers:
-   - for each testing-implementer compaction, whether it landed mid-ticket (between dispatch and close) or at a boundary. This is the evidence for or against a separate implementer threshold.
-   - requests and ITE from crossing to reset or compaction, vs the study baseline (median 11 requests / 0.32M).
-   - how many compactions the PreCompact hook blocked or warned on, and why.
-   - any open item lost across a compaction (cross-check with the seat's planner).
-   It is stored as an artifact, with a summary to the lead for the owner.
+6. Moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
+
+Split of the same approved work (owner #1093 7804351652): scope 4 and 6 (AC4, AC6) moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
 
 ## Out of Scope
 - Changing the 250k threshold, or any seat other than testing-planner and testing-implementer (rollout is a new owner decision after the report).
@@ -63,15 +60,17 @@ The study's levers are writing the note before the crossing (about -8%/day) and 
 - Start-up trimming (study lever 3, under 1%/day).
 
 ## Acceptance Criteria
-1. The 225k warning fires once per session on a pilot seat only, with tests at 224k, 225k and 250k and for a non-pilot seat.
+1. The 225k warning fires once per threshold crossing on a pilot seat only (re-armed below 225k, so it fires again after a compaction), with tests at 224k, 225k and 250k and for a non-pilot seat.
 2. The PreCompact check returns current, stale or missing for fixture notes, with tests, and prints the steering text. On a stale note it warns and does not block, unless the plan's exit-2 case was agreed by the lead.
 3. The settings/launcher diffs for scope 2 and 3 go to the lead as one owner ask, exact diff. Nothing is applied before the owner's yes.
-4. Scope 4 is verified on one live compaction and recorded in the pilot report, or the gap is named.
+4. Moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
 5. The guide states the standing rule, citing #1093 7804351652.
-6. The pilot report exists with the four measures in scope 6, and its summary went to the lead.
+6. Moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.
 7. tests/tools passes on GitHub CI.
 
 ## Related Tickets
+- TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK (applies the two approved diffs)
+- TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT (split: live compaction check and report)
 - TCK-20261217-RESET-LOSS-GUARD-RESTATE-OPEN-ITEMS-AND-VERIFY-NOTE-IDS (note checker, restate line; share helpers)
 - TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING (context_size.py, the 250k warning)
 - TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE (reread on compact, seat_notes.py)
@@ -83,6 +82,7 @@ The study's levers are writing the note before the crossing (about -8%/day) and 
 
 ## Related Stored Artifacts
 - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/
+- agent-working/stored_artifacts/TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS/
 
 ## Related Code Areas
 - tools/sessions/context_size.py, tools/sessions/seat_hook.py
@@ -104,19 +104,28 @@ N/A: tooling and seat notes only; no simulation state.
 Past 250k, a seat spends a median of 11 requests and 0.32M ITE before a /clear, mostly bringing its note up to date. Compaction is cheaper, but only safe when the note is current.
 
 ## Approach
-Warn at ~225k so the note is current before the line. Compact at ~250k on two pilot seats, behind a PreCompact note check. Measure whether implementer compactions land mid-ticket.
+Warn the two pilot seats at ~225k so the note is current before the line. Check the note before a compaction and steer the summary. The launch window and the hook entry that switch compaction on are filed separately.
 
 ## Revert Path
-Revert the PR, and the owner reverts the settings/launcher diff. The seats return to the 250k warning and a manual /clear.
+Revert the PR. No settings or launcher change is in it, so the seats return to the 250k warning and a manual /clear.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Plan sections 1 to 3 and 5. Constants in `context_size.py`; note check and PreCompact text in `seat_notes.py`; `seat_hook.py` prints it as plain text; `precompact` added to the week-close append-only kinds. The `launch.py` and `.claude/settings.json` diffs (plan section 6) are not applied: owner ask.
+
+Hook time (PostToolUse, one 172 MB transcript, median of 5): 101.8 ms before, 102.3 ms after.
+
+AC3: the owner ask was sent 2026-12-22 and both diffs approved (#1093 7944111649). Nothing is applied here; order: this code merges, then TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK applies the diffs, then the owner relaunches the two seats.
+
+Dispatch detection for the note check (planner review of 767bacb09): the guide's `type:` line never appears in real messages, so a sent message also counts when it opens with dispatch, request or handoff, after the sender's seat name if it leads with one, or with `work:` there (the seat-name prefix and `work:` go beyond the review's ask). Run read-only over the testing-planner transcripts of the last 5 days: 14 of 250 sent messages count, all 14 real dispatches by eye. A dispatch worded any other way is not seen, for example "#1123 is merged ... do the resync now as dispatched".
 
 ## Test Summary
-(to be filled by the implementer)
+`rpg_light.sh`: 519 passed over the tests naming the changed modules, after merging main.
+Negative check: `test_context_pilot.py` on the unchanged tree fails in setup (the constants do not exist).
+Known gap: compaction is not switched on; no live compaction has run.
+Known gap: a dispatch that does not open with dispatch, request, handoff or `work:` is not counted as the seat's last activity.
 
 ## Files Changed
-(to be filled by the implementer)
+`tools/sessions/{context_size,seat_notes,seat_hook}.py`, `tools/agent-monitoring/week_close.py`, `tests/tools/{test_context_pilot,test_monitoring_append_only_shards}.py`, `docs/guides/agent_session_reset_boundaries.md`.
 
 ## Completion Summary
-(to be filled by the implementer)
+The two testing seats get a 225k note line and a PreCompact note check; the launch window, the hook entry and the pilot report are filed as two follow-up tickets.
