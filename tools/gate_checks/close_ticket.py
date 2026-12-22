@@ -11,8 +11,9 @@ search. Exit 1 when the closure record, the review record or done-checker fails,
 report-only checks and done-checker's advisories find is WARN and exits 0.
 
 done-checker skips its precheck, the blocking frontmatter check included, for a ticket already in done/, so this command
-also runs tools/validate_frontmatter.py on the ticket file and its artifacts folder. The folder must exist when the
-ticket's tier or route requires artifacts (never for an epic); where it exists it is validated. A FAIL there exits 1.
+also runs tools/validate_frontmatter.py on the ticket file and its artifacts folder, and done-checker's rule that the
+ticket's status and phase agree with the folder it is in. The artifacts folder must exist when the ticket's tier or route
+requires artifacts (never for an epic); where it exists it is validated. A FAIL there exits 1.
 
 Limit: "already recorded" means any hand-close run for the ticket id, so the second closure of a reopened ticket is not
 recorded by this command; record it with record_hand_orchestrated_closure.py.
@@ -41,7 +42,11 @@ from tools.agent_working_paths import (  # noqa: E402
     STORED_ARTIFACTS,
     TICKETS,
 )
-from tools.gate_checks.done_checker_static import staging_files_required  # noqa: E402
+from tools.gate_checks.done_checker_static import (  # noqa: E402
+    check_ticket_location_consistency,
+    extract_frontmatter,
+    staging_files_required,
+)
 
 RECORD = "tools/agent-monitoring/record_hand_orchestrated_closure.py"
 REVIEW = "tools/agent-monitoring/record_review.py"
@@ -126,12 +131,23 @@ def _ticket_file(ticket_id: str, root: Path) -> Path | None:
     return next((p for p in found if p.is_file()), None)
 
 
+def _ticket_step(ticket: Path, runner: Runner) -> Step:
+    """Validate the ticket's fields, then that its status and phase agree with its folder."""
+    step = _step("frontmatter ticket", [FRONTMATTER, str(ticket)], runner, _judge_frontmatter)
+    errors = check_ticket_location_consistency(ticket, extract_frontmatter(ticket.read_text(encoding="utf-8")) or {})
+    if not errors:
+        return step
+    found = "; ".join(e.removeprefix(f"{ticket}: ") for e in errors)
+    note = found if step.status == "PASS" else f"{step.note}; {found}"
+    return Step(step.name, "FAIL", note, step.output)
+
+
 def _frontmatter_steps(ticket_id: str, root: Path, runner: Runner) -> list[Step]:
     """Validate the ticket file and its artifacts folder (staging while it exists, else stored)."""
     ticket = _ticket_file(ticket_id, root)
     if ticket is None:
         return [Step("frontmatter ticket", "FAIL", "no ticket file in tickets/done/ or tickets/inprogress/")]
-    steps = [_step("frontmatter ticket", [FRONTMATTER, str(ticket)], runner, _judge_frontmatter)]
+    steps = [_ticket_step(ticket, runner)]
     folder = root / STAGING_ARTIFACTS / ticket_id
     if not folder.is_dir():
         folder = root / STORED_ARTIFACTS / ticket_id

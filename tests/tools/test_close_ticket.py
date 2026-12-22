@@ -192,3 +192,32 @@ def test_a_missing_artifacts_folder_fails_only_where_artifacts_are_required(tmp_
 
 def test_a_ticket_with_no_file_fails(tmp_path: Path) -> None:
     assert _front(tmp_path / "empty")["frontmatter ticket"] == "FAIL"
+
+
+INPROGRESS_FRONT = FRONT.replace("status: historical", "status: active").replace("phase: done", "phase: open")
+
+
+def _inprogress_tree(root: Path, ticket_front: str) -> Path:
+    _tree(root, ticket_front=ticket_front)
+    done = root / TICKETS / "done" / f"{TICKET}.md"
+    (root / TICKETS / "inprogress").mkdir(parents=True, exist_ok=True)
+    done.rename(root / TICKETS / "inprogress" / done.name)
+    return root
+
+
+@pytest.mark.parametrize("folder,front,named", [
+    ("done", FRONT, None),
+    ("done", FRONT.replace("status: historical", "status: active"), "status: location requires status: 'historical', got 'active'"),
+    ("done", FRONT.replace("phase: done", "phase: open"), "phase: location requires phase: 'done', got 'open'"),
+    ("inprogress", INPROGRESS_FRONT, None),
+    ("inprogress", INPROGRESS_FRONT.replace("phase: open", "phase: done"), "phase: location forbids phase: 'done'"),
+])
+def test_status_and_phase_must_agree_with_the_ticket_folder(tmp_path: Path, folder: str, front: str,
+                                                            named: str | None) -> None:
+    make = _tree if folder == "done" else _inprogress_tree
+    root = make(tmp_path, ticket_front=front)
+    steps = ct.close_ticket(TICKET, [], None, "abc123", runner=RealFrontmatter(), recorded=lambda _: True, root=root)
+    step = next(s for s in steps if s.name == "frontmatter ticket")
+    assert step.status == ("FAIL" if named else "PASS")
+    if named:
+        assert named in step.note
