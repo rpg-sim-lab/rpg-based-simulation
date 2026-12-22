@@ -3862,7 +3862,7 @@
     (LifecycleUpdate.genetic_profile_set, is_noop()/merge()); src/engine/patches.py
     (LifecyclePatch.apply()); src/core/builder.py (V2EntityBuilder.lifecycle(), V2EntityBuilder.birth_record()).
   proof_type: regression
-  test_path: tests/unit/progression/test_genetics.py::TestCombineGeneticProfiles::test_adventurer_parents_bias_toward_combat_attributes
+  test_path: tests/unit/progression/test_genetics.py::TestCombineGeneticProfiles::test_two_hero_parents_give_the_same_profile_as_two_citizen_parents
   divergence_note: null
   support_boundary: null
 - id: SOC-261
