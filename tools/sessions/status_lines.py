@@ -263,23 +263,17 @@ def _is_lead(role_id: str) -> bool:
     return role is not None and role.domain == "lead"
 
 
-def _validate(line: StatusLine) -> None:
-    st._check_role(line.from_role)
-    st._check_role(line.to)
-    check_pair(line.kind, line.state)
-    if not line.summary.strip() or len(line.summary) > SUMMARY_MAX:
-        raise ValueError(f"summary must be 1..{SUMMARY_MAX} characters")
-    if not all(isinstance(item, str) for item in line.evidence):
-        raise ValueError("evidence must be a list of path or sha strings")
+def _check_single_lines(line: StatusLine) -> None:
+    """Refuse a newline in any printed text: one line is printed per status line."""
     for name in ("summary", "step", "expected_response", "ticket_id", "evidence"):
         value = getattr(line, name)
         for text in value if isinstance(value, tuple) else (value,):
-            if text and text.splitlines() != [text]:  # one line is printed per status line
+            if text and text.splitlines() != [text]:
                 raise ValueError(f"{name} must not contain a newline")
-    if line.kind == "question" and not line.requires_action:
-        raise ValueError("a question needs requires_action")
-    if line.kind == "owner_flag" and not _is_lead(line.to):
-        raise ValueError(f"an owner_flag goes to a lead seat only, not {line.to!r}")
+
+
+def _check_urgent(line: StatusLine) -> None:
+    """The urgent fields come all together, or not at all."""
     extras = (line.urgency, line.severity, line.expected_response, line.fallback)
     if not line.urgent:
         if any(extras):
@@ -294,6 +288,22 @@ def _validate(line: StatusLine) -> None:
     st._check_role(line.fallback or "")
     if line.kind == "owner_flag" and not _is_lead(line.fallback or ""):
         raise ValueError(f"an owner_flag falls back to a lead seat only, not {line.fallback!r}")
+
+
+def _validate(line: StatusLine) -> None:
+    st._check_role(line.from_role)
+    st._check_role(line.to)
+    check_pair(line.kind, line.state)
+    if not line.summary.strip() or len(line.summary) > SUMMARY_MAX:
+        raise ValueError(f"summary must be 1..{SUMMARY_MAX} characters")
+    if not all(isinstance(item, str) for item in line.evidence):
+        raise ValueError("evidence must be a list of path or sha strings")
+    _check_single_lines(line)
+    if line.kind == "question" and not line.requires_action:
+        raise ValueError("a question needs requires_action")
+    if line.kind == "owner_flag" and not _is_lead(line.to):
+        raise ValueError(f"an owner_flag goes to a lead seat only, not {line.to!r}")
+    _check_urgent(line)
 
 
 def _rotate(root: Path, to: str) -> None:
