@@ -108,7 +108,7 @@ Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
 
 **What 8b proved:** its acceptance criterion and tests set the quest flag OFF only, while full runs have it ON.
 
-**Stale texts for the fix (src, not edited here):** the `GuildNeedScorer` docstring (src/ai/goals/scorers.py) and the `ENABLE_GUILD_QUEST_GENERATION` comment (src/domains/optimization/feature_flags.py) say the default does not reach a run; the kernel merges it. Also docs/guides/feature_flags.md: the flag's table row says Default OFF, while the registry says ON.
+**Stale texts for the fix (src, not edited here):** the `GuildNeedScorer` docstring (src/ai/goals/scorers.py) and the `ENABLE_GUILD_QUEST_GENERATION` comment (src/domains/optimization/feature_flags.py) say the default does not reach a run; the kernel merges it. docs/guides/feature_flags.md had four rows saying OFF for flags the registry sets ON and no row for seven flags; fixed here.
 
 **Halls:** eligible bodies with no guild at all in generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_world; frontier_marches has one eligible body 230 tiles from its hall.
 
