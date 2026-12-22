@@ -85,6 +85,7 @@ Built 2026-12-21 on branch agent-working-root-conftest-lazy-src (dispatch from a
 - q239 (2026-12-22, base e9fa821db vs head 96f5d3215, `-m "not slow"`, 69 chunks each, collected = ran: 14887 base, 14896 head, no INTERNALERROR): **FAIL**. Red at head only: `tests/unit/world/test_spawn_monster_catalog_faction.py::test_disabling_control_without_the_table_goblin_loses_endurance` (`module 'src' has no attribute 'systems'`; passes at base). Cause: the finder ran the snapshot inside `find_spec` for `src`, so Python executed `src` a second time and the subpackages already loaded were not attributes of the new module. Fixed by running the snapshot after the `src` package body through the normal spec; regression test in `tests/tools/test_root_conftest_lazy_src.py`. Needs a new comparison run at the new head.
 - q239 red at base only: `tests/unit/observability/test_duckdb_query_service.py::test_duckdb_anomaly_summary_query`, `_duckdb.OutOfMemoryException` (a 256 KiB block allocation failed), an environment failure; it passed at head.
 - 8 ids red at both sides.
+- 2026-12-22 light runs of `tests/tools/test_root_conftest_lazy_src.py` at d391fed41: 7 passed (7.9 s). In the first run `test_a_run_of_src_free_tests_imports_no_src` hit the 60 s medium budget (45 s in the second), while queue job q253 ran and `/proc/pressure/io` full avg300 was still 18%; alone it takes under 1 s. Read as host I/O load (inference); test unchanged.
 
 ## Files Changed
 
