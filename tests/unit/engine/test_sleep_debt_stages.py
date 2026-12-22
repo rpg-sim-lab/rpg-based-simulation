@@ -28,6 +28,7 @@ from src.engine.sleep_debt import (
     is_asleep,
 )
 from src.engine.tactical import TacticalDecisionSystem
+from tests.helpers.judgement import clock
 
 
 def _subject(debt, hp=100, hunger=0.0, readiness=100.0, eid=1):
@@ -78,8 +79,8 @@ def _walking(debt):
 
 
 def test_a_held_walk_stops_where_it_stands_when_the_debt_reaches_the_collapse_line():
-    assert MovementCandidateSelector.move_ends_here(_walking(SLEEP_DEBT.collapse_line), {1: _walking(SLEEP_DEBT.collapse_line)}) is True
-    assert MovementCandidateSelector.move_ends_here(_walking(SLEEP_DEBT.collapse_line - 1), {1: _walking(SLEEP_DEBT.collapse_line - 1)}) is False
+    assert MovementCandidateSelector.move_ends_here(_walking(SLEEP_DEBT.collapse_line), {1: _walking(SLEEP_DEBT.collapse_line)}, context=clock()) is True
+    assert MovementCandidateSelector.move_ends_here(_walking(SLEEP_DEBT.collapse_line - 1), {1: _walking(SLEEP_DEBT.collapse_line - 1)}, context=clock()) is False
 
 
 def test_a_sleep_is_held_until_the_debt_is_below_the_wake_line_and_it_falls_at_twice_the_accrual_rate():

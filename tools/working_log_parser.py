@@ -363,7 +363,9 @@ def apply_voids(rows: list) -> tuple[list, list]:
     return kept, applied
 
 
-def parse_pending_working_log_shards(data_root: Path = AGENT_MONITORING / "data") -> list:
+def parse_pending_working_log_shards(
+    data_root: Path = AGENT_MONITORING / "data", *, with_source: bool = False
+) -> list:
     """Read-only: every row still staged in a `<batch-id>.working_log.jsonl` shard under
     `data_root`, not yet folded into the canonical CSV by
     `working_log_writer.consolidate_pending_rows()` (TCK-20260925-WORKING-LOG-PER-TICKET-WRITE-
@@ -382,9 +384,12 @@ def parse_pending_working_log_shards(data_root: Path = AGENT_MONITORING / "data"
             if not line.strip():
                 continue
             try:
-                rows.append(json.loads(line))
+                row = json.loads(line)
             except (ValueError, TypeError):
                 continue
+            if with_source:
+                row["source_path"] = str(f)
+            rows.append(row)
     return apply_voids(rows)[0]
 
 

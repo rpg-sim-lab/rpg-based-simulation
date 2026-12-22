@@ -82,7 +82,7 @@ slower or more familiar — the native path is primary.
    - Read highest-authority matching docs (P0 first).
 
    **Step 3 — Prior ticket history:**
-   - `grep -i "<keyword>" agent-working/tickets/working_log.csv` for domain keywords.
+   - `python3 tools/working_log_writer.py --export | grep -i "<keyword>"` for domain keywords.
    - Read `agent-working/stored_artifacts/<ticket_id>/investigation.md` for up to 3 matching prior tickets.
 
    **Step 4 — Code files (follow-up only):**

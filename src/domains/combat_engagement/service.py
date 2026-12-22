@@ -10,8 +10,7 @@ from __future__ import annotations
 from typing import Optional
 
 from src.core.state import EntityState
-from src.core.state import AuthoritativeState
-from src.domains.combat_engagement.schema import CombatEngagementDecisionResult, OpponentModel
+from src.domains.combat_engagement.schema import CombatEngagementDecisionResult, OpponentModel, PowerJudgement
 from src.domains.combat_engagement.perception import OpponentPerceptionService
 from src.domains.combat_engagement.self_estimate import SelfCombatEstimateService
 from src.domains.combat_engagement.risk_evaluator import EngagementRiskEvaluator
@@ -27,7 +26,7 @@ class CombatEngagementDecisionService:
     def evaluate(
         actor: EntityState,
         target: EntityState,
-        state: AuthoritativeState,
+        judgement: PowerJudgement,
         memory: Optional[OpponentModel] = None,
         objective_pressure: float = 0.0,
     ) -> CombatEngagementDecisionResult:
@@ -36,7 +35,7 @@ class CombatEngagementDecisionService:
         """
         # Fear avoidance: entity that has been defeated by this target >= 3 times avoids engagement.
         if actor.social.combat_loss_counts.get(target.id, 0) >= 3:
-            opponent_est = OpponentPerceptionService.estimate(actor, target, memory, state=state)
+            opponent_est = OpponentPerceptionService.estimate(actor, target, judgement, memory)
             self_est = SelfCombatEstimateService.estimate(actor)
             from src.domains.combat_engagement.schema import CombatPosture, EngagementRiskEvaluation
             risk_eval = EngagementRiskEvaluation(
@@ -55,14 +54,13 @@ class CombatEngagementDecisionService:
                 reason="fear_avoidance: defeated by this opponent 3+ times",
             )
 
-        opponent_est = OpponentPerceptionService.estimate(actor, target, memory)
+        opponent_est = OpponentPerceptionService.estimate(actor, target, judgement, memory)
         self_est = SelfCombatEstimateService.estimate(actor)
-        risk_eval = EngagementRiskEvaluator.evaluate(actor, opponent_est, self_est, objective_pressure)
+        risk_eval = EngagementRiskEvaluator.evaluate(actor, opponent_est, self_est, judgement.own_power, objective_pressure)
 
         return CombatPostureSelector.select(
-            actor_id=actor.id,
-            target_id=target.id,
             opponent_est=opponent_est,
             self_est=self_est,
             risk_eval=risk_eval,
+            judgement=judgement,
         )

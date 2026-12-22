@@ -4396,4 +4396,9 @@
   proof_type: regression
   test_path: tests/unit/engine/test_guild_join_phase.py::test_join_at_the_guild_hall_opens_one_membership; tests/unit/engine/test_guild_join_phase.py::test_death_closes_in_the_death_tick; tests/unit/engine/test_guild_join_phase.py::test_leave_closes_with_left; tests/unit/core/test_guild_state.py::test_two_guild_memberships_lookup_returns_both; tests/integration/worldassembly/test_guild_hall_per_module_world.py
   divergence_note: 'Divergence 2.280. Live leave traffic starts when stage 8c lets an adventurer lose its occupation; until then the leave path is proven by unit tests only.'
-  support_boundary: 'The leave path is not reachable in play until stage 8c (TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP).'
+  support_boundary: 'The leave path is not reachable in play until stage 8c (TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP).
+    Joining does not happen in play as measured (TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE):
+    with `ENABLE_GUILD_QUEST_GENERATION` ON (the kernel''s default) the quest visit
+    `guild` and `guild_join` score the same and the tie sorts `guild` first, so the
+    join is not taken while the body has room for a project. The join is proven with
+    the flag OFF only.'

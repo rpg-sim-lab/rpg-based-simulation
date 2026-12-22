@@ -20,7 +20,7 @@ Entities evaluate multiple "Concerns" and select the one with the highest calcul
 | **Tier 1: Survival** | `danger`, `fleeing` | Avoidance of death or incapacitation. |
 | **Tier 2: Biological** | `hunger`, `sleep`, `exhaustion` | Maintaining operational biological stats. |
 | **Tier 3: Social** | `social`, `grudge`, `bond` | Protecting allies or seeking revenge. |
-| **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a `CITIZEN` entity taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle. |
+| **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a `CITIZEN` entity taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle; taking it writes the occupation as well as the legacy role (ch01 Identity Fields, divergence 2.282). |
 
 A completed or resolved objective carries no pull and never holds a subject against a present threat (owner point 1, #715 7076062275; AGENCY-07 and its 2026-11-22 amendments in `docs/world_rules/knowledge-agency/agency-decision.md`). Limits: this does not yet hold in code. A resolved objective can still pull a fleeing subject back toward it, and a need step's route can take a subject next to a present threat (two strict xfails on the free-meal branch); TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT fixes both.
 
@@ -1262,7 +1262,10 @@ weight(role) = max(WEIGHT_FLOOR,
   of how skewed the other three terms get -- the structural guard behind the convergence property
   below.
 
-**Durable record.** The roll produces exactly one `IdentityUpdate(role_set=<role>)`, merged via
+**Durable record.** The roll produces exactly one identity write: the occupation of the role that
+declares `open_job` for the drawn legacy role, and the legacy role it declares
+(`IdentityUpdate(role_set=..., occupation_set=...)`; ch01 Identity Fields, divergence 2.282). With no
+such role neither field is written and the child still becomes an adult. The write is merged via
 `replace()` onto the same `EntityUpdate.identity` that already carries `life_stage_set` for this
 tick's CHILD->ADULT transition -- committed only through the authoritative apply pipeline
 (`ApplyPath.apply_generation`/`IdentityPatch.apply()`), never a direct-mutation shortcut. The
@@ -1673,6 +1676,16 @@ formula. Combat is a second, better information source (§13.4); witnessing comb
 
 ### 13.2 True power, apparent power, and the estimate
 
+**The decision law (M1 item 2, `TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`; the one place this rule is written).** Every "can I win?" decision, whether a posture, an outmatched check, a hunt or the order of targets, reads one judgement, `judge_power(observer, other, state)`, and nothing else. It returns the other's perceived power band and the observer's own band on one scale (the cuts, `band_step`, `avoid_ratio` and the confidences are data in the power settings), the basis of the read, and its confidence:
+- **Basis.** OBSERVED: the observer perceives the other now. FOUGHT: it also holds an opponent-memory entry for this individual and its wits are at least medium, so it reads the other's true band. KIND_BELIEF: a body with low wits, or one with no species, goes by the other's apparent size and its kind's common belief (`believed_danger_rank`).
+- **One scale.** Opponent power is the observer's own power, as the unit, scaled by `band_step` to the power of (perceived band minus own band). The own band counts the observer's own wounds (a body under half hp counts itself one band lower); its `own_power` stays unscaled as the unit. The visible weapon is a signal that a body can read, never a power term, and the observation noise and the memory blend no longer reach the decision.
+- **Memory** changes the confidence and the uncertainty only, never the power or the band.
+- **Posture.** The observer avoids when `band_step` to the power of (perceived band minus own band) is strictly above `avoid_ratio`; an equal band is not avoided.
+- **Target order.** A subject ranks the hostiles it sees by perceived band against its own band (the own band is the same for each, so it cancels), then by the visible hp fraction and distance.
+- **No second path.** Outside the seam no decision module reads `true_power`, `apparent_power`, a raw combat stat of another body or a believed-danger number; a source test pins this with an empty allow-list.
+
+The staged pipeline below is how the seam builds its read of another body and what the observer's uncertainty is made of; where it says an estimate or a noise term drives a decision, the law above supersedes it.
+
 The pipeline has three distinct stages, kept distinct on purpose:
 
 ```
@@ -2024,10 +2037,7 @@ term should be derived the same way — a stable key built from `(seed, tick, ob
 observed_id)` hashed and mapped into the error range, never a call to `DeterministicRNG` or any
 other seeded-but-stateful generator.
 
-**Where the noise applies**: a witness's impression of a fight carries the observation noise into its opponent memory
-(`src/domains/combat_engagement/phase.py:217`, `perception.py:97`), and later decisions blend that memory. A fresh look at an opponent during a decision
-(`CombatEngagementDecisionService.evaluate`, `service.py:58`) has the gap-driven uncertainty but no noise. This is intended (ruled 2026-12-14). The
-fear-avoidance branch (`service.py:39`) also applies the noise; its posture is fixed to `AVOID`.
+**Where the noise applies**: nowhere in a decision or a stored impression. The decision reads the band through the seam (§13.2), and memory changes only its confidence and uncertainty, so a witness's impression of a fight is repeatable: the same fight gives the same stored estimate and uncertainty. The noise function is a kept seam with no caller since `TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`; this is not a law in force, and the cognition rework decides what noise a read carries.
 
 ### 13.10 What this does not yet do
 
