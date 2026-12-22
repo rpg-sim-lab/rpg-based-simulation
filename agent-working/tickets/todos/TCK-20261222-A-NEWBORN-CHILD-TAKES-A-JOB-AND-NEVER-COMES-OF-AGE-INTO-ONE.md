@@ -51,8 +51,8 @@ With 8a merged, the child also carries the occupation label, for example `worker
 
 ## Scope
 1. A body that is a CHILD never scores the job-change goal. The life stage is read from the body, with no per-kind or per-role exception.
-2. Leave the paid shift and harvesting as they are (listed above): a child that may not earn has no way to buy food, so barring it from shifts needs a design ruling first.
-3. State the rule in Bible 04 beside section 9, and update parity STRAT-259.
+2. Leave the paid shift and harvesting as they are (designer ruling 2026-12-22, relayed by rpg-planner). A shift sets no role; it is an ordinary way to get meal money (SURV-06, EXCH-02). The 0.5 harvesting multiplier applies to the HARVESTING goal only; a hungry child's forage step is scored under HUNGER, with no child multiplier.
+3. State the rule in Bible 04 beside section 9, and update parity STRAT-259. Add this limits line: "A child still earns a meal by a paid shift: no parent feeds its young yet (TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG)."
 
 ## Out of Scope
 - The coming-of-age roll itself, and the open-job table of 8a.
@@ -60,11 +60,13 @@ With 8a merged, the child also carries the occupation label, for example `worker
 
 ## Acceptance Criteria
 - A child citizen beside an open, fitting job keeps role and occupation in a real-kernel scenario; an adult in the same place takes the job (control).
+- A hungry CHILD with no coin that knows an inn still gets the EARN_THEN_BUY step, and its role and occupation are unchanged after the shift.
 - A child that comes of age as a citizen still gets its roll.
 - The number of job changes by children in the comparison run above is 0.
 
 ## Related Tickets
 - TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION: its PR body discloses this.
+- TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG: takes feeding by parents into its scope (rpg-planner files that text)
 - TCK-20260824-OCCUPATION-CHANGE-TRIGGER, TCK-20260902-COMING-OF-AGE-ARCHETYPE-CHOICE
 
 ## Related Docs
@@ -79,8 +81,7 @@ With 8a merged, the child also carries the occupation label, for example `worker
 
 ## Assumptions / Open Questions
 - Once fixed, no job change is left in the measured seed-42 worlds, so 8a's writer is shown there only by its staged scenario.
-- For rpg-planner: may a CHILD work a paid shift for a meal? If not, who feeds it? Not decided here.
-- Whether older children may do lighter work is a design question for rpg-planner; this ticket assumes no job for a CHILD.
+- Decided: no job (role change) for a CHILD; paid shifts stay open to it (Scope 2).
 
 ## Durable state, lifecycle and clocks
 None new. It reads `identity.life_stage`, which the lifecycle system owns.
