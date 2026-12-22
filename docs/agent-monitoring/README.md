@@ -382,7 +382,8 @@ Move the ticket to `agent-working/tickets/done/`, then run
 `record_hand_orchestrated_closure.py` arguments (`--tier`, `--title`, `--log-summary`, `--events`, `--path-reason`).
 It records the closure (skipped when already recorded), records the review, and runs done-checker, the mechanism-registry
 changed-code check and the docs search. It exits 1 when a record or done-checker fails, or a tool crashes; report-only
-findings are `WARN`. Each tool still runs on its own.
+findings are `WARN`. Each tool still runs on its own. Limit: any earlier hand-close run for the ticket id counts as
+already recorded, so record the second closure of a reopened ticket with `record_hand_orchestrated_closure.py` itself.
 
 ## Closing a finished week
 

@@ -55,6 +55,11 @@ def test_a_recorded_ticket_is_not_recorded_twice() -> None:
     assert ct.RECORD not in [c[0] for c in runner.calls]
 
 
+def test_arguments_ignored_for_a_recorded_ticket_are_named() -> None:
+    steps, _ = _close(FakeRunner(), recorded=True, record_args=("--reveiw-ref", "12#34"))
+    assert "ignored arguments: --reveiw-ref 12#34" in ct.render(TICKET, steps)
+
+
 def test_no_run_and_no_recorder_arguments_fails() -> None:
     _, statuses = _close(FakeRunner(), record_args=())
     assert statuses["record closure"] == "FAIL"

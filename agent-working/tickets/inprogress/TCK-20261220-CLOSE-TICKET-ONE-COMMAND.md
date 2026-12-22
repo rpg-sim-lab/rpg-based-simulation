@@ -78,7 +78,8 @@ Revert; the five tools are untouched, so the old path works as before.
 ## Test Summary
 - `tests/tools/test_close_ticket.py`: 20 passed (light run). With the paths, orphan and file-name guards, before the import fix: 52 passed.
 - AC4 comparison 1 of 3 (2026-12-22, TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE, already closed): the command and the separate tools agree (done-checker PASS, 0 drift, no required docs, 14 candidates). It also found a defect the tests missed: run as a script, a system `validate` package shadowed the repo module; fixed, with a test.
-- AC4 comparisons 2 and 3: not done yet.
+- AC4 comparisons 2 and 3: not done yet (planner: hold the ticket open until both exist). Comparison 1 skipped the record step, so the step that writes is not yet compared. Comparison 2 is the lazy conftest close, comparison 3 the R11 close.
+- Review of 635593c27: a skipped record step now names the ignored arguments; the reopened-ticket limit is in the docstring and README. 21 passed (light).
 
 ## Files Changed
 - tools/gate_checks/close_ticket.py

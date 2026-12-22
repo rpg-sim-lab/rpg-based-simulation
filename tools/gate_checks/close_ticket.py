@@ -9,6 +9,9 @@ a subprocess with its own output printed: record the closure (skipped when the t
 record the review (only with --review-ref), done_checker_static, the mechanism-registry changed-code check and the docs
 search. Exit 1 when the closure record, the review record or done-checker fails, or when any tool crashes; what the two
 report-only checks and done-checker's advisories find is WARN and exits 0.
+
+Limit: "already recorded" means any hand-close run for the ticket id, so the second closure of a reopened ticket is not
+recorded by this command; record it with record_hand_orchestrated_closure.py.
 """
 from __future__ import annotations
 
@@ -134,7 +137,10 @@ def close_ticket(ticket_id: str, record_args: list[str], review_ref: str | None,
     """Run the five steps in order; a failing step never stops the ones after it."""
     steps = []
     if recorded(ticket_id):
-        steps.append(Step("record closure", "SKIP", "a hand-close run is already recorded; nothing written"))
+        note = "a hand-close run is already recorded; nothing written"
+        if record_args:
+            note += f"; ignored arguments: {' '.join(record_args)}"
+        steps.append(Step("record closure", "SKIP", note))
     elif record_args:
         steps.append(_step("record closure", [RECORD, "--ticket-id", ticket_id, *record_args], runner, _judge_record))
     else:
