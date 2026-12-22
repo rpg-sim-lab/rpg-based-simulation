@@ -19,7 +19,7 @@ def test_declare_writes_exactly_one_row_with_the_documented_fields(tmp_path, mon
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-1")
     monkeypatch.setenv("SESSION_ROLE", "agent-working-implementer")
     assert rb.main(["declare", "--kind", "HARD", "--row", "a ticket closed", "--data-dir", str(tmp_path)]) == 0
-    (path,) = list(tmp_path.glob("*/reset_boundary.jsonl"))
+    (path,) = list(tmp_path.glob("*/*.reset_boundary.jsonl"))
     (row,) = [json.loads(x) for x in path.read_text().splitlines()]
     assert set(row) == {"ts", "session_id", "session_role", "kind", "row", "handover_rel", "handover_sha256"}
     assert (row["kind"], row["row"], row["session_id"], row["session_role"]) == ("HARD", "a ticket closed", "sess-1", "agent-working-implementer")

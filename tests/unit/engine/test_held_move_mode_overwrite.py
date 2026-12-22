@@ -27,6 +27,7 @@ from src.strategy.destination_suppression import (
     regroup_to_town_update,
 )
 from src.systems.strategic import StrategicIntelligenceSystem
+from tests.helpers.judgement import clock
 
 OLD = (14.0, 10.0)
 NEW = (3.0, 3.0)
@@ -171,4 +172,4 @@ def test_an_untracked_cover_move_ends_when_the_entity_it_names_is_dead_inactive_
     if target == "inactive":
         threat = replace(threat, lifecycle=replace(threat.lifecycle, active=False))
     entities = {1: body} if target == "gone" else {1: body, QUARRY: threat}
-    assert MovementCandidateSelector.move_ends_here(body, entities) is (target != "live")
+    assert MovementCandidateSelector.move_ends_here(body, entities, context=clock()) is (target != "live")

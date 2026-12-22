@@ -150,6 +150,16 @@ def test_edit_ratchet_hook_is_wired_advisory():
     assert sum("edit_ratchet_hook" in h["command"] for g in groups for h in g["hooks"]) == 1
 
 
+def test_precompact_runs_the_seat_hook_on_auto_compaction_only_and_fail_open() -> None:
+    """TCK-20261222-CONTEXT-PILOT-SWITCH-ON (owner, #1093 7944111649): it must never block a compaction."""
+    ((group,),) = [_load_settings()["hooks"]["PreCompact"]]
+    (entry,) = group["hooks"]
+    assert group["matcher"] == "auto" and entry["timeout"] == 5
+    command = entry["command"]
+    assert command.endswith("|| true")
+    assert command.index("test -f") < command.index('python3 "$R/tools/sessions/seat_hook.py"')
+
+
 def test_seat_hook_is_wired_once_per_event_and_fail_open() -> None:
     """TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING (owner, #1093 7687328886)."""
     hooks = _load_settings()["hooks"]

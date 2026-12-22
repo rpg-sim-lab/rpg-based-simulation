@@ -27,7 +27,7 @@ end of the ISO week named by the newest dated `agent-working/agent-monitoring/re
 `RETRO-ALL.md` and names that do not parse are ignored; no dated retro means every run counts).
 Once that count reaches 5, it injects an `additionalContext` reminder to run
 `/agent-monitoring-retro` — advisory only, it never blocks a tool call, and it
-fires at most once per session. Run `/agent-monitoring-retro` to invoke the
+fires once per session for each count, so again when the count rises. Run `/agent-monitoring-retro` to invoke the
 skill directly instead of waiting for the nudge.
 
 ---

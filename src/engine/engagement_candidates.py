@@ -14,11 +14,11 @@ from src.engine.hostility import (
 )
 
 if TYPE_CHECKING:
-    from src.core.state import EntityState
+    from src.core.state import AuthoritativeState, EntityState
 
 
 def select_engagement_candidate(
-    actor: EntityState, nearby: List[EntityState], *, night: bool, tick: int
+    actor: EntityState, nearby: List[EntityState], *, state: AuthoritativeState
 ) -> Tuple[Optional[EntityState], bool]:
     """
     The one body `actor` appraises this tick, as (body, is_attack_target), judged by the same test as tactical
@@ -37,10 +37,10 @@ def select_engagement_candidate(
     recent_hit: Optional[EntityState] = None
     danger: Optional[EntityState] = None
     for other in sorted(nearby, key=dist_sq):  # stable: equal distances keep the spatial query's order
-        regard = relation(actor, other, identity, night=night, tick=tick)
+        regard = relation(actor, other, identity, state=state)
         if regard in ATTACK_RELATIONS:
             return other, True
-        if recent_hit is None and recently_fought(actor, other, tick) and (is_wild_creature(actor) or is_wild_creature(other)):
+        if recent_hit is None and recently_fought(actor, other, state.tick) and (is_wild_creature(actor) or is_wild_creature(other)):
             recent_hit = other
         if danger is None and regard in (Relation.THREATENING, Relation.WARY):
             danger = other

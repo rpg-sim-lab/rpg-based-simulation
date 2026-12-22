@@ -17,9 +17,11 @@ SCHEMA = "#schema=1"
 EXT_FILE = "host_queue_ext.tsv"
 STANDING_FILE = "host_queue_standing.tsv"
 AUDIT_FILE = "host_queue_audit.tsv"
+CAPS_FILE = "host_queue_caps.tsv"
 EXT_COLUMNS = ("id", "class", "approver_role", "approver_instance", "approval_path", "standing_id", "approved_sha", "ticket", "pruned_at", "pruned_bytes")
 STANDING_COLUMNS = ("standing_id", "approver_role", "approver_instance", "wrapper_sha", "roots", "run_id", "phase", "granted_at", "expires_at", "revoked_at")
 
+CAPS_COLUMNS = ("id", "minutes", "memory_mb", "lane", "set_by", "set_at")
 AUDIT_COLUMNS = ("event", "at", "action", "job_id", "other_id", "actor_role", "actor_instance", "reason")
 
 
@@ -99,3 +101,16 @@ def standing_table(root: Path) -> Table:
 def audit_table(root: Path) -> Table:
     """The audit record of manual exceptions (withdraw, priority move). One row per event, never rewritten."""
     return Table(root / AUDIT_FILE, AUDIT_COLUMNS)
+
+
+def caps_table(root: Path) -> Table:
+    """One row per approved job (v6): its time and memory cap and its lane. host_runner.sh reads the same file with awk, so the
+    schema line and the header must stay byte-identical to HQ_CAPS_SCHEMA and HQ_CAPS_HEADER in v6/host_queue_common.sh."""
+    return Table(root / CAPS_FILE, CAPS_COLUMNS)
+
+
+def append_audit(root: Path, at: str, action: str, job_id: str, other_id: str, actor_role: str, actor_instance: str, reason: str) -> None:  # noqa: PLR0913 - the audit row's columns
+    """Append one audit row. Caller holds the ledger lock."""
+    table = audit_table(root)
+    table.upsert({"event": f"{at}-{len(table.rows()) + 1}", "at": at, "action": action, "job_id": job_id, "other_id": other_id,
+                  "actor_role": actor_role, "actor_instance": actor_instance, "reason": reason})

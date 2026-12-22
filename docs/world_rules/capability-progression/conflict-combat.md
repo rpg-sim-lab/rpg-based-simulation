@@ -102,9 +102,9 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
   - Monster factions keep faction hostility until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands. The accepted rule (CONFLICT-05, owner 2026-11-19, #715 6985558474) regards a monster kind by its declared reason to fight; faction hostility remains a reason to fight only between people-kinds.
   - **Still CONFLICTING for people after hunting (rpg-planner's read of `origin/main`,
     2026-10-09):** pursuit and intercept start from membership in the hostile list alone
-    (`src/engine/tactical.py`: faction hostility, plus PREDATION once hunting lands). The KNOW-04
-    capability estimate (`combat_capability_against`, `:375`) is read only to order targets,
-    never to decide whether to engage. The only thing that pre-empts a pursuit is the AGENCY-07
+    (`src/engine/tactical.py`: faction hostility, plus PREDATION once hunting lands). Since PR2 of M1
+    item 2 the one power judgement (`judge_power`) orders the targets; the 2026-10-09 read stands for
+    whether a pursuit starts. The only thing that pre-empts a pursuit is the AGENCY-07
     safety retreat (`:231`). So an unarmed worker charges a scout, and in `urban_political`, seed
     43, a merchant's intercept started the loop that ran six people off the map. "On top of the
     appraisal, not instead of it" needs a pursuit to start from appraisal (can I overcome it,

@@ -19,6 +19,7 @@ from src.engine.apply import ApplyPath
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.scheduler import NEED_WAKE_CADENCE
 from src.engine.tactical_threat import ThreatTerm, hostile_acts_on, present_threat_terms
+from tests.helpers.judgement import clock
 
 TICK = 500
 
@@ -101,7 +102,7 @@ def test_wounded_adjacent_closing_and_outmatched_are_threat_terms_but_not_acts()
     subject = replace(_subject(), combat=replace(_subject().combat, hp=30, max_hp=100))
     hostile = replace(_hostile(at=(1.0, 0.0)), navigation=replace(_hostile().navigation, last_position=(4.0, 0.0), last_moved_tick=TICK - 1),
                       combat=replace(_hostile().combat, atk=80, max_hp=400, hp=400))
-    terms = present_threat_terms(subject, [hostile])
+    terms = present_threat_terms(subject, [hostile], clock())
     assert {ThreatTerm.WOUNDED, ThreatTerm.ADJACENT, ThreatTerm.CLOSING, ThreatTerm.OUTMATCHED} <= set(terms)
     assert hostile_acts_on(hostile, subject, TICK)  # PERC-02b: the closing step is observable, so it is the act (the one observable, divergence 2.211)
     still = replace(hostile, navigation=replace(hostile.navigation, last_position=None))

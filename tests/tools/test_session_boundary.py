@@ -39,7 +39,7 @@ def _msg(to, text, session="s1"):
 
 
 def _events(data_dir):
-    return [json.loads(line) for f in data_dir.glob("*/role_boundary.jsonl") for line in f.read_text().splitlines()]
+    return [json.loads(line) for f in data_dir.glob("*/*.role_boundary.jsonl") for line in f.read_text().splitlines()]
 
 
 # ---- pure checks ------------------------------------------------------------------------------
@@ -146,7 +146,8 @@ def test_role_boundary_file_is_not_an_events_shard_so_the_vocabulary_ratchet_nev
     data = tmp_path / "data"
     bd.advise(_edit("src/engine/a.py"), _caller("agent-working-implementer"), ROSTER, tmp_path / "r", data)
     assert not list(data.glob("*/events.jsonl")) and not list(data.glob("*/runs.jsonl"))
-    assert [p.name for p in data.glob("*/*.jsonl")] == ["role_boundary.jsonl"]
+    (name,) = [p.name for p in data.glob("*/*.jsonl")]
+    assert name.endswith(".role_boundary.jsonl")
 
 
 def test_unresolved_caller_and_unrelated_tools_log_nothing(tmp_path):
@@ -175,7 +176,7 @@ def test_state_write_failure_never_repeats_a_warning(tmp_path):
 
 def test_write_event_end_to_end_writes_one_json_line(tmp_path):
     assert bd.write_event({"event": "role_boundary", "kind": "k"}, tmp_path) is True
-    (line,) = [json.loads(x) for f in tmp_path.glob("*/role_boundary.jsonl") for x in f.read_text().splitlines()]
+    (line,) = [json.loads(x) for f in tmp_path.glob("*/*.role_boundary.jsonl") for x in f.read_text().splitlines()]
     assert line["kind"] == "k"
 
 

@@ -26,6 +26,7 @@ from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
+from tests.helpers.judgement import clock
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -150,7 +151,7 @@ def test_a_navigation_only_errand_walk_still_walks_and_a_pursuit_still_live_reta
     target = _fighter(2, (30.0, 31.0), Faction.MONSTER_HORDE, strong=False)
     errand = _holder("ENTITY_ACT", {}, target=(40.0, 40.0), mode=MovementMode.WANDER)
     state = AuthoritativeState(tick=2, seed=1, entities={1: errand, 2: target})  # (tick + id) % 3 == 0 passes the WANDER cadence
-    assert MCS.movement_target(errand, None, state.entities) == (40.0, 40.0)
+    assert MCS.movement_target(errand, None, state.entities, context=clock()) == (40.0, 40.0)
     assert 1 in MCS.select(state, None, [1])
     pursuit = _holder("ENTITY_MOVE", {"target_id": 2})
-    assert MCS.movement_target(pursuit, None, state.entities) == (30.0, 31.0)
+    assert MCS.movement_target(pursuit, None, state.entities, context=clock()) == (30.0, 31.0)

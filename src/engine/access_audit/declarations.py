@@ -55,7 +55,8 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("action_routing", "src.engine.pipeline_phases.actions:ActionRoutingPhase.route", ('entities', 'tick'), ('eu:new_position', 'eu:moved_this_tick', 'eu:combat', 'eu:interaction', 'eu:task', 'eu:navigation', 'eu:strategic'), "phase_graph", True)),
     _d(("position_swaps", "src.engine.pipeline_phases.movement:MovementPhase.resolve_position_swaps", ('entities',), ('eu:new_position', 'eu:moved_this_tick'), "phase_graph", True)),
     _d(("movement_routing", "src.engine.pipeline_phases.movement:MovementPhase.route_movement_intent", ('entities',), ('eu:new_position', 'eu:moved_this_tick', 'eu:navigation'), "phase_graph", True)),
-    _d(("combat_engagement", "src.domains.combat_engagement.phase:CombatEngagementPhase.apply", ('entities', 'tick', 'world_time'), ('eu:combat', 'eu:strategic', 'eu:cognition_bundle_set', 'eu:property_updates'), "feasibility_review_s2", False)),
+    # world_time still read via select_candidate(state=) -> appraisal is_night; outside the entry-only scan
+    _d(("combat_engagement", "src.domains.combat_engagement.phase:CombatEngagementPhase.apply", ('entities', 'tick'), ('eu:combat', 'eu:strategic', 'eu:cognition_bundle_set', 'eu:property_updates'), "feasibility_review_s2", False)),
     _d(("interaction_routing", "src.engine.pipeline_phases.interactions:InteractionPhase.route_interaction_intent", ('entities',), ('eu:interaction',), "phase_graph", True)),
     _d(("interaction_enforcement", "src.engine.interaction:InteractionSystem.enforce", ('chests', 'corpses', 'entities', 'ground_items', 'resource_nodes', 'tick'), ('eu:inventory', 'eu:social', 'su:resource_updates', 'su:node_updates'), "phase_graph", True)),
     _d(("building_sabotage", "src.engine.sabotage:BuildingSabotageSystem.resolve", ('entities',), ('su:building_updates', 'eu:social'), "phase_graph", False)),
@@ -64,6 +65,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("world_emergence", "src.domains.world_emergence.phase:WorldEmergencePhase.execute", ('entities', 'seed', 'tick'), ('su:*',), "phase_graph", False)),
     _d(("quest_rewards", "src.engine.pipeline_phases.quests:QuestRewardPhase.resolve", (), ('eu:reward', 'eu:identity', 'eu:inventory', 'eu:resource_transfers'), "phase_graph", True)),
     _d(("guild_visit", "src.engine.pipeline_phases.guild_visit:GuildVisitPhase.resolve", ('buildings', 'entities', 'feature_flags'), ('su:quest_registry_add', 'eu:strategic'), "first_pass", False)),
+    _d(("guild_join", "src.engine.pipeline_phases.guild_join:GuildJoinPhase.resolve", ('entities', 'guilds', 'tick'), ('su:guild_updates', 'eu:strategic'), "first_pass", False)),
     _d(("shop", "src.engine.shop:ShopSystem.enforce", ('buildings', 'entities', 'tick'), ('eu:inventory', 'eu:social', 'su:resource_updates'), "phase_graph", True)),
     _d(("paid_information", "src.engine.pipeline_phases.paid_information:PaidInformationTransactionSystem.enforce", ('entities', 'information_providers', 'tick'), ('eu:inventory', 'eu:strategic', 'su:information_providers_update'), "first_pass", True)),
     _d(("fight_record", "src.engine.pipeline_phases.fight_record:FightRecordPhase.resolve", ('entities',), ('eu:fight_blows', 'eu:fight_record_clear', 'eu:resource_transfers'), "first_pass", True)),  # levelling step 2: routes this tick's blows (U), closes fights

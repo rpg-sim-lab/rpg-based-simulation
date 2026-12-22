@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c061c8591f97748964aab8e5ddb16ce628d192f0",
+  "close_ts": "2026-12-22T08:16:39Z",
+  "closure_id": "TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS",
+    "claude-TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS-1797927397312"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "e47494a4-679c-44d4-93a9-e5d1e1f3a82d": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "e47494a4-679c-44d4-93a9-e5d1e1f3a82d"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS",
+  "tier": "standard",
+  "writer": "hand"
+}

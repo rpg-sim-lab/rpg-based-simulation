@@ -86,7 +86,7 @@ slower or more familiar — the native path is primary.
    - Read highest-authority matching docs (P0 first).
 
    **Step 3 — Prior ticket history:**
-   - `grep -i "<keyword>" agent-working/tickets/working_log.csv` for domain keywords.
+   - `python3 tools/working_log_writer.py --export | grep -i "<keyword>"` for domain keywords.
    - Read `agent-working/stored_artifacts/<ticket_id>/investigation.md` for up to 3 matching prior tickets.
 
    **Step 4 — Code files (follow-up only):**
@@ -101,7 +101,7 @@ slower or more familiar — the native path is primary.
 3. **Structure** — one synthesis agent takes all investigation results and produces properly-formed ticket fields: real file paths from grep, concrete ACs from code evidence, correct tier from scope, author's intent preserved in request_summary. After the agent returns, two orchestrator-run checks narrow the batch before Write — never delegate either to a sub-agent:
    - **`short_scope` dedup** (`create-tickets.js:559-574`, plain JS logic, no bash call): if the Structure agent produced two tasks with the same `short_scope` despite instructions, drop the second silently and log a `WARNING:` — do not write duplicate files.
    - **Tag-registry gate** (`create-tickets.js:576-614`, orchestrator-run bash): run `python3 -c "...from tag_registry import check_tags_registered; ..."` against the full batch's tag set. Any task carrying a tag `check_tags_registered()` flags as unregistered is filtered OUT of the write set (not written), a `blocked`-status event is pushed, and a log line tells the user to register the tag (`python3 tools/tag_registry.py add <tag> --category <cat> --note "..."`) and re-run to pick up the skipped concern. This narrows the batch — it does **not** abort the whole run over one task's tag.
-4. **Write** — creates `TCK-YYYYMMDD-<SHORT-SCOPE>.md` per task into the output folder (parallel), using only the tasks that survived both checks above.
+4. **Write** (every ticket carries a required `## Durable state, lifecycle and clocks` section after Assumptions: `N/A: <reason>` or short answers; see `.claude/agents/ticket-scoper.md`) — creates `TCK-YYYYMMDD-<SHORT-SCOPE>.md` per task into the output folder (parallel), using only the tasks that survived both checks above.
 5. **Link** — if `epic_id` given, appends the new ticket IDs to the epic's `## Related Tickets` section.
 
 ## Notes
@@ -109,6 +109,8 @@ slower or more familiar — the native path is primary.
 - The proposal author does NOT need to provide file paths or acceptance criteria — the Investigate phase derives them from the codebase
 - Output folder defaults to `agent-working/tickets/todos/<inferred-name>/` — inferred from the proposal topic
 - Concerns already fully covered by existing tickets are detected in Investigate and skipped (reported as duplicates)
+- A concern whose investigator could not run (the agent returned null) is never reported as covered (`TCK-20261006-CREATE-TICKETS-FAILED-INVESTIGATIONS-REPORTED-AS-COVERED`): when nothing can be created and at least one concern was not investigated, the run returns `INVESTIGATION_FAILED` with `failed_concerns`, `failed_count` and the likely cause; with some failures and some tickets created, the return value lists `failed_concerns`. `NOTHING_TO_CREATE` with "All concerns are already covered" means every concern was investigated and judged a duplicate. The usual cause of a total failure is a session launched outside the repo root ("agent type 'concern-investigator' not found"); relaunch from the repo root or a role worktree.
+- A write agent that returned null never counts as written (`TCK-20261006-CREATE-TICKETS-FAILED-WRITES-REPORTED-AS-DONE`): if no ticket was written the run returns `WRITE_FAILED` with `failed_writes` (the planned ticket ids) and the likely cause; if some were written the status stays `DONE`, `failed_writes` names the failed ones and the message says "N of M ... Failed to write: ...". A failed ticket is not in `ticket_ids`, SEQUENCE.md or the epic link.
 - Concerns are split or merged based on what investigation reveals about the actual code structure
 - If intra-batch ticket dependencies are detected, a `SEQUENCE.md` is written to enforce implementation order
 - After creation, run `/implement-epic folder=<output_folder>` to implement the tickets

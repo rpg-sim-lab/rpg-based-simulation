@@ -3,21 +3,32 @@
 
 The kernel's own update still carries the timers (the governor, `_metrics` and the perf baselines read them); only the copy handed to the
 replay emit is stripped. No run id is written into a chunk, so no mask is applied: the chunks are compared raw.
+
+An added entity is replayed with an empty `timeline`: the live one holds events with a random id and wall-clock times, and the kernel appends to it
+after the emit (TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE).
+
+Limit: the equality holds at one PYTHONHASHSEED (tier DET-PORT-0). The runs compared here share one process, so they cannot show that string sets are written
+in hash order (TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER).
 """
 from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import shutil
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pytest
 
+from src.core.pregnancy import PregnancyState
+from src.core.species import species_of
+from src.core.state import EntityState, LifeStage
 from src.core.updates import StateUpdate
 from src.domains.optimization.feature_flags import FeatureMode
 from src.engine.checkpoint import CanonicalStateHasher
+from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from tools.test_architecture.rpg_gate_run import build_kernel
 
 TICKS = 12
@@ -29,14 +40,17 @@ class _Run:
     """One real kernel run with replay on; keeps the chunks, the kernel's in-memory timers and the per-tick hashes. `replay_digest_every_tick` is on by default,
     so the chunks and `tick_end_hashes` carry a state hash at every tick."""
 
-    def __init__(self, tag: str, flags: Optional[Dict[str, Any]] = None, seed: int = 42, every_tick: bool = True) -> None:
-        run_id = f"replay_repro_{tag}_{seed}"
+    def __init__(self, tag: str, flags: Optional[Dict[str, Any]] = None, seed: int = 42, every_tick: bool = True,
+                 prepare: Optional[Callable[[Any], None]] = None) -> None:
+        run_id = f"replay_repro_{tag}_{seed}_{os.getpid()}"  # every xdist worker builds its own module fixtures
         run_dir = Path("data") / "runs" / run_id
         shutil.rmtree(run_dir, ignore_errors=True)
         kernel = build_kernel(WORLD, seed, run_id)
         kernel._profile = kernel._profile.model_copy(update={"replay_digest_every_tick": every_tick})
         if flags:
             kernel._state = replace(kernel._state, feature_flags={**kernel._state.feature_flags, **flags})
+        if prepare is not None:
+            prepare(kernel)
         self.tick_end_hashes: List[str] = []
         real_emit = kernel._replay.emit
 
@@ -65,6 +79,18 @@ class _Run:
         for raw in self.chunks.values():
             out += [e["payload"]["update"] for e in json.loads(raw) if e["event_type"] == "REFINED_UPDATE"]
         return out
+
+
+def _stage_a_birth_at_the_first_tick(kernel) -> None:
+    """A human mother whose litter of two is due now: the real births phase adds the newborns in the first tick."""
+    state = kernel.state
+    adults = [e for e in sorted(state.entities.values(), key=lambda e: e.id)
+              if species_of(e) == "human" and e.identity.life_stage == LifeStage.ADULT and e.combat.alive]
+    mother, father = adults[:2]
+    pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=state.tick, due_tick=state.tick, litter_size=2,
+                               father_genetic_profile=father.lifecycle.genetic_profile or GeneticsSystem.generate_profile_from_seed(father.id))
+    carrying = replace(mother, lifecycle=replace(mother.lifecycle, pregnancy=pregnancy))
+    object.__setattr__(state, "entities", {**state.entities, mother.id: carrying})
 
 
 def _timer_leaves(node: Any, path: str = "") -> List[str]:
@@ -98,6 +124,25 @@ def emergence_a() -> _Run:
 @pytest.fixture(scope="module")
 def emergence_b() -> _Run:
     return _Run("eb", EMERGENCE_ON)
+
+
+@pytest.fixture(scope="module")
+def birth_a() -> _Run:
+    return _Run("ba", prepare=_stage_a_birth_at_the_first_tick)
+
+
+def test_two_runs_that_add_an_entity_write_byte_equal_replay_chunks(birth_a):
+    birth_b = _Run("bb", prepare=_stage_a_birth_at_the_first_tick)
+    assert sum(len(u["entities_add"]) for u in birth_a.updates()) == 2, "no entity was added: the equality below would compare nothing new"
+    assert birth_a.chunks.keys() == birth_b.chunks.keys()
+    assert [n for n in birth_a.chunks if birth_a.chunks[n] != birth_b.chunks[n]] == []
+
+
+def test_the_replayed_timeline_copy_changes_no_hash_when_an_entity_is_added(birth_a, monkeypatch):
+    monkeypatch.setattr(StateUpdate, "replay_form", lambda self: self)
+    old_emit = _Run("bold", prepare=_stage_a_birth_at_the_first_tick)
+    assert old_emit.tick_end_hashes == birth_a.tick_end_hashes and len(birth_a.tick_end_hashes) == TICKS and all(birth_a.tick_end_hashes)
+    assert old_emit.final_digest == birth_a.final_digest
 
 
 def test_two_runs_of_one_world_and_seed_write_byte_equal_replay_chunks(run_a, run_b):
@@ -194,3 +239,21 @@ def test_replay_form_leaves_is_noop_alone_for_the_kernels_own_update():
     before = timers_only.is_noop
     timers_only.replay_form()
     assert timers_only.is_noop == before
+
+
+def test_replay_form_gives_an_added_entity_its_own_empty_timeline_and_keeps_every_component():
+    entity = EntityState(id=7, kind="human", init_position=(3.0, 4.0), init_group_id=2, init_properties={"archetype_id": "human_villager"})
+    entity.timeline.append("live event")
+    upd = StateUpdate(entities_add=[entity])
+    copy = upd.replay_form().entities_add[0]
+    assert list(copy.timeline) == [] and copy.timeline is not entity.timeline
+    assert copy == entity and copy.to_canonical_dict() == entity.to_canonical_dict()
+    for f in dataclasses.fields(EntityState):
+        if not f.name.startswith("_") and f.name != "timeline":
+            assert getattr(copy, f.name) is getattr(entity, f.name), f.name
+    assert upd.entities_add[0] is entity and list(entity.timeline) == ["live event"]  # the kernel's own update and entity are untouched
+
+
+def test_replay_form_leaves_an_empty_entities_add_as_it_is():
+    upd = StateUpdate(metric_counters={"phase_runs": 1})
+    assert upd.replay_form().entities_add is upd.entities_add

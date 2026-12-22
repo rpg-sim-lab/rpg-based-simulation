@@ -31,7 +31,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 # rpg-planner's callee set (site list v1, taken at main debcc1822): the faction verdict and every wrapper that forwards it.
 CALLEES: Tuple[str, ...] = (
-    "faction_hostile", "relation", "perceived_hostile", "is_feeding_kill", "attack_allowed", "are_entities_hostile", "is_hostile_compat",
+    "faction_hostile", "relation", "perceived_hostile", "is_feeding_kill", "attack_allowed", "are_entities_hostile", "is_hostile_compat", "faction_hostile_in",
 )
 FACTION_ID_READERS: Tuple[str, ...] = ("get_faction_id_str",)
 SAME_FACTION_COMPARE = "same_faction_compare"

@@ -57,7 +57,7 @@ jobs:
                  tests/unit/content_semantics \
                  tests/unit/replay \
                  tests/unit/test_dirty_refresh.py \
-                 -m "not slow and not extra_slow" --tb=short -q \
+                 -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-core-world.xml
       - name: Fetch base branch for collect-only diff
         if: github.event_name == 'pull_request'
@@ -186,87 +186,87 @@ jobs:
       - name: "Run: tests/unit/domains"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/domains -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/domains -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-domains.xml
       - name: "Run: tests/unit/observability"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/observability -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/observability -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-observability.xml
       - name: "Run: tests/unit/rendering"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/rendering -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/rendering -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-rendering.xml
       - name: "Run: tests/unit/lab"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/lab -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/lab -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-lab.xml
       - name: "Run: tests/unit/lab_agent"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/lab_agent -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/lab_agent -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-lab_agent.xml
       - name: "Run: tests/unit/api"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/api -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/api -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-api.xml
       - name: "Run: tests/unit/cli"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/cli -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/cli -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-cli.xml
       - name: "Run: tests/unit/views"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/views -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/views -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-views.xml
       - name: "Run: tests/unit/perf"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/perf -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/perf -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-perf.xml
       - name: "Run: tests/unit/entity"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/entity -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/entity -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-entity.xml
       - name: "Run: tests/unit/entities"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/entities -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/entities -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-entities.xml
       - name: "Run: tests/unit/cognition"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/cognition -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/cognition -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-cognition.xml
       - name: "Run: tests/unit/docs"
         if: always()
         run: |
-          pytest tests/unit/docs -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/docs -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-docs.xml
       - name: "Run: tests/unit/certification"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/certification -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/certification -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-certification.xml
       - name: "Run: tests/unit/tools"
         if: always()
         run: |
-          pytest tests/unit/tools -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/tools -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-tools.xml
       - name: "Run: tests/unit/test_memory_probe.py"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/test_memory_probe.py -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/test_memory_probe.py -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-test_memory_probe.xml
       - name: "Run: tests/unit/test_queue_worker_singleton.py"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/test_queue_worker_singleton.py -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/test_queue_worker_singleton.py -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-test_queue_worker_singleton.xml
       # No-code / draft PRs (run_code_lanes false): the two doc-reading directories above still ran, plus the
       # doc-reading tests pinned in tools/test_architecture/ci_doc_reader_pins.txt (found by the AST detector in
@@ -280,7 +280,7 @@ jobs:
             exit 1
           fi
           pytest $PINS \
-                 -m "not slow and not extra_slow" --tb=short -q \
+                 -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-pinned-doc-readers.xml
       - name: Merge JUnit XML
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}

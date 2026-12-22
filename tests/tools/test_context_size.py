@@ -114,7 +114,7 @@ def _payload(repo: Path, context: int, **extra: Any) -> dict[str, Any]:
 
 
 def _rows(repo: Path) -> list[dict[str, Any]]:
-    files = sorted((repo / AGENT_MONITORING / "data").glob(f"*/{cs.ROWS_FILE}"))
+    files = sorted((repo / AGENT_MONITORING / "data").glob(f"*/*.{cs.ROWS_FILE}"))
     return [json.loads(line) for path in files for line in path.read_text().splitlines()]
 
 

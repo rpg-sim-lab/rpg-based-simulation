@@ -187,6 +187,9 @@ buildings:
 - id: healer_hut_0
   type: healer_hut
   region: hometown
+- id: guild_hall_0
+  type: guild_hall
+  region: hometown
 quest_definitions:
 - id: village_fetch_supply_run
   type: fetch
