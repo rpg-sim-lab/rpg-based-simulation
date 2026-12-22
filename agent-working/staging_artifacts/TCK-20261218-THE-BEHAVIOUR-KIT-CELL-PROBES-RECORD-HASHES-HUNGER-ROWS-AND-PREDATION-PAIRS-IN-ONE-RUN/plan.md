@@ -33,3 +33,24 @@ Timing medians (Q4), taboo sections, tests and SimQ stages, any `src/` change.
 
 ## Order
 Library change (5, 6) with testing-planner's review, then the hunger spy and AC1, then predation and AC3.
+
+## N1: per output row, the cause record (#1192) or a patch spy (rpg-planner's rule; read from source, nothing run)
+
+| Output fact | Cause record | Source used / what is missing |
+|---|---|---|
+| living at start of day, births and arrivals | `body` and `death` rows, `REMOVED` listed apart | read |
+| starvation and other deaths | `death.cause` | read |
+| starving-line (95) crossings | `line` rows, `starving`, `up` (a body first seen above the line gets one: `_hunger` defaults to 0.0) | read |
+| weakened body-days (85) | `line` rows, `weakened`, up and down, one per transition, not sampled | read; derived per day from the intervals. To verify against hunger_spy on one cell |
+| unresolved-crossing outcome | `line`, `meal` and `death` rows | read; the free-meal count per episode and "backed meal" must be checked against the meal rows before relying on them |
+| extinct kind | `body` and `death` rows | read |
+| predation pair: attacker kind, victim kind | `attack` rows with `hit or kill` (species, person) | read |
+| predation yes/no per kill | **not in the record** (no relation or predation field; death has cause COMBAT/DEFEAT and killer) | patch spy on the kill apply, for this field only |
+| first-diff tick | not the record's job | library (state hashes) |
+
+So the hunger rows look readable without a patch spy, contrary to the expectation that body-days are sampled. Needed for that: the host sets `OBS_CAUSE_RECORD_DIR` for every cell before the kernel is built (a library setting beside `recording`), and the record's own refusal of incomplete files is kept.
+
+**Trees older than #1192:** f5eabfcb (AC1 base) and 20318ae1 (AC1 head) both lack 40516c415 (`merge-base --is-ancestor` says no). Every record-based row prints "not available" there, never 0. AC1 needs all the `day N <kind>:` rows, first-diff and FINDINGS on those two trees, so as written it needs either a patch hunger spy or a newer AC1 base and head. rpg-planner decides.
+
+## Decisions since
+Q1 (a): patch the kill apply; each row carries attacker kind, victim kind and predation yes/no; AC3 reports both numbers and the difference. Q4: timing medians move to a P3 follow-up filed in the kit #2 PR; edit ticket scope 4.
