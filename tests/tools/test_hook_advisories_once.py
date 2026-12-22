@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -92,11 +93,13 @@ def test_stale_sentinels_of_other_sessions_are_swept(tmp_path):
     state.mkdir()
     old = state / "old.json"
     old.write_text("{}")
-    import os
-
-    os.utime(old, (0, 0))
-    _emit(tmp_path, 7)
-    assert not old.exists()
+    fresh = state / "fresh.json"
+    fresh.write_text("{}")
+    now = 2.0 * ao.STALE_SECONDS  # the sweep compares mtime with `now`, so both are set from it
+    os.utime(old, (now - ao.STALE_SECONDS - 1,) * 2)
+    os.utime(fresh, (now - ao.STALE_SECONDS + 1,) * 2)
+    ao.emit_once("disk-headroom", 7, "s1", now=now, where=ao.Locations(state, tmp_path / "tools.jsonl"))
+    assert not old.exists() and fresh.exists()
 
 
 def test_disk_line_value_is_whole_free_gb():
