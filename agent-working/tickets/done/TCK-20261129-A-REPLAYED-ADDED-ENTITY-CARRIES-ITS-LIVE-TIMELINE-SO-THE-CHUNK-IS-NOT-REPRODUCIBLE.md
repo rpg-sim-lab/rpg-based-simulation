@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE
-phase: open
+phase: done
 date: 2026-11-29
 tags: [determinism, observability]
 ---
@@ -15,7 +15,7 @@ tags: [determinism, observability]
 The replay of a run that adds an entity is not byte-reproducible: the added entity's live timeline (random event id, wall-clock times) is written into the chunk
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -88,7 +88,7 @@ Reading by rpg-planner (u24), relayed by lead-planner 2026-11-29, inspected on o
 
 ## Assumptions / Open Questions
 - A control run of the base version against its own sealed run is being prepared (lead-planner, 2026-11-29); if it does not differ in exactly this field, the cause above is wrong and this ticket must be re-read.
-- Whether the live timeline in the replay has any intended reader is not known.
+- Whether the live timeline in the replay has any intended reader: no reader was found in src/ or tools/.
 
 ## Durable state, lifecycle and clocks
 Adds no durable state. `EntityState.timeline` is in-memory, non-canonical, bounded at 200 entries; the fix changes only the replay copy.
@@ -120,8 +120,12 @@ Readers of the replayed `timeline`: none in src/ or tools/ (`replay_reader` take
 ## Test Summary
 - Red on the unfixed code (12-22, 2 failed, 19 passed): `test_two_runs_that_add_an_entity_write_byte_equal_replay_chunks` (chunk_0000.json differs) and `test_replay_form_gives_an_added_entity_its_own_empty_timeline_and_keeps_every_component` (the live event is in the copy).
 - Green after the fix: the same file, all 21 pass.
-- No digest moved: the staged-birth run gives the same final digest and TICK_END hashes with `replay_form` on and off (12 ticks), and in the 120-tick probe the chunks before and after the fix, which hold a state fingerprint per tick, differ only in the two `timeline` values. Gate metrics were not rerun: they do not read the replay copy's `timeline`.
+- No digest moved: the staged-birth run gives the same final digest and TICK_END hashes with `replay_form` on and off (12 ticks), and in the 120-tick probe the chunks before and after the fix, which hold a state fingerprint per tick, differ only in the two `timeline` values.
+- AC 2's "gate metrics" part is argued, not measured: the final digest and every TICK_END hash are equal, and nothing in src/ or tools/ reads the replayed `timeline`. No gate cell was run (rpg-planner-ubuntu, 12-22).
 - Two fixed 120-tick runs with 2 births write byte-equal chunks.
+- On main 8a9d9dec8 merged in (c574b267d): the replay and digest scoped files, 204 passed; the @slow `tests/integration/kernel/test_long_run_determinism.py` (1000 ticks), 1 passed in 220 s.
+- Before that merge: tests/architecture, tests/unit/kernel and the parity schema gate, not slow, 571 passed; code health and mypy clean; both perf inventories match.
+- Other @slow tests were not run.
 
 ## Files Changed
 - src/core/updates.py (`StateUpdate.replay_form`)
@@ -131,3 +135,7 @@ Readers of the replayed `timeline`: none in src/ or tools/ (`replay_reader` take
 - agent-working/tickets/todos/TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER.md (filed)
 
 ## Completion Summary
+
+A replayed added entity is now a copy with its own empty `timeline`, so two runs of one world and seed at one PYTHONHASHSEED write byte-equal chunks with or without an added entity. The chunk bytes of runs that add entities change once; no simulation digest changes. The documents and the new parity entry INFRA-444 state the hash-seed limit, and the set-order cause is filed as TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER.
+
+Doc step: `tools/gate_checks/docs_search.py --start-sha c0d9f5d3f`, plus a grep of docs/ for `replay_form`, `REFINED_UPDATE` and `entities_add`. Only replay_contract.md and deterministic_execution.md describe what the replay copy holds, and both are updated; I judged the other listed docs by their matched lines (general mentions of `StateUpdate`), not by a full read.
