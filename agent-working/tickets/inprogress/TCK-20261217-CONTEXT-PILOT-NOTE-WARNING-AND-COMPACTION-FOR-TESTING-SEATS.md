@@ -15,7 +15,7 @@ tags: [process-improvement]
 Pilot on the two testing seats: a note warning at ~225k, auto-compaction at ~250k guarded by a PreCompact note check, and a report on whether implementer compactions land mid-ticket
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
