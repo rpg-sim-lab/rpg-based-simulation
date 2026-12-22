@@ -23,7 +23,7 @@ settings: `registries/host_queue.yaml` (`v6:` block). Ticket: `TCK-20261222-SEAT
 ## Running, timeout, memory
 
 The cap clock starts at launch, after the claim and every gate wait. The kit runs in its own session under
-`systemd-run --user --scope -p MemoryMax=<cap>M` and `timeout`. A timeout or a cancel sends SIGTERM, waits `kill_grace_seconds`
+`systemd-run --user --scope -p MemoryMax=<cap>M` and `timeout`. A timeout or a cancel sends one SIGTERM to the kit (a second would cut its EXIT trap short), waits `kill_grace_seconds`
 (120), then SIGKILL, so a kit's EXIT trap can delete its scratch trees. The whole session is signalled, so a scope the kit opened
 itself (`systemd-run --user --scope`) goes down with it. Limits: for a kit that nests its own scopes the outer MemoryMax does not
 cap the real work and an inner OOM shows as the kit's own rc (`stopped`, not `oom_killed`); the time cap and cancel stay exact.

@@ -47,6 +47,20 @@ end_session() {
   local i; for i in $(seq 1 "$HQ_KILL_GRACE_SECONDS"); do pgrep -s "$1" >/dev/null 2>&1 || break; sleep 1 {lockfd}>&-; done
   pkill -KILL -s "$1" 2>/dev/null
 }
+# A cancel: TERM goes ONCE to the kit's `timeout` wrapper, which passes it to the kit (a second TERM would cut short the kit's
+# EXIT trap, which deletes its scratch trees). It gets the whole grace to finish; then the rest of the session is ended.
+stop_job() {
+  local t i st
+  t=$(pgrep -s "$1" -x timeout | head -n 1)
+  if [ -n "$t" ]; then
+    kill -TERM "$t" 2>/dev/null
+    for i in $(seq 1 "$HQ_KILL_GRACE_SECONDS"); do
+      st=$(hq_pid_stat "$1") && [ "${st%% *}" != Z ] || break
+      sleep 1 {lockfd}>&-
+    done
+  fi
+  end_session "$1"
+}
 on_signal() {
   trap '' INT TERM HUP
   if [ -n "$child" ]; then end_session "$child"; wait "$child" 2>/dev/null; fi
@@ -137,12 +151,12 @@ run_job() {
     scope=(systemd-run --user --scope --quiet --collect --unit="hq-$id-$$" -p "MemoryMax=${capmem}M" -p MemorySwapMax=0 --)
   fi
   # bash runs the checked copy. setsid gives the job its own session; it keeps the job lock and not the runner lock.
-  # Inside the scope: timeout (TERM, then KILL after the grace), then the scope's oom_kill count is written to $oomf.
+  # Inside the scope: timeout --foreground (one TERM to the kit only, then KILL after the grace; the kit's children are ended by end_session), then the scope's oom_kill count is written to $oomf.
   (
     for v in $(compgen -e); do [[ $v == *_WANT ]] && unset "$v"; done
     unset PYTHONPATH HOST_QUEUE_DIR HOST_QUEUE_REPO SEAT
     exec setsid -w env HEAD_WANT="$head" ${envs[@]+"${envs[@]}"} ${scope[@]+"${scope[@]}"} bash -c '
-      timeout --kill-after="$2" "$1" bash "$3"; rc=$?
+      timeout --foreground --kill-after="$2" "$1" bash "$3"; rc=$?
       cg=$(sed -n "s/^0:://p" /proc/self/cgroup); n=$(awk "/^oom_kill /{print \$2}" "/sys/fs/cgroup$cg/memory.events" 2>/dev/null)
       echo "${n:-0}" > "$4"; exit $rc' _ "$cap_s" "$HQ_KILL_GRACE_SECONDS" "$copy" "$oomf"
   ) </dev/null >"$rdir/console.log" 2>&1 {lockfd}>&- &
@@ -150,7 +164,7 @@ run_job() {
   hq_record_pid "$id" "$child" || say "$id: could not record the kit pid"
   # `cli cancel` writes $rdir/cancel (who, reason, time) while the row is still "running"; the job is ended by session here.
   while st=$(hq_pid_stat "$child") && [ "${st%% *}" != Z ]; do
-    if [ -e "$rdir/cancel" ]; then cancelled=1; end_session "$child"; break; fi
+    if [ -e "$rdir/cancel" ]; then cancelled=1; stop_job "$child"; break; fi
     sleep "${HQ_POLL_SECONDS:-2}" {lockfd}>&- {jobfd}>&- & wait $!
   done
   wait "$child"; rc=$?
