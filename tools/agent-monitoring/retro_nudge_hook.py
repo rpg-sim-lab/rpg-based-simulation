@@ -4,11 +4,9 @@ implement-ticket runs have completed DONE since the last dated retro report, and
 to close a finished ISO week that still holds per-batch shards
 (TCK-20261001-MONITORING-WEEK-CLOSE-COMMAND).
 
-Advisory only — never raises, never blocks the tool call. Fires at most once
-per session (tracked via a small state file keyed by session_id from the hook
-payload) — this once-per-session gating is unique to this hook and
-epic_staleness_check.py; pre_tool_hook.py/post_tool_hook.py are unconditional
-loggers with no such gating, not a shared pattern.
+Advisory only — never raises, never blocks the tool call. Each line is printed once per session
+and again when its value changes (tools/sessions/advisory_once.py); a payload with no session id
+falls back to a one-hour cooldown kept in a small state file.
 """
 import json
 import re
