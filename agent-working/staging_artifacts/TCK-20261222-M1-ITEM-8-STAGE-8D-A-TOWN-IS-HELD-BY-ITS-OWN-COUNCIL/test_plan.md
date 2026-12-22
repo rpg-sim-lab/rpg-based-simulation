@@ -36,7 +36,7 @@ Each test must fail on BASE for its own reason; the "wild region starts with no 
 ## Existing tests expected to change
 
 - Owner or key: `tests/integration/world/test_regional_sovereignty.py`, `tests/unit/world/test_sovereignty_events.py`, `tests/unit/worldbuilding/test_world_compiler.py`, `test_compiler_context.py`. Tests that build their own HERO_GUILD region by hand stay as they are.
-- Pending ruling 3: `tests/unit/worldassembly/test_corpus_diversity.py` (`EXPECTED_DISTINCT_POPULATED_FACTIONS`).
+- Ruling 3, done: `tests/unit/worldassembly/test_corpus_diversity.py` (`EXPECTED_DISTINCT_POPULATED_FACTIONS`)., -1 in crowded_frontier, frontier_marches, simq_routing_test and urban_political (the other named worlds have no pin there).
 - Run, do not edit: `tests/integration/combat/test_relation_combat_integration.py`. If it goes red, report it.
 
 ## Scoped runs
