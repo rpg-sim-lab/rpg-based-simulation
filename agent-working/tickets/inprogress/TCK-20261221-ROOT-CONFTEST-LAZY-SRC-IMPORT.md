@@ -49,6 +49,7 @@ The allowlist tool itself (TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT); doma
 2. The canonical ItemRegistry/ResourceRegistry snapshots are byte-identical to today's (a test asserts the snapshot equals the one computed the current way, in a src-using test).
 3. Each of the 5 autouse isolation fixtures still resets its state in a src-using test (one test per fixture: dirty the state, next test sees it reset).
 4. Evidence: one host kit running tests/unit + tests/integration + tests/architecture at base and at head; failing test ids compared (not counts); no new red id. rpg-planner gives the slot.
+   (2026-12-22: the comparison is q256 at 516317f1f. After merging main (8858107a3, merged head 88d7feabc) unit + integration + architecture are not re-run: the merge was clean, main did not touch `tests/conftest.py` since c061c8591, and the PR's CI runs the full lanes on the merged head.)
 5. rpg-planner review recorded as BLOCKING approval in the ticket before the PR.
 
 ## Related Tickets
