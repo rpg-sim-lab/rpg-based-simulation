@@ -8,11 +8,13 @@ from pathlib import Path
 
 import pytest
 
+from tools.agent_working_paths import STORED_ARTIFACTS, TICKETS
 from tools.gate_checks import close_ticket as ct
 
 TICKET = "TCK-20990101-EXAMPLE"
 OK = {
     ct.RECORD: (0, "DONE: recorded 1 run\n"),
+    ct.FRONTMATTER: (0, "OK: 1 file(s) checked\n"),
     ct.REVIEW: (0, "DONE: recorded Review:ok\n"),
     ct.DONE_CHECK: (0, "[finalize] ticket_finalized: PASS\nRESULT: PASS for x\n"),
     ct.MECHANISM: (0, "Changed-code-entry-drift check: 0 drift finding(s), 0 implemented_by replacement(s)\n"),
@@ -31,6 +33,25 @@ class FakeRunner:
         if isinstance(result, BaseException):
             raise result
         return subprocess.CompletedProcess(args, result[0], result[1], "")
+
+
+FRONT = ("---\nstatus: historical\nlayer: ai\nauthority: P1\naudience: agent\nticket_id: " + TICKET
+         + "\nphase: done\ndate: 2099-01-01\ntags: []\n")
+
+
+def _tree(root: Path, tier: str = "hotfix", ticket_front: str = FRONT) -> Path:
+    ticket = root / TICKETS / "done" / f"{TICKET}.md"
+    ticket.parent.mkdir(parents=True, exist_ok=True)
+    ticket.write_text(f"{ticket_front}---\n\n# {TICKET}\n\n## Tier\n{tier}\n", encoding="utf-8")
+    return root
+
+
+@pytest.fixture(autouse=True)
+def _root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every close here looks for the ticket under a temporary root, not the checkout."""
+    root = _tree(tmp_path / "default")
+    (root / STORED_ARTIFACTS / TICKET).mkdir(parents=True)
+    monkeypatch.setattr(ct.close_ticket, "__defaults__", (ct.run_tool, ct.has_hand_run, root))
 
 
 def _close(runner: FakeRunner, *, recorded: bool = False, record_args=("--tier", "standard"), review_ref=None):
@@ -111,6 +132,7 @@ def test_a_review_already_recorded_is_not_a_failure() -> None:
 
 @pytest.mark.parametrize("script,flags", [
     (ct.RECORD, ["--ticket-id"]),
+    (ct.FRONTMATTER, ["--content-type"]),
     (ct.REVIEW, ["--ticket-id", "--review-ref"]),
     (ct.DONE_CHECK, ["--ticket-id"]),
     (ct.MECHANISM, ["--ticket-id"]),
@@ -130,3 +152,43 @@ def test_it_runs_as_a_script_when_another_validate_package_is_on_the_path(tmp_pa
     done = subprocess.run([sys.executable, "-B", str(script), "--help"], capture_output=True, text=True, timeout=60,
                           env={**os.environ, "PYTHONPATH": str(tmp_path)})
     assert done.returncode == 0, done.stderr[-1000:]
+
+
+class RealFrontmatter(FakeRunner):
+    """Fake tools, real validator."""
+
+    def __call__(self, args: list[str]) -> subprocess.CompletedProcess[str]:
+        return ct.run_tool(args) if args[0] == ct.FRONTMATTER else super().__call__(args)
+
+
+def _front(root: Path) -> dict:
+    steps = ct.close_ticket(TICKET, [], None, "abc123", runner=RealFrontmatter(), recorded=lambda _: True, root=root)
+    return {s.name: s.status for s in steps}
+
+
+def test_bad_ticket_frontmatter_fails(tmp_path: Path) -> None:
+    root = _tree(tmp_path, ticket_front=FRONT.replace("layer: ai\n", ""))
+    assert _front(root)["frontmatter ticket"] == "FAIL"
+
+
+@pytest.mark.parametrize("artifact_type,expected", [("artifact_type: plan\n", "PASS"), ("", "FAIL")])
+def test_artifact_frontmatter_is_checked(tmp_path: Path, artifact_type: str, expected: str) -> None:
+    root = _tree(tmp_path, tier="standard")
+    folder = root / STORED_ARTIFACTS / TICKET
+    folder.mkdir(parents=True)
+    (folder / "plan.md").write_text(
+        f"---\nstatus: historical\nlayer: ai\nauthority: P2\naudience: agent\nticket_id: {TICKET}\n"
+        f"{artifact_type}---\n\n# plan\n", encoding="utf-8")
+    statuses = _front(root)
+    assert statuses["frontmatter artifacts"] == expected
+    assert statuses["frontmatter ticket"] == "PASS"
+
+
+@pytest.mark.parametrize("tier,expected", [("hotfix", "SKIP"), ("epic", "SKIP"), ("standard", "FAIL")])
+def test_a_missing_artifacts_folder_fails_only_where_artifacts_are_required(tmp_path: Path, tier: str,
+                                                                              expected: str) -> None:
+    assert _front(_tree(tmp_path, tier=tier))["frontmatter artifacts"] == expected
+
+
+def test_a_ticket_with_no_file_fails(tmp_path: Path) -> None:
+    assert _front(tmp_path / "empty")["frontmatter ticket"] == "FAIL"

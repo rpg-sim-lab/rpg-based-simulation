@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a hand close's five steps with one command and print one verdict (TCK-20261220-CLOSE-TICKET-ONE-COMMAND).
+"""Run a hand close's steps with one command and print one verdict (TCK-20261220-CLOSE-TICKET-ONE-COMMAND).
 
     python3 tools/gate_checks/close_ticket.py --ticket-id <TCK-ID> [--review-ref <PR#>#<comment id>] [--start-sha <sha>]
         [any record_hand_orchestrated_closure.py arguments: --tier --title --log-summary --events --path-reason ...]
@@ -9,6 +9,10 @@ a subprocess with its own output printed: record the closure (skipped when the t
 record the review (only with --review-ref), done_checker_static, the mechanism-registry changed-code check and the docs
 search. Exit 1 when the closure record, the review record or done-checker fails, or when any tool crashes; what the two
 report-only checks and done-checker's advisories find is WARN and exits 0.
+
+done-checker skips its precheck, the blocking frontmatter check included, for a ticket already in done/, so this command
+also runs tools/validate_frontmatter.py on the ticket file and its artifacts folder. The folder must exist when the
+ticket's tier or route requires artifacts (never for an epic); where it exists it is validated. A FAIL there exits 1.
 
 Limit: "already recorded" means any hand-close run for the ticket id, so the second closure of a reopened ticket is not
 recorded by this command; record it with record_hand_orchestrated_closure.py.
@@ -31,13 +35,20 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.append(str(_REPO_ROOT))
 from validate import load_data_glob  # noqa: E402
 
-from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
+from tools.agent_working_paths import (  # noqa: E402
+    AGENT_MONITORING,
+    STAGING_ARTIFACTS,
+    STORED_ARTIFACTS,
+    TICKETS,
+)
+from tools.gate_checks.done_checker_static import staging_files_required  # noqa: E402
 
 RECORD = "tools/agent-monitoring/record_hand_orchestrated_closure.py"
 REVIEW = "tools/agent-monitoring/record_review.py"
 DONE_CHECK = "tools/gate_checks/done_checker_static.py"
 MECHANISM = "tools/mechanism_registry/mechanism_registry_changed_code_check.py"
 DOCS = "tools/gate_checks/docs_search.py"
+FRONTMATTER = "tools/validate_frontmatter.py"
 TIMEOUT_S = 600
 
 Runner = Callable[[list[str]], "subprocess.CompletedProcess[str]"]
@@ -54,7 +65,7 @@ class Step:
 
 
 def run_tool(args: list[str]) -> subprocess.CompletedProcess[str]:
-    """Run one of the five scripts from the repo root and capture what it prints."""
+    """Run one of the scripts from the repo root and capture what it prints."""
     return subprocess.run([sys.executable, *args], cwd=_REPO_ROOT, capture_output=True, text=True, timeout=TIMEOUT_S)
 
 
@@ -104,6 +115,39 @@ def _judge_mechanism(code: int, output: str) -> tuple[str, str]:
     return ("WARN" if drift or replaced else "PASS"), f"{drift} drift, {replaced} replaced"
 
 
+def _judge_frontmatter(code: int, output: str) -> tuple[str, str]:
+    return ("PASS", "valid") if code == 0 else ("FAIL", f"rc={code}")
+
+
+def _ticket_file(ticket_id: str, root: Path) -> Path | None:
+    tickets = root / TICKETS
+    name = f"{ticket_id}.md"
+    found = [tickets / "done" / name, *sorted((tickets / "done").glob(f"*/{name}")), tickets / "inprogress" / name]
+    return next((p for p in found if p.is_file()), None)
+
+
+def _frontmatter_steps(ticket_id: str, root: Path, runner: Runner) -> list[Step]:
+    """Validate the ticket file and its artifacts folder (staging while it exists, else stored)."""
+    ticket = _ticket_file(ticket_id, root)
+    if ticket is None:
+        return [Step("frontmatter ticket", "FAIL", "no ticket file in tickets/done/ or tickets/inprogress/")]
+    steps = [_step("frontmatter ticket", [FRONTMATTER, str(ticket)], runner, _judge_frontmatter)]
+    folder = root / STAGING_ARTIFACTS / ticket_id
+    if not folder.is_dir():
+        folder = root / STORED_ARTIFACTS / ticket_id
+    if folder.is_dir():
+        steps.append(_step("frontmatter artifacts", [FRONTMATTER, str(folder), "--content-type", "artifact"], runner,
+                           _judge_frontmatter))
+        return steps
+    found = re.search(r"^## Tier[ \t]*\n\s*(\w+)", ticket.read_text(encoding="utf-8"), re.MULTILINE)
+    tier = found[1] if found else "standard"
+    if tier != "epic" and staging_files_required(ticket_id, tier, root / TICKETS):
+        steps.append(Step("frontmatter artifacts", "FAIL", f"no artifacts folder for a {tier} ticket"))
+    else:
+        steps.append(Step("frontmatter artifacts", "SKIP", "no artifacts folder, none required"))
+    return steps
+
+
 def _docs_result(output: str) -> dict | None:
     for line in output.splitlines():
         if line.startswith("MARKER:"):
@@ -133,8 +177,9 @@ def merge_base(runner: Callable[..., "subprocess.CompletedProcess[str]"] = subpr
 
 
 def close_ticket(ticket_id: str, record_args: list[str], review_ref: str | None, start_sha: str | None,
-                 runner: Runner = run_tool, recorded: Callable[[str], bool] = has_hand_run) -> list[Step]:
-    """Run the five steps in order; a failing step never stops the ones after it."""
+                 runner: Runner = run_tool, recorded: Callable[[str], bool] = has_hand_run,
+                 root: Path = _REPO_ROOT) -> list[Step]:
+    """Run the steps in order; a failing step never stops the ones after it."""
     steps = []
     if recorded(ticket_id):
         note = "a hand-close run is already recorded; nothing written"
@@ -150,6 +195,7 @@ def close_ticket(ticket_id: str, record_args: list[str], review_ref: str | None,
                            _judge_review))
     else:
         steps.append(Step("record review", "SKIP", "no --review-ref"))
+    steps += _frontmatter_steps(ticket_id, root, runner)
     steps.append(_step("done-checker", [DONE_CHECK, "--ticket-id", ticket_id], runner, _judge_done_check))
     steps.append(_step("mechanism registry", [MECHANISM, "--ticket-id", ticket_id], runner, _judge_mechanism))
     sha = start_sha or merge_base()
