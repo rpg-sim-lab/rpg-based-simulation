@@ -50,7 +50,12 @@ Ticket 2 of 4 in `docs/plans/test_architecture/standard_behaviour_kit.md` (owner
 Taboo-specific sections (q94 E/H, faction tables). The tests stage (ticket 3) and SimQ (ticket 4). Any change to `src/`.
 
 ## Acceptance Criteria
-- AC1 (lead note 5, bit for bit): a kit run on base 40516c415 (#1192) and head 02764455725cebb4ae4470fdc3faacd61ef8a91d (#1203) reproduces the reference table's per-day hunger-row lines (`day N <kind>: base ... -> head ...`), its first-diff lines and its FINDINGS line byte for byte. The reference is q92's `table.out` in lane B's `leash-r1/hunger_rows_v2` on the measurement disk, 172 lines, sha256 `4b3e11101e266249103c299e71b3919ee2e9a9c726523248773d656a366a2b93`. The leash-specific lines (EntityGenerator calls, leash flags) are excluded by a filter that the PR states. Amended by rpg-planner 2026-12-22: the hunger rows come from the cause record, which #1158's f5eabfcb and 20318ae1 predate; the q92 table above is for that old pair, so the bit-for-bit reference for the new pair is to be re-stated by rpg-planner before this AC is run.
+- AC1 (rpg-planner, 2026-12-22; replaces the q92 table sha 4b3e1110, which is for an old pair on old trees and not comparable). One job, with AC2, asked after the probes are coded:
+  1. Reference arm: section "2g" of `/mnt/data2/rpg-measure/power-bands/final_kit_v2.sh` unchanged (`leash_twin_probe.py`, `day_night_spy_v3.py`, `hunger_spy.py` 739b23a5, `hunger_rows_table_v2.py` 12f5fbb8, the kit's pins), BASE_WANT 40516c415 (#1192) and HEAD_WANT 02764455725cebb4ae4470fdc3faacd61ef8a91d (#1203), both as full SHAs, the same 3 worlds, seed 42, 7200 ticks.
+  2. The reference `table.out` path, line count and sha256 are recorded in this ticket BEFORE the new probe's table is read.
+  3. The new probe runs on the same archives and cells. AC1 passes if the per-day `day N <kind>` rows, the first-diff lines and the FINDINGS lines are byte-identical after the stated filter (EntityGenerator and kit-flag lines out).
+  4. A difference is a finding for rpg-planner, not a filter change. Suspects, checked on crowded_frontier s42 before the full matrix: the per-day derivation from the cause record, and backed meals.
+  5. Limit: the reference is one seed (42), where q92 pooled three; AC2 still covers all 9 cells.
 - AC2: the spy-neutrality control passes on all 9 cells once (a new probe version).
 - AC3: predation pair counts on one q94 cell match q94's section D for the same cell and head, or the PR explains each difference.
 - AC4: the table logic has unit tests on fixtures cut from the real q92 and q94 outputs (CI, no host slot); the probes' own tests run in a host slot.
