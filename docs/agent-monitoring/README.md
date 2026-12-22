@@ -123,11 +123,19 @@ based on this flag.
 
 The PostToolUse advisories (disk headroom, week close, retro nudge, seat-note cap) go through
 `tools/sessions/advisory_once.py` (`TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE`): a session sees each one once, and again
-when its value changes (free whole GB; the list of weeks to close; the count of runs; the note's length in 500-character
+when its value changes (free whole GB; the close-week line's text (weeks and their shard counts); the count of runs; the note's length in 500-character
 bands). Each print adds a `tools` shard row `tool: advisory:<name>`, `status: emitted`, with `advisory_value` (first 80
 characters) and `suppressed_since_last`. Emitted plus suppressed counts come from those two; calls suppressed after a
 session's last print are never written, and two parallel runs of one hook can lose a count. Blocking hooks do not go
 through it.
+
+## Startup Context Inventory
+
+`python3 -B tools/agent-monitoring/startup_inventory.py --days 7` (report-only,
+`TCK-20261220-CONTEXT-STARTUP-INVENTORY`) prints, per seat role, the median first-turn tokens, the startup bytes per
+source marked `project`, `user` or `platform`, and the hook `additionalContext` injections per hook per day. Source
+sizes are bytes, so an estimate (about 3-4 per token). Sub-agent transcripts and `/mnt/data2/rpg-wt-*` project
+directories are not read.
 
 ## Skill List Report
 
