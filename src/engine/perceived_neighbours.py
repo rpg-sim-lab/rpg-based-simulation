@@ -15,7 +15,10 @@ from __future__ import annotations
 import sys
 from typing import TYPE_CHECKING, Iterable, List, Tuple
 
+from src.content_semantics.faction import are_entities_hostile
+from src.content_semantics.relation import RelationContext
 from src.core.calendar import is_night
+from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.engine.body_verdicts import perceives
 from src.engine.cognition import SensoryFilter
 from src.engine.domain_logic import SimulationDomainLogic
@@ -75,3 +78,15 @@ _BUILDER_TOKEN = object()
 def uncapped_perceived(subject: "EntityState", state: "JudgementContext") -> UncappedPerceived:
     """``perceived_neighbours`` with no saliency cap: the one way to build an ``UncappedPerceived``."""
     return UncappedPerceived(perceived_neighbours(subject, state, max_targets=sys.maxsize), _token=_BUILDER_TOKEN)
+
+
+def perceived_hostiles(entity: "EntityState", state: "AuthoritativeState") -> List["EntityState"]:
+    """The live neighbours the subject perceives, within the target-perception radius and the saliency cap, that the catalog calls hostile to `entity`."""
+    neighbors = perceived_neighbours(entity, state, ENTITY_TARGET_PERCEPTION_RADIUS)
+    ex, ey = entity.navigation.position
+    return [
+        n for n in neighbors
+        if n.combat.alive and are_entities_hostile(entity, n, RelationContext(
+            distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
+            combat_engaged=True))
+    ]

@@ -130,7 +130,7 @@ from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, contract_project_id
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
-from src.engine.danger_reports import has_new_report
+from src.core.danger_report_objective import has_new_report
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 from src.systems.strategic_systems.town_targeting import nearest_town_tile

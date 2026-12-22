@@ -30,7 +30,7 @@ from src.core.strategic import (
 )
 from src.core.updates import StrategicUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
-from src.engine.danger_reports import is_report_objective
+from src.core.danger_report_objective import is_report_objective
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
 
 

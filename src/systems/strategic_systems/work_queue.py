@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Tuple, List, Set, Optional, TYPE_CHECKING
 from src.core.state import EntityState
 from src.core.strategic import ProjectStatus, ObjectiveStatus, ContractStatus
-from src.engine.danger_reports import has_new_report
+from src.core.danger_report_objective import has_new_report
 from src.systems.strategic_systems.entity_target_objective import project_transition_pending
 
 if TYPE_CHECKING:

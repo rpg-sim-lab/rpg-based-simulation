@@ -29,7 +29,7 @@ rows:
   pair: true
   reason: 'disclosed per #1093 7836541049: goal scoring counts perceived hostiles (R2: no perception gate, no wild exemption)'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
-- file: src/ai/goals/scorers_support.py
+- file: src/engine/perceived_neighbours.py
   symbol: perceived_hostiles
   callee: are_entities_hostile
   kind: call

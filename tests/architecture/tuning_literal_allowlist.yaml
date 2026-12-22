@@ -109,7 +109,7 @@ rows:
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_HIGH_MAX, value: 0.8, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_LOW_MAX, value: 0.2, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/phase.py, symbol: COMBAT_RISK_NORMAL_MAX, value: 0.4, count: 1, class: unruled}
-- {file: src/domains/combat_engagement/phase.py, symbol: WITNESSED_COMBAT_RADIUS, value: 10.0, count: 1, class: unruled}
+- {file: src/core/combat_constants.py, symbol: WITNESSED_COMBAT_RADIUS, value: 10.0, count: 1, class: unruled, renamed_from: {file: src/domains/combat_engagement/phase.py, symbol: WITNESSED_COMBAT_RADIUS}}
 - {file: src/domains/combat_engagement/power.py, symbol: NOISE_MAGNITUDE_AT_MAX_UNCERTAINTY, value: 0.3, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: TRUE_POWER_DEF_WEIGHT, value: 0.5, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: TRUE_POWER_MAX_HP_WEIGHT, value: 0.1, count: 1, class: unruled}

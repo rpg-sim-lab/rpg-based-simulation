@@ -16,7 +16,8 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
-from src.engine.danger_reports import report_target_id, reported_dangers
+from src.core.danger_report_objective import report_target_id
+from src.engine.danger_reports import reported_dangers
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,

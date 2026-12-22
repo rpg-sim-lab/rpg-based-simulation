@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, NamedTuple, Optional
 
 from src.ai.goals.perceived_view import held_target_perceived
 from src.ai.goals.present_threat import present_threat_to
+from src.ai.goals.report_answer import report_outcome
 from src.core.combat_constants import (
     CLEAR_TICKS,
     ENTITY_TARGET_PERCEPTION_RADIUS,
@@ -29,7 +30,7 @@ from src.core.strategic import (
     end_record,
     note_threat_state,
 )
-from src.engine.danger_reports import is_report_objective, report_outcome
+from src.core.danger_report_objective import is_report_objective
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState

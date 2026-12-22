@@ -504,8 +504,12 @@ class MemoryModel:
     navigation: NavigationExperienceMemory = field(default_factory=NavigationExperienceMemory)  # the #996 rework (design section 2.2): the subject's own failed approaches, scoped to the purpose they were made for; written only by its strategic consume step
     dangers: Tuple[DangerReport, ...] = ()  # the dangers the subject learnt of, bounded by data; written only by DangerReportPhase; LAST
 
+    def has_danger_report_from(self, tick: int) -> bool:
+        """True when a held danger report was first learnt of at ``tick``."""
+        return any(report.first_tick == tick for report in self.dangers)
+
     def to_canonical_dict(self) -> Dict[str, Any]:
-        res = {
+        res: Dict[str, Any] = {
             "experience": self.experience.to_canonical_dict(),
             "causal": self.causal.to_canonical_dict(),
             "spatial": self.spatial.to_canonical_dict(),

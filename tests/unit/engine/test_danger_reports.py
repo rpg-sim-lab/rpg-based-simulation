@@ -8,9 +8,11 @@ import pytest
 
 import src.core.registries  # noqa: F401
 from src.ai.goals.live_record_route import repoint_report_to_seen
+from src.ai.goals.report_answer import report_outcome
 from src.ai.goals.scorers import CombatEngageScorer
 from src.content.danger_settings import danger_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
+from src.core.danger_report_objective import has_new_report
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.update_models.combat import CombatUpdate
 from src.core.updates import EntityUpdate, StateUpdate
@@ -186,7 +188,7 @@ def test_a_known_attacker_the_holder_is_not_hostile_to_gets_no_answer_and_ends_t
     known = _report(source=BANDIT)
     guard, _, step = _answering(_guard(3, 15), known)
     assert dr.reported_dangers(guard, _state(hunter, _victim(), guard)) == ()
-    assert dr.report_outcome(guard, _state(hunter, _victim(), guard), step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
+    assert report_outcome(guard, _state(hunter, _victim(), guard), step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
     assert dr.reported_dangers(guard, _state(_bandit(), _victim(), guard))
     assert dr.reported_dangers(_with(_guard(3, 15), _report()), _state(hunter, _victim(), _guard(3, 15)))  # an unknown attacker is still answered
 
@@ -218,8 +220,8 @@ def test_the_target_id_survives_an_upgrade():
 
 def test_an_answer_whose_report_is_gone_closes_the_project():
     guard, project, step = _answering(_guard(3, 15), _report())
-    assert dr.report_outcome(guard, _state(_victim(), guard), step) is None
-    assert dr.report_outcome(_with(guard), _state(_victim(), guard), step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
+    assert report_outcome(guard, _state(_victim(), guard), step) is None
+    assert report_outcome(_with(guard), _state(_victim(), guard), step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
 
 
 def test_seeing_the_attacker_re_points_the_same_project_with_the_candidate_score():
@@ -234,8 +236,8 @@ def test_seeing_the_attacker_re_points_the_same_project_with_the_candidate_score
 
 def test_a_new_report_is_weighed_on_the_next_tick_only():
     guard = _with(_guard(3, 15), _report(tick=99))
-    assert dr.has_new_report(guard, 100)
-    assert not dr.has_new_report(guard, 101)
+    assert has_new_report(guard, 100)
+    assert not has_new_report(guard, 101)
 
 
 @pytest.mark.parametrize("action,wanted", [("WORK", True), ("INTERACT", True), ("SLEEP", False), ("ATTACK", False)])

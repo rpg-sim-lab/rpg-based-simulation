@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import replace as dataclass_replace
 from typing import Dict, List, Optional, Protocol, Tuple
 
+from src.core.combat_constants import WITNESSED_COMBAT_RADIUS
 from src.core.lodging_rules import is_lodged
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import RiskLevel
@@ -82,12 +83,6 @@ def build_combat_risk_belief(death_risk: float, current_tick: int) -> BeliefEntr
         created_tick=current_tick,
         last_refreshed_tick=current_tick,
     )
-
-
-# Witnessed-combat's own perception radius -- the same 10.0 units Sec 13.1 already establishes
-# for passive observation (SimulationDomainLogic.get_neighbor_view()), applied here to a
-# real fight's participant positions instead of to the observer's own idle scanning (Sec 13.7).
-WITNESSED_COMBAT_RADIUS = 10.0
 
 
 def _read_through_cognition(

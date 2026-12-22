@@ -1,6 +1,6 @@
 """The town's answer to an attack (step A): an attack is something bodies can see or hear, they remember it as a typed report, and their own scoring decides.
 
-This module is the one place that reads or writes ``MemoryModel.dangers``. ``DangerReportPhase`` is the one writer (the sim tick is its clock). Every other function is a pure read used
+This module is the one place that reads or writes ``MemoryModel.dangers``, apart from the record's own method the wake-up read calls. ``DangerReportPhase`` is the one writer (the sim tick is its clock). Every other function is a pure read used
 by the goal scorer, target order, the strategic pass, the work queue and the scheduler. Nothing here forces an action and nothing reads a kind, role or name.
 
 A report ends for one of four named causes, each counted in ``StateUpdate.metric_counters`` as ``danger_report_end_<cause>``: ``source_dead_seen``, ``place_reached_empty``,
@@ -21,11 +21,11 @@ from src.core.arrival import has_arrived
 from src.core.calendar import is_night
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.cognition_write import read_through_cognition
+from src.core.combat_constants import WITNESSED_COMBAT_RADIUS
+from src.core.danger_report_objective import is_report_objective, report_target_id  # noqa: F401  (report_target_id: read as dr.report_target_id)
 from src.core.lodging_rules import is_lodged
 from src.core.species import species_of
-from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveStatus, ProjectStatus
 from src.core.updates import EntityUpdate, TaskUpdate
-from src.domains.combat_engagement.phase import WITNESSED_COMBAT_RADIUS
 from src.domains.combat_engagement.real_combat import real_combat_pairs
 from src.engine.behavior_consumers import (
     get_catalog,
@@ -34,6 +34,7 @@ from src.engine.behavior_consumers import (
 )
 from src.engine.body_verdicts import perceives, source_identity
 from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.perceived_neighbours import perceived_hostiles
 from src.engine.power_judgement import judge_power
 from src.engine.sleep_debt import is_asleep
 from src.engine.tile_distance import manhattan_tile_distance
@@ -144,8 +145,6 @@ def _end_cause(state: "AuthoritativeState", holder: "EntityState", report: Dange
 
 def _hostile_source_in_view(state: "AuthoritativeState", holder: "EntityState", report: DangerReport) -> bool:
     """True when the shared perceived-hostile list holds the report's source, or any hostile at all while the source is unknown."""
-    from src.ai.goals.scorers_support import perceived_hostiles  # noqa: PLC0415  # lazy: the goals package imports the scorers, which import this module
-
     return any(report.source_id in (None, hostile.id) for hostile in perceived_hostiles(holder, state))
 
 
@@ -294,31 +293,7 @@ def reported_ally_attackers(entity: "EntityState", state: "AuthoritativeState") 
     return frozenset(r.source_id for r in named if _victim_relation(state, entity, r, settings)[1])
 
 
-# ------------------------------------------------------------------------------------------------------------------------------ the objective
-def report_target_id(report: DangerReport) -> str:
-    """The objective target that stands for ``report``, built only from fields that never change, so an in-place upgrade does not orphan it. Matched by comparing, never parsed."""
-    return f"danger:{report.kind.value}:{report.affected_id}:{report.first_tick}"
-
-
-def is_report_objective(project: "ProjectState", objective: "ObjectiveState") -> bool:
-    """True for the step of a heard or reported answer: an engage project walking to a place, naming no body."""
-    return (project.kind == GoalKind.COMBAT_ENGAGE and objective.kind == ObjectiveKind.REACH_LOCATION
-            and objective.target_entity_id is None and objective.target_position is not None)
-
-
-def report_outcome(entity: "EntityState", state: "AuthoritativeState", objective: "ObjectiveState") -> Optional[Tuple[ObjectiveStatus, ProjectStatus]]:
-    """FAILED / ABANDONED once the report the objective stands for is gone (the phase recorded why) or the subject would no longer answer it, else None."""
-    if any(report_target_id(a.report) == objective.target for a in reported_dangers(entity, state)):
-        return None
-    return ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
-
-
-# ------------------------------------------------------------------------------------------------------------------------------ waking
-def has_new_report(entity: "EntityState", tick: int) -> bool:
-    """True on the first tick a new report is in state, which is when the strategic pass weighs it."""
-    return any(report.first_tick == tick - 1 for report in entity.cognition.memory.dangers)
-
-
+# ------------------------------------------------------------------------------------------------------------------------------ the held task
 def _held_task_ignores(entity: "EntityState", objective: "ObjectiveState") -> bool:
     """True when the subject holds a shift, a harvest or a walk (not a flight, not a pursuit) that does not take it to the report's place."""
     payload = entity.task.payload
