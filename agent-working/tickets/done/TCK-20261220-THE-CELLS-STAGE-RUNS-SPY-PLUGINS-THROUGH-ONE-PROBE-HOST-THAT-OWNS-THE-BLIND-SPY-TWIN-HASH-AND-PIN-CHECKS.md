@@ -102,4 +102,5 @@ Revert the PR; the cells stage is not registered, and hand kits stay possible.
 - `tests/tools/test_behaviour_kit_cells_stage.py` (new), `test_behaviour_kit_job.py`, `test_behaviour_kit_run.py`, the job golden fixture.
 
 ## Completion Summary
-AC1 (unit tests, CI green), AC2 (q235 cells stage, q236 arm_child cross-check, hashes equal) and AC3 (CI green) met. The cells stage is registered; a measurement question is now one spy file plus a `cells.spies` line, with the blind-spy, twin-hash and pin checks owned by the library. Parked, not done: spy pins are not yet rendered into job params (config `cells.pins` exists, the job template has no pins param); the first reader spy comes from the rpg lane.
+AC1 (unit tests, CI green), AC2 (q235 cells stage, q236 arm_child cross-check, hashes equal) and AC3 (CI green) met. The cells stage is registered; a measurement question is now one spy file plus a `cells.spies` line, with the blind-spy, twin-hash and pin checks owned by the library.
+Known gap: spy pins are not yet rendered into job params (config `cells.pins` exists, the job template has no pins param), so the pin check runs only when a reviewed config carries pins. The first reader spy comes from the rpg lane.
