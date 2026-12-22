@@ -86,6 +86,34 @@ Measurement only, 2026-12-22, main 8858107a3 (main checkout), index refreshed by
 
 The last two fail the same way with the lean `.venv`; the first two skip there ("sentence-transformers / sqlite-vec not installed"). The CI skip is read from the workflow and that local run, not from a CI log. Not measured: where the 6.33 s is spent, and whether a ticket can be found at all under the current ranking.
 
+Stub leak fixed in f7926b158 (test files only). The three search test files in one process, `-m "not slow and not extra_slow"`: base fails 2 in the order server, mcp, knowledge and passes in the reverse; fixed passes 146 in both orders (lean `.venv`: 139 passed, 7 skipped). All 20 test files naming these modules: 578 passed. Eight tests in `test_search_server.py` imported `tools.search_server` at run time, which would now load the real `knowledge_search`; they use the stubbed module instead.
+
+Slow query split, 2026-12-22, `.venv-knowledge`, `rpg_light.sh` 1G, 6 cores, queue job q273 running beside it (load 4 to 10, so the walls are higher than the 6.33 s above). Seconds, runs 1 / 2 / 3 (run 1 is the first, not a cold cache):
+
+| stage | 1 | 2 | 3 |
+|---|---|---|---|
+| import sentence_transformers | 8.14 | 6.19 | 6.68 |
+| interpreter start and exit | 1.19 | 1.15 | 1.33 |
+| BM25 load | 0.53 | 0.39 | 0.47 |
+| staleness check | 0.44 | 0.23 | 0.29 |
+| query encode | 0.43 | 0.29 | 0.33 |
+| model load | 0.37 | 0.32 | 0.32 |
+| vector query, BM25 ranking, fusion | 0.26 | 0.27 | 0.27 |
+| import knowledge_search, rest | 0.12 | 0.11 | 0.13 |
+| wall | 11.48 | 8.95 | 9.82 |
+
+No network call (socket spy empty; `knowledge_search` sets `HF_HUB_OFFLINE=1` itself). Plain CLI, three more runs: wall 12.68 / 10.51 / 10.28 s, CPU 9.12 / 8.70 / 8.84 s. `-X importtime`, self time: torch 2.17, transformers 1.77, scipy 1.10, sum of all 6.53 s. 2 s limit not touched.
+
+Ticket ranking (middle done ticket by name of 07, 09, 12; top 20; any row of the ticket):
+
+| ticket | by title | by id |
+|---|---|---|
+| TCK-20260711-SIMQ-TRACEABILITY-PATH-INTEGRATION-TEST | 2 | 1 |
+| TCK-20260914-COGNITION-BUNDLE-SET-WHOLE-OBJECT-REPLACE-HAZARD | 7 | 1 |
+| TCK-20261214-SIMQ-ANCHORS-... | 3 | 1 |
+
+An id query is exempt from the history down-weight (`named_by_query`). Test 2 not rewritten: one title query is outside the top 5; waiting for the planner.
+
 ## Test Summary
 
 ## Files Changed
