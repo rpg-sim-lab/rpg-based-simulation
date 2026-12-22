@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS
-phase: open
+phase: done
 date: 2026-12-17
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 Pilot on the two testing seats: a note warning at ~225k, auto-compaction at ~250k guarded by a PreCompact note check, and a report on whether implementer compactions land mid-ticket
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -69,6 +69,7 @@ Split of the same approved work (owner #1093 7804351652): scope 4 and 6 (AC4, AC
 7. tests/tools passes on GitHub CI.
 
 ## Related Tickets
+- TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK (applies the two approved diffs)
 - TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT (split: live compaction check and report)
 - TCK-20261217-RESET-LOSS-GUARD-RESTATE-OPEN-ITEMS-AND-VERIFY-NOTE-IDS (note checker, restate line; share helpers)
 - TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING (context_size.py, the 250k warning)
@@ -81,6 +82,7 @@ Split of the same approved work (owner #1093 7804351652): scope 4 and 6 (AC4, AC
 
 ## Related Stored Artifacts
 - agent-working/stored_artifacts/TCK-20261213-SEAT-NOTES-FOLLOW-ONE-RULES-PAGE-AND-ONE-TEMPLATE/
+- agent-working/stored_artifacts/TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS/
 
 ## Related Code Areas
 - tools/sessions/context_size.py, tools/sessions/seat_hook.py
@@ -112,7 +114,7 @@ Plan sections 1 to 3 and 5. Constants in `context_size.py`; note check and PreCo
 
 Hook time (PostToolUse, one 172 MB transcript, median of 5): 101.8 ms before, 102.3 ms after.
 
-Open: AC3 (owner ask).
+AC3: the owner ask was sent 2026-12-22 and both diffs approved (#1093 7944111649). Nothing is applied here; order: this code merges, then TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK applies the diffs, then the owner relaunches the two seats.
 
 Dispatch detection for the note check (planner review of 767bacb09): the guide's `type:` line never appears in real messages, so a sent message also counts when it opens with dispatch, request or handoff, after the sender's seat name if it leads with one, or with `work:` there (the seat-name prefix and `work:` go beyond the review's ask). Run read-only over the testing-planner transcripts of the last 5 days: 14 of 250 sent messages count, all 14 real dispatches by eye. A dispatch worded any other way is not seen, for example "#1123 is merged ... do the resync now as dispatched".
 
@@ -123,4 +125,4 @@ Dispatch detection for the note check (planner review of 767bacb09): the guide's
 `tools/sessions/{context_size,seat_notes,seat_hook}.py`, `tools/agent-monitoring/week_close.py`, `tests/tools/{test_context_pilot,test_monitoring_append_only_shards}.py`, `docs/guides/agent_session_reset_boundaries.md`.
 
 ## Completion Summary
-(to be filled by the implementer)
+Note warning, PreCompact note check and guide text are in. AC1, AC2, AC3 and AC5 are met; AC7 is confirmed by the PR's CI. The diffs are filed as TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK, the live compaction check and pilot report as TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT.

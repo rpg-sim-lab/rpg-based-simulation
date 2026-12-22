@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS
 artifact_type: plan
-phase: open
+phase: done
 date: 2026-12-22
 tags: [process-improvement]
 ---
@@ -123,6 +123,8 @@ Also: `preTokens` of each window-triggered pilot compaction against 250k (checks
 Non-pilot seats see no change: every new behaviour is gated on the exact instance. No second note checker. No blocking.
 
 ## Acceptance criteria map
+
+At close: AC4 and AC6 (and section 7) moved to TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT; the section 6 diffs to TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK.
 
 AC1 section 2; AC2 section 3; AC3 section 6; AC4 section 4 and 7; AC5 section 5; AC6 section 7; AC7 CI.
 

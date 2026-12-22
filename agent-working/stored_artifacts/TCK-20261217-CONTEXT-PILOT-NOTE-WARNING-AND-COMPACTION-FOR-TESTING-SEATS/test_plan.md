@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS
 artifact_type: test_plan
-phase: open
+phase: done
 date: 2026-12-22
 tags: [process-improvement]
 ---

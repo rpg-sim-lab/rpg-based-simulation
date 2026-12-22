@@ -650,7 +650,7 @@ Already covered by the existing `agent-working/agent-monitoring/data/*/*.jsonl m
 
 ## Append-only kinds are written per branch
 
-`manual_actions`, `reset_boundary`, `role_boundary`, `governing_edits` and `context_over` are written to
+`manual_actions`, `reset_boundary`, `role_boundary`, `governing_edits`, `context_over` and `precompact` are written to
 `<identifier>.<kind>.jsonl` through `monitoring_batch_identifier.resolve_write_target()`, like runs, events and tools
 (`TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS`). The bare `<kind>.jsonl` they used before is one file
 every branch appended to: GitHub does not apply the `merge=union` attribute, so merging one PR left the others
@@ -719,6 +719,13 @@ second row. Fields: `ts`, `session_id`, `session_role` (the bound instance, else
 cache read of the last request), `limit`, `event` (the hook event that saw it). No message content. No row is written
 until the hook is wired into `.claude/settings.json`. Covered by the `data/*/*.jsonl merge=union` glob, and the week close
 sweeps the main checkout's file like the other append-only kinds (above).
+
+## `precompact` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.precompact.jsonl`)
+
+One row per compaction of a pilot seat (`TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
+written by `tools/sessions/seat_notes.py::precompact_text()`. Fields: `ts`, `session_id`, `seat`, `trigger`, `state`
+(`current`, `stale`, `missing`, or `unknown` when the check failed), `reasons`. No message content. No row is written
+until the `PreCompact` hook is wired into `.claude/settings.json`. Folded and swept like the other append-only kinds.
 
 ## `gate_verdicts` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.gate_verdicts.jsonl`)
 

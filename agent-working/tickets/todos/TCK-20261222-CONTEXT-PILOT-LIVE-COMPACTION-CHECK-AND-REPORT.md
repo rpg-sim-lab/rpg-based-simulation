@@ -70,7 +70,7 @@ Also: `preTokens` of each window-triggered pilot compaction against 250k (checks
 - tools/sessions/context_size.py, tools/sessions/seat_notes.py, tools/sessions/session_start_hook.py
 
 ## Assumptions / Open Questions
-1. The pilot window starts only after the owner approves the launcher and settings diffs and both seats are relaunched.
+1. The owner approved the launcher and settings diffs (#1093 7944111649). The pilot window waits on TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK and the relaunch of both seats.
 
 ## Durable state, lifecycle and clocks
 N/A: tooling and seat notes only; no simulation state.
