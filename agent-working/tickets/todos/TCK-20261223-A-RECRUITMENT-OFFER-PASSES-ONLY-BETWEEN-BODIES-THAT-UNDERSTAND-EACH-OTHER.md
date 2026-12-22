@@ -67,6 +67,8 @@ Why the own-kind clause: apart from the military_conflict writer, groups form on
 - Two animals of the same cooperating species still form a group. Two of different species are refused.
 - Two speakers of different kinds are allowed, one of them without the coin trait.
 - An offer held in a loaded state between two barred bodies is refused at accept.
+- An ACTIVE contract between two barred bodies in a loaded state expires normally, and no new offer follows.
+- A body with no resolvable cognition profile is refused; the count reports such bodies.
 - Barred bodies take none of the 5 candidate places.
 - A cognition profile missing either field, or with a value outside the list, is refused at load.
 - No kind, species or role name is tested in the code.
@@ -96,11 +98,11 @@ None.
 - src/systems/world_systems/groups.py
 
 ## Assumptions / Open Questions
-1. For the plan: what the check does with a body for which neither its own nor its species' profile resolves. Proposed: refuse the offer, and have the count say how many such bodies the corpus worlds hold.
+1. RULED (rpg-designer, 2026-12-23): a body for which neither its own nor its species' profile resolves is refused, and the count says how many such bodies the corpus worlds hold. One in a shipped world is a content defect to fix, not a case to allow.
 2. It changes who forms groups, so it needs a behaviour kit and its own landing window.
 
 ## Durable state, lifecycle and clocks
-No new durable state is expected. Existing offers and active contracts keep their clocks. The plan says what happens to a contract between two barred bodies that is already ACTIVE in a loaded state; the ruling covers held offers only.
+No new durable state is expected. Existing offers and active contracts keep their clocks. A contract between two barred bodies that is already ACTIVE in a loaded state runs to its own end date and is not renewed: SOC-06 governs making an offer, so the change ends nothing by itself (rpg-designer, 2026-12-23).
 
 ## Problem
 `PartnerCandidateProvider.get_candidates` keeps any body that is near or trusted and not hostile. The accept path does not ask either.
