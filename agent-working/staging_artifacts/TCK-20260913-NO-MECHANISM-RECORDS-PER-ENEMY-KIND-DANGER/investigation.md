@@ -101,3 +101,11 @@ New findings:
 - `self_model_bundle_set` replaces the whole bundle, so a second writer of self-model data needs its own update field.
 - Campaign survivors are built by `species_builder` with an empty self-model, so they appear to lose **all common knowledge** after episode 1
   (`survivor_rebuild._base_body`). By reading only. Separate defect from this ticket; reported to rpg-planner.
+
+## Design review follow-up, 2026-12-22 (inspected, nothing executed)
+
+- F1 confirmed: `lead_contradiction.py:203-207` and `knowledge_model.py:126` build `KnowledgeModelComponent` field by field, so a new field is reset.
+- F2 confirmed: `campaigns/orchestrator.py:696` starts an episode at `tick=0`.
+- F4 confirmed: `core/cognition.py:209` holds a second `KnowledgeModelComponent`; `checkpoint_schema._change` accepts only a rule-filled appended tail.
+- F5 confirmed: `_only_fight_bookkeeping` clears only `fight_blows` and `fight_record_clear`.
+- Found: `_fight_blows` records the computed damage, not capped at the defender's remaining hp (`engine/combat.py`), so `dealt` can include overkill.
