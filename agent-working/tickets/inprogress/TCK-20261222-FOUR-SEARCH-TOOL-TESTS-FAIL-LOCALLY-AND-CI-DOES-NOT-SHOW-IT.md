@@ -114,6 +114,10 @@ Ticket ranking (middle done ticket by name of 07, 09, 12; top 20; any row of the
 
 An id query is exempt from the history down-weight (`named_by_query`). Test 2 not rewritten: one title query is outside the top 5; waiting for the planner.
 
+Test 2 rewritten as the planner decided (476426b18): the 0711 ticket, by id in the top 5 and by title in the top 10. Green on the live index; on a copy with its 3 rows removed (keyword file rebuilt to match) it fails with "is not in the top 5". The id check fails first, so the title check was not seen red on its own. A copy trimmed in the database only, not in `bm25.pkl`, made the query crash with a `KeyError` instead.
+
+Warm against cold, 2026-12-22 16:27Z, after q273 ended; no other agent-working job, but rpg job q274 was running (load 2.7 to 3.2 on 6 cores). Warm: one process, `search_mcp._run_search(..., with_staleness=True)` in-process (`RPG_SEARCH_SHARED=0`; seats normally reach a shared server). First call with imports already done 5.46 s; five different queries 0.42, 0.41, 0.34, 0.39, 0.32 s, of which the staleness check is 0.13 to 0.16 s. Cold CLI command: 7.25, 7.08, 6.83 s.
+
 ## Test Summary
 
 ## Files Changed
