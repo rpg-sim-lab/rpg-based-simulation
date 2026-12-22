@@ -18,7 +18,7 @@ Design note:
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Mapping, Optional, Tuple
 
 
@@ -267,6 +267,10 @@ class SelfModelBundle:
             "capabilities": self.capabilities.to_canonical_dict(),
             "knowledge": self.knowledge.to_canonical_dict(),
         }
+
+    def with_learned(self, learned: Dict[str, LearnedRating]) -> "SelfModelBundle":
+        """This bundle holding ``learned`` as what experience taught; everything else unchanged."""
+        return replace(self, knowledge=replace(self.knowledge, learned=learned))
 
     @classmethod
     def empty(cls) -> "SelfModelBundle":

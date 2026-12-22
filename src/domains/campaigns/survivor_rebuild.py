@@ -86,8 +86,7 @@ def _with_learned(base: EntityState, cf: Any) -> EntityState:
     if not cf.learned:
         return base
     ratings = {r.key: r for r in (LearnedRating(**d) for d in cf.learned)}
-    knowledge = dc_replace(base.self_model.knowledge, learned=ratings)
-    return dc_replace(base, self_model=dc_replace(base.self_model, knowledge=knowledge))
+    return dc_replace(base, self_model=base.self_model.with_learned(ratings))
 
 
 def _carried_equipment(base: EntityState, cf: Any) -> Any:

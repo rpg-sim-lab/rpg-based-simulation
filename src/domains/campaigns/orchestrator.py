@@ -712,7 +712,7 @@ class CampaignOrchestrator:
         entrypoints' own seed-to-compile relationship — recompiled every episode
         rather than cached once, since each episode already gets a fresh seed).
         """
-        from src.core.state import AuthoritativeState, EntityState
+        from src.core.state import AuthoritativeState
         from src.domains.campaigns.survivor_placement import SurvivorReconstructionContext
         from src.worldbuilding.compiler import WorldCompiler
         from src.worldbuilding.repository import WorldRepository

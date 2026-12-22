@@ -1,6 +1,6 @@
 # Compliance IDs: PERF-015
 from __future__ import annotations
-from dataclasses import dataclass, field, replace as dataclass_replace
+from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Self, Tuple, TYPE_CHECKING
 
 from src.core.approach_memory import approach_after
@@ -834,7 +834,7 @@ class SelfModelPatch(ComponentPatch):
         # A bundle replaces everything but what experience taught: only LearnedRatingPatch writes `learned` (M1 item 2).
         learned = entity.self_model.knowledge.learned
         if bundle.knowledge.learned != learned:
-            bundle = dataclass_replace(bundle, knowledge=dataclass_replace(bundle.knowledge, learned=learned))
+            bundle = bundle.with_learned(learned)
         changes["self_model"] = bundle
 
 
@@ -858,10 +858,8 @@ class LearnedRatingPatch(ComponentPatch):
         if not self.learned_set:
             return
         bundle = changes.get("self_model", entity.self_model)
-        learned = dict(bundle.knowledge.learned)
-        for move in self.learned_set:
-            learned[move.rating.key] = move.rating
-        changes["self_model"] = dataclass_replace(bundle, knowledge=dataclass_replace(bundle.knowledge, learned=learned))
+        ratings = {move.rating.key: move.rating for move in self.learned_set}
+        changes["self_model"] = bundle.with_learned({**bundle.knowledge.learned, **ratings})
 
 
 @dataclass(frozen=True, slots=True)
