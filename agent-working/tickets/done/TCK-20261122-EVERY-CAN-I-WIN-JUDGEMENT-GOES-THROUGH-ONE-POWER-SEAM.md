@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM
-phase: inprogress
+phase: done
 date: 2026-11-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Every "can I win" judgement goes through one power-judgement seam
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -80,9 +80,15 @@ OpponentModel memory already exists. This ticket adds no new durable state unles
 - Step 1 kit (q156) green. Pre-existing, not from step 1: `test_hunting_kill_to_meat.py::test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` XPASS (also in q154, hashes equal).
 
 ## Test Summary
+- Touched domains' unit tests, tests/architecture, mypy and the code-health gate green at head (kit q221, merge-head); mypy 0 new.
+- Final small kit q226 (head c6fb35dd1): test_kernel_run_output_stays_out_of_data_runs alone 4 passed; test_event_extractor_characterization 12 passed; test_corpus_diversity whole file 98 passed; faction pin 45 passed; 0 failed.
+- Known parallel-only flakes (V5, kernel_run_output) tracked under TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS.
 
 ## Files Changed
+142 files vs origin/main (src/engine, src/domains/combat_engagement, tests/unit, docs/mechanics, docs/parity_ledger, tools/rpg_measure, corpus fixtures, monitoring shards). Full list: `git diff --stat origin/main...HEAD`.
 
 ## Completion Summary
 
 - Behaviour (seam effect, by design, rpg-planner ruling 2026-12-21): a badly wounded body counts one band lower, so it no longer rates a small herd as prey (test_low_hp_retreat_gate).
+- Every can-I-win read now goes through judge_power; the source test's allow-list is empty (AC1). Measured change reported to rpg-planner (q213): tick wall +5.5/+56.6/+6.4% (flag ticket TCK-20261221-THE-POWER-SEAM-CALLERS-RAISE-TICK-WALL-TIME-UP-TO-57-PERCENT), B4 not met (wolf still xfail), 13 new people>people kill pairs, PROGRESSION S->A crowded_frontier s42.
+- Pin moves: kernel_runs 195 of 400 keys (all lifecycle_full_coverage_world); two corpus anchors and urban_political s42 SOCIAL re-pinned (owner #1093 7930588448; spread measured on head only).
