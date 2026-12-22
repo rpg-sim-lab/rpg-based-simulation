@@ -67,7 +67,7 @@ Diagnosis only.
 - none
 
 ## Related Code Areas
-- src/ai/goals/guild_join_scorer.py, src/ai/goals/guild_scorer.py
+- src/ai/goals/guild_join_scorer.py, src/ai/goals/scorers.py (GuildNeedScorer)
 - src/engine/pipeline_phases/guild_join.py, src/engine/pipeline.py
 - src/content/guild_affinity.py, data/content/strategy/guild_settings.yaml, data/content/social/roles.yaml
 - src/core/strategic.py (GoalKind tie order)
@@ -118,5 +118,8 @@ Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
 - `tests/mechanic_scenarios/test_guild_join_through_kernel.py`: 2 passed, 1 failed (flag ON) before the strict xfail was added. The rerun with the xfail is pending a host slot.
 
 ## Files Changed
+- tests/mechanic_scenarios/test_guild_join_through_kernel.py (new)
+- docs/mechanics/07_social_political_dynamics.md, docs/guidelines/intentional_divergences.md (2.280), docs/parity_ledger/social_narrative.yaml (SOC-282), docs/guides/feature_flags.md
 
 ## Completion Summary
+Cause found and confirmed: with the quest flag ON (the kernel default) the quest visit ties with the join and sorts first (details in Implementation Notes). No behaviour changed; the fix waits for rpg-planner's ruling. Limits are recorded in the docs and the flag-ON case is a strict xfail.
