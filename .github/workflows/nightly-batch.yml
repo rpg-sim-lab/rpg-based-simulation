@@ -10,7 +10,7 @@ on:
     # Once a day, clear of the other schedules; GitHub may start it hours late.
     - cron: "17 17 * * *"
   push:
-    branches: [testing-nightly-batch]  # TEMPORARY: removed before the PR is ready (a test fails while it is here)
+    branches: [evidence/nightly-batch-after-1203-s50-57-kit]  # evidence branch only, never merged
   workflow_dispatch:
     inputs:
       ref:
@@ -37,7 +37,7 @@ concurrency:
 
 env:
   # TEMPORARY smoke override, removed with the push trigger.
-  TEMP_SEEDS: ""
+  TEMP_SEEDS: "50 51 52 53 54 55 56 57"
   TEMP_TICKS: ""
 
 jobs:
