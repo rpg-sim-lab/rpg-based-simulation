@@ -77,7 +77,7 @@ None. rpg-planner agreed to the shape, the split and the pin rule on 2026-12-20.
 None (run outputs only).
 
 ## Problem
-Each measurement question gets a new hand-written kit that repeats tree setup, pins, env, resume and blind-spy guards, and each repeat costs a review loop.
+On main the cells stage is registered as a hand step (`tools/test_architecture/behaviour_kit/stages.py:28`), so each measurement question gets a new hand-written kit that repeats tree setup, pins, env, resume and blind-spy guards, and each repeat costs a review loop.
 
 ## Approach
 One probe host and spy API; the library owns the shared checks; a question becomes one spy file plus a config line.
@@ -86,6 +86,19 @@ One probe host and spy API; the library owns the shared checks; a question becom
 Revert the PR; the cells stage is not registered, and hand kits stay possible.
 
 ## Implementation Notes
+- Spy API and loader: `tools/rpg_measure/behaviour_probes/spies/__init__.py` (a spy file is plain constants plus `make_hooks()`; it imports nothing from the library, so it loads by file path from the kit's own tree for both sides). Built-in `state_hash.py` and its summary.
+- Probe host `tools/rpg_measure/behaviour_probes/cell_probe.py` (same PINNED rule as `arm_child`, one json per cell, blind spies in `blind`, spy errors counted). Pins `tools/test_architecture/behaviour_kit/spy_pins.py`. Stage `cells_stage.py` replaces the `NotAutomated` cells entry; config keys `cells.spies`, `cells.hash_every`, `cells.pins`.
+- Template gap found and closed in scope (testing-planner ruling, 12-22): `host_job.sh.tmpl` had no way to render a one-cell job (it ran the whole default matrix, 21 cells x 7200 ticks). `behaviour_kit job` now takes optional `--worlds --seeds --ticks --spies`, validated through the config layer at render time, applied to the job config by one extra step that also records them (`overrides.json` and an `echo` line). With no overrides the render equals the old one except the four template/params sha header lines (pinned by a test on the old body's sha256); the golden was regenerated for the new template sha only.
+- The existing run tests listed cells as a hand step; they now list only the stages that still are.
+- AC2 needs the host: one cell via the queue, then the run's final hash is compared with `rpg_gate_run` for the same cell.
+
 ## Test Summary
+- AC1: `tests/tools/test_behaviour_kit_cells_stage.py` (spy API refusals, probe host with a fake kernel, pins, config, stage with a fake process: blind, exempt, error, twin per world, pin STOP, schema, resume, host busy) and the job override tests in `tests/tools/test_behaviour_kit_job.py`; CI `Tests` green on the branch (AC1 head 1d8aad2ec; re-run on the PR head).
+- AC2 and AC3: see the Completion Summary.
+
 ## Files Changed
+- `tools/rpg_measure/behaviour_probes/` (new: `cell_probe.py`, `spies/`), `tools/test_architecture/behaviour_kit/{cells_stage,spy_pins,config,job,stages}.py`, `default.yaml`, `templates/host_job.sh.tmpl`.
+- `tests/tools/test_behaviour_kit_cells_stage.py` (new), `test_behaviour_kit_job.py`, `test_behaviour_kit_run.py`, the job golden fixture.
+
 ## Completion Summary
+Open: AC2 (host cell) pending.
