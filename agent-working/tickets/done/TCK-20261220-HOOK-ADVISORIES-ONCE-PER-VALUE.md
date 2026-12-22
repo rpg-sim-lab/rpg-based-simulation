@@ -85,6 +85,7 @@ Revert this ticket's PR. The frozen C4 baseline (892c9a07f) is never rewritten.
 `rpg_light.sh` on 2026-12-22, after origin/main was merged: `tests/tools/test_hook_advisories_once.py`, `test_retro_nudge_hook.py`, `test_disk_warning.py`, `test_post_tool_hook.py`, `test_subagent_stop_background_guard.py`: 65 passed. ruff: the new module and test file are clean; the other changed files have the same findings count as the merge base.
 The one red reproduced before that was in this ticket's own sweep test: it set file mtimes from a different clock than the `now` it swept with (fixed in fd6b87cd2).
 AC4: the diff touches no blocking hook (`guard.py`, `write_path_guard`, `subagent_stop_background_guard.py` unchanged), and the test runs the background guard three times with identical blocking output.
+CI on #1217 then failed one test, `test_agent_working_paths_guard.py::test_no_live_code_names_a_moved_root`: the new test built its week folder from the hard-coded `"agent-working" / "agent-monitoring"`. It now uses `tools.agent_working_paths.AGENT_MONITORING`. Reran with `rpg_light.sh`: `test_agent_working_paths_guard.py`, `test_hook_advisories_once.py`.
 
 ## Files Changed
 - tools/sessions/advisory_once.py (new)

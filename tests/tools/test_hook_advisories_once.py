@@ -11,6 +11,7 @@ REAL_ROOT = Path(__file__).resolve().parents[2]
 if str(REAL_ROOT) not in sys.path:
     sys.path.insert(0, str(REAL_ROOT))
 
+from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 from tools.sessions import advisory_once as ao  # noqa: E402
 from tools.sessions import disk_warning as dw  # noqa: E402
 
@@ -139,7 +140,7 @@ def _run_retro_hook(cwd: Path, payload: dict) -> str:
 def test_close_week_nag_prints_once_per_session_and_again_for_a_new_session(tmp_path: Path) -> None:
     """Close week nag prints once per session and again for a new session."""
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
-    week = tmp_path / "agent-working" / "agent-monitoring" / "data" / "2020-W01"
+    week = tmp_path / AGENT_MONITORING / "data" / "2020-W01"
     week.mkdir(parents=True)
     (week / "branch-x.runs.jsonl").write_text("")
     payload = {"tool_name": "Read", "tool_input": {}, "cwd": str(tmp_path)}
