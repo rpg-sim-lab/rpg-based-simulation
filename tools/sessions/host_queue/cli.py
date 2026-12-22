@@ -42,11 +42,16 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 
     sub.add_parser("verify")
     ins = sub.add_parser("install")
     ins.add_argument("--force", action="store_true")
+    ins.add_argument("--version", choices=("v5", "v6"), default="v6")
+    ins.add_argument("--scratch", action="store_true", help="test root only: writes the marker that lets the runner skip the host gate")
+    sub.choices["verify"].add_argument("--version", choices=("v5", "v6"), default="v6")
     for name in ("approve", "claim"):
         p = sub.add_parser(name)
         p.add_argument("job_id")
         if name == "approve":
             p.add_argument("--ticket", default="-")
+            p.add_argument("--cap-minutes", type=int, default=None, help="rpg-planner: required. Planner path: at most 60, default 60")
+            p.add_argument("--cap-mem-mb", type=int, default=None, help="rpg-planner: required. Planner path: at most 2048, default 2048")
     g = sub.add_parser("standing-grant")
     g.add_argument("wrapper")
     g.add_argument("--root-path", action="append", required=True, dest="roots")
@@ -60,6 +65,10 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 
     wd = sub.add_parser("withdraw")
     wd.add_argument("job_id")
     wd.add_argument("--reason", required=True)
+    cn = sub.add_parser("cancel")
+    cn.add_argument("job_id")
+    cn.add_argument("--reason", required=True)
+    sub.add_parser("revert-statuses")
     bf = sub.add_parser("before")
     bf.add_argument("job_id")
     bf.add_argument("--before", required=True, dest="before_id")
@@ -70,14 +79,18 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 
     cfg = load_config()
     try:
         if args.cmd == "verify":
-            install.verify_vendored()
+            vdir = install.V6_DIR if args.version == "v6" else install.V5_DIR
+            install.verify_vendored(vdir)
             live = os.environ.get(cfg.live_lib_env)
-            bad = install.verify_live(Path(live)) if live else []
+            bad = install.verify_live(Path(live), vdir) if live else []
+            if live and args.version == "v6" and not install.verify_env(Path(live), cfg):
+                bad.append(install.ENV_FILE + " (differs from registries/host_queue.yaml)")
             print("vendored files verified" + (f"; live differs: {bad}" if bad else ""))
             return 1 if bad else 0
         root = _root(args, cfg.queue_root_env)
         if args.cmd == "install":
-            print("\n".join(install.install(root, args.force)))
+            vdir = install.V6_DIR if args.version == "v6" else install.V5_DIR
+            print("\n".join(install.install(root, args.force, vdir, cfg=cfg, scratch=args.scratch)))
             return 0
         roster = load_roster(REPO_ROOT)
         if args.cmd == "wait":
@@ -103,12 +116,21 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 
             control.withdraw(root, args.job_id, approver, roster, args.reason)
             print(f"withdrawn {args.job_id} by {approver.instance}")
             return 0
+        if args.cmd == "cancel":
+            outcome = control.cancel(root, args.job_id, approver, roster, args.reason)
+            print(f"{outcome} {args.job_id} by {approver.instance}" + ("" if outcome == "withdrawn" else ": the runner ends the job, then the row says cancelled"))
+            return 0
+        if args.cmd == "revert-statuses":
+            done = control.revert_statuses(root, approver)
+            print(f"reverted {len(done)} row(s) to stopped: {' '.join(done)}")
+            return 0
         if args.cmd == "before":
             control.move_before(root, args.job_id, args.before_id, approver, args.reason)
             print(f"moved {args.job_id} before {args.before_id} by {approver.instance}")
             return 0
         if args.cmd == "approve":
-            res = approve.approve(root, args.job_id, approver, roster, cfg, REPO_ROOT, ticket=args.ticket)
+            res = approve.approve(root, args.job_id, approver, roster, cfg, REPO_ROOT, ticket=args.ticket,
+                                  cap_minutes=args.cap_minutes, cap_mem_mb=args.cap_mem_mb)
         elif args.cmd == "claim":
             res = standing.claim(root, args.job_id, roster, cfg, REPO_ROOT)
         else:
