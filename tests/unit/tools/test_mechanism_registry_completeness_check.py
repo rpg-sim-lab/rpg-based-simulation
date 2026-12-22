@@ -347,6 +347,8 @@ def test_wider_scope_numbers_pinned():
     # +src/engine/power_judgement.py: unbound, the new seam with no caller yet; PR2 adds the callers and binds judge_power under `combat_engagement`;
     # +src/engine/region_trauma.py: unbound, a leaf module of constants and functions;
     # +src/content/power_settings.py: unbound, a data loader; its classes are config shapes, not mechanisms.
+    # 431 -> 430 on 2026-12-20 (R3a, TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF, rpg-planner approves, from the check's own output): -src/world/regional_sovereignty.py, deleted. It was bound, so unbound_files (283), candidates (67) and wired (19) are unchanged.
+    # 430 -> 431 on 2026-12-21 (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES, rpg-planner ruling (b) 2026-12-21, from the check's own output): +src/ai/goals/food_observation.py, an observer-only helper, unbound by rpg-planner ruling (b) 2026-12-21; read only by src/observability/cause_record.py. src/observability/cause_record.py and tick_facts.py are out of scope (observability); candidates (67) and wired (19) unchanged.
     assert wider["scope_files"] == 431
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
@@ -437,7 +439,8 @@ def test_wider_scope_numbers_pinned():
     # 278 -> 280 on 2026-12-15 (TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN, rpg-planner ruling, confirmed by the q53 kit run): src/core/approach_memory.py (a typed model) and src/content/pursuit_settings.py (a settings loader) are unbound, like wayround_settings; src/engine/tactical_approach.py is cited by tactical_decision
     # 280 -> 283 on 2026-12-19 (same ticket, rpg-planner ruling): +src/engine/region_trauma.py (leaf constant module),
     # +src/content/power_settings.py (data loader), +src/engine/power_judgement.py (no caller until PR2, which binds it).
-    assert wider["unbound_files"] == 283
+    # 283 -> 284 on 2026-12-21 (same ticket, rpg-planner ruling (b)): +src/ai/goals/food_observation.py, an observer-only helper, unbound by rpg-planner ruling (b) 2026-12-21; read only by src/observability/cause_record.py; candidates 67 and wired 19 unchanged.
+    assert wider["unbound_files"] == 284
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

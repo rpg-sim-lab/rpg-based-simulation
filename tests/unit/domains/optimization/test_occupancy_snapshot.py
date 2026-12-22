@@ -25,7 +25,7 @@ def base_state() -> AuthoritativeState:
         .kind("ACTOR")
         .location(20.0, 25.0)
         .identity(role=EntityRole.MONSTER)
-        .combat(alive=True, hp=10.0, max_hp=100.0) # hp < 30% -> +100 priority!
+        .combat(alive=True, hp=10.0, max_hp=100.0) # hp < 30% -> +100 priority
         .lifecycle(active=True)
         .build()
     )
@@ -116,9 +116,9 @@ def test_movement_legality_uses_snapshot_result_equivalent_to_current_logic(base
 
     # Verify priority calculations
     prio_1 = LegalityServiceV2.get_entity_priority(base_state.entities[1], base_state)
-    # e1: HERO (100) + full hp (0) = 100
-    assert prio_1 == 100
+    # e1: HERO role grants nothing (R3a) + full hp (0) = 0
+    assert prio_1 == 0
 
     prio_2 = LegalityServiceV2.get_entity_priority(base_state.entities[2], base_state)
-    # e2: MONSTER (50) + hp < 0.3 (100) = 150
-    assert prio_2 == 150
+    # e2: MONSTER role grants nothing (R3a) + hp < 0.3 (100) = 100
+    assert prio_2 == 100

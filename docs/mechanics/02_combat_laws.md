@@ -292,7 +292,7 @@ declared cost is a compile-time content error, never a silent 1.0. The factor is
 onto a tile of cost N holds the entity's next step back N ticks (`MovementSystem.resolve_move` sets
 `NavigationComponent.step_ready_tick` to the carried previous value, or the step's tick, plus N, and holds
 the entity, with no failure and no wait count, while the tick is earlier). A position swap and a yield
-displacement pay the cost of the tile they move the entity onto and respect the hold. An entity takes at most one
+displacement pay the cost of the tile they move the entity onto and respect the hold. Movement priority (COMB-374): a body under 30% hp has priority 100 and every other body 0; the entity role adds none. A yield displaces the occupant only when the mover's priority is strictly higher, so at equal priority nobody is pushed aside (owner, #1093 7891135926). An entity takes at most one
 step per tick, so a cost below 1.0 (road 0.5) is no faster than plain until route weighting or multi-step
 ticks exist; forest, cave and ruin (1.5) alternate one and two ticks. The legality pre-check no longer
 reads the factor: it stays the plain `move_cost / speed` readiness check. The cost is looked up by exact catalog id through

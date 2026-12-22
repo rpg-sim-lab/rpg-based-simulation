@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK
-phase: open
+phase: done
 date: 2026-11-18
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Bodies spawned mid-run by EntityGenerator (heroes, monsters, offspring, demonic entities) skip PERC-02a's senses check; lairs, bosses and calamities run in M1 cells
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -54,7 +54,7 @@ Split from TCK-20261118-CAMPAIGN-RUNNER-AND-RESTORED-BODIES-SKIP-THE-BUILD-TIME-
 - Changing which species spawn, or spawn rates.
 
 ## Acceptance Criteria
-- Each spawn_* path refuses an unprofiled species at build with SenseProfileError, naming the site. A profiled species spawns exactly as before.
+- Each spawn_* path refuses, at build, a species in content with no usable sense profile (SenseProfileError naming the site). A kind not in content keeps baseline senses and a DEBUG line (divergence 2.210 item 3). A profiled species spawns exactly as before. (Amended by rpg-planner ruling B, 2026-12-20.)
 - The content-load check refuses spawner content naming an unprofiled species, before any tick, and accepts all committed content.
 - On every committed M1 gate world, a short run logs no sense-gate ERROR. This is the existing HARD bar; it is measured under an S9 record if it needs a kernel run.
 - No existing test expectation changes. If one must change, that is an owner ask.
@@ -86,6 +86,15 @@ No new durable state. The check reads the catalog's species sense_profile at con
 - KNOWN CONTENT ROWS (lane B, inspected, 2026-11-19, from the step-5 #965 trace): spawn_monster occupations bear, harpy and golem have NO entry in data/content/living/species.yaml. Only wolf (:30), spider (:81) and slime (:267) exist. Yet generator.py SPAWN_KIND_CATALOG_FACTION (:37-39) gives them wild_beast_pack. get_kind_properties returns (None, None) for them, so they are neither profiled nor wild. The content-load check will refuse them, so the designer rules the content fix first. slime has a species but amorphous_body `diet: []` (body_models.yaml:75); rpg-designer (2026-11-19) ruled slime an INTENDED interim: no diet means it stays faction-judged (owner row 62, CONFLICT-03), so it is not a content row here.
 - DESIGN CHOICE BEFORE CODE (rpg-designer): once the load check refuses unprofiled kinds, camps that roll bear, harpy or golem will fail. This ticket must choose, and the designer rules before code: (i) add species entries (body, diet, senses) for them, or (ii) drop them from the camp tables and SPAWN_KIND_CATALOG_FACTION. The check must NOT land while camps can still roll them.
 
+## Problem
+`EntityGenerator`'s spawn paths built bodies with no sense check, so a species with no usable sense profile spawned mid-run would have gone blind, and a species in no compiled world was never checked at all.
+
+## Approach
+The spawn paths build through the checked seam (`species_builder`), and every world compile now checks all species' sense profiles before tick 0. No species, spawn rate or content row changed.
+
+## Revert Path
+Revert the merge commit. No durable state, record or content changed.
+
 ## Implementation Notes
 - 2026-12-17, RULED NOT M1 HARD; filed for after M1 (rpg-planner under owner pace #1093 7799757328 (f): a defect is M1 HARD only if it breaks an M1 done item).
   - Evidence: lane B read 3699fa408 through a subagent, nothing run. All 14 species entries resolve a sense profile. Every mid-run spawn caller is flag-OFF (WORLD_BOSS, CREATURE_TERRITORY, MAGICAL_DEMONIC) or certification/tools, so no gate world reaches an unprofiled kind. The only unprofiled kinds are world_boss and magical_demonic_entity, both flag-OFF and on the non-living allowlist. No gate-error hit was found in the 12 newest rpg-measure dirs, though these were not confirmed gate runs and logging_errors json was not searched. The content side already rules the path out.
@@ -95,8 +104,25 @@ No new durable state. The check reads the catalog's species sense_profile at con
     - No spawn path calls a senses check today, so scope 1 and 3 still stand for the remaining paths.
   - Re-check if any of those flags turns ON in a gate world.
 
+- 2026-12-20, M1 HARD by owner order #1093 7884048859 item (2); the 12-17 'not M1 HARD' note above is superseded.
+- 2026-12-20, rpg-planner ruling B (checked build, `species_builder`), GO with conditions: a real compile-path test for the load refusal; a mutant check on the source scan; kit EQUAL in both cells. The bear/harpy/golem labels: rpg-planner sent 'leave the rows' to rpg-designer; ruling pending, to be recorded here before the PR. Plan: staging artifacts.
+
+- 2026-12-20, rpg-designer ruled (d) = (iii), LEAVE the faction-map rows (investigation.md 9aa749b7 §(d), generator.py:38-40), with two conditions:
+  1. PR-body disclosure, verbatim: "bear/harpy/golem (and goblin_warrior, goblin_raider, orc_warrior, bandit) are occupation-label keys of SPAWN_KIND_CATALOG_FACTION with no species; unreachable today. If a spawner ever passes one, check B gives baseline senses at DEBUG, the silent fallback the kernel spec forbids for species."
+  2. Skippable work, no ticket of its own: drop these keys the next time generator.py's map is touched for another reason.
+
+- 2026-12-20, expectation change ruled by rpg-planner 12-20 (q143 @ 802e3fb5c), reason below. It lifts plan item (e) "no existing expectation changes" for two tests only; the all-species compile preflight and `species_builder` stay.
+  1. `test_every_production_kind_writer_is_one_of_the_tested_sites`: `generator.py` leaves the expected set. Its writers moved into the checked seam (`checked_builder.py`), which is already listed; the set shrinking is the intended result. The per-spawn-method tests in `test_mid_run_spawn_senses.py` now guard `generator.py`.
+  2. The campaign-site test's premise (a species in no compiled world, so the compile path does not reach it) is the gap this ticket closes. Split: a new test shows the compile preflight refuses the species before any campaign body is built; the site test patches the preflight to a no-op so the site check stays proven as defence in depth.
+- 2026-12-20, q143 result: gate worlds EQUAL, 0 logged errors in both arms. The 2 SimQ reds (`simq_routing` seed42 500t and 1000t COGNITION) also fail at base: disclose in the PR body.
+
 ## Test Summary
+Kit `verify_kit_v1.sh` (sha256 1a4c7d61) at d1e5b2270, base c06874b56: 4512 items, `-m "not extra_slow"` (slow included), 4503 passed, 2 failed (the pre-existing `simq_routing` seed42 500t and 1000t COGNITION tests, red on base too), 0 INTERNALERROR. Gate worlds `crowded_frontier` s42, `frontier_living_world` s456, `urban_political` s42 at 1000 ticks: 10/10 hashes EQUAL, 0 logged errors on both arms. The capture control (`capture_control_v2.sh`) proved the error handler records a `src` logger ERROR (1 row, 1 hit; q150, `out_capture2`; the kit run is q147, `out_verify2`). mypy, code health and import contracts pass. The last commit tightens one test assertion after that run; CI covers it.
+
+Lint note: the kit's static step lists 2 ruff findings on `compiler.py` `compile`. Both rows exist at base (46 > 10 at :476; 45 > 10 at :487 at head): the count improved, and the matcher reads a changed count as new.
 
 ## Files Changed
+`src/systems/world_systems/generator.py`, `src/content/repository.py`, `src/worldbuilding/compiler.py`; tests under `tests/unit/{world,worldbuilding,core,domains/campaigns}`; Bible ch. 04, divergence 2.210, STRAT-352, known_limitations.
 
 ## Completion Summary
+Mid-run spawners and every world compile refuse a content species with no usable sense profile. Gate worlds are unchanged. The designer disclosure in Implementation Notes goes into the PR body. `compiler.py` health headroom (compile 494/503, class 587/596) is left on purpose for ubuntu 8b (+7); ceilings were not tightened. Per-spawn cost is one dict lookup.
