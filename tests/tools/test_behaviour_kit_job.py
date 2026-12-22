@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -143,3 +145,119 @@ def test_a_render_of_kit_3s_q131_params_holds_every_guard_line_of_its_hand_writt
         "HOST JOB ENDED rc=",
     ):
         assert guard in text, guard
+
+
+def _run_job(tmp_path, job_dir: Path, path_prefix: str = "") -> "subprocess.CompletedProcess[str]":
+    gate = tmp_path / "gate.sh"
+    gate.write_text("rpg_host_gate() { return 0; }\n", encoding="utf-8")
+    script = tmp_path / "kit.sh"
+    script.write_text(job.render({**PARAMS, "job_dir": str(job_dir), "host_gate": str(gate), "repo": str(tmp_path)}), encoding="utf-8")
+    env = {**os.environ, "PATH": path_prefix + os.environ["PATH"]}
+    env.pop("HEAD_WANT", None)
+    return subprocess.run(["bash", str(script)], capture_output=True, text=True, env=env, timeout=30)
+
+
+def test_a_job_directory_that_cannot_be_made_exits_70_with_the_end_line(tmp_path):
+    (tmp_path / "blocker").write_text("a file, not a directory", encoding="utf-8")
+    res = _run_job(tmp_path, tmp_path / "blocker" / "job")
+    assert res.returncode == 70 and res.stdout.splitlines()[-1] == "HOST JOB ENDED rc=70"
+
+
+def test_a_kit_worktree_that_cannot_be_entered_exits_72_with_the_end_line(tmp_path):
+    fake_git = tmp_path / "bin" / "git"
+    fake_git.parent.mkdir()
+    fake_git.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")  # "worktree add" succeeds and makes nothing
+    fake_git.chmod(0o755)
+    res = _run_job(tmp_path, tmp_path / "job", f"{fake_git.parent}{os.pathsep}")
+    assert res.returncode == 72 and res.stdout.splitlines()[-1] == "HOST JOB ENDED rc=72"
+
+
+def test_every_exit_of_a_rendered_job_prints_the_end_line():
+    lines = job.render({**PARAMS, "stages": ["cells"], **ONE_CELL}).splitlines()
+    exits = [n for n, line in enumerate(lines) if re.search(r"\bexit (\d+|\$rc)\b", line)]
+    assert exits and all("HOST JOB ENDED" in lines[n] or "HOST JOB ENDED" in lines[n - 1] for n in exits), [lines[n] for n in exits]
+
+
+# ------------------------------------------------------------------------------------------------------------ cells overrides (optional)
+OLD_BODY_SHA = "245aecd4befde5584bef36c9b6f46c70173ddee40a4d23bc2de50e63e3ecf8e9"  # the no-override render minus its four sha header lines (re-pinned when a restarted job began to keep the earlier kit.out and time.out)
+SHA_LINES = __import__("re").compile(r'^(# template sha256:|# params sha256:|echo "template sha256|echo "params sha256).*\n', __import__("re").M)
+ONE_CELL = {"worlds": ["crowded_frontier"], "seeds": [42], "ticks": 1000, "spies": []}
+
+
+def test_a_render_without_overrides_is_the_old_render_but_for_its_four_sha_lines():
+    import hashlib
+
+    text = job.render(PARAMS)
+    assert hashlib.sha256(SHA_LINES.sub("", text).encode()).hexdigest() == OLD_BODY_SHA
+    assert "overrides" not in text and "OVERRIDE" not in text
+
+
+def test_an_override_render_records_and_applies_the_overrides_and_params_json_holds_them(tmp_path):
+    params = {**PARAMS, "stages": ["cells"], **ONE_CELL}
+    text = job.render(params)
+    assert 'echo cells overrides ' in text and '"seeds": [42]' in text and "overrides.json" in text and "OVERRIDE" not in text
+    assert text.index("overrides.json") < text.index("config assert failed")  # applied before the config is asserted
+    job.write(params, tmp_path)
+    assert json.loads((tmp_path / job.PARAMS_NAME).read_text(encoding="utf-8"))["ticks"] == 1000
+    assert job.check(tmp_path)[0] == 0
+
+
+def test_the_override_changes_the_params_sha_and_a_no_override_params_sha_is_unchanged():
+    assert job.params_sha(job.validate(PARAMS)) == job.params_sha(PARAMS)
+    assert job.params_sha(job.validate({**PARAMS, **ONE_CELL})) != job.params_sha(PARAMS)
+
+
+@pytest.mark.parametrize("override, needle", [
+    ({"worlds": ["nowhere"]}, "unknown world"),
+    ({"worlds": "crowded_frontier"}, "worlds: must be a list"),
+    ({"seeds": [0.5]}, "seeds: must be a list of integers"),
+    ({"seeds": []}, "cells.seeds"),
+    ({"ticks": 0}, "ticks: must be a positive integer"),
+    ({"ticks": True}, "ticks: must be a positive integer"),
+    ({"spies": ["no_such_spy"]}, "unknown spy"),
+    ({"spies": ["state_hash"]}, "always on"),
+])
+def test_a_bad_override_is_refused_before_any_host_work(override, needle):
+    with pytest.raises(job.JobError, match=needle):
+        job.render({**PARAMS, **override})
+
+
+def test_the_cli_overrides_reach_params_json_and_a_bad_seed_is_refused(tmp_path, capsys):
+    base = ["job", "--base", "a" * 40, "--head", "b" * 40, "--kit-head", "c" * 40, "--stages", "cells", "--repo", "/srv/repo", "--python", "/srv/py", "--host-gate", "/srv/gate.sh", "--out-dir", str(tmp_path)]
+    assert cli.main([*base, "--worlds", "crowded_frontier", "--seeds", "42", "--ticks", "1000"]) == 0
+    assert json.loads((tmp_path / job.PARAMS_NAME).read_text(encoding="utf-8"))["seeds"] == [42]
+    assert cli.main([*base, "--seeds", "x"]) == 2 and "--seeds must be integers" in capsys.readouterr().err
+
+
+def test_a_cells_job_renders_pins_into_params_json_the_params_sha_and_the_job_config(tmp_path):
+    import hashlib
+
+    from tools.rpg_measure.behaviour_probes import spies as spy_lib
+
+    head = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[2]), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    base = ["job", "--base", "a" * 40, "--head", head, "--kit-head", "c" * 40, "--repo", str(Path(__file__).resolve().parents[2]), "--python", "/srv/py", "--host-gate", "/srv/gate.sh"]
+    assert cli.main([*base, "--stages", "cells", "--out-dir", str(tmp_path / "c")]) == 0
+    doc = json.loads((tmp_path / "c" / job.PARAMS_NAME).read_text(encoding="utf-8"))
+    assert doc["pins"]["state_hash"]["spy_file"] == hashlib.sha256((spy_lib.HERE / "state_hash.py").read_bytes()).hexdigest()
+    assert '"pins"' in (tmp_path / "c" / job.KIT_NAME).read_text(encoding="utf-8") and doc["params_sha256"] == job.params_sha({k: v for k, v in doc.items() if not k.endswith("_sha256")})
+    assert job.check(tmp_path / "c")[0] == 0
+    assert cli.main([*base, "--stages", "tests", "--out-dir", str(tmp_path / "t")]) == 0
+    assert "pins" not in json.loads((tmp_path / "t" / job.PARAMS_NAME).read_text(encoding="utf-8"))
+
+
+def test_pins_are_a_mapping_and_a_malformed_one_is_refused_at_render():
+    with pytest.raises(job.JobError, match="pins: must be a mapping"):
+        job.render({**PARAMS, "pins": ["x"]})
+    with pytest.raises(job.JobError, match="cells.pins"):
+        job.render({**PARAMS, "pins": {"state_hash": {"spy_file": "a"}}})
+
+
+def test_a_restarted_job_keeps_the_earlier_kit_out_and_time_out(tmp_path):
+    text = job.render(PARAMS)
+    block = text[text.index("for f in kit.out time.out; do"):]
+    block = block[:block.index("\ndone\n") + len("\ndone\n")]
+    for attempt in ("first", "second", "third"):
+        subprocess.run(["bash", "-uc", block], env={**os.environ, "B": str(tmp_path)}, check=True)
+        (tmp_path / "kit.out").write_text(attempt, encoding="utf-8")
+    assert [(tmp_path / n).read_text(encoding="utf-8") for n in ("kit.out.1", "kit.out.2", "kit.out")] == ["first", "second", "third"]
+    assert text.index("for f in kit.out time.out") > text.index("gate kit")  # a busy restart moves nothing

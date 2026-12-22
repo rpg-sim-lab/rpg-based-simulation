@@ -12,9 +12,8 @@ from dataclasses import replace
 
 import pytest
 
-from src.cognition.capability_estimate import COMMON_KNOWLEDGE_CERTAINTY
 from src.cognition.common_knowledge import (
-    COMMON_KNOWLEDGE_SOURCE_ID, combat_capability_against, danger_fact_key, default_self_model)
+    COMMON_KNOWLEDGE_CERTAINTY, COMMON_KNOWLEDGE_SOURCE_ID, believed_danger_rank, danger_fact_key, default_self_model)
 from src.content.schema import CommonKnowledgeDefinition
 from src.core.builder import V2EntityBuilder
 from src.core.self_model import KnowledgeFact, KnowledgeModelComponent
@@ -93,11 +92,11 @@ def _hostile(species_id):
     return V2EntityBuilder(2).kind(species_id).build()
 
 
-def test_a_hostile_of_an_undeclared_species_is_estimated_neutrally_and_a_declared_one_by_folk_belief():
+def test_a_hostile_of_an_undeclared_species_is_read_as_the_neutral_rank_and_a_declared_one_by_folk_belief():
     entity = V2EntityBuilder(1).combat(hp=100, max_hp=100, atk=10, def_stat=5).replace_self_model(default_self_model()).build()
-    low, high = combat_capability_against(entity, _hostile("goblin")), combat_capability_against(entity, _hostile("orc"))
-    neutral = combat_capability_against(entity, _hostile("dragonkin"))
-    assert low > neutral > high   # goblins believed weak, orcs believed dangerous, dragonkin uninformed
+    low, high = believed_danger_rank(entity, _hostile("goblin")), believed_danger_rank(entity, _hostile("orc"))
+    neutral = believed_danger_rank(entity, _hostile("dragonkin"))
+    assert low < neutral < high   # goblins believed weak, orcs believed dangerous, dragonkin uninformed (the neutral middle rank)
 
 
 @pytest.mark.parametrize("case", ["no_species", "undeclared_species"])
@@ -105,17 +104,17 @@ def test_a_hostile_with_no_or_an_undeclared_species_is_unrecognised(case):
     """Step 5: kind IS the species, so a hostile is unrecognised when its species_of() is None, or names a species id that is not declared in content."""
     entity = V2EntityBuilder(1).combat(hp=100, max_hp=100, atk=10, def_stat=5).replace_self_model(default_self_model()).build()
     hostile = replace(_hostile("goblin"), kind=None) if case == "no_species" else _hostile("not_a_declared_species")
-    assert combat_capability_against(entity, hostile) == combat_capability_against(entity, _hostile("dragonkin"))   # the neutral (uninformed) estimate
+    assert believed_danger_rank(entity, hostile) == believed_danger_rank(entity, _hostile("dragonkin"))   # the neutral (uninformed) rank
 
 
 def test_a_declared_hostile_species_is_recognised_by_its_folk_belief():
-    """Positive control: a declared species with a folk belief is NOT estimated neutrally."""
+    """Positive control: a declared species with a folk belief is NOT read as the neutral rank."""
     entity = V2EntityBuilder(1).combat(hp=100, max_hp=100, atk=10, def_stat=5).replace_self_model(default_self_model()).build()
-    assert combat_capability_against(entity, _hostile("goblin")) != combat_capability_against(entity, _hostile("dragonkin"))
+    assert believed_danger_rank(entity, _hostile("goblin")) != believed_danger_rank(entity, _hostile("dragonkin"))
 
 
 def test_every_human_gets_one_shared_prior_so_a_raider_and_a_guard_are_not_told_apart():
     entity = V2EntityBuilder(1).combat(hp=100, max_hp=100, atk=10, def_stat=5).replace_self_model(default_self_model()).build()
     raider = V2EntityBuilder(2).kind("human").identity(occupation="raider").build()
     guard = V2EntityBuilder(3).kind("human").identity(occupation="guard").build()
-    assert combat_capability_against(entity, raider) == combat_capability_against(entity, guard)
+    assert believed_danger_rank(entity, raider) == believed_danger_rank(entity, guard)

@@ -13,11 +13,13 @@ from src.domains.combat_engagement.schema import (
     EngagementRiskEvaluation,
 )
 from src.domains.combat_engagement.selector import CombatPostureSelector
+from tests.helpers.judgement import fixed_judgement
 
 
 def test_weaker_enemy_selects_engage():
     opp = PerceivedOpponentEstimate(target_id=2, estimated_power=20.0, uncertainty=0.1, confidence=0.9)
-    self_est = SelfCombatEstimate(actor_id=1, estimated_power=50.0, confidence=0.9)
+    own_power = 50.0
+    self_est = SelfCombatEstimate(actor_id=1, confidence=0.9)
     
     risk = EngagementRiskEvaluation(
         win_confidence=0.8, death_risk=0.1, uncertainty_penalty=0.0,
@@ -25,13 +27,14 @@ def test_weaker_enemy_selects_engage():
         risk_score=0.1, value_score=0.8, acceptable=True, reasons=()
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk)
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.ENGAGE
 
 
 def test_unknown_equal_enemy_selects_probe():
     opp = PerceivedOpponentEstimate(target_id=2, estimated_power=30.0, uncertainty=0.4, confidence=0.6)
-    self_est = SelfCombatEstimate(actor_id=1, estimated_power=30.0, confidence=0.8)
+    own_power = 30.0
+    self_est = SelfCombatEstimate(actor_id=1, confidence=0.8)
     
     risk = EngagementRiskEvaluation(
         win_confidence=0.5, death_risk=0.4, uncertainty_penalty=0.1,
@@ -39,13 +42,14 @@ def test_unknown_equal_enemy_selects_probe():
         risk_score=0.4, value_score=0.5, acceptable=True, reasons=()
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk)
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.PROBE
 
 
 def test_stronger_enemy_without_objective_selects_avoid():
     opp = PerceivedOpponentEstimate(target_id=2, estimated_power=80.0, uncertainty=0.1, confidence=0.9)
-    self_est = SelfCombatEstimate(actor_id=1, estimated_power=30.0, confidence=0.8)
+    own_power = 30.0
+    self_est = SelfCombatEstimate(actor_id=1, confidence=0.8)
     
     risk = EngagementRiskEvaluation(
         win_confidence=0.2, death_risk=0.8, uncertainty_penalty=0.0,
@@ -53,14 +57,15 @@ def test_stronger_enemy_without_objective_selects_avoid():
         risk_score=0.8, value_score=0.2, acceptable=False, reasons=()
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk)
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.AVOID
 
 
 def test_low_hp_selects_retreat():
     opp = PerceivedOpponentEstimate(target_id=2, estimated_power=30.0, uncertainty=0.1, confidence=0.9)
     # Actor has near_death constraint
-    self_est = SelfCombatEstimate(actor_id=1, estimated_power=10.0, confidence=0.2, constraints=("near_death",))
+    own_power = 10.0
+    self_est = SelfCombatEstimate(actor_id=1, confidence=0.2, constraints=("near_death",))
     
     risk = EngagementRiskEvaluation(
         win_confidence=0.1, death_risk=0.9, uncertainty_penalty=0.0,
@@ -68,13 +73,14 @@ def test_low_hp_selects_retreat():
         risk_score=0.9, value_score=0.1, acceptable=False, reasons=()
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk)
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.RETREAT
 
 
 def test_grudge_selects_vengeance_engage():
     opp = PerceivedOpponentEstimate(target_id=2, estimated_power=50.0, uncertainty=0.1, confidence=0.9)
-    self_est = SelfCombatEstimate(actor_id=1, estimated_power=30.0, confidence=0.8)
+    own_power = 30.0
+    self_est = SelfCombatEstimate(actor_id=1, confidence=0.8)
     
     risk = EngagementRiskEvaluation(
         win_confidence=0.3, death_risk=0.6, uncertainty_penalty=0.0,
@@ -82,5 +88,5 @@ def test_grudge_selects_vengeance_engage():
         risk_score=0.6, value_score=0.9, acceptable=True, reasons=("grudge_vengeance",)
     )
     
-    res = CombatPostureSelector.select(1, 2, opp, self_est, risk)
+    res = CombatPostureSelector.select(opp, self_est, risk, fixed_judgement(own_power, opp.estimated_power))
     assert res.posture == CombatPosture.VENGEANCE_ENGAGE

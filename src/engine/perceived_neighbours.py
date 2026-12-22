@@ -12,7 +12,8 @@ decision keeps the default, because the dead are never targets or threats.
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List
+import sys
+from typing import TYPE_CHECKING, Iterable, List, Tuple
 
 from src.core.calendar import is_night
 from src.engine.body_verdicts import perceives
@@ -21,7 +22,8 @@ from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.observed_acts import attacked_me_recently
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
+    from src.core.state import EntityState
+    from src.engine.judgement_context import JudgementContext
 
 DEFAULT_RADIUS = 10.0  # tiles: the outer bound of what a decision looks at (engineering; each site keeps its own radius)
 DEFAULT_MAX_TARGETS = 5  # the saliency cap every decision site already used
@@ -29,7 +31,7 @@ DEFAULT_MAX_TARGETS = 5  # the saliency cap every decision site already used
 
 def perceived_neighbours(
     subject: "EntityState",
-    state: "AuthoritativeState",
+    state: "JudgementContext",
     radius: float = DEFAULT_RADIUS,
     *,
     max_targets: int = DEFAULT_MAX_TARGETS,
@@ -51,3 +53,25 @@ def _felt_hit(subject: "EntityState", other: "EntityState", tick: int, include_d
     if other.navigation.lodged_in is not None or (not include_dead and not other.combat.alive):
         return False
     return attacked_me_recently(other, subject, tick)
+
+
+class UncappedPerceived(Tuple["EntityState", ...]):
+    """The bodies a subject perceives within the default radius now, with no saliency cap (so a count over it does not depend on body order).
+
+    A tuple subtype built only by ``uncapped_perceived``: ``judge_power`` takes this type, so a capped list cannot be passed to it by mistake (a ``NewType`` would be erased at run time)."""
+
+    __slots__ = ()
+
+    def __new__(cls, bodies: Iterable["EntityState"], *, _token: object = None) -> "UncappedPerceived":
+        """Refuses any build that does not come from ``uncapped_perceived``."""
+        if _token is not _BUILDER_TOKEN:
+            raise TypeError("build an UncappedPerceived with uncapped_perceived(observer, state)")
+        return super().__new__(cls, bodies)
+
+
+_BUILDER_TOKEN = object()
+
+
+def uncapped_perceived(subject: "EntityState", state: "JudgementContext") -> UncappedPerceived:
+    """``perceived_neighbours`` with no saliency cap: the one way to build an ``UncappedPerceived``."""
+    return UncappedPerceived(perceived_neighbours(subject, state, max_targets=sys.maxsize), _token=_BUILDER_TOKEN)

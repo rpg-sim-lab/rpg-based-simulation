@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Rendered by `python -m tools.test_architecture.behaviour_kit job`; do not edit. Review = template sha + params.json + `job --check <dir>`.
-# template sha256: de547110ce10c9aee1f0b7cda21f2edbdce76bc014652110187dfa8f82629aa5
+# template sha256: bba72081caadac9aa819643484ba1d2f0a0a12939b3f392355ae380ddecffea8
 # params sha256:   6fc732bfe5e4f5db1428c463ddb2c8476990c6907e414c86e35b78c420346f59
 # base/head = the change under test; kit_head = the kit code that runs (HEAD_WANT, when the queue sets it, must equal it).
 set -u
-echo "template sha256 de547110ce10c9aee1f0b7cda21f2edbdce76bc014652110187dfa8f82629aa5"
+echo "template sha256 bba72081caadac9aa819643484ba1d2f0a0a12939b3f392355ae380ddecffea8"
 echo "params sha256   6fc732bfe5e4f5db1428c463ddb2c8476990c6907e414c86e35b78c420346f59"
 BASE=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 HEAD_CHANGE=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
@@ -19,10 +19,10 @@ if [ -n "${HEAD_WANT:-}" ] && [ "$HEAD_WANT" != "$KIT_HEAD" ]; then echo "HEAD_W
 SRC=$B/kit_src
 . "$GATE_SCRIPT"
 gate() { rpg_host_gate; local rc=$?; echo "gate before $1: rc=$rc"; [ $rc -eq 0 ] || { echo "HOST JOB ENDED rc=$rc"; exit $rc; }; }
-mkdir -p "$B" && cd "$B" || exit 70
+mkdir -p "$B" && cd "$B" || { echo "cannot enter the job directory"; echo "HOST JOB ENDED rc=70"; exit 70; }
 git -C "$REPO" worktree add --detach "$SRC" "$KIT_HEAD" > "$B/worktree_add.out" 2>&1 || { echo "worktree add failed"; echo "HOST JOB ENDED rc=71"; exit 71; }
 trap 'git -C "$REPO" worktree remove --force "$SRC" >> "$B/worktree_add.out" 2>&1' EXIT
-cd "$SRC" || exit 72
+cd "$SRC" || { echo "cannot enter the kit worktree"; echo "HOST JOB ENDED rc=72"; exit 72; }
 test "$(git rev-parse HEAD)" = "$KIT_HEAD" || { echo "head mismatch"; echo "HOST JOB ENDED rc=73"; exit 73; }
 CONFIG=$B/config_job.yaml
 "$PY" -B - "$SRC/tools/test_architecture/behaviour_kit/default.yaml" "$CONFIG" "$STAGES" "$ROOTS" <<'PYEOF' || { echo "config build failed"; echo "HOST JOB ENDED rc=75"; exit 75; }
@@ -44,6 +44,11 @@ assert list(cfg.stages) == sys.argv[2].split(), (list(cfg.stages), sys.argv[2])
 PYEOF
 qid=$(basename "$(dirname "$(readlink -f "$0")")"); [[ $qid =~ ^q[0-9]+$ ]] || qid=unknown
 gate kit
+for f in kit.out time.out; do
+  [ -e "$B/$f" ] || continue
+  n=1; while [ -e "$B/$f.$n" ]; do n=$((n+1)); done
+  mv -- "$B/$f" "$B/$f.$n" || { echo "cannot keep the earlier $f"; echo "HOST JOB ENDED rc=74"; exit 74; }
+done
 BEHAVIOUR_KIT_HOST_GATE="$GATE_SCRIPT" BEHAVIOUR_KIT_HOST_SLOT_ID="queue $qid" \
   /usr/bin/time -v -o "$B/time.out" "$PY" -B -m tools.test_architecture.behaviour_kit run --base "$BASE" --head "$HEAD_CHANGE" --config "$CONFIG" --out "$B/kit_out" --work-root "$B/work" --repo "$SRC" --python "$PY" --host-gate "$GATE_SCRIPT" > "$B/kit.out" 2>&1
 rc=$?

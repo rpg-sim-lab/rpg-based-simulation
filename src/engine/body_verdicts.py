@@ -218,22 +218,36 @@ def is_wild_creature(entity: "EntityState") -> bool:
     return get_faction_semantics_service().get_alignment_bucket(source_identity(entity)[0]) == WILD_ALIGNMENT
 
 
+def relation_context(entity: "EntityState", other: "EntityState", *, distance: float, engaged: bool) -> RelationContext:
+    """The faction relation context of the pair, with the distance and the engagement given by the caller."""
+    # `intruding` is left unset (None): see the note in LegalityServiceV2.verify_attack_legality (engine/legality.py).
+    return RelationContext(distance=distance, combat_engaged=engaged, source_species=species_of(entity), target_species=species_of(other))
+
+
 def faction_hostile(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, night: bool, tick: Optional[int]) -> bool:
     """True when ``entity`` perceives ``other`` (alive, passes the perception gate) and the faction semantics rate it hostile.
 
     ``source`` is ``source_identity(entity)`` when the caller tests many neighbours of one entity."""
     if not perceives(entity, other, night=night, tick=tick):
         return False
+    dist = float(manhattan_tile_distance(entity.navigation.position, other.navigation.position))
+    return _rated_hostile(entity, other, relation_context(entity, other, distance=dist, engaged=is_engaged(entity, other, tick)), source)
+
+
+def faction_hostile_in(
+    entity: "EntityState", other: "EntityState", context: RelationContext, *, night: bool, tick: Optional[int],
+) -> bool:
+    """``faction_hostile`` with the relation context given. A caller that compares several bodies passes ONE context for all of them (the
+    power judgement's company count), so the verdicts differ by faction only."""
+    if not perceives(entity, other, night=night, tick=tick):
+        return False
+    return _rated_hostile(entity, other, context, None)
+
+
+def _rated_hostile(entity: "EntityState", other: "EntityState", context: RelationContext, source: Optional[Tuple[str, str]]) -> bool:
+    """The faction semantics' verdict for a pair already known to perceive."""
     if is_wild_creature(entity) or is_wild_creature(other):
         return False  # decision 47: a wild creature is regarded by appraisal, never by faction verdict
-    dist = manhattan_tile_distance(entity.navigation.position, other.navigation.position)
-    # `intruding` is left unset (None): see the note in LegalityServiceV2.verify_attack_legality (engine/legality.py).
-    context = RelationContext(
-        distance=float(dist),
-        combat_engaged=is_engaged(entity, other, tick),
-        source_species=species_of(entity),
-        target_species=species_of(other),
-    )
     source_faction = (source or source_identity(entity))[0]
     target_faction = source_identity(other)[0]
     return bool(get_faction_semantics_service().is_hostile_compat(source_faction, target_faction, context))

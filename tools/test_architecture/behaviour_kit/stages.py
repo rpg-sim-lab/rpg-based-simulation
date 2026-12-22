@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Dict, Protocol
 
+from tools.test_architecture.behaviour_kit.cells_stage import CellsStage
 from tools.test_architecture.behaviour_kit.model import NOT_AUTOMATED, StageResult
 from tools.test_architecture.behaviour_kit.static_stage import Context, StaticStage
 from tools.test_architecture.behaviour_kit.tests_stage import TestsStage
@@ -25,7 +26,7 @@ class NotAutomated:
 def registry() -> Dict[str, Stage]:
     return {
         "static": StaticStage(),
-        "cells": NotAutomated("cells", "kit ticket 2, cell probes", "hashes, the four per-day hunger rows and predation pairs by hand (the q92/q94 kit scripts)"),
+        "cells": CellsStage(),
         "tests": TestsStage(),
         "simq": NotAutomated("simq", "kit ticket 4, SimQ k0", "`simq_audit_rows` over the anchor sample on head, then `simq_pillar_compare`"),
     }

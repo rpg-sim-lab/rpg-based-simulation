@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "588b845a15d6235ddc76a37b3c9123282cd23b01",
+  "close_ts": "2026-12-22T02:23:06Z",
+  "closure_id": "TCK-20261220-THE-CELLS-STAGE-RUNS-SPY-PLUGINS-THROUGH-ONE-PROBE-HOST-THAT-OWNS-THE-BLIND-SPY-TWIN-HASH-AND-PIN-CHECKS#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-564039786f5a4071",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261220-THE-CELLS-STAGE-RUNS-SPY-PLUGINS-THROUGH-ONE-PROBE-HOST-THAT-OWNS-THE-BLIND-SPY-TWIN-HASH-AND-PIN-CHECKS",
+    "claude-TCK-20261220-THE-CELLS-STAGE-RUNS-SPY-PLUGINS-THROUGH-ONE-PROBE-HOST-THAT-OWNS-THE-BLIND-SPY-TWIN-HASH-AND-PIN-CHECKS-1797906184368"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b20d419c-674a-415e-9d7c-dd060cf551da": "testing-implementer"
+  },
+  "session_ids": [
+    "b20d419c-674a-415e-9d7c-dd060cf551da"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-THE-CELLS-STAGE-RUNS-SPY-PLUGINS-THROUGH-ONE-PROBE-HOST-THAT-OWNS-THE-BLIND-SPY-TWIN-HASH-AND-PIN-CHECKS",
+  "tier": "standard",
+  "writer": "hand"
+}

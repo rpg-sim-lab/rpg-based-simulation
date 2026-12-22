@@ -9,8 +9,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import TYPE_CHECKING, Optional
 
-from src.cognition.common_knowledge import believed_danger_rank
-from src.content.schema import PROPERTY_BANDS
+from src.core.calendar import is_night
 from src.core.items import food_class
 from src.core.species import species_of
 from src.engine.behavior_consumers import get_kind_properties
@@ -30,11 +29,13 @@ from src.engine.body_verdicts import (  # noqa: F401
     species_pair,
     species_taboos_of,
 )
+from src.engine.power_judgement import judge_power
 from src.engine.tactical_threat import coming_for
 from src.engine.tile_distance import manhattan_tile_distance
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
+    from src.engine.judgement_context import JudgementContext
 
 # Fiction reasons for the constants (one table, never scattered).
 THREAT_RANGE = 4  # tiles: close enough that a creature that can eat you and is coming for you has to be acted on now
@@ -81,31 +82,28 @@ def can_use_inn_meal(eater: "EntityState") -> bool:
     return body is None or body.diet is None or "prepared" in body.diet
 
 
-def can_overcome(entity: "EntityState", other: "EntityState") -> bool:
-    """True when ``entity``'s own power band ranks strictly above the danger it believes ``other``'s kind poses (its KNOW-04 prior).
+def can_overcome(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
+    """True when ``entity``'s band ranks strictly above the band it can read for ``other``: the one power judgement (``power_judgement.judge_power``).
 
-    M0 shortcut, closed by Milestone 1's one-appraisal child: the belief is about the kind, never this individual, so it cannot see the
-    target's visible condition, the subject's own condition or a group. A coarse-band tie resolves to "cannot overcome"."""
-    species, _ = get_kind_properties(species_of(entity))
-    if species is None or species.power is None:
-        return False
-    return PROPERTY_BANDS.index(species.power) > believed_danger_rank(entity, other)
+    It sees the other's visible condition, the subject's own condition and a group, and reads the other individual only as far as the subject knows it. A tie is "cannot overcome"."""
+    return judge_power(entity, other, state).can_overcome
 
 
 def _distance(entity: "EntityState", other: "EntityState") -> float:
     return float(manhattan_tile_distance(entity.navigation.position, other.navigation.position))
 
 
-def appraise(entity: "EntityState", other: "EntityState", *, night: bool, tick: Optional[int]) -> Relation:
+def appraise(entity: "EntityState", other: "EntityState", *, state: "JudgementContext") -> Relation:
     """The non-faction relation of ``entity`` toward the perceived ``other``: PREDATION, THREATENING, WARY or NONE."""
+    night, tick = is_night(state.world_time), state.tick
     if entity.id == other.id or not perceives(entity, other, night=night, tick=tick):
         return Relation.NONE
     # Cheapest gate first; the KNOW-04 capability estimate runs only when every cheaper gate has passed.
-    if can_eat(entity, other) and entity.biological.hunger >= HUNT_HUNGER and can_overcome(entity, other):
+    if can_eat(entity, other) and entity.biological.hunger >= HUNT_HUNGER and can_overcome(entity, other, state):
         return Relation.PREDATION
     if can_eat(other, entity):
         if _distance(entity, other) <= THREAT_RANGE and coming_for(other, entity, tick):
             return Relation.THREATENING
-        if not can_overcome(entity, other):
+        if not can_overcome(entity, other, state):
             return Relation.WARY
     return Relation.NONE
