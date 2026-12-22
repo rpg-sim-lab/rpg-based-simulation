@@ -179,6 +179,7 @@ Revert the PR. The new field defaults to None, so the old update and checkpoint 
 - The first-8 candidate list itself is filed as TCK-20261222-A-BODY-WEIGHS-A-PARTY-WITH-THE-FIRST-EIGHT-BODIES-OF-THE-WORLD-DEAD-OR-UNKNOWN.
 - rpg-planner accepted 8a on 2026-12-22 on this comparison, pending only the SimQ pass (relayed by rpg-planner-ubuntu).
 - Not done yet: the SimQ check after 8a (891 rows against nightly 51083178143 at cfef502b2), arranged separately.
+- 2026-12-22, main 8858107a3 merged: no conflicts. Main brings no src, data or config change over cfef502b2 (the SimQ comparison base) or over a166462ad, and 8a's src and data patch is line for line the same. Pins from the check's own output: scope_files 440, unbound_files 284, candidates 67, wired 19. The divergence stays 2.282 (main's last is 2.281; the unmerged branches R3b, 8d and the town council also use 2.282, so whoever merges later renumbers). Import contracts: 17 kept, 0 broken.
 
 ## Files Changed
 src/core/updates.py, src/engine/patches.py, src/content/open_job.py (new), src/content/schema.py, src/content/validator.py, src/engine/intent/action_intent.py, src/systems/lifecycle_systems/lifecycle.py, data/content/social/roles.yaml, registries/mechanisms.yaml, docs (Bible ch01 and ch04, parity STRAT-375, divergence 2.282, mechanism verification view), tests (test_open_job.py and test_occupation_update.py new, test_occupation_field.py, test_mechanism_registry_completeness_check.py).

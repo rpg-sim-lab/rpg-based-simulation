@@ -357,6 +357,7 @@ def test_wider_scope_numbers_pinned():
     # 438 -> 439 on 2026-12-22 (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION, rpg-planner-ubuntu decision, pins are a planner decision #1045 7580614369),
     # a scope count and not debt: +src/content/open_job.py (one function and one NamedTuple), bound under `entity_role`, so unbound_files (285) and candidates (67) are unchanged.
     # 439 -> 440 on 2026-12-22 (8a merged with main a166462ad, from the check's own output): each of the two lines above adds its own file to 438.
+    # 440 confirmed on 2026-12-22 after merging main 8858107a3, from the check's own output (unbound_files is now 284, main's own change).
     assert wider["scope_files"] == 440
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
