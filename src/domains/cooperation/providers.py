@@ -125,13 +125,6 @@ class PartnerCandidateProvider:
             elif cand.combat.tactical_role == "VANGUARD":
                 role_fit = 0.7
 
-            # TODO(TCK-20260824-OCCUPATION-CHANGE-TRIGGER): EntityRole(1) is SHOPKEEPER
-            # (src/core/enums.py:8), not a distinct "Hireling"/"Guild Merchant" role. Now
-            # that role_set is runtime-reachable (OccupationChangeGoalScorer), any entity
-            # that transitions into SHOPKEEPER is silently charged a hireling cost here.
-            # Disclosed, not fixed -- out of that ticket's scope.
-            cost = 20 if cand.identity.role == 1 else 0
-
             # Grudge penalty
             grudge = entity.social.grudge_history.get(cand_id, 0.0)
             risk_pen = grudge * 0.5
@@ -144,7 +137,6 @@ class PartnerCandidateProvider:
                 trust_score=trust,
                 role_fit_score=role_fit,
                 availability_score=availability,
-                cost_gold=cost,
                 risk_penalty=risk_pen,
                 reason=reason_str
             ))

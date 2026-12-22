@@ -17,3 +17,7 @@ def _candidates(**identity):
 
 def test_a_hostile_shopkeeper_is_never_a_partner_candidate():
     assert _candidates(faction=Faction.MONSTER_HORDE) == ()
+
+
+def test_a_shopkeeper_candidate_carries_no_hire_cost():
+    assert [c.cost_gold for c in _candidates()] == [0]
