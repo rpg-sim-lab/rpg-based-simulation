@@ -115,6 +115,8 @@ Difference 34 = 34 pending shard rows (31 shard files), 0 voids, 0 already in th
 
 knowledge_search tests with their packages (`.venv-knowledge`, light launcher; CI does not install these, so it skips them): fast set with the new read-view tests 101 passed; slow set 24 passed, 2 failed, 0 skipped. Both failures also happen at `af7c1cf46` against a copy of the same index: `test_query_completes_within_2_seconds` (6.92 s here, 6.89 s base, limit 2 s) and `test_existing_ticket_query_still_works` (no ticket result in the built index). Not run: `test_build_docs_chunk_count_exceeds_500` and `test_build_completes_under_five_minutes` (full builds of the real corpus, too slow under the 1G light limit).
 
+The scratch copy used for the base run, `/mnt/data2/tmp-u24/awr/rpg-wt-base-af7c`, was deleted on 2026-12-22 (own run copy after a verified result, #1045 7577378784; agent-working-planner-u24 agreed).
+
 ## Files Changed
 - `tools/working_log_writer.py`
 - `tools/working_log_parser.py`
