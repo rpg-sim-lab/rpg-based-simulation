@@ -144,7 +144,19 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
 - For the PR body, refused owner: a town declared for a faction stored as an invader (`orc_clan`, `swamp_tribe` too) fails to build. A storage limit until M2's typed owner; no shipped world declares one.
 - For the PR body, default owner: a town region with no declared owner, or not in the region catalog, goes to `default_town_owner` (`town_council`). Today that is `trading_hometown`, in frontier_extended, frontier_living_world, swamp_border_world and urban_political.
 - `hero_guild` is back in the `wild_beast_pack` and `swamp_tribe` lists of `perspectives.yaml` until 8e (rpg-planner, 2026-12-22, option A): no row covers those pairs, and the campaign and scenario runners, certification and perf still build HERO_GUILD bodies. It departs from spec section 8. A test pins both directions; `scoped` must also show it failing with the two words removed.
-- The committed `resolved/` files are stale again after that data change (catalog fingerprint in all 24 worlds, stored perspectives in 6). Not regenerated: waits for rpg-planner-ubuntu.
+- **STEP, at the final merge of main (after 8a and R3b), before the final kit** (rpg-planner-ubuntu, 2026-12-22): regenerate all 24 worlds once and compare with the committed files.
+  - Why then: the perspectives change left the catalog fingerprint stale in all 24 worlds and the stored perspectives in 6 (frontier_extended, frontier_living_world, frontier_marches, highland_traverse, resource_dense_basin, swamp_border_world), and 8a changes `data/content` again.
+  - Allowed to move: `catalog_fingerprint`, `content_fingerprint`, `manifest_id`, the perspective text in `compile_context.json`, and fields that 8a, R3b or #1203 explain, each named.
+  - Anything else, above all a population, position, owner, purse or `world.resolved.yaml` value: STOP and tell rpg-planner-ubuntu.
+  - Until then, a test that goes red on a stale fingerprint or stored context is reported by name, never cleared by regenerating.
+- For the PR's Review notes (text from rpg-planner-ubuntu):
+  "Independent adversarial review (owner rule #1093 7607385666): done on the src, config and hand-written data diff at 868818e76, by reading only, by a reviewer that saw no plan and no conclusions. No crash and no dangling id was found in a committed world. Triage by rpg-planner-ubuntu:
+  - wolves and lizardfolk stopped counting a body still built as HERO_GUILD as an enemy: fixed (rpg-planner ruling, option A), with a test;
+  - the treasury text overstated the council's coin: fixed;
+  - heroes and townspeople as allies, and the default owner for an undeclared town region: were not disclosed, now are;
+  - a hero_guild tension override with no members left in lifecycle_full_coverage_world: listed for stage 8e;
+  - the HERO_GUILD aura branch in src/world/environment.py: deleted by R3b;
+  - an old checkpoint changing purses: not reachable, nothing in src loads a saved state from a file."
 - For 8e, listed in the kernel spec's 8e section: those two entries and their test, and the `hero_guild` tension override in `data/worlds/lifecycle_full_coverage_world/world.yaml:46`.
 - For 8e: the archetype `adventurer_hero` still names `hero_guild`; only its species is read.
 - Steps 1, 2, 3 and 5: `region_holder` / `region_holder_bucket` in `src/content_semantics/faction.py`, `default_town_owner` in `defaults.yaml`, build, liberation, the two buckets, `treasury.py` docstring, the two perf files.
