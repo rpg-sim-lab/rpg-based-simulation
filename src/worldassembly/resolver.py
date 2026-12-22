@@ -8,6 +8,7 @@ import yaml
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Set, Tuple
 from pydantic import BaseModel, Field, ConfigDict
+from src.worldassembly.building_profile import building_profile, building_spawn_region
 from src.core.species import SpeciesNotDeclaredError
 
 logger = logging.getLogger(__name__)
@@ -586,7 +587,7 @@ class WorldAssemblyResolver:
                         raise ValueError(f"Duplicate building ID collision '{bld_id}' detected during merge.")
 
                     self.building_resolver.resolve(bld_type)
-                    spawn_region = default_region
+                    spawn_region = building_spawn_region(default_region, spec, prefix)
 
                     buildings[bld_id] = BuildingSpec(
                         id=bld_id,
@@ -982,7 +983,6 @@ class CompileProfileResolver:
         """
         from src.worldassembly.models import (
             ResolvedEntityProfile,
-            ResolvedBuildingProfile,
             ResolvedResourceProfile,
             ResolvedFactionEconomyProfile,
         )
@@ -1117,20 +1117,7 @@ class CompileProfileResolver:
 
         # 4. Resolve Buildings
         for bld_spec in getattr(spec, "buildings", []):
-            bld_def = self.repo.get_building(bld_spec.type)
-            hp = bld_def.hp if bld_def else self.default_semantics.get_building_durability_defaults()["hp"]
-            max_hp = bld_def.max_hp if bld_def else self.default_semantics.get_building_durability_defaults()["max_hp"]
-            service_profile_id = bld_def.service_profile_id if bld_def else None
-
-            ctx.register_building(bld_spec.id, ResolvedBuildingProfile(
-                hp=hp,
-                max_hp=max_hp,
-                service_profile_id=service_profile_id,
-                starting_gold=bld_def.starting_gold if bld_def else 0,
-                starting_stock=dict(bld_def.starting_stock) if bld_def else {},
-                maintenance_shifts=bld_def.maintenance_shifts if bld_def else 1,
-                hires_for_pay=bld_def.hires_for_pay if bld_def else False, beds=bld_def.beds if bld_def else 0,
-            ))
+            ctx.register_building(bld_spec.id, building_profile(self.repo.get_building(bld_spec.type), self.default_semantics.get_building_durability_defaults()))
 
         return ctx
 

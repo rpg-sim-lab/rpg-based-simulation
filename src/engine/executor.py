@@ -330,6 +330,7 @@ class ConcurrentExecutionAdapter:
                         blocked_tiles=state.blocked_tiles,  # buildings and walls are solid (the compiler adds each building tile here); a packet that defaulted to [] let a worker walk into the inn
                         town_center=state.town_center,
                         clans=state.clans,
+                        guilds=state.guilds,
                     )
                     packets.append(packet)
                     source_meta[packet_id] = (item, packet)

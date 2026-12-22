@@ -4952,14 +4952,14 @@
 - id: STRAT-372
   text: A witness's impression of a fight is repeatable and carries no observation noise into its opponent memory, and a fresh look at an
     opponent during an engagement decision carries none either; memory changes the confidence and the uncertainty of a judgement, never its
-    power (docs/mechanics/04_strategic_cognition.md Sections 13.2 and 13.9; divergence 2.280).
+    power (docs/mechanics/04_strategic_cognition.md Sections 13.2 and 13.9; divergence 2.281).
   status: verified
   priority: P2
   legacy_evidence: null
   v2_evidence: 'src/domains/combat_engagement/phase.py (the witnessed-combat estimate), perception.py (the estimate carries no noise term); decisions read the band through src/engine/power_judgement.py'
   proof_type: regression
   test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py::test_a_witness_impression_is_repeatable
-  divergence_note: 'Divergence 2.280: the noise and the memory blend left the decision (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM). The noise function is a kept seam with no caller; the cognition rework decides.'
+  divergence_note: 'Divergence 2.281: the noise and the memory blend left the decision (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM). The noise function is a kept seam with no caller; the cognition rework decides.'
   support_boundary: 'Covers only that a witness impression is repeatable. STRAT-273 (Section 13 as a whole) is not re-assessed.'
 - id: STRAT-373
   text: A witness to a real fight (within perception radius of a participant, Section 13.7) learns from it better than passive
@@ -4996,5 +4996,5 @@
   v2_evidence: 'src/engine/pipeline_phases/kind_experience.py (learned_moves), src/engine/pipeline_phases/fight_record.py, src/engine/patches.py (LearnedRatingPatch), src/cognition/common_knowledge.py (believed_danger_level), docs/mechanics/04_strategic_cognition.md Section 13.6, docs/guidelines/intentional_divergences.md Section 2.281.'
   proof_type: unit
   test_path: tests/unit/engine/test_kind_experience.py
-  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.281.
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.282.
   support_boundary: 'Own fights only: no witness and no report teaches a rating. Place and hazard danger have no writer. Keyed by species alone, so people of one species share one rating.'

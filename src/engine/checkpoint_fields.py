@@ -194,6 +194,8 @@ FIELD_RULES: List[FieldRule] = [
     FieldRule("refused_tick", _known_places, "refused_tick", fill=lambda state, owner: None, ruling="owner #1045 7580116693 (S2b: KnownPlace.refused_tick, omitted when None): a state that predates the refusal memory had no arrival refusal, so None is exactly that state", record="KnownPlace"),
     FieldRule("swept_cells", _spatial_memories, "swept_cells", fill=lambda state, owner: {}, ruling="owner #1045 7509610684 (S2a package v2: swept_cells, the durable field): a state that predates the cell rule had swept no cell", record="SpatialMemory"),
     # 2.270: a state that predates the approach memory had remembered no quarry distance, so None is exactly that state.
+    # Item 8 stage 8b: a state that predates the guild record had no guild and no membership, so an empty mapping is exactly that state.
+    FieldRule("guilds", _state_itself, "guilds", fill=lambda state, owner: {}, ruling="owner #1093 7740529631 (item 8 stage 8b): a state that predates the guild record held no guild", record="AuthoritativeState"),
     FieldRule("approach", _tasks, "approach", fill=lambda state, owner: None, ruling="rpg-planner ruling 2 on the held-pursuit plan (owner #1093 7705100833): a state that predates the approach memory held none", record="TaskComponent"),
     # M1 item 4 S3: a state that predates region leads named no area and had searched none, so None and an empty mapping are exactly that state.
     FieldRule("area_region_id", _leads, "area_region_id", fill=lambda state, owner: None, ruling="TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES; rpg-designer 2026-12-16 Q1=A (a vague lead names a region id) and rpg-planner's ruling on the S3 plan: a state that predates region leads named no area", record="LeadState"),

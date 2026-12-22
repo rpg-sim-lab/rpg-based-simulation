@@ -118,7 +118,9 @@ computed route is heavier).
 (`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
 all three; without `## Route` the tier rule applies). Blocking is a later owner call.
 
-**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent, and every local pytest, and every script that imports `src`, goes through the host queue (or `rpg_light.sh` for tests under `tests/tools` and `tests/static`): the seat files the ask with `host_ask.sh`, its planner approves a plain non-measure job of its own seats with `python3 -m tools.sessions.host_queue.cli approve <qNN>` (a kit that runs measure, sim or probe steps, a behaviour kit with a cells stage, or any rpg-lane kit goes to `rpg-planner`), and the seat waits with `host_wait.sh` or `cli wait --max-wait`. On `waiting_host` the seat stops the phase and reports the qNN. No test run starts outside the queue; never run pytest outside it. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent. **On u24:** every local pytest, and every script that imports `src`, goes through the host queue (or `rpg_light.sh` for tests under `tests/tools` and `tests/static`): the seat files the ask with `host_ask.sh`, its planner approves a plain non-measure job of its own seats with `python3 -m tools.sessions.host_queue.cli approve <qNN>` (a kit that runs measure, sim or probe steps, a behaviour kit with a cells stage, or any rpg-lane kit goes to `rpg-planner`), and the seat waits with `host_wait.sh` or `cli wait --max-wait`. On `waiting_host` the seat stops the phase and reports the qNN. No test run starts outside the queue; never run pytest outside it. **On ubuntu** (no queue, runner or approver): scoped pytest runs directly with `--basetemp` on /data (ubuntu /tmp is a small RAM tmpfs); ask the ubuntu lead for the host slot before any measurement, long or behaviour kit, then run it detached under a `systemd-run` scope with `taskset` and `MemoryMax`, one at a time, with a /data free-space floor and cleanup by run id (#715 7189519258 S11, #1045 7412804725 S12). The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+
+**Refused or owner-only actions.** When the classifier or a permission prompt refuses an action, or the action needs the owner's approval, the seat at once sends its planner and its host lead one line: the action, the refusal, and the exact sentence the owner can type in the seat's window. Then it stops and never routes around the refusal (owner #1093 7933612626).
 
 ### Evidence tiers: SMALL, BEHAVIOUR, DESIGN
 
@@ -169,6 +171,17 @@ rationale carries the decision's ISO date, and a `src/` or `tests/` `file:line` 
 because code shows behaviour, not who decided it. Naming who decided stays a reviewer's judgement. A
 decision-only ticket's `## Files Changed` reads `none — decision-only`. A valid Disposition also makes
 the precheck's `staging_artifacts_complete` NA, in step with `migration_complete`.
+
+### Where a ticket's artifacts live
+
+`agent-working/stored_artifacts/<ticket-id>/` is the one stable folder for `plan.md`, `investigation.md` and
+`test_plan.md`: an artifact written there never moves. `agent-working/staging_artifacts/<ticket-id>/` is still accepted
+while it exists (the parallel period): the done checker and the architecture gate read it first, and it is moved to
+`stored_artifacts/` at close as before. A ticket split across both folders fails, because the checks read one folder.
+The stored folder keeps the files of an earlier closure, so for a reopened ticket (a `tickets/done/` copy or closure
+record on the merge base with `origin/main`) at least one required file must differ from that merge base, else
+`staging_artifacts_complete` says so (report-only, like a missing file). It also says so when git cannot answer.
+To roll back, move an open ticket's folder to `staging_artifacts/` and revert the change.
 
 ### Running `done_checker_static.py` by hand
 

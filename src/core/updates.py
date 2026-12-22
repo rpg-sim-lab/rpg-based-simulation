@@ -61,6 +61,7 @@ from src.core.update_models.world import (  # noqa: F401  (re-exported)
     ChestUpdate,
     ClanUpdate,
     FactionUpdate,
+    GuildUpdate,
     QuestOpportunityRewardIntent,
     ResourceNodeUpdate,
     WorldUpdate,
@@ -462,6 +463,8 @@ class StateUpdate:
     faction_updates: List[FactionUpdate] = field(default_factory=list)
     # Idea 40/M4: Clan durable-state mutation records
     clan_updates: List[ClanUpdate] = field(default_factory=list)
+    # Item 8 stage 8b/JOIN: guild membership mutation records (ApplyPath is the only writer)
+    guild_updates: List[GuildUpdate] = field(default_factory=list)
 
     def is_noop(self) -> bool:
         """True if this update contains absolutely no changes."""
@@ -488,6 +491,7 @@ class StateUpdate:
                 not self.information_providers_update and
                 not self.faction_updates and
                 not self.clan_updates and
+                not self.guild_updates and
                 not self.item_instances_add_or_update and
                 not self.item_instance_updates and
                 self.next_item_instance_id_set is None)
@@ -543,6 +547,7 @@ class StateUpdate:
         new_information_providers_update = dict(self.information_providers_update)
         new_faction_updates = list(self.faction_updates)
         new_clan_updates = list(self.clan_updates)
+        new_guild_updates = list(self.guild_updates)
         new_item_instance_updates = dict(self.item_instance_updates)
 
         # Single values
@@ -614,6 +619,7 @@ class StateUpdate:
             new_clan_updates.extend(
                 cu for cu in other.clan_updates if not cu.is_noop()
             )
+            new_guild_updates.extend(other.guild_updates)
             for iid, upd in other.item_instance_updates.items():
                 new_item_instance_updates[iid] = upd
 
@@ -680,6 +686,7 @@ class StateUpdate:
             information_providers_update=new_information_providers_update,
             faction_updates=new_faction_updates,
             clan_updates=new_clan_updates,
+            guild_updates=new_guild_updates,
             item_instances_add_or_update=new_item_instances_add_or_update,
             item_instance_updates=new_item_instance_updates,
             next_item_instance_id_set=item_inst_id,
@@ -699,13 +706,16 @@ class StateUpdate:
         return replace(self, **kwargs)
 
     def replay_form(self) -> StateUpdate:
-        """The copy of this update that is written to the replay stream: no wall-clock value, so two runs of one world and seed write the same bytes.
+        """The copy of this update that is written to the replay stream: no wall-clock value and no live timeline, so two runs of one world and seed write the same bytes (at one PYTHONHASHSEED: string sets are written in hash order).
 
-        `sub_phase_costs` is emptied and the keys in WALL_CLOCK_METRIC_KEYS are dropped from `metric_counters`; counts stay. `self` is not changed:
-        the kernel keeps the full update for its phase costs, `_metrics` and the governor.
+        `sub_phase_costs` is emptied and the keys in WALL_CLOCK_METRIC_KEYS are dropped from `metric_counters`; counts stay. Each added entity is a copy with
+        its own empty `timeline` (`EntityState.__post_init__` makes it): the live one is shared with the committed entity, the kernel appends events with a
+        random id and wall-clock times to it after the emit, and the chunk is written later on another thread. `self` is not changed: the kernel keeps the
+        full update for its phase costs, `_metrics` and the governor.
         """
         counters = self.metric_counters or {}
-        return replace(self, sub_phase_costs={}, metric_counters={k: v for k, v in counters.items() if k not in WALL_CLOCK_METRIC_KEYS})
+        entities_add = [replace(e) for e in self.entities_add] if self.entities_add else self.entities_add
+        return replace(self, entities_add=entities_add, sub_phase_costs={}, metric_counters={k: v for k, v in counters.items() if k not in WALL_CLOCK_METRIC_KEYS})
 
 # Logic ID: CORE-PERF-018 (Singleton for no-op entity updates)
 EMPTY_ENTITY_UPDATE = EntityUpdate(entity_id=-1)

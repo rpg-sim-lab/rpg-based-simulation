@@ -2163,6 +2163,30 @@ mechanisms:
         zero real callers anywhere -- not bound here, flagged as its own smaller finding.
         **Resolved 2026-10-27 (TCK-20261027-FIVE-DEAD-SYSTEMS-CLASSES-STILL-CITED-AS-PROOF):** `GuildIntelSystem` and `guilds.py` are deleted. Guild intel is designed, not in effect (parity TOWN-042 `unsupported`).
 
+  - id: guild_membership
+    layer: group
+    summary: "Heroes, mages, hunters and shamans whose role names a guild hall walk to it and join; a membership records when it began and when it ended (left, or closed by death)."
+    systems: [social, faction]
+    depends_on: [guilds]
+    state: done
+    implemented_by:
+      - src/engine/pipeline_phases/guild_join.py::GuildJoinPhase
+      - src/ai/goals/guild_join_scorer.py::GuildJoinScorer
+      - src/core/guild_state.py::GuildState
+      - src/engine/guild_clan_apply.py::apply_guild_updates
+      - src/content/guild_affinity.py::guild_affinity_of
+    verified:
+      instrument: code_trace
+      verdict: observed
+      date: "2026-12-22"
+      note: >-
+        TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH (item 8 stage 8b + JOIN, world rule ORG-05). The role catalog declares the hall an occupation
+        is drawn to (`guild_affinity`, read by `guild_affinity_of`); `GuildJoinScorer` offers the GUILD_JOIN goal to an entity with that affinity and no open membership;
+        `GuildJoinPhase` (unflagged, after `guild_visit`) walks it to the hall and is the only producer of `GuildUpdate`; `apply_guild_updates` (called by `ApplyPath`, the only
+        writer) opens, leaves and closes `GuildMembership` records on `GuildState`, closing every open record at death (`closed_by` DEATH). Evidence: code trace and the unit,
+        architecture and integration tests listed in the ticket; how often joins happen in the corpus worlds was not measured. `guild_affinity_of` is placed here, not under a role
+        entry: it only reads the catalog field for this one lookup.
+
   # ── Faction layer (8, atlas `faction-layer`) ────────────────────────────────────────────────
 
   - id: diplomacy
@@ -2386,6 +2410,7 @@ mechanisms:
       - src/world/consequences.py::RegionalConsequenceService
       - src/world/threat.py::ThreatService
       - src/core/violent_cause.py::is_violent_death_cause
+      - src/engine/region_trauma.py
     verified:
       instrument: corpus_run
       verdict: contradicted
@@ -2722,6 +2747,7 @@ mechanisms:
       - src/worldassembly/resolver.py::WorldAssemblyResolver
       - src/worldassembly/resolver.py::CompileProfileResolver
       - src/worldassembly/region_precedence.py::order_regions
+      - src/worldassembly/building_profile.py::building_profile
     verified:
       instrument: corpus_run
       verdict: observed
@@ -3213,6 +3239,7 @@ mechanisms:
     implemented_by:
       - src/systems/social_systems/clan_lifecycle.py::ClanLifecycleService
       - src/engine/pipeline_phases/clan_lifecycle.py::ClanLifecyclePhase
+      - src/engine/guild_clan_apply.py::apply_clan_updates
     verified:
       instrument: code_trace
       verdict: observed

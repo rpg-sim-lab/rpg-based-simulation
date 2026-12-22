@@ -7,15 +7,19 @@
 A handover note is stale when it has no `Reconciled against:` line naming a `rules_in_force <sha|date>`, when that
 version is older than the last change to the page, or when it cites a superseded rule's comment id, outside its Lessons
 and History sections, on a line that does not say it is superseded. The page is read from `origin/main` as last fetched, so a stale worktree hides no change.
+`precompact_state` and `precompact_text` are what `seat_hook.py` runs before a pilot seat's compaction.
 `--fetch` asks GitHub for each comment id; it is run by hand, never by a test or a hook.
 """
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -24,6 +28,8 @@ if str(_REPO_ROOT) not in sys.path:
 
 from tools.agent_working_paths import AGENT_WORKING_ROOT  # noqa: E402
 from tools.handover_home import HANDOVER_CAP_CHARS, handover_base  # noqa: E402
+from tools.sessions import state as st  # noqa: E402
+from tools.sessions.context_size import COMPACTION_PILOT_SEATS, append_row  # noqa: E402
 from tools.sessions.roster import Roster, handover_rel, load_roster  # noqa: E402
 
 RULES_REL = AGENT_WORKING_ROOT / "lead" / "rules_in_force.md"
@@ -36,6 +42,15 @@ _RECONCILED = re.compile(r"^[\s>*_-]*reconciled against\b(.*)$", re.IGNORECASE |
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 _PAST_SECTIONS = ("lessons", "history")  # the template's sections that record the past: a superseded id there is fine
 _VERSION = re.compile(r"rules_in_force[\s:=`]+(\d{4}-\d{2}-\d{2}|[0-9a-f]{7,40})\b")
+# A message that opens with the word, after the sender's own seat name if it leads with one (how seats write a
+# dispatch: "Dispatch (hotfix): ...", "testing-planner DISPATCH: ...", "..., work: ..."), or carries the guide's type line.
+_DISPATCH = re.compile(r"\A\W*(?:[\w-]+-(?:planner|implementer|designer)(?:-\w+)*[,:]?\s+)?\W*"
+                       r"(?:(?:dispatch|request|handoff)\b|work:)|^\s*type:\s*(?:request|handoff)\b",
+                       re.IGNORECASE | re.MULTILINE)
+DISPATCH_TAIL_BYTES = 2 * 1024 * 1024
+STALE_TOLERANCE_SECONDS = 600  # covers writing the note just before the commit or dispatch it records
+PRECOMPACT_ROWS_KIND = "precompact"
+PRECOMPACT_TEXT_CAP = 2000
 
 
 @dataclass(frozen=True)
@@ -204,6 +219,103 @@ def cap_warning(path: Path) -> str:
         return ""
     return (f"seat-notes: {Path(path).name} is {length} chars, over the {HANDOVER_CAP_CHARS} cap; only the first "
             f"{HANDOVER_CAP_CHARS} are shown at the next session start. Compact it now.")
+
+
+def _has_now_item(note: str) -> bool:
+    inside = False
+    for row in note.splitlines():
+        heading = _HEADING.match(row)
+        if heading and len(heading.group(1)) <= 2:
+            inside = heading.group(2).strip().upper().startswith("NOW")
+        elif inside and row.lstrip().startswith("- "):
+            return True
+    return False
+
+
+def _last_own_commit(root: Path) -> float | None:
+    """The time of the newest commit made in this worktree; merged or fetched commits of others do not count."""
+    out = _git(root, "log", "-g", "--grep-reflog=^commit", "-1", "--format=%ct", "HEAD")
+    return float(out.strip()) if out and out.strip() else None
+
+
+def _dispatch_time(row: dict) -> float | None:
+    """When this transcript row sent a `request` or `handoff`, else None."""
+    if row.get("type") != "assistant" or row.get("isSidechain"):
+        return None
+    content = (row.get("message") or {}).get("content")
+    for block in content if isinstance(content, list) else []:
+        if (isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == "SendMessage"
+                and _DISPATCH.search(str((block.get("input") or {}).get("message") or ""))):
+            return datetime.fromisoformat(str(row["timestamp"]).replace("Z", "+00:00")).timestamp()
+    return None
+
+
+def _last_sent_dispatch(transcript: Path) -> float | None:
+    """The newest dispatch in the transcript's last `DISPATCH_TAIL_BYTES`."""
+    with transcript.open("rb") as handle:
+        size = handle.seek(0, os.SEEK_END)
+        handle.seek(max(0, size - DISPATCH_TAIL_BYTES))
+        lines = handle.read().split(b"\n")
+    for line in reversed(lines):
+        if b'"SendMessage"' not in line:
+            continue
+        try:
+            found = _dispatch_time(json.loads(line))
+        except (ValueError, KeyError, AttributeError):
+            continue
+        if found is not None:
+            return found
+    return None
+
+
+def last_activity(root: Path, transcript: str | None) -> float | None:
+    """The later of the seat's own last commit and its last sent dispatch."""
+    times = [_last_own_commit(root)]
+    if transcript and Path(transcript).is_file():
+        times.append(_last_sent_dispatch(Path(transcript)))
+    return max((t for t in times if t is not None), default=None)
+
+
+def precompact_state(note_path: Path, page: Page | None, root: Path,
+                     activity: float | None) -> tuple[str, list[str]]:
+    """(`current` | `stale` | `missing`, reasons) of the note a compaction is about to summarise around."""
+    if not note_path.is_file():
+        return "missing", ["no handover note"]
+    note = note_path.read_text(encoding="utf-8", errors="replace")
+    reasons = note_flags(note, page, root)
+    if not _has_now_item(note):
+        reasons.append("no `## NOW` heading with an item")
+    if activity is not None and activity - note_path.stat().st_mtime > STALE_TOLERANCE_SECONDS:
+        reasons.append("the note is older than your last commit or dispatch")
+    return ("stale" if reasons else "current"), reasons
+
+
+def precompact_text(payload: dict) -> str | None:
+    """For a pilot seat: what the compaction summary must keep, plus a line when the note is stale; None for any other
+    seat. Writes one `precompact` row. Never blocks."""
+    cwd = payload.get("cwd") or "."
+    session_id = str(payload.get("session_id") or "")
+    from tools.sessions.guard import find_session_instance  # noqa: PLC0415 - fail-open
+
+    seat = find_session_instance(st.state_root(cwd), session_id)
+    if seat not in COMPACTION_PILOT_SEATS:
+        return None
+    roster = load_roster()
+    role = next(r for r in roster.roles if r.role == seat)
+    rel = handover_rel(role, seat)
+    lines = [f"Keep in the summary: the handover note path ({rel}), open items, branch heads, PR, ticket and job ids."]
+    state, reasons = "unknown", []
+    try:
+        root = Path((_git(Path(cwd), "rev-parse", "--show-toplevel") or cwd).strip())
+        state, reasons = precompact_state(handover_base(root) / rel, load_page(root), root,
+                                          last_activity(root, payload.get("transcript_path")))
+    except Exception:  # noqa: BLE001 - a broken check still steers the summary
+        pass
+    if state in ("stale", "missing"):
+        lines.append(f"The note was {state} at compaction ({'; '.join(reasons)}): update it before any other step.")
+    append_row(PRECOMPACT_ROWS_KIND, {"session_id": session_id, "seat": seat, "trigger": payload.get("trigger"),
+                                      "state": state, "reasons": reasons}, cwd)
+    return "\n".join(lines)[:PRECOMPACT_TEXT_CAP]
 
 
 def _missing_comments(rules: list[Rule]) -> list[str]:

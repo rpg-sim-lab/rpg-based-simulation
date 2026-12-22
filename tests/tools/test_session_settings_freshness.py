@@ -339,9 +339,9 @@ def test_an_events_row_in_a_tree_named_in_a_bash_command_is_reported(tmp_path, m
 
 def test_every_monitoring_file_kind_is_counted(tmp_path, monkeypatch):
     r, trees = _seat_world(tmp_path, monkeypatch)
-    for rel in ("a.events.jsonl", "a.runs.jsonl", "governing_edits.jsonl", "manual_actions.jsonl"):
+    for rel in ("a.events.jsonl", "a.runs.jsonl", "governing_edits.jsonl", "manual_actions.jsonl", "a.context_over.jsonl"):
         _dirty(trees["engage-rejected"], rel, [{"k": 1}])
-    assert "4 row(s) in 4 file(s)" in sf.unstaged_rows_other_trees(r)[0]
+    assert "5 row(s) in 5 file(s)" in sf.unstaged_rows_other_trees(r)[0]
 
 
 def test_a_tools_row_of_this_seat_counts_and_another_seats_does_not(tmp_path, monkeypatch):

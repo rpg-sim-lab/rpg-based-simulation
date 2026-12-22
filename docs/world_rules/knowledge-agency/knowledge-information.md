@@ -260,7 +260,7 @@ seeding moved to the content layer by #420 (`753f98ea9`, no behaviour change). R
   A kind with no belief, or a hostile with no species, is neutral ("medium"). The silent built-in
   table, its role-name keys and the combat term of the capability estimate are gone
   (`TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`).
-- **Built: experience outweighing the prior** (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`, divergence 2.281). A decisive encounter, a
+- **Built: experience outweighing the prior** (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`, divergence 2.282). A decisive encounter, a
   kill in which it dealt more than half the other's health or a loss of more than half its own
   health to the species, moves the subject's belief one level toward what happened, no further
   than one band from its own. The learned rating is read before the prior, and the prior stays.

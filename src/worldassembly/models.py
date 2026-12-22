@@ -79,6 +79,8 @@ class ResolvedBuildingProfile(BaseModel):
     hires_for_pay: bool = False
     # The beds the building lodges (BuildingDefinition.beds, F3); zero is left out of the serialized context.
     beds: int = 0
+    # The building is a guild hall (BuildingDefinition.hosts_guild, item 8 stage 8b); false is left out of the serialized context.
+    hosts_guild: bool = False
 
 
 class ResolvedResourceProfile(BaseModel):

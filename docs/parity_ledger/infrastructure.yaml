@@ -13224,3 +13224,21 @@
     tests/architecture/test_cause_record_is_an_observer.py; tests/tools/test_cause_record_reader.py
   divergence_note: null
   support_boundary: 'Executed on head a52261b08 (host runs q186-q189, kits h_kit_v1 0ea8c2f4 and h2_kit_v1 1fa941f5): H1 state hash equal with the record on and off on crowded_frontier 42 and frontier_living_world 456 over 1000 ticks; H2 tick cost, head with the record on over base, interleaved, 9 pairs on the three gate worlds, overall median 1.0098 (bar 1.03); H3 crowded_frontier 42 over 7200 ticks, footer with dropped, errors, unknown_deaths, unknown_killers and unsourced_meals all 0. Report-only and off by default. After a52261b08 food_observation changed in two ways, both behaviour-neutral for the run: corpse_meal_refusal reads the body kind through carcass_kind, and refused_carcasses reads remembered places through remembered_places_of (src/engine/known_places.py); the head-vs-main kit q199 and the small kits q204/q207 ran on those paths, and H2 was rerun against main as q200 (head 1fa941f5 kit, median 1.0103). The final evidence head is the PR #1192 head after the fresh-eyes round (named in the PR body); H4 q210 ran on c1164fc54, and the later diff is tests, docs, comments and config comments only. A meal''s food is the take rule on the prior state, not a measured transfer.'
+- id: INFRA-444
+  text: 'Replay chunks are byte-reproducible at one PYTHONHASHSEED: the REFINED_UPDATE
+    replay event carries StateUpdate.replay_form(), which holds no wall-clock timer
+    (sub_phase_costs emptied, WALL_CLOCK_METRIC_KEYS dropped) and gives each added
+    entity a copy with an empty timeline, so two runs of one world and seed write
+    byte-equal chunk_*.json, with and without an added entity. TCK-20261124-A-WALL-CLOCK-TIMER-IN-THE-REPLAY-STREAM-MAKES-REPLAY-FILES-NON-REPRODUCIBLE,
+    TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE.'
+  status: verified
+  priority: P2
+  legacy_evidence: null
+  v2_evidence: src/core/updates.py (StateUpdate.replay_form, WALL_CLOCK_METRIC_KEYS);
+    src/engine/kernel.py (the REFINED_UPDATE emit); docs/engine/contracts/replay_contract.md
+  proof_type: contract
+  test_path: tests/unit/engine/test_replay_chunks_are_reproducible.py
+  divergence_note: null
+  support_boundary: Tier DET-PORT-0 only. At different PYTHONHASHSEED values the order
+    of string sets in a chunk can differ (TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER).
+    manifest.json and the run manifest hold run times and still differ between runs.

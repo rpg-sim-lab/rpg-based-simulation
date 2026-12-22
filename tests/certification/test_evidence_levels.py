@@ -106,6 +106,7 @@ class FakeState:
     quest_registry: dict = {}
     factions: dict = {}
     clans: dict = {}
+    guilds: dict = {}  # item 8 8b: GuildState records, hashed once any exist
     information_providers: dict = {}
 
 

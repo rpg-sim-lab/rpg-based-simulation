@@ -58,6 +58,12 @@ def _line(free: int, limit: int) -> str:
             "Clean your own run data by run id: `done_checker_static.py --clean-data-runs --path <run_id>`.")
 
 
+def line_value(line: str) -> str:
+    """The free space of a line from `_line`, in whole GB: the value `advisory_once.emit_once` compares."""
+    match = re.search(r"only (\d+)\.\d GB free", line)
+    return match.group(1) if match else line
+
+
 def mid_session_line(session_id: str, state_dir: Path = Path(".claude"), now: float | None = None,
                      free_fn=None, environ=os.environ) -> str | None:
     """The warning line for this tool call, or None. Never raises."""

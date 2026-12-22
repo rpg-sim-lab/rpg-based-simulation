@@ -7,6 +7,8 @@ version: "1.0.0"
 provides: ["hero_presence"]
 observability_tags: ["combat", "adventurer"]
 factions: ["hero_guild"]
+buildings:
+  guild_hall: 1
 population_recipes:
   - role: "hero"
     species_id: "human"
