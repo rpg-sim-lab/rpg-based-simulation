@@ -15,6 +15,7 @@ from src.core.movement_modes import MovementMode
 from src.engine import tactical as tactical_module
 from src.engine.tactical import TacticalDecisionSystem
 from tests.unit.tactical.test_surv07_precedence_grid import ATTACKS_THE_HERO, CALM_HUNGER, INN_ID, PRESSING_HUNGER, _hungry_hero
+from tests.helpers.judgement import clock
 
 HP = 8  # of 85: under 15%
 
@@ -99,9 +100,9 @@ def _prey_scene(monkeypatch, hunger=80.0, hp=8, prey_dx=1.0):
     world = compile_world("frontier_living_world", 42)
     base, herd = _species(world, "human"), _species(world, "small_plant_eater")
     person = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=hunger, sleep_debt=0.0),
-                     combat=replace(base.combat, hp=hp, max_hp=85))
+                     combat=replace(base.combat, hp=hp, max_hp=85, atk=100))  # strong enough to stay above the herd's believed band even worn (hp 8/85 counts one band lower)
     prey = _at(herd, 30.0 + prey_dx, 30.0)
-    assert relation(person, prey, night=False, tick=None) is Relation.PREDATION, "the fixture must make the herd the person's prey"
+    assert relation(person, prey, state=clock(False, None)) is Relation.PREDATION, "the fixture must make the herd the person's prey"
     person = _with_project(person, "hunger", ObjectiveKind.REACH_LOCATION, prey)
     state = replace(world, entities={person.id: person, prey.id: prey}, tick=world.tick + 1)
     return TacticalDecisionSystem.evaluate_entity_intent(state, person), person
@@ -191,7 +192,7 @@ def test_a_still_foe_that_names_the_hero_but_has_not_hit_or_closed_does_not_hold
     foe = V2EntityBuilder(2).kind("MONSTER").location(15.0, 16.0).identity(faction=Faction.MONSTER_HORDE).combat(hp=300, max_hp=300, alive=True, readiness=100.0).lifecycle(active=True).build()
     foe = replace(foe, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1}))
     ents = {1: me, 2: foe}
-    assert MCS.movement_target(me, None, ents, MCS.position_index(ents), (False, 50)) == (25.0, 25.0)
+    assert MCS.movement_target(me, None, ents, MCS.position_index(ents), context=clock(False, 50)) == (25.0, 25.0)
     struck = replace(me, combat=replace(me.combat, last_hit_tick=48, last_hit_attackers=(2,)))
     ents = {1: struck, 2: foe}
-    assert MCS.movement_target(struck, None, ents, MCS.position_index(ents), (False, 50)) is None
+    assert MCS.movement_target(struck, None, ents, MCS.position_index(ents), context=clock(False, 50)) is None

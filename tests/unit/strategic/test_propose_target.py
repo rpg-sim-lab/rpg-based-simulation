@@ -13,6 +13,7 @@ from src.engine.candidate_selector import MoveMoment
 from src.engine.executor import _entity_move_updates
 from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
 from src.engine.tactical_destinations import RETREAT_STEP, retreat_destination
+from tests.helpers.judgement import clock
 from tests.unit.strategic.experience_fixture import an_experience, refuse
 from src.strategy.destination_suppression import (
     DestinationSuppressedEnd,
@@ -91,10 +92,10 @@ def test_an_unsuppressed_flight_is_the_old_derivation():
 def test_the_executor_ends_a_held_move_whose_target_is_suppressed_typed_and_does_not_re_emit_it():
     e = _subject(refused=(ANCHOR,))
     e = replace(e, navigation=replace(e.navigation, target_purpose=TargetPurpose("none", "WANDER")))  # the #996 rework: a re-emission carries the STORED purpose, so the fixture's held move has one
-    out = _entity_move_updates(e, {"target_position": (9.0, 5.0)}, {1: e}, [], MoveMoment(False, 10))[1]
+    out = _entity_move_updates(e, {"target_position": (9.0, 5.0)}, {1: e}, [], MoveMoment(10, clock(False, 10, {1: e})))[1]
     assert isinstance(out, DestinationSuppressedEnd) and out.navigation.target_clear is True and out.navigation.target_set is None
     assert out.task.work_kind_set == "ENTITY_ACT" and out.task.payload_set == {}
-    free = _entity_move_updates(e, {"target_position": (30.0, 5.0)}, {1: e}, [], MoveMoment(False, 10))[1]
+    free = _entity_move_updates(e, {"target_position": (30.0, 5.0)}, {1: e}, [], MoveMoment(10, clock(False, 10, {1: e})))[1]
     assert not isinstance(free, DestinationSuppressedEnd) and free.navigation.target_set == (30.0, 5.0)
 
 
@@ -102,10 +103,10 @@ def test_a_held_move_with_no_stored_purpose_ends_typed_even_toward_an_open_tile_
     """The #996 rework (design section 4, v2.4): a re-emission carries the stored purpose and gate flag; a subject with none (a target restored from an old checkpoint) ends the move typed and re-decides."""
     e = _subject()
     assert e.navigation.target_purpose is None
-    ended = _entity_move_updates(e, {"target_position": (30.0, 5.0)}, {1: e}, [], MoveMoment(False, 10))[1]
+    ended = _entity_move_updates(e, {"target_position": (30.0, 5.0)}, {1: e}, [], MoveMoment(10, clock(False, 10, {1: e})))[1]
     assert isinstance(ended, DestinationSuppressedEnd) and ended.navigation.target_set is None  # failing control: with the purpose below, the same open tile is re-emitted
     held = replace(e, navigation=replace(e.navigation, target_purpose=TargetPurpose("hunger", "WANDER"), target_gated=True))
-    kept = _entity_move_updates(held, {"target_position": (30.0, 5.0)}, {1: held}, [], MoveMoment(False, 10))[1]
+    kept = _entity_move_updates(held, {"target_position": (30.0, 5.0)}, {1: held}, [], MoveMoment(10, clock(False, 10, {1: held})))[1]
     assert kept.navigation.target_set == (30.0, 5.0) and kept.navigation.target_purpose_set == TargetPurpose("hunger", "WANDER") and kept.navigation.target_gated_set is True
 
 

@@ -23,20 +23,12 @@ Targets are selected from hostiles within the visibility radius using the follow
 
 1. **Group Focus-Fire Bias**: If the entity's group has a `shared_target_id`, that hostile is biased toward higher priority based on the entity's trust in the group leader (`VANGUARD` roles bias further).
 2. **Target Stickiness / Hysteresis**: The entity's current `target_id` (if still a hostile) gets a small priority bonus, avoiding target flip-flop.
-3. **Capability-Driven Priority** (Logic ID COMB-316): For a hostile resolvable into `CapabilityContext.combat_enemies` (via the hostile's `kind`), the entity's own subjective `CapabilityEstimateService.estimate(...)` result against that specific enemy kind is folded in — a hostile the entity subjectively believes it is more likely to beat is prioritized higher, ahead of raw HP/distance. This is an ad-hoc, call-site-local, read-only call: it does not go through `SelfModelUpdatePhase`, and `entity.self_model.capabilities.estimates` remains empty in production either way (see `docs/cognition/capability_and_knowledge_contract.md`). **Source of the belief (KNOW-04, divergence 2.82):** the estimate is read from the acting entity's own common-knowledge fact about the hostile's species (`entity.self_model.knowledge.facts["danger.<species>"]`, seeded at spawn from the species' declared `common_knowledge`, held at certainty 0.3). A species with no declared belief is estimated neutrally and recorded as `UNINFORMED`, so it cannot be told apart from another uninformed species. Humans share one prior (no visible role is declared). The old built-in per-kind table is removed.
-4. **Lowest HP**: Prioritize finishing off weak targets.
+3. **Band Edge** (Logic ID COMB-316): each hostile is judged once with the one power judgement (`judge_power`), and the hostile whose perceived band is lowest relative to the entity's own band is prioritized, ahead of hp and distance. The entity's own band is the same for every hostile it ranks, so it cancels: the order depends only on the perceived bands of the hostiles, never on the entity's own stats. The judgement is a read-only call with no write-back into `entity.self_model`. The rule text (bands, basis, wits, wounds, company) lives once, in the conflict-combat world rules ("the one appraisal") and Bible chapter 04 section 13; this contract only names the sort key.
+4. **Lowest visible HP fraction** (`hp / max_hp`, what the entity can see of the hostile): Prioritize finishing off weak targets.
 5. **Closest Distance** (pressure-scaled): Prioritize immediate threats (Manhattan distance, reduced by territory/duty pressure to make territorial/duty-bound entities more aggressive).
 6. **Lowest Entity ID**: Final tie-breaker for absolute determinism.
 
-**Note on `select_best_target()`**: `TacticalDecisionSystem` also exposes a separate public
-static helper, `select_best_target()` (`src/engine/tactical.py`), documented in its own docstring
-as matching the original legacy `TacticalEvaluator.SelectTarget` literally — `Lowest HP` >
-`Closest Distance` > `Lowest Entity ID` only, with none of the group/hysteresis/pressure/
-capability terms above. It is exercised only by its own contract test
-(`tests/unit/combat/test_target_selection_contract.py`) and is not called from the live tactical
-decision loop (`TacticalDecisionSystem.evaluate_entity_intent()` uses `target_score()` above, not
-this helper) — confirmed via a repo-wide reference search finding no production caller. This ticket
-(`TCK-20260831-CAPABILITY-DRIVEN-TARGETING`) did not modify `select_best_target()`.
+The former helper `select_best_target()` (a literal port of the legacy `SelectTarget`, called by no production path) is deleted (`TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`).
 
 ## 3. Engagement & Pursuit Rules (GAP-T02/T04)
 - **Stickiness**: Entities retain their current `target_id` if the target is still alive and within a **Stickiness Radius** (Default: 15.0).
