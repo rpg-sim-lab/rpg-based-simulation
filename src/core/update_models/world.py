@@ -194,6 +194,24 @@ class FactionUpdate:
 
 
 @dataclass(frozen=True, slots=True)
+class GuildUpdate:
+    """Typed mutation record for one guild's membership records (item 8 stage 8b/JOIN). ApplyPath is the only writer.
+
+    Same-tick order inside the apply is fixed: joins, then leaves, then deaths. A join by a body that dies this tick is refused, and so is a join while the
+    person already holds an open record in this guild (G3). A death closes the person's open record with closed_by=DEATH, a leave with closed_by=LEFT.
+    """
+    guild_id: str
+    tick: int = 0
+    join_entity_ids: Tuple[int, ...] = ()
+    leave_entity_ids: Tuple[int, ...] = ()
+    death_entity_ids: Tuple[int, ...] = ()
+
+    def is_noop(self) -> bool:
+        """True when no join, leave or death closure is staged."""
+        return not self.join_entity_ids and not self.leave_entity_ids and not self.death_entity_ids
+
+
+@dataclass(frozen=True, slots=True)
 class ClanUpdate:
     """Typed mutation record for a single clan's durable state (idea 40/M4)."""
     clan_id: str

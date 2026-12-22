@@ -4387,3 +4387,13 @@
   test_path: tests/unit/world/test_mate_gate.py::test_both_directed_sentiments_at_the_line_pass_and_one_below_or_missing_fails; tests/unit/world/test_mate_gate.py::test_an_accepted_marriage_held_by_either_party_passes_and_a_proposed_one_or_a_stranger_does_not; tests/unit/world/test_mate_gate.py::test_a_none_gate_reads_no_social_state
   divergence_note: 'Reverses the 2026-08-29 decoupling of Reproduction (idea 32) from Marriage (idea 33); divergence 2.225.'
   support_boundary: 'The marriage arm is not reachable in play: nothing issues PROPOSE_MARRIAGE (TCK-20261113-FIVE-SOCIAL-ACTION-KINDS-MAY-HAVE-NO-ISSUER-IN-PLAY).'
+- id: SOC-282
+  text: 'Guild membership (ORG-05; item 8 stage 8b and JOIN): a person''s membership of a guild is a typed record on AuthoritativeState.guilds (joined_tick; left_tick and closed_by LEFT or DEATH once it ends), written only by ApplyPath from GuildUpdates. A world whose modules list the guild_hall building compiles exactly one guild holding it; other worlds have none. A person joins by its own decision, drawn by the guild_affinity its occupation''s role declares, at the hall, with the quest flag off; leaving needs no permission and follows the loss of that occupation; a death closes every open record in the death tick. Two memberships in different guilds are both returned, sorted by guild id; a second open record in one guild is refused and a return is a new record. Membership gives nothing.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: src/core/guild_state.py (GuildState, GuildMembership, guild_memberships_of); src/core/update_models/world.py (GuildUpdate); src/engine/guild_clan_apply.py (apply_guild_updates, the one writer); src/engine/pipeline_phases/guild_join.py (GuildJoinPhase); src/ai/goals/guild_join_scorer.py; src/content/guild_affinity.py; src/worldbuilding/compiler.py (_seed_guild_hall); data/content/world/buildings.yaml (guild_hall); data/content/social/roles.yaml (guild_affinity). Divergence 2.280.
+  proof_type: regression
+  test_path: tests/unit/engine/test_guild_join_phase.py::test_join_at_the_guild_hall_opens_one_membership; tests/unit/engine/test_guild_join_phase.py::test_death_closes_in_the_death_tick; tests/unit/engine/test_guild_join_phase.py::test_leave_closes_with_left; tests/unit/core/test_guild_state.py::test_two_guild_memberships_lookup_returns_both; tests/integration/worldassembly/test_guild_hall_per_module_world.py
+  divergence_note: 'Divergence 2.280. Live leave traffic starts when stage 8c lets an adventurer lose its occupation; until then the leave path is proven by unit tests only.'
+  support_boundary: 'The leave path is not reachable in play until stage 8c (TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP).'

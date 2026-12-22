@@ -15,6 +15,7 @@ from src.content.home_range import keeps_a_home
 from src.content.repository import check_sense_profiles
 from src.core.state import (
     AuthoritativeState,
+    GuildState,
     RegionState,
     EntityState,
     BuildingState,
@@ -190,6 +191,12 @@ def _building_till(context: Any, building_id: str) -> InventoryComponent:
         return InventoryComponent()
     items = [ItemStack(item_id=item_id, quantity=quantity) for item_id, quantity in sorted(profile.starting_stock.items())]
     return InventoryComponent(gold=int(profile.starting_gold), items=items)
+
+
+def _seed_guild_hall(guilds: Dict[str, GuildState], hall_kind: str, building_id: int) -> None:
+    """Item 8 stage 8b: one guild per hall kind, keyed by the catalog id; its hall ids are every building of that kind."""
+    held = guilds.get(hall_kind) or GuildState(guild_id=hall_kind, name=hall_kind.replace("_", " ").title())
+    guilds[hall_kind] = GuildState(guild_id=held.guild_id, name=held.name, building_ids=tuple(sorted((*held.building_ids, building_id))), founded_tick=0)
 
 
 def _resource_profile(res_spec: Any, context: Any) -> tuple:
@@ -662,6 +669,7 @@ class WorldCompiler:
 
         # 5. Compile buildings
         buildings: Dict[int, BuildingState] = {}
+        guilds: Dict[str, GuildState] = {}
         blocked_tiles: Set[tuple[int, int]] = set()
         next_building_id = 20000
         for bld_spec in spec.buildings:
@@ -673,8 +681,10 @@ class WorldCompiler:
                 y = rng.get_int(Domain.WORLD, 0, next_building_id, min_y, max_y, sub_id=1)
 
                 hp, max_hp, maintenance_shifts, hires_for_pay, beds = 500, 500, 0, False, 0
+                hosts_guild = False
                 if context is not None and bld_spec.id in context.buildings:
                     declared = context.buildings[bld_spec.id]
+                    hosts_guild = declared.hosts_guild
                     hp, max_hp, maintenance_shifts, hires_for_pay, beds = declared.hp, declared.max_hp, declared.maintenance_shifts, declared.hires_for_pay, declared.beds
 
                 buildings[next_building_id] = BuildingState(
@@ -690,6 +700,8 @@ class WorldCompiler:
                     beds=beds,
                 )
                 blocked_tiles.add((x, y))
+                if hosts_guild:
+                    _seed_guild_hall(guilds, bld_spec.type, next_building_id)
                 next_building_id += 1
 
         # 6. Compile entities (populations)
@@ -920,6 +932,7 @@ class WorldCompiler:
             town_center=town_center if town_center is not None else (0.0, 0.0),
             town_entity_ids=town_entity_ids,
             factions=factions,
+            guilds=guilds,
             information_source_profiles=information_source_profiles,
             pending_information_responses=pending_information_responses,
             pending_self_model_information_events=pending_self_model_information_events
