@@ -119,6 +119,14 @@ caller explicitly passes `all_tools` to `generate()` — never inferred from the
 `.claude/skills/` filesystem scan. Visibility only — no skill is auto-invoked or auto-deprecated
 based on this flag.
 
+## Startup Context Inventory
+
+`python3 -B tools/agent-monitoring/startup_inventory.py --days 7` (report-only,
+`TCK-20261220-CONTEXT-STARTUP-INVENTORY`) prints, per seat role, the median first-turn tokens, the startup bytes per
+source marked `project`, `user` or `platform`, and the hook `additionalContext` injections per hook per day. Source
+sizes are bytes, so an estimate (about 3-4 per token). Sub-agent transcripts and `/mnt/data2/rpg-wt-*` project
+directories are not read.
+
 ## Done-Ticket Monitoring Coverage Audit
 
 `tools/agent-monitoring/done_ticket_monitoring_coverage.py` is a separate, read-only audit
