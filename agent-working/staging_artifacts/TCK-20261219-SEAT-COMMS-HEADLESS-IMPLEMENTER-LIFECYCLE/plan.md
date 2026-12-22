@@ -8,147 +8,189 @@ artifact_type: plan
 tags: [ai, governance, delivery]
 ---
 
-# C1 build plan: fresh disposable headless workers
+# C1 build plan v2: fresh disposable headless workers
 
-agent-working-implementer-u24, 2026-12-23. For planner review before any code. Evidence: **inspected** (source and text read);
-the headless facts are **executed** results of the step 0 spike (investigation.md). Nothing was run for this plan.
+agent-working-implementer-u24, 2026-12-23. v1 f01ccd7de; review v1 NEEDS_CHANGES (items A-I, mapped in section 8). Evidence:
+**inspected** unless marked **executed** (step 0 spike, investigation.md) or **unverified** (the real run checks it).
 
-Inputs: ticket; investigation.md; epic plan 19902700f sections 1.1-1.6; owner #1093 7881373782 (item 2: each bounded step starts
-a new background worker that writes one durable run record and exits; the runtime handles the lifecycle, planners decide the
-next work; no persistent implementer sessions, no routine lifecycle management, and not moved from the lead to the planners)
-and 7881864527.
+Inputs: ticket; investigation.md; epic plan 19902700f 1.1-1.6; owner #1093 7881373782, 7881864527, 7933612626.
 
 ## 1. What 7881373782 changes against 19902700f
 
-| Section | Verdict | Detail |
-|---|---|---|
-| 1.1 Identity | kept / changed | Kept: roster slot `<role>-N`, `--name` = slot, per-ticket worktree under `<main>/.claude/worktrees/`, ticket in run state. Changed: a slot is held only while one worker runs; the next step takes any free slot. |
-| 1.2 Supervisor | kept / changed / dropped | Kept: detached `setsid` supervisor, record written before the child, `timeout` + budget cap, stream-json, `--wait`. Changed: one worker = one step; the supervisor itself closes the run and frees slot and lease, so the planner has nothing to tidy. Dropped: resuming the next phase. |
-| 1.3 Permissions | kept | `--permission-mode auto --permission-prompts none`, never bypass; denied call = `blocked`. Spike: auto mode is a classifier, so outbound tools need deny rules (section 5). |
-| 1.4 Run state | changed | One record per worker run (not per ticket with phase logs keyed to a session). `run_status.py` is not built: C2 shipped `status_lines.py`. Re-binding "a resumed phase" is dropped. |
-| 1.5 Start pack | kept / dropped | Kept: size-capped pack, path in the prompt, measured. Dropped: "resume within 1 h else fresh" and `--resume` altogether (spike: resume cost the same as fresh, 0.197 vs 0.185 USD). |
-| 1.6 Parallelism | kept | Per role `max_sessions`, per host 3 headless runs, RPG measurement lanes serial. |
+| Section | Verdict |
+|---|---|
+| 1.1 Identity | Kept: roster slot, `--name` = slot, per-ticket worktree, ticket in run state. Changed: a slot is held only while one worker runs. |
+| 1.2 Supervisor | Kept: detached `setsid` supervisor, record before the child, timeout + budget cap, stream-json, `wait`. Changed: one worker = one bounded step; the supervisor closes the run and frees slot and lease. Dropped: phase resume. |
+| 1.3 Permissions | Kept: `--permission-mode auto --permission-prompts none`, never bypass; denial = `blocked`. Deny rules needed (executed: auto mode ran a `curl`). |
+| 1.4 Run state | Changed: one record per worker run. `run_status.py` not built (C2 has `status_lines.py`). Resume re-binding dropped. |
+| 1.5 Start pack | Kept: capped pack, path in the prompt, measured. Dropped: `--resume` and "resume within 1 h" (executed: same cost as fresh). |
+| 1.6 Parallelism | Kept: per role slots, 3 headless runs per host, measurement lanes serial. |
 
-Consequences: no `--resume`, no interactive Remote Control fallback mode (spike: no case waited; MCP elicitation and a blocking
-hook still untested, section 6). `--stop` stays for the exceptional case only. `--end` is for worktree removal only.
-
-`phase` stays as a label (plan, build, fix, measure-read); a `step` string says what this one worker does.
+No interactive fallback mode (executed: none of the four cases waited). `--stop` is exceptional; `--end` only removes a worktree.
 
 ## 2. Run record
 
-**Location:** `<git-common-dir>/session-roles/_runs/<ticket_id>/<run_id>/`: `run.json` (the record), `stream.jsonl`, `report.json`,
-`prompt.md`. `<run_id>` = UTC stamp + slot. Outside the work tree. `seat_status._run_tickets` already reads `_runs/**/*.json` for
-`seat` and `ticket_id`, so it works unchanged; no second store.
+**Location** `<git-common-dir>/session-roles/_runs/<ticket_id>/<run_id>/`: `run.json`, `stream.jsonl`, `report.json`, `pack.md`.
+`seat_status._run_tickets` already reads `_runs/**/*.json` for `seat` and `ticket_id`; no second store.
 
-**Schema (dataclass `RunRecord`, `v: 1`):**
-- identity: `run_id, ticket_id, seat, role, phase, step, planner, session_id, worktree, branch, base_sha`
-- process: `supervisor` and `child` (`state.ProcessId`), `started_at, deadline_at, max_budget_usd`
-- state: `status, ended_at, rc, denials[] (tool, command), peak_context_tokens, cost_usd`
-- end fields (roles review M3): `head_sha, changed_files[], commands[] (cmd, outcome), evidence[], question, question_for,
-  open_questions[], next_step_safe (yes|no), waiting_job (qNN)`
+**Schema** `RunRecord` (`v: 1`): `run_id, ticket_id, seat, role, phase, step, planner, host_lead, session_id, worktree, branch,
+base_sha`; `supervisor, child` (`state.ProcessId`), `child_pgid, started_at, deadline_at, max_budget_usd, stop_requested`;
+`status, ended_at, rc, denials[] (tool, command, reason, owner_sentence), peak_context_tokens, cost_usd`; `reported_status,
+head_sha, changed_files[], commands[], evidence[], question, question_for, open_questions[], next_step_safe, waiting_job`.
 
-**Writers:** `run.json` has one writer at a time: the supervisor; reconcile and `--stop` only under the run's lock and only when
-the rule below allows. The worker never writes it: it calls `headless report` (a CLI, not a file edit under `.git`), which writes
-`report.json`; the supervisor merges it.
+**Open and closed.** A run is **open while `ended_at` is null**; only open runs are reconciled and count for claims. Slot and lease
+are freed only when the supervisor and every process in the child's group are dead. Status names never decide this.
 
-**Status:** `running` → one of `ok, question, waiting_host, blocked, failed, stalled, died, stopped`.
-Final status, first match: stopped by `--stop` → `stopped`; any `permission_denied` event → `blocked`; rc 124 → `stalled`
-(`timed_out` noted); no `result` event or an error result → `failed`; else the report's status (`ok, question, waiting_host,
-blocked, failed`); no report → `failed` ("no report").
+**One lock** `_runs/.claim.lock` (`state._locked`) covers every claim and every `run.json` write.
 
-**Reconcile** (`--runs` and `--wait` call it; the planner's SessionStart call is PR2):
-- `running`, supervisor and child both dead → `died`, slot and lease freed.
-- supervisor dead, child alive → `died`, slot and lease stay held; the output says to run `--stop`. Reconcile never kills.
-- supervisor alive, stream log quiet > 20 min (above the 10 min Bash maximum, since a long tool call writes nothing) → `stalled`;
-  the supervisor's final write replaces it.
-- anything not `running`/`stalled` is never changed.
+**Writers:** the supervisor; reconcile and `stop` only when the rules allow. The worker writes only `report.json`, through
+`headless report` (a CLI).
 
-**Reused, by name:**
-- `state.state_root`, `state.process_identity`, `state.is_live`, `state.write_bound_worktree`, `state.take_lease` (via the
-  SessionStart hook), `state.release`, `state.release_lease`, and its `_atomic_write` / `_locked` helpers.
-- `status_lines.post`: on a final status the supervisor posts one line to `planner` (`kind=status`; `question` with
-  `requires_action` for a question). `status_schema.STATES` has all the states except `stopped`: add it.
-- `seat_status.py`: read side for the lead, unchanged.
-- C3: the worker asks with `host_ask.sh` under `SEAT=<slot>`. It cannot approve its own job: `approve._planner_path_checks`
-  refuses a non-planner. (`resolve_approver`'s `per_ticket` refusal only takes effect once C5 sets `lifetime`.) Waiting: `host_wait.sh <id> 1200`; on rc 3 the worker reports `waiting_host` with the id and exits. The
-  planner starts a `measure-read` or `fix` worker when the job ends. No change to the queue.
-- `launch.py`: `resolve_target`, `agent_definition`, `build_command` (without `--resume`), `bootstrap_worktree`,
-  `ensure_worktree`, `preflight`.
+**Status:** `running`, then `ok, question, waiting_host, blocked, failed, stalled, died, stopped`. Final, first match:
+`stop_requested` → `stopped`; any denial → `blocked`; deadline passed with no `result` event or rc 124 → `stalled`
+(`timed_out`); no `result` event → `died` when nobody saw the rc, else `failed`; error result → `failed`; else the report's status;
+no report → `failed`. `reported_status` keeps what the worker said, whatever the final status.
 
-**Lifecycle:** created before the child starts; final when the supervisor exits; logs pruned 14 days after the ticket's PR merges
-(PR2). `report.json` and `run.json` are kept.
+**Child output** goes straight to `stream.jsonl` (the file is the child's stdout, no pipe), so a killed supervisor does not break
+the worker.
 
-## 3. Smallest first PR, and the second
+**Reconcile** (`runs`, `wait`, and inside the claim; open runs only):
+- supervisor and child group dead: finalise from `stream.jsonl` and `report.json` with the rules above (a finished step is `ok`,
+  not `died`); rc unknown. Set `ended_at`, release.
+- supervisor dead, child alive: stays open, `status` unchanged, output says `orphaned`; `stop` or the child's own exit ends it.
+  Reconcile never kills. `timeout` still enforces the deadline.
+- quiet stream > 20 min with a live child (above the 10 min Bash maximum): `status: stalled`, `ended_at` null. New output sets it
+  back to `running`.
 
-**PR1: start, watch, stop one worker on one real ticket.**
-- `headless start --role --ticket --phase --step [--worktree] [--timeout] [--budget]` (build refuses without plan.md).
-- `headless report`, `headless wait <ticket>`, `headless runs`, `headless stop <ticket>`.
-- Reconcile (`died`, `stalled`), slot and lease handling, run record, status line at the end.
-- Start pack v1: paths of ticket, plan.md, test_plan.md, the step text and the worker rules; its size measured.
-- `max_sessions` 2 for the aw implementer role on u24 (slot 1 is held by the long-lived seat until C5).
-- Worker rules travel in the start prompt, not in the function cards (the cards are shared with long-lived seats until C5):
-  one step; no /clear or restating; a denied call means stop and report `blocked`, never work around; no pytest outside the
-  queue or rpg_light; commit locally, never push or open a PR; report, then exit.
+**`wait` exit codes:** 0 ended `ok`; 1 ended otherwise; 2 no such run; 3 open but `stalled` (returns at once so the planner
+looks); `wait --through-quiet` waits for the end only.
 
-**PR2:** `--end` (the four D4 checks) with the authority entry; planner SessionStart reconcile line naming open runs and the
-`--wait` to run (a hook cannot start the waiter itself); log pruning; `lifetime` and `phases` roster fields; other domains'
-`max_sessions`; SessionStart trims and `--strict-mcp-config`; designer subscriber status line.
-**C5:** function cards, flipping `lifetime`, retiring long-lived implementer seats under retirement contract 7884291197
-(parallel run, rollback).
+**Claim** (inside the one lock): reconcile; refuse an open run for the ticket or the worktree; refuse at 3 open runs on the host;
+pick the highest free slot of the role, never slot 1 (free = no open run and instance not live); refuse a lease held by another
+role; write `run.json`. Limit: an interactive launch does not read run records.
 
-**Departures from the ticket (need your yes):** function cards and the roster `lifetime`/`phases` fields leave PR1; the
-`--headless/--runs/--stop` flags become a `headless` module (launch.py is already 547 lines).
+**Release, own only:** new `state.release_own_lease(root, worktree, role, session_id)` (unlinks under the lease lock only when
+role and session match) and `state.release_own(root, role, session_id)` for the instance (under a role-dir lock that
+`record_start` also takes). `release_lease` and `release` stay as they are. Test: another session's lease and instance survive.
 
-## 4. Failure cases
+**Reused:** `state.state_root`, `process_identity`, `is_live`, `write_bound_worktree`, `take_lease` (via the SessionStart hook),
+`_atomic_write`, `_locked`; `status_lines.post` (add `stopped` to `status_schema.STATES`); `seat_status` unchanged; `launch.py`
+`resolve_target`, `agent_definition`, `build_command`, `bootstrap_worktree`, `ensure_worktree`, `preflight`.
+**C3:** the worker asks with `host_ask.sh` under `SEAT=<slot>`; it cannot approve (`approve._planner_path_checks` refuses a
+non-planner). It waits with `host_wait.sh <id> 1200`; on rc 3 it reports `waiting_host` with the id and exits.
+
+**Status lines at the end:** one to the planner (`question` uses `requires_action`). A `blocked` run also posts to the **host
+lead** (`lead-planner-u24`; `lead-planner` on ubuntu): summary within 280 chars = ticket, the action, the refusal, and `Owner
+types: I approve <command> for <ticket>`; the full command and sentence are in `run.json`, named in `evidence`.
+Denials come from the stream's `permission_denied` events and the result's `permission_denials` (executed for an ask-list
+command; for a deny rule **unverified**).
+
+**Child environment:** set `SESSION_ROLE=<slot>` and `SEAT=<slot>`; remove every `CLAUDE*` variable, `AI_AGENT` and the inherited
+`SESSION_ROLE`/`SEAT` (the planner's session id, messaging socket and token must not reach the worker); keep the rest, including
+`HOST_QUEUE_ROOT` and `ANTHROPIC_*`. `--session-id` is a new uuid. Tested on the built environment.
+
+**Lifecycle:** created at claim; closed by the supervisor or reconcile; `stream.jsonl` pruned later (child ticket), records kept.
+
+## 3. Limits, start pack
+
+`registries/headless/limits.yaml` (data, not constants). Estimates, not measured:
+
+| phase | timeout | budget USD |
+|---|---|---|
+| plan | 30 min | 5 |
+| build | 90 min | 15 |
+| fix | 45 min | 8 |
+| measure-read | 20 min | 3 |
+
+`start` may lower or raise them per run (`--timeout`, `--budget`). **Start pack cap 20k tokens** (counted as characters / 4), in
+order: ticket, plan.md, step text and worker rules, run summary, rulings file, test_plan.md. Over the cap, later items are cut
+and named in the pack; ticket + plan alone over it = refused. `build` is refused without plan.md.
+
+**Worker rules** (in the pack, not the role cards, which long-lived seats share until C5): one step; no /clear, no restating; a
+denied call means report `blocked`, never work around; no pytest outside the queue or rpg_light; commit locally, never push or
+open a PR (the planner pushes the exact sha and opens it); report, then exit.
+
+## 4. PR1 and after
+
+**PR1 closes this ticket:** `headless_cli start | report | wait | runs | stop`; record, claim, reconcile, release; status lines;
+start pack; `max_sessions: 3` for `agent-working-implementer-u24` only (it is 2 on main and both slots are live); regenerated
+cards checked with `generate_agents.py --check`, launch and twin tests run.
+**Child ticket (the planner files it):** AC4 `--end`, the authority entry, planner SessionStart line naming open runs, log
+pruning, `lifetime`/`phases` roster fields, more worker slots and other domains, SessionStart trims and `--strict-mcp-config`,
+designer subscriber line. **C5:** function cards, `lifetime` flip, retiring long-lived implementers (retirement contract
+7884291197).
+
+**Real run (I do not start it; the planner does, from its own Bash tool**, not as a queue job: surviving that tool call and a
+/clear is what it proves). One small aw ticket. Needs: the owner answer on section 6; MemAvailable about 2.5 GB free (estimate;
+claude's memory was not measured, measure it here; a worker's tests add rpg_light 1 GB); up to the phase timeout. It checks:
+role card (AC2), denial event for a deny rule, MCP elicitation and a blocking hook (open item 5), pack size (item 4).
+
+## 5. Failure cases
 
 | Case | Behaviour |
 |---|---|
-| Supervisor killed | Reconcile: `died`. A live child keeps slot and lease until `--stop` kills its process group (identity checked first, so a reused pid is never signalled). |
-| Planner /clear mid-run | Supervisor is detached and unaffected; the waiter dies with the session. `headless runs` shows the run; the planner starts `wait` again (PR2 prints the reminder). |
-| Denied call | `permission_denied` in the stream → `blocked` with the command in `denials`, whatever the worker reports. |
-| Timeout | `timeout` kills the group (rc 124, no result event) → `stalled` + `timed_out`; work stays uncommitted in the tree and `changed_files` lists it. |
-| Two launches for one slot | Slot claim = flock on the slot, then check for a `running` record or a live instance, then write `run.json`, all inside the lock. The second takes another free slot or is refused; no queueing in PR1. |
-| Two runs for one ticket/worktree | Refused: an open run for the ticket, or a lease held by another slot. |
-| `--end`, dirty or unmerged tree (PR2) | Refuses unless all four hold: run closed, PR merged (`gh`; unreadable = no), `git status --porcelain` empty including untracked, branch merged (squash: PR head == branch head). Never `--force`; it names the failed check and changes nothing. |
-| Budget exhausted / API error | error result → `failed`; the planner decides. |
-| Worktree left dirty by a failed step | Next worker on the ticket is told so in its pack; nothing is reset or deleted. |
+| Supervisor killed | Child keeps writing; reconcile finalises when its group is gone, else `orphaned` until `stop`. |
+| Planner /clear mid-run | Supervisor unaffected; `runs` shows it, planner starts `wait` again. |
+| Denied call | `blocked`; lines to planner and host lead; the worker's report kept. |
+| Timeout | `stalled` + `timed_out`; uncommitted work stays, listed in `changed_files`. |
+| Two starts (same ticket, worktree or slot; or a 4th) | One lock: the second is refused. No queueing. |
+| `stop` | Sets `stop_requested`, signals the child group only when the child identity matches (no reused pid). |
+| Budget or API error | `failed`. |
+| Dirty worktree from a failed step | The next pack says so; nothing is reset or deleted. |
+| `--end` on a dirty or unmerged tree (child ticket) | Refuses unless run closed, PR merged, `git status --porcelain` empty, branch merged; never `--force`. |
 
-## 5. Permission needs (list only; an owner bundle; nothing applied or tried on live settings)
+## 6. Owner bundle (list and text only; nothing applied or tried on live settings)
 
-1. Deny rules for headless implementers, in `registries/headless/<role>.json` passed with `--settings`: `git push`, `gh pr
-   create/merge/edit`, `gh api` write methods, `curl`, `wget`, WebFetch, `claude`, `launch.py`/`headless start`, `git stash`,
-   `git worktree add/remove`, edits to `.claude/settings*.json`, CLAUDE.md and `registries/session_authority.yaml`.
-2. The planner being allowed to run `headless start` (it spawns an unattended agent; auto mode may refuse). Not tested.
-3. PR2: the D4 entry in `registries/session_authority.yaml` for `--end`, limited to per-ticket worktrees whose checks pass.
-4. Extra allows only if a real run shows a denial that the step needs.
-5. No `.claude/settings.json` change and no CLAUDE.md change in C1.
+1. `registries/headless/agent-working-implementer-u24.json`, passed with `--settings`:
 
-Question for review: with push denied, the planner pushes and opens PRs (as it does for PR branches today). Is that intended?
+```json
+{"permissions": {"deny": [
+  "Bash(git push)", "Bash(git push *)", "Bash(gh pr create *)", "Bash(gh pr merge *)", "Bash(gh pr edit *)",
+  "Bash(gh api -X *)", "Bash(gh api --method *)", "Bash(gh api * -X *)", "Bash(gh api * --method *)",
+  "Bash(gh api * -f *)", "Bash(gh api * -F *)", "Bash(curl *)", "Bash(wget *)", "WebFetch",
+  "Bash(claude *)", "Bash(python3 -m tools.sessions.headless_cli start *)", "Bash(python3 -m tools.sessions.launch *)",
+  "Bash(git stash *)", "Bash(git worktree add *)", "Bash(git worktree remove *)", "Bash(rm -r *)", "Bash(rm -rf *)",
+  "Edit(**/.claude/settings*.json)", "Edit(**/CLAUDE.md)", "Edit(**/registries/session_authority.yaml)",
+  "Edit(**/registries/headless/**)"
+]}}
+```
 
-## 6. Files, tests, revert, acceptance criteria
+   A deny pattern is a **guard, not a boundary**: a shell can reach the same command another way (`git -C . push`, a script).
+   The path pattern syntax is **unverified**; the real run tries one denied call of each kind that is safe to try.
+2. The planner being allowed to run `headless_cli start` (it spawns an unattended agent; auto mode may refuse). Untested.
+3. Child ticket: the D4 entry in `session_authority.yaml`. No CLAUDE.md or `.claude/settings.json` change in C1.
 
-**Files (PR1):** new `tools/sessions/headless_runs.py` (record, slot, reconcile), `headless_supervisor.py` (spawn, stream
-parse, finalise), `headless_cli.py`; edited `launch.py` (share helpers; `build_command` for `-p`), `status_schema.py` (`stopped`),
-`registries/session_roles.yaml` + regenerated cards; `registries/headless/agent-working-implementer-u24.json` (owner bundle);
-tests; a short section in `docs/guides/cross_session_messages.md`.
+The build does not wait for the answer; the real run does.
 
-**Tests** (`tests/tools/test_session_headless_*.py`, tmp state root, a fake `claude` script, no real launch): command build;
-slot claim incl. two concurrent starts; lease taken and released; status decision table; denial and result parsing from trimmed
-spike streams; reconcile → died / stalled; final status never overwritten; stop kills only a matching process identity; build
-refused without plan; report merge. Run by rpg_light or the queue.
-**One real run** (after review and bundle item 1-2, as a queued host job): one small aw ticket, plus the two untested cases
-(MCP elicitation, blocking hook; open item 5) and the start-pack size (item 4).
+## 7. Files, tests, revert, acceptance criteria
 
-**Revert:** revert PR1; `max_sessions` returns to 1. Run records sit outside the tree and nothing else reads them. No worktree
-is removed by the revert. Long-lived seats are unchanged until C5.
+**Files:** new `tools/sessions/headless_runs.py`, `headless_supervisor.py`, `headless_cli.py`; edited `state.py` (two own-release
+functions, role-dir lock), `launch.py` (`-p` command build), `status_schema.py`, `registries/session_roles.yaml` + cards,
+`registries/headless/` (two files), `docs/guides/cross_session_messages.md`; tests.
 
-**Open items 1-6:** 1 → section 5; 2 → section 2 status rules (questions come from `headless report`, not `run_status`); 3 →
-sections 2 and 3; 4, 5 → the real run; 6 → after merge, in C4.
+**Tests** (`tests/tools/test_session_headless_*.py`, tmp state root, fake `claude` script): command and environment build;
+claim refusals (ticket, slot, worktree, host cap, two concurrent starts); own-only release; status table; denial and result
+parsing from trimmed spike streams; reconcile (dead with a result → `ok`, dead without → `died`, orphaned stays open, quiet →
+`stalled` and back); `wait` codes; stop identity check; build refused without plan; pack cap; lead line on `blocked`.
 
-| AC | Where | Note |
-|---|---|---|
-| AC1 spike, four cases recorded | done (investigation.md) | |
-| AC2 resumed phase gets its role card | **changes** | Resume is dropped by 7881373782, so no resumed phase exists. The spike showed the card on `-p` and on `-p --resume`. The planner decides what AC2 becomes; not reworded here. |
-| AC3 killed → died, silent → stalled | PR1 | |
-| AC4 `--end` refuses unless four checks pass | PR2 | so the ticket closes after PR2, not PR1 |
-| AC5 tests | PR1 | "resume role resolution" drops with AC2 (same decision); the rest listed above |
+**Revert:** revert PR1; `max_sessions` back to 2; records outside the tree are read by nothing else; no worktree removed.
+
+| AC | Where |
+|---|---|
+| AC1 four spike cases recorded | done |
+| AC2 → "a worker started by `headless start` gets its role card, shown on the real run" (planner, #1093 7881373782 drops resume) | PR1 real run |
+| AC3 killed → `died`, silent → `stalled` | PR1 |
+| AC4 `--end` | moves to the child ticket |
+| AC5 tests, without "resume role resolution" | PR1 |
+
+## 8. Review v1 items
+
+- **A** one claim lock for ticket, slot, worktree, host cap: §2 One lock, Claim.
+- **B** open = `ended_at` null; quiet run and `wait` codes: §2 Open and closed, Reconcile, `wait`.
+- **C** child stdout to `stream.jsonl`, finalise from the file: §2 Child output, Reconcile.
+- **D** `max_sessions` 3, cards and count tests: §4.
+- **E** `release_own_lease`, `release_own`, with their test: §2 Release.
+- **F** real run by the planner from its Bash tool, host needs: §4 Real run.
+- **G** blocked line to planner and lead with the owner's sentence, report kept: §2 Status lines.
+- **H** set and removed variables, tested: §2 Child environment.
+- **I** timeouts, budgets, 20k pack: §3.
