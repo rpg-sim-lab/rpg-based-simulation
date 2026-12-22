@@ -14,7 +14,7 @@ tags: [process-improvement]
 
 tests/tools only, tmp_path state roots and fixture notes and transcripts; light runner; no seat is started or compacted.
 
-- context_warning: pilot seat at 224k silent, 225k the note line, second call silent, 250k the 250k line; with the window env the pilot 250k text, without it today's; below the threshold re-arms; non-pilot and `testing-implementer-2` silent at 225k and unchanged at 250k; unbound session as non-pilot; the transcript is read once per call (spy on `last_context`).
+- context_warning: pilot seat at 224k silent, 225k the note line, second call silent, 250k the 250k line; with the window env the pilot 250k text, without it today's; with the env 274k no second line, 275k today's reset line once, re-armed below 275k; a first reading already at or over 275k gives the reset line only; below the threshold re-arms; non-pilot and `testing-implementer-2` silent at 225k and unchanged at 250k; unbound session as non-pilot; the transcript is read once per call (spy on `last_context`).
 - Timing: hook median of 5 runs before and after, recorded in the ticket.
 - precompact_state: current; missing file; each stale reason alone (flag, no NOW block, older than the own commit, older than a sent request); inside the 10-minute tolerance is current; a received message, a sent `fyi` and a fetched merge commit do not make it stale.
 - seat_hook PreCompact: plain text (not JSON), exit 0 for current, stale, missing and for a broken check; row written; write failure ignored; non-pilot seat prints nothing; subagent payload silent.
