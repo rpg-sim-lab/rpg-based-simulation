@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-STATUS-LINES-AND-SEAT-STATUS
-phase: open
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 fyi/ack become status lines; seat_status.py for the lead; needs_user flag; Stop-time advisory for owner questions
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -51,7 +51,7 @@ TCK-20261219-SEAT-COMMUNICATION-EPIC (parent); sequence in SEQUENCE.md of this f
 agent-working/staging_artifacts/TCK-20261219-SEAT-COMMUNICATION-EPIC/plan.md @ 19902700f; design_review_v1.md and design_review_v2.md in the same folder; docs/guides/cross_session_messages.md; docs/guides/agent_session_reset_boundaries.md
 
 ## Related Stored Artifacts
-none
+agent-working/stored_artifacts/TCK-20261219-SEAT-COMMS-STATUS-LINES-AND-SEAT-STATUS/
 
 ## Related Code Areas
 tools/sessions/, tools/agent-monitoring/token_report.py, registries/session_roles.yaml
@@ -80,7 +80,15 @@ Built to plan Revision 2.1. `needs_user` on run records and the designer-subscri
 - One sentence added to the guide intro: `fyi`/`ack` in plan 9.0/9.2 are now status lines.
 
 ## Test Summary
+- Host job q244 at afacbb165 (before the merge of main): 499 passed, 18 files (17 under tests/tools, tests/docs/test_lead_status_protocol.py).
+- The merge of main touched covered files, so the 17 tests/tools files plus test_agent_working_paths_guard.py were rerun as a light job at 15d40900b: 509 passed. tests/docs/test_lead_status_protocol.py was not rerun (the light runner takes tests/tools and tests/static only).
+- ruff: the four new files pass; seat_hook.py and session_start_hook.py have the same finding count as on main. `codebase.health check` passes; its new and worse rows are all under src/observability.
 
 ## Files Changed
+- New: tools/sessions/status_lines.py, status_schema.py, seat_status.py, stop_advisory.py
+- Changed: tools/sessions/seat_hook.py, session_start_hook.py
+- New tests: tests/tools/test_status_lines.py, test_seat_status.py, test_stop_advisory.py, test_session_start_compact.py
+- Docs: docs/guides/cross_session_messages.md, docs/guides/agent_session_reset_boundaries.md, docs/agent-monitoring/README.md
 
 ## Completion Summary
+fyi and ack are now status lines that a seat reads with a cursor; seat_status.py gives the lead seats x tickets, the host queue and unread lines; a Stop advisory and the compact reconcile check are in place. Not active or not done here: the Stop advisory fires only once the C5 `.claude/settings.json` `Stop` entry lands; `needs_user` on run records and the designer-subscriber wiring wait for C1; card edits are C5.
