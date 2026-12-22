@@ -185,6 +185,13 @@
   event_types: []
   notes: "TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES added this field. The clear itself has no event (silent; the vocabulary has no 'internal' value). A close that pays XP is visible as the FIGHT_XP xp_granted event from the grant's IdentityUpdate; a clear on death pays nothing and its death is observed as entity_killed / entity death events (ENTITY-003). A fight-closed event is out of this ticket's scope."
 
+- id: ENTITY-026
+  mutation_source: "EntityUpdate.learned_set (Tuple[LearnedMove, ...])"
+  status: silent
+  evidence: "grep -rn \"learned_set\\|LearnedMove\\|LearnedRating\" src/observability/ -- the only match is src/observability/event_shapers.py (the plateau check that ignores bookkeeping-only updates); no event reads or emits on it. Built by src/engine/pipeline_phases/kind_experience.py::learned_moves, set by src/engine/pipeline_phases/fight_record.py::FightRecordPhase, applied by src/engine/patches.py::LearnedRatingPatch to entity.self_model.knowledge.learned (and the fight record's moves)."
+  event_types: []
+  notes: "TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER added this field: what a decisive encounter teaches a body about a species' danger. No event reports a learned rating, a disclosed gap; the ratings are listed in the entity detail view. A rating event is out of this ticket's scope."
+
 # Excluded from this audit (docs/core/update_intents.md's own framing):
 # - EntityUpdate.intent_results: explicitly non-durable feedback, "not applied to durable state."
 # - EntityUpdate.property_updates: generic catch-all, too broad to classify as observed/silent.
