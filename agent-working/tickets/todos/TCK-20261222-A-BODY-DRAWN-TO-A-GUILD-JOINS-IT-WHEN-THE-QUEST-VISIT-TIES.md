@@ -33,15 +33,20 @@ R2
 files 6; src <=50; layers 1
 
 ## Request Summary
-Fix the defect found by TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE. Child of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP. BLOCKED on rpg-designer's choice between the options below.
+Fix the defect found by TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE. Child of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP. The design is ruled (rpg-designer, C, 2026-12-22). BLOCKED: the code waits for a landing window.
 
 ## Scope
-The fix that rpg-planner rules, one of:
-- A: the join comes first on a tie.
-- B: the quest visit scores 0 until the body is a member.
-- C: a utility changes (rpg-designer's question).
+rpg-designer ruled C (a utility changes) on 2026-12-22.
+- `join_utility` 25 -> 26.0 in data/content/strategy/guild_settings.yaml.
+- The visit's literal 25.0 moves from src into guild_settings.yaml beside it.
+- A load check: join > visit, else the content fails to load with a clear message.
+- No general tie rule.
+- Text: the `GuildNeedScorer` docstring, the feature_flags.py comment, parity docs/parity_ledger/strategic_cognition.yaml (about line 3295) and the tests/unit/worldassembly/test_corpus_diversity.py comments that say the flag is OFF.
 
-This ticket does not pick one.
+Rejected:
+- A (the join comes first on a tie) and B (the visit scores 0 until the body is a member): the order would still rest on a kind name, and only on an exact tie, which boredom can break by accident.
+
+The PR for this change discloses that the join is now chosen first however far the hall is (230 tiles in frontier_marches), and that 26 also beats any goal scoring between 25 and 26. The change is behaviour and content: it needs a divergence entry, parity SOC-282, the ch07 limits line, and its tuning-literal rows go to rpg-planner-ubuntu.
 
 ## Out of Scope
 Open points from the diagnosis, listed so they are not lost:
@@ -54,6 +59,11 @@ Not a gap: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_wo
 - The strict xfail in tests/mechanic_scenarios/test_guild_join_through_kernel.py is removed and the case passes with the flag ON.
 - A full crowded_frontier run records a join, or this ticket states why not.
 - The two stale texts are corrected: the `GuildNeedScorer` docstring (src/ai/goals/scorers.py) and the `ENABLE_GUILD_QUEST_GENERATION` comment (src/domains/optimization/feature_flags.py).
+- With the quest flag ON, an eligible hero joins, then goes on visiting.
+- A hero whose hall cannot be reached still visits; the join does not starve visits.
+- A world without a guild is unchanged.
+- The load check fails on join <= visit.
+- Before the code, checked by reading and answered in this ticket: can a factor that applies to only one of the two (boredom, continuation, capacity) still put the visit above 26?
 - The limits lines in ch07 section 7, divergence 2.280 and SOC-282 are updated.
 
 ## Related Tickets
@@ -72,17 +82,17 @@ Not a gap: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_wo
 - src/core/strategic.py (GoalKind tie order), src/systems/strategic_systems/intelligence.py
 
 ## Assumptions / Open Questions
-- Which option: rpg-designer (rpg-planner recommends A).
+- Open: whether a one-sided factor can still put the visit above 26 (see Acceptance Criteria).
 - This is a behaviour PR; it waits for a landing window.
 
 ## Durable state, lifecycle and clocks
-Not known until the option is ruled; none of A, B or C is expected to add a record.
+No record is added; two utility values live in content.
 
 ## Problem
 With `ENABLE_GUILD_QUEST_GENERATION` ON (the kernel's default) the quest visit and the join both score 25.0 (src/ai/goals/guild_join_scorer.py:32), and name order decides: `guild` sorts before `guild_join`. The visit won an exact tie with the join 35 times in crowded_frontier (bodies 31, 32) and 23 times in unit_selfmodel_pilot (bodies 15, 14).
 
 ## Approach
-Waits for the ruling.
+Raise the join above the visit in content and check the order at load. Waits for a landing window.
 
 ## Revert Path
 Revert the fix commit and restore the strict xfail.
