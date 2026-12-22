@@ -67,7 +67,7 @@ Other callers of `warning_line` (the session hooks) should be checked for the sa
 None: a printed warning.
 
 ## Problem
-tools/sessions/launch.py `disk_warning` calls `disk_headroom.measure`, which sums `dir_bytes(wt)` for every worktree, while `warning_line` prints only run-data sizes.
+tools/sessions/launch.py:428 (`disk_warning`, at the pre-fix head) calls `disk_headroom.measure`, which sums `dir_bytes(wt)` for every worktree, while `warning_line` prints only run-data sizes.
 
 ## Approach
 Measure only the run-data folders on the warning path, bounded in time.
