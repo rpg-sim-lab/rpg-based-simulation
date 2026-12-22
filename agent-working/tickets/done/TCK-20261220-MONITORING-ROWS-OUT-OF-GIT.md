@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-MONITORING-ROWS-OUT-OF-GIT
-phase: inprogress
+phase: done
 date: 2026-12-20
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 R7: monitoring rows are committed in git per branch per week: write them to the state root outside the work tree, with one weekly fold
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -84,7 +84,14 @@ Flip the writer flag back; shards resume in git.
 - The compare command lists a git file with no store file apart (other host), fails it only when its branch is checked out here, skips weeks before `--since`, and warns for a folded week.
 
 ## Test Summary
+105 `tests/tools` and `tests/static` files naming the writer or a module that writes through it, plus the read-view
+test from #1229, on the light launcher after merging main (2c3ff8ce6): all passed except two
+`test_secret_redact.py` cases, red on this host because the root disk has under 10 GB free; CI must show them green.
 
 ## Files Changed
+`tools/agent-monitoring/monitoring_store.py`, `tools/agent-monitoring/monitoring_store_compare.py`,
+`tools/agent-monitoring/writer.py`, `tests/tools/test_monitoring_store.py`, `docs/agent-monitoring/README.md`.
 
 ## Completion Summary
+The hook-written kinds are written to git and to a store under the git common dir (`both`). Readers stay on git. The
+switch to `store` and the week fold are TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD.
