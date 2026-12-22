@@ -143,3 +143,9 @@ def test_seeds_under_half_their_townspeople_are_listed_for_both_sides_and_never_
     assert not result["alarm"] and "below half their starting number: 8 of 8" in text and "under half, reference baseline: w 0 of 8" in text
     assert "seed 42: 1 of 20 left, 3 died on day 1, 1 starting bandit(s) alive after day 1" in text
     assert compare.townspeople_halved(_side([_cell(42), _cell(43)]), WORLD) == "not recorded"
+
+
+def test_a_batch_with_nothing_measured_still_reports():
+    nothing = _side([{"world": WORLD, "seed": 42 + i, "error": "no document"} for i in range(8)])
+    result = compare.report(nothing, {"last good batch": _side([_cell(42 + i) for i in range(8)])})
+    assert result["red"] and not result["alarm"] and "no document" in result["markdown"]

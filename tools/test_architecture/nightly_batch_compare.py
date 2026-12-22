@@ -91,8 +91,8 @@ def not_measured(side: Side, world: str) -> List[str]:
 
 
 def lost_share(side: Side, world: str, species: str) -> Optional[Fraction]:
-    """Share of the seeds that started with the species and ended without it; None when no seed started with it."""
-    rows = [cell["species"][species] for _, cell in cells_of(side, world) if cell["species"].get(species, {}).get("at_start")]
+    """Share of the measured seeds that started with the species and ended without it; None when none started with it."""
+    rows = [cell["species"][species] for _, cell in cells_of(side, world) if cell.get("species", {}).get(species, {}).get("at_start")]
     return Fraction(sum(1 for row in rows if not row["alive_end"]), len(rows)) if rows else None
 
 
