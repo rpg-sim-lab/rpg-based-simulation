@@ -79,7 +79,7 @@ from gate_checks.cited_evidence_advisory import check_cited_evidence_paths  # no
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
-from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, posix  # noqa: E402
+from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, posix, ticket_artifacts_dir  # noqa: E402
 
 REQUIRED_ARTIFACT_FILES = ("plan.md", "investigation.md", "test_plan.md")
 
@@ -263,7 +263,7 @@ def _status_for_row(row: list) -> str:
 
 
 def check_staging_artifacts_complete(
-    ticket_id: str, tier: str, base_dir: Path = STAGING_ARTIFACTS
+    ticket_id: str, tier: str, base_dir: Path | None = None
 ) -> tuple[str, str]:
     required = staging_files_required(ticket_id, tier)
     if not required:
@@ -275,7 +275,7 @@ def check_staging_artifacts_complete(
     if disposition_result is not None and disposition_result[0] == "PASS":
         return ("NA", f"valid ## Disposition closure — staging artifacts not required ({disposition_result[1]})")
 
-    directory = base_dir / ticket_id
+    directory = base_dir / ticket_id if base_dir else ticket_artifacts_dir(ticket_id)
     ok, problems = _files_complete(directory, required)
     if ok:
         return ("PASS", f"All required files present and non-empty in {directory}")
@@ -487,7 +487,7 @@ def check_frontmatter_valid(
     if ticket_path is None:
         ticket_path = TICKETS / "inprogress" / f"{ticket_id}.md"
     if staging_dir is None:
-        staging_dir = STAGING_ARTIFACTS / f"{ticket_id}"
+        staging_dir = ticket_artifacts_dir(ticket_id)
 
     # Load the live registry so _check_tags's registry-membership branch actually runs on this
     # path — without this, an unregistered tag silently PASSes (only canonical-form violations
@@ -510,7 +510,7 @@ def check_frontmatter_valid(
         return ("NA", f"{_no_staging_reason(ticket_id, tier)} — no staging artifacts to validate")
 
     # agent-working/staging_artifacts/ paths do not auto-detect as `artifact` content type (only
-    # agent-working/stored_artifacts/ does) — must pass content_type_override explicitly or this silently
+    # agent-working/stored_artifacts/ does) — the folder may be either, so must pass content_type_override explicitly or this silently
     # falls through to `doc`'s looser required-field set.
     results = validate_directory(staging_dir, content_type_override="artifact", registry=registry)
     artifact_errors = [err for errs in results.values() for err in errs]
@@ -978,7 +978,7 @@ def _resolve_ticket_body_path(ticket_id: str) -> Path:
 
 
 def check_docs_to_update_coverage(
-    ticket_id: str, tier: str, base_dir: Path = STAGING_ARTIFACTS
+    ticket_id: str, tier: str, base_dir: Path | None = None
 ) -> tuple[str, str]:
     """Independently re-verify docs/ coverage in both directions — deliberately reads only
     investigation.md / the ticket's own body-section text and real git state, NEVER any
@@ -1024,7 +1024,7 @@ def check_docs_to_update_coverage(
     touched = _git_touched_paths(ticket_id)
 
     if tier != "hotfix":
-        investigation_path = base_dir / ticket_id / "investigation.md"
+        investigation_path = (base_dir / ticket_id if base_dir else ticket_artifacts_dir(ticket_id)) / "investigation.md"
         if not investigation_path.exists():
             return (
                 "FAIL",
@@ -1203,7 +1203,7 @@ def _frontmatter_has_unregistered_tags(
     if ticket_path is None:
         ticket_path = TICKETS / "inprogress" / f"{ticket_id}.md"
     if staging_dir is None:
-        staging_dir = STAGING_ARTIFACTS / f"{ticket_id}"
+        staging_dir = ticket_artifacts_dir(ticket_id)
 
     files = [ticket_path] if ticket_path.exists() else []
     if not (tier == "hotfix" and not staging_dir.exists()):

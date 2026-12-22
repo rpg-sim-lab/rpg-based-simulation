@@ -1,0 +1,92 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261220-ARTIFACTS-ONE-LOCATION
+phase: inprogress
+date: 2026-12-20
+tags: [process-improvement, agent-monitoring]
+---
+
+# TCK-20261220-ARTIFACTS-ONE-LOCATION
+
+## Title
+R11: staging artifacts are moved to stored_artifacts at close: keep them in one stable location per ticket
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+refactor
+
+## Priority
+P2
+
+## Route
+R1
+
+## Estimate
+files 4; src 0; layers 0
+
+## Request Summary
+Child of TCK-20261219-SEAT-COMMUNICATION-EPIC, re-scoped to the agent-working process optimization (owner #1093 7884003786, D1-D6). WS0 review: agent-working/agent-orchestration/ws0-reconciliation-2026-12-20.md (614483b96). Retire row of owner #1093 7884291197 (bundle 2); follows the owner's 7-step retirement contract: cost, replacement + source, proof normal + failure, parallel run where practical, nothing required lost, retire, tested rollback. Filed by agent-working-planner-u24.
+
+## Scope
+Artifacts (plan, investigation, test_plan) stay in one stable per-ticket location; done-checker (agent + done_checker_static) reads that location with the same completeness, validity and integrity checks; the existing move script stays as the rollback; tools that read stored_artifacts/ read both locations during the parallel period.
+
+## Out of Scope
+RPG code and measurement; the C1 worker lifecycle (D3); any permission, deny-list, gate-policy or role change except the owner item named here.
+
+## Acceptance Criteria
+1. done-checker checks unchanged in strength (same conditions, same failures on a planted missing/invalid artifact). 2. Readers (search index, registry, PR render) find artifacts in the new location. 3. Move script still works (rollback test). 4. Parallel period: both locations accepted, recorded.
+
+## Related Tickets
+TCK-20261219-SEAT-COMMUNICATION-EPIC
+
+## Related Docs
+docs/guides/cross_session_messages.md, docs/agent-monitoring/README.md
+
+## Related Stored Artifacts
+`agent-working/stored_artifacts/TCK-20261220-ARTIFACTS-ONE-LOCATION/`
+
+## Related Code Areas
+tools/gate_checks/done_checker_static.py, .claude/agents/done-checker.md (KEEP OFF list check: ask the ubuntu planner via the lead if it owns that card), tools/delivery/, tests/tools/
+
+## Assumptions / Open Questions
+CLAUDE.md wording for this row goes in TCK-20261220-CLAUDE-MD-RETIRE-WORDING (one owner diff), not here.
+
+## Durable state, lifecycle and clocks
+Artifacts persist in one directory per ticket; lifecycle unchanged except the move.
+
+## Problem
+A move step + checks + 'written at close' rule per standard close; 5 STAGING tickets.
+
+## Approach
+Point done-checker and readers at one location.
+
+## Revert Path
+Revert; run the move script for tickets closed meanwhile.
+
+## Implementation Notes
+Hand-orchestrated. The stable folder is `stored_artifacts/<ticket>/`: artifacts written there never move, and no reader
+of closed tickets changes. `staging_artifacts/<ticket>/` is read first while it exists (parallel period, recorded here
+and in `delivery_process.md`). Writers are not switched: that follows the owner's `CLAUDE.md` wording. There is no
+standalone move script; the rollback test covers the staging-then-move close. `done-checker.md` is under
+`.claude/agents/**`, which agent-working owns. This ticket's own artifacts follow the current `CLAUDE.md` rule (staging).
+
+## Test Summary
+Light runs (`tests/tools` only): the 33 files naming a changed file, 1012 passed. Other directories: CI.
+
+## Files Changed
+- `tools/agent_working_paths.py`
+- `tools/gate_checks/done_checker_static.py`
+- `tools/gate_checks/gate_cli.py`
+- `.claude/agents/done-checker.md`
+- `docs/guides/delivery_process.md`
+- `tests/tools/test_ticket_artifacts_location.py`
+
+## Completion Summary

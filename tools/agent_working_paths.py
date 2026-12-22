@@ -59,6 +59,16 @@ def posix(path: Path) -> str:
     return path.as_posix()
 
 
+def ticket_artifacts_dir(ticket_id: str, root: Path = Path(".")) -> Path:
+    """The relative folder holding a ticket's plan, investigation and test plan before and after close.
+
+    ``stored_artifacts/<ticket>/`` is the one home: artifacts written there never move. ``staging_artifacts/<ticket>/``
+    is still honoured while it exists (TCK-20261220-ARTIFACTS-ONE-LOCATION parallel period, and the rollback path).
+    """
+    staging = STAGING_ARTIFACTS / ticket_id
+    return staging if (root / staging).exists() else STORED_ARTIFACTS / ticket_id
+
+
 def resolve_legacy_citation(citation: str) -> str:
     """Map a pre-move citation (``tickets/done/X.md``) to its live path.
 
