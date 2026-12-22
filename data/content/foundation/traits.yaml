@@ -19,6 +19,11 @@
   display_name: "Keeps Coin and Trades"
   description: "Holds and spends coin, sells goods and works for a wage (owner decision 43). A place serves or hires such a kind only while its controlling faction is not hostile to the subject."
 
+# STATE: ADDITIONAL
+- id: "person"
+  display_name: "Person"
+  description: "a kind of people (owner #1093 7859255892)"
+
 # STATE: REDESIGNED-CORE
 - id: "pack_hunter"
   display_name: "Pack Hunter"

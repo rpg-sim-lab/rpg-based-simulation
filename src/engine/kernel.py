@@ -954,11 +954,12 @@ class Kernel:
     def _phase_observability(self, prior_state: AuthoritativeState, update: Any) -> None:
         from src.observability.config import ObservabilityConfig, ObservabilityMode
         obs_mode = ObservabilityConfig.get_mode()
+        self._event_recorder.observe_causes(prior_state, self._state, update)
         if obs_mode == ObservabilityMode.OFF:
             return
 
         from src.observability.event_recorder import extract_events
-        from src.observability.events import SimulationEvent
+        from src.observability.events import SimulationEvent, governor_transition_event
 
         tick = self._state.tick
         
@@ -1017,23 +1018,9 @@ class Kernel:
             )
             generated_events.append(event)
 
-        # Emit GovernorModeChanged if a transition happened this tick
-        if getattr(self._status, "last_transition_tick", -1) == prior_state.tick:
-            prev_mode = getattr(self._status, "previous_mode", "NORMAL")
-            event = SimulationEvent(
-                event_type="GovernorModeChanged",
-                event_category="infrastructure",
-                tick=tick,
-                severity="WARNING" if self._status.current_mode.name != "NORMAL" else "INFO",
-                source_system="resource_governor",
-                message=f"Governor operational mode transitioned from {prev_mode} to {self._status.current_mode.name}",
-                payload={
-                    "previous_mode": prev_mode,
-                    "current_mode": self._status.current_mode.name,
-                    "mode_dwell_ticks": self._status.mode_dwell_ticks
-                }
-            )
-            generated_events.append(event)
+        transition = governor_transition_event(self._status, prior_state.tick, tick)
+        if transition is not None:
+            generated_events.append(transition)
 
         self._current_tick_event_count = len(generated_events)
         self._current_tick_violation_count = len(current_violations)

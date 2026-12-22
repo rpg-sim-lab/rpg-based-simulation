@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "49e3302ab5a9a70c0ed030cd410a3ebf339d06f0",
+  "close_ts": "2026-12-21T06:52:48Z",
+  "closure_id": "TCK-20261221-AGENT-WORKING-BRANCH-TRIAGE-AFTER-UBUNTU-RESUME#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-AGENT-WORKING-BRANCH-TRIAGE-AFTER-UBUNTU-RESUME",
+    "claude-TCK-20261221-AGENT-WORKING-BRANCH-TRIAGE-AFTER-UBUNTU-RESUME-1797835966953"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "c0c56488-ddc6-4fdb-af0c-251b340bc4fb": "agent-working-planner"
+  },
+  "session_ids": [
+    "c0c56488-ddc6-4fdb-af0c-251b340bc4fb"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-AGENT-WORKING-BRANCH-TRIAGE-AFTER-UBUNTU-RESUME",
+  "tier": "hotfix",
+  "writer": "hand"
+}

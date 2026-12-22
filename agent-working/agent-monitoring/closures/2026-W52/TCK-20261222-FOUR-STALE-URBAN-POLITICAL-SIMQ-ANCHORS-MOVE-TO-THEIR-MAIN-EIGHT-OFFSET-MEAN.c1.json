@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0b27ceafca1a5b3cd23d94001db94cb5bcf68790",
+  "close_ts": "2026-12-22T03:56:15Z",
+  "closure_id": "TCK-20261222-FOUR-STALE-URBAN-POLITICAL-SIMQ-ANCHORS-MOVE-TO-THEIR-MAIN-EIGHT-OFFSET-MEAN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-FOUR-STALE-URBAN-POLITICAL-SIMQ-ANCHORS-MOVE-TO-THEIR-MAIN-EIGHT-OFFSET-MEAN",
+    "claude-TCK-20261222-FOUR-STALE-URBAN-POLITICAL-SIMQ-ANCHORS-MOVE-TO-THEIR-MAIN-EIGHT-OFFSET-MEAN-1797911774468"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "190b9345-e3da-4914-973c-17ae29824dbe": "rpg-planner-ubuntu"
+  },
+  "session_ids": [
+    "190b9345-e3da-4914-973c-17ae29824dbe"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-FOUR-STALE-URBAN-POLITICAL-SIMQ-ANCHORS-MOVE-TO-THEIR-MAIN-EIGHT-OFFSET-MEAN",
+  "tier": "hotfix",
+  "writer": "hand"
+}

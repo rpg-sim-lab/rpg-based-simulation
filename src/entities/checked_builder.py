@@ -1,4 +1,4 @@
-"""The one checked start of a body build for the campaign rebuild and the scenario runner (PERC-02a, STRAT-352).
+"""The one checked start of a body build for the campaign rebuild, the scenario runner and the ``EntityGenerator`` spawners (PERC-02a, STRAT-352).
 
 ``species_builder`` refuses a body whose species is in content but has no usable sense profile (``SenseProfileError`` naming the site), then returns the generic ``V2EntityBuilder`` with the species set.
 ``V2EntityBuilder`` itself is not hooked (rpg-designer): test fixtures that deliberately build unprofiled kinds keep using it directly."""

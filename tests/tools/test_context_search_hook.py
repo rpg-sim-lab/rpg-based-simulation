@@ -53,7 +53,7 @@ def test_ordinary_commands_and_non_src_docs_targets_give_no_reminder(command, tm
 ])
 def test_an_investigation_read_of_src_or_docs_before_search_docs_gives_the_reminder(command, tmp_path):
     message = hook.decide(_payload(command, _transcript(tmp_path, False)))
-    assert message and "search_docs" in message
+    assert message and "search_docs" in message and "graphify" in message
 
 
 def test_the_same_command_after_search_docs_gives_no_reminder(tmp_path):
@@ -110,3 +110,39 @@ def test_the_script_runs_as_a_hook_subprocess(tmp_path):
     out = subprocess.run([sys.executable, str(_MON / "context_search_hook.py")], input=json.dumps(_payload("git status", "")),
                          capture_output=True, text=True, check=False)
     assert out.returncode == 0 and out.stdout == ""
+
+
+def _settings_command() -> str:
+    """The PreToolUse Bash command line that settings.json wires to the narrowed hook."""
+    settings = json.loads((Path(__file__).resolve().parents[2] / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    commands = [h["command"] for entry in settings["hooks"]["PreToolUse"] for h in entry["hooks"] if "context_search_hook.py" in h["command"]]
+    assert len(commands) == 1, commands
+    return commands[0]
+
+
+def _run_settings_command(payload: dict, tmp_path: Path) -> str:
+    env = {"PATH": "/usr/bin:/bin", "TMPDIR": str(tmp_path / "sentinels")}
+    proc = subprocess.run(["bash", "-c", _settings_command()], input=json.dumps(payload), capture_output=True, text=True,
+                          cwd=Path(__file__).resolve().parents[2], env=env, check=False)
+    assert proc.returncode == 0
+    return proc.stdout
+
+
+def test_settings_command_line_reminds_once_per_src_read_before_search_docs(tmp_path: Path) -> None:
+    """AC1: a src read before any search_docs call gets the reminder."""
+    transcript = _transcript(tmp_path, called_search_docs=False)
+    out = _run_settings_command(_payload("grep -rn foo src/", transcript), tmp_path)
+    assert "search_docs" in json.loads(out)["hookSpecificOutput"]["additionalContext"]
+
+
+def test_settings_command_line_is_silent_after_search_docs_and_outside_src_docs(tmp_path: Path) -> None:
+    """AC1, AC2: silent after search_docs, outside src and docs, and for a commit message that names grep."""
+    assert _run_settings_command(_payload("grep -rn foo src/", _transcript(tmp_path, called_search_docs=True)), tmp_path) == ""
+    assert _run_settings_command(_payload("grep -rn foo tools/", _transcript(tmp_path, called_search_docs=False)), tmp_path) == ""
+    assert _run_settings_command(_payload("git commit -m 'grep src/ notes'", _transcript(tmp_path, called_search_docs=False)), tmp_path) == ""
+
+
+def test_settings_json_has_no_inline_context_search_entry_left() -> None:
+    """The two inline entries are gone from settings.json."""
+    text = (Path(__file__).resolve().parents[2] / ".claude" / "settings.json").read_text(encoding="utf-8")
+    assert "context-search:" not in text

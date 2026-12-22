@@ -8,7 +8,7 @@ last_verified: 2026-06-13
 
 # Regional Sovereignty Runtime Contract
 
-**Source:** `src/world/regions.py`, `src/engine/world_dynamics.py`, `src/world/influence.py`, `src/engine/town_resolution.py`, `src/engine/place_tax.py`; `src/world/regional_sovereignty.py` is an unwired orphan (see below)
+**Source:** `src/world/regions.py`, `src/engine/world_dynamics.py`, `src/world/influence.py`, `src/engine/town_resolution.py`, `src/engine/place_tax.py`; the unwired `src/world/regional_sovereignty.py` was deleted by R3a (see below)
 **Related docs:** [docs/mechanics/regional_sovereignty.md](../mechanics/regional_sovereignty.md) (topology/build-time), [threat_and_consequences_contract.md](threat_and_consequences_contract.md) (influence thresholds), [docs/simulation/domains/adventure_contract.md](../simulation/domains/adventure_contract.md) (routing decisions)
 
 ---
@@ -99,7 +99,7 @@ Corrected 2026-10-26 (TCK-20260917-REGIONAL-SOVEREIGNTY-SERVICE-ORPHAN-TAXATION-
 
 **Today's rule** (owner decisions 51 and 58, EXCH-02 in `docs/world_rules/material-economy/economy-exchange.md`; per-head levy removed in #536, divergence 2.108): when coin changes hands in a building, a tenth of the amount, rounded down per transaction, moves from the payer's purse to the treasury of the faction holding the building's region, in the same typed transfer. Someone who earns or sells nothing pays nothing; a region nobody holds taxes nothing. Source: `src/engine/place_tax.py` (`tax_on`), reached from `src/engine/shop_sale.py` (a sale) and `src/engine/work_shift.py` (a wage). A periodic levy on everyone present is not a tax this world uses.
 
-**Unwired orphan:** `RegionalSovereigntyService.process_taxation` (`src/world/regional_sovereignty.py`) has zero callers in `src/`, `tests/` or `tools/`. It is registered as `regional_levy_and_conquest_debuffs` (`state: orphan`) in `registries/mechanisms.yaml`. What it *would* do if it were called, kept for the record: every **100 ticks**, tax a hero 2.0 gold and each functional building 10.0 gold, paid to the owning faction treasury through a `ResourceTransferIntent`, paying what they have with no debt. That is the retired per-head levy shape; it is not the live rule.
+**Service removed (R3a, TCK-20261215-M1-THE-HERO-ROLE-GRANTS-NO-MOVEMENT-PRIORITY-TAX-OR-DEBUFF):** `RegionalSovereigntyService.process_taxation` (`src/world/regional_sovereignty.py`, deleted with the whole file) had zero callers in `src/`, `tests/` or `tools/`. It was registered as `regional_levy_and_conquest_debuffs` (`state: orphan` since 2026-10-26); R3a removed that entry with the file. It never ran and no longer exists. What it *would* have done, kept for the record: every **100 ticks**, tax a hero 2.0 gold and each functional building 10.0 gold, paid to the owning faction treasury through a `ResourceTransferIntent`, paying what they have with no debt. That is the retired per-head levy shape; it is not the live rule.
 
 ---
 
@@ -107,7 +107,7 @@ Corrected 2026-10-26 (TCK-20260917-REGIONAL-SOVEREIGNTY-SERVICE-ORPHAN-TAXATION-
 
 **Today's rule:** `src/engine/town_resolution.py` (`TownResolutionSystem.resolve`, wired in the `town_resolution` phase at `src/engine/pipeline.py:339`). In a region with `suppression_active`, an entity whose faction is not the region owner takes ATK -20%, DEF -20% and SPD -10% (`atk_delta`, `def_delta`, `speed_delta`).
 
-**Unwired orphan:** `RegionalSovereigntyService.apply_sovereignty_debuffs` (`src/world/regional_sovereignty.py`) is never called, and returns an `EntityUpdate` without populating the debuff fields. What it declares, kept for the record: a monster-controlled region (influence ≤ −50), non-monster faction entities, ATK × 0.8, DEF × 0.8, SPD × 0.9 (`CONQUERED_ATK_DEF_MOD`, `CONQUERED_SPD_MOD`). Do not treat these constants as the live numbers.
+**Removed (R3a):** `RegionalSovereigntyService.apply_sovereignty_debuffs` (`src/world/regional_sovereignty.py`, deleted with the whole file) was never called, and returned an `EntityUpdate` without populating the debuff fields. What it declares, kept for the record: a monster-controlled region (influence ≤ −50), non-monster faction entities, ATK × 0.8, DEF × 0.8, SPD × 0.9 (`CONQUERED_ATK_DEF_MOD`, `CONQUERED_SPD_MOD`). Do not treat these constants as the live numbers.
 
 ---
 
@@ -156,7 +156,7 @@ Liberation (influence ≥ +50) removes the stronghold and restores open town acc
 
 ## Extension rules
 
-1. The live debuff is `town_resolution.py`'s `suppression_active` branch. `apply_sovereignty_debuffs()` in `regional_sovereignty.py` is an unwired orphan with different numbers; wiring it would revive or duplicate a rule, which is a behaviour change (document it in intentional_divergences.md first).
+1. The live debuff is `town_resolution.py`'s `suppression_active` branch. The retired `apply_sovereignty_debuffs()` (deleted in R3a) had different numbers; reviving it would be a behaviour change (document it in intentional_divergences.md first).
 2. To add a new faction type: extend the faction alignment check in taxation and town access lock. The influence threshold (±50) is configurable per-region in the build config.
 3. To add runtime border gating: add a movement pre-check in the movement resolution phase. This would be a significant behavior change — document in intentional_divergences.md and update the adventure routing contract.
 4. Taxation amount (2.0 gold / 10.0 gold) is currently hardcoded. If configurable taxation is needed, move these constants to world config.

@@ -17,6 +17,7 @@ class BodyFacts:
 
     species: Optional[str] = None
     faction: Optional[str] = None
+    people: Optional[bool] = None
 
 
 def _same(a: Optional[str], b: Optional[str]) -> bool:
@@ -27,6 +28,7 @@ def _same(a: Optional[str], b: Optional[str]) -> bool:
 TABOO_MATCHERS: Mapping[str, Callable[[BodyFacts, BodyFacts], bool]] = {
     "own_species": lambda eater, body: _same(eater.species, body.species),
     "own_faction": lambda eater, body: _same(eater.faction, body.faction),
+    "any_people": lambda eater, body: body.people is True,  # the eater's culture declaring it is the eater-side condition (owner #1093 7859255892)
 }
 
 FOOD_TABOOS = tuple(TABOO_MATCHERS)
@@ -35,11 +37,12 @@ FOOD_TABOOS = tuple(TABOO_MATCHERS)
 TABOO_NEEDS: Mapping[str, frozenset] = {
     "own_species": frozenset({"species"}),
     "own_faction": frozenset({"faction"}),
+    "any_people": frozenset({"people"}),
 }
 
 
 def needs_fact(taboos: Iterable[str], fact: str) -> bool:
-    """True when any of ``taboos`` reads the named body fact (``species`` or ``faction``)."""
+    """True when any of ``taboos`` reads the named body fact (``species``, ``faction`` or ``people``)."""
     return any(fact in TABOO_NEEDS[t] for t in taboos)
 
 

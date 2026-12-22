@@ -295,7 +295,7 @@ class CanonicalStateHasher:
 
         Keyed collections are sorted by key; `recent_world_events` is hashed as the ordered window it is.
         """
-        return {
+        carried = {
             "item_instances": {str(k): _plain(v) for k, v in sorted(state.item_instances.items())},
             "recent_world_events": [_plain(e) for e in state.recent_world_events],
             "quest_registry": {str(k): _plain(v) for k, v in sorted(state.quest_registry.items())},
@@ -303,6 +303,9 @@ class CanonicalStateHasher:
             "clans": {str(k): _canonical_of(v) for k, v in sorted(state.clans.items())},
             "information_providers": {str(k): _canonical_of(v) for k, v in sorted(state.information_providers.items())},
         }
+        if state.guilds:  # item 8 stage 8b: hashed only when a guild exists (the pregnancy precedent), so a state without one keeps its v5 digest byte for byte
+            carried["guilds"] = {str(k): _canonical_of(v) for k, v in sorted(state.guilds.items())}
+        return carried
 
     @staticmethod
     def to_canonical_data(state: AuthoritativeState, memo: Optional[CanonicalFragmentMemo] = None) -> Dict[str, Any]:

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Rendered by `python -m tools.test_architecture.behaviour_kit job`; do not edit. Review = template sha + params.json + `job --check <dir>`.
+# template sha256: @@TEMPLATE_SHA@@
+# params sha256:   @@PARAMS_SHA@@
+# base/head = the change under test; kit_head = the kit code that runs (HEAD_WANT, when the queue sets it, must equal it).
+set -u
+echo "template sha256 @@TEMPLATE_SHA@@"
+echo "params sha256   @@PARAMS_SHA@@"
+BASE=@@BASE@@
+HEAD_CHANGE=@@HEAD@@
+KIT_HEAD=@@KIT_HEAD@@
+STAGES=@@STAGES@@
+ROOTS=@@ROOTS@@
+REPO=@@REPO@@
+PY=@@PYTHON@@
+B=@@JOB_DIR@@
+GATE_SCRIPT=@@HOST_GATE@@
+if [ -n "${HEAD_WANT:-}" ] && [ "$HEAD_WANT" != "$KIT_HEAD" ]; then echo "HEAD_WANT $HEAD_WANT is not the kit_head $KIT_HEAD this job was rendered for"; echo "HOST JOB ENDED rc=76"; exit 76; fi
+SRC=$B/kit_src
+. "$GATE_SCRIPT"
+gate() { rpg_host_gate; local rc=$?; echo "gate before $1: rc=$rc"; [ $rc -eq 0 ] || { echo "HOST JOB ENDED rc=$rc"; exit $rc; }; }
+mkdir -p "$B" && cd "$B" || exit 70
+git -C "$REPO" worktree add --detach "$SRC" "$KIT_HEAD" > "$B/worktree_add.out" 2>&1 || { echo "worktree add failed"; echo "HOST JOB ENDED rc=71"; exit 71; }
+trap 'git -C "$REPO" worktree remove --force "$SRC" >> "$B/worktree_add.out" 2>&1' EXIT
+cd "$SRC" || exit 72
+test "$(git rev-parse HEAD)" = "$KIT_HEAD" || { echo "head mismatch"; echo "HOST JOB ENDED rc=73"; exit 73; }
+CONFIG=$B/config_job.yaml
+"$PY" -B - "$SRC/tools/test_architecture/behaviour_kit/default.yaml" "$CONFIG" "$STAGES" "$ROOTS" <<'PYEOF' || { echo "config build failed"; echo "HOST JOB ENDED rc=75"; exit 75; }
+import sys
+import yaml
+src, dst, stages, roots = sys.argv[1:5]
+raw = yaml.safe_load(open(src, encoding="utf-8"))
+raw["stages"] = stages.split()
+if roots.strip():
+    raw.setdefault("tests", {})["roots"] = roots.split()
+open(dst, "w", encoding="utf-8").write(yaml.safe_dump(raw, sort_keys=False))
+PYEOF
+@@OVERRIDE_STEP@@
+"$PY" -B - "$CONFIG" "$STAGES" <<'PYEOF' || { echo "config assert failed"; echo "HOST JOB ENDED rc=75"; exit 75; }
+import sys
+from pathlib import Path
+from tools.test_architecture.behaviour_kit import config
+cfg = config.load(Path(sys.argv[1]))
+assert list(cfg.stages) == sys.argv[2].split(), (list(cfg.stages), sys.argv[2])
+PYEOF
+qid=$(basename "$(dirname "$(readlink -f "$0")")"); [[ $qid =~ ^q[0-9]+$ ]] || qid=unknown
+gate kit
+BEHAVIOUR_KIT_HOST_GATE="$GATE_SCRIPT" BEHAVIOUR_KIT_HOST_SLOT_ID="queue $qid" \
+  /usr/bin/time -v -o "$B/time.out" "$PY" -B -m tools.test_architecture.behaviour_kit run --base "$BASE" --head "$HEAD_CHANGE" --config "$CONFIG" --out "$B/kit_out" --work-root "$B/work" --repo "$SRC" --python "$PY" --host-gate "$GATE_SCRIPT" > "$B/kit.out" 2>&1
+rc=$?
+echo "kit_rc=$rc" | tee "$B/kit.rc"
+echo "HOST JOB ENDED rc=$rc (0 clean, 1 findings, 2 stop, 9 host busy; see kit_out/report.md and time.out)"
+exit $rc

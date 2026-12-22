@@ -121,10 +121,21 @@ def make_deps(fake, versions=None, gate_rc=0, forbidden=()):
     return cli.Deps(process=fake, capture=capture, device_of=lambda p: 7 if str(p) != "/" else 1, now=lambda: datetime(2026, 12, 18, 3, 0, 0, tzinfo=timezone.utc), forbidden_roots=forbidden)
 
 
-def run(repo_triplet, tmp_path, fake=None, extra=(), **kw):
+def config_with_stages(tmp_path, stages):
+    """The default config with its stage list replaced: these tests are about the static stage, the tests stage has its own file."""
+    text = cli.config_mod.DEFAULT_CONFIG.read_text(encoding="utf-8")
+    new = text.replace("stages: [static, cells, tests, simq]", f"stages: [{', '.join(stages)}]")
+    assert new != text or list(stages) == ["static", "cells", "tests", "simq"]
+    path = tmp_path / "kit_config.yaml"
+    path.write_text(new, encoding="utf-8")
+    return path
+
+
+def run(repo_triplet, tmp_path, fake=None, extra=(), stages=("static", "simq"), **kw):
     r, base, head = repo_triplet
     fake = fake or Fake()
     out = tmp_path / "out"
+    extra = (*extra, "--config", str(config_with_stages(tmp_path, stages)))
     args = ["run", "--base", base, "--head", head, "--out", str(out), "--work-root", str(tmp_path / "work"), "--host-gate", "/host/gate.sh", "--repo", str(r), "--python", "/venv/bin/python", *extra]
     code = cli.main(args, make_deps(fake, **kw))
     return code, fake, out, json.loads((out / "report.json").read_text()) if (out / "report.json").exists() else None
@@ -143,8 +154,8 @@ def test_a_head_with_new_findings_exits_1_and_lists_what_base_lacks(repo, tmp_pa
 def test_a_head_that_matches_base_exits_0(repo, tmp_path):
     code, fake, out, rep = run(repo, tmp_path, Fake(health_head="health_base.out"))
     assert code == 0 and rep["findings"] == [] and rep["stops"] == []
-    assert [s["status"] for s in rep["stages"]] == ["PASS", NOT_AUTOMATED, NOT_AUTOMATED, NOT_AUTOMATED]
-    assert len(rep["hand_steps"]) == 3 and all(h.startswith("not yet automated: hand step") for h in rep["hand_steps"])
+    assert [s["status"] for s in rep["stages"]] == ["PASS", NOT_AUTOMATED]
+    assert len(rep["hand_steps"]) == 1 and all(h.startswith("not yet automated: hand step") for h in rep["hand_steps"])
 
 
 def test_new_mypy_errors_on_head_are_findings(repo, tmp_path):
@@ -165,7 +176,7 @@ def test_stages_run_strictly_in_series_in_config_order(repo, tmp_path):
     # per side: ruff, health, mypy (raw then filter), contracts; base before head
     first_head = next(i for i, c in enumerate(static_calls) if c.startswith("head:"))
     assert all(c.startswith("base:") for c in static_calls[:first_head]) and all(c.startswith("head:") for c in static_calls[first_head:])
-    assert [s["name"] for s in rep["stages"]] == ["static", "cells", "tests", "simq"]
+    assert [s["name"] for s in rep["stages"]] == ["static", "simq"]
 
 
 def test_a_command_with_an_empty_out_is_a_stop_not_a_pass(repo, tmp_path):
@@ -175,7 +186,7 @@ def test_a_command_with_an_empty_out_is_a_stop_not_a_pass(repo, tmp_path):
 
 
 def test_a_crashed_tool_is_a_stop_and_later_stages_report_without_running(repo, tmp_path):
-    code, fake, out, rep = run(repo, tmp_path, Fake(crash="codebase.structure"))
+    code, fake, out, rep = run(repo, tmp_path, Fake(crash="codebase.structure"), stages=("static", "cells", "simq"))
     assert code == 2 and any("contracts_base" in s for s in rep["stops"])
 
 
@@ -332,10 +343,10 @@ def test_a_stop_skips_every_later_stage_and_the_report_names_the_stage_that_stop
 
     real = cli.registry
     monkeypatch.setattr(cli, "registry", lambda: {**real(), "cells": Later()})
-    code, fake, out, rep = run(repo, tmp_path, Fake(crash="codebase.structure"))
+    code, fake, out, rep = run(repo, tmp_path, Fake(crash="codebase.structure"), stages=("static", "cells", "simq"))
     assert code == 2 and ran == []
     skipped = {s["name"]: s for s in rep["stages"] if s["status"] == "NOT_RUN"}
-    assert set(skipped) == {"cells", "tests", "simq"} and all("stage static STOPped" in " ".join(s["notes"]) for s in skipped.values())
+    assert set(skipped) == {"cells", "simq"} and all("stage static STOPped" in " ".join(s["notes"]) for s in skipped.values())
 
 
 def test_the_removed_caches_are_in_the_report(repo, tmp_path):

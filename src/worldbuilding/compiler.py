@@ -12,8 +12,10 @@ from src.core.enums import Domain
 from src.content.archetype_less_breeders import refuse_archetype_less_monster_breeder
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
+from src.content.repository import check_sense_profiles
 from src.core.state import (
     AuthoritativeState,
+    GuildState,
     RegionState,
     EntityState,
     BuildingState,
@@ -191,6 +193,12 @@ def _building_till(context: Any, building_id: str) -> InventoryComponent:
     return InventoryComponent(gold=int(profile.starting_gold), items=items)
 
 
+def _seed_guild_hall(guilds: Dict[str, GuildState], hall_kind: str, building_id: int) -> None:
+    """Item 8 stage 8b: one guild per hall kind, keyed by the catalog id; its hall ids are every building of that kind."""
+    held = guilds.get(hall_kind) or GuildState(guild_id=hall_kind, name=hall_kind.replace("_", " ").title())
+    guilds[hall_kind] = GuildState(guild_id=held.guild_id, name=held.name, building_ids=tuple(sorted((*held.building_ids, building_id))), founded_tick=0)
+
+
 def _resource_profile(res_spec: Any, context: Any) -> tuple:
     """(required_ticks, yields_item, placement) of a resource recipe: the assembly context's profile, else the ResourceRegistry.
 
@@ -323,6 +331,16 @@ def _seed_population_cohorts(declared_population: int) -> Dict[str, "PopulationC
         bracket: PopulationCohort(bracket=bracket, count=counts[bracket])
         for bracket in _BRACKET_PRIORITY
     }
+
+
+def _declared_population_by_region(spec: WorldSpec) -> Dict[str, int]:
+    """Declared population per region: ``PopulationSpec.count`` summed by ``spawn_region`` (several populations may share one region, so this sums, never overwrites).
+
+    Compile needs it before it builds the frozen, slotted ``RegionState`` (src/core/state.py), which cannot be changed afterwards."""
+    declared: Dict[str, int] = {}
+    for pop_spec in spec.entities:
+        declared[pop_spec.spawn_region] = declared.get(pop_spec.spawn_region, 0) + pop_spec.count
+    return declared
 
 
 def _assert_region_references_resolve(spec: WorldSpec) -> None:
@@ -494,6 +512,7 @@ class WorldCompiler:
         start_time = time.perf_counter()
 
         _assert_region_references_resolve(spec)
+        check_sense_profiles(warmed_catalog())
 
         # 0. Initialize deterministic RNG and load class table
         rng = DeterministicRNG(seed)
@@ -505,17 +524,7 @@ class WorldCompiler:
             for y in range(spec.topology.height):
                 terrain[(x, y)] = DEFAULT_TERRAIN_ID
 
-        # 1a. Aggregate declared population per region from spec.entities (PopulationSpec.count),
-        # summed by spawn_region. Must run before step 2 constructs RegionState, since RegionState
-        # is @dataclass(frozen=True, slots=True) (src/core/state.py) and cannot be field-mutated
-        # after construction. Multiple PopulationSpec entries may share one spawn_region
-        # (WorldSpec.validate_unique_identifiers only enforces uniqueness of PopulationSpec.id,
-        # not spawn_region), so this must sum, not overwrite.
-        region_declared_population: Dict[str, int] = {}
-        for pop_spec in spec.entities:
-            region_declared_population[pop_spec.spawn_region] = (
-                region_declared_population.get(pop_spec.spawn_region, 0) + pop_spec.count
-            )
+        region_declared_population = _declared_population_by_region(spec)
 
         # 2. Compile regions & terrain painting
         regions: Dict[str, RegionState] = {}
@@ -660,6 +669,7 @@ class WorldCompiler:
 
         # 5. Compile buildings
         buildings: Dict[int, BuildingState] = {}
+        guilds: Dict[str, GuildState] = {}
         blocked_tiles: Set[tuple[int, int]] = set()
         next_building_id = 20000
         for bld_spec in spec.buildings:
@@ -671,8 +681,10 @@ class WorldCompiler:
                 y = rng.get_int(Domain.WORLD, 0, next_building_id, min_y, max_y, sub_id=1)
 
                 hp, max_hp, maintenance_shifts, hires_for_pay, beds = 500, 500, 0, False, 0
+                hosts_guild = False
                 if context is not None and bld_spec.id in context.buildings:
                     declared = context.buildings[bld_spec.id]
+                    hosts_guild = declared.hosts_guild
                     hp, max_hp, maintenance_shifts, hires_for_pay, beds = declared.hp, declared.max_hp, declared.maintenance_shifts, declared.hires_for_pay, declared.beds
 
                 buildings[next_building_id] = BuildingState(
@@ -688,6 +700,8 @@ class WorldCompiler:
                     beds=beds,
                 )
                 blocked_tiles.add((x, y))
+                if hosts_guild:
+                    _seed_guild_hall(guilds, bld_spec.type, next_building_id)
                 next_building_id += 1
 
         # 6. Compile entities (populations)
@@ -918,6 +932,7 @@ class WorldCompiler:
             town_center=town_center if town_center is not None else (0.0, 0.0),
             town_entity_ids=town_entity_ids,
             factions=factions,
+            guilds=guilds,
             information_source_profiles=information_source_profiles,
             pending_information_responses=pending_information_responses,
             pending_self_model_information_events=pending_self_model_information_events
