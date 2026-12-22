@@ -144,6 +144,26 @@ def test_main_checkout_rows_are_swept_from_either_file_name(tmp_path, kind):
     assert [json.loads(x) for x in (data / WEEK / f"{kind}.jsonl").read_text().splitlines()] == [first, second]
 
 
+def test_one_main_checkout_source_that_fails_or_skips_is_reported_and_the_other_is_still_swept(tmp_path, monkeypatch):
+    data, main_data = tmp_path / "wt" / "data", tmp_path / "main" / AGENT_MONITORING / "data"
+    first, second, _third = _rows("context_over")
+    (data / WEEK).mkdir(parents=True)
+    _jsonl(main_data / WEEK / "context_over.jsonl", [first])
+    _jsonl(main_data / WEEK / "main.context_over.jsonl", [second])
+    real = wc._sweep_file
+
+    def broken_bare(src, canonical):
+        if src.name == "context_over.jsonl":
+            raise OSError("unreadable")
+        return {**real(src, canonical), "skipped": "partly read"}
+
+    monkeypatch.setattr(wc, "_sweep_file", broken_bare)
+    result = wc.sweep_main_checkout_append_only(WEEK, data / WEEK, tmp_path / "main")["context_over"]
+    assert result["swept"] == 1
+    assert "sweep of context_over.jsonl failed: OSError: unreadable" in result["skipped"]
+    assert "main.context_over.jsonl: partly read" in result["skipped"]
+
+
 def test_a_writer_whose_target_cannot_be_written_returns_false_and_raises_nothing(tmp_path):
     blocked = tmp_path / "blocked"
     blocked.write_text("a file, not a directory")

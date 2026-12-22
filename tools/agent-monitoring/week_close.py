@@ -242,10 +242,19 @@ def sweep_main_checkout_append_only(week: str, week_dir: Path, main_checkout: ob
                 sources = [p for p in (folder / f"{kind}.jsonl", folder / f"main.{kind}.jsonl") if p.is_file()]
                 if not sources:
                     result["skipped"] = f"no {kind}.jsonl or main.{kind}.jsonl for {week} in the main checkout"
-                for src in sources:
-                    part = _sweep_file(src, Path(week_dir) / f"{kind}.jsonl")
+                reasons = []
+                for src in sources:  # one source that fails never costs the other
+                    try:
+                        part = _sweep_file(src, Path(week_dir) / f"{kind}.jsonl")
+                    except Exception as exc:  # noqa: BLE001
+                        reasons.append(f"sweep of {src.name} failed: {type(exc).__name__}: {exc}")
+                        continue
                     result["swept"] += part["swept"]
                     result["duplicates_dropped"] += part["duplicates_dropped"]
+                    if part["skipped"]:
+                        reasons.append(f"{src.name}: {part['skipped']}")
+                if reasons:
+                    result["skipped"] = "; ".join(reasons)
         except Exception as exc:  # noqa: BLE001 - a sweep problem never fails a week close
             result["skipped"] = f"sweep failed: {type(exc).__name__}: {exc}"
         results[kind] = result
