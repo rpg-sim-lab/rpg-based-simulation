@@ -20,4 +20,4 @@ Order, one commit per group. Pending rpg-planner approval; no code yet.
 6. R3-06: delete get_aura_multipliers, its movement.py call and test_aura.py.
 7. R3-07: delete the method, its unit test and the architecture pin (testing-planner); mechanisms.yaml entry (rpg-planner).
 8. R3-24, U-03, U-04, U-09: delete.
-9. Probe allowlist rows (testing-planner), Bible, parity, divergence 2.282 (recheck), kit prepared but not run.
+9. Probe allowlist rows (testing-planner), Bible, parity, divergence 2.285 (recheck), kit prepared but not run.

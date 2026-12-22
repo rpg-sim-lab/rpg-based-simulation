@@ -11,6 +11,13 @@ floors:
   start_mem_available_mb: 3500          # v5 starts a job only above this (it waits)
   kill_mem_mb: 2048                     # v5 kill line for a running job
 quiet_minutes: [0, 9]                   # v5 refuses to start in :00-:09
+v6:                                     # TCK-20261222-SEAT-COMMS-HOST-QUEUE-V6-LANE-CANCEL-TIMEOUT; install writes these into host_queue_v6.env
+  short_lane_max_minutes: 15            # a job whose approved cap is this or less goes in the short lane
+  aging_after_shorts: 2                 # after this many shorts in a row while a long job waits, the long job starts
+  kill_grace_seconds: 120               # TERM, then this long, then KILL (kits trap EXIT to delete multi-GB scratch trees)
+  max_cap_minutes: 1440                 # approve refuses a cap above these (rpg-planner 12-22)
+  max_cap_memory_mb: 7168
+  stale_ask_hours: 24                   # an `asked` row older than this expires; approved and running rows never do
 planner_path:
   max_job_minutes: 60
   max_memory_bytes: 2147483648          # 2G, provisional for testing kit 3 (N3)

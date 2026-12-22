@@ -33,7 +33,7 @@ R2
 files 6; src 1-150; layers 2
 
 ## Request Summary
-R3b removed the hidden 20-gold cost charged to SHOPKEEPER partner candidates (divergence 2.282). Every candidate now has cost_gold 0, so the HIRE_SUPPORT posture in cooperation is unreachable.
+R3b removed the hidden 20-gold cost charged to SHOPKEEPER partner candidates (divergence 2.285). Every candidate now has cost_gold 0, so the HIRE_SUPPORT posture in cooperation is unreachable.
 
 ## Scope
 A candidate that sells help declares a price in a typed contract term; PartnerCandidate.cost_gold reads it; the fit evaluator applies an affordability penalty from the same term.
@@ -49,7 +49,7 @@ Any role- or kind-name rule.
 - TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED
 
 ## Related Docs
-- docs/guidelines/intentional_divergences.md 2.282
+- docs/guidelines/intentional_divergences.md 2.285
 
 ## Related Stored Artifacts
 None.

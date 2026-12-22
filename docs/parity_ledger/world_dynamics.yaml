@@ -1993,7 +1993,7 @@
     authoritative apply path (see WORLD-123) -- corrected from this entry''s prior
     claim that the aggregate population-pressure feedback loop closure was a separate,
     later ticket; that ticket has now landed (TCK-20260902-REPRODUCTION-POPULATION-PRESSURE-CLOSURE).
-    Note (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED, 2026-12-22): the parent_a_role/parent_b_role kwargs and the combat-lean bias named above are removed (divergence 2.282).'
+    Note (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED, 2026-12-22): the parent_a_role/parent_b_role kwargs and the combat-lean bias named above are removed (divergence 2.285).'
   status: verified
   priority: P2
   v2_evidence: 'src/world/reproduction_humanoid.py -- HumanoidReproductionService.process_reproduction();

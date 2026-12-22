@@ -2,7 +2,7 @@
 (TCK-20261023-COOPERATION-CANDIDATES-ENUMERATED-PER-ENTITY-PER-TICK).
 
 ``_legacy_get_candidates`` is the pre-index implementation kept as the reference; its two role-number rules (a hostile
-shopkeeper passed, a shopkeeper cost 20 gold) left both sides together (divergence 2.282).
+shopkeeper passed, a shopkeeper cost 20 gold) left both sides together (divergence 2.285).
 """
 import random
 

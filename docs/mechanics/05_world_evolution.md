@@ -566,7 +566,7 @@ its own yet (no live spawn path today populates a parent's own `genetic_profile`
 `birth_record()`'s internal `combine_profiles()` call only fires when at least one supplied parent
 profile is non-`None` — passing both through as `None` would silently skip genetics combination for
 every first-generation pairing. The parents' occupations do not shape the combination
-(divergence 2.282). The offspring spawns at `life_stage=LifeStage.CHILD`,
+(divergence 2.285). The offspring spawns at `life_stage=LifeStage.CHILD`,
 `age_ticks=0` — a real newborn, not the Natural-Creature sibling's fast-forwarded maturation-clock
 trick, since this path has no analogous "must appear battle-ready soon" requirement.
 

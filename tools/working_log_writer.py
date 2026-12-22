@@ -28,6 +28,8 @@ Both consolidation and every direct CSV write stay in *this* module (never
 `monitoring_consolidation.py` itself) so the AST guard below keeps meaning what it says: no other
 file ever opens `agent-working/tickets/working_log.csv` in write mode, including the consolidator.
 
+`read_working_log_rows()` (CLI `--export`) is the read view over the CSV plus pending shard rows.
+
 Read-side parsing of the canonical CSV stays in `tools/working_log_parser.py`; that module also
 gained `parse_pending_working_log_shards()` (TCK-20260925-WORKING-LOG-PER-TICKET-WRITE-TARGET) so
 a just-staged, not-yet-consolidated row is visible to callers that need to see it at a ticket's own
@@ -58,6 +60,7 @@ import csv
 import json
 import sys
 from pathlib import Path
+from typing import TextIO
 
 _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
@@ -66,6 +69,8 @@ if str(_TOOLS_DIR / "agent-monitoring") not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR / "agent-monitoring"))
 
 from monitoring_batch_identifier import resolve_write_target  # noqa: E402
+from working_log_parser import HEADER_FIELDS, parse_pending_working_log_shards  # noqa: E402
+
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[1])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -216,8 +221,48 @@ def consolidate_pending_rows(
     return result
 
 
+def read_working_log_rows(
+    csv_path: Path | None = None, data_root: Path | None = None, *, with_source: bool = False
+) -> list:
+    """The read view (TCK-20261220-WORKING-LOG-DERIVED): CSV rows in file order, then pending shard rows (voids
+    applied) that are not already there. Rows are dicts keyed by the CSV header. A row is the same row only when all
+    six fields match, so both rows of a reopened ticket stay. Never writes.
+
+    With no `csv_path` it reads this checkout's CSV and shards. An explicit `csv_path` without `data_root` reads that
+    CSV alone, so a scratch file is never mixed with real shards. `with_source` adds `source_path` to each row."""
+    if csv_path is None:
+        csv_path = _anchored(_WORKING_LOG_PATH)
+        data_root = data_root or _anchored(_DEFAULT_DATA_ROOT)
+
+    rows = []
+    if csv_path.exists():
+        with open(csv_path, newline="", encoding="utf-8-sig") as f:
+            rows = list(csv.DictReader(f))
+    if with_source:
+        for row in rows:
+            row["source_path"] = str(csv_path)
+    if data_root is None:
+        return rows
+
+    seen = {tuple(row.get(field) or "" for field in HEADER_FIELDS) for row in rows}
+    for row in parse_pending_working_log_shards(data_root, with_source=with_source):
+        key = tuple(row.get(field) or "" for field in HEADER_FIELDS)
+        if key not in seen:
+            seen.add(key)
+            rows.append(row)
+    return rows
+
+
+def _export(out: TextIO) -> None:
+    writer = csv.DictWriter(out, HEADER_FIELDS, extrasaction="ignore", lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(read_working_log_rows())
+
+
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--export", action="store_true",
+                        help="Print every row, including rows still pending in shards, as CSV to stdout. Read-only.")
     parser.add_argument("--void-ticket", metavar="TICKET_ID", default=None,
                         help="Instead of writing a row, stage a typed void for this ticket's pending rows "
                              "(needs --reason and --voided-by).")
@@ -232,11 +277,14 @@ def main(argv=None) -> None:
         "title/summary text (quotes, backticks, $, embedded newlines) needs no escaping.",
     )
     args = parser.parse_args(argv)
+    if args.export:
+        _export(sys.stdout)
+        return
     if args.void_ticket:
         print(f"void staged in {append_void_row(args.void_ticket, args.reason or '', args.voided_by or '')}")
         return
     if not args.data_file:
-        parser.error("one of --data-file or --void-ticket is required")
+        parser.error("one of --data-file, --void-ticket or --export is required")
     fields = json.loads(Path(args.data_file).read_text(encoding="utf-8"))
     append_working_log_row(**fields)
 
