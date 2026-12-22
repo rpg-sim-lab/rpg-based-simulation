@@ -109,14 +109,7 @@ class PartnerCandidateProvider:
             # Exclude hostiles
             manhattan = abs(dx) + abs(dy)
             if are_entities_hostile(entity, cand, RelationContext(distance=float(manhattan), combat_engaged=True)):
-                # TODO(TCK-20260824-OCCUPATION-CHANGE-TRIGGER): EntityRole(1) is SHOPKEEPER
-                # (src/core/enums.py:8), not a distinct "Hireling"/"Guild Merchant" role. Now
-                # that role_set is runtime-reachable (OccupationChangeGoalScorer), any entity
-                # that transitions into SHOPKEEPER is silently treated as a Hireling here for
-                # cooperation-partner selection. Disclosed, not fixed -- out of that ticket's scope.
-                # Unless special hireling or merchant
-                if cand.identity.role != 1: # Let role 1 (Hireling) pass regardless of faction (or if faction matches)
-                    continue
+                continue
 
             # Score compatibility components
             availability = 1.0 - (dist / budget.spatial_radius) if dist > 0.0 else 1.0
