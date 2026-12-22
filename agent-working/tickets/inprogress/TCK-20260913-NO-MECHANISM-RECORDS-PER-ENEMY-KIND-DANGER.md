@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER
-phase: open
+phase: inprogress
 date: 2026-09-13
 tags: [cognition, combat]
 ---
@@ -33,7 +33,7 @@ tags: [cognition, combat]
 No entity can learn that one kind of creature is more dangerous than another — nothing in the simulation ties a danger assessment to an enemy *kind*, so every combat capability estimate falls back to the same hardcoded table regardless of what an entity has actually fought
 
 ## Status
-OPEN — **previously BLOCKED on a user-level decision, 2026-09-13.** Ran the declared-intent check before building
+INPROGRESS (plan only since 2026-12-22; re-scoped, see the note at the end of Assumptions) — **previously BLOCKED on a user-level decision, 2026-09-13.** Ran the declared-intent check before building
 anything, per instruction: checked the Mechanics Bible, parity ledger,
 `docs/cognition/capability_and_knowledge_contract.md`, and Epic 4.2's own scope. **Nothing declares
 that entities should learn per-enemy-kind danger from combat experience.** See Implementation Notes
@@ -148,6 +148,22 @@ None yet — standard tier, staging artifacts created when picked up.
   "learns" an enemy kind's danger by surviving or losing to it) versus some other mechanism — not
   decided here.
 - 2026-11-14 (rpg-planner): Moved under TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC by the owner (#715 6875278006) when TCK-20261007-EPIC-DECISION-CORE-LIVE-MOTIVATION-AND-HONEST-FIGHT-OR-FLEE-INPUTS closed. Re-scoped at dispatch: measured in M1-COARSE-PROPERTY-BANDS-AND-THE-APPRAISAL. The appraisal by property bands (KNOW-04: power and danger) may be the declaration this ticket found missing in 2026-09.
+
+- 2026-12-22 (rpg-implementer-3, dispatched by rpg-planner as M1 item 2 PR3): **re-scoped**. The September design question is answered by
+  `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md` item 2 point 5 (`KindExperience`). After PR #1203, `CapabilityContext.enemy_data` and `_ENEMY_DANGER`
+  no longer exist, so AC 2 and 3 above are replaced by the acceptance criteria in the staging `plan.md`. Code is held until the planner's GO.
+
+## Durable state, lifecycle and clocks
+- New: one learned danger rating per species per body (`plan.md` sections 1, 4, 5). Clock: the tick. It does not go out of date in M1.
+
+## Problem
+A body's belief about how dangerous a species is never changes, whatever it lives through.
+
+## Approach
+Record a typed fact on a decisive encounter, in the apply path; the one power judgement reads it over common knowledge.
+
+## Revert Path
+Revert the PR; a checkpoint written with the new field is refused by the older code.
 
 ## Implementation Notes
 Ran the declared-intent check before writing any code, per explicit instruction. Full evidence in

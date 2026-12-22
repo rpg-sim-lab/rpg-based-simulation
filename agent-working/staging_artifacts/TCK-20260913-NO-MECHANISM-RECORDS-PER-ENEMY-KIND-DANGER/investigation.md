@@ -1,3 +1,14 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER
+artifact: investigation
+date: 2026-12-22
+tags: [cognition, combat]
+---
+
 # Investigation — TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER
 
 ## The declared-intent check (per explicit instruction, before building anything)
@@ -72,3 +83,21 @@ experience, which is the shape of mechanism this ticket's own filing proposed in
 
 Per explicit instruction: stopping here rather than designing or building a learning mechanism.
 Reported to peer for a user-level decision rather than proceeding.
+
+## Re-check, 2026-12-22 (M1 item 2 PR3 dispatch)
+
+Read at `origin/rpg-m1-power-bands-callers` (027644557). Everything is **inspected**; nothing was executed.
+
+| September claim | Today |
+|---|---|
+| Nothing declares learning a kind's danger from experience | No longer true: KNOW-04 ("own experience outweighs it") and kernel spec item 2 point 5 declare it |
+| `enemy_data` empty, `_ENEMY_DANGER` used 100% of the time | Both gone. The judgement reads `believed_danger_rank` (common knowledge) |
+| No producer records which kind was fought | Still true for a species. But `FightRecord` (levelling step 2, later than September) records per-opponent damage dealt and taken per fight, without species |
+| `KnowledgeFact` has no writer | It has one now: the common-knowledge seed at spawn and compile. Nothing revises it |
+| `ENABLE_SELF_MODEL_COGNITION` assimilation path | Not needed by this design |
+
+New findings:
+- `OpponentModel` learning (`learning_outcome.py`) is per individual and runs only on the action-routing route; it cannot carry a species fact.
+- `self_model_bundle_set` replaces the whole bundle, so a second writer of self-model data needs its own update field.
+- Campaign survivors are built by `species_builder` with an empty self-model, so they appear to lose **all common knowledge** after episode 1
+  (`survivor_rebuild._base_body`). By reading only. Separate defect from this ticket; reported to rpg-planner.
