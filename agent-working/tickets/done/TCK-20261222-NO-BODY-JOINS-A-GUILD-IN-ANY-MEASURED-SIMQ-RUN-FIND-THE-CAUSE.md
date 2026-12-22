@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE
-phase: open
+phase: done
 date: 2026-12-22
 tags: [cognition, social]
 ---
@@ -15,7 +15,7 @@ tags: [cognition, social]
 No body joins a guild in any measured SimQ run: find the cause
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P1
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 5; src 0; layers 1
@@ -80,7 +80,7 @@ Diagnosis only.
 None added. Reads `AuthoritativeState.guilds`.
 
 ## Problem
-A membership record exists, but nobody has been shown to join in a full run, so the ticket's own mechanic is unproven in play.
+A membership record exists, but nobody has been shown to join in a full run, so the ticket's own mechanic is unproven in play. The join want (src/ai/goals/guild_join_scorer.py:32) ties with the quest visit and loses the tie.
 
 ## Approach
 Prove the route in a focused kernel scenario first, then read why full runs differ.
@@ -115,7 +115,7 @@ Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
 **Open:** (1) whether a full run joins with the flag OFF (not measured); (2) why some eligible bodies rarely compete (unit_selfmodel_pilot 2 and 4 competitions in 1000 ticks; crowded_frontier body 33, 8 in 2000, all won by combat_engage).
 
 ## Test Summary
-- `tests/mechanic_scenarios/test_guild_join_through_kernel.py`: 2 passed, 1 failed (flag ON) before the strict xfail was added. The rerun with the xfail is pending a host slot.
+- `tests/mechanic_scenarios/test_guild_join_through_kernel.py`: 2 passed, 1 failed (flag ON) before the strict xfail was added. Rerun at c604b06ae with the strict xfail: 2 passed, 1 xfailed, 7.15 s.
 
 ## Files Changed
 - tests/mechanic_scenarios/test_guild_join_through_kernel.py (new)
