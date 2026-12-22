@@ -118,6 +118,8 @@ Test 2 rewritten as the planner decided (476426b18): the 0711 ticket, by id in t
 
 Warm against cold, 2026-12-22 16:27Z, after q273 ended; no other agent-working job, but rpg job q274 was running (load 2.7 to 3.2 on 6 cores). Warm: one process, `search_mcp._run_search(..., with_staleness=True)` in-process (`RPG_SEARCH_SHARED=0`; seats normally reach a shared server). First call with imports already done 5.46 s; five different queries 0.42, 0.41, 0.34, 0.39, 0.32 s, of which the staleness check is 0.13 to 0.16 s. Cold CLI command: 7.25, 7.08, 6.83 s.
 
+**Dropped limit, pending the owner (2026-12-22).** Both slow tests carried the 2 s check. 476426b18 removes it from `test_existing_ticket_query_still_works` (`assert elapsed < 2.0`) on a mistaken instruction: the planner had read a cut-off listing and took it that the test never checked time, and the implementer had the line in view and did not say so. The removal needs the owner's yes, asked together with the limit for the other test. If the answer is no, the time check goes back into both. No code change until then.
+
 ## Test Summary
 
 ## Files Changed
