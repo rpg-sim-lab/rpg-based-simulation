@@ -155,7 +155,7 @@ def test_hook_records_category_only_never_the_prompt(roles, tmp_path):
     st.record_start(roles, _binding("rpg-implementer", "sess-A"))
     prompt = "continue as rpg-implementer, secret-token-123"
     rec = ma.record_prompt({"prompt": prompt, "session_id": "sess-A", "cwd": "."}, tmp_path)
-    text = next(tmp_path.glob("*/manual_actions.jsonl")).read_text()
+    text = next(tmp_path.glob("*/*.manual_actions.jsonl")).read_text()
     assert rec["category"] == "handover_recovery" and rec["session_role"] == "rpg-implementer"
     assert "secret-token-123" not in text and "prompt" not in json.loads(text)
 

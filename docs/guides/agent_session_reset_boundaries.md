@@ -14,7 +14,7 @@ purpose.
 **HARD** — everything that matters is durable (ticket/artifact files, a pushed branch, the PR,
 memory) and nothing is in flight. Write the handover note, then say "safe to `/clear`."
 Say it AND record it: `python3 tools/sessions/reset_boundary.py declare --kind HARD --row "<the boundary-map row>"` (same for
-SOFT and NEVER; it appends to `reset_boundary.jsonl` and never fails). The next SessionStart after a `/clear` adds one advisory
+SOFT and NEVER; it appends to the branch's `reset_boundary.jsonl` shard and never fails). The next SessionStart after a `/clear` adds one advisory
 line if the previous session declared no HARD, or if its handover note changed after the declaration; the retro counts declarations.
 
 **SOFT** — durable artifacts already hold the working state, so compaction is harmless. Don't
@@ -38,6 +38,12 @@ stop and takes no new step or task until it has reset. It does not wait for the 
 writes the handover note and proposes `/clear`. The Universal blockers above still hold. Before reaching the limit, send
 heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary.
 For this rule, a local-only commit whose branch and sha are in the seat's handover note is not a blocker.
+There is one 250k threshold for every seat, and an implementer also resets at a ticket boundary, below the threshold,
+when the next full cycle will not fit under 250k (#1093 7804351652).
+
+Pilot, `testing-planner` and `testing-implementer` only (owner exception, #1093 7944111649): at 225k they are told to bring the handover note up to date.
+Once launched with a compaction window, compaction replaces their `/clear`: at 250k they finish the current step and
+start no new ticket, and at 275k without a compaction the reset rule above returns.
 
 ## Boundary map
 
@@ -75,7 +81,7 @@ and relaunches or clears the seats it names. The PR body already lists the cards
 the hooks and `tools/handover_transit.py` resolve it there via `tools/handover_home.py`, never against a worktree's cwd). The `SessionStart` hook
 `tools/sessions/session_start_hook.py` (`startup`, `resume`, `clear`, `compact`) resolves the session's role
 from the harness signals, binds the session to it and injects that role's card and **only that role's**
-handover note. A session that resolves no role (a plain `claude`, or disagreeing signals) gets the older
+handover note. On `compact`, a note reconciled against an older rules page also gets one "reconcile your note" line. A session that resolves no role (a plain `claude`, or disagreeing signals) gets the older
 fallback instead: file paths and first-line titles only, on `clear`, never the note bodies, plus one line
 saying how to launch with a role. Everything fails open.
 
@@ -192,8 +198,8 @@ a batch of N measurement runs, look: `python3 tools/sessions/disk_headroom.py` (
 On 2026-10-14 the disk reached 0 bytes free in the middle of a working day, after sessions that had started long
 before. So the PostToolUse hook (`tools/agent-monitoring/post_tool_hook.py`, the same settings entry, no new one)
 also calls `tools/sessions/disk_warning.py`: one `statvfs` per 10 minutes per session, one line when free space is
-below the threshold, repeated at most every 30 minutes, and at once when it first drops below 2 GB. It never fails a
-tool call. `python3 tools/sessions/disk_headroom.py` now ends with "Removable worktrees": the worktrees
+below the threshold, checked for repeat at most every 30 minutes and at once when it first drops below 2 GB, and printed
+only when the free space in whole GB differs from what this session was last shown. It never fails a tool call. `python3 tools/sessions/disk_headroom.py` now ends with "Removable worktrees": the worktrees
 `prune_branches --worktrees` classifies as removable (branch tip equals a merged PR head, clean, no seat, no process
 inside) with their sizes, and detached clean worktrees as "detached, check". Report only: removing them is
 `python3 -m tools.sessions.prune_branches --worktrees --execute --backup <path>` and needs the user's yes.

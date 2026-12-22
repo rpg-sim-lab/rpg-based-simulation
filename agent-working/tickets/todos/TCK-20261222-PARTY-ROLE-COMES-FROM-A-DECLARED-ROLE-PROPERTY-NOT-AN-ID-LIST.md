@@ -33,7 +33,7 @@ R2
 files 6; src 1-150; layers 2
 
 ## Request Summary
-`PartyCompositionScorer.infer_party_role` (`src/systems/social_systems/party_composition.py`) maps the occupation label to TANK, HEALER, DPS or SUPPORT through id lists in code. An id missing from the lists falls to the personality fallback: `shopkeeper` is missing, so a citizen that becomes a shopkeeper stops counting as SUPPORT now that a job change writes the label (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION, divergence 2.281). rpg-planner ruled on 2026-12-22 not to add the name there, and to file this ticket (item 6 family).
+`PartyCompositionScorer.infer_party_role` (`src/systems/social_systems/party_composition.py`) maps the occupation label to TANK, HEALER, DPS or SUPPORT through id lists in code. An id missing from the lists falls to the personality fallback: `shopkeeper` is missing, so a citizen that becomes a shopkeeper stops counting as SUPPORT now that a job change writes the label (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION, divergence 2.282). rpg-planner ruled on 2026-12-22 not to add the name there, and to file this ticket (item 6 family).
 
 ## Scope
 - An optional party-role property on `RoleDefinition`, declared in `data/content/social/roles.yaml`.
@@ -53,7 +53,7 @@ The scoring weights and the fallback thresholds. The occupation writer (stage 8a
 - TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES (item 6)
 
 ## Related Docs
-- docs/guidelines/intentional_divergences.md 2.281
+- docs/guidelines/intentional_divergences.md 2.282
 - docs/mechanics/01_entity_anatomy.md (Identity Fields)
 
 ## Related Stored Artifacts

@@ -18,7 +18,10 @@ from src.content.open_job import open_job_of
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, LifeStage, RegionState
-from src.systems.social_systems.party_composition import PartyCompositionScorer, PartyRole
+from src.systems.social_systems.party_composition import (
+    PartyCompositionScorer,
+    PartyRole,
+)
 from tests.helpers.scenario import run_scenario
 
 BODY, HOLDER = 1, 2

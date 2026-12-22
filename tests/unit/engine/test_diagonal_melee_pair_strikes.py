@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from typing import TYPE_CHECKING
+
 import pytest
 
 from src.config.profiles import PROD_SMALL
@@ -28,6 +30,9 @@ from src.platform.rng import DeterministicRNG
 
 CADENCE = 10
 BOUND = 2 * CADENCE
+
+if TYPE_CHECKING:
+    from src.engine.judgement_context import JudgementContext
 
 
 def _fighter(eid, pos, faction, *, strong):
@@ -101,11 +106,11 @@ def _disable_pending_target_clear(monkeypatch):
 
     original = MovementCandidateSelector.movement_target
 
-    def without_the_pending_clear(entity, ent_upd, entities, index=None, when=(False, None)):
+    def without_the_pending_clear(entity, ent_upd, entities, index=None, *, context: "JudgementContext"):
         nav = ent_upd.navigation if ent_upd else None
         if nav is not None and nav.target_set is None and nav.target_clear:
             ent_upd = replace(ent_upd, navigation=replace(nav, target_clear=False))
-        return original(entity, ent_upd, entities, index, when)
+        return original(entity, ent_upd, entities, index, context=context)
 
     monkeypatch.setattr(MovementCandidateSelector, "movement_target", staticmethod(without_the_pending_clear))
 

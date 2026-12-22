@@ -1,13 +1,11 @@
-"""The one "can I win?" judgement (M1 item 2, ``src/engine/power_judgement.py``): a pure read with no caller yet.
+"""The one "can I win?" judgement (M1 item 2, ``src/engine/power_judgement.py``): a pure read.
 
 Bodies are compiled bodies of a gate world, moved and re-statted; every case passes its own settings, so retuning the data file turns nothing red.
 ``atk`` alone sets a body's band here: true_power is atk + 1 (max_hp 10, no defence), against the cuts 16, 32 and 64.
 """
 from __future__ import annotations
 
-import re
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
@@ -19,12 +17,13 @@ from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine import power_judgement
 from src.engine.body_verdicts import perceives
+from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceived
 from src.engine.power_judgement import PowerBasis, judge_power
 from tests.helpers.scenario import compile_world
 
 RULES = PowerSettings(
     band_cuts=(16.0, 32.0, 64.0), band_step=1.5, observed_confidence=0.7, fought_confidence=0.9, kind_belief_confidence=0.4,
-    condition_fraction=0.5, company_radius_tiles=4, company_min_bodies=2,
+    condition_fraction=0.5, company_radius_tiles=4, company_min_bodies=2, outmatch_ratio=1.5, avoid_ratio=1.5,
 )
 ATK = (1, 20, 40, 80)  # one atk per band
 DAY = next(t for t in range(0, 4800, 100) if not is_night(t))
@@ -171,7 +170,7 @@ def test_dead_lodged_and_out_of_sight_bodies_are_not_company(world, templates):
 
 def test_company_shares_the_others_faction_or_species(world, templates, monkeypatch):
     # Both verdicts are held equal for every body, so only the faction-or-species clause can tell them apart.
-    monkeypatch.setattr(power_judgement, "faction_hostile", lambda observer_, x, **_: False)
+    monkeypatch.setattr(power_judgement, "faction_hostile_in", lambda observer_, x, context, **_: False)
     monkeypatch.setattr(power_judgement, "can_eat", lambda x, observer_: False)
     observer, other = watched(world, templates)
     same_faction = body(templates["wolf"], 3, 13)
@@ -181,15 +180,39 @@ def test_company_shares_the_others_faction_or_species(world, templates, monkeypa
     assert judge(world, observer, other, same_species, neither).company_count == 1
 
 
-@pytest.mark.parametrize("verdict", ["faction_hostile", "can_eat"])
+@pytest.mark.parametrize("verdict", ["faction_hostile_in", "can_eat"])
 def test_a_body_the_observer_reads_differently_is_not_company(world, templates, monkeypatch, verdict):
     observer, other = watched(world, templates)
     mates = [body(templates["human"], i, 13) for i in (3, 4)]
-    if verdict == "faction_hostile":
-        monkeypatch.setattr(power_judgement, verdict, lambda observer_, x, **_: x.id == 3)
+    if verdict == "faction_hostile_in":
+        monkeypatch.setattr(power_judgement, "faction_hostile_in", lambda observer_, x, context, **_: x.id == 3)
     else:
         monkeypatch.setattr(power_judgement, verdict, lambda x, observer_: x.id == 3)
     assert judge(world, observer, other, *mates).company_count == 1
+
+
+def test_an_unseen_body_that_only_felt_hit_the_observer_is_not_company(world, templates, monkeypatch):
+    # D2: the hit record puts the attacker in the uncapped perceived set, but a counted body must also pass the gate.
+    observer, other = watched(world, templates)
+    observer = replace(observer, combat=replace(observer.combat, last_hit_tick=DAY, last_hit_attackers=(3,)))
+    mates = [body(templates["human"], i, 13) for i in (3, 4)]
+    state = state_of(world, observer, other, *mates)
+    assert {b.id for b in uncapped_perceived(observer, state)} >= {2, 3, 4}
+    real = power_judgement.perceives
+    monkeypatch.setattr(power_judgement, "perceives", lambda o, x, **kw: x.id != 3 and real(o, x, **kw))
+    assert judge_power(observer, other, state, settings=RULES).company_count == 1
+
+
+def test_company_compares_every_body_in_one_relation_context(world, templates, monkeypatch):
+    # D1: the target and each counted body are rated at the target's distance from the observer, never engaged,
+    # even when the observer targets one of them.
+    observer, other = watched(world, templates)
+    observer = replace(observer, task=replace(observer.task, payload={"target_id": 3}))
+    mates = [body(templates["human"], i, 13) for i in (3, 4)]
+    seen = []
+    monkeypatch.setattr(power_judgement, "faction_hostile_in", lambda o, x, context, **_: seen.append((x.id, context.distance, context.combat_engaged)) or False)
+    judge(world, observer, other, *mates)
+    assert seen and {(d, e) for _, d, e in seen} == {(2.0, False)}
 
 
 def test_a_body_lost_to_the_night_is_neither_observed_nor_company(world, templates):
@@ -214,8 +237,18 @@ def test_the_confidence_is_the_data_value_for_the_basis(world, templates, basis)
 def test_a_caller_may_pass_the_perceived_set(world, templates):
     observer, other = watched(world, templates)
     mates = [body(templates["human"], i, 13) for i in (3, 4)]
-    assert judge(world, observer, other, *mates, perceived=[other, *mates]) == judge(world, observer, other, *mates)
-    assert judge(world, observer, other, *mates, perceived=[]).company_count == 0
+    state = state_of(world, observer, other, *mates, when=DAY)
+    held = uncapped_perceived(observer, state)
+    assert judge(world, observer, other, *mates, perceived=held) == judge(world, observer, other, *mates)
+
+
+def test_a_capped_or_hand_built_list_is_refused_by_the_seam(world, templates):
+    observer, other = watched(world, templates)
+    mates = [body(templates["human"], i, 13) for i in (3, 4)]
+    with pytest.raises(TypeError):
+        judge(world, observer, other, *mates, perceived=[other, *mates])
+    with pytest.raises(TypeError):
+        UncappedPerceived([other, *mates])
 
 
 def test_with_no_settings_argument_the_shipped_record_is_read(world, templates):
@@ -231,9 +264,3 @@ def test_judging_writes_nothing(world, templates):
     first = judge_power(observer, other, state, settings=RULES)
     assert judge_power(observer, other, state, settings=RULES) == first
     assert [e.to_canonical_dict() for e in state.entities.values()] == before
-
-
-def test_no_module_calls_the_judgement_yet():
-    """Step 2 of M1 item 2 adds the callers and removes this test."""
-    importing = re.compile(r"^\s*(from|import)\b.*\bpower_judgement\b", re.M)
-    assert not [p.as_posix() for p in Path("src").rglob("*.py") if importing.search(p.read_text(encoding="utf-8"))]
