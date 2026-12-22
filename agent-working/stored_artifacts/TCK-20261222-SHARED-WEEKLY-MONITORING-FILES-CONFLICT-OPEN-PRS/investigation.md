@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P2
 audience: agent
 ticket_id: TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS
-phase: open
+phase: done
 date: 2026-12-22
 tags: [process-improvement, agent-monitoring]
 ---

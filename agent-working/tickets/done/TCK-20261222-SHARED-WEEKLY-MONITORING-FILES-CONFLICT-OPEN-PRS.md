@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS
-phase: open
+phase: done
 date: 2026-12-22
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 Five weekly monitoring files are shared by every branch, so a merge makes other open PRs CONFLICTING on GitHub: write them per branch like runs/events/tools
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -82,9 +82,41 @@ Use the existing per-branch write target and fold; widen the readers to match bo
 Revert the PR. Shards already written stay readable through `manual_actions.load_refusals` only, so fold the current week first.
 
 ## Implementation Notes
+- The five writers take their file name from `monitoring_batch_identifier.resolve_write_target`; readers go through `monitoring_shard_paths.week_kind_paths` (bare file first, then shards).
+- `week_close` lists the five in `CLOSE_KINDS`; its main-checkout sweep reads both `<kind>.jsonl` and `main.<kind>.jsonl`, and reports each source that fails or is skipped while still sweeping the other.
+- `docs/guides/agent_session_reset_boundaries.md` names the shard.
 
 ## Test Summary
+- Light runs (`rpg_light.sh`, 1G cap, `-p no:randomly`): all 84 `tests/tools` files passed in chunks. One new test of this ticket failed once, was fixed and rerun (15 passed). A one-process run of all the files ended in MemoryError under the cap; its second failure (`test_baseline_report_raw_investigation_count_plausible_on_real_corpus`) passed in its chunk, and its own error was never printed.
+- After merging `origin/main` (with #1217): 19 files covering the changed modules, 514 passed.
+- The `tests/docs` file is left to CI.
+- Guard hook about 195 ms and prompt hook about 93 ms on a writing call, before and after.
+- `codebase.health check`: OK (new and worse rows are report-only, in `src/` files this ticket does not change).
+- mypy reported 2 errors, `resolve.py:66` and `guard.py:195`, in files this ticket does not change; not checked against main.
 
 ## Files Changed
+- docs/agent-monitoring/README.md
+- docs/agent-monitoring/schema.md
+- tests/tools/conftest.py
+- tests/tools/test_context_size.py
+- tests/tools/test_governing_edit_visibility.py
+- tests/tools/test_manual_actions_refusals.py
+- tests/tools/test_monitoring_append_only_shards.py
+- tests/tools/test_session_boundary.py
+- tests/tools/test_session_layer_measures.py
+- tests/tools/test_session_reset_boundary.py
+- tests/tools/test_session_settings_freshness.py
+- tools/agent-monitoring/generate_retro.py
+- tools/agent-monitoring/manual_actions.py
+- tools/agent-monitoring/monitoring_shard_paths.py
+- tools/agent-monitoring/session_layer_report.py
+- tools/agent-monitoring/week_close.py
+- tools/agent-monitoring/week_close_nudge.py
+- tools/sessions/boundary.py
+- tools/sessions/context_size.py
+- tools/sessions/reset_boundary.py
+- tools/sessions/settings_freshness.py
+- docs/guides/agent_session_reset_boundaries.md
 
 ## Completion Summary
+The five weekly monitoring files are written per branch and folded at week close, so two branches that write them merge without the `union` driver.
