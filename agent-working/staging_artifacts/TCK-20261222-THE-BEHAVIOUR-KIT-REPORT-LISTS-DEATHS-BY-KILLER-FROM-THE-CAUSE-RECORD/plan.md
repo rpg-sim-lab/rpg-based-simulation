@@ -10,7 +10,7 @@ tags: [observability]
 
 # Plan
 
-No code until Kit #2 is merged and testing-planner approves this plan. Branch from the merged main; re-check the investigation's facts first. No `src/` change, no reader change.
+Approved by testing-planner 2026-12-22 with five changes, folded in below; one point of change 4 is open. No code until Kit #2 is merged. Branch from the merged main; re-check the investigation's facts first. No `src/` change, no reader change.
 
 ## D1. Default on, and what still stops
 Strictness comes from the spies, not from the switch. The switch only says whether a record is written.
@@ -26,25 +26,39 @@ Strictness comes from the spies, not from the switch. The switch only says wheth
 - `BP/cell_probe.py`: `read_cause_record` also stores in the cell json `cause_record.deaths`: the reader's `total`, `by_cause`, `by_victim`, `by_killer`, and `rows` = `[cause, victim, killer, count]` tallied from `deaths(record)["deaths"]`. Victim and killer are `species/culture`, `none` for no killer, `unknown` for a killer with no identity. A row the tally cannot read is a record error.
 - New `BK/death_table.py` (stdlib, pure): cell jsons plus the matrix give markdown lines. Before printing a cell it re-adds `rows` and compares with the four reader numbers; a difference is a **STOP** (a kit defect, never "not measured").
 - One table, columns `world | seed | cause | victim | killer | base | head`, sorted, with a total line per world and seed and every expected cell present. `REMOVED` rows are labelled "left alive, not a death" and counted in the reader's total.
-- A measured side shows numbers, 0 included. A side with no usable record shows `not measured`, with its reason listed under the table. A cell that did not run shows "not measured: cell did not run".
+- The section starts with "measured: n of m cells" (base and head cells counted).
+- A measured side shows numbers, 0 included. A side with no usable record shows `not measured`, with its reason listed under the table, and the two cases read differently:
+  - `not measured (tree too old)`: the cell's tree has no `src/observability/cause_record.py`.
+  - `NOT MEASURED: record missing or refused` plus the reader's reason: the tree has the record and something went wrong. These are listed first.
+  The probe stores `cause_record.tree_has_record` in the cell json, so a reused cell keeps the distinction. A cell that did not run shows "not measured: cell did not run".
 - `StageResult` gets `tables: List[str]`; `report.render_md` prints them under the cells stage, not truncated. `report.json` carries them through `asdict`.
 - With the record off, the section is one line: "Deaths by killer: not printed, the cause record was off." No table.
 - No verdict, limit or finding on the numbers.
 
-## D3. Twin cells run with the record off (proposed; say no to drop it)
-Today a twin also writes a record. With the record off on twins, the existing twin check (hash every 100 ticks and the final hash) compares record on against record off on every default run. It also saves the twin record. Cost: a mismatch then has two possible causes (spies or record), and the STOP text says so.
+## D3. Twin cells run with the record off
+Today a twin also writes a record. With the record off on twins, the existing twin check (hash every 100 ticks and the final hash) compares record on against record off on every default run. It also saves the twin record. A twin mismatch stays a STOP, and its text names all three possible causes: the spies, the record, or the simulation itself not repeating (the SimQ nightly saw 2 of 81 runs differ on a repeat on 2026-12-22, both urban_political; rpg-planner is tracing it).
 
 ## D4. A restarted job (#1223)
-The table is built only from `cell json -> cause_record.deaths`, never from the record files. A reused cell brings its tally with it, although its record file has moved to `attempt_<N>/`. The only resume change is D1's: a record error forces a rerun only for a cell that requires the record. So a "not measured" cell without a needing spy stays "not measured" in the restarted run; a new job directory measures it again.
+The table is built only from `cell json -> cause_record.deaths`, never from the record files. A reused cell brings its tally with it, although its record file has moved to `attempt_<N>/`. Resume changes: a record error forces a rerun only for a cell that requires the record (D1); and, with the record on, a json that has neither a tally nor a record error (written before the death table) is **rerun**, not shown as not measured. The kit-head identity check already refuses such a directory in normal use; the rule covers a hand-carried json. So a "not measured" cell without a needing spy stays "not measured" in the restarted run; a new job directory measures it again.
 
 ## D5. The measuring run
-One queue job for rpg-planner's slot, after the code is pushed and CI is green.
+One queue job for rpg-planner's slot (a measure job), after the code is pushed and CI is green. The host gate before every run.
 
-- **A, the kit (AC1):** cells stage only, base = the main the branch starts from (has #1192), head = the branch head, 3 worlds x seed 42 x 7200 ticks. 6 cells + 3 twins. Then `cause_record_reader.py deaths` on each of the 6 record files, compared with the table's totals.
-- **B, cost and hashes (AC3, AC4):** head only, `cell_probe.py` directly under `/usr/bin/time -v`, the same 3 worlds, seed 42, 7200 ticks, record on and off, 2 repeats in order off, on, on, off. 12 runs. Reports per cell: final hash and the hashed ticks equal or not, wall time, max RSS, record bytes. The host gate before every run.
-- **Expected host time: about 1 h 45 min** (21 runs at about 5 min, from q188's 4:54; the other two worlds were not timed). Memory under 1 GB, one process at a time.
-- A old base (pre-#1192) is covered by unit tests only, not on the host.
-- Choice for the planner: AC1 on all three seeds (21 cells instead of 9) adds about 1 h.
+- **A, the kit (AC1):** cells stage only, base `0c9347c21`, head `a166462ad` (#1203 and its parent; both have #1192), kit from our branch, seed 42, 3 worlds, 7200 ticks: 6 cells + 3 twins = 9 runs. Then `cause_record_reader.py deaths` on each of the 6 record files, compared with the table's totals.
+- **B, cost (AC3, AC4):** head only, crowded_frontier, seed 42, 7200 ticks, record on and off, 2 repeats in the order off, on, on, off = 4 runs under `/usr/bin/time -v`: final hash and hashed ticks, wall time, max RSS, record bytes. The twins in A already compare record on against off in all three worlds. The ticket says that wall time was measured in one world only.
+- **About 13 runs, a bit over 1 hour** at about 5 min each (q188: 4:54). Memory under 1 GB, one process at a time.
+- A pre-#1192 base is covered by unit tests only.
+
+### Outside check against q238 (open)
+The check asked for: frontier_living_world, seed 42, human deaths by killer kind, against q238's table (`power-bands/out_killers_v1/hk_table.out`: base 12 = human 11, goblin 1; head 23 = human 19, spider 2, wolf 2).
+
+Read 2026-12-22, nothing run:
+- The pair in A passes the preflight by reading it: both full shas, `uv.lock` unchanged between them, and it pins mypy 2.4.1 and pytest 9.2.0, the versions installed in `/mnt/data/venv-sync2`.
+- **q238 did not run that pair.** It ran base `c04e5e299` and head `02764455` (`out_killers_v1/kit.log`), with observability OFF and `no_replay`.
+- `c04e5e299` has no cause record, so the base number 12 cannot be reproduced from a record.
+- `02764455` has the record. `02764455..a166462ad` also differs in `src/engine`, `src/worldassembly` and `src/worldbuilding` (#1206), so A's head column need not equal 23.
+
+Proposed, waiting for testing-planner: add **C**, one direct cell at `02764455` (frontier_living_world, seed 42, 7200 ticks, recording off, record on). Its final hash must equal q238's (`c5b1c24c8fda...`) and its human deaths by killer kind must read human 19, spider 2, wolf 2, or each difference is explained. About 5 more minutes. The base number stays unchecked, and A's table is not compared with q238.
 
 ## Steps
 1. `cell_probe.py`: store the tally.

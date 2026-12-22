@@ -30,7 +30,8 @@ P2
 R1
 
 ## Estimate
-files 5; src 0; layers 0
+files 9; src 0; layers 0
+Raised from 5: the table needs its own module plus the model, report, job help and two docs beside the probe, stage and config (testing-planner accepted, 2026-12-22).
 
 ## Request Summary
 Source: owner decision #1093 7951759750 (2026-12-22), item C of 7946991212: BUILD, no src change, testing-planner's lane; the comment itself is the exception to 7609112756. Drafted by agent-working-planner-u24 (09184c774), re-scoped 2026-12-22 by testing-planner.
