@@ -29,7 +29,6 @@ _REPO_ROOT = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT not in sys.path:
     sys.path.append(_REPO_ROOT)
 
-from tools.agent_working_paths import ticket_artifacts_dir  # noqa: E402 - needs the sys.path entry above
 from gate_checks import docs_search  # noqa: E402 - needs the sys.path entry above
 from gate_checks.changed_files import (  # noqa: E402,F401 - re-exported: tests and callers use gate_cli.derive_changed_files
     EXCLUDED_FRAGMENTS,
@@ -39,6 +38,7 @@ from gate_checks.changed_files import (  # noqa: E402,F401 - re-exported: tests 
     derive_changed_files,
     is_excluded,
 )
+from tools.agent_working_paths import ticket_artifacts_dir  # noqa: E402 - needs the sys.path entry above
 
 
 def _touched_ledger_lines() -> list[str]:

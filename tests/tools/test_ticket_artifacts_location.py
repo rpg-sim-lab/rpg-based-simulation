@@ -9,15 +9,24 @@ import argparse
 
 import pytest
 
-from tests.tools.test_done_checker_static import ARTIFACT_FM, TICKET_FM, _write_artifact_dir
-from tools.agent_working_paths import STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, ticket_artifacts_dir
+from tests.tools.test_done_checker_static import (
+    ARTIFACT_FM,
+    TICKET_FM,
+    _write_artifact_dir,
+)
+from tools.agent_working_paths import (
+    STAGING_ARTIFACTS,
+    STORED_ARTIFACTS,
+    TICKETS,
+    ticket_artifacts_dir,
+)
+from tools.gate_checks import gate_cli
 from tools.gate_checks.done_checker_static import (
     check_docs_to_update_coverage,
     check_frontmatter_valid,
     check_migration_complete,
     check_staging_artifacts_complete,
 )
-from tools.gate_checks import gate_cli
 
 TID = "TCK-FAKE"
 ROOTS = [STAGING_ARTIFACTS, STORED_ARTIFACTS]
