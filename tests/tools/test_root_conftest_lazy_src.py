@@ -1,6 +1,6 @@
 """TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT: the root tests/conftest.py imports src only when something imports it.
 
-Both tests run a child process, so this file imports no src itself and runs in the light lane. The registry fixtures'
+Every test runs a child process, so this file imports no src itself and runs in the light lane. The registry fixtures'
 own behaviour in a src-using run is `tests/unit/test_root_conftest_registry_isolation.py`.
 """
 from __future__ import annotations
@@ -9,6 +9,8 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -72,6 +74,22 @@ def test_the_snapshot_equals_the_old_module_level_computation() -> None:
     assert "DIGEST" in old_out.stdout, old_out.stderr[-2000:]
     assert "DIGEST" in new_out.stdout, new_out.stderr[-2000:]
     assert new_out.stdout.split("DIGEST")[1] == old_out.stdout.split("DIGEST")[1]
+
+
+@pytest.mark.parametrize("first_import", ["src", "src.core.items", "src.engine.kernel"])
+def test_the_first_src_import_leaves_one_src_module_with_every_submodule_bound(first_import: str) -> None:
+    """The snapshot imports src from inside the import hook; a second `src` module would unbind what it loaded."""
+    code = (
+        "import sys, importlib\n"
+        "import tests.conftest as c\n"
+        f"importlib.import_module({first_import!r})\n"
+        "assert c._SNAPSHOT is not None\n"
+        "names = [m for m in sys.modules if m.startswith('src.')]\n"
+        "unbound = [m for m in names if getattr(sys.modules[m.rpartition('.')[0]], m.rpartition('.')[2], None) is not sys.modules[m]]\n"
+        "print('RESULT', len(names) > 0, unbound)\n"
+    )
+    done = _child(code)
+    assert "RESULT True []" in done.stdout, done.stdout[-1000:] + done.stderr[-2000:]
 
 
 def _child_pytest(tmp_path: Path, test_source: str, plugin_source: str = "") -> subprocess.CompletedProcess:

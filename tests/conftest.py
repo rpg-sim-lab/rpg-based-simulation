@@ -1,4 +1,5 @@
 import importlib.abc
+import importlib.util
 import os
 import signal
 import sys
@@ -105,24 +106,35 @@ def _take_src_snapshot() -> None:
 
 
 class _SnapshotBeforeFirstSrcImport(importlib.abc.MetaPathFinder):
-    """Take the canonical snapshot at the moment ``src`` is first about to be imported, then step aside.
+    """Take the canonical snapshot right after the ``src`` package itself is executed, then step aside.
 
     A test module imports src at its top, during collection and before any fixture runs, so the pre-bootstrap
-    registry state can only be captured from an import hook. It finds nothing itself (returns None): the import
-    that triggered it goes on as normal.
+    registry state can only be captured from an import hook. The hook hands the normal ``src`` spec back with the
+    snapshot run after the package body, so the snapshot's own imports happen under the one real ``src`` module and
+    whatever triggered the import (``src`` or ``src.anything``) goes on as normal. Importing inside ``find_spec``
+    instead made Python execute ``src`` twice, leaving the already loaded subpackages unbound on the second module.
     """
 
-    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> None:
-        if fullname == "src" or fullname.startswith("src."):
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> Any:
+        if fullname != "src":
+            return None
+        if self in sys.meta_path:
+            sys.meta_path.remove(self)
+        spec = importlib.util.find_spec(fullname)
+        if spec is None or spec.loader is None:
+            return spec
+        run_package = spec.loader.exec_module
+
+        def run_package_then_snapshot(module: Any) -> None:
             global _SNAPSHOT_ERROR
-            if self in sys.meta_path:
-                sys.meta_path.remove(self)
+            run_package(module)
             try:
                 _take_src_snapshot()
-            except BaseException as exc:  # keep it: the guard fixture reports it for every later test
+            except Exception as exc:  # keep it, not raise: the guard fixture fails every later test with it
                 _SNAPSHOT_ERROR = exc
-                raise
-        return None
+
+        spec.loader.exec_module = run_package_then_snapshot
+        return spec
 
 
 if "src" in sys.modules:
