@@ -51,28 +51,46 @@ V6 = install.V6_DIR
 needs_bash = pytest.mark.skipif(not have_flock(), reason="flock is needed by the queue scripts")
 
 
+def _scope_listed(pattern: str) -> str:
+    return subprocess.run(["systemctl", "--user", "list-units", "--type=scope", "--no-legend", pattern], capture_output=True, text=True, timeout=20, check=False).stdout.strip()
+
+
 def _systemd_scope_works() -> bool:
-    """True only when a user scope really starts, shows in `systemctl --user list-units`, and its MemoryMax lands in the cgroup
-    (a CI runner can run `systemd-run --user --scope true` and still not do either, which the nested-scope and OOM tests need)."""
+    """True only when a user scope started from inside another scope starts and is listed, and a scope's MemoryMax kills what
+    allocates past it: what the nested-scope and OOM tests need (a runner can accept `systemd-run` and do neither)."""
+    scope = ["systemd-run", "--user", "--scope", "--quiet", "--collect"]
     unit = f"hqprobe-{os.getpid()}"
+    cap = ["-p", "MemoryMax=64M", "-p", "MemorySwapMax=0"]
     try:
-        proc = subprocess.Popen(["systemd-run", "--user", "--scope", "--quiet", "--collect", f"--unit={unit}", "-p", "MemoryMax=64M", "-p", "MemorySwapMax=0",
-                                 "bash", "-c", "cat /proc/self/cgroup > /dev/null; sleep 4"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except OSError:
+        hog = subprocess.run([*scope, *cap, "python3", "-c", "b'a' * (200 * 1024 * 1024)"], capture_output=True, timeout=30, check=False)
+        if hog.returncode in (0, 1):  # ran to the end (no limit applied) or systemd-run itself failed
+            return False
+        proc = subprocess.Popen([*scope, "setsid", "-w", *scope, f"--unit={unit}", "sleep", "4"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
         return False
     try:
         time.sleep(1.5)
-        listed = subprocess.run(["systemctl", "--user", "list-units", "--type=scope", "--no-legend", f"{unit}*"], capture_output=True, text=True, timeout=20, check=False).stdout.strip()
-        limit = subprocess.run(["systemctl", "--user", "show", f"{unit}.scope", "-p", "MemoryMax", "--value"], capture_output=True, text=True, timeout=20, check=False).stdout.strip()
-        return bool(listed) and limit == "67108864"
+        return bool(_scope_listed(f"{unit}*"))
     except (OSError, subprocess.SubprocessError):
         return False
     finally:
+        subprocess.run(["systemctl", "--user", "stop", f"{unit}.scope"], capture_output=True, timeout=20, check=False)
         proc.kill()
         proc.wait()
 
 
-needs_scope = pytest.mark.skipif(not _systemd_scope_works(), reason="a user scope is not listed by systemctl or its MemoryMax is not applied")
+needs_scope = pytest.mark.skipif(not _systemd_scope_works(), reason="a nested user scope is not listed by systemctl or a scope's MemoryMax is not enforced")
+
+#: Read at import, when the probe runs and before conftest.py gives every tools test a tmp XDG_RUNTIME_DIR.
+_REAL_RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR")
+
+
+@pytest.fixture
+def real_runtime_dir(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`systemd-run --user` finds the user manager through XDG_RUNTIME_DIR where DBUS_SESSION_BUS_ADDRESS is unset (CI), so the
+    tests that open scopes get the real one back; their queue root is a scratch one."""
+    if _REAL_RUNTIME_DIR:
+        monkeypatch.setenv("XDG_RUNTIME_DIR", _REAL_RUNTIME_DIR)
 
 
 def _finish(proc: object, seconds: float = 60.0) -> None:
@@ -423,6 +441,7 @@ def _units(pattern: str) -> str:
 
 @needs_bash
 @needs_scope
+@pytest.mark.usefixtures("real_runtime_dir")
 @pytest.mark.parametrize("how", ["cancel", "timeout"])
 def test_a_scope_the_kit_opens_is_ended_with_the_job(tmp_path: Path, how: str) -> None:
     """B1: a kit's own `systemd-run --user --scope sleep` keeps the job's session, so the kill reaches it; no sleep and no scope is left."""
@@ -448,6 +467,7 @@ def test_a_scope_the_kit_opens_is_ended_with_the_job(tmp_path: Path, how: str) -
 
 @needs_bash
 @needs_scope
+@pytest.mark.usefixtures("real_runtime_dir")
 def test_a_job_over_its_memory_cap_is_oom_killed(tmp_path: Path) -> None:
     """AC3: the outer scope's MemoryMax kills a job that allocates past its cap; the oom_kill count makes the row oom_killed."""
     root = make_root_v6(tmp_path)
