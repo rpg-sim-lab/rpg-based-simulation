@@ -35,6 +35,7 @@ if roots.strip():
     raw.setdefault("tests", {})["roots"] = roots.split()
 open(dst, "w", encoding="utf-8").write(yaml.safe_dump(raw, sort_keys=False))
 PYEOF
+@@OVERRIDE_STEP@@
 "$PY" -B - "$CONFIG" "$STAGES" <<'PYEOF' || { echo "config assert failed"; echo "HOST JOB ENDED rc=75"; exit 75; }
 import sys
 from pathlib import Path
