@@ -68,7 +68,10 @@ class GuildJoinPhase:
             hall_kind = GuildJoinPhase._hall_reached(state, entity)
             if hall_kind is None or GuildJoinPhase._dies_this_tick(entity, update):
                 continue
-            project = entity.strategic.projects[entity.strategic.current_project_id]
+            project_id = entity.strategic.current_project_id
+            if project_id is None:
+                continue
+            project = entity.strategic.projects[project_id]
             obj = next(o for o in project.objectives if o.id == project.active_objective_id)
             joins.setdefault(hall_kind, []).append(eid)
             completions[eid] = EntityUpdate(
