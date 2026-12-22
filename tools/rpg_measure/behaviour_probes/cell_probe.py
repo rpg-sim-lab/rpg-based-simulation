@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import importlib
 import importlib.util
 import inspect
@@ -64,6 +65,7 @@ class _SpyState:
         self.error_texts: List[str] = []
         self.unresolved: List[str] = []
         self.bypassed: List[str] = []
+        self.rows: Any = None  # what on_end returned
 
     def guard(self, label: str, fn: Callable[[], Any]) -> Any:
         try:
@@ -73,6 +75,10 @@ class _SpyState:
             if len(self.error_texts) < MAX_ERROR_TEXTS:
                 self.error_texts.append(f"{label}: {type(exc).__name__}: {exc}")
             return None
+
+    def call_hook(self, label: str, name: str, *args: Any) -> Any:
+        """``hooks.<name>(*args)`` under ``guard``; a hook the spy lacks is counted as an error too."""
+        return self.guard(label, lambda: getattr(self.hooks, name)(*args))
 
 
 def by_name_importers(owner: Any, original: Any, root: str = SOURCE_ROOT) -> List[str]:
@@ -111,7 +117,7 @@ def _patch(states: List[_SpyState], ctx, resolve=resolve_callable) -> List[Calla
             wrapper = make()
             setattr(owner, attr, staticmethod(wrapper) if isinstance(raw, staticmethod) else wrapper)
             put_back = raw if isinstance(raw, staticmethod) else original  # the descriptor itself, or the class attribute becomes a plain function
-            undo.append(lambda owner=owner, attr=attr, put_back=put_back: setattr(owner, attr, put_back))
+            undo.append(functools.partial(setattr, owner, attr, put_back))
     return undo
 
 
@@ -163,10 +169,10 @@ def run_cell(kernel, decls: Sequence[Any], world: str, seed: int, ticks: int, ha
         for tick in range(1, ticks + 1):
             kernel.tick_once()
             for st in states:
-                st.guard(f"on_tick {tick}", lambda st=st, tick=tick: st.hooks.on_tick(ctx, tick))
+                st.call_hook(f"on_tick {tick}", "on_tick", ctx, tick)
         for st in states:
             if st.decl.kind == "reader" and not st.decl.needs_cause_record:
-                st.rows = st.guard("on_end", lambda st=st: st.hooks.on_end(ctx))
+                st.rows = st.call_hook("on_end", "on_end", ctx)
         final_hash = hasher(kernel.state)
         bodies = len(getattr(kernel.state, "entities", {}) or {})
     finally:
@@ -182,7 +188,7 @@ def run_cell(kernel, decls: Sequence[Any], world: str, seed: int, ticks: int, ha
             if ctx.cause_rows is None:
                 st.unresolved.append("needs the cause record and there is none")
             else:
-                st.rows = st.guard("on_end", lambda st=st: st.hooks.on_end(ctx))
+                st.rows = st.call_hook("on_end", "on_end", ctx)
     spies: Dict[str, Any] = {}
     blind: List[Dict[str, str]] = []
     exempt: List[Dict[str, str]] = []
@@ -193,7 +199,7 @@ def run_cell(kernel, decls: Sequence[Any], world: str, seed: int, ticks: int, ha
         why: List[str] = [f"target did not resolve or was not patched: {u}" for u in st.unresolved] + st.bypassed
         if d.kind == "patch" and sum(st.calls.values()) < d.min_calls:
             why.append(f"{sum(st.calls.values())} calls, fewer than min_calls {d.min_calls}")
-        if d.kind == "reader" and bodies and not (getattr(st, "rows", None) or records):
+        if d.kind == "reader" and bodies and not (st.rows or records):
             why.append("returned no rows on a cell with bodies")
         is_exempt = bool(d.exempt_worlds.get(world)) and not st.unresolved and not st.bypassed
         for reason in why:
@@ -235,17 +241,18 @@ def forced_no_replay(recording: bool):
         return
     from src.engine import kernel as kernel_module
 
-    original = kernel_module.Kernel.__init__
+    kernel_cls: Any = kernel_module.Kernel  # typed Any: the constructor is replaced for the length of the block
+    original = kernel_cls.__init__
 
     def init(self, *args, **kwargs):
         kwargs["flags"] = {**(kwargs.get("flags") or {}), "no_replay": True}
         return original(self, *args, **kwargs)
 
-    kernel_module.Kernel.__init__ = init
+    kernel_cls.__init__ = init
     try:
         yield
     finally:
-        kernel_module.Kernel.__init__ = original
+        kernel_cls.__init__ = original
 
 
 def build_pinned_kernel(world: str, seed: int, recording: bool = True):

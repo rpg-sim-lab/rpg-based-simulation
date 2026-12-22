@@ -94,8 +94,8 @@ def test_available_lists_spies_not_summaries(spy_dir):
     assert "state_hash" in spy_lib.available(spy_dir) and "good_patch_summary" not in spy_lib.available(spy_dir)
 
 
-def test_the_built_in_state_hash_spy_loads_and_the_real_directory_lists_it():
-    assert spy_lib.load("state_hash").kind == "reader" and spy_lib.available() == ["state_hash"]
+def test_the_built_in_state_hash_spy_loads_and_the_real_directory_lists_every_spy():
+    assert spy_lib.load("state_hash").kind == "reader" and spy_lib.available() == ["hunger", "predation", "state_hash"]
 
 
 @pytest.mark.parametrize("body, message", [
