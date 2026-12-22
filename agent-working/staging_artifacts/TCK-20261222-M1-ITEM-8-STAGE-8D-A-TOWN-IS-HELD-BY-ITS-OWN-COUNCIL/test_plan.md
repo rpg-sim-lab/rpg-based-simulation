@@ -10,7 +10,7 @@ tags: [faction, economy, social, world]
 
 # Test plan: a town is held by its own council (8d)
 
-Nothing here has run. All runs wait for a host gap from rpg-planner-ubuntu, one scoped pytest at a time.
+No test here has run; steps 0 and 7 have (investigation section 10). All runs wait for a host gap from rpg-planner-ubuntu, one scoped pytest at a time.
 
 ## New tests
 
@@ -29,8 +29,9 @@ Nothing here has run. All runs wait for a host gap from rpg-planner-ubuntu, one 
 | `spawn_hero` and the trio are council bodies with occupation `hero` | bodies |
 | wardens and council: declared, not hostile, attack illegal, both directions | re-keyed rows |
 | `serves()` for every catalog faction against a council-held town equals the table | the orc change is pinned on purpose |
+| `tests/mechanic_scenarios/test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py`, real kernel ticks: the council purse pays a townsperson's shift, an orc is not paid for the same shift (control: paid where nobody holds the town), a struck townsperson answers a lizardfolk | the mechanic fires in a kernel run (rpg-planner, 12-22) |
 
-Each test must fail on BASE for its own reason; the "wild region starts with no owner" case passes on both and is a guard.
+Each test must fail on BASE for its own reason; the "wild region starts with no owner" case and the orc control pass on both and are guards.
 
 ## Existing tests expected to change
 

@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_4ff5e0973f12bd9b",
+  "manifest_id": "prov_81cde047e6e1ce49",
   "world_id": "simq_scale_stress_seed42",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c76eaae0da9ee49ed7779962af332f62881fd88b6f84992a41ab1d0d46f240a8",
+  "catalog_fingerprint": "cf81def7dea25fdffe016c0e3ccea437bf7aa12ab1b3083b5027a572349494cf",
   "module_fingerprints": {
     "forest_deep_ecology": "6baaf90058bc583806e9644af7e4fc5313fcf8964e8d8c6aa1f015834387ac65",
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
@@ -20,8 +20,8 @@
   },
   "composition_fingerprint": "dd358694e8bb6cf9ed8dea16947a1e8d4f83ea1e645fd7ab37242b41e27bd9a7",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "4ff5e0973f12bd9bcd4925345bbb5c1caf86cf0b4f3516eec7dae419cc9cca42",
-  "created_at": "2026-12-06T05:59:08.582999Z",
+  "content_fingerprint": "81cde047e6e1ce4937abad53d8f3d2cddb564f534310c0d3a526fbe465eeebbf",
+  "created_at": "2026-12-22T11:30:45.553123Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -2038,7 +2038,7 @@
         "cognition_profile": "disciplined_guard",
         "compatibility_projection": {
           "legacy_engine_role": "GUARD",
-          "legacy_engine_bucket": "HERO_GUILD"
+          "legacy_engine_bucket": "TOWN_COUNCIL"
         }
       },
       "details": {

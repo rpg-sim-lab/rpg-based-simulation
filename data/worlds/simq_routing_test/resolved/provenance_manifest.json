@@ -1,19 +1,19 @@
 {
-  "manifest_id": "prov_0a9bb8a1665e8380",
+  "manifest_id": "prov_effac9781e1b7bda",
   "world_id": "simq_routing_test",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "0857e8adb24e997a19374574a90f1ce49bd720c2c6755ffb7c133ce5d516ae7a",
+  "catalog_fingerprint": "cf81def7dea25fdffe016c0e3ccea437bf7aa12ab1b3083b5027a572349494cf",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
-    "hero_adventurers": "6a69482428801f4ec418eba722efb6f120c19404a7030f1e11d66899f60c9314",
+    "hero_adventurers": "503b573ddd611eb2f17e3444c00548d5bab5eab7f249e5ff9963b9ed679fc288",
     "old_mine_resource_loop": "7e069040e802e137042f16c0f2b19372d878a2bf7a6fae520b369cc5d5e91ff2"
   },
   "composition_fingerprint": "8d1c517e34b3f2f1325f4ecc921a5ea9c10427e7d7c91846e5c0d915a1be16ad",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "0a9bb8a1665e8380ae564f8eda510e89aa9194b1a110c359367aa94190bbd485",
-  "created_at": "2026-12-17T08:12:29.323736Z",
+  "content_fingerprint": "effac9781e1b7bda02c048f09bcbd48a5f6d8fc8a8127755764db913d3b52e7c",
+  "created_at": "2026-12-22T11:30:41.879994Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -753,7 +753,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {
@@ -769,7 +769,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {
@@ -785,7 +785,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {

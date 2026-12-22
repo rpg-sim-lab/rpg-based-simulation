@@ -1,8 +1,8 @@
 {
-  "manifest_id": "prov_b99cfdfc84111cbc",
+  "manifest_id": "prov_60f47418e8301fd8",
   "world_id": "frontier_extended",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c76eaae0da9ee49ed7779962af332f62881fd88b6f84992a41ab1d0d46f240a8",
+  "catalog_fingerprint": "cf81def7dea25fdffe016c0e3ccea437bf7aa12ab1b3083b5027a572349494cf",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
@@ -17,8 +17,8 @@
   },
   "composition_fingerprint": "a62991178376e649d5be280513bd87c7fa10d32851f622abdb7affc7cec0cb65",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "b99cfdfc84111cbc262b334b11f3638a0e8ed2169ef0f9097fa2bd105957772a",
-  "created_at": "2026-12-06T05:58:59.614227Z",
+  "content_fingerprint": "60f47418e8301fd8bb571b5f7abf5b28916561b604d440f3cfef439ed54ed504",
+  "created_at": "2026-12-22T11:30:03.876493Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -1830,7 +1830,7 @@
         "cognition_profile": "disciplined_guard",
         "compatibility_projection": {
           "legacy_engine_role": "GUARD",
-          "legacy_engine_bucket": "HERO_GUILD"
+          "legacy_engine_bucket": "TOWN_COUNCIL"
         }
       },
       "details": {

@@ -33,7 +33,8 @@
         "opportunistic",
         "social_humanoid",
         "small_body",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "goblin",
@@ -85,7 +86,8 @@
         "large_body",
         "leader",
         "disciplined",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "orc",

@@ -1,6 +1,6 @@
 {
   "world_id": "highland_traverse",
-  "seed": 91,
+  "seed": 42,
   "entity_count": 18,
   "region_count": 5,
   "resource_node_count": 15,
@@ -10,8 +10,8 @@
   "warnings": [
     "QuestDefinition 'survey_river_route' required_location_tag 'river' does not match any region type or tag in this world"
   ],
-  "compile_duration_ms": 1440.3747259639204,
-  "state_hash": "1e890a289893fc5c6d03f7e20a3e3648",
-  "canonical_state_hash": "356e87c068bedd3d21036dcad2d5d7cff2acf73956861d7273a0ceaa80ac587e",
+  "compile_duration_ms": 1044.3861859967,
+  "state_hash": "e9a3a27b762b4072f00da4ebf1bc15cd",
+  "canonical_state_hash": "4fc7484aabd66a419a5542a1a4000682ff339c1636e0d09e722a8fb9a449efd6",
   "place_count": 1
 }

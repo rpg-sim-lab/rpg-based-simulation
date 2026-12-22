@@ -59,7 +59,8 @@
         "humanoid",
         "tool_user",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -114,7 +115,8 @@
         "tool_user",
         "social_humanoid",
         "disciplined",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -166,7 +168,8 @@
         "tool_user",
         "merchant_minded",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "trade",
@@ -219,7 +222,8 @@
         "tool_user",
         "craftsman",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -284,7 +288,8 @@
         "tool_user",
         "opportunistic",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "bandit",
@@ -339,7 +344,8 @@
         "tool_user",
         "merchant_minded",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "trade",
@@ -396,7 +402,8 @@
         "tool_user",
         "social_humanoid",
         "disciplined",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -453,7 +460,8 @@
         "opportunistic",
         "social_humanoid",
         "small_body",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "goblin",
@@ -517,7 +525,8 @@
         "opportunistic",
         "social_humanoid",
         "small_body",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "goblin"
@@ -573,7 +582,8 @@
         "opportunistic",
         "social_humanoid",
         "small_body",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "goblin"
@@ -625,7 +635,8 @@
         "leader",
         "social_humanoid",
         "small_body",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "goblin"
@@ -645,7 +656,7 @@
     },
     "pop_0": {
       "legacy_role": 0,
-      "legacy_faction": 0,
+      "legacy_faction": 2,
       "hp": 100,
       "max_hp": 100,
       "atk": 10,
@@ -683,7 +694,7 @@
     },
     "pop_1": {
       "legacy_role": 0,
-      "legacy_faction": 0,
+      "legacy_faction": 2,
       "hp": 100,
       "max_hp": 100,
       "atk": 10,
@@ -721,7 +732,7 @@
     },
     "pop_2": {
       "legacy_role": 0,
-      "legacy_faction": 0,
+      "legacy_faction": 2,
       "hp": 100,
       "max_hp": 100,
       "atk": 10,
@@ -864,7 +875,8 @@
         "humanoid",
         "tool_user",
         "large_body",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "orc"
@@ -922,7 +934,8 @@
         "territorial",
         "humanoid",
         "tool_user",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "swamp"
@@ -969,7 +982,8 @@
         "leader",
         "humanoid",
         "tool_user",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "swamp"
@@ -1032,7 +1046,8 @@
         "territorial",
         "humanoid",
         "tool_user",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "swamp"
@@ -1602,14 +1617,13 @@
     }
   },
   "region_ownership": {
-    "hometown": 0
+    "hometown": 2
   },
   "legacy_factions": {
     "town_council": 2,
     "merchant_league": 3,
     "bandit_company": 1,
     "goblin_warband": 1,
-    "hero_guild": 0,
     "wild_beast_pack": 1,
     "orc_clan": 1,
     "swamp_tribe": 1,
@@ -1691,7 +1705,6 @@
         ],
         "contextual_intruder_groups": [
           "town_council",
-          "hero_guild",
           "goblin_warband",
           "bandit_company",
           "orc_clan"
@@ -1725,7 +1738,6 @@
         ],
         "hostile_groups": [
           "town_council",
-          "hero_guild",
           "dwarven_mine_clan"
         ],
         "opportunity_groups": [
@@ -1751,7 +1763,6 @@
         ],
         "trade_groups": [
           "town_council",
-          "hero_guild",
           "dwarven_mine_clan",
           "arcane_circle"
         ],
@@ -1784,7 +1795,6 @@
         ],
         "hostile_groups": [
           "town_council",
-          "hero_guild",
           "forest_wardens"
         ],
         "ignored_groups": [
@@ -1812,7 +1822,6 @@
           "wild_beast_pack"
         ],
         "contextual_intruder_groups": [
-          "hero_guild",
           "town_council",
           "merchant_league"
         ],

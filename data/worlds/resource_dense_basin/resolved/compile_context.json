@@ -59,7 +59,8 @@
         "humanoid",
         "tool_user",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -114,7 +115,8 @@
         "tool_user",
         "social_humanoid",
         "disciplined",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -166,7 +168,8 @@
         "tool_user",
         "merchant_minded",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "trade",
@@ -219,7 +222,8 @@
         "tool_user",
         "craftsman",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -347,7 +351,8 @@
         "humanoid",
         "tool_user",
         "large_body",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "orc"
@@ -530,7 +535,7 @@
     }
   },
   "region_ownership": {
-    "hometown": 0
+    "hometown": 2
   },
   "legacy_factions": {
     "town_council": 2,
@@ -565,7 +570,6 @@
         ],
         "trade_groups": [
           "town_council",
-          "hero_guild",
           "dwarven_mine_clan",
           "arcane_circle"
         ],
@@ -602,7 +606,6 @@
         ],
         "contextual_intruder_groups": [
           "town_council",
-          "hero_guild",
           "goblin_warband",
           "bandit_company",
           "orc_clan"
