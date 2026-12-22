@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-WORKING-LOG-DERIVED
-phase: inprogress
+phase: done
 date: 2026-12-20
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 R8: working_log.csv is hand-appended on every close: derive it from done/ tickets and closure records
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -36,7 +36,7 @@ files 16; src 0; layers 0
 Child of TCK-20261219-SEAT-COMMUNICATION-EPIC, re-scoped to the agent-working process optimization (owner #1093 7884003786, D1-D6). WS0 review: agent-working/agent-orchestration/ws0-reconciliation-2026-12-20.md (614483b96). Retire row of owner #1093 7884291197 (bundle 2); follows the owner's 7-step retirement contract: cost, replacement + source, proof normal + failure, parallel run where practical, nothing required lost, retire, tested rollback. Filed by agent-working-planner-u24.
 
 ## Scope
-Option B of the plan (staging_artifacts/TCK-20261220-WORKING-LOG-DERIVED/plan.md), chosen by agent-working-planner-u24 on 2026-12-22. The writer stays. One read_working_log_rows() (CSV rows, then pending shard rows, voids applied, no row twice, reusing parse_pending_working_log_shards) and the CSV-only readers moved to it: knowledge_search.py, ticket_stats_report.py, epic_staleness_check.py, validate_working_log.py's done-ticket coverage check, and by an --export print: concern-investigator.md, create-tickets/SKILL.md, done-checker.md. No new committed file, no closure record schema change, no writer change.
+Option B of the plan (stored_artifacts/TCK-20261220-WORKING-LOG-DERIVED/plan.md), chosen by agent-working-planner-u24 on 2026-12-22. The writer stays. One read_working_log_rows() (CSV rows, then pending shard rows, voids applied, no row twice, reusing parse_pending_working_log_shards) and the CSV-only readers moved to it: knowledge_search.py, ticket_stats_report.py, epic_staleness_check.py, validate_working_log.py's done-ticket coverage check, and by an --export print: concern-investigator.md, create-tickets/SKILL.md, done-checker.md. No new committed file, no closure record schema change, no writer change.
 
 Left on the CSV alone, with reason:
 - working_log_duplicate_check.py and working_log_content_duplicate_check.py: their ceilings are pinned counts on the CSV.
@@ -59,7 +59,7 @@ TCK-20261219-SEAT-COMMUNICATION-EPIC
 docs/guides/cross_session_messages.md, docs/agent-monitoring/README.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261220-WORKING-LOG-DERIVED/
 
 ## Related Code Areas
 tools/working_log_writer.py, tools/agent-monitoring/record_hand_orchestrated_closure.py, tools/gate_checks/done_checker_static.py, tests/tools/
@@ -134,7 +134,7 @@ The scratch copy used for the base run, `/mnt/data2/tmp-u24/awr/rpg-wt-base-af7c
 - `docs/ai/agents.md`
 - `docs/ai/ticket-lifecycle.md`
 - `docs/ai/workflows.md`
-- `agent-working/staging_artifacts/TCK-20261220-WORKING-LOG-DERIVED/investigation.md`, `plan.md`, `test_plan.md` (earlier phases of this ticket)
+- `agent-working/stored_artifacts/TCK-20261220-WORKING-LOG-DERIVED/investigation.md`, `plan.md`, `test_plan.md` (earlier phases of this ticket)
 - this ticket
 
 ## Completion Summary
