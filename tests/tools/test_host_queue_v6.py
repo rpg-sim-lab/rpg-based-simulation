@@ -72,7 +72,7 @@ def _systemd_scope_works() -> bool:
         proc.wait()
 
 
-needs_scope = pytest.mark.skipif(not _systemd_scope_works(), reason="systemd-run --user --scope is not available to this user")
+needs_scope = pytest.mark.skipif(not _systemd_scope_works(), reason="a user scope is not listed by systemctl or its MemoryMax is not applied")
 
 
 def _finish(proc: object, seconds: float = 60.0) -> None:

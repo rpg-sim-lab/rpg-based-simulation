@@ -33,6 +33,7 @@ import urllib.error
 import urllib.request
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Callable, Iterator
 
@@ -62,6 +63,9 @@ from tools.gate_checks.test_scope_coverage_static import (  # noqa: E402
     expected_test_dirs_for,
 )
 from tools.sessions.classify import is_governing_path  # noqa: E402
+from tools.sessions.roster import load_roster  # noqa: E402
+from tools.sessions.route import OWNED  # noqa: E402
+from tools.sessions.route import route as route_path  # noqa: E402
 
 PASS, FLAG, MISSING, RECORDED = "pass", "flag", "missing", "recorded"
 ACCEPTED_SKIP = "skipped (accepted reason)"
@@ -73,6 +77,13 @@ LAYER2_PREFIXES = ("tools/", ".claude/workflows/", ".claude/agents/")
 ADVISORY_JOBS = {"code-health-sarif": "continue-on-error, result not meaningful (advisory)"}
 ARCH_PHASE, ARCH_AGENT, ARCH_GATE_ID = "Architecture-Verify", "architecture-reviewer", "Architecture-Verify:verdict"
 OD12_MAX_PRS, OD12_FILES_LIMIT, RESYNC_WALK = 50, 3000, 10
+# Game code, for the batching line: the owner's list (#1093 7836193209 item 6), not ci_no_code_skip.py's CI-lane
+# allowlist (that one counts tools/ and tests/ as code, which would hide a tests-only PR from this line).
+GAME_CODE_PREFIXES = ("src/", "frontend/", "data/", "docs/mechanics/", "docs/engine/", "docs/parity_ledger/",
+                      "docs/world_rules/")
+BATCH_WINDOW_H = 24
+BRANCH_ALIASES = {"aw": "agent-working"}
+_STANDALONE = re.compile(r"^[ \t]*Standalone:[ \t]*(\S.*)$", re.MULTILINE)
 HEADER = ("Report-only: nothing here fails the PR. It is not required by branch protection: the SDLC merge rule that "
           "would make checks branch-protection-required is deferred with the machine account (owner, #715 "
           "6889318166 item 1). This code and its path list come from the PR itself (§28a residual).")
@@ -750,6 +761,123 @@ def od12_line(ctx: Context, ids: list[str]) -> Line:
     return Line(sec, label, "none found", limit)
 
 
+# --------------------------------------------------------------------------- batching (ride-along)
+
+
+def is_game_code(path: str) -> bool:
+    """True for a path on the owner's game-code list (#1093 7836193209 item 6)."""
+    return path.startswith(GAME_CODE_PREFIXES)
+
+
+def track_of(head_ref: str, changed: list[str]) -> "tuple[str | None, str]":
+    """(track, how): the branch prefix naming a domain, else the one domain owning every owned changed file."""
+    roster = load_roster()
+    candidates = [(d.name, d.name) for d in roster.domains] + list(BRANCH_ALIASES.items())
+    best = max((dom for pre, dom in candidates if head_ref.startswith((pre + "-", pre + "/"))),
+               key=len, default=None)
+    if best:
+        return best, "prefix"
+    domains = {r.domains[0] for p in changed if (r := route_path(p, roster)).status == OWNED and r.domains}
+    return (next(iter(domains)), "route") if len(domains) == 1 else (None, "")
+
+
+def _standalone_reason(body: object) -> str | None:
+    """The text after a `Standalone:` line in a PR body, or None."""
+    m = _STANDALONE.search(body) if isinstance(body, str) else None
+    return _safe(m.group(1)) if m else None
+
+
+def _parse_ts(value: object) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _closed_since(api: Api, repo_path: str, since: datetime) -> "tuple[list, int]":
+    """Closed PRs, newest update first, stopping at the first page whose last item was updated before `since`.
+
+    merged_at <= updated_at, so nothing merged inside the window can be on a later page.
+    """
+    items: list = []
+    page = 1
+    while True:
+        status, body = api(f"{repo_path}/pulls?state=closed&sort=updated&direction=desc&per_page=100&page={page}")
+        if status != 200 or not isinstance(body, list):
+            return [], status or -1
+        items += body
+        last = _parse_ts(body[-1].get("updated_at")) if body else None
+        if len(body) < 100 or (last is not None and last < since):
+            return items, 200
+        page += 1
+
+
+def _recent_no_code(ctx: Context, track: str, since: datetime) -> "tuple[list[str], str]":
+    """(#n of the other no-code PRs merged on the track since `since`, '' or an `unknown (...)` state)."""
+    prs, status = _closed_since(ctx.api, f"/repos/{ctx.repo}", since)
+    if status != 200:
+        return [], f"unknown (pulls API {status})"
+    recent = []
+    for pr in prs:
+        merged = _parse_ts(pr.get("merged_at")) if pr.get("merged_at") else None
+        if merged and merged >= since and pr.get("number") != ctx.pr_number:
+            recent.append(pr)
+    if len(recent) > OD12_MAX_PRS:
+        return [], f"unknown ({len(recent)} merged PRs in the window, over the cap of {OD12_MAX_PRS})"
+    hits = []
+    for pr in recent:
+        if _standalone_reason(pr.get("body")):
+            continue
+        files, status = _paged(ctx.api, f"/repos/{ctx.repo}/pulls/{pr.get('number')}/files?")
+        if status != 200:
+            return [], f"unknown (files API {status} on #{pr.get('number')})"
+        if len(files) >= OD12_FILES_LIMIT:
+            return [], f"unknown (#{pr.get('number')} is at the files endpoint limit)"
+        names = [str(f.get("filename", "")) for f in files]
+        ref = str((pr.get("head") or {}).get("ref", ""))
+        if not any(is_game_code(n) for n in names) and track_of(ref, names)[0] == track:
+            hits.append(f"#{pr.get('number')}")
+    return hits, ""
+
+
+def batching_line(ctx: Context, now: datetime | None = None) -> Line:
+    """Report-only: a no-code PR when another no-code PR on its track merged in the last 24 h."""
+    sec, label = "PR", "batching (ride-along)"
+    limit = "report-only; the 'only open PR on its track' exception is not visible after a merge"
+    if ctx.changed is None:
+        return Line(sec, label, "unknown (diff not readable)")
+    if any(is_game_code(p) for p in ctx.changed):
+        return Line(sec, label, "NA (game code)")
+    if ctx.api is None or not ctx.repo or ctx.pr_number is None:
+        return Line(sec, label, "unknown (no API access)")
+    track, how = track_of(ctx.head_ref, ctx.changed)
+    if track is None:
+        return Line(sec, label, "unknown (track)", limit)
+    status, own = ctx.api(f"/repos/{ctx.repo}/pulls/{ctx.pr_number}")
+    if status != 200 or not isinstance(own, dict):
+        return Line(sec, label, f"unknown (pulls API {status})")
+    reason = _standalone_reason(own.get("body"))
+    if reason:
+        return Line(sec, label, f"pass (standalone: {reason})")
+    since = (now or datetime.now(timezone.utc)) - timedelta(hours=BATCH_WINDOW_H)
+    hits, problem = _recent_no_code(ctx, track, since)
+    if problem:
+        return Line(sec, label, problem)
+    if hits:
+        return Line(sec, label, FLAG, f"{', '.join(hits[:5])} merged on track {track} ({how}) in the last "
+                                      f"{BATCH_WINDOW_H} h with no game code; ride with it, or say why on a "
+                                      f"'Standalone: <reason>' line ({limit})")
+    return Line(sec, label, PASS, f"no other no-code PR on track {track} merged in the last {BATCH_WINDOW_H} h ({limit})")
+
+
+def batching_report_line(ctx: Context) -> Line:
+    """`batching_line`, with any failure turned into an `unknown` row so no other line changes."""
+    try:
+        return batching_line(ctx)
+    except Exception as exc:  # noqa: BLE001 -- a report line must never fail the check
+        return Line("PR", "batching (ride-along)", f"unknown (read failed: {type(exc).__name__})", _safe(exc))
+
+
 # --------------------------------------------------------------------------- the report
 
 
@@ -864,6 +992,7 @@ def build(ctx: Context) -> list[Line]:
     lines += _closer_floor_lines(bodies, dirs)
     lines += arch_line(ctx.root, ids, changed)
     lines.append(od12_line(ctx, ids))
+    lines.append(batching_report_line(ctx))
     return lines
 
 
