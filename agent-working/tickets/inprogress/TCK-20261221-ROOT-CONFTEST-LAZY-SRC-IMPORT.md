@@ -86,6 +86,8 @@ Built 2026-12-21 on branch agent-working-root-conftest-lazy-src (dispatch from a
 - q239 red at base only: `tests/unit/observability/test_duckdb_query_service.py::test_duckdb_anomaly_summary_query`, `_duckdb.OutOfMemoryException` (a 256 KiB block allocation failed), an environment failure; it passed at head.
 - 8 ids red at both sides.
 - 2026-12-22 light runs of `tests/tools/test_root_conftest_lazy_src.py` at d391fed41: 7 passed (7.9 s). In the first run `test_a_run_of_src_free_tests_imports_no_src` hit the 60 s medium budget (45 s in the second), while queue job q253 ran and `/proc/pressure/io` full avg300 was still 18%; alone it takes under 1 s. Read as host I/O load (inference); test unchanged.
+- q256 (head 516317f1f): rc=0; one red at head only, `test_duckdb_worst_runs_query` (DuckDB out of memory); 3 other DuckDB tests out of memory at base and head. Scope MemoryMax=5G, no swap; `memory.peak` not recorded. The head `tests/unit/observability` chunk took 164.64 s against 135.97 s at base.
+- q265 (base c061c8591, head 516317f1f): `test_duckdb_worst_runs_query` alone passed 3/3 at each side (MemoryMax=2G per run), so the q256 red does not reproduce alone.
 
 ## Files Changed
 
