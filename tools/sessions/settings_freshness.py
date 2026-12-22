@@ -247,8 +247,10 @@ _OTHER_TREE_TRANSCRIPTS = 8
 _OTHER_TREE_BUDGET_S = 2.0
 _OTHER_TREE_CAP = 40
 _OTHER_TREE_MAX_LINES = 5
-_MONITORING_KINDS = (".tools.jsonl", ".events.jsonl", ".runs.jsonl", ".gate_verdicts.jsonl", ".working_log.jsonl")
-_MONITORING_FIXED = ("governing_edits.jsonl", "manual_actions.jsonl")
+_APPEND_ONLY_KINDS = ("manual_actions", "reset_boundary", "governing_edits", "role_boundary", "context_over")
+_MONITORING_KINDS = (".tools.jsonl", ".events.jsonl", ".runs.jsonl", ".gate_verdicts.jsonl", ".working_log.jsonl",
+                     *(f".{kind}.jsonl" for kind in _APPEND_ONLY_KINDS))
+_MONITORING_FIXED = tuple(f"{kind}.jsonl" for kind in _APPEND_ONLY_KINDS)  # the bare weekly files
 
 
 def _transcript_dir(launch: Path) -> Path:
