@@ -27,7 +27,7 @@ sys.path.insert(0, str(_TOOLS_DIR))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tag_registry import load_registry, get_skill_mapping  # noqa: E402
 from tag_report import categorize_tag, collect_completed_tickets  # noqa: E402
-from monitoring_shard_paths import shard_paths  # noqa: E402
+from monitoring_shard_paths import shard_paths, week_kind_paths  # noqa: E402
 from validate_frontmatter import (  # noqa: E402
     TAG_TAXONOMY_EFFECTIVE_DATE,
     _ticket_id_effective_date,
@@ -2320,9 +2320,8 @@ def _reset_declarations(week_str):
         if not week_str or week_str < _RESET_DECLARATIONS_FROM:
             return None
         data_dir = DEFAULT_TOOLS_FILE if DEFAULT_TOOLS_FILE.is_dir() else DEFAULT_TOOLS_FILE.parent
-        path = Path(data_dir) / week_str / "reset_boundary.jsonl"
         counts = {"HARD": 0, "SOFT": 0, "NEVER": 0}
-        if path.is_file():
+        for path in week_kind_paths(Path(data_dir) / week_str, "reset_boundary"):
             for line in path.read_text(encoding="utf-8").splitlines():
                 try:
                     kind = json.loads(line).get("kind")

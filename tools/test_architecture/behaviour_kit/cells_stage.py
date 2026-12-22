@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from tools.rpg_measure.behaviour_probes import spies as spy_lib
-from tools.test_architecture.behaviour_kit import spy_pins
+from tools.test_architecture.behaviour_kit import resume, spy_pins
 from tools.test_architecture.behaviour_kit.model import (
     EXIT_HOST_BUSY,
     PASS,
@@ -77,12 +77,15 @@ class CellsStage:
                     if doc is None:
                         return self._finish(result, docs, resumed, decls)
                     docs[label] = doc
+                    resume.record_cell(cells_dir, label, doc)
         for world in cfg.worlds:
             seed = cfg.seeds[0]
             twin = self._cell(ctx, result, f"cells_twin_{world}_s{seed}", "head", world, seed, [], sha, resumed)
             if twin is None:
                 return self._finish(result, docs, resumed, decls)
+            stops = len(result.stops)
             self._compare_twin(result, world, seed, docs[f"cells_head_{world}_s{seed}"], twin)
+            resume.record_twin(cells_dir, f"cells_head_{world}_s{seed}", f"cells_twin_{world}_s{seed}", len(result.stops) == stops)
         self._judge(result, docs)
         return self._finish(result, docs, resumed, decls)
 

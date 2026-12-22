@@ -105,7 +105,10 @@ def _write(record: dict, data_dir: Path | None = None) -> bool:
         from writer import write_line
 
         base = Path(data_dir) if data_dir is not None else Path(AGENT_MONITORING) / "data"
-        target = base / datetime.now(timezone.utc).strftime("%G-W%V") / "manual_actions.jsonl"
+        from monitoring_batch_identifier import resolve_write_target  # noqa: PLC0415 - same lazy import as above
+
+        week = datetime.now(timezone.utc).strftime("%G-W%V")
+        target = base / week / resolve_write_target("manual_actions", iso_week=week).name
         target.parent.mkdir(parents=True, exist_ok=True)
         return bool(write_line(target, json.dumps(record, separators=(",", ":"))))
     except Exception:  # noqa: BLE001

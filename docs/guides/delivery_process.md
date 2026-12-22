@@ -172,6 +172,17 @@ because code shows behaviour, not who decided it. Naming who decided stays a rev
 decision-only ticket's `## Files Changed` reads `none — decision-only`. A valid Disposition also makes
 the precheck's `staging_artifacts_complete` NA, in step with `migration_complete`.
 
+### Where a ticket's artifacts live
+
+`agent-working/stored_artifacts/<ticket-id>/` is the one stable folder for `plan.md`, `investigation.md` and
+`test_plan.md`: an artifact written there never moves. `agent-working/staging_artifacts/<ticket-id>/` is still accepted
+while it exists (the parallel period): the done checker and the architecture gate read it first, and it is moved to
+`stored_artifacts/` at close as before. A ticket split across both folders fails, because the checks read one folder.
+The stored folder keeps the files of an earlier closure, so for a reopened ticket (a `tickets/done/` copy or closure
+record on the merge base with `origin/main`) at least one required file must differ from that merge base, else
+`staging_artifacts_complete` says so (report-only, like a missing file). It also says so when git cannot answer.
+To roll back, move an open ticket's folder to `staging_artifacts/` and revert the change.
+
 ### Running `done_checker_static.py` by hand
 
 The CLI is a read-only gate: it never writes a tracked file. The registry check generates the registry to a temp path, with the closing ticket and its stored artifacts passed as `include`, and reads that; it never reads `docs/REGISTRY.yaml` (an ignored local copy). `--regenerate-registry` is accepted and does nothing.
