@@ -2410,6 +2410,7 @@ mechanisms:
       - src/world/consequences.py::RegionalConsequenceService
       - src/world/threat.py::ThreatService
       - src/core/violent_cause.py::is_violent_death_cause
+      - src/engine/region_trauma.py
     verified:
       instrument: corpus_run
       verdict: contradicted

@@ -93,6 +93,17 @@ def real_runtime_dir(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("XDG_RUNTIME_DIR", _REAL_RUNTIME_DIR)
 
 
+def _sleep_marker(seconds: int, case: int = 0) -> str:
+    """A `sleep` duration no other test case, xdist worker or session uses, so `pgrep -f` sees only this case's process.
+    The zero-padded pid makes no marker a prefix of another."""
+    return f"{seconds}.{os.getpid():07d}{case}"
+
+
+def _sleeps_left(marker: str) -> int:
+    """pgrep's return code for a live `sleep <marker>`: 1 when none is left."""
+    return subprocess.run(["pgrep", "-f", f"sleep {re.escape(marker)}"], capture_output=True, check=False).returncode
+
+
 def _finish(proc: object, seconds: float = 60.0) -> None:
     proc.wait(timeout=seconds)  # type: ignore[attr-defined]
 
@@ -406,22 +417,24 @@ def test_the_cap_clock_starts_at_launch_not_at_claim(tmp_path: Path) -> None:
 @needs_bash
 def test_a_job_past_its_time_cap_is_timed_out_and_its_exit_trap_runs(tmp_path: Path) -> None:
     """AC3 + B2: timeout sends TERM, the kit's EXIT trap runs, and the row says timed_out with the cap in it."""
+    marker = _sleep_marker(3061)
     root = make_root_v6(tmp_path)
     trap = tmp_path / "trap_ran"
-    queue_job(root, tmp_path, "q1", f"trap 'touch {trap}' EXIT\nsleep 3061 &\nwait", minutes=2)
+    queue_job(root, tmp_path, "q1", f"trap 'touch {trap}' EXIT\nsleep {marker} &\nwait", minutes=2)
     _finish(start_runner(root))
     row = row_of(root, "q1")
     assert row[6] == "timed_out" and "time cap 2 min" in row[9]
     assert trap.exists()
-    assert subprocess.run(["pgrep", "-f", "sleep 3061"], capture_output=True, check=False).returncode == 1
+    assert _sleeps_left(marker) == 1
 
 
 @needs_bash
 def test_cancel_kills_the_session_runs_the_exit_trap_and_records_who_why_when(tmp_path: Path) -> None:
     """AC2 + B2: a cancel ends the job by session; the EXIT trap runs; the row says cancelled by whom, why, when; no process is left."""
+    marker = _sleep_marker(3062)
     root = make_root_v6(tmp_path)
     started, trap = tmp_path / "started", tmp_path / "trap_ran"
-    queue_job(root, tmp_path, "q1", f"trap 'touch {trap}' EXIT\ntouch {started}\nsleep 3062 &\nwait", minutes=600)
+    queue_job(root, tmp_path, "q1", f"trap 'touch {trap}' EXIT\ntouch {started}\nsleep {marker} &\nwait", minutes=600)
     proc = start_runner(root)
     wait_status(root, "q1", {"running"})
     deadline = time.monotonic() + 20
@@ -432,7 +445,7 @@ def test_cancel_kills_the_session_runs_the_exit_trap_and_records_who_why_when(tm
     row = row_of(root, "q1")
     assert row[6] == "cancelled" and "cancelled by rpg-planner" in row[9] and "wrong kit" in row[9] and re.search(r"\d{4}-\d\d-\d\dT", row[9])
     assert trap.exists()
-    assert subprocess.run(["pgrep", "-f", "sleep 3062"], capture_output=True, check=False).returncode == 1
+    assert _sleeps_left(marker) == 1
 
 
 def _units(pattern: str) -> str:
@@ -445,10 +458,11 @@ def _units(pattern: str) -> str:
 @pytest.mark.parametrize("how", ["cancel", "timeout"])
 def test_a_scope_the_kit_opens_is_ended_with_the_job(tmp_path: Path, how: str) -> None:
     """B1: a kit's own `systemd-run --user --scope sleep` keeps the job's session, so the kill reaches it; no sleep and no scope is left."""
+    marker = _sleep_marker(3063, case=1 if how == "cancel" else 2)
     root = make_root_v6(tmp_path)
     unit = f"hqtest-nested-{how}-{os.getpid()}"
     started = tmp_path / "started"
-    body = f"touch {started}\nsystemd-run --user --scope --quiet --collect --unit={unit} sleep 3063 &\nwait"
+    body = f"touch {started}\nsystemd-run --user --scope --quiet --collect --unit={unit} sleep {marker} &\nwait"
     queue_job(root, tmp_path, "q1", body, minutes=600 if how == "cancel" else 4)
     proc = start_runner(root)
     wait_status(root, "q1", {"running"})
@@ -460,7 +474,7 @@ def test_a_scope_the_kit_opens_is_ended_with_the_job(tmp_path: Path, how: str) -
         control.cancel(root, "q1", RPG, ROSTER, "nested", wait=5)
     _finish(proc)
     assert row_of(root, "q1")[6] == ("cancelled" if how == "cancel" else "timed_out")
-    assert subprocess.run(["pgrep", "-f", "sleep 3063"], capture_output=True, check=False).returncode == 1
+    assert _sleeps_left(marker) == 1
     time.sleep(1)
     assert _units(f"{unit}*") == ""
 
@@ -485,9 +499,10 @@ def test_a_job_over_its_memory_cap_is_oom_killed(tmp_path: Path) -> None:
 @pytest.mark.parametrize("how", ["cancel", "timeout"])
 def test_a_foreground_child_gets_the_term_so_the_exit_trap_runs_inside_the_grace(tmp_path: Path, how: str) -> None:
     """H1: the kit's work runs in the FOREGROUND (no `&`), so bash defers its EXIT trap; the session-wide TERM ends the child and the trap runs."""
+    marker = _sleep_marker(3064, case=1 if how == "cancel" else 2)
     root = make_root_v6(tmp_path)
     started, trap = tmp_path / "started", tmp_path / "trap_ran"
-    queue_job(root, tmp_path, "q1", f"trap 'touch {trap}' EXIT\ntouch {started}\nsleep 3064", minutes=600 if how == "cancel" else 3)
+    queue_job(root, tmp_path, "q1", f"trap 'touch {trap}' EXIT\ntouch {started}\nsleep {marker}", minutes=600 if how == "cancel" else 3)
     proc = start_runner(root)
     wait_status(root, "q1", {"running"})
     if how == "cancel":
@@ -499,7 +514,7 @@ def test_a_foreground_child_gets_the_term_so_the_exit_trap_runs_inside_the_grace
     _finish(proc)
     assert row_of(root, "q1")[6] == ("cancelled" if how == "cancel" else "timed_out")
     assert trap.exists() and time.monotonic() - t0 < 30
-    assert subprocess.run(["pgrep", "-f", "sleep 3064"], capture_output=True, check=False).returncode == 1
+    assert _sleeps_left(marker) == 1
 
 
 @needs_bash
