@@ -69,7 +69,7 @@ tools/sessions/seat_status.py, tests/tools/test_seat_status.py
 N/A: a read-only view; no src change.
 
 ## Problem
-`_queue` in tools/sessions/seat_status.py returns its zero counts with no note when the path is None and on OSError, so a queue that was not read looks empty.
+`_queue` (tools/sessions/seat_status.py:64 at 4f8cd6f2a) returns its zero counts with no note when the path is None and on OSError, so a queue that was not read looks empty.
 
 ## Approach
 Set the existing `note` in both cases and leave the counts out.
