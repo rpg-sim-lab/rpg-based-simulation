@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-STATUS-LINES-AND-SEAT-STATUS
-phase: open
+artifact_type: report
+phase: done
 date: 2026-12-20
 tags: [ai, governance, delivery]
 ---
