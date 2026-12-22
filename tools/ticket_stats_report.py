@@ -47,10 +47,11 @@ from generate_registry import parse_body_section, _strip_frontmatter  # noqa: E4
 from ticket_field_values import TIER_VALUES, PRIORITY_VALUES  # noqa: E402
 from layer_registry import layer_values  # noqa: E402
 from generate_retro import iso_week  # noqa: E402
+from working_log_writer import read_working_log_rows  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[1])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
-from tools.agent_working_paths import STORED_ARTIFACTS, TICKETS  # noqa: E402
+from tools.agent_working_paths import AGENT_MONITORING, STORED_ARTIFACTS, TICKETS  # noqa: E402
 
 _REQUIRED_ARTIFACT_FILES = ("investigation.md", "plan.md", "test_plan.md")
 
@@ -111,22 +112,15 @@ def collect_done_tickets(root: Path):
 
 
 def compute_velocity(root: Path) -> dict:
-    """Ticket closures per day and per ISO week, from agent-working/tickets/working_log.csv's timestamp
-    column. Malformed/unparseable timestamp rows are counted separately, never silently dropped
+    """Ticket closures per day and per ISO week, from the timestamp of each working-log row (CSV plus pending
+    shards). Malformed/unparseable timestamp rows are counted separately, never silently dropped
     or crashed on (mirrors this project's tolerant-legacy-data convention elsewhere)."""
-    log_path = root / TICKETS / "working_log.csv"
     by_day: Counter = Counter()
     by_week: Counter = Counter()
     unparseable = 0
 
-    if not log_path.exists():
-        return {"by_day": {}, "by_week": {}, "unparseable_rows": 0}
-
-    lines = log_path.read_text(encoding="utf-8").splitlines()
-    for line in lines[1:]:  # skip header
-        if not line.strip():
-            continue
-        ts = line.split(",", 1)[0].strip()
+    for row in read_working_log_rows(root / TICKETS / "working_log.csv", root / AGENT_MONITORING / "data"):
+        ts = (row.get("timestamp") or "").strip()
         if not ts:
             unparseable += 1
             continue
