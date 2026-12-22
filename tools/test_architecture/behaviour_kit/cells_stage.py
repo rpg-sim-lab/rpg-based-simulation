@@ -231,6 +231,10 @@ class CellsStage:
     @staticmethod
     def _summarise(result: StageResult, docs: Dict[str, Dict[str, Any]], name: str, summarise: Any) -> None:
         cells = {label: doc["spies"][name]["records"] for label, doc in sorted(docs.items()) if name in doc.get("spies", {})}
+        for label, records in cells.items():  # a head cell's records also say where its state hashes first leave base's
+            base = docs.get(label.replace("cells_head_", "cells_base_", 1))
+            if label.startswith("cells_head_") and base is not None and isinstance(records, dict):
+                cells[label] = {**records, "first_diff": first_diff(base, docs[label])}
         if not cells:
             return
         try:

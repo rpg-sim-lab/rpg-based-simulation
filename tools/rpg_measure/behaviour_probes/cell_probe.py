@@ -107,8 +107,11 @@ def _patch(states: List[_SpyState], ctx, resolve=resolve_callable) -> List[Calla
                     return result
                 return wrapper
 
-            setattr(owner, attr, make())
-            undo.append(lambda owner=owner, attr=attr, original=original: setattr(owner, attr, original))
+            raw = vars(owner).get(attr) if inspect.isclass(owner) else None
+            wrapper = make()
+            setattr(owner, attr, staticmethod(wrapper) if isinstance(raw, staticmethod) else wrapper)
+            put_back = raw if isinstance(raw, staticmethod) else original  # the descriptor itself, or the class attribute becomes a plain function
+            undo.append(lambda owner=owner, attr=attr, put_back=put_back: setattr(owner, attr, put_back))
     return undo
 
 

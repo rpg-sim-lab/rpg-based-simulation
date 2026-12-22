@@ -50,12 +50,7 @@ Ticket 2 of 4 in `docs/plans/test_architecture/standard_behaviour_kit.md` (owner
 Taboo-specific sections (q94 E/H, faction tables). The tests stage (ticket 3) and SimQ (ticket 4). Any change to `src/`.
 
 ## Acceptance Criteria
-- AC1 (rpg-planner, 2026-12-22; replaces the q92 table sha 4b3e1110, which is for an old pair on old trees and not comparable). One job, with AC2, asked after the probes are coded:
-  1. Reference arm: section "2g" of `/mnt/data2/rpg-measure/power-bands/final_kit_v2.sh` unchanged (`leash_twin_probe.py`, `day_night_spy_v3.py`, `hunger_spy.py` 739b23a5, `hunger_rows_table_v2.py` 12f5fbb8, the kit's pins), BASE_WANT 40516c415 (#1192) and HEAD_WANT 02764455725cebb4ae4470fdc3faacd61ef8a91d (#1203), both as full SHAs, the same 3 worlds, seed 42, 7200 ticks.
-  2. The reference `table.out` path, line count and sha256 are recorded in this ticket BEFORE the new probe's table is read.
-  3. The new probe runs on the same archives and cells. AC1 passes if the per-day `day N <kind>` rows, the first-diff lines and the FINDINGS lines are byte-identical after the stated filter (EntityGenerator and kit-flag lines out).
-  4. A difference is a finding for rpg-planner, not a filter change. Suspects, checked on crowded_frontier s42 before the full matrix: the per-day derivation from the cause record, and backed meals.
-  5. Limit: the reference is one seed (42), where q92 pooled three; AC2 still covers all 9 cells.
+- AC1 (final, rpg-planner 2026-12-22; replaces its 09:05Z text of the same day): base f5eabfcb, head 20318ae1 (full SHAs: f5eabfcb30547d3de152ecff10f3178b05c5873b and 20318ae1e123be498699f1b56bd7dec721b83db6), 3 worlds x 3 seeds, 7200 ticks, recording off, `hash_every` 1. Reference: q92's `leash-r1/hunger_rows_v2/table.out`, 172 lines, sha256 `4b3e11101e266249103c299e71b3919ee2e9a9c726523248773d656a366a2b93`. No new reference run. Pass = the `day N <kind>` rows, first-diff lines and FINDINGS lines byte-identical after the stated leash filter (the two per-arm lines: EntityGenerator calls, leash and kit flags). A difference is a finding for rpg-planner, never a filter change. First check that the library builds and runs a cell on both old trees (crowded_frontier s42, short); only if it cannot, fall back to 40516c415 -> 027644557 with a fresh reference.
 - AC2: the spy-neutrality control passes on all 9 cells once (a new probe version).
 - AC3: predation pair counts on one q94 cell match q94's section D for the same cell and head, or the PR explains each difference.
 - AC4: the table logic has unit tests on fixtures cut from the real q92 and q94 outputs (CI, no host slot); the probes' own tests run in a host slot.
@@ -90,6 +85,8 @@ Port the lane B probes once, generically. The kit's cells stage runs them over t
 Revert the PR. The kit's cells stage goes back to "not yet automated: hand step".
 
 ## Implementation Notes
+
+Cause record gaps found for the hunger rows (rpg-planner 2026-12-22: listed here, `cause_record.py` unchanged; it decides on a follow-up at close): no row for a revived body; a meal row carries no inventory, gold or corpse delta, and a drop under `meal_min_drop` has no row; hunger-bearing (need rate above 0) is not recorded.
 ## Test Summary
 ## Files Changed
 ## Completion Summary

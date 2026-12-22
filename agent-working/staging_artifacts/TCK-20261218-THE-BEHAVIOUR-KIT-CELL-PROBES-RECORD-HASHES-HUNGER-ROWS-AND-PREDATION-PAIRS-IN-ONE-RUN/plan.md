@@ -56,3 +56,18 @@ So the hunger rows look readable without a patch spy, contrary to the expectatio
 Q1 (a): patch the kill apply; each row carries attacker kind, victim kind and predation yes/no; AC3 reports both numbers and the difference. Q4: timing medians move to a P3 follow-up filed in the kit #2 PR; edit ticket scope 4.
 
 Library part (items 5 and 6, review notes N2-N8) is coded; no spy yet. Built beyond the review text: the host loads the cause record with the refusing reader and hands spies both the file (`ctx.cause_record`) and the parsed record (`ctx.cause_rows`), and the probe sets and clears the cell's environment itself.
+
+## Spies coded: patch spies, and why the cause record cannot supply each row (answers N1; rpg-planner 2026-12-22)
+
+Both spies patch `ApplyPath.apply_generation` (a staticmethod looked up on the class at each call, so no by-name import bypasses it). `cause_record.py` is unchanged; `cause_record: on|off` stays, default off.
+
+| Output row | Why the cause record cannot supply it |
+|---|---|
+| `day N <kind>` start-of-day living | no row for a revived body, so the count drifts; a body alive at the start and a birth on the first tick both show as a `body` row |
+| `day N <kind>` starvation / other deaths | `death` rows would give it; it rides on the same pass because the living count cannot |
+| `day N <kind>` crossings of 95 | a first sight above 95 writes an `up` row that is not a crossing and has to be inferred |
+| `day N <kind>` weakened body-days | derivable from `line` rows, but on the same living set as above |
+| unresolved crossings and FINDINGS | "backed meal" needs the eater's inventory or the corpse to move; a meal row has neither, and a drop under `meal_min_drop` has no row |
+| hunger-bearing totals and extinct line | the need rate is not recorded |
+| first-diff tick | not the record's job: the library's state hashes |
+| predation pair and relation | no relation on a kill (`death` has cause and killer only) |
