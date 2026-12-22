@@ -1,5 +1,5 @@
 ---
-status: idea
+status: historical
 layer: core
 authority: P2
 audience: developer
@@ -9,6 +9,8 @@ tags: [idea, entity-index, semantic-search, information-seeking, performance, sp
 ---
 
 # Idea: Semantic Entity Index for World Queries
+
+Landed: TCK-20260822-SEMANTIC-ENTITY-INDEX, TCK-20260822-PAID-INFO-INDEX-RETROFIT, TCK-20260822-GUARD-SCAN-INDEX-RETROFIT, PR #91, commit 6d294a16e; home: `docs/engine/performance_contract.md` ("Semantic Entity Indexes"); marked historical on the OK of rpg-designer (relayed by agent-working-planner-u24, 2026-12-21).
 
 > **Superseded (2026-08-26):** implemented by `TCK-20260822-SEMANTIC-ENTITY-INDEX`
 > (`src/engine/semantic_entity_index.py`, `SemanticEntityIndexes`/`SemanticEntityIndexService`/

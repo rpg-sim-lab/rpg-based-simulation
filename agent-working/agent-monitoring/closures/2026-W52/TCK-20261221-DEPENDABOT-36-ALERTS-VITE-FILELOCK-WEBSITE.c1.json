@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "40516c4150230573d3dff47cb7ab5404f4ec7e8a",
+  "close_ts": "2026-12-21T17:34:19Z",
+  "closure_id": "TCK-20261221-DEPENDABOT-36-ALERTS-VITE-FILELOCK-WEBSITE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-DEPENDABOT-36-ALERTS-VITE-FILELOCK-WEBSITE",
+    "claude-TCK-20261221-DEPENDABOT-36-ALERTS-VITE-FILELOCK-WEBSITE-1797874457763"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "84a1d1c1-a6cd-4783-9851-3fc245c6ff08": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "84a1d1c1-a6cd-4783-9851-3fc245c6ff08"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-DEPENDABOT-36-ALERTS-VITE-FILELOCK-WEBSITE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

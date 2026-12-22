@@ -118,7 +118,7 @@ computed route is heavier).
 (`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
 all three; without `## Route` the tier rule applies). Blocking is a later owner call.
 
-**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent, and every local pytest, and every script that imports `src`, goes through the host queue (or `rpg_light.sh` for tests under `tests/tools` and `tests/static`): the seat files the ask with `host_ask.sh`, its planner approves a plain non-measure job of its own seats with `python3 -m tools.sessions.host_queue.cli approve <qNN>` (a kit that runs measure, sim or probe steps, a behaviour kit with a cells stage, or any rpg-lane kit goes to `rpg-planner`), and the seat waits with `host_wait.sh` or `cli wait --max-wait`. On `waiting_host` the seat stops the phase and reports the qNN. No test run starts outside the queue; never run pytest outside it. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
 
 ### Evidence tiers: SMALL, BEHAVIOUR, DESIGN
 
@@ -650,7 +650,8 @@ before closing: run `python3 tools/gate_checks/docs_search.py --changed-file <co
 ticket's real diff (code paths only, not `docs/` or `agent-working/`), then
 - update each `required` doc that states the changed fact, and each `candidate` that restates it, or note the ones you skipped
   and why in the ticket's Implementation Notes;
-- leave `excluded` docs alone (archive, audits, REGISTRY, historical or superseded plans, review and report records);
+- leave `excluded` docs alone (archive, audits, REGISTRY, historical or superseded plans, review and report records); a closed plan is
+  `status: historical` with a `Landed:` line and is never edited for drift (`docs/guidelines/frontmatter_schema.md`, "Closed plans");
 - read `comment_hits`: a comment or docstring that states the changed invariant, lifecycle, concurrency or recovery behaviour
   changes with the code;
 - or spawn doc-updater with the same command, which is what the pipeline does.
