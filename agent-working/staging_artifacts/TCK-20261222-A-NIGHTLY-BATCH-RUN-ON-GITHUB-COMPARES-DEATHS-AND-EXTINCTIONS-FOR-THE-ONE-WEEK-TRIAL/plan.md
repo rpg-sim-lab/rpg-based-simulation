@@ -54,3 +54,12 @@ Schedule `17 17 * * *` UTC (00:17 local), clear of the other schedules; GitHub m
 
 ## Acceptance map
 AC1: run 2. AC2: the rerun. AC3, AC4: tests. AC5: test over every species. AC6: `cause_tally` check in every cell. AC7: the spread table in the report. AC8: no gate file touched.
+
+## Approved changes (testing-planner, 2026-12-22; these override the text above)
+Rulings: zero spread with a worse mean alarms; a species lost is a share up by 5/8 or more; changed hashes are listed, not red (the planner compares with PR bodies).
+1. A dispatch input marks a run as a batch (early batch at 3 behaviour merges): accepted only for a commit on main with the config's own seeds. It then counts for last good and the skip rule. Repeats and searches never do.
+2. `cleared_run_ids` is a map from the cleared run to its fresh-seed run; the last-good side loads both. Tested, as is the baseline list.
+3. A new person-on-person pair is one seen in neither last good nor baseline.
+4. If the first full batch shows a hard-law ERROR, a person eating from a person's body, or cells with unknown deaths: stop, send the planner the cells.
+5. All shard documents carry the one asked-for sha, else red. The sha comes from the documents, never from the run's headSha.
+Repeat on one commit: every cell's counts and final hash compared; a difference goes to the planner with both hashes, both artifacts kept, no third run.
