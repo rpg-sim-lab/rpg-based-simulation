@@ -417,15 +417,19 @@ def plan_launch(target: Target, root: Path, state_root: Path, worktree: Path, pd
 
 def disk_warning(root: Path) -> list[str]:
     """One warning line when free space is below the threshold, else nothing. Warns only: any failure
-    here yields no line, never a changed exit code. The tree walk runs only when the cheap free-space
-    reading is already low (a walk of ~50 worktrees is slow)."""
+    here yields no line, never a changed exit code. Only when the cheap free-space reading is already low are the
+    run-data folders sized, under a time limit; past it the line carries no holders."""
     try:
         from tools.sessions import disk_headroom as dh
 
         limit = dh.threshold_bytes()
         if dh.low_space_line(dh.free_bytes(root), limit) is None:
             return []
-        line = dh.warning_line(dh.measure(root), limit) or dh.low_space_line(dh.free_bytes(root), limit)
+        try:
+            line = dh.warning_line(dh.measure_run_data(root, time.monotonic() + dh.WARNING_TIME_LIMIT_S), limit)
+        except TimeoutError:
+            line = None
+        line = line or dh.low_space_line(dh.free_bytes(root), limit)
         return [line] if line else []
     except Exception:
         return []
