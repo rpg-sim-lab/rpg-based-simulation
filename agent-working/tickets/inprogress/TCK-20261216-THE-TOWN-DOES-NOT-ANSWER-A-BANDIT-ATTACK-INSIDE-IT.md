@@ -126,6 +126,12 @@ Step A code, 2026-12-22 (plan.md; deviations listed at its end). New: `src/engin
 
 Open for rpg-planner: two values the plan does not give (`report_merge_radius_tiles` 3, `cannot_win_factor` 0.5), and one new faction-verdict site (`_relation`) that needs a row in `tests/architecture/faction_verdict_sites.yaml`; that test is expected red until then.
 
+Layering moves, 2026-12-22 (test run q262 found a circular import and two broken import contracts). **Claim to check: same functions, same order**; the T1-T4 scenarios and the danger tests must pass with unchanged expectations, and the only edit in them is an import path.
+
+- `WITNESSED_COMBAT_RADIUS` to `core/combat_constants.py`; `report_target_id`, `is_report_objective`, `has_new_report` to `core/danger_report_objective.py` (the last through `MemoryModel.has_danger_report_from`, so `dangers` keeps its two readers); `report_outcome` to `ai/goals/report_answer.py`; `perceived_hostiles` to `engine/perceived_neighbours.py`.
+- `ai/goals/scorers_support.py` keeps the name as a re-export because `observability/run_ledger.py` may not import engine.
+- Moved gate rows, none added or loosened: the radius row in `tuning_literal_allowlist.yaml` (`renamed_from`) and the `file` of the `perceived_hostiles` row in `faction_verdict_sites.yaml`.
+
 ## Test Summary
 
 Result: not run (0 tests executed; no host slot). Written and parsed only: `tests/unit/engine/test_danger_reports.py`, `tests/unit/content/test_danger_settings.py`, `tests/architecture/test_danger_reports_have_one_reader.py`, `tests/mechanic_scenarios/test_town_answers_an_attack.py`. Static only: ruff on changed src files adds no new finding; the faction-verdict scan finds one new row.
