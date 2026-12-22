@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d4b3f3b4ca7abb2302376483c0c037c48854678c",
+  "close_ts": "2026-12-22T16:58:52Z",
+  "closure_id": "TCK-20261220-CLOSE-TICKET-ONE-COMMAND#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-CLOSE-TICKET-ONE-COMMAND",
+    "claude-TCK-20261220-CLOSE-TICKET-ONE-COMMAND-1797958730964"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a544fb4c-8e48-4dff-9f6d-05cc4a1c8de2": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "a544fb4c-8e48-4dff-9f6d-05cc4a1c8de2"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-CLOSE-TICKET-ONE-COMMAND",
+  "tier": "standard",
+  "writer": "hand"
+}
