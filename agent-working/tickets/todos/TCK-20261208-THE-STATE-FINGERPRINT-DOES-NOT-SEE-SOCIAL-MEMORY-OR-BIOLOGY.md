@@ -40,6 +40,7 @@ What depends on it: `Kernel._guard_stability` (src/engine/kernel.py:1086-1093) c
 
 ## Scope
 - Decide, per omitted field group, whether the fingerprint should cover it. Alternatively, make the guard use a digest that does cover it. Weigh this against the cost: TCK-20261130-STATE-FINGERPRINT-COSTS-40-PERCENT-OF-THE-AUDIT-TICK. Owner 11-30: no engine optimisation now; a cost rise is a flag.
+- Cover the occupation too, or list it as not seen: `src/replay/fingerprint.py` hashes the legacy role but not the occupation, which can change during a run since item 8 stage 8a.
 - Fix the class docstring so it states what it does and does not see.
 - Add a canary test: mutate one omitted field on a copy and assert what the guard sees.
 

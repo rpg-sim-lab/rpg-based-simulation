@@ -343,6 +343,7 @@ class RoleDefinition(CatalogBaseDefinition):
     default_cognition_profile: Optional[str] = Field(None, description="Default memory profile ID")
     compatible_traits: List[str] = Field(default_factory=list)
     guild_affinity: Optional[str] = Field(None, description="The guild hall (a building catalog id with hosts_guild) this occupation is drawn to: the join scorer reads it, never the occupation id (item 8 JOIN, owner Q1 = A). None = drawn to no guild.")
+    open_job: bool = Field(False, description="A body may take this occupation during a run (a job change or coming of age). At most one open job per legacy_engine_role (CAT-REL-021); read through src/content/open_job.py (item 8 stage 8a).")
 
     @field_validator("legacy_engine_role")
     @classmethod
