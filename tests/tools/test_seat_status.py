@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -78,16 +79,58 @@ def test_torn_last_ledger_line_is_left_out_and_other_width_is_unrecognised(tmp_p
     path.write_text(path.read_text() + "q2\tseat")
     assert ss.build_view(tmp_path, path)["queue"]["counts"]["asked"] == 1
     path.write_text(f"{HEADER}\nq1\tseat\tasked\n")
-    assert ss.build_view(tmp_path, path)["queue"]["note"] == ss.UNRECOGNISED
+    queue_view = ss.build_view(tmp_path, path)["queue"]
+    assert queue_view["note"] == ss.UNRECOGNISED and queue_view["counts"] is None
 
 
-def test_missing_state_root_and_queue_print_an_empty_view(
+def test_missing_state_root_prints_an_empty_view_and_writes_nothing(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
-    """Missing state root and queue print an empty view."""
+    """Missing state root prints an empty view and writes nothing."""
     monkeypatch.setattr(st, "state_root", lambda cwd=".": tmp_path / "none")
-    assert ss.main(["--queue", str(tmp_path / "missing")]) == 0
-    out = capsys.readouterr().out
-    assert "  none" in out and "oldest_waiting=-" in out and not (tmp_path / "none").exists()
+    monkeypatch.delenv("HOST_QUEUE_ROOT", raising=False)
+    assert ss.main([]) == 0
+    assert "  none" in capsys.readouterr().out and not list(tmp_path.iterdir())
+
+
+def _main_both_ways(args: list[str], capsys: pytest.CaptureFixture) -> tuple[str, dict]:
+    assert ss.main(args) == 0
+    line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("host queue:"))
+    assert ss.main([*args, "--json"]) == 0
+    return line, json.loads(capsys.readouterr().out)["queue"]
+
+
+def test_no_queue_path_says_the_queue_was_not_read(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    """No queue path says the queue was not read."""
+    monkeypatch.setattr(st, "state_root", lambda cwd=".": tmp_path / "none")
+    monkeypatch.delenv("HOST_QUEUE_ROOT", raising=False)
+    line, queue = _main_both_ways([], capsys)
+    assert line == f"host queue: {ss.NO_QUEUE_PATH}" and "--queue" in line and "$HOST_QUEUE_ROOT" in line
+    assert queue == {"counts": None, "oldest_waiting": None, "note": ss.NO_QUEUE_PATH}
+
+
+@pytest.mark.parametrize("make", [lambda p: None, lambda p: p.mkdir(), lambda p: (p / "host_queue.tsv").mkdir(parents=True)],
+                         ids=["absent", "folder without ledger", "ledger is a folder"])
+def test_unreadable_queue_names_the_path(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture,
+        make: Callable[[Path], None]) -> None:
+    """Unreadable queue names the path."""
+    monkeypatch.setattr(st, "state_root", lambda cwd=".": tmp_path / "none")
+    target = tmp_path / "queue"
+    make(target)
+    named = target / "host_queue.tsv" if target.is_dir() else target
+    line, queue = _main_both_ways(["--queue", str(target)], capsys)
+    assert line == f"host queue: {ss.UNREADABLE} {named}" and "=" not in line
+    assert queue["counts"] is None and str(named) in queue["note"]
+
+
+def test_header_only_ledger_prints_zero_counts_and_no_note(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:
+    """Header only ledger prints zero counts and no note."""
+    monkeypatch.setattr(st, "state_root", lambda cwd=".": tmp_path / "none")
+    line, queue = _main_both_ways(["--queue", str(_queue(tmp_path, HEADER))], capsys)
+    assert line == "host queue: asked=0 approved=0 running=0 ended=0 oldest_waiting=-"
+    assert queue["counts"] == dict.fromkeys(ss.QUEUE_STATES, 0) and queue["note"] is None
 
 
 def test_json_shape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture) -> None:

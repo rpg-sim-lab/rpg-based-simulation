@@ -58,7 +58,9 @@ Plain prose stays legal; the envelope is a convention and is linted nowhere.
 
 `python3 tools/sessions/status_lines.py post --to <seat> --kind <kind> --state <state> --summary "..."`; a seat
 reads its own with `status_lines.py read` (`--peek` keeps the cursor). The lead's view of seats, the host queue
-and unread lines is `tools/sessions/seat_status.py`. Lines live under the session state root, never in the repo.
+and unread lines is `tools/sessions/seat_status.py`. It reads the host queue only from `--queue <dir or ledger>` or
+`$HOST_QUEUE_ROOT` (no built-in path), and says `queue not read` instead of counts when it has neither or cannot read
+the ledger. Lines live under the session state root, never in the repo.
 
 - **Same host only:** lines reach only seats that have started on this host; `post` refuses any other recipient.
   A cross-host `fyi` stays a `SendMessage` message (lead to lead, below).

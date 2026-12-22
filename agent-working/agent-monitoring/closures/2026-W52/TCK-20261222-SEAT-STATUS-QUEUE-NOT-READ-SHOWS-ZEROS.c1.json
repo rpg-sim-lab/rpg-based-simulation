@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "4f8cd6f2ab613fcda1cbe95c687eafc89275c5a6",
+  "close_ts": "2026-12-22T08:26:01Z",
+  "closure_id": "TCK-20261222-SEAT-STATUS-QUEUE-NOT-READ-SHOWS-ZEROS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-SEAT-STATUS-QUEUE-NOT-READ-SHOWS-ZEROS",
+    "claude-TCK-20261222-SEAT-STATUS-QUEUE-NOT-READ-SHOWS-ZEROS-1797927959516"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0baaffe9-8df8-4d56-861e-4ddcb0477003": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "0baaffe9-8df8-4d56-861e-4ddcb0477003"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-SEAT-STATUS-QUEUE-NOT-READ-SHOWS-ZEROS",
+  "tier": "hotfix",
+  "writer": "hand"
+}
