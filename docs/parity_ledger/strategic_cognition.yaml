@@ -4987,3 +4987,14 @@
   test_path: tests/unit/engine/test_leads_without_coordinates.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.275.
   support_boundary: 'Unit rows. The guild reads the true map (stopgap, owner #1093 7791882043) until TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS. APPROXIMATE carries the same information as VAGUE until the area band lands. 200, 800 and 600 ticks are unmeasured guesses. Guild visits run only where ENABLE_GUILD_QUEST_GENERATION is ON. The region walk/search has 0 walks and 0 looks in every gate world (q74, AREA spy). The scenario with an injected blocker is the only thing exercising it. It starts in gate worlds only when plan templates (cognition milestone) open material needs.'
+
+- id: STRAT-375
+  text: 'Town defence step A (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): a damaging hit gives each body that sees the attacker, or hears the victim cry within the data radius and its own senses, a typed bounded DangerReport (not the victim or attacker, not a sleeper or lodger) that ends for one named cause; the report adds a COMBAT_ENGAGE candidate scored by defend_weight, closeness, relation to the victim and can-win, never above a seen hostile, and never forces an action.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/danger_reports.py (DangerReportPhase, reported_dangers), src/core/cognition.py (DangerReport), src/ai/goals/scorers.py (CombatEngageScorer), src/ai/goals/live_record_route.py (repoint_report_to_seen), data/content/perception/danger_settings.yaml, docs/mechanics/04_strategic_cognition.md section 14.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_danger_reports.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.282.
+  support_boundary: 'Unit rows and one hand-built kernel scenario. No world-scale measurement. No occlusion.'

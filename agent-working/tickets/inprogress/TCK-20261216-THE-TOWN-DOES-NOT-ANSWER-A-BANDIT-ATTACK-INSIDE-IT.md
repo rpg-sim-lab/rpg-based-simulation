@@ -50,11 +50,11 @@ Filed by rpg-planner on the owner's order for cell 3 (#1093 7753103306, option B
 - Cognition rework (cognition milestone).
 
 ## Acceptance Criteria
-- A design ruling (rpg-designer, and the owner if it is a gameplay-direction change) is recorded in this ticket before code.
-- When a hostile kills inside a town, combat-able members of the attacked faction and its allies within the ruled range move to engage, shown in the executed measurement as more combatants per hostile engagement than the post-#1139 baseline.
-- Heroes in town meet a town-killing hostile as part of a group, in the scenario test and in the measured runs.
-- The rule has no kind, role or case keys, and its settings live in a data file.
-- The ONE re-anchor's cell 3 (urban s42 1000t ECONOMY) is re-anchored after this lands, with a label citing this ticket.
+- [x] A design ruling (rpg-designer, and the owner if it is a gameplay-direction change) is recorded in this ticket before code.
+- [ ] When a hostile kills inside a town, combat-able members of the attacked faction and its allies within the ruled range move to engage, shown in the executed measurement as more combatants per hostile engagement than the post-#1139 baseline.
+- [ ] Heroes in town meet a town-killing hostile as part of a group, in the scenario test and in the measured runs.
+- [x] The rule has no kind, role or case keys, and its settings live in a data file.
+- [ ] The ONE re-anchor's cell 3 (urban s42 1000t ECONOMY) is re-anchored after this lands, with a label citing this ticket.
 
 ## Related Tickets
 - TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE (PR #1140; the cell 3 trace)
@@ -110,15 +110,31 @@ Original note: to be set by the design read. Any alarm or defend state that last
 With its bandits free to act, the town ends 1000 ticks with 10 of 30 alive (20 dead, 16 of them killed by two bandits), one fight at a time, because nothing makes its defenders respond together.
 
 ## Approach
-Design read first, then one general defend response built on the existing group-target and faction-directive mechanisms. Settings go in a data file. Measure before and after.
+Step A: a damaging hit gives bodies that see or hear it a typed, bounded DangerReport; their own scoring adds a COMBAT_ENGAGE answer scaled by defend_weight, closeness, relation to the victim and can-win, and the ordinary project switch decides.
+Left out: fleeing on a cry, guard duty, occlusion, passing reports on. Nothing is measured in a world yet.
 
 ## Revert Path
 Revert the PR. The cell 3 re-anchor waits for this ticket, so a revert leaves it HELD.
 
 ## Implementation Notes
 
+Step A code, 2026-12-22 (plan.md; deviations listed at its end). New: `src/engine/danger_reports.py` (writer, scoring reads, wake), `src/content/danger_settings.py`, `data/content/perception/danger_settings.yaml`, `src/domains/combat_engagement/real_combat.py` (moved from `phase.py`). The writer runs after combat engagement in the apply pipeline. Wake: the strategic pass weighs a new report on the next tick, and the scheduler wakes a working body only when the report has become its current project.
+
+Open for rpg-planner: two values the plan does not give (`report_merge_radius_tiles` 3, `cannot_win_factor` 0.5), and one new faction-verdict site (`_relation`) that needs a row in `tests/architecture/faction_verdict_sites.yaml`; that test is expected red until then.
+
 ## Test Summary
+
+Result: not run (0 tests executed; no host slot). Written and parsed only: `tests/unit/engine/test_danger_reports.py`, `tests/unit/content/test_danger_settings.py`, `tests/architecture/test_danger_reports_have_one_reader.py`, `tests/mechanic_scenarios/test_town_answers_an_attack.py`. Static only: ruff on changed src files adds no new finding; the faction-verdict scan finds one new row.
 
 ## Files Changed
 
+- New: `src/engine/danger_reports.py`, `src/content/danger_settings.py`, `src/domains/combat_engagement/real_combat.py`, `data/content/perception/danger_settings.yaml`
+- Changed src: `core/cognition.py`, `engine/{checkpoint_fields,pipeline,scheduler,tactical,tactical_objective}.py`, `engine/access_audit/declarations.py`, `ai/goals/{scorers,live_record_route}.py`, `systems/strategic_systems/{entity_target_objective,intelligence,work_queue}.py`, `content/{schema,repository,matrix}.py`, `content_semantics/faction.py`, `domains/combat_engagement/phase.py`
+- Data: `data/content/entities/entity_archetypes.yaml`
+- Tests (new): the four in Test Summary
+- Docs: `docs/mechanics/04_strategic_cognition.md`, `07_social_political_dynamics.md`, `content_usage_matrix.md`, `docs/guidelines/intentional_divergences.md`, `docs/parity_ledger/strategic_cognition.yaml`
+- Staging (plan phase): `agent-working/staging_artifacts/TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT/{investigation,plan,test_plan,design_read}.md`
+
 ## Completion Summary
+
+Step A is coded and committed locally, not pushed and not tested. The acceptance criteria stay open: they need the tests, a measured run and the cell 3 re-anchor.

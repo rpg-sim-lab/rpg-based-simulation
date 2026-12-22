@@ -4198,3 +4198,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Removed**: the weapon power term, the noise and the blend in the decision, `SelfCombatEstimate.estimated_power` and its condition modifiers (dead state), the combat term of the capability estimate with `combat_capability_against`, `CapabilityContext.for_combat` and `select_best_target`.
 - **Rationale**: **Unified** (one scale, one reader) and **Intentional Gameplay Change** (rpg-planner rulings on plan v3, 2026-12-20).
 - **Verification**: `tests/unit/engine/test_power_reads_go_through_the_seam.py`, `tests/unit/engine/test_power_judgement.py`, `tests/integration/scenarios/test_phase4_combat_engagement_scenarios.py`.
+
+### 2.282 An Attack Is Heard And Answered (ch04 section 14, ch07 section 11; TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, step A)
+- **Legacy Behavior**: an attack was known only to bodies that saw the attacker within 10 tiles; a body hit in town was not helped by anyone farther away, and a body at work ran no brain at all.
+- **New Behavior**: a damaging hit gives bodies that see or hear it a typed `DangerReport`; their own scoring may add a `COMBAT_ENGAGE` answer, walking to the place and engaging once the attacker is seen. A body whose answer wins the ordinary project switch drops its shift, harvest or walk and forfeits the shift. The known attacker of an ally comes first in target order after self-defence.
+- **Rationale**: **Intentional Gameplay Change** (owner #1093 7753579941).
+- **Verification**: `tests/unit/engine/test_danger_reports.py`, `tests/unit/content/test_danger_settings.py`, `tests/mechanic_scenarios/test_town_answers_an_attack.py`, `tests/architecture/test_danger_reports_have_one_reader.py`.
+- **Limits**: no occlusion (a cry carries through walls); the data's hearing radius of 20 is about 16 in practice for a medium-hearing body; a merchant of another faction is answered at the low `other` factor; healthy workers who hear a cry do not scatter; a body with no archetype, or an archetype with no `defend_weight`, never answers; no guard duty. Not measured in a world.

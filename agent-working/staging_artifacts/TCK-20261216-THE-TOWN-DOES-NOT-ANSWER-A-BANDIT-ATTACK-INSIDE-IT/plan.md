@@ -73,3 +73,13 @@ New: `danger_reports.py`, `danger_settings.yaml`, `src/content/danger_settings.p
 - Steps: A (this), B (side strength), C (group contract) only if measured as needed.
 - PR body must say: the accepted "hear radius 20" is about 16 in practice for townsfolk; merchants are answered at 0.3; healthy workers who only hear a cry do not scatter.
 - Executed hits-to-kill table: asked for a host slot with a kit, after q238/q239.
+
+## Deviations (implementation, 2026-12-22)
+
+1. **Wake.** The plan wakes the brain on a new report and asks a `report_would_win` function. A brain woken then runs with the old project (the switch happens later in that tick) and a shift holder would never be woken again. So the strategic pass alone weighs a new report (`has_new_report`), and the scheduler wakes a working body (`report_wants_brain`) only once the report is its current project. `report_would_win` is not needed: the switch is the rule.
+2. **Work queue** tier 1, not tier 3.
+3. **Target order** is in `tactical.py` (`target_score`), not `candidate_selector.py`.
+4. **Held task** is dropped by `release_held_task` in `pursue_objective` (the walk step writes no task).
+5. **Values the plan does not give:** `report_merge_radius_tiles` 3, `cannot_win_factor` 0.5.
+6. **Faction verdict:** one new call site, `_relation`; the pinned list is not edited.
+7. **judge_power** (after #1203) reads true power for a FOUGHT opponent even when unseen; it is called as it is.

@@ -2060,3 +2060,23 @@ this section deliberately does not copy), `src/worldassembly/resolver.py:947`
 consideration-weighting driver) (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`,
 2026-09-13)
 
+---
+
+## 14. Answering a Reported Attack (step A of the town's answer)
+
+An attack is something bodies can see or hear. They remember it as a typed report, and their own goal scoring decides whether to answer. Nothing forces an answer and no role, kind or name is compared. Numbers: `data/content/perception/danger_settings.yaml`, `defend_weight` on each entity archetype, `cries_out` on each body model.
+
+**Report.** `MemoryModel.dangers` holds `DangerReport` records (kind, victim, place, first and last tick, sense SEEN or HEARD, source when known). `DangerReportPhase` is the one writer and runs after the tick's combat. Only a damaging hit makes a report. The victim and the attackers get none; a sleeping or lodged body gets none.
+
+- **Seen:** a body within 10 of the victim or the attacker that perceives the attacker records it as the source.
+- **Heard:** otherwise, when the victim's body cries out, a body within `alarm_hear_radius_tiles` whose senses hear a `cry_noise_level` noise at that distance records the place with no source. With the shipped numbers a medium-hearing body hears at about 16 tiles. There is no occlusion: a cry carries through walls.
+- A report about the same victim and attacker is refreshed; a heard one is upgraded in place when the attacker is seen. A body holds at most `danger_reports_max`; the oldest is evicted.
+- **A report ends** for one named cause, counted as `danger_report_end_<cause>`: the source seen dead, the place reached with no perceived hostile source, not refreshed for `danger_report_forget_ticks`, or evicted.
+
+**Scoring.** A report adds a `COMBAT_ENGAGE` candidate worth the seen-hostile base score times `defend_weight` x closeness x relation to the victim x can-win. Every factor is in [0, 1], so a reported target never outscores a seen one, and a tie goes to the seen one. Closeness falls linearly to `defend_far_factor` at the hearing edge. Relation is same faction, trusted (catalog hostility none and trust high), other, or hostile (0). Can-win is 1.0 for an unknown source; a known source the body judges it cannot overcome (`judge_power`, section 13.2) counts `cannot_win_factor`.
+
+**Acting.** The step walks to the place. Seeing the attacker re-points the same project to `DEFEAT_ENEMY` with the new score and no switch check. A new report is weighed on the next tick by the ordinary project switch; only when it wins does a body drop a shift, a harvest or an unrelated walk (the shift pays nothing). In target order, after self-defence, the known attacker of an ally comes first.
+
+**Not in step A:** nobody flees because of a cry, no guard duty or patrol, no occlusion, no reports passed on by talking.
+
+**Source:** `src/engine/danger_reports.py`, `src/core/cognition.py` (`DangerReport`), `src/ai/goals/scorers.py` (`CombatEngageScorer`), `src/ai/goals/live_record_route.py` (`repoint_report_to_seen`).
