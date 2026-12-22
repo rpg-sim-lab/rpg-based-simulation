@@ -684,10 +684,8 @@ class V2EntityBuilder:
         When at least one parent genetic profile is supplied, the child's
         GeneticProfile is combined from both parents (missing parent profiles
         fall back to a deterministic seed-derived profile, since no live spawn
-        path yet populates a parent's own genetic_profile). Combat-lean bias
-        applies only when both parents are EntityRole.HERO; any other parent-role
-        pairing (CITIZEN/SHOPKEEPER, WORKER/GUARD, or a mismatch between them)
-        falls through to the same neutral/civilian default.
+        path yet populates a parent's own genetic_profile). The parents' occupations
+        do not shape the combination.
 
         When both parent public_reputation values are supplied, the child's
         SocialComponent.public_reputation is seeded from their average (idea 53's
