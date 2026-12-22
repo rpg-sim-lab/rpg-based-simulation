@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Optional
 
 from src.ai.goals.base import OpeningStepKind
+from src.core.danger_report_objective import is_report_objective
 from src.core.state import EntityState
 from src.core.strategic import (
     NEED_PROJECT_KINDS,
@@ -30,7 +31,6 @@ from src.core.strategic import (
 )
 from src.core.updates import StrategicUpdate
 from src.engine.building_services import SERVICE_KINDS, offers_work
-from src.core.danger_report_objective import is_report_objective
 from src.engine.work_shift import meal_in_reach, repoint_to_consume, shift_held
 
 

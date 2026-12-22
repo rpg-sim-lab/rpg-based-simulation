@@ -21,6 +21,7 @@ from src.core.combat_constants import (
     ENTITY_TARGET_PERCEPTION_RADIUS,
     RETREAT_ARRIVAL_RADIUS,
 )
+from src.core.danger_report_objective import is_report_objective
 from src.core.strategic import (
     ContractStatus,
     GoalKind,
@@ -30,7 +31,6 @@ from src.core.strategic import (
     end_record,
     note_threat_state,
 )
-from src.core.danger_report_objective import is_report_objective
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState

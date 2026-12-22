@@ -80,7 +80,7 @@ def uncapped_perceived(subject: "EntityState", state: "JudgementContext") -> Unc
     return UncappedPerceived(perceived_neighbours(subject, state, max_targets=sys.maxsize), _token=_BUILDER_TOKEN)
 
 
-def perceived_hostiles(entity: "EntityState", state: "AuthoritativeState") -> List["EntityState"]:
+def perceived_hostiles(entity: "EntityState", state: "JudgementContext") -> List["EntityState"]:
     """The live neighbours the subject perceives, within the target-perception radius and the saliency cap, that the catalog calls hostile to `entity`."""
     neighbors = perceived_neighbours(entity, state, ENTITY_TARGET_PERCEPTION_RADIUS)
     ex, ey = entity.navigation.position

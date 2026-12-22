@@ -25,7 +25,7 @@ Nothing run. Tests to write after approval; slow/behaviour kits need host slots.
 ## Determinism
 - Same seed twice gives the same hash with the feature on; a world with no attack gives the same hash as main (no report, no write).
 ## Kit cells to measure (host slot, later)
-1. Urban s42 1000t: per hostile kill, allied combatants on the same attacker within 100 ticks of its first hit (pre-registered: median >= 2), share of hero engagements with an ally on the same attacker (>= 50%), report end causes (all named, open ones counted), preempted responses, forfeited shifts, answers split by the victim's faction, alive at 1000t against 10 of 30 (reported, not gated).
+1. Urban s42 1000t: per hostile engagement inside a settlement region (design_read section 3), allied combatants on the same attacker within 100 ticks of its first hit (pre-registered: median >= 2; per hostile kill is a second table, not the criterion), share of hero engagements with an ally on the same attacker (>= 50%), report end causes (all named, open ones counted), preempted responses, forfeited shifts, answers split by the victim's faction, alive at 1000t against 10 of 30 (reported, not gated).
 2. The anchor sample (behaviour PR moves pillars): re-measure the SimQ cells that #1139 moved, urban s42 cell 3 first.
 3. Frontier and the herd kinds: wolves/herd with defend_weight 0 do not charge; perf cell (tick wall time with reports on, because #1203's seam already raised ticks up to 57%).
 4. Hunger rows (food-touching standing rule): not expected to move; one per-day hunger row set as the standing check.
