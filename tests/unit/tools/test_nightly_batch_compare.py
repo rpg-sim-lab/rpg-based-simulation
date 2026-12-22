@@ -82,19 +82,22 @@ def test_a_missing_reference_is_red_and_no_reference_at_all_is_not():
     assert not first_batch["red"] and "nothing" in first_batch["markdown"]
 
 
-def test_a_pair_is_new_only_when_no_reference_has_it():
-    pair = [["human/a", "human/b", 1]]
-    new = _side([_cell(42 + i, person_pairs=pair) for i in range(8)])
-    with_pair = _side([_cell(42 + i, person_pairs=pair) for i in range(8)])
+def test_a_new_pair_is_listed_with_its_fields_and_the_report_stays_green():
+    pair = [["human/a", "orc/b", 2, "COMBAT", 310]]
+    new = _side([_cell(42, person_pairs=pair)] + [_cell(43 + i) for i in range(7)])
     without = _side([_cell(42 + i) for i in range(8)])
-    assert not compare.defects(new, [without, with_pair])
-    assert compare.defects(new, [without]) == ["new person-on-person pair: human/a killed human/b"]
-    assert not compare.defects(new, [])
+    result = compare.report(new, {"last good batch": without})
+    assert not result["red"] and not result["alarm"]
+    assert f"### New person pairs (read by hand)\n- {WORLD} seed 42: first tick 310, human/a killed orc/b, cause COMBAT, count 2" in result["markdown"]
+    # known by killer and victim alone, so a three-item row of an older document still loads and counts
+    assert not compare.new_pair_lines(new, [_side([_cell(42, person_pairs=[["human/a", "orc/b", 1]])])])
+    assert "cause not recorded, count 1" in compare.new_pair_lines(_side([_cell(42, person_pairs=[["human/a", "orc/b", 1]])]), [without])[0]
+    assert not compare.new_pair_lines(new, [])
 
 
 def test_eating_a_person_and_a_hard_law_error_alarm_without_a_reference_and_a_warning_does_not():
     new = _side([_cell(42, person_ate_person=2), _cell(43, hard_law=[["LAW-X", "ERROR", 3, 7, 5]]), _cell(44, hard_law=[["LAW-Y", "WARNING", 1, 1, 1]])])
-    lines = compare.defects(new, [])
+    lines = compare.defects(new)
     assert len(lines) == 2 and "ate" in lines[0] and "LAW-X ERROR x3, first at tick 7, entity 5" in lines[1]
 
 
@@ -150,12 +153,3 @@ def test_a_batch_with_nothing_measured_still_reports():
     result = compare.report(nothing, {"last good batch": _side([_cell(42 + i) for i in range(8)])})
     assert result["red"] and not result["alarm"] and "no document" in result["markdown"]
 
-
-def test_a_ruled_pair_is_listed_and_not_an_alarm_and_its_reverse_still_alarms():
-    new = _side([_cell(42 + i, person_pairs=[["human/a", "orc/b"], ["orc/b", "human/a"]]) for i in range(8)])
-    ref = {"last good batch": _side([_cell(42 + i) for i in range(8)])}
-    ruled = {"human/a killed orc/b": "123"}
-    result = compare.report(new, ref, ruled=ruled)
-    assert result["alarms"] == ["new person-on-person pair: orc/b killed human/a"]
-    assert "### Ruled pairs seen\n- human/a killed orc/b (ruled in comment 123)" in result["markdown"]
-    assert not compare.report(new, ref, ruled={**ruled, "orc/b killed human/a": "124"})["red"]

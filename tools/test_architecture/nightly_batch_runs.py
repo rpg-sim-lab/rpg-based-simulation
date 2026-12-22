@@ -55,10 +55,6 @@ def load_settings(path: Path = CONFIG) -> Dict[str, Any]:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     data["cleared_run_ids"] = {int(k): int(v) for k, v in (data.get("cleared_run_ids") or {}).items()}
     data["baseline_run_ids"] = [int(v) for v in data.get("baseline_run_ids") or []]
-    data["ruled_person_pairs"] = {str(k): "" if v is None else str(v) for k, v in (data.get("ruled_person_pairs") or {}).items()}
-    unsigned = sorted(pair for pair, comment in data["ruled_person_pairs"].items() if not comment.isdigit())
-    if unsigned:
-        raise ValueError(f"ruled_person_pairs without the id of the comment that ruled them: {unsigned}")
     return data
 
 
@@ -209,9 +205,10 @@ def cmd_report(args: argparse.Namespace) -> int:
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
     given = [int(part) for part in args.reference_run_ids.replace(",", " ").split()]
     references, problems = find_references(Github(args.repo), settings, summary["run_id"], given)
-    result = compare.report([summary], references, problems, settings.get("trial_text_figures", ""),
-                            settings["ruled_person_pairs"])
+    result = compare.report([summary], references, problems, settings.get("trial_text_figures", ""))
     notes = []
+    if "last good batch" in references:
+        notes.append(f"Merges since the last good batch: https://github.com/{args.repo}/compare/{references['last good batch'][0]['sha']}...{summary['sha']}")
     if not given and "last good batch" not in references and not problems:
         notes.append("No earlier good batch of main was found.")
     if not given and not settings["baseline_run_ids"]:

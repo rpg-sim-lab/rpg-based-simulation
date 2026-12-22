@@ -49,11 +49,12 @@ hashes; keep both artifacts and do not run a third time to get a match.
    counts as last good with all 16 seeds, and both commits keep their 16 seeds in any further look.
 3. If it is confirmed, the planner takes over (each merge is then run).
 
-## A ruled person-on-person pair
+## New person-on-person pairs
 
-A new pair alarms until it is fixed or ruled on. When rpg-planner rules a pair acceptable (testing-planner asks), a PR adds
-`"<killer> killed <victim>": <comment id>` to `ruled_person_pairs` and cites the comment. The report then lists the pair under "Ruled pairs
-seen" and does not alarm on it; the reverse pair still alarms.
+A new pair is listed, not a stop (owner decision, #1093 comment 7958564976, for the trial week). The report lists it under "New person pairs
+(read by hand)" with world, seed, first tick, killer, victim, cause and count, and stays green. Each morning rpg-planner reads the list and
+notes each pair as chance, expected or defect; a defect stops behaviour merges. The link to the merges since the last good batch is at the end
+of the report. A person eating a person, a hard-law ERROR, the extinction rule and the deaths rule still alarm.
 
 ## Moving the baseline
 

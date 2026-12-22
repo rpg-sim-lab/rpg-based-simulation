@@ -36,7 +36,7 @@ def test_person_days_run_from_first_appearance_to_death_to_the_tick_and_removed_
     assert cell["people_deaths"] == 1 and cell["removed"] == 1
     assert cell["species"]["human"] == {"at_start": 2, "alive_end": 1, "body_ticks": 180}
     assert cell["species"]["wolf"] == {"at_start": 1, "alive_end": 0, "body_ticks": 20}
-    assert cell["person_pairs"] == [["human/c", "human/c", 1]]  # the wolf is no person
+    assert cell["person_pairs"] == [["human/c", "human/c", 1, "COMBAT", 70]]  # the wolf is no person
 
 
 def test_townspeople_leave_bandits_out_and_count_later_arrivals_at_the_end():
@@ -130,3 +130,13 @@ def test_a_real_short_run_is_read_and_a_planted_hard_law_break_shows_in_its_cell
         shutil.rmtree(run_dir, ignore_errors=True)  # exactly this test's run, by id
     assert cell["hard_law"] and cell["hard_law"][0][:3] == ["LAW-PLANTED", "ERROR", 1]
     assert cell["species"] and cell["person_ticks"] > 0 and len(cell["final_hash"]) == 64
+
+
+def test_two_causes_for_one_pair_make_two_rows_with_their_first_ticks():
+    record = _record(
+        *(_body(eid, "human") for eid in (1, 2, 3, 4)),
+        _death(2, "human", 60, killer=(1, "human")), _death(3, "human", 50, killer=(1, "human")),
+        _death(4, "human", 40, killer=(1, "human"), cause="BLEED"),
+    )
+    assert metrics.cell_from_record(record, 100, PERSONS)["person_pairs"] == [
+        ["human/c", "human/c", 1, "BLEED", 40], ["human/c", "human/c", 2, "COMBAT", 50]]

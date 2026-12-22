@@ -6,7 +6,6 @@ Everything comes from the run's cause record and its hard-law file. Anything tha
 from __future__ import annotations
 
 import json
-from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Tuple
 
@@ -115,8 +114,12 @@ def cell_from_record(record: Any, ticks: int, persons: Mapping[str, bool]) -> Di
         raise NotMeasured("death tally disagrees with the reader: " + "; ".join(problems))
     species, person_ticks = _lifetimes(bodies, ends, ticks, persons)
     deaths = [row for row in death_rows if row["cause"] != cause_tally.REMOVED]
-    pairs = Counter((cause_tally.who(row["killer"]), cause_tally.who(row)) for row in deaths
-                    if row["killer"] and row["killer"]["species"] and _person(persons, row["killer"]["species"]) and _person(persons, row["species"]))
+    pairs: Dict[Tuple[str, str, str], List[int]] = {}  # (killer, victim, cause) -> [count, first tick]
+    for row in deaths:
+        if row["killer"] and row["killer"]["species"] and _person(persons, row["killer"]["species"]) and _person(persons, row["species"]):
+            entry = pairs.setdefault((cause_tally.who(row["killer"]), cause_tally.who(row), row["cause"]), [0, row["tick"]])
+            entry[0] += 1
+            entry[1] = min(entry[1], row["tick"])
     ate, looted = _ate_and_looted(record, bodies, persons)
     return {
         "deaths": table,
@@ -125,7 +128,7 @@ def cell_from_record(record: Any, ticks: int, persons: Mapping[str, bool]) -> Di
         "person_ticks": person_ticks,
         "species": species,
         "townspeople": cause_tally.townspeople(bodies.values(), death_rows, TICKS_PER_DAY),
-        "person_pairs": [[*pair, count] for pair, count in sorted(pairs.items())],
+        "person_pairs": [[killer, victim, count, cause, first] for (killer, victim, cause), (count, first) in sorted(pairs.items())],
         "person_ate_person": ate,
         "person_looted_person_food": looted,
         "ticks_per_day": TICKS_PER_DAY,

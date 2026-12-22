@@ -9,8 +9,6 @@ stale_after_days: 30
 baseline_run_ids: []
 # A cleared alarm: alarmed run id -> the fresh-seed run id that cleared it. The last-good side then loads both.
 cleared_run_ids: {}
-# New person-on-person pairs ruled acceptable: "<killer> killed <victim>" (as the report prints it) -> id of the comment that ruled it.
-ruled_person_pairs: {}
 
 # Printed under the measured spread, for comparison (#634 comment 7952322902, section 6).
 trial_text_figures: >-

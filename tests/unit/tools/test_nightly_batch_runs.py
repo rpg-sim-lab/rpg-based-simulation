@@ -111,22 +111,21 @@ def test_the_workflow_has_no_push_trigger_and_no_temporary_override():
     assert "TEMP_" not in text
 
 
-@pytest.mark.parametrize("comment", ["null", "''", "later"])
-def test_a_ruled_pair_without_a_comment_id_is_refused(tmp_path, comment):
-    path = tmp_path / "config.yaml"
-    path.write_text(f"ruled_person_pairs:\n  human/a killed orc/b: {comment}\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="comment"):
-        runs.load_settings(path)
-
-
-def test_a_ruled_pair_with_a_comment_id_loads(tmp_path):
-    path = tmp_path / "config.yaml"
-    path.write_text("ruled_person_pairs:\n  human/a killed orc/b: 7958527378\n", encoding="utf-8")
-    assert runs.load_settings(path)["ruled_person_pairs"] == {"human/a killed orc/b": "7958527378"}
-
-
 def test_a_batch_with_given_reference_runs_is_refused():
     args = runs.build_parser().parse_args(["plan", "--event", "workflow_dispatch", "--ref-name", "main", "--sha", "x", "--repo", "r",
                                            "--batch", "true", "--reference-run-ids", "5"])
     with pytest.raises(ValueError, match="reference_run_ids"):
         args.handler(args)
+
+
+@pytest.mark.parametrize("ate, red", [(0, False), (1, True)])
+def test_a_batch_whose_only_finding_is_a_new_pair_becomes_last_good(ate, red):
+    def cells(pairs, eaten):
+        return [{"world": "w", "seed": seed, "people_deaths": 1, "person_ticks": 10, "species": {}, "deaths": [], "person_pairs": pairs,
+                 "person_ate_person": eaten, "hard_law": [], "final_hash": "h", "ticks_per_day": 100} for seed in (42, 43)]
+
+    new = {**_summary(2), "cells": cells([["human/a", "orc/b", 1, "COMBAT", 5]], ate)}
+    result = runs.compare.report([new], {"last good batch": [{**_summary(1), "cells": cells([], 0)}]})
+    assert result["red"] is red and "human/a killed orc/b" in result["markdown"]
+    new["alarm"] = result["alarm"]
+    assert _ids(runs.last_good(_Github(new, _summary(1)), {}, 3)) == [1 if red else 2]

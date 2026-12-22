@@ -105,11 +105,11 @@ New tests: `tests/unit/tools/test_nightly_batch_{compare,runs,metrics}.py`. AC2:
 AC7: the report prints each world's spread and the shift it can catch 4 times in 5 beside the trial text's figures. From the first batch, people's
 deaths: crowded_frontier 26%, frontier_living_world 50%, urban_political 71% (text: about 30, 30, 68). AC8: no gate file is in the diff.
 
-Review finding B1 (testing-planner, comment 7958527378 on PR #1233): added `ruled_person_pairs`, refused `batch` with `reference_run_ids`,
-and two runbook lines. Replay of the saved first batch (run 51071236167, new) against the before-#1203 batch (run 51091756319, reference):
-- no ruled pair: red, one alarm, `new person-on-person pair: human/merchant_league killed orc/orc_clan`.
-- that pair ruled (placeholder id 0, for the replay only; nothing is ruled and the config's map is empty): green, no alarm, and the report lists
-  it under "Ruled pairs seen".
+Owner decision #1093 7958564976 (2026-12-22): a new people-on-people pair is listed, not a stop; review finding B1 is withdrawn. New pairs
+are now read by hand (world, seed, first tick, killer, victim, cause, count), never red; the report links the merges since the last good batch.
+Also from review: `batch` with `reference_run_ids` is refused; two runbook lines. Replay of the saved first batch (run 51071236167) against the
+before-#1203 batch (run 51091756319): green, one pair listed, crowded_frontier seed 44 `human/merchant_league killed orc/orc_clan` (first tick
+and cause "not recorded": those documents have three-item rows).
 
 ## Files Changed
 .github/workflows/nightly-batch.yml; tools/test_architecture/{cause_tally,nightly_batch_metrics,nightly_batch_compare,nightly_batch_runs}.py;
