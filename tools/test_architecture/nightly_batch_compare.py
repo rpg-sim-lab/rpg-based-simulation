@@ -152,8 +152,17 @@ def pairs_of(side: Side) -> set:
     return {(row[0], row[1]) for summary in side for cell in summary["cells"] for row in cell.get("person_pairs", [])}
 
 
-def defects(new: Side, references: Sequence[Side]) -> List[str]:
-    """What is an alarm without a comparison (people eating people, a hard-law ERROR), and person pairs seen on no reference side."""
+def pair_name(killer: str, victim: str) -> str:
+    return f"{killer} killed {victim}"
+
+
+def ruled_pairs_seen(new: Side, ruled: Mapping[str, str]) -> List[str]:
+    """Person pairs of the new side that were ruled acceptable, each with the comment that ruled it."""
+    return [f"{name} (ruled in comment {ruled[name]})" for name in sorted(pair_name(*pair) for pair in pairs_of(new)) if name in ruled]
+
+
+def defects(new: Side, references: Sequence[Side], ruled: Mapping[str, str] = {}) -> List[str]:
+    """What is an alarm without a comparison (people eating people, a hard-law ERROR), and person pairs seen on no reference side and not ruled."""
     out = []
     for summary in new:
         for cell in summary["cells"]:
@@ -164,7 +173,7 @@ def defects(new: Side, references: Sequence[Side]) -> List[str]:
                     for law, severity, count, tick, entity in cell.get("hard_law", []) if severity == "ERROR"]
     if references:
         known = set().union(*(pairs_of(side) for side in references))
-        out += [f"new person-on-person pair: {killer} killed {victim}" for killer, victim in sorted(pairs_of(new) - known)]
+        out += [f"new person-on-person pair: {pair_name(*pair)}" for pair in sorted(pairs_of(new) - known) if pair_name(*pair) not in ruled]
     return out
 
 
@@ -270,9 +279,9 @@ def detail_lines(new: Side, name: str, ref: Side) -> List[str]:
     return lines
 
 
-def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = (), figures: str = "") -> Dict[str, Any]:
+def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = (), figures: str = "", ruled: Mapping[str, str] = {}) -> Dict[str, Any]:
     """``alarm``: a stop trigger fired. ``red``: an alarm, a cell not measured or a reference that should be there and is not (``problems``)."""
-    alarms = defects(new, list(references.values()))
+    alarms = defects(new, list(references.values()), ruled)
     unjudged = [line for world in worlds_of(new) for line in not_measured(new, world)]
     sections: List[str] = []
     for name, ref in references.items():
@@ -288,5 +297,7 @@ def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = 
     for title, items in (("Alarms", alarms), ("Not measured", unjudged), ("Reference problems", problems)):
         lines += [f"### {title}"] + [f"- {item}" for item in items] if items else []
     lines += ["### Spread per world"] + spread_table(new) + ([figures.strip()] if figures else [])
+    seen = ruled_pairs_seen(new, ruled)
+    lines += (["### Ruled pairs seen"] + [f"- {item}" for item in seen]) if seen else []
     lines += ["### This batch"] + side_facts(new) + sections
     return {"alarm": bool(alarms), "red": red, "alarms": alarms, "not_measured": unjudged, "markdown": "\n".join(lines) + "\n"}

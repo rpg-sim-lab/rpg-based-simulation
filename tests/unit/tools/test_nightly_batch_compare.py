@@ -149,3 +149,13 @@ def test_a_batch_with_nothing_measured_still_reports():
     nothing = _side([{"world": WORLD, "seed": 42 + i, "error": "no document"} for i in range(8)])
     result = compare.report(nothing, {"last good batch": _side([_cell(42 + i) for i in range(8)])})
     assert result["red"] and not result["alarm"] and "no document" in result["markdown"]
+
+
+def test_a_ruled_pair_is_listed_and_not_an_alarm_and_its_reverse_still_alarms():
+    new = _side([_cell(42 + i, person_pairs=[["human/a", "orc/b"], ["orc/b", "human/a"]]) for i in range(8)])
+    ref = {"last good batch": _side([_cell(42 + i) for i in range(8)])}
+    ruled = {"human/a killed orc/b": "123"}
+    result = compare.report(new, ref, ruled=ruled)
+    assert result["alarms"] == ["new person-on-person pair: orc/b killed human/a"]
+    assert "### Ruled pairs seen\n- human/a killed orc/b (ruled in comment 123)" in result["markdown"]
+    assert not compare.report(new, ref, ruled={**ruled, "orc/b killed human/a": "124"})["red"]

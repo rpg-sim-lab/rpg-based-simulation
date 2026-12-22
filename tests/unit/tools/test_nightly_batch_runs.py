@@ -109,3 +109,24 @@ def test_the_workflow_has_no_push_trigger_and_no_temporary_override():
     text = (ROOT / ".github/workflows/nightly-batch.yml").read_text(encoding="utf-8")
     assert "push" not in yaml.safe_load(text)[True]  # yaml reads the key `on` as True
     assert "TEMP_" not in text
+
+
+@pytest.mark.parametrize("comment", ["null", "''", "later"])
+def test_a_ruled_pair_without_a_comment_id_is_refused(tmp_path, comment):
+    path = tmp_path / "config.yaml"
+    path.write_text(f"ruled_person_pairs:\n  human/a killed orc/b: {comment}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="comment"):
+        runs.load_settings(path)
+
+
+def test_a_ruled_pair_with_a_comment_id_loads(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text("ruled_person_pairs:\n  human/a killed orc/b: 7958527378\n", encoding="utf-8")
+    assert runs.load_settings(path)["ruled_person_pairs"] == {"human/a killed orc/b": "7958527378"}
+
+
+def test_a_batch_with_given_reference_runs_is_refused():
+    args = runs.build_parser().parse_args(["plan", "--event", "workflow_dispatch", "--ref-name", "main", "--sha", "x", "--repo", "r",
+                                           "--batch", "true", "--reference-run-ids", "5"])
+    with pytest.raises(ValueError, match="reference_run_ids"):
+        args.handler(args)

@@ -27,7 +27,7 @@ feature
 P1
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 8; src 0; layers 0
@@ -104,6 +104,12 @@ CI `Tests` dispatched on 5a18ddc94 (run 51094642096): green. An earlier dispatch
 New tests: `tests/unit/tools/test_nightly_batch_{compare,runs,metrics}.py`. AC2: run 51071236167 attempts 1 and 2 on d655b09b9, 24/24 cells equal.
 AC7: the report prints each world's spread and the shift it can catch 4 times in 5 beside the trial text's figures. From the first batch, people's
 deaths: crowded_frontier 26%, frontier_living_world 50%, urban_political 71% (text: about 30, 30, 68). AC8: no gate file is in the diff.
+
+Review finding B1 (testing-planner, comment 7958527378 on PR #1233): added `ruled_person_pairs`, refused `batch` with `reference_run_ids`,
+and two runbook lines. Replay of the saved first batch (run 51071236167, new) against the before-#1203 batch (run 51091756319, reference):
+- no ruled pair: red, one alarm, `new person-on-person pair: human/merchant_league killed orc/orc_clan`.
+- that pair ruled (placeholder id 0, for the replay only; nothing is ruled and the config's map is empty): green, no alarm, and the report lists
+  it under "Ruled pairs seen".
 
 ## Files Changed
 .github/workflows/nightly-batch.yml; tools/test_architecture/{cause_tally,nightly_batch_metrics,nightly_batch_compare,nightly_batch_runs}.py;

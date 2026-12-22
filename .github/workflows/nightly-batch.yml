@@ -64,9 +64,10 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           SEEDS: ${{ inputs.seeds }}
           BATCH: ${{ inputs.batch }}
+          REFERENCE: ${{ inputs.reference_run_ids }}
         run: |
           python -m tools.test_architecture.nightly_batch_runs plan --event "$EVENT" --ref-name "$REF_NAME" --sha "$(git rev-parse HEAD)" \
-            --repo "$REPO" --seeds "$SEEDS" --batch "${BATCH:-false}" > plan.txt
+            --repo "$REPO" --seeds "$SEEDS" --batch "${BATCH:-false}" --reference-run-ids "$REFERENCE" > plan.txt
           cat plan.txt | tee -a "$GITHUB_OUTPUT"
 
   shard:

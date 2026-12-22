@@ -31,7 +31,12 @@ seeds 50-57 (not a batch) on the same commit. Put both run ids in `baseline_run_
 | Repeat after an alarm, reference commit (run this one first) | the reference commit | the same 8 fresh seeds | no | that commit's own batch |
 | Changed `urban_political` hash, once on the same commit | the commit | empty | no | the batch that showed it |
 
-Only a commit that contains this tool can be run. A run with `batch` is accepted only from main with the config's seeds.
+Only a commit that contains this tool can be run. A run with `batch` is accepted only from main with the config's seeds and no
+`reference_run_ids`.
+
+Runs dispatched from main share one concurrency group, and GitHub keeps only one waiting run there: a third cancels the second. Dispatch the
+next run only when the previous one has started, and check that none reads "cancelled". Do not re-run an older batch once a newer one exists:
+the re-run uploads its summary again and becomes the newest batch.
 
 To compare two repeats of one commit cell by cell, download both `summary.json` files and run
 `python -m tools.test_architecture.nightly_batch_runs repeat first.json second.json`. A cell that differs goes to testing-planner with both
@@ -43,6 +48,12 @@ hashes; keep both artifacts and do not run a third time to get a match.
 2. If the alarm is not confirmed, add `<alarmed run id>: <fresh run id of the alarmed commit>` to `cleared_run_ids`. The alarmed batch then
    counts as last good with all 16 seeds, and both commits keep their 16 seeds in any further look.
 3. If it is confirmed, the planner takes over (each merge is then run).
+
+## A ruled person-on-person pair
+
+A new pair alarms until it is fixed or ruled on. When rpg-planner rules a pair acceptable (testing-planner asks), a PR adds
+`"<killer> killed <victim>": <comment id>` to `ruled_person_pairs` and cites the comment. The report then lists the pair under "Ruled pairs
+seen" and does not alarm on it; the reverse pair still alarms.
 
 ## Moving the baseline
 

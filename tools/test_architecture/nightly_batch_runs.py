@@ -55,6 +55,10 @@ def load_settings(path: Path = CONFIG) -> Dict[str, Any]:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     data["cleared_run_ids"] = {int(k): int(v) for k, v in (data.get("cleared_run_ids") or {}).items()}
     data["baseline_run_ids"] = [int(v) for v in data.get("baseline_run_ids") or []]
+    data["ruled_person_pairs"] = {str(k): "" if v is None else str(v) for k, v in (data.get("ruled_person_pairs") or {}).items()}
+    unsigned = sorted(pair for pair, comment in data["ruled_person_pairs"].items() if not comment.isdigit())
+    if unsigned:
+        raise ValueError(f"ruled_person_pairs without the id of the comment that ruled them: {unsigned}")
     return data
 
 
@@ -105,6 +109,8 @@ def last_batch_sha(github: Any) -> Optional[str]:
 
 def cmd_plan(args: argparse.Namespace) -> int:
     settings = load_settings(args.config)
+    if args.batch == "true" and args.reference_run_ids.strip():
+        raise ValueError("a batch takes no reference_run_ids: it would skip the last-good and baseline comparison and could still become last good")
     seeds = parse_seeds(args.seeds, settings["seeds"])
     batch = is_batch(args.event, args.ref_name, args.batch == "true", seeds, settings["seeds"], _git_ok("merge-base", "--is-ancestor", args.sha, "origin/main"))
     skip = False
@@ -203,7 +209,8 @@ def cmd_report(args: argparse.Namespace) -> int:
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
     given = [int(part) for part in args.reference_run_ids.replace(",", " ").split()]
     references, problems = find_references(Github(args.repo), settings, summary["run_id"], given)
-    result = compare.report([summary], references, problems, settings.get("trial_text_figures", ""))
+    result = compare.report([summary], references, problems, settings.get("trial_text_figures", ""),
+                            settings["ruled_person_pairs"])
     notes = []
     if not given and "last good batch" not in references and not problems:
         notes.append("No earlier good batch of main was found.")
@@ -236,6 +243,7 @@ def build_parser() -> argparse.ArgumentParser:
         plan.add_argument(flag, required=True)
     plan.add_argument("--seeds", default="")
     plan.add_argument("--batch", default="false")
+    plan.add_argument("--reference-run-ids", default="")
     shard = add("shard-config", cmd_shard_config)
     shard.add_argument("--world", required=True)
     shard.add_argument("--seeds", required=True)
