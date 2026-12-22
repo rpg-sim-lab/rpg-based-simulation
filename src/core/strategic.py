@@ -175,6 +175,7 @@ class GoalKind(str, Enum):
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"
+    GUILD_JOIN = "guild_join"  # item 8 JOIN: walking to the guild hall the occupation declares, to join it. No ProjectKind shares the value; it sorts right after "guild" in the tie-break.
     ADVENTURE_ROUTE = "z_adventure_route"  # deliberately sorts after all 10 existing GoalKind
     # values (Risk #5): starts with 'z', so it never wins an exact-utility tie against any other
     # GoalKind under intelligence.py:1369's `sort(key=lambda x: (-x.utility, x.kind))` — see
