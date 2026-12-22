@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION
-phase: open
+phase: done
 date: 2026-12-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Item 8 stage 8a: a job change and coming of age write the occupation (the occupation writer)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -58,19 +58,19 @@ Today `IdentityComponent.occupation` (`src/core/state.py:625`) is set only at bu
 - R3b's files: TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED.
 
 ## Acceptance Criteria
-- [ ] Base: branch from this ticket branch and merge `rpg-ubuntu-item8-stage-8b-guild-membership` first, or rebase on main once 8b merges. 8b's JOIN reads the occupation, and both change `src/core/updates.py` (different hunks).
-- [ ] Every CHANGE_OCCUPATION success and every coming-of-age assignment writes `occupation_set` from a content role id. A static check or test shows no `occupation_set` built from an EntityRole name.
-- [ ] `role_set` is still written, and equals the written role's `legacy_engine_role`.
-- [ ] No role read is removed from `coming_of_age.py` or `occupation_change_scorer.py` (the diff shows additions only in those two files, or no change).
-- [ ] The new field passes the merge, replay form, worker codec and checkpoint tests. The determinism suite and digest pins pass, or each moved pin is re-pinned with its cause line.
-- [ ] Ceilings reported, with no raise unless a retiring ticket is named (#715 6785100551). The access-audit declarations are updated if the patch apply path changes.
-- [ ] Behaviour kit before the PR, after the lead grants the host slot:
+- [x] Base: branch from this ticket branch and merge `rpg-ubuntu-item8-stage-8b-guild-membership` first, or rebase on main once 8b merges. 8b's JOIN reads the occupation, and both change `src/core/updates.py` (different hunks).
+- [x] Every CHANGE_OCCUPATION success and every coming-of-age assignment writes `occupation_set` from a content role id. A static check or test shows no `occupation_set` built from an EntityRole name.
+- [x] `role_set` is still written, and equals the written role's `legacy_engine_role`.
+- [x] No role read is removed from `coming_of_age.py` or `occupation_change_scorer.py` (the diff shows additions only in those two files, or no change). Done: `coming_of_age.py` unchanged; `occupation_change_scorer.py` changes one comment only.
+- [x] The new field passes the merge, replay form, worker codec and checkpoint tests. The determinism suite and digest pins pass, or each moved pin is re-pinned with its cause line.
+- [x] Ceilings reported, with no raise unless a retiring ticket is named (#715 6785100551). The access-audit declarations are updated if the patch apply path changes.
+- [x] Behaviour kit before the PR, after the lead grants the host slot. Done: the full floor ran on the head before #1203 merged (15 of 15 pairs equal); on the merged head, seed 42 in 3 worlds plus the state comparison and SimQ, which rpg-planner accepted in place of a second floor:
   - D76 floor (frontier_living_world, urban_political, crowded_frontier; seeds 42-46; 5000t; audit_mode; PYTHONHASHSEED=0; seed-42 base-vs-base check);
   - CONTROL = the base it last merged;
   - G1 counted as the spec defines it;
   - any SimQ cell that moves is re-pinned only for treatment-minus-CONTROL, with attribution;
   - the kit lives on `evidence/8a-<scope>-kit`, never in the PR.
-- [ ] Parity row, Bible line and divergence entry as in Scope 5. The PR body lists the @slow tests run and the tickets filed (#1093 7709730784, 7887341564).
+- [x] Parity row, Bible line and divergence entry as in Scope 5. The PR body lists the @slow tests run and the tickets filed (#1093 7709730784, 7887341564).
 
 ## Related Tickets
 - TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP (item 8 parent)
@@ -147,6 +147,9 @@ Revert the PR. The new field defaults to None, so the old update and checkpoint 
 - Decided by rpg-planner-ubuntu (2026-12-22): `open_job_of` is bound under `entity_role` (its verdict and date unchanged), and scope_files goes 438 to 439. unbound_files stays 285 and candidates 67, from the check. Recount after the main merge.
 
 ## Test Summary
+- Result: on the merged head the wide non-slow suites, mechanic_scenarios with @slow and the named @slow files pass, except the reds listed in Review notes, none traced to 8a. The staged job-change scenario passes, and fails when the writer is disabled.
+- Full runs: one job change (urban_political seed 42, tick 3030); over 5000 ticks base and head differ in two saved values, that body's label and one group's composition score. SimQ: 891 of 891 rows equal.
+- Known gap: when the job change happened 5 of 31 people were alive, the body is a newborn child (a bug on main, filed), and no SimQ run is long enough to reach it; reach in a populated town is not measured.
 - Step 1: new tests/unit/core/test_occupation_update.py. Scoped run (core, component patches, progression, strategic, architecture, not slow): 1324 passed, 1 failed. Determinism and occupation reachability: 72 passed.
 - K3 closed: `src/engine/patches.py` is on the allowlist by the ruling, and nothing else was added.
 - Steps 2 to 5: new tests/unit/content/test_open_job.py (19). Scoped runs, not slow, one process at a time: content+core 894, engine 2276, progression+strategic+social+ai 1963, domains+observability 2596, world+worldassembly+worldbuilding+entities 1433, architecture+static 617, integration strategic+worldassembly 129, kernel+determinism+parity 152, mechanism set in tests/unit/tools 284.
@@ -186,3 +189,7 @@ Revert the PR. The new field defaults to None, so the old update and checkpoint 
 src/core/updates.py, src/engine/patches.py, src/content/open_job.py (new), src/content/schema.py, src/content/validator.py, src/engine/intent/action_intent.py, src/systems/lifecycle_systems/lifecycle.py, data/content/social/roles.yaml, registries/mechanisms.yaml, docs (Bible ch01 and ch04, parity STRAT-375, divergence 2.282, mechanism verification view), tests (test_open_job.py and test_occupation_update.py new, test_occupation_field.py, test_mechanism_registry_completeness_check.py).
 
 ## Completion Summary
+- A job change and coming of age now write the occupation label together with the role, through the typed identity update. No role read is removed. A small behaviour change: the party role follows the new label.
+- In the full runs on the merged head one body in one of three worlds changed job, a newborn child (a bug already on main, filed). Over 5000 ticks only its label and one two-person group's composition score differ from base.
+- Accepted by rpg-planner on 2026-12-22 on the state comparison, the route check and SimQ (891 of 891 rows equal).
+- Filed: TCK-20261222-PARTY-ROLE-COMES-FROM-A-DECLARED-ROLE-PROPERTY-NOT-AN-ID-LIST, TCK-20261222-A-NEWBORN-CHILD-TAKES-A-JOB-AND-NEVER-COMES-OF-AGE-INTO-ONE, TCK-20261222-A-BODY-WEIGHS-A-PARTY-WITH-THE-FIRST-EIGHT-BODIES-OF-THE-WORLD-DEAD-OR-UNKNOWN, and the DuckDB crash ticket (same folder).

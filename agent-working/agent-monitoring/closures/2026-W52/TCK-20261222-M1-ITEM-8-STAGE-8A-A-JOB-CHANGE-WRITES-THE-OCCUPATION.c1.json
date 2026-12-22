@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "8858107a391d9ea1ce1f7d4eddf58ee77f839d4a",
+  "close_ts": "2026-12-22T15:21:24Z",
+  "closure_id": "TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION",
+    "claude-TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION-1797952881752"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a0ef2c9e-a5b2-4d2d-b190-f92f11efe281": "rpg-implementer-ubuntu-2"
+  },
+  "session_ids": [
+    "a0ef2c9e-a5b2-4d2d-b190-f92f11efe281"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -3927,7 +3927,7 @@
     A winning candidate materializes a ProjectKind.CAREER_CHANGE project via a bespoke
     branch in StrategicIntelligenceSystem.evaluate_strategic_intent() (raw_score,
     never utility), resolves through ObjectiveIntentResolver -> ActionIntentAdapter''s
-    new CHANGE_OCCUPATION branch, and commits the transition as a plain EntityUpdate(identity=IdentityUpdate(role_set=<int>))
+    new CHANGE_OCCUPATION branch, and commits the transition as a plain EntityUpdate(identity=IdentityUpdate(role_set=<int>, occupation_set=<role id>)) (the occupation since item 8 stage 8a, STRAT-375)
     -- the first role_set producer in the codebase, applied only through the existing
     authoritative IdentityPatch.apply path (no longer the SOLE producer as of STRAT-267
     -- see support_boundary). A per-tick completion check marks the project COMPLETED
