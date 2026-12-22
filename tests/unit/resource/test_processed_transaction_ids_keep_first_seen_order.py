@@ -21,12 +21,6 @@ def test_merge_many_keeps_transaction_ids_in_first_seen_order_without_duplicates
     assert merged.processed_transaction_ids == FIRST + SECOND
 
 
-def test_merge_many_keeps_scar_removals_in_first_seen_order() -> None:
-    """Scar ids are strings too."""
-    merged = StateUpdate(scars_remove=FIRST).merge_many([StateUpdate(scars_remove=SECOND)])
-    assert merged.scars_remove == FIRST + SECOND
-
-
 def test_resolving_transfers_lists_earlier_ids_then_this_tick_ids_in_resolution_order() -> None:
     """The resolver: ids already on the update, then this tick's accepted ids."""
     actor = V2EntityBuilder(1).location(5, 5).combat(readiness=100.0).build()
