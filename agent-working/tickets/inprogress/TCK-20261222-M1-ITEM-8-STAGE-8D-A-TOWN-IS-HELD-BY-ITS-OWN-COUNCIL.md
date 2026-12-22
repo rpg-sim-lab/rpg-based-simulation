@@ -1,0 +1,130 @@
+---
+status: active
+layer: world
+authority: P1
+audience: agent
+ticket_id: TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL
+phase: open
+date: 2026-12-22
+tags: []
+---
+
+# TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL
+
+## Title
+Item 8 stage 8d: a town is held by its own council, and its treasury moves to the council's key
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 14; src 1-150; layers 4
+
+## Request Summary
+Stage 8d of M1 item 8 (TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP). Source: `docs/plans/systemic_world/m1_kernel_spec_item_8.md`, section 3 points 6-7, section 4 "8d", section 5 G4, section 7 rows SUB-384, TOWN-206 and WORLD-107, and section 8. The accepted rule is the amendment "a town is held by its own council" in `docs/world_rules/institutions-politics/politics-authority.md`.
+
+Today a town region belongs to `Faction.HERO_GUILD` at build and at liberation, so taxes, upkeep, quest rewards and `serves()` all go through the hero guild's purse. The guild should own only its building.
+
+rpg-planner (u24) said OK to start on 2026-12-22, by message, on two conditions: it reads this brief before dispatch, and it reads the plan before any `src/` change. G4 below replaces the spec's G4, and the 24,000-tick window is not required (#1093 7836193209: one standard kit per behaviour PR).
+
+## Scope
+1. **Region owner at build.** `src/worldbuilding/compiler.py:563` and `src/worldassembly/resolver.py:976` read the town's declared faction. The default is `town_council`, declared in data.
+2. **Region owner at liberation.** `src/engine/world_dynamics.py:155-156`, including the string `"HERO_GUILD"` written into the SOVEREIGNTY_SHIFT event. The MONSTER_HORDE side (`:159`, `src/world/influence.py:63`) is item 6 stage R2's and stays.
+3. **Treasury.** The town's coin sits under the council's key (`src/core/treasury.py`, `_compile_factions` in `src/worldbuilding/compiler.py:373-395`). Rename the key literals in `src/perf/scenarios.py:448` and `src/perf/governance_scenarios.py:54`.
+4. **Bodies.** The three hero_adventurers bodies (`data/content/world_modules/hero_adventurers.yaml`) and `EntityGenerator.spawn_hero` (`src/systems/world_systems/generator.py:150`) take the council's faction. Occupation `hero` is kept.
+5. **Relationship rows.** `data/content/social/faction_relationships.yaml` and the group lists in `perspectives.yaml`, as in spec section 8: drop the rows that have a town_council twin, and re-key the two forest_wardens rows.
+6. Tests, the three parity rows, the Bible lines (ch07 and `docs/mechanics/regional_sovereignty.md`), and a divergence entry with the next free number at commit time.
+
+## Out of Scope
+- Deleting `Faction.HERO_GUILD`, the `hero_guild` faction or `hero_guild_perspective`: stage 8e. Nine or more simulation scenarios still use the perspective.
+- `src/world/environment.py` (stronghold aura): R3b removes `get_aura_multipliers`. Do not edit the file.
+- `src/world/regional_sovereignty.py:48, :82`: R3.
+- A typed treasury per catalog faction: M2.
+- Files of #1203, 8a (3e8e9aec3) and R3b (31b046c03).
+
+## Acceptance Criteria
+- [ ] No town region is owned by `Faction.HERO_GUILD` at build or after a liberation, in any world.
+- [ ] G4 at t0: total coin and the town purse as ruled under "Open question 1"; no coin under `faction_hero_guild_gold`.
+- [ ] G4 on every tick, in each arm: change in total coin = declared mints - declared sinks, residual 0. No credit to `faction_hero_guild_gold` at head.
+- [ ] A before/after table of `serves()` for every faction in factions.yaml against the town owner (old: hero_guild, new: town_council). It is computed statically. Each changed cell is explained in the PR.
+- [ ] A checkpoint or campaign carry-over that holds `faction_hero_guild_gold` loses no coin, or the plan shows that none can be loaded across this change.
+- [ ] New numbers live in `data/`. The tuning-literal gate (#1211) passes; only rpg-planner writes law/move/not_tuning.
+- [ ] Changed fixtures are only those that assert the town's owner or the treasury key.
+- [ ] Behaviour kit in its own host slot, after R3b's kit, on a base that contains #1203: 7,200 ticks, 3 gate worlds at seed 42; deaths and pairs on seeds 42 and 123; hunger rows mandatory.
+- [ ] A SimQ pillar outside tolerance, or a new people-on-people fighting pair: stop and report to rpg-planner. No re-pin.
+- [ ] The PR body lists the @slow tests run and the tickets filed. It stops at "ready" until #1203 is merged.
+
+## Related Tickets
+- TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP (parent)
+- TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES (R2 keeps the MONSTER_HORDE side; whichever lands first, the other rebases)
+- TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH (8b, on main)
+
+## Related Docs
+- docs/plans/systemic_world/m1_kernel_spec_item_8.md
+- docs/world_rules/institutions-politics/politics-authority.md
+- docs/world_rules/material-economy/economy-exchange.md (EXCH-02)
+- docs/mechanics/regional_sovereignty.md
+- docs/mechanics/07_social_political_dynamics.md
+
+## Related Stored Artifacts
+- evidence/item8-rule-text-inputs (accepted-v2 rule text, sha256 3bd182b9)
+
+## Related Code Areas
+- src/worldbuilding/compiler.py, src/worldassembly/resolver.py, src/engine/world_dynamics.py, src/core/treasury.py
+- readers of the owner: src/engine/place_tax.py, src/engine/serves.py, src/engine/town_resolution.py, src/world/influence.py, src/world/region_threat_classifier.py
+
+## Assumptions / Open Questions
+Read by rpg-planner-ubuntu on main 5f9962387 by grep and reading; nothing was run.
+
+**Open question 1 (rpg-planner rules before any src change): the t0 purse.** The three G4 conditions sent on 2026-12-22 cannot all hold. `_compile_factions` adds 1,000 coin per declared faction to its legacy bucket. All three gate worlds declare hero_guild, forest_wardens and dwarven_mine_clan (all in bucket HERO_GUILD) and town_council. So BASE should start with 3,000 in the hero-guild purse, which towns spend, and 1,000 in the council purse, which no town spends. Total equal, town purse equal to 3,000, and nothing under the old key leaves the council's own 1,000 without a place.
+- A (recommended): add both. The council starts with 4,000 and the total is unchanged. The towns can spend 1,000 more than in BASE; the PR says so and the hunger rows show it.
+- B: the council starts with 3,000 and its idle 1,000 is not created. Town spending is unchanged; the total is 1,000 lower at t0, as a declared change.
+- Not an option: only re-pointing the owner. The town purse would fall from 3,000 to 1,000, and 3,000 would sit under the old key.
+
+**The plan answers each of these before any src change:**
+1. forest_wardens and dwarven_mine_clan stay in bucket HERO_GUILD. Where does their starting coin go, in the gate worlds and in the other worlds that declare them, so that none is credited to the old key?
+2. Liberation covers any region, not only towns. Which declared faction does a region with no town get?
+3. `src/domains/campaigns/runner.py:66` and `src/testing/scenario_runner.py:59` still build HERO_GUILD bodies: move them, or list them for 8e with the effect.
+4. What happens to a checkpoint or a campaign carry-over holding the old key?
+5. Who reads the SOVEREIGNTY_SHIFT subject string, and does any reader compare it with "HERO_GUILD"?
+6. The `treasury.py` docstring says only HERO_GUILD owns regions: rewrite it.
+7. The committed `data/worlds/*/resolved/` files name hero_guild populations. Are they regenerated, and do any pins move?
+
+**Settled by reading; the plan confirms, no more work:**
+- Stronghold aura: nothing in `src/` or `data/content/` builds a body with occupation "stronghold", so the aura never applies. R3b deletes it.
+- Suppression (`town_resolution.py:120`): `suppression_set` has no writer in `src/` that turns it on, so exempting council bodies has no effect today. The plan states this as latent.
+- Relation axes: `src/content_semantics/relation.py` decides on `hostility` and `territorial_conflict` only. No `src/` reader of `fear`, `trust` or `resource_competition` on relationship rows was found; the hits are per-body emotion and per-source trust. #1203 and the town-defence work may add one, so re-check on the final base.
+
+**Later work that may interact:** town defence will scale help by relation (1.0 same faction, 0.8 trusted). The trio joining the council can change it. Whichever lands second discloses it.
+
+## Durable state, lifecycle and clocks
+No new durable field. `RegionState.owner_faction_id` keeps its type (the legacy bucket). The town's coin stays in `AuthoritativeState.global_resources`, under another key.
+
+## Problem
+A town belongs to the hero guild, so the guild's purse pays the town's upkeep and takes its taxes. The accepted rule says a town is held by its own council.
+
+## Approach
+Read the owner from declared data with `town_council` as the default, move the coin to that owner's key, and move the trio into the council. Details go in the plan.
+
+## Revert Path
+Revert the PR. A checkpoint written after it holds the council key, so older checkpoints and newer ones do not mix (plan question 4).
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
