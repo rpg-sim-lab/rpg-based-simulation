@@ -106,6 +106,7 @@ class WorkerPacket:
     building_tiles: Dict[Tuple[int, int], str] = field(default_factory=dict)  # tile -> building kind (service reach, line of sight)
     town_center: Tuple[float, float] = (0.0, 0.0)                        # the town centre (movement)
     clans: Dict[str, Any] = field(default_factory=dict)                  # the clan registry (join / leave clan)
+    guilds: Dict[str, Any] = field(default_factory=dict)                 # the guild registry (the join decision reads its own open records)
 
     def __getattr__(self, name: str) -> Any:
         """Called only when normal lookup fails (so a present attribute costs nothing): an undeclared state field is an error, not a default."""

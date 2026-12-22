@@ -1,21 +1,21 @@
 {
-  "manifest_id": "prov_51bb305fcde579a5",
+  "manifest_id": "prov_732320890f38cbd6",
   "world_id": "crowded_frontier",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "c76eaae0da9ee49ed7779962af332f62881fd88b6f84992a41ab1d0d46f240a8",
+  "catalog_fingerprint": "0857e8adb24e997a19374574a90f1ce49bd720c2c6755ffb7c133ce5d516ae7a",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
-    "hero_adventurers": "9b0ff1d383b294faebd459136cfd085f19277a5b0f0bc57c18438ef3b8956c84",
+    "hero_adventurers": "6a69482428801f4ec418eba722efb6f120c19404a7030f1e11d66899f60c9314",
     "orc_clan_territory": "ef831c3098410e440c3e67d22c57f9e4ae6ee9cbb7e9ddaaf4bc02020e55f97e",
     "wild_edge_forage": "d8a0de2eac9569521b460a7a986b9b0bde683b81f8e7a86da78a84a80cb7bd3d"
   },
   "composition_fingerprint": "ba1c780fee163d5349990b97075bf70ba91dde1527dab518da61c00b9856be5a",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "51bb305fcde579a54fe05f8121ec0c90c14762b1dc07614d52e3819498955fc5",
-  "created_at": "2026-12-06T05:58:57.371537Z",
+  "content_fingerprint": "732320890f38cbd62d7e885e3af137bc214d1a220f3bc7a64b31efb73e95961c",
+  "created_at": "2026-12-17T08:12:22.576550Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -991,6 +991,19 @@
       "details": {
         "count": 1,
         "spawn_region": "hometown"
+      }
+    },
+    "guild_hall_0": {
+      "element_id": "guild_hall_0",
+      "element_type": "building",
+      "source_module": "hero_adventurers",
+      "recipe_type": "building_layout",
+      "parameters": {},
+      "profiles": {
+        "building_type": "guild_hall"
+      },
+      "details": {
+        "region": "hometown"
       }
     },
     "orc_stronghold": {

@@ -7,6 +7,7 @@
   default_inventory_profile: "hero_pocket"
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "HERO"
+  guild_affinity: "guild_hall"
 
 # STATE: EXISTING-LOGIC
 - id: "worker"
@@ -124,6 +125,7 @@
   default_cognition_profile: "arcane_scholar"
   compatible_traits: ["tool_user", "magic_sensitive"]
   legacy_engine_role: "HERO"
+  guild_affinity: "guild_hall"
 
 # STATE: ADDITIONAL
 - id: "ranger"
@@ -178,6 +180,7 @@
   default_cognition_profile: "practical_humanoid"
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "HERO"
+  guild_affinity: "guild_hall"
 
 # STATE: ADDITIONAL
 - id: "shaman"
@@ -187,6 +190,7 @@
   default_cognition_profile: "arcane_scholar"
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "HERO"
+  guild_affinity: "guild_hall"
 
 # STATE: ADDITIONAL
 - id: "brute"
