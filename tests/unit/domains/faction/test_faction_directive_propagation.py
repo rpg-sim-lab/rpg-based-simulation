@@ -35,13 +35,12 @@ def _make_route(family):
     )
 
 
-def _score(entity, route, faction_directives=None, factions=None):
+def _score(entity, route, faction_directives=None):
     """Call AdventureRouteScorer.score() and return the scored route."""
     from src.domains.adventure.scoring import AdventureRouteScorer
     return AdventureRouteScorer.score(
         entity, route,
         faction_directives=faction_directives,
-        factions=factions,
     )
 
 

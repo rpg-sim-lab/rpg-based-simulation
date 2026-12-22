@@ -535,7 +535,7 @@ rows:
   symbol: RoutineService.get_role_utility_boost
   name: EntityRole.WORKER
   count: 1
-  reason: routine utility boost by role (SHOPKEEPER, HERO, WORKER, GUARD)
+  reason: routine utility boost by role (WORKER)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/boss.py
   symbol: BossService.check_for_boss_spawn._is_active_living_boss
