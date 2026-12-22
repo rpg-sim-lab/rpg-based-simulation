@@ -108,7 +108,7 @@ rows:
   kind: call
   count: 1
   pair: true
-  reason: 'disclosed per #1093 7836541049, owner exception #1093 7949758094: asks whether the holder is hostile to the VICTIM, so nobody defends its own enemy; never decides who may be attacked'
+  reason: 'disclosed per #1093 7836541049, owner exception #1093 7949758094, extended by 7950561442: asks whether the holder is hostile to the VICTIM, so nobody defends its own enemy, and to the KNOWN attacker, so nobody walks against a body it has no quarrel with (can only remove an answer); never decides who may be attacked'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/engagement_candidates.py
   symbol: select_engagement_candidate

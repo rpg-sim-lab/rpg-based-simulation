@@ -219,23 +219,35 @@ def _defend_weight(entity: "EntityState") -> float:
     return 0.0 if archetype is None else float(archetype.defend_weight)
 
 
-def _relation(holder: "EntityState", affected: Optional["EntityState"], settings: DangerSettings) -> Tuple[float, bool]:
-    """(factor, is an ally) for how ``holder`` stands to the victim, from the two factions and the relationship catalog.
+def _relation(holder: "EntityState", other: Optional["EntityState"], at: Tuple[float, float], settings: DangerSettings) -> Tuple[float, bool, bool]:
+    """(factor, is an ally, is hostile) for how ``holder`` stands to ``other``, a report's victim or its known attacker, standing ``at``, from the two factions and the relationship catalog.
 
-    Anyone but the holder's own faction is answered only through a catalog row with hostility "none" and some trust: a victim gone from the world, or a faction with no row, gets 0."""
-    if affected is None:
-        return 0.0, False
-    if are_entities_allied(holder, affected):
-        return settings.same_faction_factor, True
-    distance = manhattan_tile_distance(holder.navigation.position, affected.navigation.position)
-    if are_entities_hostile(holder, affected, RelationContext(distance=distance, combat_engaged=True)):
-        return settings.hostile_factor, False
-    row = get_faction_semantics_service().relationship(source_identity(holder)[0], source_identity(affected)[0])
+    Anyone but the holder's own faction earns a factor only through a catalog row with hostility "none" and some trust: a body gone from the world, or a faction with no row, gets 0."""
+    if other is None:
+        return 0.0, False, False
+    if are_entities_allied(holder, other):
+        return settings.same_faction_factor, True, False
+    distance = manhattan_tile_distance(holder.navigation.position, at)
+    if are_entities_hostile(holder, other, RelationContext(distance=distance, combat_engaged=True)):
+        return settings.hostile_factor, False, True
+    row = get_faction_semantics_service().relationship(source_identity(holder)[0], source_identity(other)[0])
     if row is None or row.axes.get("hostility") != "none" or row.axes.get("trust") in (None, "none"):
-        return 0.0, False
+        return 0.0, False, False
     if row.axes.get("trust") == "high":
-        return settings.trusted_factor, True
-    return settings.other_factor, False
+        return settings.trusted_factor, True, False
+    return settings.other_factor, False, False
+
+
+def _victim_relation(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> Tuple[float, bool, bool]:
+    victim = state.entities.get(report.affected_id)
+    return _relation(holder, victim, report.place if victim is None else victim.navigation.position, settings)
+
+
+def _against_attacker(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> bool:
+    """True when the report names no attacker, or one the holder is hostile to. It can only remove an answer. The attacker is placed where the report says."""
+    if report.source_id is None:
+        return True
+    return _relation(holder, state.entities.get(report.source_id), report.place, settings)[2]
 
 
 def _closeness(holder: "EntityState", report: DangerReport, settings: DangerSettings) -> float:
@@ -252,7 +264,9 @@ def _can_win(state: "AuthoritativeState", holder: "EntityState", report: DangerR
 
 
 def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tuple[ReportedDanger, ...]:
-    """The held reports the subject would answer at all, with the factor of each (weight x closeness x relation to the victim x can-win, every one in [0, 1])."""
+    """The held reports the subject would answer at all, with the factor of each (weight x closeness x relation to the victim x can-win, every one in [0, 1]).
+
+    A report whose known attacker the subject is not hostile to gets no answer."""
     reports = entity.cognition.memory.dangers
     weight = _defend_weight(entity) if reports else 0.0
     if weight <= 0.0:
@@ -260,7 +274,9 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
     settings = danger_settings()
     answers: List[ReportedDanger] = []
     for report in reports:
-        relation, _ = _relation(entity, state.entities.get(report.affected_id), settings)
+        if not _against_attacker(state, entity, report, settings):
+            continue
+        relation = _victim_relation(state, entity, report, settings)[0]
         factor = weight * _closeness(entity, report, settings) * relation
         if factor > 0.0:
             factor *= _can_win(state, entity, report, settings)
@@ -275,7 +291,7 @@ def reported_ally_attackers(entity: "EntityState", state: "AuthoritativeState") 
     if not named:
         return frozenset()
     settings = danger_settings()
-    return frozenset(r.source_id for r in named if _relation(entity, state.entities.get(r.affected_id), settings)[1])
+    return frozenset(r.source_id for r in named if _victim_relation(state, entity, r, settings)[1])
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ the objective
@@ -290,9 +306,9 @@ def is_report_objective(project: "ProjectState", objective: "ObjectiveState") ->
             and objective.target_entity_id is None and objective.target_position is not None)
 
 
-def report_outcome(entity: "EntityState", project: "ProjectState", objective: "ObjectiveState") -> Optional[Tuple[ObjectiveStatus, ProjectStatus]]:
-    """FAILED / ABANDONED once the subject holds no report the objective stands for (the phase recorded why), else None."""
-    if any(report_target_id(r) == objective.target for r in entity.cognition.memory.dangers):
+def report_outcome(entity: "EntityState", state: "AuthoritativeState", objective: "ObjectiveState") -> Optional[Tuple[ObjectiveStatus, ProjectStatus]]:
+    """FAILED / ABANDONED once the report the objective stands for is gone (the phase recorded why) or the subject would no longer answer it, else None."""
+    if any(report_target_id(a.report) == objective.target for a in reported_dangers(entity, state)):
         return None
     return ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
 

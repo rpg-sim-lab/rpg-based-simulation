@@ -169,7 +169,7 @@ def test_the_answer_follows_the_archetype_weight_and_the_relation_to_the_victim(
 ])
 def test_another_faction_is_answered_only_through_a_row_with_no_hostility_and_some_trust(holder_faction, victim_faction, expected):
     holder, victim = _body(3, holder_faction, 15, "frontier_guard"), _victim(faction=victim_faction)
-    relation, ally = dr._relation(holder, victim, danger_settings())
+    relation, ally, _ = dr._relation(holder, victim, victim.navigation.position, danger_settings())
     assert relation == expected and not ally
 
 
@@ -179,6 +179,16 @@ def test_a_killed_victim_of_the_same_faction_is_still_answered():
     guard = _with(_guard(3, 15), _report())
     answers = dr.reported_dangers(guard, _state(dead, guard))
     assert answers and answers[0].factor > 0.0
+
+
+def test_a_known_attacker_the_holder_is_not_hostile_to_gets_no_answer_and_ends_the_walk():
+    hunter = _body(BANDIT, "hero_guild", 0, "adventurer_hero")
+    known = _report(source=BANDIT)
+    guard, _, step = _answering(_guard(3, 15), known)
+    assert dr.reported_dangers(guard, _state(hunter, _victim(), guard)) == ()
+    assert dr.report_outcome(guard, _state(hunter, _victim(), guard), step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
+    assert dr.reported_dangers(guard, _state(_bandit(), _victim(), guard))
+    assert dr.reported_dangers(_with(_guard(3, 15), _report()), _state(hunter, _victim(), _guard(3, 15)))  # an unknown attacker is still answered
 
 
 def test_a_reported_score_never_exceeds_the_seen_one_and_a_tie_goes_to_the_seen_target():
@@ -208,8 +218,8 @@ def test_the_target_id_survives_an_upgrade():
 
 def test_an_answer_whose_report_is_gone_closes_the_project():
     guard, project, step = _answering(_guard(3, 15), _report())
-    assert dr.report_outcome(guard, project, step) is None
-    assert dr.report_outcome(_with(guard), project, step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
+    assert dr.report_outcome(guard, _state(_victim(), guard), step) is None
+    assert dr.report_outcome(_with(guard), _state(_victim(), guard), step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
 
 
 def test_seeing_the_attacker_re_points_the_same_project_with_the_candidate_score():

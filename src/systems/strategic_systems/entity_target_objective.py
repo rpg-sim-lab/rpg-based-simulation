@@ -137,7 +137,7 @@ def objective_outcome(
     if project.kind == GoalKind.COMBAT_RETREAT:
         return retreat_outcome(hero, state, project, objective)
     if is_report_objective(project, objective):
-        reported = report_outcome(hero, project, objective)
+        reported = report_outcome(hero, state, objective)
         return None if reported is None else ObjectiveOutcome(*reported)
     outcome = entity_target_outcome(hero, state, objective) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
     return None if outcome is None else ObjectiveOutcome(*outcome)

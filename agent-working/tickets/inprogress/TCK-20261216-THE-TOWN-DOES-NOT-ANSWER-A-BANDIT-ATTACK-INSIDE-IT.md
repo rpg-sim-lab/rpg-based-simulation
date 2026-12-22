@@ -117,6 +117,10 @@ Left out: fleeing on a cry, guard duty, occlusion, passing reports on. Nothing i
 Revert the PR. The cell 3 re-anchor waits for this ticket, so a revert leaves it HELD.
 
 ## Implementation Notes
+For the PR body (owner #1093 7949758094, 7950561442):
+- One new faction-verdict row (`danger_reports.py` `_relation`): asks about the victim and the known attacker.
+- Groups ignored for lack of a relationship row: town: forest wardens, arcane circle, dwarven mine clan, spirit court; hero guild: arcane circle, dwarven mine clan.
+- A weight of 0.1 (workers, merchants, town healer) is too low to act on, so none of them come to help.
 
 Step A code, 2026-12-22 (plan.md; deviations listed at its end). New: `src/engine/danger_reports.py` (writer, scoring reads, wake), `src/content/danger_settings.py`, `data/content/perception/danger_settings.yaml`, `src/domains/combat_engagement/real_combat.py` (moved from `phase.py`). The writer runs after combat engagement in the apply pipeline. Wake: the strategic pass weighs a new report on the next tick, and the scheduler wakes a working body only when the report has become its current project.
 

@@ -83,3 +83,4 @@ New: `danger_reports.py`, `danger_settings.yaml`, `src/content/danger_settings.p
 5. **Values the plan does not give:** `report_merge_radius_tiles` 3, `cannot_win_factor` 0.5.
 6. **Faction verdict:** one new call site, `_relation`. The owner approved its one row in the pinned list (#1093 7949758094, 2026-12-22); the PR body discloses it.
 7. **judge_power** (after #1203) reads true power for a FOUGHT opponent even when unseen; it is called as it is. Lines at 6984ae31a: `power_judgement.py:61` (true power read), `:91-99` (`_basis` returns FOUGHT without `seen`); caller `danger_reports.py:242-247` (`_can_win`).
+8. **Who gets an answer** (owner #1093 7950561442): 0.3 only through a row with hostility none and some trust; no answer against a known attacker the hearer is not hostile to (`_relation`, placed at the report's place); `report_outcome` ends a walk that would no longer be answered.
