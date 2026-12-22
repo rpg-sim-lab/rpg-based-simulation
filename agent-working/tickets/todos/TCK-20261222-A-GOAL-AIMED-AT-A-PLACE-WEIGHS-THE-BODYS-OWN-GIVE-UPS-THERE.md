@@ -33,25 +33,39 @@ R2
 files 8; src 51-150; layers 2
 
 ## Request Summary
-Found by the reading task of TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES. A body remembers that it gave up on a place, and that memory stops it from walking there again too soon. It does not lower the score of the goal that wants the place. So the goal can win again at the next decision, and lower goals are shut out while the body stands still. BLOCKED: the design is with rpg-designer, and it is a behaviour change, so the code also waits for a landing window.
+Found by the reading task of TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES. A body remembers that it gave up on a place, and that memory stops it from walking there again too soon. It does not lower the score of the goal that wants the place. So the goal can win again at the next decision, and lower goals are shut out while the body stands still.
+
+The design is ruled (rpg-designer, 2026-12-22, by reading on d4b3f3b4c, relayed by rpg-planner). BLOCKED: the guild fix lands first, and this is a behaviour change that needs its own landing window.
 
 ## Scope
-Not ruled yet. The proposal put to rpg-designer:
-- One general rule for every goal aimed at a place, not a patch of the guild join.
-- It reads only the subject's OWN record of the place (the navigation experience), never the world's map.
-- It reuses the rule that already decides when a place is due for another try (`due_reason`, `src/strategy/experience_due.py`), so walk target and goal cannot disagree.
+rpg-designer's ruling, 2026-12-22:
+1. Reuse the walk's question. Goal choice asks `destination_suppressed`; `due_reason` decides when a place is open again. No second rule.
+2. It closes the PLACE, not the want.
+   - A scorer with several places takes the next one.
+   - A need with no other place keeps its value and reports no open step. Hunger is never set to 0.
+   - A plain want with no other place scores 0.
+3. OCCUPIED records are left out: they are a 10-tick wait, not a failure.
+4. The current project is compared at its closed value. Dropping only the candidate would leave the join holding at its stored 26 + 9, because ch04 keeps a stored score.
+5. The worst case, a wall, is tested: a static-only record comes due only once the body is more than 5 tiles from where it gave up.
+6. The memory fades. The short rule for one more try stays, and a longer one is added: after `access_giveup_limit` (4) real give-ups at one place for one purpose, the place is closed to goal choice for a window held in data (start at 600, as `place_recheck_ticks`), then tried again. Moving away does not reopen it. A severe need that the place serves does.
+7. That count runs across projects; today it restarts with each project. It is probably a new durable count, so the plan needs the design-fit review.
+8. Fixed places only. Goals aimed at a creature keep their own end rules. Existing delays do not change.
 
 ## Out of Scope
 - The utilities of the guild join and the guild visit (their own ticket).
 - How the walker goes around obstacles, and why particular tiles are given up on (TCK-20261121-TWO-ANCHOR-TILES-ARE-GIVEN-UP-ON-BY-MANY-SUBJECTS-FOR-THOUSANDS-OF-TICKS).
 
 ## Acceptance Criteria
-- In a kernel scenario, a body whose guild hall is walled off gives up on it, and then takes another goal it can act on (a quest visit to a reachable town hall), while the record is not due.
-- When the place becomes due again, the goal can win again.
-- The same holds for one goal that is not a guild goal, by the same code path.
-- A body with no give-up record scores exactly as before.
-- Hunger, sleep and danger keep their present outcome when the only place that serves them was given up on, or rpg-designer has ruled otherwise.
-- No scorer reads the world's true reachability.
+- Kernel scenario, the wall: a body whose guild hall is walled off gives up on it and then takes a goal it can act on (a quest visit to a reachable town hall), also when it has not moved more than 5 tiles.
+- The strict xfail "a hero whose hall cannot be reached still visits", left by the guild fix, is removed and passes. The limits line in ch07 that names it is removed.
+- The join does not hold on its stored score: with the join as the CURRENT project and its place closed, another goal can replace it.
+- After 4 real give-ups across more than one project, the place stays closed for the window even when the body moves away; after the window the goal can win again.
+- A severe need served at the place reopens it.
+- OCCUPIED records neither close a place to goal choice nor count toward the 4.
+- A scorer with a second place turns to it. A need with no other place keeps its value and reports no open step. A plain want with no other place scores 0.
+- The same rule holds for one goal that is not a guild goal, through the same code path.
+- A body with no give-up record scores exactly as before. Goals aimed at a creature do not change.
+- The window is in data; no scorer reads the world's true reachability.
 
 ## Related Tickets
 - TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES (found there)
@@ -72,14 +86,12 @@ None.
 - src/systems/strategic_systems/intelligence.py, src/systems/strategic_systems/blocker_lifecycle.py (`giveup_project_end_update`)
 
 ## Assumptions / Open Questions
-1. OPEN, with rpg-designer: does the remembered give-up fade with time, or hold until something changes? What the code does today for the WALK TARGET is a mix: an oscillation is due after 100 ticks, a block with bodies after 50, an occupied place after 10; a block by walls or terrain only is never due by time. Any record is also due once the body has moved more than 5 tiles from where it gave up, or when a severe need is served there (`data/content/strategy/navigation_experience_settings.yaml`, `next_review_tick_of`, `due_reason`).
-2. OPEN: does the goal score 0 while the place is refused, or less than usual?
-3. OPEN: if another building of the same kind stands, does the goal turn to it?
-4. The record is kept per place AND purpose, and the purpose comes from the current project. A scorer runs before there is one, so the design must say which purpose it asks about.
-5. A rule for all place goals moves many runs. It needs a full behaviour kit.
+1. For the plan: the record is kept per place AND purpose, and the purpose comes from the current project. A scorer runs before there is one, so the plan must say which purpose it asks about.
+2. For the plan: where the count across projects lives, how it is bounded, and when it ends (`navigation_experience_cap` is 8 records today).
+3. A rule for all goals aimed at a fixed place moves many runs. It needs a full behaviour kit.
 
 ## Durable state, lifecycle and clocks
-No new record is expected: the navigation experience exists, is hashed and is checkpointed. The review clock is the present one.
+The navigation experience exists, is hashed and is checkpointed. New: probably a count of real give-ups per place and purpose that outlives a project, and the tick its closed window ends. The plan gives its typed model, location, lifecycle, checkpoint fields and inspection view, and goes to the design-fit review (docs/guides/delivery_process.md).
 
 ## Problem
 `destination_suppressed` is asked before a walk target is written, not when a goal is scored. After repeated give-ups the project ends (`giveup_project_end_update`), and the next decision can choose the same goal, with a new project whose count starts at zero.
@@ -87,7 +99,7 @@ No new record is expected: the navigation experience exists, is hashed and is ch
 Seen by reading only. No run has shown it for a guild hall. In the shipped worlds a static check found no hall that cannot be reached: 10 worlds have eligible bodies, and over seeds 42 to 46 all 155 body and hall pairs, and all 155 body and town hall pairs, are connected and are walked by the real movement code with the body alone in the world. No open tile of any shipped world is cut off from its hall. The check does not cover other bodies in the way, or walls and buildings that appear during a run.
 
 ## Approach
-Waits for the ruling.
+Per the ruling in Scope. Lands after the guild fix.
 
 ## Revert Path
 Revert the fix commit; no data migration is expected.

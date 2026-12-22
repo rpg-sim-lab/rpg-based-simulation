@@ -30,7 +30,7 @@ P1
 R2
 
 ## Estimate
-files 6; src <=50; layers 1
+files 6; src 1-50; layers 1
 
 ## Request Summary
 Fix the defect found by TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE. Child of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP. The design is ruled (rpg-designer, C, 2026-12-22). BLOCKED: the code waits for a landing window.
@@ -42,6 +42,11 @@ rpg-designer ruled C (a utility changes) on 2026-12-22.
 - A load check: join > visit, else the content fails to load with a clear message.
 - No general tie rule.
 - Text: the `GuildNeedScorer` docstring, the feature_flags.py comment, parity docs/parity_ledger/strategic_cognition.yaml (about line 3295) and the tests/unit/worldassembly/test_corpus_diversity.py comments that say the flag is OFF.
+
+Confirmed on 2026-12-22 after the before-the-code reading (see Implementation Notes): C stands at 26 / 25, and this fix goes before the general ticket.
+- A visit under way finishes first; the join comes after it. That is accepted, not a defect.
+- "A hero whose hall cannot be reached still visits" moves to TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE. This PR carries it as a strict xfail that cites that ticket, plus a limits line in ch07.
+- The kit reports, per body, the guild_join give-ups and the DESTINATION_GIVEN_UP project ends. Disclosed, not blocking.
 
 Rejected:
 - A (the join comes first on a tie) and B (the visit scores 0 until the body is a member): the order would still rest on a kind name, and only on an exact tie, which boredom can break by accident.
@@ -60,7 +65,9 @@ Not a gap: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_wo
 - A full crowded_frontier run records a join, or this ticket states why not.
 - The two stale texts are corrected: the `GuildNeedScorer` docstring (src/ai/goals/scorers.py) and the `ENABLE_GUILD_QUEST_GENERATION` comment (src/domains/optimization/feature_flags.py).
 - With the quest flag ON, an eligible hero joins, then goes on visiting.
-- A hero whose hall cannot be reached still visits; the join does not starve visits.
+- A body in mid-visit joins after the visit ends (test).
+- "A hero whose hall cannot be reached still visits" is a strict xfail citing TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE, and ch07 carries the limits line.
+- The kit's report lists guild_join give-ups and DESTINATION_GIVEN_UP ends per body, and the PR body discloses them.
 - A world without a guild is unchanged.
 - The load check fails on join <= visit.
 - Before the code, checked by reading and answered in this ticket: can a factor that applies to only one of the two (boredom, continuation, capacity) still put the visit above 26?
@@ -69,6 +76,7 @@ Not a gap: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_wo
 ## Related Tickets
 - TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE (diagnosis, done)
 - TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP (parent)
+- TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE (the unreachable hall)
 
 ## Related Docs
 - docs/mechanics/07_social_political_dynamics.md
@@ -82,7 +90,7 @@ Not a gap: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_wo
 - src/core/strategic.py (GoalKind tie order), src/systems/strategic_systems/intelligence.py
 
 ## Assumptions / Open Questions
-- Answered 2026-12-22, yes: a one-sided factor can still put the visit above the join, and an unreachable hall starves visits (Implementation Notes). Back to rpg-designer.
+- Answered 2026-12-22, yes: a one-sided factor can still put the visit above the join, and an unreachable hall starves visits (Implementation Notes). Ruled the same day: C stands, and the unreachable hall is the general ticket (Scope).
 - This is a behaviour PR; it waits for a landing window.
 
 ## Durable state, lifecycle and clocks
@@ -130,7 +138,13 @@ The join also scores 0, and the visit then wins, when the world has no guild, th
 
 Not checked: how often a hall is unreachable in the shipped worlds, and the movement code that files a give-up.
 
-No design change is proposed. The answer is yes, so the ruled values go back to rpg-designer through rpg-planner.
+No design change is proposed. The answer is yes, so the ruled values go back to rpg-designer through rpg-planner. (Answered 2026-12-22: C stands, see Scope.)
+
+### Can the shipped halls be reached? (static check, rpg-planner-ubuntu, main d4b3f3b4c, 2026-12-22)
+Yes, all of them. 24 worlds, seeds 42 to 46, no kernel run. 10 worlds have a guild and eligible bodies.
+- Connected (4-neighbour flood fill over the engine's static obstruction rule, to a tile within 1 of the building): 155 of 155 body and guild hall pairs, and 155 of 155 body and town hall pairs. No open tile of these worlds is cut off from its hall.
+- Walked by the real `MovementSystem.resolve_move` with the body alone in the world: all 310 arrive, with no give-up. The longest is 362 ticks, in frontier_marches, where one eligible body starts about 230 tiles from its hall.
+- Not covered: other bodies in the way, and walls or buildings that appear during a run.
 
 ## Test Summary
 
