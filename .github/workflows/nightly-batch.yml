@@ -1,0 +1,162 @@
+name: Nightly batch
+
+# The nightly long-run batch of the one-week trial (#1093 7952409049; rules: #634 comment 7952322902; runbook: docs/testing/nightly_batch_runbook.md).
+# ADVISORY: not a required check, nothing waits on it. 3 worlds x 8 seeds x 7,200 ticks in fresh pinned processes (rpg_gate_harness with its own
+# config and metrics module), compared per cell with the last good batch of main and the fixed baseline. A scheduled run is skipped when src/,
+# data/ and config/ are unchanged since the last completed batch.
+
+on:
+  schedule:
+    # Once a day, clear of the other schedules; GitHub may start it hours late.
+    - cron: "17 17 * * *"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or SHA to run (default: the ref the workflow was dispatched from)"
+        required: false
+        default: ""
+      seeds:
+        description: "Seeds, space or comma separated (default: the config's 8)"
+        required: false
+        default: ""
+      batch:
+        description: "Count this run as a batch (early batch): only from main, on a commit of main, with the config's seeds"
+        type: boolean
+        required: false
+        default: false
+      reference_run_ids:
+        description: "Compare with exactly these runs instead of the last good batch and the baseline"
+        required: false
+        default: ""
+
+concurrency:
+  group: nightly-batch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: "Plan: one commit, shards"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      seeds: ${{ steps.plan.outputs.seeds }}
+      batch: ${{ steps.plan.outputs.batch }}
+      skip: ${{ steps.plan.outputs.skip }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+      - run: uv sync --locked --no-install-project --no-group lint
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          SEEDS: ${{ inputs.seeds }}
+          BATCH: ${{ inputs.batch }}
+          REFERENCE: ${{ inputs.reference_run_ids }}
+        run: |
+          python -m tools.test_architecture.nightly_batch_runs plan --event "$EVENT" --ref-name "$REF_NAME" --sha "$(git rev-parse HEAD)" \
+            --repo "$REPO" --seeds "$SEEDS" --batch "${BATCH:-false}" --reference-run-ids "$REFERENCE" > plan.txt
+          cat plan.txt | tee -a "$GITHUB_OUTPUT"
+
+  shard:
+    name: "Shard ${{ matrix.world }} ${{ matrix.half }}"
+    needs: plan
+    if: ${{ needs.plan.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+      - run: uv sync --locked --no-install-project --no-group lint
+      - name: Run this shard's cells
+        env:
+          WORLD: ${{ matrix.world }}
+          SEEDS: ${{ matrix.seeds }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          python -m tools.test_architecture.nightly_batch_runs shard-config --world "$WORLD" --seeds "$SEEDS" --out shard.yaml
+          OBS_CAUSE_RECORD_DIR="$PWD/cause-records" python -m tools.test_architecture.rpg_gate_harness --config shard.yaml \
+            --metrics-module tools.test_architecture.nightly_batch_metrics --out docs-out --workers 2 --timeout 3000 --sha "$SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: nightly-batch-docs-${{ matrix.world }}-${{ matrix.half }}
+          path: docs-out/
+          retention-days: 30
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: nightly-batch-records-${{ matrix.world }}-${{ matrix.half }}
+          path: cause-records/
+          retention-days: 14
+          overwrite: true
+
+  report:
+    name: "Nightly batch"
+    needs: [plan, shard]
+    # A failed or timed-out shard must still be reported (its cells read not measured), so this runs unless cancelled or skipped by the plan.
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.skip != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+      - run: uv sync --locked --no-install-project --no-group lint
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: nightly-batch-docs-*
+          path: docs-in
+          merge-multiple: true
+      - name: Collect and compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          SEEDS: ${{ needs.plan.outputs.seeds }}
+          BATCH: ${{ needs.plan.outputs.batch }}
+          RUN_ID: ${{ github.run_id }}
+          REFERENCE: ${{ inputs.reference_run_ids }}
+        run: |
+          mkdir -p docs-in
+          python -m tools.test_architecture.nightly_batch_runs collect --docs docs-in --sha "$SHA" --seeds "$SEEDS" --run-id "$RUN_ID" --batch "$BATCH" --out summary.json
+          rc=0
+          python -m tools.test_architecture.nightly_batch_runs report --summary summary.json --repo "$REPO" --reference-run-ids "$REFERENCE" --out-md report.md || rc=$?
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: ${{ needs.plan.outputs.batch == 'true' && 'nightly-batch-summary' || 'nightly-batch-other' }}
+          path: |
+            summary.json
+            report.md
+          retention-days: 30
+          overwrite: true
