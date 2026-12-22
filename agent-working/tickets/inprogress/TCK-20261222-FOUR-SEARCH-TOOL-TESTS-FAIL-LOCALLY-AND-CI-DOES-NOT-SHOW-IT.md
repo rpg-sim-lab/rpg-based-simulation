@@ -120,6 +120,8 @@ Warm against cold, 2026-12-22 16:27Z, after q273 ended; no other agent-working j
 
 **Dropped limit, pending the owner (2026-12-22).** Both slow tests carried the 2 s check. 476426b18 removes it from `test_existing_ticket_query_still_works` (`assert elapsed < 2.0`) on a mistaken instruction: the planner had read a cut-off listing and took it that the test never checked time, and the implementer had the line in view and did not say so. The removal needs the owner's yes, asked together with the limit for the other test. If the answer is no, the time check goes back into both. No code change until then.
 
+Title check seen red by itself (scratch copy): the ticket's 3 rows rewritten to hold only its id (text, vector and keyword file). The id check passes, then the test fails with "is not in the top 10" for the title query.
+
 ## Test Summary
 
 ## Files Changed
