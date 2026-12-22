@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT
-phase: open
+phase: inprogress
 date: 2026-12-22
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 Context pilot: check one live compaction and report on the pilot window
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
