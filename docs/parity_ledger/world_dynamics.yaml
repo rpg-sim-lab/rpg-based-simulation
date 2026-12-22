@@ -2009,9 +2009,9 @@
     Cross-references WORLD-123 (the population-pressure nudge mechanism this path
     participates in, via world_updates={region.id: WorldUpdate(region_id=region.id,
     population_young_births_delta=1)} on the pair_update StateUpdate).'
-  test_path: tests/unit/world/test_reproduction_humanoid_cadence.py::test_eligible_adult_alive_same_location_same_race_pair_produces_birth;
-    tests/integration/optimization/test_component_patch_apply_parity.py::test_humanoid_reproduction_commits_through_authoritative_apply_path;
-    tests/unit/world/test_reproduction_humanoid_cadence.py::test_humanoid_birth_nudges_young_cohort_by_one
+  test_path: tests/unit/world/test_births.py::test_a_fed_pair_in_range_conceives_and_bears_one_child_at_term_with_the_declared_shape;
+    tests/integration/optimization/test_component_patch_apply_parity.py::test_birth_commits_through_authoritative_apply_path;
+    tests/unit/world/test_births.py::test_a_birth_nudges_the_region_young_births_by_one_at_term_in_the_mothers_region
   divergence_note: null
   proof_type: parity
   legacy_evidence: null

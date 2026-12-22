@@ -102,7 +102,7 @@ Revert the PR; no data or schema change.
 - Gap (rpg-planner, 2026-12-22): world maturity advancement and the ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH branch, both in `CalamityService.process_world_dynamics`, have no mechanism binding. No new ticket and no new entry in this PR.
 - Deleting `apply_calamity_consequences` removed the only binding on `CalamityService`; `_spawn_world_boss` is now bound under `world_boss_spawn` (completeness pins unchanged).
 - Review fixes (rpg-planner, local review of ec83272d0): stale doc/parity mentions of the removed genetics parameters; the reader-less `factions` argument removed from `AdventureRouteScorer.score` and `AdventureDecisionService.decide`; a second U-02 test on `PartnerFitEvaluator`.
-- Found, not fixed (rpg-planner places them): progression.yaml and world_dynamics.yaml cite two tests in test_component_patch_apply_parity.py that do not exist on main either (test_natural_creature_spawn_commits_through_authoritative_apply_path, test_humanoid_reproduction_commits_through_authoritative_apply_path).
+- Dead parity test citations (placed per rpg-planner, 2026-12-22): PROG-124 drops its two natural-creature citations (function retired, no replacement); WORLD-122 now cites the three matching births tests. WORLD-122's `v2_evidence` still names the retired `reproduction_humanoid.py`: not changed.
 - Two reds seen once in a batch run at ec83272d0 (executor_equivalence_long frontier s44, pillars_table) pass run alone on the head and on base 8a9d9dec8. The cause, per-test time limits under load, is inferred: the tracebacks were dropped.
 
 ## Test Summary
