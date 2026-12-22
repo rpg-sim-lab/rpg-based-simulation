@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Rendered by `python -m tools.test_architecture.behaviour_kit job`; do not edit. Review = template sha + params.json + `job --check <dir>`.
-# template sha256: de547110ce10c9aee1f0b7cda21f2edbdce76bc014652110187dfa8f82629aa5
+# template sha256: 67c7d1480150e18acf9b1bada61a00c7b4e6303a63fe28b5920544a92f718abd
 # params sha256:   6fc732bfe5e4f5db1428c463ddb2c8476990c6907e414c86e35b78c420346f59
 # base/head = the change under test; kit_head = the kit code that runs (HEAD_WANT, when the queue sets it, must equal it).
 set -u
-echo "template sha256 de547110ce10c9aee1f0b7cda21f2edbdce76bc014652110187dfa8f82629aa5"
+echo "template sha256 67c7d1480150e18acf9b1bada61a00c7b4e6303a63fe28b5920544a92f718abd"
 echo "params sha256   6fc732bfe5e4f5db1428c463ddb2c8476990c6907e414c86e35b78c420346f59"
 BASE=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 HEAD_CHANGE=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

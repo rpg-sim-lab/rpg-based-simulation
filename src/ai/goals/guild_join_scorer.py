@@ -2,13 +2,10 @@
 from __future__ import annotations
 
 from src.ai.goals.base import GoalScore, GoalScorer
-from src.content.guild_affinity import guild_affinity_of
+from src.content.guild_affinity import guild_affinity_of, guild_settings
 from src.core.state import AuthoritativeState, EntityState, guild_memberships_of
 from src.core.strategic import GoalKind
 from src.engine.spatial_query import SpatialQueryService
-
-# A moderate, non-urgent want, level with GuildNeedScorer's visit: a body's hunger, rest and danger all outscore it, so joining happens in a quiet hour.
-_JOIN_UTILITY = 25.0
 
 
 class GuildJoinScorer(GoalScorer):
@@ -32,4 +29,4 @@ class GuildJoinScorer(GoalScorer):
         hall = SpatialQueryService.nearest_building(state, entity.navigation.position, guild_id)
         if hall is None:
             return none
-        return GoalScore(kind=GoalKind.GUILD_JOIN, utility=_JOIN_UTILITY, target_id=str(hall.id), target_pos=hall.position)
+        return GoalScore(kind=GoalKind.GUILD_JOIN, utility=guild_settings().join_utility, target_id=str(hall.id), target_pos=hall.position)

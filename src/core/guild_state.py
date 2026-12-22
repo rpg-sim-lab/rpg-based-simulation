@@ -65,8 +65,9 @@ class GuildState:
 
     def to_canonical_dict(self) -> Dict[str, Any]:
         """The guild as a plain dict for the digest: hall ids and records sorted."""
-        if self._canonical_cache is not None:
-            return self._canonical_cache
+        cached: Optional[Dict[str, Any]] = self._canonical_cache
+        if cached is not None:
+            return cached
         res: Dict[str, Any] = {
             "guild_id": self.guild_id,
             "name": self.name,
