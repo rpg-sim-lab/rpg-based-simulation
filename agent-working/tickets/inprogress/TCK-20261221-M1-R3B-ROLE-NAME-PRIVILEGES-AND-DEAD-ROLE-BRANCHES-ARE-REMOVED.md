@@ -97,6 +97,8 @@ Delete each branch so the shared rule decides; one commit per row group; tests p
 Revert the PR; no data or schema change.
 
 ## Implementation Notes
+- rpg-planner answers (2026-12-22): Q1 delete R3-07 and its pin; Q2 keep cost_gold/HIRE_SUPPORT; Q3 remove HERO's +10 (the spec's "match no goal" is false for HERO + QUEST: live change); Q4 the halving only (R3-08, R3-10 still read HERO).
+- testing-planner said yes (relayed by the lead via rpg-planner, 2026-12-22) to the tests/architecture deletions: 17 allowlist rows and test_calamity_intensity_producer_unwired.py, on condition each src removal is in this PR. No line is added under tests/architecture.
 
 ## Test Summary
 
