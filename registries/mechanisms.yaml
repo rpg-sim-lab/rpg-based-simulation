@@ -2603,11 +2603,10 @@ mechanisms:
   # with this split.
   - id: calamity_intensity
     layer: world
-    summary: "Would make a disaster in a region grow more severe. The code that raises it is never called, so disasters do not intensify today."
+    summary: "Would make a disaster in a region grow more severe. Nothing raises it today, so disasters do not intensify."
     systems: [world]
     depends_on: []
-    state: orphan
-    implemented_by: [src/world/calamity.py::CalamityService::apply_calamity_consequences]
+    state: gap
     verified:
       instrument: corpus_run
       verdict: observed
@@ -2633,6 +2632,9 @@ mechanisms:
         therefore NOT the producer to wire. When the escalation producer is implemented, rebind
         `implemented_by` to it and move `state`. World-boss emergence is deferred by the owner and is
         not evidence for this entry.
+        **TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED (2026-12-22):** `apply_calamity_consequences` is deleted (owner decision 10, ENV-06: not the producer to
+        wire). The real producer is not built; calamity_intensity stays 0.0. State `orphan` -> `gap`. The verdict above is history.
+
   - id: world_boss_spawn
     layer: world
     summary: "Powerful bosses could spawn in badly scarred regions. This is switched off on purpose for now."

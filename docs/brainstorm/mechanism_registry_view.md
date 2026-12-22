@@ -36,7 +36,7 @@ All 113 mechanisms, one row each, sorted by priority (`layer weight × transitiv
 | `camp` | region | done | runtime | observed | 2 | 1 |
 | `regional_sovereignty` | region | done | runtime | observed | 2 | 1 |
 | `world_compilation` | world | done | runtime | observed | 2 | 2 |
-| `calamity_intensity` | world | orphan | runtime | observed | 1 | 1 |
+| `calamity_intensity` | world | gap | runtime | observed | 1 | 1 |
 | `corpse_goods_conservation` | world | partial | static | observed | 1 | 1 |
 | `action_pacing_readiness` | entity | done | runtime | observed | 0 | 0 |
 | `adventure_routing` | entity | done | static | observed | 0 | 0 |

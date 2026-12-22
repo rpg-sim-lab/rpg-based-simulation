@@ -92,7 +92,7 @@ Conquest and liberation trigger at `CONQUEST_THRESHOLD = -50.0` / `LIBERATION_TH
 A region taken by the Monster Horde changes owner and nothing else: no stronghold entity is created, so a conquest adds no
 entity and does not move `next_entity_id`. The one recovery path is unchanged: an invader-owned region is freed when its
 influence climbs back to `LIBERATION_THRESHOLD = +50.0`, and influence moves only on deaths. The "Aura of Despair" read
-(`world/environment.py`) still looks for stronghold-kind entities, so it applies only where a world authors one. Interim: the
+of stronghold-kind entities is removed (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED). Interim: the
 influence-from-deaths trigger and the Monster Horde as a taker are label-driven; they are re-anchored with caused war and
 peace (not before M3).
 

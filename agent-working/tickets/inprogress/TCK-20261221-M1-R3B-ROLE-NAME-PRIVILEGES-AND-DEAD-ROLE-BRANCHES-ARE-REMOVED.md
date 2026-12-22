@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED
-phase: open
+phase: implement
 date: 2026-12-21
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 R3b: role-name privileges and dead role branches are removed (item 6 stage R3b, the rows that do not wait on item 8)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
