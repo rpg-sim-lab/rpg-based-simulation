@@ -49,7 +49,5 @@ Speed-up under #1093 7836193209 item 3 (lead GO 2026-12-22, after u24 confirmed 
 - AC2: replay.md.
 - AC3: T8, plus `main` still returns 0.
 
-## Question for the lead (before implement)
-Q1, the known limit: after an earlier PR merged, the flag cannot tell "should have waited to ride" from "was the only open PR on the track". Options:
-- (a) RECOMMENDED: keep the 24 h count as the ticket says and state the limit in the detail; `Standalone:` is the escape.
-- (b) Count only PRs whose merge came after this PR was opened. These are the cases where both were open at once and could have been one PR. They need `created_at` from this PR, at no extra API cost, and they report fewer, sharper flags. But (b) would miss two PRs opened one after the other within an hour.
+## Decision (lead, 2026-12-22): Q1 option (a)
+Count the no-code merges on the track in the last 24 h, as the ticket says. Back-to-back small no-code PRs on one track are the case this rule exists for, and option (b) (count only merges while this PR was open) would miss exactly those. The line is report-only, so an occasional false flag is cheap: the detail states the limit, and `Standalone:` is the escape. The rest of the plan is accepted as written: the item-6 list (not ci_no_code_skip.py), and the branch prefix first.
