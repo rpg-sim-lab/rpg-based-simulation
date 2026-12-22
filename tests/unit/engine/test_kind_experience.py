@@ -158,10 +158,13 @@ def test_a_fight_moves_a_species_once(templates, first, second, expected):
 
 def test_a_second_fight_moves_again(templates):
     state = _state(_body(templates, A), _body(templates, B, "wolf"))
-    once = _tick(state, (B, A, 60))
+    once = _tick(state, (A, B, 100), dead=(B,))
+    assert _learned(once, A) == {"danger.wolf": ("low", "killed")}
     closed = dataclasses.replace(once.entities[A], combat=dataclasses.replace(once.entities[A].combat, fight_record=None, hp=100))
-    again = _tick(_state(closed, _body(templates, C, "wolf", band=1), tick=500), (C, A, 60))
-    assert _learned(again, A) == {"danger.wolf": ("high", "hurt_by")}  # high is above its own band: the record is rewritten, the level stays
+    again = _tick(_state(closed, _body(templates, C, "wolf"), tick=500), (C, A, 60))
+    # One up from the level the first fight left (low), not from the level held before it (medium, which would give high).
+    assert _learned(again, A) == {"danger.wolf": ("medium", "hurt_by")}
+    assert again.entities[A].self_model.knowledge.learned["danger.wolf"].tick == 500
 
 
 # --- what teaches nothing ----------------------------------------------------------------------------------------------------------------------------
