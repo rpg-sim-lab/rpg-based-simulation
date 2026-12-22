@@ -73,7 +73,7 @@ tests/simulation_quality/fixtures/grade_anchors.json; tools/test_architecture/si
 No simulation state. The anchor file is a test fixture; its rows are replaced as a whole in one commit.
 
 ## Problem
-Each pin comes from one run (k0), while the tolerance is a fixed fraction (max(0.05, 0.20*|score|)). The measured run-to-run spread is larger than that tolerance for many rows, so anchors go stale without any behaviour change, and real PRs have to carry unrelated re-pins.
+Each pin comes from one run (k0), while the tolerance is a fixed fraction, max(0.05, 0.20*|score|) (tests/simulation_quality/fixtures/grade_anchors.json:3). The measured run-to-run spread is larger than that tolerance for many rows, so anchors go stale without any behaviour change, and real PRs have to carry unrelated re-pins.
 
 ## Approach
 Measure the spread once, propose a spread-based pin rule with its false-red rate and detection power, ask the owner, then re-pin in one commit.
