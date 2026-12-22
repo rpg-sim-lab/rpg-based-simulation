@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-FOUR-SEARCH-TOOL-TESTS-FAIL-LOCALLY-AND-CI-DOES-NOT-SHOW-IT
-phase: open
+phase: done
 date: 2026-12-22
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Four search-tool tests fail locally and CI does not show it
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -27,7 +27,7 @@ bug
 P2
 
 ## Route
-R1
+R2
 
 ## Estimate
 files 4; src 0; layers 0
@@ -66,16 +66,16 @@ Measured by the implementer of #1229, not re-run by the planner; confirm the fou
 None.
 
 ## Problem
-CI skips the two slow tests and did not report the other two, so four red tests have no visible signal.
+CI skips the two slow tests and did not report the other two, so four red tests have no visible signal. The stub leak was the module-level write at `tests/tools/test_search_server.py:26` on main d4b3f3b4c.
 
 ## Approach
-Fix the stub leak first; then measure the query on the refreshed index.
+Fix the stub leak, measure the query, and move the time limits to where the owner put them (#1093 comment 7959245505): 2 s for the loaded search, 15 s for a fresh command.
 
 ## Revert Path
-Revert the PR; tests only unless the slow query needs a tool fix.
+Revert the PR; test files only.
 
 ## Implementation Notes
-Measurement only, 2026-12-22, main 8858107a3 (main checkout), index refreshed by host job q272 (18953 chunks), `rpg_light.sh` (1G cap was enough), interpreter `.venv-knowledge`. No fix made yet.
+Measurement only, 2026-12-22, main 8858107a3 (main checkout), index refreshed by host job q272 (18953 chunks), `rpg_light.sh` (1G cap was enough), interpreter `.venv-knowledge`. No fix had been made at that point.
 
 | test | result | error | why CI does not show it |
 |---|---|---|---|
@@ -122,8 +122,18 @@ Warm against cold, 2026-12-22 16:27Z, after q273 ended; no other agent-working j
 
 Title check seen red by itself (scratch copy): the ticket's 3 rows rewritten to hold only its id (text, vector and keyword file). The id check passes, then the test fails with "is not in the top 10" for the title query.
 
+**Owner decision, #1093 comment 7959245505:** 2 s applies to the loaded search, 15 s to a fresh command. This settles the pending item above: the time check is back in `test_existing_ticket_query_still_works` at 15 s for each of its two commands, `test_query_completes_within_2_seconds` is renamed `test_fresh_query_command_answers_within_15_seconds`, and `test_loaded_search_answers_within_2_seconds` is new. CI does not appear to run these tests, so they guard local runs only; the 15 s limit may fail now and then on a very busy machine. No retries.
+
 ## Test Summary
+On the merged tree (70a4f9e7f, main d4b3f3b4c):
+- Three search test files in one process, `-m "not slow and not extra_slow"`, both orders: 146 passed, 29 deselected (`.venv-knowledge`); 139 passed, 7 skipped (lean `.venv`).
+- The three limit tests against the main index, through a scratch runner that points them at it: 3 passed; with a delay patched in, 4 of 4 red with the limit message (fresh command, ticket id command, ticket title command, loaded search). Load was high (up to about 12).
+- In a worktree without its own index the three skip, as the other live-index tests do.
 
 ## Files Changed
+- `tests/tools/test_knowledge_search.py`
+- `tests/tools/test_search_mcp.py`
+- `tests/tools/test_search_server.py`
 
 ## Completion Summary
+The two search test files no longer leave their stub in `sys.modules`; the ticket query test asks for one done ticket by id and by title; the time limits follow the owner's decision.
