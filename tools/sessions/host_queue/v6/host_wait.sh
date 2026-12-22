@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Block until a queued job ends, then print its line. Usage: host_wait.sh <id> [max-wait-seconds]   (run it as one background command)
+# Exit 0 = ended, 1 = stopped, 2 = no such job or bad use, 3 = max wait reached, 4 = dead job (ended rc=dead),
+# or runner dead with the kit still running (3 and that last case print the line as it is).
+set -u
+HQ_CLIENT=1
+. "$(dirname "${BASH_SOURCE[0]}")/host_queue_common.sh"
+
+[ $# -eq 1 ] || [ $# -eq 2 ] || hq_die "usage: host_wait.sh <id> [max-wait-seconds]"
+id=$1; max=${2:-}; warned=0
+[ -z "$max" ] || [[ $max =~ ^[0-9]+$ ]] || hq_die "max wait must be whole seconds"
+start=$SECONDS
+while true; do
+  line=$(hq_line "$id")
+  [ -n "$line" ] || hq_die "no job $id in $HQ_TSV"
+  case "$(cut -f7 <<<"$line")" in
+    ended) echo "$line"; [ "$(cut -f8 <<<"$line")" = dead ] && exit 4; exit 0 ;;
+    stopped|cancelled|timed_out|oom_killed|expired) echo "$line"; exit 1 ;;
+  esac
+  if flock -n "$HQ_DIR/host_runner.lock" true; then
+    line=$(hq_line "$id")   # read again: the runner may have finished the job and exited since the first read
+    case "$(cut -f7 <<<"$line")" in
+      ended|stopped|cancelled|timed_out|oom_killed|expired) continue ;;
+      running)
+        hq_locked hq_mark_dead_unlocked "$id"
+        case $? in
+          0) continue ;;   # now "ended rc=dead": printed above, exit 4
+          1) echo "runner dead: $id is still 'running', its kit process is alive and no runner holds the lock" >&2; echo "$line"; exit 4 ;;
+        esac ;;
+      *) [ $warned -eq 0 ] && { echo "note: no runner is running; $id stays '$(cut -f7 <<<"$line")' until one is launched" >&2; warned=1; } ;;
+    esac
+  fi
+  nap=30
+  if [ -n "$max" ]; then
+    left=$((10#$max - (SECONDS - start)))
+    [ $left -le 0 ] && { echo "$line"; exit 3; }
+    [ $left -lt $nap ] && nap=$left
+  fi
+  sleep $nap
+done
