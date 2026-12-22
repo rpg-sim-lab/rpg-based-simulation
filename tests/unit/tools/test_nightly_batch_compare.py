@@ -124,3 +124,10 @@ def test_the_report_shows_lost_species_looted_food_and_the_trial_figures_without
     new = _side([_cell(42 + i, alive=0 if i < 2 else 1, person_looted_person_food=int(i == 3)) for i in range(8)])
     text = compare.report(new, {}, figures="TRIAL FIGURES")["markdown"]
     assert "wolf in 1/4" in text and "seed 45 x1" in text and "TRIAL FIGURES" in text
+
+
+@pytest.mark.parametrize("lost, listed", [(3, False), (4, True), (8, True)])
+def test_a_species_already_lost_in_more_than_three_eighths_is_listed_as_one_the_rule_cannot_fire_for(lost, listed):
+    ref = _side([_cell(42 + i, alive=0 if i < lost else 1) for i in range(8)])
+    assert bool(compare.cannot_fire(ref)) is listed
+    assert f"cannot fire for (against baseline): {'w: wolf' if listed else 'no species'}" in compare.report(ref, {"baseline": ref})["markdown"]

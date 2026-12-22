@@ -100,6 +100,17 @@ def species_of_side(side: Side, world: str) -> List[str]:
     return sorted({name for _, cell in cells_of(side, world) for name in cell.get("species", {})})
 
 
+def cannot_fire(ref: Side) -> List[str]:
+    """Species the extinction rule can no longer catch against ``ref``: already lost in so many seeds that no new share is 5/8 higher."""
+    out = []
+    for world in worlds_of(ref):
+        for species in species_of_side(ref, world):
+            share = lost_share(ref, world, species)
+            if share is not None and 1 - share < LOST_SHARE:
+                out.append(f"{world}: {species} (lost in {share} of seeds)")
+    return out
+
+
 def judge_world(new: Side, ref: Side, world: str) -> List[str]:
     """The alarms of one world, both rules."""
     alarms = []
@@ -253,6 +264,8 @@ def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = 
         alarms += [f"against {name}: {line}" for line in found]
         unjudged += [f"against {name}: {line}" for line in skipped if line.startswith("reference ")]
         sections += detail_lines(new, name, ref)
+        deaf = cannot_fire(ref)
+        sections.append(f"- the extinction rule cannot fire for (against {name}): {', '.join(deaf) or 'no species'}")
     red = bool(alarms or unjudged or problems)
     lines = [f"## Nightly batch: {'RED' if red else 'green'} (head `{new[0]['sha']}`)", f"Compared against: {', '.join(references) or 'nothing'}"]
     for title, items in (("Alarms", alarms), ("Not measured", unjudged), ("Reference problems", problems)):
