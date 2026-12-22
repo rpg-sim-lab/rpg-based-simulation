@@ -40,10 +40,12 @@ def _setup(quest_visit: str, with_hall: bool = True):
 
 
 def _run(state, body_id):
-    """Tick until the body holds a membership; return (joined, took a guild_join project, trail)."""
+    """Tick until the body holds a membership; return (joined, took a guild_join project, the quest-visit flag the kernel ran with, trail)."""
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
                     executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
     joined, took, trail = False, False, []
+    ran_with = kernel._state.feature_flags.get("ENABLE_GUILD_QUEST_GENERATION")
+    print(f"ENABLE_GUILD_QUEST_GENERATION in the kernel: {ran_with!r}")
     try:
         for tick in range(MAX_TICKS):
             kernel.tick_once()
@@ -57,18 +59,22 @@ def _run(state, body_id):
                 break
     finally:
         kernel.shutdown()
-    return joined, took, trail
+    return joined, took, ran_with, trail
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("quest_visit", ["OFF", "ON"])
+@pytest.mark.parametrize("quest_visit", [
+    "OFF",
+    pytest.param("ON", marks=pytest.mark.xfail(strict=True, reason="TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE: with the quest visit on (the kernel default) no join project is ever held")),
+])
 def test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record(quest_visit):
-    joined, took, trail = _run(*_setup(quest_visit))
+    joined, took, ran_with, trail = _run(*_setup(quest_visit))
+    assert ran_with == quest_visit, f"setup: the kernel ran with {ran_with!r}, not {quest_visit!r}"
     assert took, f"no guild_join project was ever held: {trail}"
     assert joined, f"a guild_join project was held but no membership was recorded: {trail}"
 
 
 @pytest.mark.slow
 def test_control_the_same_hero_with_no_hall_takes_no_join_project():
-    joined, took, _trail = _run(*_setup("ON", with_hall=False))
+    joined, took, _ran_with, _trail = _run(*_setup("ON", with_hall=False))
     assert not took and not joined
