@@ -96,9 +96,14 @@ Revert the `test.yml` commit to go back to serial; the test fixes are safe to ke
 - `-n auto --dist loadgroup` is on all 19 head pytest calls of the two jobs (1 core, 18 infra including the pinned doc-reader call).
 - Base-checkout calls stay without `-n`: they are `--collect-only`, and the other parallel jobs leave theirs the same way.
 - The kernel-output test runs in a private cwd with every `data/` entry except `runs` linked in (the kernel loads `data/content` from the cwd).
-- `lodging_kernel` has 15 importing files, not 7. The scenario-test kernels' manifests still say paced.
+- `lodging_kernel` has 16 importing files, not 7: 14 in `unit/engine`, one in `unit/strategic`, one in `unit/tactical` (both run in unit-gameplay). The scenario-test kernels' manifests still say paced.
 
 ## Test Summary
+- AC1/AC2: five parallel runs of each job on 3d59f3f22 (run 51036004744, the first run and four re-runs), all green, all with the serial counts (core 4846/3 skipped, infra 5380/2).
+- AC6 job seconds. Serial (run 51033115771, one sample): core 661, infra 579. Parallel attempts 1-5: core 379, 255, 246, 299, 285 (median 285); infra 245, 370, 359, 364, 355 (median 359).
+- AC5: Tools a-e, Tools f-z and Architecture / docs / static were green on both runs.
+- Not exercised: the pinned doc-reader call in unit-infra runs only on no-code and draft PRs, so its `-n auto` did not run in these runs.
+- AC4: the 16 `lodging_kernel` importers and `test_scenario_runtime_service.py` hold no timing or pacing assertion (grep for clock, elapsed, duration, budget and pacing names). Their assertions are unchanged; tests that set or read frame pacing elsewhere are untouched.
 
 ## Files Changed
 

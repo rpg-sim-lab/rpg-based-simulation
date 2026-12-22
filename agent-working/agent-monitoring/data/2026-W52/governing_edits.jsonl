@@ -17,8 +17,3 @@
 {"ts":"2026-12-21T08:21:14.892257Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-21T09:57:17.862129Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-22T04:20:27.016759Z","event":"governing_edit_attempt","seat":"agent-working-implementer-u24-2","path":"tools/sessions/guard.py","basis":"mention","attempt":true}
-{"ts":"2026-12-22T09:11:19.708790Z","event":"governing_edit_attempt","seat":"testing-implementer-2","path":".github/workflows/test.yml","basis":"mention","attempt":true}
-{"ts":"2026-12-22T09:20:58.668424Z","event":"governing_edit_attempt","seat":"testing-implementer-2","path":".github/workflows/test.yml","basis":"mention","attempt":true}
-{"ts":"2026-12-22T09:22:39.310905Z","event":"governing_edit_attempt","seat":"testing-implementer-2","path":".github/workflows/test.yml","basis":"mention","attempt":true}
-{"ts":"2026-12-22T09:43:38.024105Z","event":"governing_edit_attempt","seat":"testing-implementer-2","path":".github/workflows/test.yml","basis":"mention","attempt":true}
-{"ts":"2026-12-22T10:02:49.302194Z","event":"governing_edit_attempt","seat":"testing-implementer-2","path":".github/workflows/test.yml","basis":"mention","attempt":true}
