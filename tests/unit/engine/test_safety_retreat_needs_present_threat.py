@@ -24,6 +24,9 @@ from src.engine.tactical_threat import (
     safety_retreat_warranted,
 )
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.judgement import clock
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.schema import OpponentModel
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -47,6 +50,18 @@ def _entity(eid, faction, pos, *, hp=100, max_hp=100, atk=None, **props):
     if props:
         e = replace(e, identity=replace(e.identity, properties={**(e.identity.properties or {}), **props}))
     return e
+
+
+def _acquainted(subject, hostile):
+    """A clever subject (a human) that holds a memory entry for ``hostile``, so it reads the hostile's band (OBSERVED), never the kind's belief."""
+    entry = OpponentModel(subject_key=opponent_subject_key(hostile.id), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
+    memory = replace(subject.cognition.memory, combat=replace(subject.cognition.memory.combat, opponent_stats={opponent_subject_key(hostile.id): entry}))
+    return replace(subject, kind="human", identity=replace(subject.identity, properties={**(subject.identity.properties or {}), "species_id": "human"}),
+                   cognition=replace(subject.cognition, memory=memory))
+
+
+def _strong_hostile():
+    return _hostile((3.0, 0.0), atk=80, max_hp=400, hp=400)
 
 
 def _cautious(pos=(0.0, 0.0), **kw):
@@ -97,7 +112,7 @@ def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subje
     ("adjacent", _cautious(), _hostile((1.0, 0.0))),
     ("targeted", _struck(_cautious()), _hostile((8.0, 0.0))),
     ("closing", _cautious(), _hostile((4.0, 0.0), last_position=(6.0, 0.0))),
-    ("outmatched", _cautious(), _hostile((3.0, 0.0), atk=80, max_hp=400, hp=400)),
+    ("outmatched", _acquainted(_cautious(), _strong_hostile()), _strong_hostile()),
 ])
 def test_each_present_threat_makes_a_cautious_subject_flee(name, subject, hostile):
     assert _reason(subject, hostile) == "SAFETY_PRESSURE_RETREAT", name
@@ -106,42 +121,44 @@ def test_each_present_threat_makes_a_cautious_subject_flee(name, subject, hostil
 # --- the terms -------------------------------------------------------------------------------------------------
 
 def test_no_term_holds_for_a_healthy_subject_and_a_distant_untargeting_hostile():
-    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0))]) == []
+    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0))], clock()) == []
 
 
 def test_each_term_is_reported_by_name():
-    assert present_threat_terms(_cautious(hp=60), [_hostile((8.0, 0.0))]) == [ThreatTerm.WOUNDED]
-    assert present_threat_terms(_cautious(), [_hostile((1.0, 0.0))])[0] == ThreatTerm.ADJACENT
-    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), last_position=(9.0, 0.0))], 1) == []  # closing, but beyond THREAT_RANGE: not coming for the subject
+    assert present_threat_terms(_cautious(hp=60), [_hostile((8.0, 0.0))], clock()) == [ThreatTerm.WOUNDED]
+    assert present_threat_terms(_cautious(), [_hostile((1.0, 0.0))], clock())[0] == ThreatTerm.ADJACENT
+    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), last_position=(9.0, 0.0))], clock(tick=1)) == []  # closing, but beyond THREAT_RANGE: not coming for the subject
     struck = replace(_cautious(), combat=replace(_cautious().combat, last_hit_tick=5, last_hit_attackers=(2,)))
-    assert present_threat_terms(struck, [_hostile((8.0, 0.0))], 6) == [ThreatTerm.TARGETED]  # it struck the subject within the window
-    assert present_threat_terms(struck, [_hostile((8.0, 0.0))]) == []  # no tick: neither half reads
-    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(6.0, 0.0))], 1) == [ThreatTerm.TARGETED, ThreatTerm.CLOSING]  # one observable, two terms inside the range
-    assert ThreatTerm.OUTMATCHED in present_threat_terms(_cautious(), [_hostile((3.0, 0.0), atk=80, max_hp=400, hp=400)])
+    assert present_threat_terms(struck, [_hostile((8.0, 0.0))], clock(tick=6)) == [ThreatTerm.TARGETED]  # it struck the subject within the window
+    assert present_threat_terms(struck, [_hostile((8.0, 0.0))], clock()) == []  # no tick: neither half reads
+    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(6.0, 0.0))], clock(tick=1)) == [ThreatTerm.TARGETED, ThreatTerm.CLOSING]  # one observable, two terms inside the range
+    assert ThreatTerm.OUTMATCHED in present_threat_terms(_acquainted(_cautious(), _strong_hostile()), [_strong_hostile()], clock())
+    # the same hostile as a stranger is read at the kind-belief default, whatever its stats: not outmatched (the design: stats are read only as far as the subject knows the body)
+    assert ThreatTerm.OUTMATCHED not in present_threat_terms(_cautious(), [_strong_hostile()], clock())
 
 
 def test_a_hostile_stepping_away_or_beyond_range_is_not_closing():
-    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(3.0, 0.0))], 1) == []
-    assert present_threat_terms(_cautious(), [_hostile((6.0, 0.0), last_position=(8.0, 0.0))], 1) == []
+    assert present_threat_terms(_cautious(), [_hostile((4.0, 0.0), last_position=(3.0, 0.0))], clock(tick=1)) == []
+    assert present_threat_terms(_cautious(), [_hostile((6.0, 0.0), last_position=(8.0, 0.0))], clock(tick=1)) == []
 
 
 def test_a_strong_hostile_beyond_threat_range_does_not_outmatch_the_subject():
-    assert present_threat_terms(_cautious(), [_hostile((9.0, 0.0), atk=80, max_hp=400, hp=400)]) == []
+    assert present_threat_terms(_cautious(), [_hostile((9.0, 0.0), atk=80, max_hp=400, hp=400)], clock()) == []
 
 
 def test_a_bystander_targeted_by_the_hostile_is_not_a_threat_to_the_subject():
-    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), targeting=99)]) == []
+    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), targeting=99)], clock()) == []
 
 
 def test_a_hostile_whose_task_names_the_subject_but_has_not_closed_or_struck_is_not_targeted():
-    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), targeting=1)]) == []
+    assert present_threat_terms(_cautious(), [_hostile((8.0, 0.0), targeting=1)], clock()) == []
 
 
 # --- the gate ----------------------------------------------------------------------------------------------------
 
 def test_the_gate_needs_both_the_disposition_and_a_present_threat():
     adjacent = [_hostile((1.0, 0.0))]
-    assert safety_retreat_warranted(_cautious(), adjacent, 0.9)
-    assert not safety_retreat_warranted(_cautious(), adjacent, CAUTIOUS_SAFETY_PRESSURE)  # not cautious: 0.75 is the bar
-    assert not safety_retreat_warranted(_cautious(), [_hostile((8.0, 0.0))], 0.9)  # cautious, nothing present
-    assert not safety_retreat_warranted(_cautious(), [], 0.9)
+    assert safety_retreat_warranted(_cautious(), adjacent, 0.9, clock())
+    assert not safety_retreat_warranted(_cautious(), adjacent, CAUTIOUS_SAFETY_PRESSURE, clock())  # not cautious: 0.75 is the bar
+    assert not safety_retreat_warranted(_cautious(), [_hostile((8.0, 0.0))], 0.9, clock())  # cautious, nothing present
+    assert not safety_retreat_warranted(_cautious(), [], 0.9, clock())

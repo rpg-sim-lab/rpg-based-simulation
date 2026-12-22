@@ -36,7 +36,7 @@ Workflow({ name: "workflow-name", args: { key: value } })
 | Phase | What happens |
 |---|---|
 | Comprehend | Reads the source doc and extracts one task per discrete concern; no codebase investigation yet |
-| Investigate | Per-concern, in parallel: `tools/knowledge_search.py`, `graphify query`, `docs/REGISTRY.yaml` lookups, a `working_log.csv` grep, code/test reads, and a tier assessment |
+| Investigate | Per-concern, in parallel: `tools/knowledge_search.py`, `graphify query`, `docs/REGISTRY.yaml` lookups, a grep over `tools/working_log_writer.py --export`, code/test reads, and a tier assessment |
 | Structure | One synthesis agent produces ticket fields from the investigation evidence only, handling merge/split/short-scope dedup across concerns; orchestrator then runs `tools/tag_registry.py::check_tags_registered` across all tasks' tags — any task with an unregistered tag is skipped (not written), reported in the final `tags_not_registered` field, and excluded from the `SEQUENCE.md` dependency graph, while the rest of the batch proceeds (`TCK-20260706-CREATE-TICKETS-TAG-CHECK`) |
 | Write | Per ticket (only those that passed the tag-registry check), parallel `ticket-scoper` invocations write `TCK-YYYYMMDD-<SHORT-SCOPE>.md` into the output folder, plus a conditional `SEQUENCE.md` when intra-batch dependencies are detected |
 | Link | If `epic_id` given, appends new ticket IDs to the epic's `## Related Tickets` section |

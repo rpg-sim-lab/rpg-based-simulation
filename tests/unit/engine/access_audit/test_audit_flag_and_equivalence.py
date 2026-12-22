@@ -3,6 +3,7 @@
 Off: no recorder, no snapshot, no module state is touched. On (flag + a recorder passed in): same final state hash and the same event count as off."""
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -18,7 +19,7 @@ _TICKS = 25
 
 
 def _run(world: str, seed: int, *, audit: bool):
-    run_id = f"access_audit_{world}_{seed}_{'on' if audit else 'off'}"
+    run_id = f"access_audit_{world}_{seed}_{'on' if audit else 'off'}_{os.getpid()}"  # two tests use this id; xdist may run them at once
     kernel = build_kernel(world, seed, run_id)
     rec = None
     if audit:

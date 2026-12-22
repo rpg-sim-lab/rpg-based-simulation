@@ -343,6 +343,7 @@ class RoleDefinition(CatalogBaseDefinition):
     default_cognition_profile: Optional[str] = Field(None, description="Default memory profile ID")
     compatible_traits: List[str] = Field(default_factory=list)
     guild_affinity: Optional[str] = Field(None, description="The guild hall (a building catalog id with hosts_guild) this occupation is drawn to: the join scorer reads it, never the occupation id (item 8 JOIN, owner Q1 = A). None = drawn to no guild.")
+    open_job: bool = Field(False, description="A body may take this occupation during a run (a job change or coming of age). At most one open job per legacy_engine_role (CAT-REL-021); read through src/content/open_job.py (item 8 stage 8a).")
 
     @field_validator("legacy_engine_role")
     @classmethod
@@ -774,6 +775,8 @@ class PowerSettingsDefinition(CatalogBaseDefinition):
     condition_fraction: float = Field(..., gt=0.0, le=1.0, description="A body under this fraction of its max hp counts one band lower")
     company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance from the other body within which a companion counts")
     company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count the other one band higher")
+    outmatch_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="Summed weight of the near hostiles (band_step to the band difference each) at which the subject counts itself outmatched")
+    avoid_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="A refused fight reads AVOID when the other's scaled power exceeds the actor's own times this")
 
     @field_validator("band_cuts")
     @classmethod

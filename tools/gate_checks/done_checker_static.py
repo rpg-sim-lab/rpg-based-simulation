@@ -74,12 +74,13 @@ if str(_MONITORING_DIR) not in sys.path:
 from verify_temporal_week_consistency import compute_temporal_week_consistency_report  # noqa: E402
 from monitoring_shard_paths import shard_paths  # noqa: E402
 import gate_verdicts  # noqa: E402
+from closure_record import CLOSURES_DIR  # noqa: E402
 from gate_checks.proof_plan_advisory import check_proof_plan_fields  # noqa: E402
 from gate_checks.cited_evidence_advisory import check_cited_evidence_paths  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
-from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, posix  # noqa: E402
+from tools.agent_working_paths import AGENT_MONITORING, STAGING_ARTIFACTS, STORED_ARTIFACTS, TICKETS, posix, ticket_artifacts_dir  # noqa: E402
 
 REQUIRED_ARTIFACT_FILES = ("plan.md", "investigation.md", "test_plan.md")
 
@@ -262,8 +263,37 @@ def _status_for_row(row: list) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _git_lines(root: Path, *args: str) -> list[str]:
+    result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=30, check=True)
+    return result.stdout.splitlines()
+
+
+def _earlier_closure_artifacts(ticket_id: str, directory: Path, required: tuple, root: Path = Path(".")) -> str | None:
+    """Why the stored artifacts do not count, or None. A ticket already closed on the merge base with origin/main (a
+    `tickets/done/` copy or a closure record there) must change at least one required file: the stored folder keeps the
+    earlier closure's files, which the staging-then-move flow never counted (TCK-20261220-ARTIFACTS-ONE-LOCATION)."""
+    try:
+        base = _git_lines(root, "merge-base", "origin/main", "HEAD")[0]
+        closed_files = _git_lines(root, "ls-tree", "-r", "--name-only", base, "--",
+                                  posix(TICKETS / "done"), posix(CLOSURES_DIR))
+        closed = any(
+            name.rsplit("/", 1)[-1] == f"{ticket_id}.md" or name.rsplit("/", 1)[-1].startswith(f"{ticket_id}.c")
+            for name in closed_files
+        )
+        if not closed:
+            return None
+        changed = set(_git_lines(root, "diff", "--name-only", "--relative", base, "--", posix(directory)))
+        changed |= set(_git_lines(root, "ls-files", "--others", "--exclude-standard", "--", posix(directory)))
+    except (OSError, subprocess.SubprocessError, IndexError) as exc:
+        return f"cannot tell whether {directory} holds an earlier closure's files: git failed ({type(exc).__name__})"
+    if any(posix(directory / name) in changed for name in required):
+        return None
+    return (f"{ticket_id} was closed before and no required file in {directory} differs from {base[:9]}: "
+            "these are the earlier closure's artifacts")
+
+
 def check_staging_artifacts_complete(
-    ticket_id: str, tier: str, base_dir: Path = STAGING_ARTIFACTS
+    ticket_id: str, tier: str, base_dir: Path | None = None
 ) -> tuple[str, str]:
     required = staging_files_required(ticket_id, tier)
     if not required:
@@ -275,8 +305,12 @@ def check_staging_artifacts_complete(
     if disposition_result is not None and disposition_result[0] == "PASS":
         return ("NA", f"valid ## Disposition closure — staging artifacts not required ({disposition_result[1]})")
 
-    directory = base_dir / ticket_id
+    directory = base_dir / ticket_id if base_dir else ticket_artifacts_dir(ticket_id)
     ok, problems = _files_complete(directory, required)
+    if ok and base_dir is None and directory == STORED_ARTIFACTS / ticket_id:
+        stale = _earlier_closure_artifacts(ticket_id, directory, required)
+        if stale:
+            return ("FAIL", stale)
     if ok:
         return ("PASS", f"All required files present and non-empty in {directory}")
     return ("FAIL", f"Missing or empty file(s) in {directory}: {', '.join(problems)}")
@@ -487,7 +521,7 @@ def check_frontmatter_valid(
     if ticket_path is None:
         ticket_path = TICKETS / "inprogress" / f"{ticket_id}.md"
     if staging_dir is None:
-        staging_dir = STAGING_ARTIFACTS / f"{ticket_id}"
+        staging_dir = ticket_artifacts_dir(ticket_id)
 
     # Load the live registry so _check_tags's registry-membership branch actually runs on this
     # path — without this, an unregistered tag silently PASSes (only canonical-form violations
@@ -510,7 +544,7 @@ def check_frontmatter_valid(
         return ("NA", f"{_no_staging_reason(ticket_id, tier)} — no staging artifacts to validate")
 
     # agent-working/staging_artifacts/ paths do not auto-detect as `artifact` content type (only
-    # agent-working/stored_artifacts/ does) — must pass content_type_override explicitly or this silently
+    # agent-working/stored_artifacts/ does) — the folder may be either, so must pass content_type_override explicitly or this silently
     # falls through to `doc`'s looser required-field set.
     results = validate_directory(staging_dir, content_type_override="artifact", registry=registry)
     artifact_errors = [err for errs in results.values() for err in errs]
@@ -978,7 +1012,7 @@ def _resolve_ticket_body_path(ticket_id: str) -> Path:
 
 
 def check_docs_to_update_coverage(
-    ticket_id: str, tier: str, base_dir: Path = STAGING_ARTIFACTS
+    ticket_id: str, tier: str, base_dir: Path | None = None
 ) -> tuple[str, str]:
     """Independently re-verify docs/ coverage in both directions — deliberately reads only
     investigation.md / the ticket's own body-section text and real git state, NEVER any
@@ -1024,7 +1058,7 @@ def check_docs_to_update_coverage(
     touched = _git_touched_paths(ticket_id)
 
     if tier != "hotfix":
-        investigation_path = base_dir / ticket_id / "investigation.md"
+        investigation_path = (base_dir / ticket_id if base_dir else ticket_artifacts_dir(ticket_id)) / "investigation.md"
         if not investigation_path.exists():
             return (
                 "FAIL",
@@ -1203,7 +1237,7 @@ def _frontmatter_has_unregistered_tags(
     if ticket_path is None:
         ticket_path = TICKETS / "inprogress" / f"{ticket_id}.md"
     if staging_dir is None:
-        staging_dir = STAGING_ARTIFACTS / f"{ticket_id}"
+        staging_dir = ticket_artifacts_dir(ticket_id)
 
     files = [ticket_path] if ticket_path.exists() else []
     if not (tier == "hotfix" and not staging_dir.exists()):

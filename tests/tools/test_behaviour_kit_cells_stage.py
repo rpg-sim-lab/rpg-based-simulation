@@ -361,6 +361,9 @@ def test_a_spy_that_perturbs_one_world_is_caught_by_that_worlds_twin_naming_the_
     res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir), spies=["perturb"]))
     twin_stops = [s for s in res.stops if "twin of" in s]
     assert len(twin_stops) == 1 and "twin of w2 s42" in twin_stops[0] and "first differ at tick 4" in twin_stops[0]
+    cells = tmp_path / "out" / "cells"  # a twin mismatch leaves neither of its two cells resumable
+    assert [(cells / f"cells_{k}_w2_s42.passed").read_text(encoding="utf-8") for k in ("head", "twin")] == ["failed", "failed"]
+    assert (cells / "cells_twin_w1_s42.passed").read_text(encoding="utf-8") != "failed"
 
 
 def test_a_final_hash_difference_alone_is_a_stop(tmp_path, spy_dir):

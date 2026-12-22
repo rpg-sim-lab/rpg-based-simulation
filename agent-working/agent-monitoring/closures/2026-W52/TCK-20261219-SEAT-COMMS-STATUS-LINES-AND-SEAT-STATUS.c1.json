@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "5f99623870bbe4b0a49716157e81140e123947ea",
+  "close_ts": "2026-12-22T07:42:54Z",
+  "closure_id": "TCK-20261219-SEAT-COMMS-STATUS-LINES-AND-SEAT-STATUS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261219-SEAT-COMMS-STATUS-LINES-AND-SEAT-STATUS",
+    "claude-TCK-20261219-SEAT-COMMS-STATUS-LINES-AND-SEAT-STATUS-1797925372465"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0baaffe9-8df8-4d56-861e-4ddcb0477003": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "0baaffe9-8df8-4d56-861e-4ddcb0477003"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-SEAT-COMMS-STATUS-LINES-AND-SEAT-STATUS",
+  "tier": "standard",
+  "writer": "hand"
+}

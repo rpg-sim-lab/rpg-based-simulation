@@ -19,8 +19,8 @@ known:
     ticket: TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL
     owner: rpg-planner
     added_on: "2026-12-13"
-    expires_on: "2026-12-27"
-    note: "the 14 V9 (world, seed) cells red in scheduled run 49025027723 at f737a204d (#1097); a V9 on any other cell stays unowned (rpg-planner 2026-12-13)"
+    expires_on: "2027-01-17"
+    note: "the 14 V9 (world, seed) cells red in scheduled run 49025027723 at f737a204d (#1097); a V9 on any other cell stays unowned (rpg-planner 2026-12-13); extended from 2026-12-27 by the owner on 2026-12-22, same 14 cells (#1093 7947128948)"
     cases:
       - {world: crowded_frontier, seed: 42}
       - {world: crowded_frontier, seed: 43}

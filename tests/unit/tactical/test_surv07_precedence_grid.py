@@ -24,6 +24,7 @@ from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE, SLEEP_LINE
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_rest import eat_carried_update, rest_in_place_update
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.judgement import clock
 
 INN = (40.0, 31.0)
 INN_ID = 20003
@@ -289,7 +290,7 @@ def test_eat_carried_rows_keep_the_agency_07_terms():
 
     def run(entity, hostile_at, task=None):
         h = _with_task(_hostile(hostile_at), task) if task is not None else _hostile(hostile_at)
-        return eat_carried_update(entity, [h])
+        return eat_carried_update(entity, [h], clock())
 
     assert run(pressing, (10, 12)) is not None              # pressing, far hostile: eats
     assert run(pressing, (10, 11)) is None                  # pressing, adjacent, not acting: AGENCY-07 holds it back (row 88 S1)

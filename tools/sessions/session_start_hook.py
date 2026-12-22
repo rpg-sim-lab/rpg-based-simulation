@@ -23,6 +23,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -211,6 +212,32 @@ def _reread_lines(source: str, role: "Role", root: Path, instance_id: str | None
     return [line] if line else []
 
 
+def compact_reconcile_line(payload: dict, root: Path, environ: Mapping[str, str] = os.environ) -> str | None:
+    """After a compaction, one line when this seat's note is older than the rules page; None otherwise and on any error.
+
+    Only the staleness flag counts: a missing `Reconciled against:` line and a cited superseded rule do not."""
+    if payload.get("source") != "compact":
+        return None
+    try:
+        from tools.sessions import seat_notes  # noqa: PLC0415 - fail-open
+        from tools.sessions.resolve import RESOLVED, Signals, resolve  # noqa: PLC0415
+        from tools.sessions.roster import load_roster  # noqa: PLC0415
+
+        roster = load_roster()
+        res = resolve(Signals(source="compact", agent_type=payload.get("agent_type"),
+                              session_title=payload.get("session_title"), env_role=environ.get("SESSION_ROLE")), roster)
+        if res.status != RESOLVED:
+            return None
+        path = dict(seat_notes.seat_notes(root, roster)).get(res.instance or str(res.role))
+        if path is None:
+            return None
+        flags = seat_notes.note_flags(path.read_text(encoding="utf-8", errors="replace"), seat_notes.load_page(root), root)
+        stale = [flag for flag in flags if flag.startswith("reconciled against rules_in_force ")]
+    except Exception:  # noqa: BLE001 - a broken check never costs the card
+        return None
+    return f"seat-notes: reconcile your note (flags: {'; '.join(stale)})" if stale else None
+
+
 def _context_lines(source: str, cwd: str, worktree: str) -> list[str]:
     """How old the shared graph is, and a warning when the session started through a symlinked path (its auto memory
     is then keyed apart from the real path's). Never raises."""
@@ -350,6 +377,7 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
     parts.extend(notes)
     parts.append(_handover_text(role, root, instance_id))
     parts.extend(_reread_lines(source, role, root, instance_id))
+    parts.extend(filter(None, (compact_reconcile_line(payload, root, environ),)))
     if source in ISSUE_SOURCES:
         issues = role_issues_text(role.role)
         if issues:

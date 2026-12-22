@@ -28,6 +28,7 @@ from src.engine.patches import TaskPatch
 from src.engine.tactical_approach import await_quarry_update, press_on_chance, remember_approach
 from src.platform.rng import DeterministicRNG
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.judgement import clock
 
 CADENCE = 10
 SEEDS = range(20)
@@ -204,7 +205,7 @@ def test_wake_completion_and_legality_read_one_reach(attack_range, weather, offs
     reach = LegalityServiceV2.effective_attack_range(me, state)
     assert LegalityServiceV2.verify_attack_legality(me, other, state)[0] is legal
     assert MovementCandidateSelector._target_in_attack_reach(me, other, state) is legal
-    assert MovementCandidateSelector.unengaged_adjacent_hostile(me, state.entities, None, (False, 1), reach) is legal
+    assert MovementCandidateSelector.unengaged_adjacent_hostile(me, state.entities, None, reach, context=clock(False, 1)) is legal
 
 
 def test_the_memory_lives_only_while_the_move_names_that_quarry():
