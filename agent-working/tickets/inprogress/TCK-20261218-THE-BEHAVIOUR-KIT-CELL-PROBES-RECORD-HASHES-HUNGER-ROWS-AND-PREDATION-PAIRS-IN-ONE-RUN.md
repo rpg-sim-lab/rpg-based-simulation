@@ -88,5 +88,8 @@ Revert the PR. The kit's cells stage goes back to "not yet automated: hand step"
 
 Cause record gaps found for the hunger rows (rpg-planner 2026-12-22: listed here, `cause_record.py` unchanged; it decides on a follow-up at close): no row for a revived body; a meal row carries no inventory, gold or corpse delta, and a drop under `meal_min_drop` has no row; hunger-bearing (need rate above 0) is not recorded.
 ## Test Summary
+Head 8cba3e5f9b4948c80681f48a89f609f496a798f0 (not pushed).
+- q270 (`lib_kit_v4.sh`, base e9fa821db): tests 811 passed, mypy clean (6 source files), cell_off, cell_cause and check rc 0.
+- q271 (`spies_oldtree_kit_v3.sh`, base f5eabfcb, old head 20318ae1): **stopped rc 1, mypy step not valid: `--explicit-package-bases` missing** in the kit's own mypy command (mypy rc 2, "Found 1 error in 1 file (errors prevented further checking)"). Not green; q270 is the mypy evidence. The other steps: 731 passed; four cells (crowded_frontier s42, 3000 ticks) rc 0, final hash 032a5920ef41 on all, spies == plain on both trees; check rc 0. No re-run (rpg-planner 2026-12-22).
 ## Files Changed
 ## Completion Summary
