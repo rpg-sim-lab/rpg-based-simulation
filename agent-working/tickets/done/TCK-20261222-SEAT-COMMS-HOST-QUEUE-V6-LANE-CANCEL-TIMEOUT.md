@@ -136,8 +136,8 @@ New tests: tests/tools/test_host_queue_v6.py. Runs through the host queue (kit s
 - q234 (head d4282631e, Rule A cards): 1404 passed, 1 skipped, same skip.
 - q237 (head 958eecb39, follow-ups i and ii): test_host_queue_v6.py + test_host_queue_vendored.py, 46 passed, 1 skipped.
 - AC6: v6 installed on the live root at 2026-12-22T02:02:45Z after the owner's typed approval (the classifier had refused the first attempt at 01:52:04Z; reported 01:54:07Z, approved 02:02:29Z); runner pid 469006; noop smoke q233 rc 0 at 02:10:08Z (rpg-planner: AC6 accepted). Revert: restore /mnt/data2/rpg-measure/lib/.pre-c3b, then `cli revert-statuses`.
-- Known gap (iii): no test runs a nested `systemd-run --user --scope` child in the foreground; the session TERM covers it by design.
-- Known interim: main's cli is v5 and writes no caps row; planners approve from this branch's tree until the PR merges.
+- Known gap: (iii) no test runs a nested `systemd-run --user --scope` child in the foreground; the session TERM covers it by design.
+- Known gap: the interim: main's cli is v5 and writes no caps row; planners approve from this branch's tree until the PR merges.
 
 ## Files Changed
 tools/sessions/host_queue/v6/ (new, SHA256SUMS), tools/sessions/host_queue/{approve,cli,control,install}.py, tests/tools/test_host_queue_v6.py, docs/guides/host_queue.md, agent-working monitoring data.
