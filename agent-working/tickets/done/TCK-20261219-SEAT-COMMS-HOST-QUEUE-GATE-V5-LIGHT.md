@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-HOST-QUEUE-GATE-V5-LIGHT
-phase: open
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 The ported runner sources busy_gate_with_light_jobs.sh instead of busy_gate.sh v4
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -72,9 +72,14 @@ One-line gate switch with a dry run.
 Revert the commit.
 
 ## Implementation Notes
+The v6 runner sources `busy_gate_with_light_jobs.sh` (byte-identical to v5's) and ships `rpg_light.sh`; the v4 `busy_gate.sh` is no longer shipped. Done inside the C3b change (TCK-20261222-SEAT-COMMS-HOST-QUEUE-V6-LANE-CANCEL-TIMEOUT); a static test pins the sourced gate.
 
 ## Test Summary
+AC1: AC4 dry run q230 (rpg-planner-approved; evidence /mnt/data2/tmp-u24/awr/ac4/): a light pytest beside no heavy job read free (10/10), a fake measure read busy (24/24 alone, 11/11 beside a light job), both light jobs passed (56 passed, 1 skipped); one known one-second fail-closed blip in the teardown window, accepted by rpg-planner. Static test `test_the_light_gate_is_the_one_the_runner_sources` passes in q232, q234 and q237.
+AC2: rpg-planner's citable code-review OK at 4a708766f (2026-12-22) and its acceptance of AC4 (q230).
 
 ## Files Changed
+tools/sessions/host_queue/v6/host_runner.sh, rpg_light.sh, busy_gate_with_light_jobs.sh (via C3b).
 
 ## Completion Summary
+The runner uses the v5-light gate; AC1 and AC2 met.

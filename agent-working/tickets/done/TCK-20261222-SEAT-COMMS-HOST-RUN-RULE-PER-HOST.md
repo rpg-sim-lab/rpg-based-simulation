@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-SEAT-COMMS-HOST-RUN-RULE-PER-HOST
-phase: open
+phase: done
 date: 2026-12-22
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Make the implementer card's test-run line host-neutral and state the per-host run rule in delivery_process.md "Short path"
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -55,11 +55,11 @@ Lead-planner-u24 asked for the fix to ride the next agent-working PR. The 456-to
 - `agent-working/lead/rules_in_force.md` (lead's).
 
 ## Acceptance Criteria
-- [ ] AC1: No implementer card names `host_ask.sh`. Every implementer card points to "Short path".
-- [ ] AC2: "Short path" carries an "On u24" rule and an "On ubuntu" rule, the ubuntu rule as stated in Request Summary.
-- [ ] AC3: Card sizes are measured and listed in the ticket: none over 456, none larger than at 446bb6757.
-- [ ] AC4: The card tests pass through the host queue (`tests/tools/test_session_*.py`, `tests/tools/test_host_queue_*.py`).
-- [ ] AC5 (#1093 7933612626): the Short path paragraph "Refused or owner-only actions" exists; the implementer card carries "Refused/owner-only action: message planner + host lead (action, refusal, owner's sentence); never bypass."; the planner card carries the pointer; the moved phrases are in the Reference sections of implementer.md and planner.md; largest implementer card 453, largest planner card 454, none over 456 (ubuntu lead OK via agent-working-planner-u24).
+- [x] AC1: No implementer card names `host_ask.sh`. Every implementer card points to "Short path".
+- [x] AC2: "Short path" carries an "On u24" rule and an "On ubuntu" rule, the ubuntu rule as stated in Request Summary.
+- [x] AC3: Card sizes are measured and listed in the ticket: none over 456, none larger than at 446bb6757.
+- [x] AC4: The card tests pass through the host queue (`tests/tools/test_session_*.py`, `tests/tools/test_host_queue_*.py`).
+- [x] AC5 (#1093 7933612626): the Short path paragraph "Refused or owner-only actions" exists; the implementer card carries "Refused/owner-only action: message planner + host lead (action, refusal, owner's sentence); never bypass."; the planner card carries the pointer; the moved phrases are in the Reference sections of implementer.md and planner.md; largest implementer card 453, largest planner card 454, none over 456 (ubuntu lead OK via agent-working-planner-u24).
 
 ## Related Tickets
 - TCK-20261222-SEAT-COMMS-HOST-QUEUE-C3-GO-LIVE (#1202), which added the line.
@@ -112,8 +112,11 @@ AC3 measured card tokens (compose_card, at 446bb6757 -> now), max 448, none larg
 - platform-implementer: 408 -> 405
 - platform-implementer-u24: 414 -> 411
 - agent-working-implementer-u24: 441 -> 438
-AC4 card tests: not yet run through the queue.
+After Rule A (AC5): largest implementer 453 (rpg-implementer-ubuntu), largest planner 454 (rpg-planner-ubuntu); budget 456.
+AC4 card tests: q234 (head d4282631e, through the queue): 1404 passed, 1 skipped (live-lib compare), covering tests/tools/test_session_*.py and test_host_queue_*.py. Also in q237 (958eecb39): 46 passed.
 
 ## Files Changed
+docs/guidelines/session_roles/functions/{implementer,planner}.md, docs/guides/delivery_process.md, tools/sessions/cards/** (generated).
 
 ## Completion Summary
+Short path carries the u24 and ubuntu run rules and the Rule A paragraph (owner #1093 7933612626, ubuntu lead OK via agent-working-planner-u24); cards regenerated and within budget.

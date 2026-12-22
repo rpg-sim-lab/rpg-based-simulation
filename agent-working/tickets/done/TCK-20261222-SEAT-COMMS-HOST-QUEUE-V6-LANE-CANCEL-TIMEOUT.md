@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-SEAT-COMMS-HOST-QUEUE-V6-LANE-CANCEL-TIMEOUT
-phase: open
+phase: done
 date: 2026-12-22
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 C3b: host queue v6, with a short-job lane, cancel of a running job, a runner-enforced timeout and MemoryMax, and the v5-light gate
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -78,15 +78,15 @@ Run them through the queue or `rpg_light.sh`.
 - CLAUDE.md and settings.
 
 ## Acceptance Criteria
-- [ ] AC1: Lane order and the aging rule are proven by tests. A long job starts after at most 2 shorts.
-- [ ] AC2: `cancel` kills a running job's process group and records `cancelled`, with who, why and when. A role outside the allowed set is refused, with a test for each role.
-- [ ] AC3: The runner enforces each job's cap (timeout and MemoryMax) and records `timed_out` or `oom_killed`. A job with no declared cap is refused. rpg-planner approval requires a cap.
-- [ ] AC4: v6 sources busy_gate_with_light_jobs.sh. The GATE-V5-LIGHT AC1 dry run (one measure kit with one light job beside it) is in the Test Summary.
-- [ ] AC5: v5 ledger rows still read, and the v6 SHA table is verified.
-- [ ] AC5b: A test shows that a stale `asked` measure row past the set age expires and no longer blocks a plain job. Approved and running rows still block.
-- [ ] AC5c: No v6 file names a host path. The repo path comes from an env var, and the runner refuses when it is unset, with a test. Every v6 script is executable in git, and a test checks it.
-- [ ] AC6: The install is done at an empty queue, with the `.pre-c3b` copy, a live verify and the cut time recorded.
-- [ ] AC7: An rpg-planner BLOCKING review comment is cited before the PR, and an architecture-reviewer pass on plan.md is done before code (a shared mechanism).
+- [x] AC1: Lane order and the aging rule are proven by tests. A long job starts after at most 2 shorts.
+- [x] AC2: `cancel` kills a running job's process group and records `cancelled`, with who, why and when. A role outside the allowed set is refused, with a test for each role.
+- [x] AC3: The runner enforces each job's cap (timeout and MemoryMax) and records `timed_out` or `oom_killed`. A job with no declared cap is refused. rpg-planner approval requires a cap.
+- [x] AC4: v6 sources busy_gate_with_light_jobs.sh. The GATE-V5-LIGHT AC1 dry run (one measure kit with one light job beside it) is in the Test Summary.
+- [x] AC5: v5 ledger rows still read, and the v6 SHA table is verified.
+- [x] AC5b: A test shows that a stale `asked` measure row past the set age expires and no longer blocks a plain job. Approved and running rows still block.
+- [x] AC5c: No v6 file names a host path. The repo path comes from an env var, and the runner refuses when it is unset, with a test. Every v6 script is executable in git, and a test checks it.
+- [x] AC6: The install is done at an empty queue, with the `.pre-c3b` copy, a live verify and the cut time recorded.
+- [x] AC7: An rpg-planner BLOCKING review comment is cited before the PR, and an architecture-reviewer pass on plan.md is done before code (a shared mechanism).
 
 ## Related Tickets
 - TCK-20261222-SEAT-COMMS-HOST-QUEUE-C3-GO-LIVE (must be live first).
@@ -123,7 +123,7 @@ Copy the `.pre-c3b` live files back at an empty queue, then revert the PR.
 
 ## Implementation Notes
 - Plan: staging_artifacts/<ticket>/plan.md; design-fit pass (architecture-reviewer, CHANGES, all taken) and rpg-planner's BLOCKING OK at plan commit 6f61c8ccf2e9ccd8423328cfe62091087084df27 (message to this seat, 2026-12-22; planner asks rpg-planner to repeat it on the PR) for AC7.
-- `timeout --foreground` trade: timeout no longer signals the kit's children itself (it sends one TERM to the kit only, so the kit's EXIT trap is not cut short by a second signal); the runner's `end_session` ends the kit's remaining processes after the kit exits (any non-zero rc), and `stop_job` does the same for a cancel.
+- Review fix H1 (rpg-planner, BLOCKING at df4ddfaa5): kits run work in the foreground, so a single TERM to the kit's `timeout` never reached the child. `timeout` is gone: the runner holds the deadline itself, writes `host_runs/<id>/timeout` when it fires, and on cancel and on timeout sends one TERM to every process of the job's session, waits `kill_grace_seconds`, then KILL. M1 (timed_out only from that marker), M3 (`OOMPolicy=continue`, wrapper traps TERM to write the oom count), L1-L5 and rpg-planner's follow-ups (i) (scratch refused on a root holding a ledger without the marker) and (ii) (poll overrun documented) are in. The request audit row is now `cancel-request`; the `cancelled` status is the record that the runner acted.
 - Vendored v6 differs from v5 only where listed in plan.md; `busy_gate.sh` (v4) is not shipped, `busy_gate_with_light_jobs.sh` is byte-identical to v5's.
 
 ## Test Summary
@@ -132,6 +132,15 @@ New tests: tests/tools/test_host_queue_v6.py. Runs through the host queue (kit s
 - AC4 dry run (q230, rpg-planner-approved measure row, kit /mnt/data2/tmp-u24/awr/kits/ac4_measure_kit.sh sha c6cddd85; evidence /mnt/data2/tmp-u24/awr/ac4/{gate.final.log,light1.out,light2.out}): with the v6 `rpg_light.sh` and the light gate, a light pytest beside no heavy job read free (10 of 10 samples while it ran, `rpg_busy` rc 1); a fake measure (python `arm_child` + rpg-measure path) read busy (24 of 24 alone, 11 of 11 with a light job beside it); both light jobs passed (56 passed, 1 skipped). One phase-1 sample (00:31:53, the second after light job 1's pytest exited) read busy: a known one-second fail-closed blip in the teardown window, with the v5 gate byte-identical; rpg-planner accepted AC4 on reading gate.final.log (phase 1: 34 free + 1 busy; phase 2: 35 busy) and asked for no change.
 - q228 (head 83c70ba93): 1398 passed, 1 skipped, 1 failed (1400 total). The failure was a real runner defect: on cancel the kit's EXIT trap did not finish, because the kit got several SIGTERMs (the session kill plus timeout's own forwarding) and a later one cut the trap short. Fix ceb8c25ad: one TERM to the kit's `timeout --foreground`, the grace, then end_session.
 
+- Review fixes: q231 withdrawn after a test fix; q232 (head 4a708766f, planner-approved): 1404 passed, 1 skipped (live-lib compare; HOST_QUEUE_LIVE_LIB unset), 1405 collected = 1405 ran; the OOM test ran unskipped. rpg-planner's citable code-review OK at 4a708766f (2026-12-22) covers H1, M1-M3, L1-L5.
+- q234 (head d4282631e, Rule A cards): 1404 passed, 1 skipped, same skip.
+- q237 (head 958eecb39, follow-ups i and ii): test_host_queue_v6.py + test_host_queue_vendored.py, 46 passed, 1 skipped.
+- AC6: v6 installed on the live root at 2026-12-22T02:02:45Z after the owner's typed approval (the classifier had refused the first attempt at 01:52:04Z; reported 01:54:07Z, approved 02:02:29Z); runner pid 469006; noop smoke q233 rc 0 at 02:10:08Z (rpg-planner: AC6 accepted). Revert: restore /mnt/data2/rpg-measure/lib/.pre-c3b, then `cli revert-statuses`.
+- Known gap (iii): no test runs a nested `systemd-run --user --scope` child in the foreground; the session TERM covers it by design.
+- Known interim: main's cli is v5 and writes no caps row; planners approve from this branch's tree until the PR merges.
+
 ## Files Changed
+tools/sessions/host_queue/v6/ (new, SHA256SUMS), tools/sessions/host_queue/{approve,cli,control,install}.py, tests/tools/test_host_queue_v6.py, docs/guides/host_queue.md, agent-working monitoring data.
 
 ## Completion Summary
+Host queue v6 (short/long lanes with aging, per-job time and memory caps, cancel, timeout by runner deadline, session-wide TERM then KILL) is vendored, tested through the queue, and live on u24 since 2026-12-22T02:02:45Z.
