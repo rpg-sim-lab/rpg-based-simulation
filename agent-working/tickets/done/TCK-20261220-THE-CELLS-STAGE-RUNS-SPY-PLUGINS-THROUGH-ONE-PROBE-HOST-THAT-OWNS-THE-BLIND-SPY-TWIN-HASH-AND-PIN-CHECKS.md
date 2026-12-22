@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-THE-CELLS-STAGE-RUNS-SPY-PLUGINS-THROUGH-ONE-PROBE-HOST-THAT-OWNS-THE-BLIND-SPY-TWIN-HASH-AND-PIN-CHECKS
-phase: open
+phase: done
 date: 2026-12-20
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The cells stage runs spy plugins through one probe host that owns the blind-spy, twin-hash and pin checks
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -94,11 +94,12 @@ Revert the PR; the cells stage is not registered, and hand kits stay possible.
 
 ## Test Summary
 - AC1: `tests/tools/test_behaviour_kit_cells_stage.py` (spy API refusals, probe host with a fake kernel, pins, config, stage with a fake process: blind, exempt, error, twin per world, pin STOP, schema, resume, host busy) and the job override tests in `tests/tools/test_behaviour_kit_job.py`; CI `Tests` green on the branch (AC1 head 1d8aad2ec; re-run on the PR head).
-- AC2 and AC3: see the Completion Summary.
+- AC2 (host, rpg-planner approved): q235, the cells stage on crowded_frontier s42, 1000 ticks, head fd19041ae, base 588b845a1: exit 0, cells PASS, no findings or stops; the no-spy twin's 10 per-100-tick hashes and its final hash equal the spied run; base and head share final hash ac4aa5d3bcdc2ca09c605a01df4dc3daadf39c771948cd2ebd11334836ada4fb. q236, one `arm_child.py` run (the gate arms' runner) of the same cell at the same head: HOST JOB ENDED rc=0 (hashes equal), so the probe host builds and steps the world as the gate's runner does. Outputs under /mnt/data2/rpg-measure/testing-branch-scope/testing-cells-spy-library_fd19041ae_r1 and _r2.
+- AC3: CI `Tests` green on head fd19041ae (the architecture, tools and mypy jobs are part of that workflow).
 
 ## Files Changed
 - `tools/rpg_measure/behaviour_probes/` (new: `cell_probe.py`, `spies/`), `tools/test_architecture/behaviour_kit/{cells_stage,spy_pins,config,job,stages}.py`, `default.yaml`, `templates/host_job.sh.tmpl`.
 - `tests/tools/test_behaviour_kit_cells_stage.py` (new), `test_behaviour_kit_job.py`, `test_behaviour_kit_run.py`, the job golden fixture.
 
 ## Completion Summary
-Open: AC2 (host cell) pending.
+AC1 (unit tests, CI green), AC2 (q235 cells stage, q236 arm_child cross-check, hashes equal) and AC3 (CI green) met. The cells stage is registered; a measurement question is now one spy file plus a `cells.spies` line, with the blind-spy, twin-hash and pin checks owned by the library. Parked, not done: spy pins are not yet rendered into job params (config `cells.pins` exists, the job template has no pins param); the first reader spy comes from the rpg lane.
