@@ -91,6 +91,13 @@ Tests and docs only; revert the commit.
 ## Implementation Notes
 Evidence at filing (rpg-planner-ubuntu, 2026-12-22): all 137 cells in `/data/vboxuser/8b-treat/out/cells/*/runs.tar.gz`, about 85,800 ticks. `guild_updates` is empty on every tick, no `joined_tick` appears, and `guild_join` appears about once per tick as the phase counter `run_guild_join`. Control: in two cells checked, other projects are recorded, including the flagged `guild` visit in hero_guild_routing. The 5000-tick floor records do not hold joins, so longer runs are unknown.
 
+Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
+- Records (137 8b treatment cells, 85,800 ticks, streamed): no tick with a non-empty guild_updates, no guild_join project in any strategic update. `state.guilds` is not in the records (end_state.json holds hashes), so step 1's cross-check needs a run.
+- HERO-role bodies (a proxy for eligibility; mage, hunter and shaman also declare guild_affinity) hold many `guild` visit projects: urban_political 451. Almost all score 5.0 (25 x the 0.2 rest factor).
+- Read, not measured: GUILD_JOIN and GUILD both score 25.0 with the same time factor; `_rank_tier5_candidates` breaks the tie by kind and "guild" sorts first; only the first eligible candidate is tried. The kernel turns ENABLE_GUILD_QUEST_GENERATION on by default. GUILD is 0 while GUILD_JOIN is not only when project capacity is full, and then admission refuses the join.
+- Open: in unit_selfmodel_pilot, lifecycle_full_coverage_world and the two selfmodel probes the HERO bodies hold neither a guild nor a guild_join project, so the tie alone does not explain them.
+- Written, unrun: tests/mechanic_scenarios/test_guild_join_through_kernel.py; probe at /data/vboxuser/guild-join-probe/probe.py (not in the repo).
+
 ## Test Summary
 
 ## Files Changed
