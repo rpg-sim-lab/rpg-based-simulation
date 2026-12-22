@@ -81,5 +81,5 @@ New: `danger_reports.py`, `danger_settings.yaml`, `src/content/danger_settings.p
 3. **Target order** is in `tactical.py` (`target_score`), not `candidate_selector.py`.
 4. **Held task** is dropped by `release_held_task` in `pursue_objective` (the walk step writes no task).
 5. **Values the plan does not give:** `report_merge_radius_tiles` 3, `cannot_win_factor` 0.5.
-6. **Faction verdict:** one new call site, `_relation`; the pinned list is not edited.
+6. **Faction verdict:** one new call site, `_relation`. The owner approved its one row in the pinned list (#1093 7949758094, 2026-12-22); the PR body discloses it.
 7. **judge_power** (after #1203) reads true power for a FOUGHT opponent even when unseen; it is called as it is. Lines at 6984ae31a: `power_judgement.py:61` (true power read), `:91-99` (`_basis` returns FOUGHT without `seen`); caller `danger_reports.py:242-247` (`_can_win`).
