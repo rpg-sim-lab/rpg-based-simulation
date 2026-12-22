@@ -14,7 +14,7 @@ import shlex
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
@@ -25,7 +25,7 @@ KIT_NAME, PARAMS_NAME = "kit.sh", "params.json"
 SCALARS = ("base", "head", "kit_head", "repo", "python", "job_dir", "host_gate")
 LISTS = ("stages", "roots")
 # Optional cells overrides of default.yaml. Absent means "as the default"; an absent key leaves the render and the params sha exactly as they were before these existed.
-OPTIONAL = ("worlds", "seeds", "ticks", "spies")
+OPTIONAL = ("worlds", "seeds", "ticks", "spies", "pins")  # pins are rendered by `main` from the spy files and the head commit, never typed
 PARAM_NAMES = frozenset(SCALARS + LISTS)
 OVERRIDE_MARK = "@@OVERRIDE_STEP@@"
 SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -86,7 +86,10 @@ def _overrides(params: Mapping[str, Any]) -> Dict[str, Any]:
     raw = yaml.safe_load(config_mod.DEFAULT_CONFIG.read_text(encoding="utf-8"))
     default_worlds = tuple(raw["cells"]["worlds"])
     for key, value in given.items():
-        if key == "ticks":
+        if key == "pins":
+            if not isinstance(value, dict):
+                raise JobError("pins: must be a mapping of spy name to its pins")
+        elif key == "ticks":
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
                 raise JobError("ticks: must be a positive integer")
         elif not isinstance(value, list) or any(isinstance(v, bool) or not isinstance(v, int if key == "seeds" else str) for v in value):
@@ -100,6 +103,18 @@ def _overrides(params: Mapping[str, Any]) -> Dict[str, Any]:
     except config_mod.ConfigError as exc:
         raise JobError(str(exc)) from exc
     return {k: (list(v) if isinstance(v, list) else v) for k, v in given.items()}
+
+
+def render_pins(spies: Sequence[str], repo: str, head: str) -> Dict[str, Any]:
+    """Pins for ``state_hash`` and each listed spy: the spy file from the kit's own tree, each patch-target module as it is in the ``head`` commit."""
+    from tools.rpg_measure.behaviour_probes import spies as spy_lib
+    from tools.test_architecture.behaviour_kit import spy_pins
+
+    read = spy_pins.git_reader(Path(repo), head)
+    try:
+        return {n: spy_pins.pin_with(read, d.path, d.patch_targets) for n in (spy_lib.BUILTIN, *spies) for d in [spy_lib.load(n)]}
+    except spy_lib.SpyError as exc:
+        raise JobError(f"pins: {exc}") from exc
 
 
 def override_step(p: Mapping[str, Any]) -> str:
@@ -224,6 +239,13 @@ def main(args: Any) -> int:
         print("behaviour_kit job: --seeds must be integers", file=sys.stderr)
         return 2
     params.update({k: v for k, v in over.items() if v is not None})
+    if "cells" in params["stages"]:
+        try:
+            validate(params)  # refuse a bad override before any pin is read
+            params["pins"] = render_pins(params.get("spies", []), args.repo, args.head)
+        except JobError as exc:
+            print(f"behaviour_kit job: {exc}", file=sys.stderr)
+            return 2
     try:
         kit, meta = write(params, args.out_dir)
     except JobError as exc:

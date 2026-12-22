@@ -103,4 +103,4 @@ Revert the PR; the cells stage is not registered, and hand kits stay possible.
 
 ## Completion Summary
 AC1 (unit tests, CI green), AC2 (q235 cells stage, q236 arm_child cross-check, hashes equal) and AC3 (CI green) met. The cells stage is registered; a measurement question is now one spy file plus a `cells.spies` line, with the blind-spy, twin-hash and pin checks owned by the library.
-Known gap: spy pins are not yet rendered into job params (config `cells.pins` exists, the job template has no pins param), so the pin check runs only when a reviewed config carries pins. The first reader spy comes from the rpg lane.
+The first reader spy comes from the rpg lane. Planner review 1204#7934348588 B1 (pins silently off) fixed: `behaviour_kit job` renders pins into `cells.pins`; a patch spy without a pin is a STOP, a reader spy without one a note. N1 (twin on zero hashes, `hash_every` > ticks) is a STOP; N2 documented (a spy error always stops).

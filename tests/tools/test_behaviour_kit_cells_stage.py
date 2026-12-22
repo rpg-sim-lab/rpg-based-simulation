@@ -206,19 +206,33 @@ def test_pins_pass_when_unchanged_and_stop_when_a_spy_file_or_a_target_module_ch
     tree, spy = make_tree(tmp_path / "t"), tmp_path / "spy.py"
     spy.write_text("a", encoding="utf-8")
     pins = {"s": spy_pins.pin_for(tree, spy, ["pkg.mod.func"])}
-    assert spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]}) == []
+    assert spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]}) == ([], [])
     spy.write_text("b", encoding="utf-8")
-    assert "spy file of s differs" in spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]})[0]
+    assert "spy file of s differs" in spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]})[0][0]
     spy.write_text("a", encoding="utf-8")
     (tree / "pkg" / "mod.py").write_text("x = 2\n", encoding="utf-8")
-    assert "target module pkg/mod.py" in spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]})[0]
+    assert "target module pkg/mod.py" in spy_pins.compare(pins, tree, {"s": spy}, {"s": ["pkg.mod.func"]})[0][0]
 
 
-def test_a_spy_without_a_pin_is_a_stop_when_pins_exist_and_no_pins_means_no_check(tmp_path):
+def test_a_patch_spy_without_a_pin_is_a_stop_and_a_reader_spy_without_one_is_a_note(tmp_path):
     tree, spy = make_tree(tmp_path / "t"), tmp_path / "spy.py"
     spy.write_text("a", encoding="utf-8")
-    assert spy_pins.compare({}, tree, {"s": spy}, {}) == []
-    assert "has no pin" in spy_pins.compare({"other": {}}, tree, {"s": spy}, {})[0]
+    stops, notes = spy_pins.compare({}, tree, {"p": spy, "r": spy}, {"p": ["pkg.mod.func"], "r": []})
+    assert len(stops) == 1 and "spy p has no pin" in stops[0] and "must be pinned" in stops[0]
+    assert len(notes) == 1 and "spy r has no pin" in notes[0]
+    assert spy_pins.compare({"other": {}}, tree, {"r": spy}, {})[0] == []
+
+
+def test_a_git_reader_pins_the_same_bytes_as_the_tree_reader(tmp_path):
+    tree, spy = make_tree(tmp_path / "t"), tmp_path / "spy.py"
+    spy.write_text("a", encoding="utf-8")
+    for cmd in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"]):
+        subprocess.run(["git", "-C", str(tree), *cmd], check=True, capture_output=True)
+    sha = subprocess.run(["git", "-C", str(tree), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    (tree / "pkg" / "mod.py").write_text("changed after the commit\n", encoding="utf-8")  # the pin reads the commit, not the working tree
+    from_git = spy_pins.pin_with(spy_pins.git_reader(tree, sha), spy, ["pkg.mod.func", "pkg.gone.func"])
+    assert from_git["modules"]["pkg/mod.py"] == __import__("hashlib").sha256(b"x = 1\n").hexdigest()
+    assert from_git["modules"]["unresolved:pkg.gone.func"] == "missing"
 
 
 # --------------------------------------------------------------------------------------------------------------------------------- config
@@ -246,6 +260,16 @@ def test_the_default_config_has_no_extra_spies_and_a_hash_cadence():
     assert cfg.spies == () and cfg.hash_every == 100 and cfg.pins == {}
 
 
+@pytest.mark.parametrize("pins", [{"state_hash": {"spy_file": "a"}}, {"other": {"spy_file": "a", "modules": {}}}, {"state_hash": {"spy_file": 1, "modules": {}}}, {"state_hash": {"spy_file": "a", "modules": {"p": 1}}}, ["x"]])
+def test_a_malformed_pin_is_refused(pins):
+    with pytest.raises(config_mod.ConfigError, match="cells.pins"):
+        config_mod.parse(cfg_with(pins=pins))
+
+
+def test_a_well_formed_pin_for_state_hash_is_accepted():
+    assert config_mod.parse(cfg_with(pins={"state_hash": {"spy_file": "a", "modules": {}}})).pins["state_hash"]["spy_file"] == "a"
+
+
 # ----------------------------------------------------------------------------------------------------------------------------- the stage
 class FakeProbe:
     """Stands in for ``run_process``: runs the real ``run_cell`` on a fake kernel and writes the json and the ``.out`` the probe would."""
@@ -271,12 +295,15 @@ class FakeProbe:
         return 0
 
 
-def make_ctx(tmp_path: Path, process, spies=(), worlds=("w1", "w2"), seeds=(42, 7), pins=None, gate=lambda: 0) -> Context:
+def make_ctx(tmp_path: Path, process, spies=(), worlds=("w1", "w2"), seeds=(42, 7), pins="auto", gate=lambda: 0, ticks=6, hash_every=2) -> Context:
     trees = {}
     for side in ("base", "head"):
         trees[side] = make_tree(tmp_path / side)
+    if pins == "auto":  # what `behaviour_kit job` renders: a pin for state_hash and each listed spy
+        spy_dir = tmp_path / "spies"
+        pins = {n: spy_pins.pin_for(trees["head"], spy_dir / f"{n}.py", spy_lib.load(n, spy_dir).patch_targets) for n in ("state_hash", *spies) if (spy_dir / f"{n}.py").is_file()}
     base_cfg = config_mod.load()
-    cfg = type(base_cfg)(**{**base_cfg.__dict__, "worlds": worlds, "seeds": seeds, "ticks": 6, "spies": tuple(spies), "hash_every": 2, "pins": pins or {}})
+    cfg = type(base_cfg)(**{**base_cfg.__dict__, "worlds": worlds, "seeds": seeds, "ticks": ticks, "spies": tuple(spies), "hash_every": hash_every, "pins": pins or {}})
     out = tmp_path / "out"
     out.mkdir(exist_ok=True)
     return Context(REPO, "/venv/bin/python", "b" * 40, "h" * 40, trees, out, cfg, process, lambda argv: "", gate)
@@ -346,18 +373,41 @@ def test_a_final_hash_difference_alone_is_a_stop(tmp_path, spy_dir):
 
 def test_a_pin_mismatch_stops_before_any_cell_runs(tmp_path, spy_dir):
     probe = FakeProbe(spy_dir)
-    ctx = make_ctx(tmp_path, probe, spies=["good_patch"])
-    pins = {n: spy_pins.pin_for(ctx.trees["head"], spy_dir / f"{n}.py", spy_lib.load(n, spy_dir).patch_targets) for n in ("state_hash", "good_patch")}
+    ctx = make_ctx(tmp_path, probe, spies=["good_patch"])  # pins rendered from the files as reviewed
     (spy_dir / "good_patch.py").write_text(SPY_FILES["good_patch"] + "# edited\n", encoding="utf-8")
-    ctx = make_ctx(tmp_path, probe, spies=["good_patch"], pins=pins)
     res = stage(spy_dir).run(ctx)
     assert res.status == STOP and probe.calls == [] and "spy file of good_patch differs" in res.stops[0]
+
+
+def test_a_patch_spy_with_no_pins_is_a_stop_before_any_cell_runs(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, spies=["good_patch"], pins={}))
+    assert res.status == STOP and probe.calls == [] and any("spy good_patch has no pin" in s and "must be pinned" in s for s in res.stops)
+
+
+def test_reader_spies_only_with_no_pins_run_with_a_note(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, spies=["empty_reader"], pins={}, worlds=("w1",), seeds=(42,)))
+    assert any("spy state_hash has no pin" in n for n in res.notes) and probe.calls
+
+
+def test_a_hash_cadence_longer_than_the_run_is_a_stop(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, ticks=6, hash_every=7))
+    assert res.status == STOP and probe.calls == [] and "hash_every 7 is larger than ticks 6" in res.stops[0]
+
+
+def test_a_twin_that_compared_zero_hashes_is_a_stop():
+    stops: List[str] = []
+    empty = {"final_hash": "a", "spies": {"state_hash": {"records": {"hashes": []}}}}
+    CellsStage._compare_twin(SimpleNamespace(stops=stops, notes=[]), "w1", 42, empty, empty)
+    assert len(stops) == 1 and "compared nothing" in stops[0]
 
 
 def test_a_target_module_difference_between_base_and_head_is_a_note_not_a_stop(tmp_path, spy_dir):
     (spy_dir / "tgt.py").write_text('NAME="tgt"\nKIND="patch"\nPATCH_TARGETS=("pkg.mod.func",)\nclass H:\n    def on_tick(self,c,t): pass\n    def on_call(self,*a): pass\n    def on_end(self,c): return []\n    def records(self): return {}\ndef make_hooks(): return H()\n', encoding="utf-8")
     ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["tgt"])
-    (ctx.trees["head"] / "pkg" / "mod.py").write_text("x = 2\n", encoding="utf-8")
+    (ctx.trees["base"] / "pkg" / "mod.py").write_text("x = 2\n", encoding="utf-8")  # the pin was rendered from head, so only base differs
     res = stage(spy_dir).run(ctx)
     assert any("target module of tgt pkg.mod.func differs base vs head" in n for n in res.notes) and not any("pins" in s for s in res.stops)
 

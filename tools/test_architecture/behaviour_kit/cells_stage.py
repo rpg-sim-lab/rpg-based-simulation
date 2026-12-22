@@ -53,7 +53,11 @@ class CellsStage:
             result.stops.append(f"cells: {exc}")
             result.status = STOP
             return result
-        result.stops += spy_pins.compare(cfg.pins, ctx.trees["head"], {d.name: d.path for d in decls}, {d.name: d.patch_targets for d in decls})
+        if cfg.hash_every > cfg.ticks:
+            result.stops.append(f"cells: hash_every {cfg.hash_every} is larger than ticks {cfg.ticks}, so state_hash records no hash and the twin would compare nothing")
+        pin_stops, pin_notes = spy_pins.compare(cfg.pins, ctx.trees["head"], {d.name: d.path for d in decls}, {d.name: d.patch_targets for d in decls})
+        result.stops += pin_stops
+        result.notes += pin_notes
         if result.stops:
             result.status = STOP
             return result
@@ -145,6 +149,9 @@ class CellsStage:
     def _compare_twin(result: StageResult, world: str, seed: int, spied: Dict[str, Any], twin: Dict[str, Any]) -> None:
         a = spied.get("spies", {}).get(BUILTIN, {}).get("records", {}).get("hashes", [])
         b = twin.get("spies", {}).get(BUILTIN, {}).get("records", {}).get("hashes", [])
+        if not a or not b:
+            result.stops.append(f"cells: twin of {world} s{seed}: no state hash was recorded ({len(a)} spied, {len(b)} twin), so the twin compared nothing")
+            return
         for (ta, ha), (tb, hb) in zip(a, b):
             if ta != tb or ha != hb:
                 result.stops.append(f"cells: twin of {world} s{seed}: the spied run and the state_hash-only run first differ at tick {ta}")

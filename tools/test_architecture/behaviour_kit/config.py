@@ -154,6 +154,10 @@ def parse(text: str) -> Config:
     pins = cells.get("pins", {})
     if not isinstance(pins, dict):
         raise ConfigError("cells.pins: must be a mapping of spy name to its pins")
+    for pname, pin in pins.items():
+        if pname not in ("state_hash", *spies) or not isinstance(pin, dict) or set(pin) != {"spy_file", "modules"} or not isinstance(pin["spy_file"], str) or not isinstance(pin["modules"], dict) \
+                or any(not isinstance(k, str) or not isinstance(v, str) for k, v in pin["modules"].items()):
+            raise ConfigError(f"cells.pins.{pname}: must pin a listed spy (or state_hash) as {{spy_file: sha, modules: {{path: sha}}}}")
     return Config(
         stages=stages,
         worlds=_strings(cells.get("worlds"), "cells.worlds"),

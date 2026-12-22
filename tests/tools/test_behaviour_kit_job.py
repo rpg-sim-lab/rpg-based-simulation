@@ -194,3 +194,26 @@ def test_the_cli_overrides_reach_params_json_and_a_bad_seed_is_refused(tmp_path,
     assert cli.main([*base, "--worlds", "crowded_frontier", "--seeds", "42", "--ticks", "1000"]) == 0
     assert json.loads((tmp_path / job.PARAMS_NAME).read_text(encoding="utf-8"))["seeds"] == [42]
     assert cli.main([*base, "--seeds", "x"]) == 2 and "--seeds must be integers" in capsys.readouterr().err
+
+
+def test_a_cells_job_renders_pins_into_params_json_the_params_sha_and_the_job_config(tmp_path):
+    import hashlib
+
+    from tools.rpg_measure.behaviour_probes import spies as spy_lib
+
+    head = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[2]), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    base = ["job", "--base", "a" * 40, "--head", head, "--kit-head", "c" * 40, "--repo", str(Path(__file__).resolve().parents[2]), "--python", "/srv/py", "--host-gate", "/srv/gate.sh"]
+    assert cli.main([*base, "--stages", "cells", "--out-dir", str(tmp_path / "c")]) == 0
+    doc = json.loads((tmp_path / "c" / job.PARAMS_NAME).read_text(encoding="utf-8"))
+    assert doc["pins"]["state_hash"]["spy_file"] == hashlib.sha256((spy_lib.HERE / "state_hash.py").read_bytes()).hexdigest()
+    assert '"pins"' in (tmp_path / "c" / job.KIT_NAME).read_text(encoding="utf-8") and doc["params_sha256"] == job.params_sha({k: v for k, v in doc.items() if not k.endswith("_sha256")})
+    assert job.check(tmp_path / "c")[0] == 0
+    assert cli.main([*base, "--stages", "tests", "--out-dir", str(tmp_path / "t")]) == 0
+    assert "pins" not in json.loads((tmp_path / "t" / job.PARAMS_NAME).read_text(encoding="utf-8"))
+
+
+def test_pins_are_a_mapping_and_a_malformed_one_is_refused_at_render():
+    with pytest.raises(job.JobError, match="pins: must be a mapping"):
+        job.render({**PARAMS, "pins": ["x"]})
+    with pytest.raises(job.JobError, match="cells.pins"):
+        job.render({**PARAMS, "pins": {"state_hash": {"spy_file": "a"}}})
