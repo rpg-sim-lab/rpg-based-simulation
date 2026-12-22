@@ -28,6 +28,7 @@ class EngagementRiskEvaluator:
         actor: EntityState,
         opponent_est: PerceivedOpponentEstimate,
         self_est: SelfCombatEstimate,
+        own_power: float,
         objective_pressure: float = 0.0,
     ) -> EngagementRiskEvaluation:
         """
@@ -51,12 +52,10 @@ class EngagementRiskEvaluator:
         bravery = get_trait("bravery")
         greed = get_trait("greed")
         sociability = get_trait("sociability")
-        
-        # Derive caution from bravery
         caution = max(0.0, min(1.0, 1.0 - bravery))
 
         # ── 2. Victory Confidence & Death Risk ───────────────────────────────
-        power_ratio = self_est.estimated_power / max(1.0, opponent_est.estimated_power)
+        power_ratio = own_power / max(1.0, opponent_est.estimated_power)
         win_confidence = max(0.05, min(0.95, power_ratio * 0.5))
 
         # Death risk grows exponentially as power ratio drops

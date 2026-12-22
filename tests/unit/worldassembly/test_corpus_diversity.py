@@ -959,8 +959,9 @@ def test_urban_political_seed42_1000t_social_grade_stability() -> None:
     n_trials = 1
     # TCK-20261209-SIX-SEED-DEPENDENT-CORPUS-GRADE-ANCHORS-MOVE-TO-THEIR-EIGHT-SEED-MEAN: the SOCIAL anchor in grade_anchors.json is the mean of 8 runtime-seed offsets (this test draws the anchor seed once, k = 0), because a single
     # trial's verdict on this row flipped with the seed alone. The tolerance is unchanged and covers 3 sd of the measured spread (the PR's provenance table).
+    # TCK-20261221-SIMQ-ANCHOR-TOLERANCES-COME-FROM-THE-MEASURED-RUN-SPREAD-NOT-ONE-RUN: this row's tolerance is 3 sd of its measured 8-offset spread (sd 4.086, 3 sd = 12.26), not 20% of the anchor (4.74 = 1.16 sd), so a single trial does not flip the verdict on noise alone.
     anchors = {
-        "SOCIAL": _anchor("urban_political_seed42_1000t", "SOCIAL"),
+        "SOCIAL": {**_anchor("urban_political_seed42_1000t", "SOCIAL"), "abs_floor": 12.26},
     }
 
     profile = _resolve_profile(profile_name)

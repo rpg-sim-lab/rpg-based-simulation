@@ -1,1 +1,5 @@
 {"ts":"2026-12-21T03:07:13.000966Z","category":"handover_recovery","source":"sample","session_id":"77c4f6c4-29e0-4c70-a814-02fe3820fd94","session_role":"agent-working-implementer-u24","batch":null,"count":1}
+{"ts":"2026-12-21T01:50:11.867564Z","category":"handover_recovery","source":"sample","session_id":"60710ea2-5289-43b2-a15e-1c30baa3ca6b","session_role":"rpg-planner","batch":null,"count":1}
+{"ts":"2026-12-21T04:49:52.397553Z","category":"handover_recovery","source":"sample","session_id":"7ceb5752-ca90-4da5-8a42-734365685975","session_role":"rpg-planner","batch":null,"count":1}
+{"ts":"2026-12-21T09:53:26.341020Z","category":"handover_recovery","source":"sample","session_id":"6ffe3080-5a81-4d5e-a754-224c3e91877d","session_role":"rpg-planner","batch":null,"count":1}
+{"ts":"2026-12-21T16:49:54.370447Z","category":"handover_recovery","source":"sample","session_id":"ad6f5d5a-edf9-4ec8-ba1a-aba6446dc361","session_role":"rpg-planner","batch":null,"count":1}
