@@ -108,7 +108,7 @@ def claim(root: Path, job_id: str, roster: Roster, cfg: Config, repo_root: Path,
         if paths is None or not all(inside(p, roots) for p in paths):
             raise Refusal("roots", "a test path of the kit is outside the standing roots, or cannot be read")
         approver = Approver(srow["approver_role"], srow["approver_instance"], "planner", _domain_of(roster, srow["approver_role"]))
-        return approve.approve(root, job_id, approver, roster, cfg, repo_root, standing_id=srow["standing_id"], wait=wait)
+        return approve.approve(root, job_id, approver, roster, cfg, repo_root, standing_id=srow["standing_id"], wait=wait, now=when)
     raise Refusal("standing", "no live standing approval matches this kit (none, expired, or revoked)")
 
 

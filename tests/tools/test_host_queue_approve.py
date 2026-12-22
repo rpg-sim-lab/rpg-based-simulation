@@ -34,6 +34,10 @@ NOW = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
 
 
 def _approve(root: Path, job: str, who: Approver = PLANNER, **kw: Any) -> approve.Approval:
+    if who.role == "rpg-planner":  # v6: rpg-planner always names the cap
+        kw.setdefault("cap_minutes", 360)
+        kw.setdefault("cap_mem_mb", 6144)
+    kw.setdefault("now", NOW)  # the fixture rows were asked 2026-12-20T00:00Z; the real clock would expire them (stale_ask_hours)
     return approve.approve(root, job, who, ROSTER, CFG, REPO, wait=1, **kw)
 
 
