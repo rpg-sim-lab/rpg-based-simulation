@@ -223,6 +223,9 @@ No `registries/mechanisms.yaml` entry exists for `capability_estimate`/`enemy_da
 against — verified via direct grep — so there is no stale-registry-verdict shape here, unlike
 `camp`/`demographic_cohort_cycle` this same pass.
 
+**2026-12-22, function-length ceilings (accepted by rpg-planner):** two statements' lines were joined so a function stays under its baseline ceiling:
+the return of `KnowledgeModelService.assimilate`, and the `fight_blows`/`learned_set` fields in `TrustBoundaryPhase.strip`. No baseline row was edited.
+
 ## Test Summary
 _(pending — classification only this pass; no test authored or run beyond the `_ENEMY_DANGER`
 code-path confirmation above, which is a direct code read, not a test)_

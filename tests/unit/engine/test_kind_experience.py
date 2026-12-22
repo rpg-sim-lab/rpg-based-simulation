@@ -274,7 +274,8 @@ def test_the_event_shapers_emit_nothing_new_for_a_learner(templates, hits):
     assert learning.entity_updates[A].learned_set
     # Without learning, a body whose update carried nothing but what it learned would have had no update at all.
     stripped = {ident: dataclasses.replace(update, learned_set=()) for ident, update in learning.entity_updates.items()}
-    bare = dataclasses.replace(learning, entity_updates={ident: update for ident, update in stripped.items() if not update.is_noop()})
+    only_learned = {ident for ident, update in learning.entity_updates.items() if update.learned_set and stripped[ident].is_noop()}
+    bare = dataclasses.replace(learning, entity_updates={ident: update for ident, update in stripped.items() if ident not in only_learned})
 
     def events(shaper, update):
         ProgressionShaper.reset_run_state()
