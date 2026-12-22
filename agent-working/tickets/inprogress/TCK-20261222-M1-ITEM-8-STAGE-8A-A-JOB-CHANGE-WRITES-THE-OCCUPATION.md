@@ -153,6 +153,7 @@ Revert the PR. The new field defaults to None, so the old update and checkpoint 
 - Two failures in tests/unit/observability/test_phase9_mining.py were DuckDB out-of-memory errors in the long run; the file passes alone (12 passed).
 - One known red: tests/unit/kernel/test_live_signal_golden.py fails the same way on the base without 8a (eb066f923). 8b's later commit 4b66f420b re-records the golden for its new phase; the comparison of this tree's recording with that file is in the report to the planner. It clears with the main merge.
 - tests/mechanic_scenarios including @slow at 8c92d86f7: 244 passed, 2 xfailed, 1 xpassed, 1 warning in 251.82s (0:04:11)
+- the 1 xpassed is `test_hunting_kill_to_meat.py::test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` (`strict=False`, timing-dependent, owner #1093 7696934760, TCK-20261116-A-HUNGRY-HUNTER-EATS-ONE-PORTION); it also xpasses on the base tree eb066f923, so it is not from this change
 - Not run yet: the behaviour kit.
 
 ## Files Changed
