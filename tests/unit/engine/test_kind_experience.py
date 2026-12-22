@@ -261,3 +261,26 @@ def test_a_checkpoint_from_before_the_three_fields_restores_with_their_defaults(
     body = old.entities[A]
     assert body.self_model.knowledge.learned == {} and body.cognition.subjective.knowledge.learned == {}
     assert body.combat.fight_record.moves == () and body.combat.fight_record.opponents[0].species is None
+
+
+@pytest.mark.parametrize("hits", [(), ((B, A, 60),)], ids=["no-blow", "with-a-blow"])
+def test_the_event_shapers_emit_nothing_new_for_a_learner(templates, hits):
+    # design-fit F5: learning is bookkeeping, so it must not make a body eligible for the plateau check or any other event.
+    from src.observability.event_shapers import CombatShaper, ProgressionShaper
+
+    past = FightRecord(opponents=(FightOpponent(B, 1, None, dealt=60, species="wolf"),), started_tick=90, last_blow_tick=99, own_level=1, own_band=None)
+    state = _state(_body(templates, A, record=past), _body(templates, B, "wolf", hp=10))
+    learning = FightRecordPhase.resolve(state, _update(state, *hits, dead=() if hits else (B,)))
+    assert learning.entity_updates[A].learned_set
+    bare = dataclasses.replace(learning, entity_updates={
+        ident: dataclasses.replace(update, learned_set=()) for ident, update in learning.entity_updates.items()})
+
+    def events(shaper, update):
+        ProgressionShaper.reset_run_state()
+        return sorted((e.event_type, e.entity_id, repr(sorted((e.payload or {}).items()))) for e in shaper.shape(state, update, state.tick))
+
+    try:
+        for shaper in (CombatShaper(), ProgressionShaper()):
+            assert events(shaper, learning) == events(shaper, bare)
+    finally:
+        ProgressionShaper.reset_run_state()
