@@ -3826,6 +3826,24 @@ mechanisms:
         TCK-20260920-MECHANISM-COMPLETENESS-CHECK-SCOPE-GAP: registered from the wider-scope completeness sweep (identity call: rpg-feature-planning 2026-09-30). Runtime probe: a positive-controlled per-method call counter wrapped around every method of the class, Kernel.tick_once() over crowded_frontier, quest_dense_frontier and frontier_living_world, seed 42, 1000 ticks each. `DisplacementService.compute_displacement` was called 30 times. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/. Reachability at runtime only; effect size was not measured.
         Moves population out of regions with calamity_intensity >= DISPLACEMENT_THRESHOLD (src/world/displacement.py) and writes each entity's home region (atlas idea 65). **Its only input is `calamity_intensity`, whose sole producer is never invoked (see that entry), so it cannot activate in the current build**; state `partial` records wired-but-input-starved. It becomes live if the producer is fixed (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
 
+  # attack_reports has no atlas card (unmapped on purpose, rpg-planner 2026-12-22).
+  - id: attack_reports
+    layer: entity
+    summary: "A body that is hit cries out; bodies that see or hear it hold a bounded, typed report of the attack and may answer it through ordinary goal scoring."
+    systems: [cognition, combat]
+    depends_on: [perception, combat_engagement]
+    state: partial
+    implemented_by:
+      - src/engine/danger_reports.py::DangerReportPhase
+      - src/engine/danger_reports.py::reported_dangers
+      - src/core/cognition.py::DangerReport
+      - src/domains/combat_engagement/real_combat.py::real_combat_pairs
+    verified:
+      instrument: code_trace
+      verdict: observed
+      date: "2026-12-22"
+      note: "Source read only (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT); no test or run has executed yet."
+
   - id: known_places
     layer: entity
     summary: "A body remembers the buildings, resource nodes and carcasses it has seen as typed known places, bounded per kind. Food is chosen from them only: a hungry body picks among the nodes, carcasses and paid food buildings it knows (an inn only if it knows it), and one that knows no usable food searches the cells near it before farther ones. A carcass whose kind the body's food taboos refuse is not usable food."

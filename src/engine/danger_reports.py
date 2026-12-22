@@ -240,7 +240,7 @@ def _closeness(holder: "EntityState", report: DangerReport, settings: DangerSett
 
 
 def _can_win(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> float:
-    """1.0 for an unknown source; else the one power judgement, which reads of an unperceived source only what the holder can know."""
+    """1.0 for an unknown source; else the one power judgement. For an unperceived source the holder has fought, that judgement reads the source's true base band, not its hp or company."""
     source = state.entities.get(report.source_id) if report.source_id is not None else None
     if source is None or judge_power(holder, source, state).can_overcome:
         return 1.0
