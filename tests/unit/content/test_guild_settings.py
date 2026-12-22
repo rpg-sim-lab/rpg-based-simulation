@@ -13,7 +13,7 @@ from src.engine.behavior_consumers import (
 )
 
 
-def test_the_shipped_values_equal_the_constants_they_replaced():
+def test_the_shipped_values():
     values = guild_settings(warmed_catalog())
     assert (values.join_utility, values.visit_utility, values.join_reach) == (26.0, 25.0, 1.0)
 

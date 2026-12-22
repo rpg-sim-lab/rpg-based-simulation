@@ -152,14 +152,14 @@ Yes, all of them. 24 worlds, seeds 42 to 46, no kernel run. 10 worlds have a gui
 - The unreachable-hall scene blocks the eight tiles around the hall. A setup failure there raises `SetupError`, which the strict xfail does not accept, so the xfail cannot pass on a broken scene.
 - The mid-visit scene removes the guild until a visit is under way, then puts it back.
 - Tuning-literal scan: no row added or removed against d811055f6. The old 25.0 was a call argument, which the scan does not see by design.
-- Not touched, now incomplete: the guild row of src/content/matrix.py and docs/mechanics/content_usage_matrix.md does not name the visit or the join > visit check. Its evidence test keeps its name.
-- Stale elsewhere, not edited: docs/simulation/quest_contract.md says the flag defaults OFF and that no guild building exists; entry D-10 of docs/plans/deferred_tuning_decisions_register.md says the default reaches no run.
+- Also updated on rpg-planner-ubuntu's word (2026-12-22): the guild_settings row of src/content/matrix.py and docs/mechanics/content_usage_matrix.md, the guild-visit section of docs/simulation/quest_contract.md, and a dated line in D-10 of docs/plans/deferred_tuning_decisions_register.md. `test_the_shipped_values_equal_the_constants_they_replaced` is now `test_the_shipped_values`.
+- The load check in the accessor, not the schema, is confirmed by rpg-planner-ubuntu.
 - 2.NN is a placeholder in the divergence entry, 2.280, ch07 section 7, SOC-282 and STRAT-248: replace all five at merge.
 
 ## Test Summary
 Not run: rpg-planner-ubuntu holds test, kit and simulation runs until the host is free. Done: ruff on the changed files (no new finding in src/), py_compile, import contracts, the tuning-literal scan.
 
 ## Files Changed
-data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); docs: ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
+data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
 
 ## Completion Summary

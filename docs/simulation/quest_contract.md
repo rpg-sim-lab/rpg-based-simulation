@@ -164,10 +164,10 @@ hazard/scarcity) from the entity's region and calls `QuestGenerator.generate_que
 
 **Dispatch mechanism:** `GuildVisitPhase` (`src/engine/pipeline_phases/guild_visit.py`) — a
 dedicated authoritative-pipeline phase (`run_phase("guild_visit", ...)` in `pipeline.py`), gated
-behind `ENABLE_GUILD_QUEST_GENERATION` (default `OFF`; see `docs/guides/feature_flags.md`). An
+behind `ENABLE_GUILD_QUEST_GENERATION` (default `ON`; see `docs/guides/feature_flags.md`). An
 entity's own AI decision layer selects a `GoalKind.GUILD` goal (scored by `GuildNeedScorer`,
-`src/ai/goals/scorers.py`, targeting the nearest `town_hall` building — no dedicated "guild"
-building kind exists in any real world content, so this is deliberately rebased onto `town_hall`)
+`src/ai/goals/scorers.py`, targeting the nearest `town_hall` building, not the `guild_hall`: that hall exists only in
+worlds that list the `hero_adventurers` module and is where a person joins a guild)
 when it has spare project capacity; once the entity physically arrives (Manhattan distance ≤ 1),
 `GuildVisitPhase` detects the arrival independently (mirroring `_resolve_active_objective`'s own
 "detour" arrival-check pattern) and calls `GuildAction.visit()` directly with full `state` access.
