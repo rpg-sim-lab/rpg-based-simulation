@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "4f8cd6f2ab613fcda1cbe95c687eafc89275c5a6",
+  "close_ts": "2026-12-22T08:33:38Z",
+  "closure_id": "TCK-20261220-ARTIFACTS-ONE-LOCATION#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-ARTIFACTS-ONE-LOCATION",
+    "claude-TCK-20261220-ARTIFACTS-ONE-LOCATION-1797928416073"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b2a93239-e073-4305-bb4a-78546c9845ed": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "b2a93239-e073-4305-bb4a-78546c9845ed"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-ARTIFACTS-ONE-LOCATION",
+  "tier": "standard",
+  "writer": "hand"
+}
