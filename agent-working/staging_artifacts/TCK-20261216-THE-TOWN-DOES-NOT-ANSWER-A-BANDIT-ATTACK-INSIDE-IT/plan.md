@@ -76,10 +76,10 @@ New: `danger_reports.py`, `danger_settings.yaml`, `src/content/danger_settings.p
 
 ## Deviations (implementation, 2026-12-22)
 
-1. **Wake.** The plan wakes the brain on a new report and asks a `report_would_win` function. A brain woken then runs with the old project (the switch happens later in that tick) and a shift holder would never be woken again. So the strategic pass alone weighs a new report (`has_new_report`), and the scheduler wakes a working body (`report_wants_brain`) only once the report is its current project. `report_would_win` is not needed: the switch is the rule.
+1. **Wake.** The plan wakes the brain on a new report and asks a `report_would_win` function. A brain woken then runs with the old project (the switch happens later in that tick) and a shift holder would never be woken again. So the strategic pass alone weighs a new report (`has_new_report`), and the scheduler wakes a working body (`report_wants_brain`) only once the report is its current project. `report_would_win` is not needed: the switch is the rule. Lines at 6984ae31a: `danger_reports.py:297` (`has_new_report`), `:314` (`report_wants_brain`); `intelligence.py:279`; `work_queue.py:70`; `scheduler.py:162`.
 2. **Work queue** tier 1, not tier 3.
 3. **Target order** is in `tactical.py` (`target_score`), not `candidate_selector.py`.
 4. **Held task** is dropped by `release_held_task` in `pursue_objective` (the walk step writes no task).
 5. **Values the plan does not give:** `report_merge_radius_tiles` 3, `cannot_win_factor` 0.5.
 6. **Faction verdict:** one new call site, `_relation`; the pinned list is not edited.
-7. **judge_power** (after #1203) reads true power for a FOUGHT opponent even when unseen; it is called as it is.
+7. **judge_power** (after #1203) reads true power for a FOUGHT opponent even when unseen; it is called as it is. Lines at 6984ae31a: `power_judgement.py:61` (true power read), `:91-99` (`_basis` returns FOUGHT without `seen`); caller `danger_reports.py:242-247` (`_can_win`).
