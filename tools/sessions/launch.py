@@ -42,6 +42,7 @@ from tools.graphify_link import link_shared_graph  # noqa: E402
 from tools.handover_home import handover_base  # noqa: E402
 
 from tools.sessions import state as st  # noqa: E402
+from tools.sessions.context_size import COMPACTION_PILOT_SEATS, PILOT_AUTOCOMPACT_WINDOW, PILOT_WINDOW_ENV  # noqa: E402
 from tools.sessions.generate_agents import AGENT_DIR, agent_name  # noqa: E402
 from tools.sessions.resolve import instance_ids  # noqa: E402
 from tools.sessions.roster import Role, Roster, handover_rel, load_roster  # noqa: E402
@@ -122,7 +123,11 @@ def build_command(target: Target, resume_session: str | None = None,
     if resume_session:
         cmd += ["--resume", resume_session]
     cmd += ["--name", target.instance, "--agent", agent_name(target.role), "--agents", agent_definition(target.role, root)]
-    return cmd, {"SESSION_ROLE": target.instance}
+    env = {"SESSION_ROLE": target.instance}
+    if target.instance in COMPACTION_PILOT_SEATS:
+        cmd += ["--autocompact", str(PILOT_AUTOCOMPACT_WINDOW)]
+        env[PILOT_WINDOW_ENV] = str(PILOT_AUTOCOMPACT_WINDOW)
+    return cmd, env
 
 
 def preflight(worktree: Path, allow_stale: bool) -> tuple[bool, list[str]]:

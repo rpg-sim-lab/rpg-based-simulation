@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Rendered by `python -m tools.test_architecture.behaviour_kit job`; do not edit. Review = template sha + params.json + `job --check <dir>`.
-# template sha256: dc862220a38b6160cdcbe66c344865e50f588e45d041047286778e3eb3e96694
+# template sha256: bba72081caadac9aa819643484ba1d2f0a0a12939b3f392355ae380ddecffea8
 # params sha256:   6fc732bfe5e4f5db1428c463ddb2c8476990c6907e414c86e35b78c420346f59
 # base/head = the change under test; kit_head = the kit code that runs (HEAD_WANT, when the queue sets it, must equal it).
 set -u
-echo "template sha256 dc862220a38b6160cdcbe66c344865e50f588e45d041047286778e3eb3e96694"
+echo "template sha256 bba72081caadac9aa819643484ba1d2f0a0a12939b3f392355ae380ddecffea8"
 echo "params sha256   6fc732bfe5e4f5db1428c463ddb2c8476990c6907e414c86e35b78c420346f59"
 BASE=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 HEAD_CHANGE=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
@@ -44,6 +44,11 @@ assert list(cfg.stages) == sys.argv[2].split(), (list(cfg.stages), sys.argv[2])
 PYEOF
 qid=$(basename "$(dirname "$(readlink -f "$0")")"); [[ $qid =~ ^q[0-9]+$ ]] || qid=unknown
 gate kit
+for f in kit.out time.out; do
+  [ -e "$B/$f" ] || continue
+  n=1; while [ -e "$B/$f.$n" ]; do n=$((n+1)); done
+  mv -- "$B/$f" "$B/$f.$n" || { echo "cannot keep the earlier $f"; echo "HOST JOB ENDED rc=74"; exit 74; }
+done
 BEHAVIOUR_KIT_HOST_GATE="$GATE_SCRIPT" BEHAVIOUR_KIT_HOST_SLOT_ID="queue $qid" \
   /usr/bin/time -v -o "$B/time.out" "$PY" -B -m tools.test_architecture.behaviour_kit run --base "$BASE" --head "$HEAD_CHANGE" --config "$CONFIG" --out "$B/kit_out" --work-root "$B/work" --repo "$SRC" --python "$PY" --host-gate "$GATE_SCRIPT" > "$B/kit.out" 2>&1
 rc=$?

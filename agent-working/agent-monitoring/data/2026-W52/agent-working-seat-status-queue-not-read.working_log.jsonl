@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-22T08:25:59.502991Z", "ticket_id": "TCK-20261222-SEAT-STATUS-QUEUE-NOT-READ-SHOWS-ZEROS", "title": "seat_status.py prints zero queue counts when it did not read a host queue", "status": "DONE", "summary": "seat_status.py says when no host queue was read and gives null counts instead of zeros.", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
