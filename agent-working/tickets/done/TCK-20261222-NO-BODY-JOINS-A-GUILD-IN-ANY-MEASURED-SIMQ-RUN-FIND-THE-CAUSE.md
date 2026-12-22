@@ -122,4 +122,6 @@ Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
 - docs/mechanics/07_social_political_dynamics.md, docs/guidelines/intentional_divergences.md (2.280), docs/parity_ledger/social_narrative.yaml (SOC-282), docs/guides/feature_flags.md (every row now matches the registry)
 
 ## Completion Summary
-Cause found and confirmed: with the quest flag ON (the kernel default) the quest visit ties with the join and sorts first (details in Implementation Notes). No behaviour changed; the fix waits for rpg-planner's ruling. Limits are recorded in the docs and the flag-ON case is a strict xfail.
+Cause found and confirmed: with the quest flag ON (the kernel default) the quest visit and the join both want 25.0, an exact tie broken by name order (`guild` before `guild_join`). No behaviour changed. One strict xfail test (the flag-ON case of tests/mechanic_scenarios/test_guild_join_through_kernel.py) holds the expected behaviour. Limits are recorded in the docs.
+
+The fix waits for rpg-planner's ruling: (A) the join comes first on a tie, (B) the visit scores 0 until the body is a member, or (C) a utility changes. No fix ticket is filed yet, so the xfail cites this ticket.
