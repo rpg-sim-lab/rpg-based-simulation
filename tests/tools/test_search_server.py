@@ -23,12 +23,15 @@ _KS_STUB._serialize_f32 = lambda vec: b"\x00" * (len(vec) * 4)
 _KS_STUB._load_bm25 = lambda path: (None, [])
 _KS_STUB._hybrid_score = lambda sem, kw, tb, hb, cb: round(sem * 0.6 + kw * 0.4, 4)
 _KS_STUB._compute_boosts = lambda tokens, doc_id, heading, text: (0.0, 0.0, 0.0)
-sys.modules["knowledge_search"] = _KS_STUB
 
 spec = importlib.util.spec_from_file_location("search_server", _SERVER_PATH)
 _mod = importlib.util.module_from_spec(spec)
-sys.modules["search_server"] = _mod  # required for @dataclass __module__ resolution in Python 3.13
-spec.loader.exec_module(_mod)
+# Both entries last only for the load: search_server binds the stub, and @dataclass needs its own module in
+# sys.modules while the class is created. Leaving either behind changes what other test files import.
+with pytest.MonkeyPatch.context() as _patched:
+    _patched.setitem(sys.modules, "knowledge_search", _KS_STUB)
+    _patched.setitem(sys.modules, "search_server", _mod)
+    spec.loader.exec_module(_mod)
 
 app = _mod.app
 _APP_STATE = _mod._APP_STATE
@@ -144,8 +147,7 @@ class TestSearch:
 
     def test_search_include_text_false_omits_text(self, monkeypatch, tmp_path):
         """text field should be absent (None excluded) when include_text=False."""
-        import tools.search_server as srv
-        result = srv.SearchResult(
+        result = _mod.SearchResult(
             doc_id="x", title="X", heading="H", source_path="x.md",
             section="s", score=1.0, semantic_score=1.0, keyword_score=0.0,
             excerpt="ex", text=None,
@@ -154,8 +156,7 @@ class TestSearch:
         assert "text" not in serialized
 
     def test_search_include_text_true_includes_text(self):
-        import tools.search_server as srv
-        result = srv.SearchResult(
+        result = _mod.SearchResult(
             doc_id="x", title="X", heading="H", source_path="x.md",
             section="s", score=1.0, semantic_score=1.0, keyword_score=0.0,
             excerpt="ex", text="full content here",
@@ -168,40 +169,34 @@ class TestSearch:
 
 class TestDeriveTitle:
     def test_simple(self):
-        import tools.search_server as srv
-        assert srv._derive_title("mechanics/02_combat_laws") == "Combat Laws"
+        assert _mod._derive_title("mechanics/02_combat_laws") == "Combat Laws"
 
     def test_no_subdir(self):
-        import tools.search_server as srv
-        assert srv._derive_title("world_evolution") == "World Evolution"
+        assert _mod._derive_title("world_evolution") == "World Evolution"
 
     def test_deep_path(self):
-        import tools.search_server as srv
-        assert srv._derive_title("engine/kernel") == "Kernel"
+        assert _mod._derive_title("engine/kernel") == "Kernel"
 
     def test_agnostic_to_nesting_depth(self):
         """_derive_title() splits on the LAST '/' only, so it produces the same title for a
         doc_id regardless of how many nesting levels precede the stem — confirms it needs no
         change for TCK-20260815-HOTFIX-DOC-ID-NESTED-PATH-TRUNCATION's full-path doc_id fix."""
-        import tools.search_server as srv
         old_scheme = "engine/measurement_baseline_contract"
         new_scheme = "engine/contracts/knowledge_gateway_mcp/measurement_baseline_contract"
-        assert srv._derive_title(old_scheme) == srv._derive_title(new_scheme)
+        assert _mod._derive_title(old_scheme) == _mod._derive_title(new_scheme)
 
 
 # ── Excerpt helper ────────────────────────────────────────────────────────────
 
 class TestMakeExcerpt:
     def test_finds_query_token(self):
-        import tools.search_server as srv
         text = "Lorem ipsum. Combat damage is calculated here. More text."
-        excerpt = srv._make_excerpt(text, ["combat"], max_len=50)
+        excerpt = _mod._make_excerpt(text, ["combat"], max_len=50)
         assert "combat" in excerpt.lower() or "Combat" in excerpt
 
     def test_falls_back_to_start(self):
-        import tools.search_server as srv
         text = "No matching tokens here at all."
-        excerpt = srv._make_excerpt(text, ["zzz"], max_len=20)
+        excerpt = _mod._make_excerpt(text, ["zzz"], max_len=20)
         assert len(excerpt) <= 23  # 20 + possible ellipsis
 
 
