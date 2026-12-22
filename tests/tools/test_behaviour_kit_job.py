@@ -201,8 +201,13 @@ def test_a_cells_job_renders_pins_into_params_json_the_params_sha_and_the_job_co
 
     from tools.rpg_measure.behaviour_probes import spies as spy_lib
 
-    head = subprocess.run(["git", "-C", str(Path(__file__).resolve().parents[2]), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
-    base = ["job", "--base", "a" * 40, "--head", head, "--kit-head", "c" * 40, "--repo", str(Path(__file__).resolve().parents[2]), "--python", "/srv/py", "--host-gate", "/srv/gate.sh"]
+    # its own repo: the host kit runs this file in a `git archive` extract, which has no .git
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for cmd in (["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"]):
+        subprocess.run(["git", "-C", str(repo), *cmd], check=True, capture_output=True)
+    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    base = ["job", "--base", "a" * 40, "--head", head, "--kit-head", "c" * 40, "--repo", str(repo), "--python", "/srv/py", "--host-gate", "/srv/gate.sh"]
     assert cli.main([*base, "--stages", "cells", "--out-dir", str(tmp_path / "c")]) == 0
     doc = json.loads((tmp_path / "c" / job.PARAMS_NAME).read_text(encoding="utf-8"))
     assert doc["pins"]["state_hash"]["spy_file"] == hashlib.sha256((spy_lib.HERE / "state_hash.py").read_bytes()).hexdigest()
