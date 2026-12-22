@@ -4,14 +4,14 @@
   "entity_count": 47,
   "region_count": 9,
   "resource_node_count": 25,
-  "building_count": 6,
+  "building_count": 7,
   "quest_count": 17,
   "distinct_populated_factions": 8,
   "warnings": [
     "QuestDefinition 'survey_river_route' required_location_tag 'river' does not match any region type or tag in this world"
   ],
-  "compile_duration_ms": 1091.1355903372169,
-  "state_hash": "9896c5375e9cff70e38c1677f6f904d8",
-  "canonical_state_hash": "cac60f33d79b8ba4c013781c05a9410ddc3740be0a91cfc5374c7e96d7aba4ee",
+  "compile_duration_ms": 1070.1188500097487,
+  "state_hash": "3c3d42ece74b36404ac33b8c1a825e5e",
+  "canonical_state_hash": "a7a743378da795cdf6cd69bb35437c700123e1f2f7dec91079f2727d29f21180",
   "place_count": 4
 }

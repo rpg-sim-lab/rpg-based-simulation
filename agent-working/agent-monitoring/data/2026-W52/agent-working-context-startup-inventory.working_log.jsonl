@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-22T06:05:32.799870Z", "ticket_id": "TCK-20261220-CONTEXT-STARTUP-INVENTORY", "title": "Measure each seat role's startup context", "status": "DONE", "summary": "report-only startup_inventory.py; 7-day run of 2026-12-22 recorded", "artifacts_path": "agent-working/stored_artifacts/TCK-20261220-CONTEXT-STARTUP-INVENTORY"}

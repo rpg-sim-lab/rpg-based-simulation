@@ -56,7 +56,7 @@ def governing_sink(tmp_path_factory, monkeypatch):
 
     The guard writes one row for an edit of a governing path, so any test that sends such a path through `guard.main`
     would otherwise append to the live week shard. A test that passes its own `data_dir` is not redirected. Returns the
-    sink directory (`<sink>/<iso-week>/governing_edits.jsonl`)."""
+    sink directory (`<sink>/<iso-week>/<branch>.governing_edits.jsonl`)."""
     sink = tmp_path_factory.mktemp("governing-sink")
     real = _boundary.write_event
 

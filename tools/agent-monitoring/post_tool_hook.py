@@ -281,10 +281,11 @@ try:
     # any failure is swallowed so the tool call and the record above are never affected.
     try:
         sys.path.append(str(Path(__file__).resolve().parents[2]))
-        from tools.sessions.disk_warning import mid_session_line  # noqa: E402
+        from tools.sessions.advisory_once import emit_once  # noqa: E402
+        from tools.sessions.disk_warning import line_value, mid_session_line  # noqa: E402
 
         disk_line = mid_session_line(session_id, Path(".claude"))
-        if disk_line:
+        if disk_line and emit_once("disk-headroom", line_value(disk_line), session_id):
             print(json.dumps({"hookSpecificOutput": {"hookEventName": event_name, "additionalContext": disk_line}}))
     except Exception:
         pass
