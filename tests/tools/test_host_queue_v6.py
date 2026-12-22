@@ -262,7 +262,7 @@ def test_any_other_role_is_refused_and_nothing_is_written(tmp_path: Path, who: A
     root = _running(tmp_path)
     with pytest.raises(Refusal, match="neither the asker"):
         control.cancel(root, "q1", who, ROSTER, "x", now=NOW, wait=1)
-    assert not (root / "host_runs" / "q1" / "cancel-request").exists() and not [r for r in ext.audit_table(root).rows() if r["action"] == "cancel"]
+    assert not (root / "host_runs" / "q1" / "cancel").exists() and not [r for r in ext.audit_table(root).rows() if r["action"] in ("cancel", "cancel-request")]
 
 
 def test_cancel_needs_a_reason_and_a_finished_job_is_never_relabelled(tmp_path: Path) -> None:
