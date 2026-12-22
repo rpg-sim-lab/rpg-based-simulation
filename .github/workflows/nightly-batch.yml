@@ -37,8 +37,8 @@ concurrency:
 
 env:
   # TEMPORARY smoke override, removed with the push trigger.
-  TEMP_SEEDS: "42"
-  TEMP_TICKS: "500"
+  TEMP_SEEDS: ""
+  TEMP_TICKS: ""
 
 jobs:
   plan:
