@@ -390,6 +390,23 @@ label. "No gate failures" prints only when the ledger has no FAIL row and no run
 no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
 so the per-part counts can add up to more than the blocking total.
 
+## Host store for hook-written rows (parallel run)
+
+The kinds that hooks write continually (`tools`, `manual_actions`, `context_over`, `precompact`, `reset_boundary`,
+`role_boundary`, `governing_edits`) are also written to `<git-common-dir>/agent-monitoring/data/<week>/`, with the same
+file names. One clone has one store, shared by its worktrees. Git still gets every row and every reader still reads git.
+The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), or `shards` to stop writing the store.
+Do not set `store` before TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD.
+
+```
+python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]
+```
+
+It counts the rows of each kind on both sides, prints each differing file and the store size, and exits 1 on a
+difference. A git file with no store file (another host's rows) is listed apart and fails only when its branch is
+checked out in a worktree of this clone; such a checkout with code older than the dual write fails that way. Run it
+before a week is closed: after the fold, a row the store lost no longer shows, and the command only warns.
+
 ## Closing a finished week
 
 Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonical `runs.jsonl`,
