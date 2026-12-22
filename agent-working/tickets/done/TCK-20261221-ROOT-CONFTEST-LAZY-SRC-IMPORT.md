@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT
-phase: inprogress
+phase: done
 date: 2026-12-21
 tags: [testing, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [testing, process-improvement]
 Root tests/conftest.py imports src only for tests that use src, so tools/docs tests collect with no src import
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -81,6 +81,7 @@ Revert the conftest commit; module-level imports return.
 
 ## Implementation Notes
 Built 2026-12-21 on branch agent-working-root-conftest-lazy-src (dispatch from agent-working-planner-u24; rpg-planner BLOCKING reviewer). Finding (investigation.md): the module-level import dates from one commit, 6e25d4f28 (#19, 2026-07-02); its comments say why: ItemRegistry must be read BEFORE `import src.core.registries` bootstraps the catalog, so the canonical state can be built as post-bootstrap items overlaid with pre-bootstrap values. Design: the snapshot code is now `_take_src_snapshot()`, run by a sys.meta_path finder at the moment `src` is first about to be imported (a test module imports src at collection, before any fixture, so a collection hook or fixture is too late for tools tests that import src at their top); it removes itself and returns None, so the triggering import proceeds. If src is already in sys.modules when the conftest loads, it snapshots at once. The five registry fixtures keep their names and restore through `_SNAPSHOT` only when it exists; the mocked-rng kernel fixture returns early when src was never imported (no Kernel can exist). Known limit: a test that imports src only inside its body and builds a mock-rng Kernel in a process where nothing imported src earlier is not redirected to tmp_path; the only tools/docs/static test that builds a Kernel (test_perf_scenarios_placement.py) imports src at its top.
+- Docs search at close names `docs/architecture/observability_hot_path_safety_contract.md` (it cites `tests/conftest.py`): read, its `_observability_worker_thread_sentinel` statement is unchanged and still true; no doc edit.
 
 ## Test Summary
 - q239 (2026-12-22, base e9fa821db vs head 96f5d3215, `-m "not slow"`, 69 chunks each, collected = ran: 14887 base, 14896 head, no INTERNALERROR): **FAIL**. Red at head only: `tests/unit/world/test_spawn_monster_catalog_faction.py::test_disabling_control_without_the_table_goblin_loses_endurance` (`module 'src' has no attribute 'systems'`; passes at base). Cause: the finder ran the snapshot inside `find_spec` for `src`, so Python executed `src` a second time and the subpackages already loaded were not attributes of the new module. Fixed by running the snapshot after the `src` package body through the normal spec; regression test in `tests/tools/test_root_conftest_lazy_src.py`. Needs a new comparison run at the new head.
@@ -92,7 +93,11 @@ Built 2026-12-21 on branch agent-working-root-conftest-lazy-src (dispatch from a
 - q273 (base c061c8591, head 516317f1f, the `tests/unit/observability` chunk with q256's command, MemoryMax=5G, no swap). Arm A (default budget, 4 GB `RLIMIT_AS`) stayed **red on both sides**: base 2 failed / 1430 passed, head 3 failed / 1429 passed (1 skipped, 1 deselected each). Why: the process reaches the address-space cap (VmPeak 4,193,584 to 4,194,264 kB against 4,194,304) at the DuckDB tests. Arm B (`--resource-budget large`, 8 GB): 1432 passed on both sides. VmSize before the first DuckDB test: 2034296 kB base, 2034408 kB head. Scope `memory.peak` 403 to 598 MB, so RAM was not the limit. Durations show no steady direction (A 148 s base, 142 s head; B 182 s base, 204 s head). Output: `/mnt/data2/tmp-u24/awr/lazyc/vmsize1/` (kept).
 - The DuckDB reds: these four tests need more than the 4 GB address-space cap leaves them; which ones fail varies on unchanged code. Follow-up: TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP (testing-planner; not on main yet). The cap is not changed here.
 - rpg-planner cleared the DuckDB question on 516317f1f (relayed by agent-working-planner-u24, 2026-12-22). The clear covers the DuckDB reds only; it is not the AC5 approval of the change.
+- q282 (merged head 88d7feabc, main 8858107a3; the root-conftest isolation unit tests and `tests/unit/observability`, `-m "not slow"`, MemoryMax=2G): 1439 passed, 2 failed, 1 skipped, 1 deselected. The 2 reds are `test_query_service_executes_queries` and `test_pattern_mining_engine` (two of the four DuckDB tests); rerun with `--resource-budget large`: 2 passed. That rerun was of the two alone in a fresh process, so the proof for the cap is q273's arm B (the whole folder, 8 GB cap, 1432 passed on both sides); see TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP.
+- Light run at 88d7feabc, the `tests/tools` and `tests/static` files naming conftest (the lazy tests included): 169 passed.
 
 ## Files Changed
+`tests/conftest.py`, `tests/tools/test_root_conftest_lazy_src.py`, `tests/unit/test_root_conftest_registry_isolation.py`.
 
 ## Completion Summary
+The root conftest imports `src` only when a test does; the canonical registry snapshots are taken at the first `src` import. AC5 (rpg-planner's approval of the change) is not yet recorded: agent-working-planner-u24 asks it at the final head, before the PR.
