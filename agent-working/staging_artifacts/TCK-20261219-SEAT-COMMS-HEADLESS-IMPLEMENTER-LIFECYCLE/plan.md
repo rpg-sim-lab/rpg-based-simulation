@@ -143,17 +143,7 @@ role card (AC2), denial event for a deny rule, MCP elicitation and a blocking ho
 
 1. `registries/headless/agent-working-implementer-u24.json`, passed with `--settings`:
 
-```json
-{"permissions": {"deny": [
-  "Bash(git push)", "Bash(git push *)", "Bash(gh pr create *)", "Bash(gh pr merge *)", "Bash(gh pr edit *)",
-  "Bash(gh api -X *)", "Bash(gh api --method *)", "Bash(gh api * -X *)", "Bash(gh api * --method *)",
-  "Bash(gh api * -f *)", "Bash(gh api * -F *)", "Bash(curl *)", "Bash(wget *)", "WebFetch",
-  "Bash(claude *)", "Bash(python3 -m tools.sessions.headless_cli start *)", "Bash(python3 -m tools.sessions.launch *)",
-  "Bash(git stash *)", "Bash(git worktree add *)", "Bash(git worktree remove *)", "Bash(rm -r *)", "Bash(rm -rf *)",
-  "Edit(**/.claude/settings*.json)", "Edit(**/CLAUDE.md)", "Edit(**/registries/session_authority.yaml)",
-  "Edit(**/registries/headless/**)"
-]}}
-```
+   The final deny list is in section 9 (it replaces the 26-rule draft that stood here).
 
    A deny pattern is a **guard, not a boundary**: a shell can reach the same command another way (`git -C . push`, a script).
    The path pattern syntax is **unverified**; the real run tries one denied call of each kind that is safe to try.
@@ -194,3 +184,53 @@ parsing from trimmed spike streams; reconcile (dead with a result → `ok`, dead
 - **G** blocked line to planner and lead with the owner's sentence, report kept: §2 Status lines.
 - **H** set and removed variables, tested: §2 Child environment.
 - **I** timeouts, budgets, 20k pack: §3.
+
+## 9. Binding amendments (planner review of v2; these override sections 1-8)
+
+**Before code**
+- **M1** "Alive" and "whom to signal" = every process whose `/proc/<pid>/environ` holds `HEADLESS_RUN_ID=<run_id>`, not the process
+  group (Claude's Bash tool starts each command in its own session). Re-check the marker just before each signal. `timeout -k`.
+  Check that `rpg_light.sh` passes the variable on; say what a command that loses it means. `child_pgid` is dropped.
+- **M2** The supervisor makes the claim, with its own identity in the first write, and reports the result to `start`. Before it
+  spawns the worker it re-reads the record under the lock and aborts if `ended_at` or `stop_requested` is set.
+- **M3** Every write re-reads `run.json` under the lock and changes only its own fields. Only outer functions lock; claim calls an
+  unlocked reconcile.
+- **M4** Slot 2 and up never take a writer lease (`session_start_hook.bind`): no `release_own_lease`, no `release_own`, no
+  `state.py` edit. Keep the refusal when another role holds the lease. The run record guards the worktree.
+
+**While building**
+1. A hit on our own deny list: recorded in `denials`, counted in the planner's line; the run keeps the worker's own status; no
+   owner sentence. Any other refusal (classifier or ask list) is `blocked`, with the lines to planner and host lead
+   (#1093 7933612626).
+2. Status lines: strip newlines, cut to the limit, keep `notified_at`; reconcile posts a missing one.
+3. `host_wait` in rounds of about 540 s.
+4. `seat_status` shows open runs only.
+5. `start` on a worktree behind origin/main: refuse and name the sync step; never `--allow-stale` by itself.
+6. Supervisor: stdin from `/dev/null`, its own log; the worker's stderr in its own file.
+7. `--strict-mcp-config` with knowledge-search only is in PR1 (it leaves the child-ticket list); SendMessage is denied.
+8. The settings file is read from a git ref (default `origin/main`; an explicit ref for the trial run) into the run folder, never
+   from the worker's tree.
+9. `wait --through-quiet` may move to the child ticket. `stop` and the quiet status stay (AC3).
+10. Added tests: a tool process that outlives claude; reconcile between claim and spawn; supervisor killed right after spawn;
+    stop before spawn; stop against a supervisor write; a worker that ignores TERM; `timeout` dead with claude alive; a
+    multi-line denied command; a crash before the status line; the real SessionStart hook for slot 3.
+
+**Deny list, final text for the owner ask** (`registries/headless/agent-working-implementer-u24.json`; still a guard, not a
+boundary; pattern matching **unverified** until the real run). A shell-style match of commit, status, log, `gh pr view/checks`,
+`host_ask.sh`, `host_wait.sh` and `headless_cli report` against the Bash rules hits none.
+
+```json
+{"permissions": {"deny": [
+  "Bash(git push)", "Bash(git push *)", "Bash(git -C * push*)", "Bash(git branch -D *)", "Bash(git branch -d *)",
+  "Bash(git update-ref *)", "Bash(git remote *)", "Bash(git config *)", "Bash(git stash *)",
+  "Bash(git worktree add *)", "Bash(git worktree remove *)", "Bash(gh pr create *)", "Bash(gh pr merge *)",
+  "Bash(gh pr edit *)", "Bash(gh pr comment *)", "Bash(gh pr review *)", "Bash(gh pr close *)", "Bash(gh pr reopen *)",
+  "Bash(gh pr ready *)", "Bash(gh issue *)", "Bash(gh workflow *)", "Bash(gh run cancel *)", "Bash(gh run rerun *)",
+  "Bash(gh repo *)", "Bash(gh release *)", "Bash(gh api -X *)", "Bash(gh api --method *)", "Bash(gh api * -X *)",
+  "Bash(gh api * --method *)", "Bash(gh api * -f *)", "Bash(gh api * -F *)", "Bash(curl *)", "Bash(wget *)",
+  "Bash(claude *)", "Bash(python3 -m tools.sessions.headless_cli start *)", "Bash(python3 -m tools.sessions.launch *)",
+  "Bash(pkill *)", "Bash(kill *)", "Bash(killall *)", "Bash(rm -r *)", "Bash(rm -rf *)", "Bash(*host_approve.sh*)",
+  "Bash(*host_queue.cli approve*)", "WebFetch", "SendMessage", "Edit(**/.claude/settings*.json)", "Edit(**/CLAUDE.md)",
+  "Edit(**/registries/session_authority.yaml)", "Edit(**/registries/headless/**)"
+]}}
+```
