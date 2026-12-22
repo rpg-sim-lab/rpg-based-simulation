@@ -46,7 +46,7 @@ from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
 #: The append-only kinds that are not runs, events or tools: written per branch like those
 #: (TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS), and swept from the main checkout.
-APPEND_ONLY_KINDS = ("manual_actions", "reset_boundary", "governing_edits", "role_boundary", "context_over")
+APPEND_ONLY_KINDS = ("manual_actions", "reset_boundary", "governing_edits", "role_boundary", "context_over", "precompact")
 
 #: What a week close folds: the three canonical kinds, the gate-verdict ledger and the append-only kinds, so a closed week
 #: leaves no per-batch shard of any family that has them (TCK-20261015-WEEK-CLOSE-ALL-SHARD-KINDS-AND-VOID-ROW).

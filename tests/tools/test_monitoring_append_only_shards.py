@@ -37,7 +37,7 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess:
                            *args], capture_output=True, text=True, check=False)
 
 
-def _write_all_five(repo: Path, tag: str) -> None:
+def _write_all_kinds(repo: Path, tag: str) -> None:
     data = repo / AGENT_MONITORING / "data"
     mbi._cache.clear()
     assert ma._write({"tag": tag}, data)
@@ -46,10 +46,11 @@ def _write_all_five(repo: Path, tag: str) -> None:
     assert bd.write_event({"tag": tag}, data)
     assert bd.write_event({"tag": tag}, data, "governing_edits.jsonl")
     cs._append_row({"cwd": str(repo), "hook_event_name": "PostToolUse"}, f"s-{tag}", 2, 1, repo / "state")
+    cs.append_row("precompact", {"session_id": f"s-{tag}"}, str(repo))
 
 
 def _merge_both(repo: Path, monkeypatch) -> list[str]:
-    """Branches `a` and `b` each write all five kinds from main; merge a then b. Returns the files left conflicted."""
+    """Branches `a` and `b` each write all kinds from main; merge a then b. Returns the files left conflicted."""
     subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
     monkeypatch.chdir(repo)
     week_dir = repo / AGENT_MONITORING / "data" / _week_now()
@@ -61,7 +62,7 @@ def _merge_both(repo: Path, monkeypatch) -> list[str]:
     _git(repo, "commit", "-qm", "seed")
     for branch in ("a", "b"):
         _git(repo, "checkout", "-qb", branch, "main")
-        _write_all_five(repo, branch)
+        _write_all_kinds(repo, branch)
         _git(repo, "add", "-A")
         assert _git(repo, "commit", "-qm", branch).returncode == 0
     _git(repo, "checkout", "-q", "main")
@@ -70,7 +71,7 @@ def _merge_both(repo: Path, monkeypatch) -> list[str]:
     return _git(repo, "diff", "--name-only", "--diff-filter=U").stdout.split()
 
 
-def test_two_branches_writing_all_five_kinds_merge_without_the_union_driver(tmp_path, monkeypatch):
+def test_two_branches_writing_every_kind_merges_without_the_union_driver(tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     assert _merge_both(repo, monkeypatch) == []
     names = {p.name for p in (repo / AGENT_MONITORING / "data" / _week_now()).glob("*.jsonl")}
@@ -88,7 +89,7 @@ def test_the_same_writes_to_the_bare_files_conflict(tmp_path, monkeypatch):
 
 def _rows(kind: str) -> list[dict]:
     extra = {"manual_actions": {"category": ma.REFUSAL_CATEGORY, "seat": "s", "type": "t"}, "reset_boundary": {"kind": "HARD"},
-             "role_boundary": {"kind": "edit"}, "governing_edits": {"path": "CLAUDE.md", "basis": "path"}, "context_over": {}}[kind]
+             "role_boundary": {"kind": "edit"}, "governing_edits": {"path": "CLAUDE.md", "basis": "path"}, "context_over": {}, "precompact": {}}[kind]
     return [{"ts": f"2026-10-1{n}T00:00:00Z", "refused_at": f"r{n}", **extra} for n in (3, 4, 5)]
 
 

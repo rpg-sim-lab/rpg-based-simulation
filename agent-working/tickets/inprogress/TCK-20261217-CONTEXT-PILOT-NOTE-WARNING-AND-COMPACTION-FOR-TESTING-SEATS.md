@@ -110,13 +110,17 @@ Warn at ~225k so the note is current before the line. Compact at ~250k on two pi
 Revert the PR, and the owner reverts the settings/launcher diff. The seats return to the 250k warning and a manual /clear.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Plan sections 1 to 3 and 5. Constants in `context_size.py`; note check and PreCompact text in `seat_notes.py`; `seat_hook.py` prints it as plain text; `precompact` added to the week-close append-only kinds. The `launch.py` and `.claude/settings.json` diffs (plan section 6) are not applied: owner ask.
+
+Hook time (PostToolUse, one 172 MB transcript, median of 5): 101.8 ms before, 102.3 ms after.
+
+Open: AC3 (owner ask), AC4 and AC6 (live compaction and pilot report).
 
 ## Test Summary
-(to be filled by the implementer)
+`rpg_light.sh`: 186 passed (context, pilot, notes, shards, seat status, settings freshness, stop advisory, week close) and 315 passed (the other tests naming the changed modules, launch, batch identifier). Negative check: `test_context_pilot.py` on the unchanged tree gives 22 setup errors (the constants do not exist).
 
 ## Files Changed
-(to be filled by the implementer)
+`tools/sessions/{context_size,seat_notes,seat_hook}.py`, `tools/agent-monitoring/week_close.py`, `tests/tools/{test_context_pilot,test_monitoring_append_only_shards}.py`, `docs/guides/agent_session_reset_boundaries.md`.
 
 ## Completion Summary
 (to be filled by the implementer)

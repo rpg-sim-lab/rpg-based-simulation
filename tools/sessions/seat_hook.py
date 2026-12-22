@@ -3,7 +3,7 @@
 
 A check is a function of the hook payload that returns a line or None. This runs the checks registered for the payload's
 `hook_event_name` and prints their lines as one `additionalContext` (`Stop` prints the `decision` of
-`stop_advisory.py` instead). A subagent's call (`agent_id`) is silent, and any
+`stop_advisory.py` instead, `PreCompact` the plain text of `seat_notes.precompact_text`). A subagent's call (`agent_id`) is silent, and any
 error gives no output and exit 0.
 """
 from __future__ import annotations
@@ -55,11 +55,18 @@ def _checks(event: str) -> tuple:
     return {"UserPromptSubmit": (context_warning, unread_line), "PostToolUse": (context_warning,)}.get(event, ())
 
 
-def run(payload: dict) -> dict | None:
+def run(payload: dict) -> dict | str | None:
     """The hook's output for `payload`, or None for silence."""
     if not isinstance(payload, dict) or payload.get("agent_id"):
         return None
     event = payload.get("hook_event_name")
+    if event == "PreCompact":
+        try:
+            from tools.sessions.seat_notes import precompact_text  # noqa: PLC0415 - fail-open
+
+            return precompact_text(payload)
+        except Exception:  # noqa: BLE001 - a broken check never blocks a compaction
+            return None
     if event == "Stop":
         try:
             return _stop(payload)
@@ -83,7 +90,7 @@ def main() -> int:
     try:
         output = run(json.load(sys.stdin))
         if output:
-            print(json.dumps(output))
+            print(output if isinstance(output, str) else json.dumps(output))
     except Exception:  # noqa: BLE001 - a hook fails open
         pass
     return 0
