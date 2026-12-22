@@ -102,7 +102,7 @@ Filed by rpg-planner on the owner's order for cell 3 (#1093 7753103306, option B
 - The measurement needs the attacker on engagement events. Until the target_id ticket lands, use the defender snapshots and the tactical ATTACK records, as q58 did.
 
 ## Durable state, lifecycle and clocks
-Step A plan (rpg-implementer-2, 2026-12-22): typed ThreatReport in MemoryModel, one writer phase, sim-tick clock, three named end causes; see staging_artifacts plan.md section 1. Plan only; no src until rpg-planner approves and #1203 merges.
+Step A plan (rpg-implementer-2, 2026-12-22): typed DangerReport in MemoryModel, one writer phase, sim-tick clock, four named end causes; see staging_artifacts plan.md section 1. Plan only; no src until rpg-planner approves and #1203 merges.
 
 Original note: to be set by the design read. Any alarm or defend state that lasts past one tick needs a typed model, an owner, an end condition and a clock.
 
