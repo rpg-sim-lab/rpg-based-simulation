@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-A-NIGHTLY-BATCH-RUN-ON-GITHUB-COMPARES-DEATHS-AND-EXTINCTIONS-FOR-THE-ONE-WEEK-TRIAL
-phase: open
+phase: done
 date: 2026-12-22
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 A nightly batch run on GitHub compares people's deaths and extinctions with the last good batch and a fixed baseline, for the one-week trial
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -99,7 +99,17 @@ Wall time per shard (minutes): urban_political 9.0 and 8.6, crowded_frontier 17.
 one cell (crowded_frontier seed 44) has a person looting food from a person's body. Smoke before it: run 51070430801 (500 ticks, seed 42).
 
 ## Test Summary
+CI `Tests` dispatched on 5a18ddc94 (run 51094642096): green. An earlier dispatch on 208455b43 (run 51091900255) was red: the report crashed with
+`KeyError: 'species'` on a cell that was not measured. Fixed, with `test_a_batch_with_nothing_measured_still_reports`.
+New tests: `tests/unit/tools/test_nightly_batch_{compare,runs,metrics}.py`. AC2: run 51071236167 attempts 1 and 2 on d655b09b9, 24/24 cells equal.
+AC7: the report prints each world's spread and the shift it can catch 4 times in 5 beside the trial text's figures. From the first batch, people's
+deaths: crowded_frontier 26%, frontier_living_world 50%, urban_political 71% (text: about 30, 30, 68). AC8: no gate file is in the diff.
 
 ## Files Changed
+.github/workflows/nightly-batch.yml; tools/test_architecture/{cause_tally,nightly_batch_metrics,nightly_batch_compare,nightly_batch_runs}.py;
+tools/test_architecture/nightly_batch/config.yaml; docs/testing/nightly_batch_runbook.md; tests/unit/tools/test_nightly_batch_*.py.
 
 ## Completion Summary
+The workflow, metrics, comparison and runbook are built. Added during review by testing-planner: batch dispatches, cleared alarms as a map,
+species the extinction rule cannot fire for, townspeople outside bandit_company, a 16-seed baseline (#1093 7954786229, taken on main after the
+merge; `baseline_run_ids` is empty until then). Known limit: the extinction rule cannot catch a species already lost in more than 3 of 8 seeds.

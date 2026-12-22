@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
@@ -14,6 +14,12 @@ Nothing run yet.
 
 ## Proof Plan
 **Expected effect:** one nightly batch of 24 cells with people's deaths, person-days, extinctions and hard-law breaks per cell, compared with the last good batch and the baseline; a missing cell is red. No simulation behaviour changes.
+
+**Level:** unit (rules, lookup, metrics on made-up records) and one short real kernel run.
+
+**Proof kind:** tests in CI; a run of the workflow itself and a repeat on the same commit.
+
+**Oracle source:** the trial text (#634 comment 7952322902, sections 3 and 4), `is_person`, and `cause_record_reader deaths`.
 
 **Selected commands:** CI for `tests/tools/test_nightly_batch_*.py`, static checks and `tests/architecture`; the three GitHub runs of plan section 2.
 
