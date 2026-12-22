@@ -35,22 +35,28 @@ files 4; src S; layers 2
 ## Request Summary
 Found while reviewing stage 8a (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION). It is on main and is not caused by 8a.
 
-`OccupationChangeGoalScorer.score` (src/ai/goals/occupation_change_scorer.py) asks only for role CITIZEN, an open slot and a fitting attribute. It never reads `life_stage`. The Mechanics Bible 04 section 9 says that scorer serves "adult occupation changes".
+`OccupationChangeGoalScorer.score` (src/ai/goals/occupation_change_scorer.py) asks only for role CITIZEN, an open slot and a fitting attribute. It never reads `life_stage`. The Mechanics Bible 04 section 9, first paragraph, names that scorer as serving adults: "A genuinely weighted (not fixed-priority) occupation-selection roll fires once when a citizen child reaches adulthood, filling the same `role_set` slot `OccupationChangeGoalScorer` (...) later reads for adult occupation changes".
 
 **Measured** (urban_political, seed 42, 5,000 ticks, base a166462ad and 8a's head alike): body 31 is born at tick 2910, has life stage CHILD, and changes from CITIZEN to WORKER at tick 3030, aged 119 ticks. A child becomes an adult at 3,456,000 ticks. It was the only job change in the three seed-42 worlds measured. The body then joined party formations and died in combat at tick 3684, still a CHILD.
 
 **Second effect** (by reading, not run): the coming-of-age roll (`LifecycleSystem.resolve_lifecycle`) needs role CITIZEN, so a child that already took a job never gets that roll.
 
+**Other work paths** (read on origin/main 8858107a3, nothing run):
+- Paid shift: no life-stage check. `shift_takeable`, `shift_startable` and `work_update` (src/engine/work_shift.py) ask about the building, the wage, survival and threat; the hunger goal's earn step (src/ai/goals/opening_steps.py) uses the same tests. A hungry child without coin can work a shift for its meal.
+- Harvesting: no check in `HarvestScorer` (src/ai/goals/scorers.py), but the goal's score is halved for a CHILD (`LifeStageService.get_goal_multipliers`, "harvesting": 0.5), so a child gathers less by design.
+- Hauling: src/ has no hauling work.
+- The job-change goal has no life-stage multiplier either ("occupation_change" is not in that table).
+
 With 8a merged, the child also carries the occupation label, for example `worker`.
 
 ## Scope
 1. A body that is a CHILD never scores the job-change goal. The life stage is read from the body, with no per-kind or per-role exception.
-2. Check the other work paths (shift work, harvesting for pay) for the same missing check; list what is found, and fix only the job change here.
+2. Leave the paid shift and harvesting as they are (listed above): a child that may not earn has no way to buy food, so barring it from shifts needs a design ruling first.
 3. State the rule in Bible 04 beside section 9, and update parity STRAT-259.
 
 ## Out of Scope
 - The coming-of-age roll itself, and the open-job table of 8a.
-- Whether a child may join a party or fight; report it to rpg-planner if step 2 shows more.
+- Whether a child may join a party or fight.
 
 ## Acceptance Criteria
 - A child citizen beside an open, fitting job keeps role and occupation in a real-kernel scenario; an adult in the same place takes the job (control).
@@ -73,6 +79,7 @@ With 8a merged, the child also carries the occupation label, for example `worker
 
 ## Assumptions / Open Questions
 - Once fixed, no job change is left in the measured seed-42 worlds, so 8a's writer is shown there only by its staged scenario.
+- For rpg-planner: may a CHILD work a paid shift for a meal? If not, who feeds it? Not decided here.
 - Whether older children may do lighter work is a design question for rpg-planner; this ticket assumes no job for a CHILD.
 
 ## Durable state, lifecycle and clocks
