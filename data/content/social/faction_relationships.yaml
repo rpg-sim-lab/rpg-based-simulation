@@ -301,8 +301,9 @@
     territorial_conflict: "high"
 
 # STATE: ADDITIONAL
-# Contextual, not standing: a lizardfolk near the town or in a fight with its people is a threat to them, so an attacked townsperson fights back or flees
-# (AGENCY-07, "when to fight back"; M1 item 8, stage 8d). A lizardfolk far off is no enemy.
+# Contextual, not standing: an attacked townsperson fights back or flees (AGENCY-07, "when to fight back"; M1 item 8, stage 8d).
+# It is wider than self-defence. Tactics count a lizardfolk as hostile within 5 tiles or once in a fight; goal scoring counts any one the
+# townsperson perceives, up to 10 tiles away and before any hit, so a townsperson may choose to go and fight it.
 - id: "town_to_swamp_tribe"
   source_faction: "town_council"
   target_faction: "swamp_tribe"

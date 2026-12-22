@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.ai.goals.scorers import CombatEngageScorer
 from src.content.repository import CatalogRepository
 from src.content_semantics.faction import (
     configure_faction_semantics_service,
@@ -21,6 +22,7 @@ from src.engine.legality import LegalityServiceV2
 from src.engine.serves import serves
 from src.engine.tactical import TacticalDecisionSystem
 from src.systems.world_systems.generator import EntityGenerator
+from tests.helpers.clock import DAY_WORLD_TIME
 
 TICK = 100
 # Who a council-held town serves: a person of each catalog faction, all of a species that keeps coin, so only the faction decides.
@@ -112,8 +114,19 @@ def test_a_council_body_hit_by_a_lizardfolk_fights_back_or_flees(catalog, role, 
     assert fights or flees, f"an attacked council body does nothing about its attacker: {intent}"
 
 
-def test_a_lizardfolk_far_off_that_has_struck_nobody_is_no_enemy_of_the_council(catalog):
-    """The row is contextual: beyond 5 tiles, with no blow struck and no step toward the body, there is nothing to answer."""
+def test_tactics_do_not_count_an_unengaged_lizardfolk_past_five_tiles_as_hostile(catalog):
+    """The tactical layer only: goal scoring reads the same row wider (the next test)."""
     townsperson = _body(catalog, 1, "town_council")
     far = _body(catalog, 2, "swamp_tribe", pos=(17.0, 10.0), species="lizardfolk")
     assert relation(townsperson, far, night=False, tick=TICK) is not Relation.FACTION_HOSTILE
+
+
+@pytest.mark.parametrize("tiles,chosen", [(7, True), (10, True), (11, False)])
+def test_a_townsperson_may_choose_to_fight_a_lizardfolk_up_to_ten_tiles_away_before_any_hit(catalog, tiles, chosen):
+    """Disclosed, not wished for: `CombatEngageScorer` always asks as if a fight were on, so the contextual row counts at its whole radius
+    (TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT)."""
+    townsperson = _body(catalog, 1, "town_council")
+    lizardfolk = _body(catalog, 2, "swamp_tribe", pos=(10.0 + tiles, 10.0), species="lizardfolk")
+    state = AuthoritativeState(tick=TICK, seed=1, entities={1: townsperson, 2: lizardfolk}, world_time=DAY_WORLD_TIME)
+    score = CombatEngageScorer().score(townsperson, state)
+    assert (score.target_entity_id == lizardfolk.id and score.utility > 0.0) is chosen

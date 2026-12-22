@@ -91,7 +91,7 @@ Subject against the town owner (no context, as `serves()` calls it). Only bodies
 
 | other faction | change |
 |---|---|
-| **orc_clan** | orc toward trio: not hostile -> **hostile**, at any distance. Trio toward orc: hostile only when engaged or within 5 tiles -> **hostile always**. |
+| **orc_clan** | orc toward trio: not hostile -> **hostile**, at any distance. Trio toward orc: a contextual threat -> **hostile at any distance**. Today the trio may already choose to fight an orc it perceives within 10 tiles, because goal scoring counts a contextual threat as hostile there (the tactical layer: engaged, or within 5 tiles). |
 | swamp_tribe | trio toward lizardfolk when engaged: hostile -> not hostile. The other direction is unchanged, and an attack stays legal when engaged. |
 | arcane_circle, spirit_court, wild_fauna | no hostility, but an attack becomes legal: nothing is declared either way, so `_attack_permitted` compares buckets (`legality.py:245-246`). Townspeople are in this state today. |
 | town_council | ally of another faction -> same faction. `are_entities_allied` is now true, so townspeople and trio count as each other's allies in the outnumbered check (`cognition.py:141`) and in grief at a death (`intake.py:46`); no faction sentiment arises between them. |
@@ -106,7 +106,7 @@ Subject against the town owner (no context, as `serves()` calls it). Only bodies
 - Flee: `tactical.py:272` sees no threat; `:333` has nothing to avoid. No opportunity attack (`legality.py:474,545`).
 - Legality permits the hit back. AGENCY-07's amendment "when to fight back" is not met.
 - Every council body is already in this state in BASE (frontier_marches, simq_scale_stress_seed42, swamp_border_world). The trio meets the tribe only in frontier_marches.
-- Proposed fix: a row `town_to_swamp_tribe`, hostility `medium_contextual`. It gives the trio its BASE verdict (hostile when engaged or within 5 tiles), and townspeople gain it too. **Goal scoring is wider:** `CombatEngageScorer` always passes `combat_engaged=True`, so any contextual row counts as hostile there at up to 10 tiles (`ENTITY_TARGET_PERCEPTION_RADIUS`), before any hit. That is existing behaviour (the trio toward the tribe, townspeople toward beasts), now also townspeople toward the tribe.
+- Proposed fix: a row `town_to_swamp_tribe`, hostility `medium_contextual`. It gives the trio its BASE verdict (tactics: hostile when engaged or within 5 tiles), and townspeople gain it too. **Goal scoring is wider:** `CombatEngageScorer` always passes `combat_engaged=True`, so any contextual row counts as hostile there at up to 10 tiles (`ENTITY_TARGET_PERCEPTION_RADIUS`), before any hit. That is existing behaviour (the trio toward the tribe, townspeople toward beasts), now also townspeople toward the tribe. Ruled 2026-12-22: the row stands and the range is disclosed; `TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT` is filed for the scorer.
 - Other one-sided pairs in BASE, from the static table: merchant_league on orc_clan and goblin_warband, hero_guild on orc_clan, swamp_tribe on arcane_circle, goblins and undead on the two cults. Not this ticket.
 
 Council and wardens: today neither declares the other and their buckets differ, so an attack between them is legal. The re-keyed rows declare them friendly, so it becomes illegal.

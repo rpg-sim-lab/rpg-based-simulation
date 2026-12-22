@@ -130,7 +130,11 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
 ## Implementation Notes
 - Steps 1 to 6 are coded and step 9's docs are written, nothing run. Step 8 needs no change (three static scans clean). Open: step 0, step 7, all test runs, the SUB-384 parity note (after the compiled check), the `mechanisms.yaml:2464` note for rpg-planner, step 10.
 - A town cannot be declared for a faction a region stores as `MONSTER_HORDE` (`orc_clan`, `swamp_tribe`): the build refuses it. This is a storage limit until M2's typed owner, not a world rule (ruled 2026-12-22).
-- For the PR body: in frontier_marches, simq_scale_stress_seed42 and swamp_border_world townspeople now defend themselves against lizardfolk, and treat one as hostile before any hit: within 5 tiles in tactics, up to 10 tiles in goal scoring (investigation section 3).
+- For the PR body, lizardfolk: in frontier_marches, simq_scale_stress_seed42 and swamp_border_world an attacked townsperson now fights back or flees, and a townsperson may also choose to go and fight a lizardfolk it perceives up to 10 tiles away, before any hit. Not self-defence only (rpg-planner, 2026-12-22). A test pins the range.
+- For the PR body, orcs: today the heroes may already choose to fight an orc they perceive within 10 tiles. New: orcs are hostile to the heroes too, the heroes are hostile to orcs at any distance, and towns stop serving and hiring orcs.
+- The frontier_marches kit cell also counts who strikes first, townsperson or lizardfolk. Townspeople starting most of those fights, or their deaths rising clearly against BASE, is a stop: report it.
+- Filed, not built: `TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT`.
+- The divergence number is not reserved. Main's next free number is taken at the final merge of main (2.281 belongs to #1203), and every citation is renumbered then: divergence record, ch03, ch07, `regional_sovereignty.md`, the runtime contract, `politics-authority.md`, TOWN-206, WORLD-107.
 - For 8e: the archetype `adventurer_hero` still names `hero_guild`; only its species is read.
 - Steps 1, 2, 3 and 5: `region_holder` / `region_holder_bucket` in `src/content_semantics/faction.py`, `default_town_owner` in `defaults.yaml`, build, liberation, the two buckets, `treasury.py` docstring, the two perf files.
 - The committed `resolved/` files still name the old owner until step 7.
