@@ -4,8 +4,9 @@
 
     python3 tools/sessions/seat_status.py [--queue PATH] [--json]
 
-`PATH` is the host queue directory or its `host_queue.tsv` (default: `$HOST_QUEUE_ROOT`). No lock is taken, no cursor
-moves and nothing is written; a missing input gives an empty view and exit 0.
+`PATH` is the host queue directory or its `host_queue.tsv`, given by `--queue` or `$HOST_QUEUE_ROOT`; there is no
+built-in path. No lock is taken, no cursor moves and nothing is written; exit 0. A queue that was not read (no path, or
+an unreadable or unrecognised ledger) prints a note and no counts.
 """
 from __future__ import annotations
 
@@ -28,6 +29,8 @@ QUEUE_STATES = ("asked", "approved", "running", "ended")
 WAITING = ("asked", "approved")
 RUNS_DIR = "_runs"
 UNRECOGNISED = "ledger format unrecognised"
+NO_QUEUE_PATH = "queue not read: pass --queue or set $HOST_QUEUE_ROOT"
+UNREADABLE = "queue not read: cannot read"
 
 
 def _run_tickets(root: Path) -> dict[str, list[str]]:
@@ -62,19 +65,22 @@ def _seats(root: Path) -> list[dict]:
 
 
 def _queue(queue_path: Path | None) -> dict:
-    view: dict = {"counts": dict.fromkeys(QUEUE_STATES, 0), "oldest_waiting": None, "note": None}
+    view: dict = {"counts": None, "oldest_waiting": None, "note": None}
     if queue_path is None:
+        view["note"] = NO_QUEUE_PATH
         return view
     path = queue_path / LEDGER_NAME if queue_path.is_dir() else queue_path
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
+        view["note"] = f"{UNREADABLE} {path}"
         return view
     complete = text[: text.rfind("\n") + 1]  # a torn last line is left out
     rows = [line.split("\t") for line in complete.split("\n") if line and not line.startswith("#")]
     if any(len(row) != LEDGER_COLUMNS for row in rows):
         view["note"] = UNRECOGNISED
         return view
+    view["counts"] = dict.fromkeys(QUEUE_STATES, 0)
     for row in rows:
         status = row[6]
         view["counts"][status] = view["counts"].get(status, 0) + 1
@@ -111,9 +117,11 @@ def _print(view: dict) -> None:
     if not view["seats"]:
         print("  none")
     queue = view["queue"]
-    counts = " ".join(f"{name}={number}" for name, number in queue["counts"].items())
-    oldest = queue["oldest_waiting"] or "-"
-    print(f"host queue: {queue['note'] or f'{counts} oldest_waiting={oldest}'}")
+    if queue["counts"] is None:
+        print(f"host queue: {queue['note']}")
+    else:
+        counts = " ".join(f"{name}={number}" for name, number in queue["counts"].items())
+        print(f"host queue: {counts} oldest_waiting={queue['oldest_waiting'] or '-'}")
     print("unread status lines:")
     for row in view["unread"]:
         cap = f", over the carry cap of {sl.CARRY_CAP}" if row["over_cap"] else ""
