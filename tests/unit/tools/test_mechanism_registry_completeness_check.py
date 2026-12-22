@@ -354,7 +354,9 @@ def test_wider_scope_numbers_pinned():
     # and src/core/canonical_strata.py (the canonical dicts moved out of state.py, see unbound_files).
     # 431 -> 432 on 2026-12-21 (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM, PR2 step 1, rpg-planner ruling 2026-12-21; merged with main 40516c415): +src/engine/judgement_context.py (the JudgementContext protocol the judge and its callers take); unbound, a protocol with no mechanism of its own; the binding or exclusion is filed as TCK-20261221-BIND-OR-EXCLUDE-THE-POWER-SEAM-FILES-LEFT-UNBOUND-IN-THE-MECHANISM-REGISTRY.
     # 438 + 1 = 439 on the merge of the two changes above (confirm from the check's own output).
-    assert wider["scope_files"] == 439
+    # 439 -> 440 on 2026-12-22 (TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER, rpg-planner ruling): +src/engine/pipeline_phases/kind_experience.py, bound under
+    # `knowledge_model` (learned_moves), so unbound_files and candidates are unchanged.
+    assert wider["scope_files"] == 440
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).

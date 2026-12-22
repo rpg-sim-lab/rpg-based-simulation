@@ -1816,6 +1816,7 @@ mechanisms:
       - src/cognition/knowledge_model.py::KnowledgeModelService
       - src/content/common_knowledge_seed.py::seeded_knowledge
       - src/cognition/common_knowledge.py::believed_danger_rank
+      - src/engine/pipeline_phases/kind_experience.py::learned_moves
     verified:
       instrument: scenario
       verdict: observed
@@ -1838,6 +1839,8 @@ mechanisms:
         KNOW-04 (TCK-20260912-CAPABILITY-CONTEXT-REGION-ENEMY-DATA-ALWAYS-EMPTY): `seeded_knowledge` seeds each subject's
         common-knowledge danger facts at spawn and `believed_danger_rank` reads them for the power seam; seeding runs at spawn regardless of
         `ENABLE_SELF_MODEL_COGNITION`; the update service stays gated.
+        TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER: the learned rating (`learned_moves`, what a decisive fight teaches a body
+        about a species' danger, read by `believed_danger_rank`) is NOT behind that flag; it is written in every run.
   - id: causal_spatial_memory
     layer: entity
     summary: "A creature's memory of what happened where, used to choose routes. It is switched off by default."
