@@ -352,7 +352,9 @@ def test_wider_scope_numbers_pinned():
     # 431 -> 438 on 2026-12-22 (TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH, item 8 8b + JOIN), a scope count and not debt: seven new modules,
     # six of them bound (`guild_membership`: guild_join.py, guild_join_scorer.py, guild_state.py, guild_clan_apply.py and guild_affinity.py; `world_composition_assembly`: building_profile.py)
     # and src/core/canonical_strata.py (the canonical dicts moved out of state.py, see unbound_files).
-    assert wider["scope_files"] == 438
+    # 438 -> 439 on 2026-12-22 (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION, rpg-planner-ubuntu decision, pins are a planner decision #1045 7580614369),
+    # a scope count and not debt: +src/content/open_job.py (one function and one NamedTuple), bound under `entity_role`, so unbound_files (285) and candidates (67) are unchanged.
+    assert wider["scope_files"] == 439
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).

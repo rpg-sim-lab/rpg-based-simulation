@@ -52,3 +52,7 @@ Status 2026-12-22: a semantics ruling, sent by rpg-planner-ubuntu to rpg-planner
 
 ## Guard test
 `tests/architecture/test_role_set_identity_patch_only_guard.py` pins the two `role_set` producers by regex; both call shapes must keep matching. The path is routed to testing-planner, so this ticket does not edit it.
+
+## Answers and later findings (2026-12-22)
+- The blocking question is answered: option A. See the ticket.
+- `SPAWN_CADENCE_EXCLUDED_OCCUPATIONS` is not affected: both readers look only at `update.entities_add`, and a job change or coming of age adds no body.

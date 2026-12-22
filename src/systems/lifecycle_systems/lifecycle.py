@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Dict, List, Optional
 from dataclasses import replace
+from src.content.open_job import open_job_of
 from src.core.updates import StateUpdate, EntityUpdate, LifecycleUpdate, InventoryUpdate, IdentityUpdate
 from src.core.update_models.strategic import StrategicUpdate
 from src.core.strategic import end_live_on_death, ended_blocker_stamps
@@ -25,6 +26,15 @@ def _pregnancy_ended_events(tick: int, dead: "List[EntityState]", incoming: dict
         for mother in dead
         if mother.lifecycle.pregnancy is not None and not (mother.id in incoming and incoming[mother.id].lifecycle and incoming[mother.id].lifecycle.pregnancy_clear)
     ]
+
+
+def _with_first_job(ent_upd: EntityUpdate, chosen_role: int) -> EntityUpdate:
+    """The coming-of-age update with the open job for the chosen role: its occupation and the legacy role it declares, or neither when the catalog has no such job."""
+    job = open_job_of(chosen_role)
+    if job is None:
+        return ent_upd
+    return replace(ent_upd, identity=replace(ent_upd.identity, role_set=job.legacy_role, occupation_set=job.role_id))
+
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -294,8 +304,7 @@ class LifecycleSystem:
                     and entity.identity.role == EntityRole.CITIZEN
                 ):
                     if not is_excluded_no_birth_record(entity):
-                        archetype_role = choose_archetype(entity, state)
-                        ent_upd = replace(ent_upd, identity=replace(ent_upd.identity, role_set=archetype_role))
+                        ent_upd = _with_first_job(ent_upd, choose_archetype(entity, state))
 
                 refined_entity_updates[e_id] = ent_upd
 

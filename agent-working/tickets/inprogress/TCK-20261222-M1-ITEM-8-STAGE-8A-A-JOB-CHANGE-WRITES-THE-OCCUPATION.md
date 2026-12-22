@@ -120,10 +120,41 @@ Revert the PR. The new field defaults to None, so the old update and checkpoint 
 - The two helpers are behaviour-identical to the per-field ifs they replace: `IdentityUpdate._overwrite_changes` (updates.py) covers role, faction, craft target, evolution level, life stage, class, unspent_ap_set and occupation in `merge`; `_set_or_stored` (patches.py) covers the same fields except unspent_ap_set in `IdentityPatch.apply`. The unspent_ap_set/delta branch in `apply` is untouched. Basis: reading, reviewed by rpg-planner-ubuntu 2026-12-22 on f0c1d8831, plus the scoped tests; no before/after run was made.
 - The K3 census question and the role-id question are both with rpg-planner (u24). K3 stays red and unedited until the answer is relayed.
 
+### Rulings (rpg-planner on u24, 2026-12-22, relayed by rpg-planner-ubuntu), word for word
+1. ROLE ID WRITTEN: option A, a content flag.
+- Add an optional bool to RoleDefinition (src/content/schema.py), default false. Suggested name: `open_job`, meaning "a body may take this occupation during a run".
+- Set it true in data/content/social/roles.yaml on exactly `shopkeeper`, `worker` and `guard`.
+- `guard` is right: a job change already writes role_set=GUARD today, so 8a only makes the label agree with it. The other GUARD-legacy rows (scout, ranger, guardian) are specialised builds and stay false.
+- The writer finds the row by flag plus `legacy_engine_role`, through the warmed catalog, the same way 8b's guild_affinity_of does. No role id literal in src.
+- Add a content validation issue when two flagged rows share one legacy_engine_role, like CAT-REL-020. Never pick the first match.
+- Use one shared helper for both write sites (action_intent.py CHANGE_OCCUPATION and lifecycle.py coming of age). The `role_<int>` target shape stays.
+- No flagged row for the destination: CHANGE_OCCUPATION writes neither field and returns its existing failed-requirements result with its own reason. Coming of age writes neither field.
+- Only the two identity fields change. No stats, inventory or cognition profile is applied from the new role.
+- B is refused because it changes the choosers, which are item 6 rows on u24. C is refused because file order would decide.
+
+2. party_composition.py infer_party_role: ACCEPTED as an expected effect. Do not edit the reader.
+- It already asks for the body's current work, and today it reads a stale or empty label. The step-3 record in TCK-20261109-M1-KIND-ALWAYS-MEANS-SPECIES-AND-OCCUPATION-IS-ITS-OWN-FIELD line 314 names this same gap: a newborn worker stopped counting as SUPPORT.
+- State it in the divergence entry and in the PR body under Behaviour change. In the kit, report base vs head for party formations and for composition_score at formation.
+- Its name list has no `shopkeeper`, so citizen -> shopkeeper moves from SUPPORT to the trait fallback. Do not add the name. File a P3 ticket in the 8a PR: the party role should come from a declared role property, not an id list (item 6 family).
+- Add a test for a CITIZEN-legacy specialist (healer or priest) that changes job: its label must follow the new job. That is intended.
+
+3. K3 allowlist in tests/unit/core/test_occupation_field.py: YES, add src/engine/patches.py, with a comment that it carries the value on apply and decides nothing. No other new reader without asking me.
+
+### Steps 2 to 5 (2026-12-22)
+- Built as plan.md says. The rulings were copied here and plan.md was updated after the code was written, not before as asked; the code was then checked against the rulings.
+- The CHANGE_OCCUPATION branch moved out of `ActionIntentAdapter.execute` into `_change_occupation`, and it now uses the existing `_refuse`.
+- Filed: TCK-20261222-PARTY-ROLE-COMES-FROM-A-DECLARED-ROLE-PROPERTY-NOT-AN-ID-LIST (P3).
+- Decided by rpg-planner-ubuntu (2026-12-22): `open_job_of` is bound under `entity_role` (its verdict and date unchanged), and scope_files goes 438 to 439. unbound_files stays 285 and candidates 67, from the check. Recount after the main merge.
+
 ## Test Summary
 - Step 1: new tests/unit/core/test_occupation_update.py. Scoped run (core, component patches, progression, strategic, architecture, not slow): 1324 passed, 1 failed. Determinism and occupation reachability: 72 passed.
-- OPEN: `test_occupation_field.py::test_k3_...` fails because `src/engine/patches.py` now reads `identity.occupation` (the carry in the apply path) and is not in its allowlist. The list is not this seat's to edit unasked; approval requested from rpg-planner-ubuntu.
+- K3 closed: `src/engine/patches.py` is on the allowlist by the ruling, and nothing else was added.
+- Steps 2 to 5: new tests/unit/content/test_open_job.py (19). Scoped runs, not slow, one process at a time: content+core 894, engine 2276, progression+strategic+social+ai 1963, domains+observability 2596, world+worldassembly+worldbuilding+entities 1433, architecture+static 617, integration strategic+worldassembly 129, kernel+determinism+parity 152, mechanism set in tests/unit/tools 284.
+- Two failures in tests/unit/observability/test_phase9_mining.py were DuckDB out-of-memory errors in the long run; the file passes alone (12 passed).
+- One known red: tests/unit/kernel/test_live_signal_golden.py fails the same way on the base without 8a (eb066f923). 8b's later commit 4b66f420b re-records the golden for its new phase; the comparison of this tree's recording with that file is in the report to the planner. It clears with the main merge.
+- Not run yet: @slow, the behaviour kit.
 
 ## Files Changed
+src/core/updates.py, src/engine/patches.py, src/content/open_job.py (new), src/content/schema.py, src/content/validator.py, src/engine/intent/action_intent.py, src/systems/lifecycle_systems/lifecycle.py, data/content/social/roles.yaml, registries/mechanisms.yaml, docs (Bible ch01 and ch04, parity STRAT-375, divergence 2.281, mechanism verification view), tests (test_open_job.py and test_occupation_update.py new, test_occupation_field.py, test_mechanism_registry_completeness_check.py).
 
 ## Completion Summary

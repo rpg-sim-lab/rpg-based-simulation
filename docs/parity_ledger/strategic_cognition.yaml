@@ -4986,3 +4986,14 @@
   test_path: tests/unit/engine/test_leads_without_coordinates.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.275.
   support_boundary: 'Unit rows. The guild reads the true map (stopgap, owner #1093 7791882043) until TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS. APPROXIMATE carries the same information as VAGUE until the area band lands. 200, 800 and 600 ticks are unmeasured guesses. Guild visits run only where ENABLE_GUILD_QUEST_GENERATION is ON. The region walk/search has 0 walks and 0 looks in every gate world (q74, AREA spy). The scenario with an injected blocker is the only thing exercising it. It starts in gate worlds only when plan templates (cognition milestone) open material needs.'
+
+- id: STRAT-375
+  text: 'M1 item 8 stage 8a (ID-02, TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION): a job change (CHANGE_OCCUPATION) and coming of age each write the occupation and the legacy role together. The occupation is the id of the one role that declares open_job in roles.yaml for the chosen legacy role (shopkeeper, worker, guard), and role_set is that role''s declared legacy_engine_role. With no open job neither field is written; two open jobs for one legacy role are a content error (CAT-REL-021). No other field of the body changes.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/content/open_job.py (open_job_of), src/content/schema.py (RoleDefinition.open_job), src/content/validator.py (open_job_issues), src/engine/intent/action_intent.py (ActionIntentAdapter._change_occupation), src/systems/lifecycle_systems/lifecycle.py (_with_first_job), src/core/updates.py (IdentityUpdate.occupation_set), src/engine/patches.py (IdentityPatch.apply), docs/mechanics/01_entity_anatomy.md Identity Fields.'
+  proof_type: regression
+  test_path: tests/unit/content/test_open_job.py, tests/unit/core/test_occupation_update.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.281.
+  support_boundary: 'Unit rows. The party-role effect on formations is measured by the behaviour kit, not by these tests.'
