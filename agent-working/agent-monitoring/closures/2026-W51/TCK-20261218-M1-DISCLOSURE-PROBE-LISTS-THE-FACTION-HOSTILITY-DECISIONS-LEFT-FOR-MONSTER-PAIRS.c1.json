@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "debcc1822b76b1805690105d8ee8bc4122e718f3",
+  "close_ts": "2026-12-20T03:50:50Z",
+  "closure_id": "TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS",
+    "claude-TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS-1797738648924"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "67614448-81e2-4bb8-9b94-50cf73506cb8": "testing-implementer"
+  },
+  "session_ids": [
+    "67614448-81e2-4bb8-9b94-50cf73506cb8"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-M1-DISCLOSURE-PROBE-LISTS-THE-FACTION-HOSTILITY-DECISIONS-LEFT-FOR-MONSTER-PAIRS",
+  "tier": "standard",
+  "writer": "hand"
+}

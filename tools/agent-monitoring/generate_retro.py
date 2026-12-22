@@ -27,7 +27,7 @@ sys.path.insert(0, str(_TOOLS_DIR))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tag_registry import load_registry, get_skill_mapping  # noqa: E402
 from tag_report import categorize_tag, collect_completed_tickets  # noqa: E402
-from monitoring_shard_paths import shard_paths  # noqa: E402
+from monitoring_shard_paths import shard_paths, week_kind_paths  # noqa: E402
 from validate_frontmatter import (  # noqa: E402
     TAG_TAXONOMY_EFFECTIVE_DATE,
     _ticket_id_effective_date,
@@ -1434,9 +1434,29 @@ def compute_tool_safety_metrics(events: list[dict], tools: list[dict]) -> dict:
     }
 
 
+def _ledger_breakdown_lines(b):
+    """The ledger part of the Gate Failure Breakdown: blocking FAILs per gate and failing sub-check with their reason
+    class, then the non-blocking FAIL findings as one separate line (they stopped nothing)."""
+    lines = []
+    if b["blocking"]:
+        lines.append(f"Blocking FAIL verdicts in the gate ledger: {b['blocking']} of {b['verdicts']} (of which still unresolved: "
+                     f"{b['unresolved']}); each failing sub-check is counted once per verdict, so rows can add up to more.")
+        lines.append("")
+        lines.append("| Gate | Sub-check | Reason class | Blocks |")
+        lines.append("|---|---|---|---|")
+        for part in b["parts"]:
+            lines.append(f"| {part['gate_id']} | {part['sub_check']} | {part['reason']} | {part['count']} |")
+        lines.append("")
+    if b["findings"]:
+        lines.append(f"Non-blocking FAIL findings: {b['findings']} verdict rows say FAIL with `blocking: false` "
+                     f"(a report-only WARN or a post-close precheck); they are findings, not blocks.")
+        lines.append("")
+    return lines
+
+
 def generate(
     runs, events, label, week_str=None, tickets_root=None, tools=None, all_tools=None,
-    raw_run_count=None, deduped_run_count=None, real_token_report=None, session_layer=None, gates=None, paths=None, failures=None, ledger_blocks=None, reset_declarations=None, week_open=False, tool_note=None,
+    raw_run_count=None, deduped_run_count=None, real_token_report=None, session_layer=None, gates=None, paths=None, failures=None, ledger_blocks=None, reset_declarations=None, week_open=False, tool_note=None, gate_breakdown=None,
 ):
     """Render `compute_retro_metrics()`'s result to the retro report's Markdown text — the sole
     rendering consumer of that function. Signature/behavior unchanged by the
@@ -1575,13 +1595,22 @@ def generate(
     # Gate failures
     lines.append("## Gate Failure Breakdown")
     lines.append("")
+    # TCK-20261219-RETRO-GATE-SECTION-CONTRADICTS-GATE-LEDGER: the ledger first. Run status alone said "no gate failures"
+    # while the Gates table held 24 blocking verdicts, because a hand closure fixes and reruns.
+    if gate_breakdown is not None:
+        lines.extend(_ledger_breakdown_lines(gate_breakdown))
     if gate_counter:
+        if gate_breakdown is not None:
+            lines.append("Runs that ended in a gate failure (run status)")
+            lines.append("")
         lines.append("| Gate | Count | % of runs |")
         lines.append("|---|---|---|")
         for gate, count in gate_counter.most_common():
             lines.append(f"| {gate} | {count} | {fmt_pct(count, rs['total'])} |")
-    else:
+    elif gate_breakdown is None:
         lines.append("_No gate failures this period._")
+    elif not gate_breakdown["blocking"] and not gate_breakdown["findings"]:
+        lines.append("_No gate failures this period: the ledger has no FAIL verdict and no run ended in a gate failure._")
     lines.append("")
 
     # Failures (TCK-20261007-RETRO-FAILURES-SECTION): non-DONE runs, failed/blocked events, recurring failing tests.
@@ -2291,9 +2320,8 @@ def _reset_declarations(week_str):
         if not week_str or week_str < _RESET_DECLARATIONS_FROM:
             return None
         data_dir = DEFAULT_TOOLS_FILE if DEFAULT_TOOLS_FILE.is_dir() else DEFAULT_TOOLS_FILE.parent
-        path = Path(data_dir) / week_str / "reset_boundary.jsonl"
         counts = {"HARD": 0, "SOFT": 0, "NEVER": 0}
-        if path.is_file():
+        for path in week_kind_paths(Path(data_dir) / week_str, "reset_boundary"):
             for line in path.read_text(encoding="utf-8").splitlines():
                 try:
                     kind = json.loads(line).get("kind")
@@ -2328,6 +2356,20 @@ def _ledger_blocks(week_str):
         return {"verdicts": len(inside), "blocking": len(blocking),
                 "overridden": sum(1 for v in blocking if v["outcome"] == "overridden"),
                 "unresolved": sum(1 for v in blocking if v["outcome"] is None)}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _gate_breakdown(week_str):
+    """`gate_ledger.blocking_breakdown` for the retro's week, or None when the report has no ledger window (the same
+    rule as `_ledger_blocks`; never fails the retro)."""
+    if _ledger_blocks(week_str) is None:
+        return None
+    try:
+        import gate_ledger
+
+        data_dir = DEFAULT_TOOLS_FILE if DEFAULT_TOOLS_FILE.is_dir() else DEFAULT_TOOLS_FILE.parent
+        return gate_ledger.blocking_breakdown(gate_ledger.load_rows(data_dir), week_str)
     except Exception:  # noqa: BLE001
         return None
 
@@ -2451,6 +2493,7 @@ def main():
     session_layer = _session_layer_section(runs, week_str, cutoff if args.days else None, args.latency_prs)
     gates = _gates_section(None if (args.all or args.days) else week_str)
     ledger_blocks = _ledger_blocks(None if (args.all or args.days) else week_str)
+    gate_breakdown = _gate_breakdown(None if (args.all or args.days) else week_str)
     reset_declarations = _reset_declarations(None if (args.all or args.days) else week_str)
     paths = _paths_section(runs, events, all_runs)
     failures = _failures_section(runs, events)
@@ -2458,7 +2501,7 @@ def main():
     report = generate(
         runs, events, label, week_str, tools=tools, all_tools=all_tools,
         raw_run_count=raw_run_count, deduped_run_count=deduped_run_count,
-        real_token_report=real_token_report, session_layer=session_layer, gates=gates, paths=paths, failures=failures, ledger_blocks=ledger_blocks, reset_declarations=reset_declarations,
+        real_token_report=real_token_report, session_layer=session_layer, gates=gates, paths=paths, failures=failures, ledger_blocks=ledger_blocks, gate_breakdown=gate_breakdown, reset_declarations=reset_declarations,
         week_open=_week_is_open(None if (args.all or args.days) else week_str),
         tool_note=tool_selection_note(missing_ts, duplicates),
     )

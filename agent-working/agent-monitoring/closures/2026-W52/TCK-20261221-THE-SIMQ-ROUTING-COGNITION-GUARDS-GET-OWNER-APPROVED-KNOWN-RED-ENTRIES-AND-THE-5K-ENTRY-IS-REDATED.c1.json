@@ -1,0 +1,24 @@
+{
+  "approval_refs_cited": [
+    "1093#7897963334"
+  ],
+  "base_sha": "70eaba6e26ba8ed3d886b99977980698b20644a7",
+  "close_ts": "2026-12-21T00:50:35Z",
+  "closure_id": "TCK-20261221-THE-SIMQ-ROUTING-COGNITION-GUARDS-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES-AND-THE-5K-ENTRY-IS-REDATED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-THE-SIMQ-ROUTING-COGNITION-GUARDS-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES-AND-THE-5K-ENTRY-IS-REDATED",
+    "claude-TCK-20261221-THE-SIMQ-ROUTING-COGNITION-GUARDS-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES-AND-THE-5K-ENTRY-IS-REDATED-1797814234079"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "6499604d-339a-4e1f-b444-acd4493f2b14": "testing-planner"
+  },
+  "session_ids": [
+    "6499604d-339a-4e1f-b444-acd4493f2b14"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-THE-SIMQ-ROUTING-COGNITION-GUARDS-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES-AND-THE-5K-ENTRY-IS-REDATED",
+  "tier": "hotfix",
+  "writer": "hand"
+}

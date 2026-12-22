@@ -105,12 +105,34 @@ def test_threshold_default_override_and_bad_env():
 
 def test_launcher_warns_below_and_is_silent_above_without_walking(monkeypatch):
     walks = []
-    monkeypatch.setattr(dh, "measure", lambda root: walks.append(root) or dh.Headroom(1 * GB, 50 * GB, ()))
+    monkeypatch.setattr(dh, "measure_run_data", lambda root, deadline: walks.append(root) or dh.Headroom(1 * GB, 50 * GB, ()))
     monkeypatch.setattr(dh, "free_bytes", lambda root=None: 50 * GB)
     assert ln.disk_warning(REAL_ROOT) == [] and walks == []  # healthy disk: no tree walk at all
     monkeypatch.setattr(dh, "free_bytes", lambda root=None: 1 * GB)
     lines = ln.disk_warning(REAL_ROOT)
     assert len(lines) == 1 and "1.0 GB free" in lines[0] and walks == [REAL_ROOT]
+
+
+def test_low_space_launch_sizes_only_run_data_and_names_the_holders(world, monkeypatch):
+    main, other = world
+    (main / "big").mkdir()
+    (main / "big" / "blob").write_bytes(b"c" * 40960)
+    sized = []
+    real = dh.dir_bytes
+    monkeypatch.setattr(dh, "dir_bytes", lambda path, deadline=None: sized.append(path) or real(path, deadline))
+    monkeypatch.setattr(dh, "measure", lambda root: pytest.fail("the launcher must not size whole worktrees"))
+    monkeypatch.setattr(dh, "free_bytes", lambda root=None: 1 * GB)
+    monkeypatch.setattr(dh.shutil, "disk_usage", lambda _p: shutil._ntuple_diskusage(50 * GB, 49 * GB, 1 * GB))
+    lines = ln.disk_warning(main)
+    assert sized and {p.relative_to(main if p.is_relative_to(main) else other).as_posix() for p in sized} == set(dh.RUN_DATA_DIRS)
+    assert len(lines) == 1 and "1.0 GB free" in lines[0] and "Largest run-data holders: other" in lines[0]
+
+
+def test_run_data_past_the_time_limit_gives_the_cheap_line(world, monkeypatch):
+    main, _ = world
+    monkeypatch.setattr(dh, "WARNING_TIME_LIMIT_S", -1.0)
+    monkeypatch.setattr(dh, "free_bytes", lambda root=None: 1 * GB)
+    assert ln.disk_warning(main) == [dh.low_space_line(1 * GB, dh.threshold_bytes())]
 
 
 def test_launcher_warning_never_raises(monkeypatch):
@@ -130,7 +152,7 @@ def test_launcher_exit_code_is_the_same_with_and_without_the_warning(monkeypatch
     codes = []
     for free in (50 * GB, 1 * GB):
         monkeypatch.setattr(dh, "free_bytes", lambda root=None, f=free: f)
-        monkeypatch.setattr(dh, "measure", lambda root: dh.Headroom(1 * GB, 50 * GB, ()))
+        monkeypatch.setattr(dh, "measure_run_data", lambda root, deadline: dh.Headroom(1 * GB, 50 * GB, ()))
         codes.append(ln.main(["agent-working-implementer", "--dry-run", "--worktree", str(repo)], root=REAL_ROOT))
         out = capsys.readouterr().out
         assert ("disk-headroom:" in out) == (free < 10 * GB)

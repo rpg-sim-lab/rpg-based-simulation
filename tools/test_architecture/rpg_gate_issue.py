@@ -77,26 +77,29 @@ def title_for(count: int) -> str:
     return f"rpg gate report: {count} item(s) to look at on main"
 
 
-def select_tracker(issues: Sequence[Mapping[str, Any]]) -> Optional[Mapping[str, Any]]:
-    marked = [i for i in issues if i.get("user_login") == BOT_LOGIN and LABEL in (i.get("labels") or []) and TRACKER_MARKER in (i.get("body") or "")]
+def select_tracker(issues: Sequence[Mapping[str, Any]], label: str = LABEL, marker: str = TRACKER_MARKER) -> Optional[Mapping[str, Any]]:
+    marked = [i for i in issues if i.get("user_login") == BOT_LOGIN and label in (i.get("labels") or []) and marker in (i.get("body") or "")]
     if len(marked) > 1:
-        raise TrackerError("more than one open rpg gate tracker issue carries the marker: " + ", ".join(f"#{i['number']}" for i in marked))
+        raise TrackerError(f"more than one open `{label}` tracker issue carries the marker: " + ", ".join(f"#{i['number']}" for i in marked))
     return marked[0] if marked else None
 
 
 def run_issue(client, report: Mapping[str, Any], run_id: str, sha: str, repo: str) -> str:
     """Apply one scheduled run's report to the rolling issue and say what was done."""
-    now_tracked = tracked(report)
-    body = render_body(report, run_id, sha, repo)
-    issue = select_tracker(client.list_issues())
+    return run_tracker(client, tracked(report), render_body(report, run_id, sha, repo), run_id, sha, label=LABEL, marker=TRACKER_MARKER, title_fn=title_for)
+
+
+def run_tracker(client, now_tracked: Mapping[str, str], body: str, run_id: str, sha: str, *, label: str, marker: str, title_fn) -> str:
+    """The rolling-issue core, shared by every report that keeps one labelled issue (rpg gate, SimQ nightly): the tracked set decides NEW/RESOLVED comments."""
+    issue = select_tracker(client.list_issues(), label, marker)
     if issue is None:
         if not now_tracked:
             return "no open tracker issue and nothing to track: nothing to do"
-        client.create_issue(title_for(len(now_tracked)), body)
+        client.create_issue(title_fn(len(now_tracked)), body)
         return f"first run: created the issue with {len(now_tracked)} tracked item(s), no comments"
     previous = parse_state(issue["body"])
     if previous is None:
-        client.update_issue(issue["number"], title_for(len(now_tracked)), body)
+        client.update_issue(issue["number"], title_fn(len(now_tracked)), body)
         return "issue state block unreadable: refreshed the body, no comments"
     new = sorted(set(now_tracked) - set(previous))
     resolved = sorted(set(previous) - set(now_tracked))
@@ -109,10 +112,10 @@ def run_issue(client, report: Mapping[str, Any], run_id: str, sha: str, repo: st
         lines.append(f"Run {run_id}, head `{sha}`.")
         client.comment(issue["number"], "\n".join(lines))
     if not now_tracked:
-        client.update_issue(issue["number"], title_for(0), body)
+        client.update_issue(issue["number"], title_fn(0), body)
         client.close_issue(issue["number"])
         return "nothing to track: closed the issue"
-    client.update_issue(issue["number"], title_for(len(now_tracked)), body)
+    client.update_issue(issue["number"], title_fn(len(now_tracked)), body)
     return "set changed: commented and refreshed" if lines else "set unchanged: refreshed 'last seen' only"
 
 

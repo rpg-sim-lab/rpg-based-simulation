@@ -9,6 +9,7 @@ import json
 import os
 import re
 import stat
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -948,13 +949,8 @@ def test_line_shape_is_a_dataclass_of_strings() -> None:
     assert Line("s", "l", "pass").detail == "" and Job("j", "", set()).paths == set()
 
 
-def test_f3_real_simq_grade_drift_is_event_limited_on_a_pull_request(tmp_path: Path) -> None:
-    """The real test.yml's simq-grade-drift `if:` must hit the event-limited rule, not `skipped, unexplained`."""
-    text = (REPO / pcc.WORKFLOW_REL).read_text(encoding="utf-8")
-    jobs = {j.name: j for j in pcc.parse_jobs(text)}
-    needs = {"simq-grade-drift": {"result": "skipped", "outputs": {}}}
-    c = Context(root=tmp_path, event="pull_request", changed=[], base_done=set(), needs=needs, workflow_text=text)
-    assert pcc.lane_state(c, jobs["simq-grade-drift"], jobs) == ("skipped (not run on pull_request)", "", True)
+# TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE removed the real `simq-grade-drift` job (the nightly is its own workflow), so no real
+# test.yml job uses the main/schedule-only `if:` any more; the event-limited rule stays covered by the synthetic fixture at the top of this file.
 
 
 def test_f1_real_jobs_carry_their_display_names() -> None:
@@ -991,3 +987,109 @@ def test_condition_6_unparseable_only_is_flagged(tmp_path: Path) -> None:
     make_tree(tmp_path)
     _closure(tmp_path, "TCK-A", 1, body="{not json")
     assert by_label(pcc.build(ctx(tmp_path, [])))["6 closure record"].state == pcc.FLAG
+
+
+# --------------------------------------------------------------------------- batching (ride-along)
+
+NOW = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+CLOSED = "/repos/o/r/pulls?state=closed"
+THIS = "/repos/o/r/pulls/7"
+
+
+def merged(number: int, hours_ago: float, ref: str = "aw-other", body: str = "") -> dict:
+    when = (NOW - timedelta(hours=hours_ago)).isoformat()
+    return {"number": number, "merged_at": when, "head": {"ref": ref}, "body": body}
+
+
+def batching(tmp_path: Path, routes: dict, *, changed: list[str] | None = None, ref: str = "aw-mine",
+             api: bool = True) -> Line:
+    c = ctx(tmp_path, ["agent-working/tickets/done/TCK-X.md"] if changed is None else changed,
+            api=fake_api(routes) if api else None)
+    c.head_ref = ref
+    return pcc.batching_line(c, now=NOW)
+
+
+NO_CODE = (200, [{"filename": "agent-working/tickets/done/TCK-Y.md"}])
+
+
+def test_batching_t1_flags_a_recent_no_code_merge_on_the_same_track(tmp_path: Path) -> None:
+    line = batching(tmp_path, {THIS: (200, {"body": ""}), CLOSED: (200, [merged(9, 3)]),
+                               "/repos/o/r/pulls/9/files": NO_CODE})
+    assert line.state == pcc.FLAG and "#9" in line.detail and "agent-working" in line.detail
+
+
+@pytest.mark.parametrize("other,files", [
+    (merged(9, 30), NO_CODE),                       # older than 24 h
+    (merged(9, 3, ref="rpg-x"), NO_CODE),            # another track
+    (merged(9, 3), (200, [{"filename": "src/a.py"}])),  # game code
+    (merged(9, 3, body="Standalone: evidence"), NO_CODE),  # T6: the other PR declared its exception
+])
+def test_batching_t2_t6_passes_when_nothing_to_ride_with(tmp_path: Path, other: dict, files: tuple) -> None:
+    line = batching(tmp_path, {THIS: (200, {"body": ""}), CLOSED: (200, [other]), "/repos/o/r/pulls/9/files": files})
+    assert line.state == pcc.PASS
+
+
+@pytest.mark.parametrize("path", ["src/x.py", "frontend/a.ts", "data/a.json", "docs/mechanics/a.md", "docs/engine/a.md",
+                                  "docs/parity_ledger/a.yaml", "docs/world_rules/a.md"])
+def test_batching_t3_game_code_is_na_without_an_api_call(tmp_path: Path, path: str) -> None:
+    calls: list[str] = []
+    c = ctx(tmp_path, [path], api=fake_api({}, calls))
+    assert pcc.batching_line(c, now=NOW).state == "NA (game code)" and calls == []
+
+
+@pytest.mark.parametrize("routes,api", [
+    ({THIS: (500, None)}, True),
+    ({THIS: (200, {"body": ""}), CLOSED: (500, None)}, True),
+    ({THIS: (200, {"body": ""}), CLOSED: (200, [merged(9, 3)]), "/repos/o/r/pulls/9/files": (403, None)}, True),
+    ({}, False),
+])
+def test_batching_t4_failed_reads_are_unknown_never_pass(tmp_path: Path, routes: dict, api: bool) -> None:
+    assert batching(tmp_path, routes, api=api).state.startswith("unknown (")
+
+
+def test_batching_t5_standalone_reason_passes(tmp_path: Path) -> None:
+    line = batching(tmp_path, {THIS: (200, {"body": "x\nStandalone: unblocks rpg-implementer\n"})})
+    assert line.state == "pass (standalone: unblocks rpg-implementer)"
+
+
+@pytest.mark.parametrize("ref,changed,expected", [
+    ("aw-foo", [], ("agent-working", "prefix")),
+    ("agent-working-foo", [], ("agent-working", "prefix")),
+    ("rpg-planner-x", [], ("rpg", "prefix")),
+    ("testing-y", [], ("testing", "prefix")),
+    ("foo-bar", ["src/a.py"], ("rpg", "route")),
+    ("foo-bar", ["agent-working/tickets/done/TCK-X.md"], (None, "")),
+])
+def test_batching_t7_track(ref: str, changed: list[str], expected: tuple) -> None:
+    assert pcc.track_of(ref, changed) == expected
+
+
+def test_batching_t8_a_raising_line_leaves_the_rest_and_main_exits_zero(tmp_path: Path, monkeypatch, capsys) -> None:
+    make_tree(tmp_path)
+    c = ctx(tmp_path, [])
+    base = by_label(pcc.build(c))
+    monkeypatch.setattr(pcc, "batching_line", lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("boom")))
+    lines = by_label(pcc.build(c))
+    assert lines["batching (ride-along)"].state == "unknown (read failed: RuntimeError)"
+    assert {k: v for k, v in lines.items() if k != "batching (ride-along)"} == {
+        k: v for k, v in base.items() if k != "batching (ride-along)"}
+    monkeypatch.setattr(pcc, "context_from_env", lambda *_a, **_k: c)
+    assert pcc.main(["ci", "--root", str(tmp_path)]) == 0
+
+
+def test_batching_t9_over_the_cap_is_unknown(tmp_path: Path) -> None:
+    many = [merged(100 + n, 1) for n in range(pcc.OD12_MAX_PRS + 1)]
+    line = batching(tmp_path, {THIS: (200, {"body": ""}), CLOSED: (200, many)})
+    assert line.state.startswith("unknown (") and "cap" in line.state
+
+
+def test_batching_paging_stops_once_a_page_is_older_than_the_window(tmp_path: Path) -> None:
+    old = (NOW - timedelta(hours=40)).isoformat()
+    page1 = [{**merged(100 + n, 40), "updated_at": old} for n in range(100)]
+    calls: list[str] = []
+    c = ctx(tmp_path, ["agent-working/tickets/done/TCK-X.md"], api=fake_api(
+        {THIS: (200, {"body": ""}), CLOSED: (200, page1), "/repos/o/r/pulls?state=closed&sort=updated&direction=desc"
+                                                          "&per_page=100&page=2": (200, [])}, calls))
+    c.head_ref = "aw-mine"
+    assert pcc.batching_line(c, now=NOW).state == pcc.PASS
+    assert not any("page=2" in x for x in calls)

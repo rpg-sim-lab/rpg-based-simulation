@@ -159,7 +159,7 @@ A **P0 test** protects a P0 requirement (see `docs/testing/requirement_traceabil
 Updating one requires:
 1. A filed entry in `docs/guidelines/v2_intentional_divergences.md` explicitly covering the behavior.
 2. The parity ledger entry updated (`status`, `v2_evidence`, `divergence_note`) in the same session.
-3. The `docs/compliance/checklist.md` entry updated if the proof path changes.
+3. The parity ledger entry's `test_path` updated if the proof path changes (`docs/compliance/checklist.md` is historical).
 
 ---
 

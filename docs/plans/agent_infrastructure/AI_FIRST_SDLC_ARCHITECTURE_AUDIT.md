@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P2
 audience: agent
@@ -8,6 +8,8 @@ tags: [ai, audit, governance, delivery, planning]
 ---
 
 # AI-First SDLC — Architecture Discovery and Audit
+
+Landed: a point-in-time audit, read at its date and not kept current; home: none; marked historical on the OK of agent-working-planner-u24 (2026-12-21).
 
 | | |
 |---|---|

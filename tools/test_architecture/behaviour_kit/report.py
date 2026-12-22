@@ -34,6 +34,31 @@ def _listed(items: List[str]) -> List[str]:
     return shown or ["- none"]
 
 
+def _slow_counts(stage: Dict[str, Any]) -> str:
+    """"collected N, ran N", read from the group outputs; never "ran" from the collect-only list alone."""
+    collected, ran = stage.get("slow_tests", []), stage.get("slow_ran")
+    if ran is None:
+        return (f"collected {len(collected)}, " if collected else "") + "outcomes not read (the tests stage stopped first)"
+    skipped = len(stage.get("slow_skipped", []))
+    missing = len(collected) - len(ran) - skipped
+    return f"collected {len(collected)}, ran {len(ran)}" + (f", skipped {skipped}" if skipped else "") + (f", no outcome line {missing}" if missing else "")
+
+
+def _slow_ids(stage: Dict[str, Any]) -> List[str]:
+    """Each collected id as `id`, marked when it did not run."""
+    ran, skipped = stage.get("slow_ran"), set(stage.get("slow_skipped", []))
+    ran_set = set(ran or [])
+    return [f"`{i}`" + ("" if ran is None or i in ran_set else " (skipped)" if i in skipped else " (no outcome line)") for i in stage.get("slow_tests", [])]
+
+
+def _slow_block(stages: List[Dict[str, Any]]) -> List[str]:
+    stage = next((s for s in stages if s["name"] == "tests"), None)
+    if stage is None or stage["status"] == NOT_AUTOMATED:
+        return ["- @slow tests: none (the tests stage did not run)"]
+    ids = _slow_ids(stage)
+    return [f"- @slow tests: {_slow_counts(stage)}", *[f"  - {i}" for i in ids[:MAX_LISTED]], *([f"  - ... and {len(ids) - MAX_LISTED} more (slow_tests.txt, report.json)"] if len(ids) > MAX_LISTED else [])]
+
+
 def render_md(data: Dict[str, Any]) -> str:
     h = data["header"]
     lines = [
@@ -44,10 +69,11 @@ def render_md(data: Dict[str, Any]) -> str:
         f"- config sha256: `{h.get('config_sha256')}`",
         f"- host slot: {h.get('host_slot_id')}",
         f"- run id: {h.get('run_id')}",
+        *([f"- resumed attempt {h['attempt']}"] if h.get("attempt", 1) > 1 else []),
         f"- tool versions: {', '.join(f'{k} {v}' for k, v in sorted(h.get('tool_versions', {}).items()))}",
         f"- exit code: {data['exit_code']}",
         "",
-        "## Helper shas",
+        "## Helper shas (read from the kitted head, not from the running kit)",
         *[f"- `{p}`: {s}" for p, s in sorted(h.get("helper_shas", {}).items())],
         "",
     ]
@@ -58,6 +84,10 @@ def render_md(data: Dict[str, Any]) -> str:
         for c in s["commands"]:
             lines.append(f"- `{c['out']}`: {'pass' if c['passed'] else 'NOT A PASS: ' + c['reason']} (rc {c['rc']})")
         lines += [f"- note: {n}" for n in s["notes"]]
+        if s.get("selection"):
+            lines += ["", f"Selected targets ({len(s['selection'])}), each with the reasons that picked it:", *[f"- {x}" for x in s["selection"]]]
+        if s.get("slow_tests"):
+            lines += ["", f"@slow tests ({_slow_counts(s)}):", *_listed(_slow_ids(s))]
         lines.append("")
     lines += ["## FINDINGS", *_listed(data["findings"]), "", "## STOP", *_listed(data["stops"]), "", "## Hand steps", *_listed(data["hand_steps"]), ""]
     rr = data["rerun"]
@@ -72,7 +102,7 @@ def render_md(data: Dict[str, Any]) -> str:
         *[f"- {s['name']}: {s['status']}" for s in data["stages"]],
         f"- findings: {len(data['findings'])}, stops: {len(data['stops'])}",
         *[f"- hand step: {x}" for x in data["hand_steps"]],
-        "- @slow tests that ran: none (the tests stage is not automated yet)",
+        *_slow_block(data["stages"]),
         "",
     ]
     return "\n".join(lines)

@@ -17,7 +17,7 @@ last_verified: 2026-06-13
 
 ### Purpose
 
-`CapabilityEstimateService.estimate()` produces the entity's **subjective assessment of what it can do**: can it fight this enemy, travel to this region, gather this resource, craft this recipe? These estimates are subjective — they are based on the entity's current stats and what it was told, not ground truth.
+`CapabilityEstimateService.estimate()` produces the entity's **subjective assessment of what it can do**: can it travel to this region, gather this resource, craft this recipe? These estimates are subjective — they are based on the entity's current stats and what it was told, not ground truth.
 
 ### Scoped estimation
 
@@ -25,7 +25,6 @@ Capability estimation is **caller-scoped** — the caller provides a `Capability
 
 ```python
 CapabilityContext:
-    combat_enemies: Tuple[str, ...]      # enemy type ids to estimate combat against
     travel_regions: Tuple[str, ...]      # region ids to estimate travel safety for
     gather_resources: Tuple[str, ...]    # resource ids to estimate gathering feasibility
     craft_recipes: Tuple[str, ...]       # recipe ids to estimate crafting feasibility
@@ -76,11 +75,11 @@ Each estimate stored as `CapabilityEstimate(capability_key, estimate, confidence
 
 As of `TCK-20260811-CAPABILITY-CONFIDENCE-ADVENTURE-SCORING`, `AdventureRouteScorer.score()` (`src/domains/adventure/scoring.py`) calls `CapabilityEstimateService.estimate()` directly, ad hoc, for `GATHER_RESOURCE` and `CRAFT_UPGRADE` routes with a resolvable capability key — the resulting `CapabilityEstimate.estimate` value feeds `confidence_bonus` (replacing the flat `route.confidence × 0.15` term for those two families only), NOT a blocker-generation threshold mechanism. There is no `−2.0` capability-blocker penalty anywhere in `scoring.py` — that prior claim was aspirational and inaccurate. This call is scorer-local and ad hoc: it does not go through `SelfModelUpdatePhase`, and `entity.self_model.capabilities.estimates` remains empty in production (see `docs/mechanics/04_strategic_cognition.md` §6.12's closing disclosure), because `SelfModelUpdatePhase.apply()` never passes a `capability_context` to `run()`. Unlike `memory_adjustment`'s "Not yet live" callout (§6.11), this term IS live and observable via a real `generate() → score()` chain today — only `entity.self_model.capabilities` itself stays unpopulated, not the scorer-local read of it.
 
-### How tactical targeting uses capability estimates
+### Combat is not estimated here
 
-As of `TCK-20260831-CAPABILITY-DRIVEN-TARGETING`, `TacticalDecisionSystem.target_score()` (`src/engine/tactical.py`) also calls `CapabilityEstimateService.estimate()` directly, ad hoc, for the combat domain only — for each candidate hostile `h`, it estimates the acting entity's own subjective chance against `h.kind` via `CapabilityContext.for_combat(enemy_ids=[h.kind])`. The resulting `estimate` value is folded into the target-selection sort key (negated, so a higher subjective win-estimate makes the hostile a higher-priority target), placed ahead of raw HP/distance but behind group focus-fire bias and target-selection hysteresis (Logic ID COMB-316). Like the adventure-routing call above, this is scorer-local and ad hoc: it does not go through `SelfModelUpdatePhase`, and `entity.self_model.capabilities.estimates` remains empty in production either way, because `SelfModelUpdatePhase.apply()` never passes a `capability_context` to `run()`. The call is strictly read-only — no write-back into `entity.self_model`.
+`CapabilityEstimateService` has no combat term. Every "can I win?" judgement, including target ordering (Logic ID COMB-316), goes through the one power judgement (`judge_power`, `TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`); the rule text lives once in the conflict-combat world rules ("the one appraisal") and Bible chapter 04 section 13. The earlier `CapabilityContext.for_combat` / `combat_enemies` / `enemy_data` path and the combat reader of the danger facts are deleted.
 
-**Danger beliefs come from KNOW-04 common knowledge (divergence 2.82).** `CapabilityContext.enemy_data` is filled by `src/cognition/common_knowledge.py::combat_capability_against` from the acting entity's own `KnowledgeFact` for the hostile's species (`danger.<species>`, `fact_type "danger_rating"`, `source_id "common_knowledge"`, certainty 0.3), seeded once at spawn in all three spawn paths from `SpeciesDefinition.common_knowledge` (the seeding is `src/content/common_knowledge_seed.py::seeded_knowledge`, in the content layer so the compiler and spawner do not import cognition; this module re-exports it). The level maps to a number in `COMMON_KNOWLEDGE_DANGER` (next to the estimate); a weak prior pulls the danger only part of the way from neutral (0.5 + certainty x (prior - 0.5)). A kind with no belief is neutral and the estimate's `source` is `EstimateBasis.UNINFORMED`. A hostile with no `species_id` is unrecognised (never read by its `kind`, the hidden population role). The silent `_ENEMY_DANGER` table is removed (it matched 0 of 666 compiled kinds). `region_data` still has no reader (`travel_regions` is set by no caller) and region `danger_level` is not wired in. Experience and trusted reports overriding the prior is KNOW-02 work, tracked by `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`. Tests: `tests/unit/cognition/test_common_knowledge.py`.
+**Danger beliefs still come from KNOW-04 common knowledge (divergence 2.82).** The acting entity's `KnowledgeFact` for a hostile's species (`danger.<species>`, `fact_type "danger_rating"`, `source_id "common_knowledge"`, certainty 0.3) is seeded once at spawn in all three spawn paths from `SpeciesDefinition.common_knowledge`. The power judgement reads it through `believed_danger_rank` when it has only a kind belief (basis KIND_BELIEF). A hostile with no `species_id` is unrecognised (never read by its `kind`, the hidden population role). `region_data` still has no reader. Experience and trusted reports overriding the prior is KNOW-02 work, tracked by `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`. Tests: `tests/unit/cognition/test_common_knowledge.py`.
 
 ### Confidence decay
 

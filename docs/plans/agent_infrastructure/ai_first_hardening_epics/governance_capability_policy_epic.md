@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P0
 audience: agent
@@ -8,6 +8,8 @@ tags: [ai, governance, security, agent-monitoring]
 ---
 
 # Epic Plan — Governance & Capability Policy
+
+Landed: TCK-20260904-AGENT-TOOL-USAGE-BASELINE, TCK-20260904-AGENT-TOOLS-FRONTMATTER-WAVE, TCK-20260911-AGENT-TOOLS-FRONTMATTER-WAVE-2, TCK-20260904-CAPABILITY-ENVELOPE-BASELINE, TCK-20260904-BASH-SECRET-SCAN-HOOK; home: none, the done tickets hold the record; marked historical on the OK of agent-working-planner-u24 (2026-12-21).
 
 **Tracking ticket**: no single epic ticket. Done tickets carry the work named below: `TCK-20260904-AGENT-TOOL-USAGE-BASELINE`,
 `TCK-20260904-AGENT-TOOLS-FRONTMATTER-WAVE`, `TCK-20260911-AGENT-TOOLS-FRONTMATTER-WAVE-2`, `TCK-20260904-CAPABILITY-ENVELOPE-BASELINE`

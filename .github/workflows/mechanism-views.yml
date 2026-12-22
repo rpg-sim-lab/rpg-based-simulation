@@ -1,0 +1,51 @@
+name: Mechanism views
+
+# TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED, stage A (parallel run, retire-contract step 4): build the 5 generated
+# docs/brainstorm/mechanism_* views from registries/mechanisms.yaml and upload them as an artifact. The committed copies
+# and their equality checks stay until stage B untracks them. Report-only: a build failure warns and never fails a PR.
+# Owner #1093 7899328498. Kept out of test.yml, which testing-planner owns.
+on:
+  pull_request:
+    paths:
+      - registries/mechanisms.yaml
+      - tools/mechanism_registry/**
+      - .github/workflows/mechanism-views.yml
+  push:
+    branches: [main]
+    paths:
+      - registries/mechanisms.yaml
+      - tools/mechanism_registry/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-views:
+    name: "Mechanism views · build and upload (report-only)"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+      - run: uv sync --locked --no-install-project --no-group lint
+      - name: Build the 5 views
+        run: |
+          mkdir -p reports/mechanism_views
+          for pair in verification_view:md priority_view:md registry_view:md system_rollup_view:md; do
+            name="${pair%%:*}"; ext="${pair##*:}"
+            python3 "tools/mechanism_registry/generate_mechanism_${name}.py" --output "reports/mechanism_views/mechanism_${name}.${ext}" \
+              || echo "::warning::${name} build failed"
+          done
+          python3 tools/mechanism_registry/generate_mechanism_registry_html.py --output reports/mechanism_views/mechanism_registry.html \
+            || echo "::warning::registry html build failed"
+          ls -l reports/mechanism_views
+      - name: Upload the views
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mechanism-views-${{ github.sha }}
+          path: reports/mechanism_views/
+          if-no-files-found: warn
+          retention-days: 30

@@ -20,7 +20,6 @@ ALLOWLIST = {
     "testing/scenario_runner.py": "test harness runner; its bodies are fixture kinds",
     "observability/readiness/harness.py": "readiness probe building a fixed human body",
     "perf/scenarios.py": "performance benchmark fixtures",
-    "systems/world_systems/generator.py": "mid-run spawners; TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK owns the check",
 }
 
 

@@ -21,6 +21,7 @@ from src.engine.behavior_consumers import configure_behavior_consumers, reset_be
 from src.engine.candidate_selector import MovementCandidateSelector as MCS
 from src.engine.scheduler import ADJACENCY_WAKE_COOLDOWN, DeterministicScheduler
 from src.engine.tactical_hold import notice_unengaged_hostile
+from tests.helpers.judgement import clock
 
 GOAL = (40.0, 40.0)
 
@@ -68,11 +69,11 @@ def _ents(walker, hostile):
 
 def test_the_predicate_is_true_for_an_adjacent_unengaged_perceived_hostile_only():
     w = _walker()
-    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile())) is True
-    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(targets_walker=True)), None, (False, 1)) is False  # engaged: CONFLICT-04's case (it came up beside the walker); read at tick 1, the step made at tick 0
-    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(targets_walker=True, closing=False))) is True  # names the walker but neither closed nor hit: unengaged (2.211)
-    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(pos=(11.0, 11.0)))) is False      # diagonal
-    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(pos=(10.0, 14.0)))) is False      # far
+    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile()), context=clock()) is True
+    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(targets_walker=True)), context=clock(False, 1)) is False  # engaged: CONFLICT-04's case (it came up beside the walker); read at tick 1, the step made at tick 0
+    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(targets_walker=True, closing=False)), context=clock()) is True  # names the walker but neither closed nor hit: unengaged (2.211)
+    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(pos=(11.0, 11.0))), context=clock()) is False      # diagonal
+    assert MCS.unengaged_adjacent_hostile(w, _ents(w, _hostile(pos=(10.0, 14.0))), context=clock()) is False      # far
 
 
 def _brain_items(walker, hostile, tick):
@@ -107,7 +108,7 @@ def test_ignore_keeps_the_walk_as_an_entity_move_decision_the_movement_rule_coun
     update = notice_unengaged_hostile(_state(w, h), w, h, [h], None)
     assert update.task.work_kind_set == "ENTITY_MOVE" and update.task.payload_set["reason"] == "KEEP_WALKING"
     assert update.navigation.target_set == GOAL
-    assert MCS.movement_target(w, update, _ents(w, h)) == GOAL  # a decision this tick: not blocked
+    assert MCS.movement_target(w, update, _ents(w, h), context=clock()) == GOAL  # a decision this tick: not blocked
     no_goal = _walker(posture="ignore", target=None)
     plain = notice_unengaged_hostile(_state(no_goal, h), no_goal, h, [h], None)
     assert plain.task is None and plain.navigation is None  # nothing to re-issue: it stays idle and the strategic pass seeds the walk
@@ -152,8 +153,8 @@ def test_an_engaged_or_non_adjacent_target_is_not_noticed():
 def test_a_keep_walking_move_ends_on_arrival_and_not_before():
     arrived = _walker(task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (10.0, 10.0), "reason": "KEEP_WALKING"}))
     en_route = _walker(task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": GOAL, "reason": "KEEP_WALKING"}))
-    assert MCS.move_ends_here(arrived, {1: arrived}) is True
-    assert MCS.move_ends_here(en_route, {1: en_route}) is False
+    assert MCS.move_ends_here(arrived, {1: arrived}, context=clock()) is True
+    assert MCS.move_ends_here(en_route, {1: en_route}, context=clock()) is False
 
 
 def test_watch_stands_and_observes_as_a_typed_wait_that_ends_its_task():

@@ -9,7 +9,7 @@ tags: []
 # tools/rpg_measure
 
 Tools for the paired-arm and own-job measurements the RPG track runs on frozen trees: `paired.py` (paired arms), `arm_child.py` (one arm, one run), `env_digest.py`
-(the installed-distributions digest of the running interpreter), `stats.py`, and `kit_preflight.py` (below).
+(the installed-distributions digest of the running interpreter), `stats.py`, and `kit_preflight.py` (below), and `simq_nightly.py` (the SimQ nightly comparator: plan, run, compare, report, baseline, post, confirm; see `docs/simulation_quality/audit_workflow.md` section 6).
 
 ## Where a measurement stage runs (TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS)
 
@@ -120,3 +120,7 @@ Writes two files into `--out`: `cognition_metrics.json` (every number) and `cogn
 **Classes** come from `goal_classes.json`, a **draft for rpg-designer review**, not a settled taxonomy. A kind the file does not know is reported as unclassified, never guessed. A follower in a party holds its leader's objective kind as its project kind; those ticks are classed social and also shown on a "party follow" line.
 
 **Scope of a claim.** A report describes only the replay it was made from (one world, seed and length). Party-follow ticks are identified by the kind string alone; they are not checked against an active recruitment contract or group.
+
+## Cause record reader (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES)
+
+`cause_record_reader.py` answers the usual behaviour-kit questions from one run's cause record (trail of a body, deaths by cause and killer, meals by source, refusals, bodies at the starving line with the food then known, need-harm, compare two runs); standard library only, and it refuses a record with no footer or with lost rows. Rows, switch and limits: `docs/observability/cause_record.md`. Tests: `tests/tools/test_cause_record_reader.py`.

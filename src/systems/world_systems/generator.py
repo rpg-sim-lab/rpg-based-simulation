@@ -144,9 +144,8 @@ class EntityGenerator:
         tick = state.tick if state else 0
         evolution_level = self.rng.get_int(Domain.SPAWN, tick, entity_id, mults.level_min, mults.level_max)
         
-        from src.core.builder import V2EntityBuilder
-        return (V2EntityBuilder(entity_id)
-            .kind(hero_species_id())
+        from src.entities.checked_builder import species_builder
+        return (species_builder(entity_id, hero_species_id(), "EntityGenerator.spawn_hero")
             .location(*pos)
             .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, evolution_level=evolution_level, occupation="hero")
             .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0)
@@ -170,9 +169,8 @@ class EntityGenerator:
         base_def = 5 * mults.def_stat
         base_gold = 10 * mults.gold
         
-        from src.core.builder import V2EntityBuilder
-        return (V2EntityBuilder(entity_id)
-            .kind(species)
+        from src.entities.checked_builder import species_builder
+        return (species_builder(entity_id, species, "EntityGenerator.spawn_monster")
             .location(*self.free_spawn_position(pos, state))
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=_catalog_faction_properties(occupation), occupation=occupation)
             .navigation(home_position=pos)
@@ -200,9 +198,8 @@ class EntityGenerator:
         base_def = 5 * mults.def_stat
         base_gold = 10 * mults.gold
 
-        from src.core.builder import V2EntityBuilder
-        return (V2EntityBuilder(entity_id)
-            .kind(kind)
+        from src.entities.checked_builder import species_builder
+        return (species_builder(entity_id, kind, "EntityGenerator.spawn_magical_demonic_entity")
             .location(*pos)
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE,
                       evolution_level=evolution_level, occupation=None)
@@ -229,9 +226,8 @@ class EntityGenerator:
         base_def = 2 * mults.def_stat
         base_gold = 5 * mults.gold
         
-        from src.core.builder import V2EntityBuilder
-        return (V2EntityBuilder(entity_id)
-            .kind("goblin")
+        from src.entities.checked_builder import species_builder
+        return (species_builder(entity_id, "goblin", "EntityGenerator.spawn_goblin")
             .location(*self.free_spawn_position(pos, state))
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=_catalog_faction_properties("goblin"), occupation="goblin")
             .navigation(home_position=pos)

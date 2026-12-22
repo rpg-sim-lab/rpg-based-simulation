@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from src.core.enums import ReasonCode
 from src.core.items import food_hunger_recovery
 from src.core.models.inventory import ItemStack
-from src.engine.appraisal import can_eat_item
+from src.core.species import species_of
+from src.engine.appraisal import can_eat_item, refuses_body_kind
 from src.engine.repair import repair_update
 from src.core.updates import (
     BiologicalUpdate, EntityUpdate, IdentityUpdate, 
@@ -91,7 +92,9 @@ def corpse_meal(entity: EntityState, corpse: Any, current_tick: int) -> List[Res
 def eat_at_corpse_update(entity: EntityState, corpse_id: Any, context: Any, current_tick: int) -> EntityUpdate:
     """EAT aimed at a corpse: the meal when it can be had, else a typed failure that ends the task so the brain re-decides."""
     corpse = (getattr(context, "corpses", None) or {}).get(corpse_id)
-    meal = corpse_meal(entity, corpse, current_tick)
+    # The kind taboos that selection reads, read again where the meal is taken, whatever route chose the corpse. A dead body no longer in state refuses nothing.
+    dead = (getattr(context, "entities", None) or {}).get(getattr(corpse, "original_entity_id", None))
+    meal = [] if dead is not None and refuses_body_kind(entity, species_of(dead) or None) else corpse_meal(entity, corpse, current_tick)
     if not meal:
         return EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(failure_reason=ReasonCode.SOURCE_MISSING if corpse is None else ReasonCode.SOURCE_DEPLETED))
     return EntityUpdate(entity_id=entity.id, readiness_delta=-100.0, resource_transfers=meal)

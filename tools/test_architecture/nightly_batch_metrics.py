@@ -1,0 +1,150 @@
+"""The nightly batch's per-cell numbers, computed in the rpg gate harness child (``--metrics-module``).
+
+Everything comes from the run's cause record and its hard-law file. Anything that would make a number wrong raises, so the harness writes a
+``no-data`` document and the cell reads "not measured", never zero.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Mapping, Tuple
+
+from src.ai.goals.kind_group import is_person
+from src.content_semantics.faction import get_faction_semantics_service
+from src.core.calendar import TICKS_PER_DAY
+from src.core.species import species_of
+from src.engine.checkpoint import CanonicalStateHasher
+from src.engine.serves import TRADES_TRAIT
+from src.observability.config import ObservabilityConfig, ObservabilityMode
+from tools.rpg_measure import cause_record_reader
+from tools.test_architecture import cause_tally
+
+VIOLATIONS_FILE = "hard_law_violations.jsonl"
+EAT_PERSON_WAY = "CORPSE_FOOD"
+
+
+class NotMeasured(RuntimeError):
+    """The cell's numbers cannot be trusted."""
+
+
+def person_species() -> Dict[str, bool]:
+    """Every species in the content -> whether it is a person (the trait ``is_person`` reads)."""
+    species = get_faction_semantics_service().repo.species
+    return {species_id: TRADES_TRAIT in definition.natural_traits for species_id, definition in species.items()}
+
+
+def _record_path(run_dir: Path) -> Path:
+    directory = ObservabilityConfig.cause_record_dir()
+    if not directory:
+        raise NotMeasured("no cause record directory is named (OBS_CAUSE_RECORD_DIR)")
+    path = Path(directory) / f"cause_record_{run_dir.name}.jsonl"
+    if not path.is_file():
+        raise NotMeasured(f"the run wrote no cause record at {path}")
+    return path
+
+
+def _person(persons: Mapping[str, bool], species: str) -> bool:
+    if species not in persons:
+        raise NotMeasured(f"species {species!r} is not in the content, so whether it is a person is unknown")
+    return persons[species]
+
+
+def _check_persons(record: Any, state: Any, persons: Mapping[str, bool]) -> None:
+    for entity in state.entities.values():
+        if bool(is_person(entity)) != _person(persons, species_of(entity)):
+            raise NotMeasured(f"entity {entity.id}: is_person disagrees with its species {species_of(entity)!r}")
+    for row in record.of("attack"):
+        for side in (row["attacker"], row["victim"]):
+            if side["person"] != _person(persons, side["species"]):
+                raise NotMeasured(f"attack at tick {row['tick']}: person flag of entity {side['eid']} disagrees with its species")
+
+
+def _lifetimes(bodies: Mapping[int, Mapping[str, Any]], ends: Mapping[int, int], ticks: int, persons: Mapping[str, bool]) -> Tuple[Dict[str, Dict[str, int]], int]:
+    """Per species: bodies present at the start, bodies left at the end and body-ticks; and the people's body-ticks together."""
+    out: Dict[str, Dict[str, int]] = {}
+    person_ticks = 0
+    for eid, body in bodies.items():
+        row = out.setdefault(body["species"], {"at_start": 0, "alive_end": 0, "body_ticks": 0})
+        at_start = body["tick"] <= 1
+        lived = ends.get(eid, ticks) - (0 if at_start else body["tick"])
+        row["at_start"] += at_start
+        row["alive_end"] += eid not in ends
+        row["body_ticks"] += lived
+        if _person(persons, body["species"]):
+            person_ticks += lived
+    return dict(sorted(out.items())), person_ticks
+
+
+def _ate_and_looted(record: Any, bodies: Mapping[int, Mapping[str, Any]], persons: Mapping[str, bool]) -> Tuple[int, int]:
+    """Meals a person took from a person's body, and food loot a person took from one."""
+    def both_persons(eater: int, dead: Any) -> bool:
+        return all(eid in bodies and _person(persons, bodies[eid]["species"]) for eid in (eater, dead))
+
+    ate = sum(1 for row in record.of("meal") for part in row["ate"] if part["way"] == EAT_PERSON_WAY and both_persons(row["eid"], part.get("dead_eid")))
+    looted = sum(1 for row in record.of("loot") if row["food"] and both_persons(row["eid"], row.get("dead_eid")))
+    return ate, looted
+
+
+def hard_law(run_dir: Path) -> List[List[Any]]:
+    """``[law id, severity, count, first tick, first entity]`` rows. With the observability mode OFF no law is checked, so no file proves nothing."""
+    if ObservabilityConfig.get_mode() == ObservabilityMode.OFF:
+        raise NotMeasured("observability mode is OFF: the hard laws were not checked")
+    path = run_dir / VIOLATIONS_FILE
+    found: Dict[Tuple[str, str], List[Any]] = {}
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        row = json.loads(line)
+        key = (row["law_id"], row["severity"])
+        entry = found.setdefault(key, [*key, 0, row["tick"], row["entity_id"]])
+        entry[2] += 1
+    return [found[key] for key in sorted(found)]
+
+
+def cell_from_record(record: Any, ticks: int, persons: Mapping[str, bool]) -> Dict[str, Any]:
+    unknown = (record.footer or {}).get("unknown_deaths")
+    if unknown:
+        raise NotMeasured(f"{unknown} death(s) with an unknown cause or no death record")
+    bodies = {row["eid"]: row for row in record.of("body")}
+    death_rows = record.of("death")
+    ends: Dict[int, int] = {}
+    for row in death_rows:
+        ends.setdefault(row["eid"], row["tick"])
+    table = cause_tally.death_table(death_rows)
+    problems = cause_tally.table_problems(table, cause_record_reader.deaths(record))
+    if problems:
+        raise NotMeasured("death tally disagrees with the reader: " + "; ".join(problems))
+    species, person_ticks = _lifetimes(bodies, ends, ticks, persons)
+    deaths = [row for row in death_rows if row["cause"] != cause_tally.REMOVED]
+    pairs: Dict[Tuple[str, str, str], List[int]] = {}  # (killer, victim, cause) -> [count, first tick]
+    for row in deaths:
+        if row["killer"] and row["killer"]["species"] and _person(persons, row["killer"]["species"]) and _person(persons, row["species"]):
+            entry = pairs.setdefault((cause_tally.who(row["killer"]), cause_tally.who(row), row["cause"]), [0, row["tick"]])
+            entry[0] += 1
+            entry[1] = min(entry[1], row["tick"])
+    ate, looted = _ate_and_looted(record, bodies, persons)
+    return {
+        "deaths": table,
+        "removed": len(death_rows) - len(deaths),
+        "people_deaths": sum(1 for row in deaths if _person(persons, row["species"])),
+        "person_ticks": person_ticks,
+        "species": species,
+        "townspeople": cause_tally.townspeople(bodies.values(), death_rows, TICKS_PER_DAY),
+        "person_pairs": [[killer, victim, count, cause, first] for (killer, victim, cause), (count, first) in sorted(pairs.items())],
+        "person_ate_person": ate,
+        "person_looted_person_food": looted,
+        "ticks_per_day": TICKS_PER_DAY,
+    }
+
+
+def compute(run_artifacts: Any) -> List[Dict[str, Any]]:
+    persons = person_species()
+    record = cause_record_reader.load(str(_record_path(Path(run_artifacts.run_dir))))
+    _check_persons(record, run_artifacts.state, persons)
+    cell = cell_from_record(record, run_artifacts.ticks, persons)
+    cell["hard_law"] = hard_law(Path(run_artifacts.run_dir))
+    cell["final_hash"] = CanonicalStateHasher.get_hash(run_artifacts.state)
+    return [cell]
+
+
+def pool(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The batch is compared per cell (nightly_batch_compare), so a world has no pooled metric."""
+    return []

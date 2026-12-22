@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "8a9d9dec85b1fe495302530e641fe06e25c914a3",
+  "close_ts": "2026-12-22T04:57:10Z",
+  "closure_id": "TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE",
+    "claude-TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE-1797915428431"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "f2c81449-70f8-4dee-9448-3b83141a8161": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "f2c81449-70f8-4dee-9448-3b83141a8161"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

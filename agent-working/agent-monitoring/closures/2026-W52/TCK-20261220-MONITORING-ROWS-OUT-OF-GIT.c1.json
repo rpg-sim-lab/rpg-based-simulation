@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6d761cdb2793b114917324260abe44e8350aaaa0",
+  "close_ts": "2026-12-22T13:42:28Z",
+  "closure_id": "TCK-20261220-MONITORING-ROWS-OUT-OF-GIT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-MONITORING-ROWS-OUT-OF-GIT",
+    "claude-TCK-20261220-MONITORING-ROWS-OUT-OF-GIT-1797946947278"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a544fb4c-8e48-4dff-9f6d-05cc4a1c8de2": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "a544fb4c-8e48-4dff-9f6d-05cc4a1c8de2"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-MONITORING-ROWS-OUT-OF-GIT",
+  "tier": "standard",
+  "writer": "hand"
+}

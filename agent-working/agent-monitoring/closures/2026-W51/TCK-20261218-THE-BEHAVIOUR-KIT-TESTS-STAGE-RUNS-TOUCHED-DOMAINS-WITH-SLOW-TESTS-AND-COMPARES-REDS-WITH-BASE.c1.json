@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c06874b56b3cff0ac813949b4d23bb8983ad0d2d",
+  "close_ts": "2026-12-20T13:49:41Z",
+  "closure_id": "TCK-20261218-THE-BEHAVIOUR-KIT-TESTS-STAGE-RUNS-TOUCHED-DOMAINS-WITH-SLOW-TESTS-AND-COMPARES-REDS-WITH-BASE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-a795a88e6a9b4b05",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261218-THE-BEHAVIOUR-KIT-TESTS-STAGE-RUNS-TOUCHED-DOMAINS-WITH-SLOW-TESTS-AND-COMPARES-REDS-WITH-BASE",
+    "claude-TCK-20261218-THE-BEHAVIOUR-KIT-TESTS-STAGE-RUNS-TOUCHED-DOMAINS-WITH-SLOW-TESTS-AND-COMPARES-REDS-WITH-BASE-1797774579277"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "3094e4d6-0771-4e47-b8b2-5c003b78e1cc": "testing-implementer"
+  },
+  "session_ids": [
+    "3094e4d6-0771-4e47-b8b2-5c003b78e1cc"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-THE-BEHAVIOUR-KIT-TESTS-STAGE-RUNS-TOUCHED-DOMAINS-WITH-SLOW-TESTS-AND-COMPARES-REDS-WITH-BASE",
+  "tier": "standard",
+  "writer": "hand"
+}

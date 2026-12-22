@@ -20,8 +20,9 @@ LABEL_READS = (
 )
 CONTENT_LAYER = ("content/", "content_semantics/role.py")
 # Decision 43's people trait gates who a building service serves (`serves()`); it reads a declared TRAIT, which is a property, not a label.
-# Recorded here as the one deliberate reader; any other reader is a regression.
-DECLARED_TRAIT_GATES = frozenset({"engine/serves.py"})
+# Recorded here as a deliberate reader; any reader not listed is a regression.
+# `body_verdicts.kind_facts()` is the second declared trait reader (the `person` trait; TCK-20261219-PEOPLE-CULTURES-DECLARE-A-TABOO-ON-EATING-ANY-PEOPLE plan N2, rpg-planner ruling 2026-12-19).
+DECLARED_TRAIT_GATES = frozenset({"engine/serves.py", "engine/body_verdicts.py"})
 
 
 @pytest.fixture(scope="module")

@@ -119,6 +119,36 @@ caller explicitly passes `all_tools` to `generate()` — never inferred from the
 `.claude/skills/` filesystem scan. Visibility only — no skill is auto-invoked or auto-deprecated
 based on this flag.
 
+## Advisory Lines Print Once Per Value
+
+The PostToolUse advisories (disk headroom, week close, retro nudge, seat-note cap) go through
+`tools/sessions/advisory_once.py` (`TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE`): a session sees each one once, and again
+when its value changes (free whole GB; the close-week line's text (weeks and their shard counts); the count of runs; the note's length in 500-character
+bands). Each print adds a `tools` shard row `tool: advisory:<name>`, `status: emitted`, with `advisory_value` (first 80
+characters) and `suppressed_since_last`. Emitted plus suppressed counts come from those two; calls suppressed after a
+session's last print are never written, and two parallel runs of one hook can lose a count. Blocking hooks do not go
+through it.
+
+## Startup Context Inventory
+
+`python3 -B tools/agent-monitoring/startup_inventory.py --days 7` (report-only,
+`TCK-20261220-CONTEXT-STARTUP-INVENTORY`) prints, per seat role, the median first-turn tokens, the startup bytes per
+source marked `project`, `user` or `platform`, and the hook `additionalContext` injections per hook per day. Source
+sizes are bytes, so an estimate (about 3-4 per token). Sub-agent transcripts and `/mnt/data2/rpg-wt-*` project
+directories are not read.
+
+## Skill List Report
+
+`python3 tools/agent-monitoring/skill_list_report.py [--days 30]` (read-only,
+`TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL`) answers a different question from the metric above: which entries
+of a seat's skill list are used at all. It takes the newest initial `skill_listing` from this host's transcripts, gives
+each entry its source and size in characters, counts uses per skill in three channels (`Skill` call, `/name` slash
+command, and a `Workflow` call or other skill load) with the last date and the seats, and prints a disable proposal
+grouped by source. A tag-routed project skill with no use is listed apart, not proposed. It changes no setting. Limits:
+an agent that only reads a `SKILL.md` is not counted; transcripts older than the Claude Code retention are gone; a
+skill used rarely (a weekly retro, a yearly audit) can show zero, so read `last use` across runs. Only names, dates,
+seat titles and counts are printed, never transcript text.
+
 ## Done-Ticket Monitoring Coverage Audit
 
 `tools/agent-monitoring/done_ticket_monitoring_coverage.py` is a separate, read-only audit
@@ -235,9 +265,18 @@ cache write + cache read of its last request; output not counted), largest first
 transcripts live.
 
 `tools/sessions/seat_hook.py` is the in-session half: on `UserPromptSubmit` and `PostToolUse` it tells a seat at or over
-the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row
+the limit to reset at its next non-critical stop, once per crossing, and writes a `context_over` row to its branch's shard
 ([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
 `.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
+
+The pilot seats of `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS` also get a note line at
+225k and, on `PreCompact`, a note check that steers the compaction summary and writes a `precompact` row; the rules are in
+`docs/guides/agent_session_reset_boundaries.md`, "Over 250k context".
+
+The same hook also prints the number of unread status lines on `UserPromptSubmit`, once per change, and on `Stop`
+tells a long-lived non-lead seat that ended with a question to the user to raise an `owner_flag` line instead
+([cross-session messages](../guides/cross_session_messages.md), "Status lines"). The `Stop` entry in
+`.claude/settings.json` is not added yet.
 
 ## Recording coverage for a hand-orchestrated closure
 
@@ -272,6 +311,12 @@ This call also appends one row to `agent-working/tickets/working_log.csv` for yo
 plus `--artifacts-path` which defaults to `agent-working/stored_artifacts/<ticket-id>` for standard/epic tier or
 `none (hotfix — no staging artifacts)` for hotfix) — **do not append that row by hand** when using
 this wrapper, or the ticket ends up with a duplicate `working_log.csv` entry.
+
+The row is staged in a per-batch `<batch>.working_log.jsonl` shard and reaches the CSV only at week close, so the CSV
+alone is behind. To read the log, run `python3 tools/working_log_writer.py --export`: it prints CSV rows plus pending
+shard rows (voids applied) to stdout and writes nothing. `read_working_log_rows()` in the same module is the Python
+form, used by `knowledge_search.py`, `ticket_stats_report.py`, `epic_staleness_check.py` and
+`validate_working_log.py`'s done-ticket coverage check.
 
 The recorder refuses two templated-events patterns before it writes anything (`ERROR:` and a non-zero exit, like the
 duplicate working-log row; `TCK-20261009-HAND-CLOSURE-TEMPLATED-EVENTS-GUARD`, from PR #457 reusing one events payload for six
@@ -332,6 +377,47 @@ follow-up recommendation for whoever next revisits this area.
 
 A session leaves tool rows only if its worktree has the PostToolUse hook (`.claude/settings.json` names `tools/agent-monitoring/post_tool_hook.py` and the script exists; the hook command skips a missing script silently) and the rows are then committed. W41 measured 11 of 41 closing sessions with a tool row on `main` (27%); for the 19 sessions with a transcript, 8 had rows sitting in an unmerged worktree shard, 6 showed no hook event at all, and 5 showed hook events but left no row (`TCK-20261016-TOOLS-HOOK-LOADED-AND-LATE-ROWS-FLUSH`). SessionStart now prints a `monitoring:` line when the worktree lacks the hook, and another when tool rows in any week's shard are not in a commit. Both are report-only; there is no flush, because the rows are already written and a flush would be a second write path. Stage `agent-working/agent-monitoring/` in every commit.
 
+A lane that `cd`s into another worktree inside a Bash command writes its rows there, because the hook resolves the shell's cwd, which resets to the launch tree between calls (`TCK-20261219-MONITORING-TOOL-ROWS-STRANDED-OUTSIDE-LAUNCH-WORKTREE`; about 25.6k rows from two rpg lanes reached no commit). SessionStart now also reports, per other worktree whose path appears in the seat's newest 8 transcripts, the rows of any monitoring file kind sitting there outside a commit (`tools/sessions/settings_freshness.py`, `unstaged_rows_other_trees`). Limits: the line is a warning to look, not a count of fault, because only `*.tools.jsonl` rows carry a `session_id`, so a tree shared by two seats can name rows that are not this seat's; it prints nothing past a 2 s or 40-tree budget; the fix for new rows is launching a lane with its work tree as the session directory. The rows already stranded were folded into this worktree's shards by hand, byte for byte for whole-file tools shards and deduplicated for week-level files; the original files stay until their owner deletes them against the recorded sha256.
+
+## Retro "Gate Failure Breakdown" reads the gate ledger
+
+`generate_retro.py` builds this section from the `gate_verdicts` ledger first (`gate_ledger.blocking_breakdown`,
+`TCK-20261219-RETRO-GATE-SECTION-CONTRADICTS-GATE-LEDGER`). Blocking FAIL verdicts are listed per gate, failing
+sub-check and reason class; a block that was fixed and re-run still counts, with an "of which still unresolved" figure.
+A row with `verdict: FAIL` and `blocking: false` (a report-only WARN, or a post-close precheck) is shown as a finding on
+its own line and never as a block. The runs that ended in a non-DONE status follow as a separate table under their own
+label. "No gate failures" prints only when the ledger has no FAIL row and no run ended in a gate failure. A window with
+no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
+so the per-part counts can add up to more than the blocking total.
+
+## Closing a ticket by hand in one command
+
+Move the ticket to `agent-working/tickets/done/`, then run
+`python3 tools/gate_checks/close_ticket.py --ticket-id <TCK-ID> [--review-ref <PR#>#<comment id>]` followed by any
+`record_hand_orchestrated_closure.py` arguments (`--tier`, `--title`, `--log-summary`, `--events`, `--path-reason`).
+It records the closure (skipped when already recorded), records the review, and runs done-checker, the mechanism-registry
+changed-code check and the docs search. It also validates the frontmatter of the ticket and its artifacts folder, and
+checks that the ticket's status and phase match its folder (done-checker skips this for a ticket in `done/`); a failure
+there exits 1. It also exits 1 when a record or done-checker fails, or a tool crashes; report-only findings are `WARN`. Each tool still runs on its own. Limit: any earlier hand-close run for the ticket id counts as
+already recorded, so record the second closure of a reopened ticket with `record_hand_orchestrated_closure.py` itself.
+
+## Host store for hook-written rows (parallel run)
+
+The kinds that hooks write continually (`tools`, `manual_actions`, `context_over`, `precompact`, `reset_boundary`,
+`role_boundary`, `governing_edits`) are also written to `<git-common-dir>/agent-monitoring/data/<week>/`, with the same
+file names. One clone has one store, shared by its worktrees. Git still gets every row and every reader still reads git.
+The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), or `shards` to stop writing the store.
+Do not set `store` before TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD.
+
+```
+python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]
+```
+
+It counts the rows of each kind on both sides, prints each differing file and the store size, and exits 1 on a
+difference. A git file with no store file (another host's rows) is listed apart and fails only when its branch is
+checked out in a worktree of this clone; such a checkout with code older than the dual write fails that way. Run it
+before a week is closed: after the fold, a row the store lost no longer shows, and the command only warns.
+
 ## Closing a finished week
 
 Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonical `runs.jsonl`,
@@ -341,6 +427,9 @@ Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonic
 make agent-monitoring-close-week WEEK=2026-W39
 ```
 
+- The six other append-only kinds (`manual_actions`, `reset_boundary`, `role_boundary`, `governing_edits`,
+  `context_over`, `precompact`) have per-batch shards too and are folded the same way into their bare weekly files
+  ([schema.md](schema.md), "Append-only kinds are written per branch").
 - Refuses the current ISO week and any week that has not ended (exit 2, nothing touched).
 - Deterministic and non-reordering: a kind with no shard is not touched; otherwise existing canonical
   lines keep their order and new shard lines are exact-deduplicated (counted) and appended ordered by
@@ -351,8 +440,8 @@ make agent-monitoring-close-week WEEK=2026-W39
   that week.
 - `retro_nudge_hook.py` adds a report-only line when a finished week still holds shards. It never blocks
   and the close is never scheduled: one session closes one week, and the implementer commits it.
-- The same hook warns, on every call and outside its once-per-session gate, when a Write, Edit or shell command leaves
-  a seat handover note over the 8000 characters SessionStart shows.
+- The same hook warns when a Write, Edit or shell command leaves a seat handover note over the 8000 characters
+  SessionStart shows.
 
 - **Retro tool rows are selected by their own `ts`** (`TCK-20261110-RETRO-READERS-SELECT-TOOL-ROWS-BY-TS`). Tool rows have carried
   `run_id=None` since W42 (adhoc-null attribution), so `generate_retro.py` picks a week's or `--days` window's tool rows with
@@ -368,7 +457,7 @@ make agent-monitoring-close-week WEEK=2026-W39
   checkout with `git rev-parse --git-common-dir` and appends that week's rows that the canonical `tools.jsonl` lacks (full-row
   identity, so a row also in a branch shard or already folded counts once; a torn line is skipped). It is read-only on the main
   checkout: its `main.tools.jsonl` is never truncated, rewritten or staged. The close prints one line with the swept count. The same sweep
-  covers the main checkout's bare `manual_actions.jsonl`, `reset_boundary.jsonl`, `governing_edits.jsonl`, `role_boundary.jsonl` and `context_over.jsonl` for the closed week
+  covers the main checkout's `manual_actions`, `reset_boundary`, `governing_edits`, `role_boundary`, `context_over` and `precompact` rows for the closed week, from `main.<kind>.jsonl` and from the bare `<kind>.jsonl` an older checkout wrote
   (`TCK-20261110-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-NON-TOOL-SHARDS`, `TCK-20261111-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-ROLE-BOUNDARY`), one printed line per kind. Two
   limits: the other host's main checkout (u24desktop) is a different machine and is not swept, and a week that was already closed
   only gains these rows on a re-close, which is back-fill and is done deliberately, not by this sweep. A close run in the main

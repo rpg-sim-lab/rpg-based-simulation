@@ -28,6 +28,10 @@ class StageResult:
     notes: List[str] = field(default_factory=list)
     hand_step: str = ""  # set for a stage that is not automated yet
     host_busy: bool = False  # the host gate returned busy (rc 9) between two commands of this stage
+    selection: List[str] = field(default_factory=list)  # the tests stage: every selected target with its reasons, sorted
+    slow_tests: List[str] = field(default_factory=list)  # the tests stage: the @slow test ids the collect-only run selected
+    slow_ran: Optional[List[str]] = None  # those with a non-SKIPPED outcome line in a group .out; None while the outcomes are not read
+    slow_skipped: List[str] = field(default_factory=list)  # those whose outcome line says SKIPPED
     removed: List[str] = field(default_factory=list)  # paths this stage removed itself (caches); they go into the report's removed list
 
 

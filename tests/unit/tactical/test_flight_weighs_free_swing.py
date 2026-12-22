@@ -16,6 +16,7 @@ from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.tactical_flight_guard import FlightSite, flight_weighs_free_swing
 from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.scenario import compile_world
+from tests.helpers.judgement import clock
 
 MERCHANT, HUNTER = 37, 24
 HERE = (30.0, 30.0)
@@ -108,7 +109,7 @@ def test_9_when_the_attack_is_illegal_for_another_reason_the_subject_holds_its_t
     object.__setattr__(state, "entities", {**state.entities, MERCHANT: m})
     wolf = state.entities[45]
     assert LegalityServiceV2.verify_attack_legality(m, wolf, state)[1] is ReasonCode.FRIENDLY_FIRE_ILLEGAL
-    assert relation(m, wolf, night=False, tick=state.tick) is not Relation.PREDATION and relation(wolf, m, night=False, tick=state.tick) is not Relation.PREDATION  # the wolf is fed
+    assert relation(m, wolf, state=clock(False, state.tick)) is not Relation.PREDATION and relation(wolf, m, state=clock(False, state.tick)) is not Relation.PREDATION  # the wolf is fed
     up = _decide(state, m)
     assert up.task is None and up.navigation.target_set == HERE and up.navigation.movement_mode_set is MovementMode.RETREAT
 

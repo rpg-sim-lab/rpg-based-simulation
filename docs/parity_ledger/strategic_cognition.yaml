@@ -3050,11 +3050,11 @@
     in combat/survival mode; _NON_SURVIVAL_PROJECT_KINDS condition (src/systems/event_extractor/phase.py)
     never satisfied; calibration_hits=0 across all 10 dungeon_crawl calibration runs'
 - id: STRAT-243
-  text: 'AdventureDecisionPhase.apply() eligibility filter enforces all four documented
-    criteria: Role = EntityRole.HERO (0), combat.alive = True, lifecycle.active =
-    True, and project-lock gating. Non-hero entities (monsters, shopkeepers, citizens,
-    workers, guards) are never routed through hero decision-making, even if alive
-    and active.
+  text: 'Adventure eligibility is decided per entity by the cognition profile (AdventureGoalScorer.score
+    via _supports_adventure_routing), not by the entity role label, together with
+    combat.alive = True, lifecycle.active = True and project-lock gating. A body
+    whose profile does not support adventure routing is never routed, whatever its
+    role; a hero role with an ineligible profile is excluded.
 
     '
   status: verified
@@ -3081,7 +3081,8 @@
     \ which let non-hero entities (e.g. hostiles built without an explicit role) get\
     \ routed as if they were heroes.\n"
   proof_type: parity
-  test_path: tests/unit/systems/test_spawn_lock_condition.py::TestLockHeldWhenThreatActive
+  test_path: tests/unit/domains/adventure/test_eligibility_cognition_profile.py::test_eligibility_resolves_via_cognition_profile_not_role;
+    tests/unit/domains/adventure/test_eligibility_cognition_profile.py::test_hero_role_with_ineligible_profile_excluded
   divergence_note: null
   support_boundary: null
 - id: STRAT-244
@@ -3926,7 +3927,7 @@
     A winning candidate materializes a ProjectKind.CAREER_CHANGE project via a bespoke
     branch in StrategicIntelligenceSystem.evaluate_strategic_intent() (raw_score,
     never utility), resolves through ObjectiveIntentResolver -> ActionIntentAdapter''s
-    new CHANGE_OCCUPATION branch, and commits the transition as a plain EntityUpdate(identity=IdentityUpdate(role_set=<int>))
+    new CHANGE_OCCUPATION branch, and commits the transition as a plain EntityUpdate(identity=IdentityUpdate(role_set=<int>, occupation_set=<role id>)) (the occupation since item 8 stage 8a, STRAT-375)
     -- the first role_set producer in the codebase, applied only through the existing
     authoritative IdentityPatch.apply path (no longer the SOLE producer as of STRAT-267
     -- see support_boundary). A per-tick completion check marks the project COMPLETED
@@ -4772,7 +4773,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/world/perception/gate.py (species-derived profile, SenseProfileError, unprofiled counter, night step), src/engine/perception_signals.py (emitted_signals), src/engine/behavior_consumers.py (get_entity_signals, require_sense_profile), src/engine/appraisal.py (perceives), src/engine/tactical.py, data/content/living/ (night_vision, troll_senses, body signals), src/engine/checkpoint_senses.py (restore-time check), src/domains/campaigns/orchestrator.py and runner.py (build-time check), docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md Section 2.210. Tests: tests/unit/domains/campaigns/test_campaign_bodies_senses.py, tests/unit/engine/test_restored_body_senses.py, tests/unit/content/test_species_null_sense_profile.py, tests/unit/world/test_v2entitybuilder_sites_check_senses.py.'
+  v2_evidence: 'src/world/perception/gate.py (species-derived profile, SenseProfileError, unprofiled counter, night step), src/engine/perception_signals.py (emitted_signals), src/engine/behavior_consumers.py (get_entity_signals, require_sense_profile), src/engine/appraisal.py (perceives), src/engine/tactical.py, data/content/living/ (night_vision, troll_senses, body signals), src/engine/checkpoint_senses.py (restore-time check), src/domains/campaigns/orchestrator.py and runner.py (build-time check), src/systems/world_systems/generator.py (mid-run spawners) and src/content/repository.py check_sense_profiles and src/worldbuilding/compiler.py (compile-time check), docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md Section 2.210. Tests: tests/unit/domains/campaigns/test_campaign_bodies_senses.py, tests/unit/engine/test_restored_body_senses.py, tests/unit/content/test_species_null_sense_profile.py, tests/unit/world/test_v2entitybuilder_sites_check_senses.py, tests/unit/world/test_mid_run_spawn_senses.py.'
   proof_type: regression
   test_path: tests/unit/world/test_perc02a_senses_signals_night.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.210.
@@ -4949,16 +4950,17 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.267.
   support_boundary: 'Gate-world behaviour is measured by the day/night run, not by these tests.'
 - id: STRAT-372
-  text: A witness's impression of a fight carries the observation noise into its opponent memory, while a fresh look at an
-    opponent during an engagement decision carries no noise (docs/mechanics/04_strategic_cognition.md Section 13.9).
+  text: A witness's impression of a fight is repeatable and carries no observation noise into its opponent memory, and a fresh look at an
+    opponent during an engagement decision carries none either; memory changes the confidence and the uncertainty of a judgement, never its
+    power (docs/mechanics/04_strategic_cognition.md Sections 13.2 and 13.9; divergence 2.281).
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: 'src/domains/combat_engagement/phase.py (the witnessed-combat estimate passes state), service.py (the normal evaluate path passes none), perception.py (noise only when state is given)'
+  v2_evidence: 'src/domains/combat_engagement/phase.py (the witnessed-combat estimate), perception.py (the estimate carries no noise term); decisions read the band through src/engine/power_judgement.py'
   proof_type: regression
-  test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py
-  divergence_note: null
-  support_boundary: 'Covers only where the noise applies. The fear-avoidance branch also applies it and is not tested here. STRAT-273 (Section 13 as a whole) is not re-assessed.'
+  test_path: tests/unit/domains/combat_engagement/test_witnessed_combat.py::test_a_witness_impression_is_repeatable
+  divergence_note: 'Divergence 2.281: the noise and the memory blend left the decision (TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM). The noise function is a kept seam with no caller; the cognition rework decides.'
+  support_boundary: 'Covers only that a witness impression is repeatable. STRAT-273 (Section 13 as a whole) is not re-assessed.'
 - id: STRAT-373
   text: A witness to a real fight (within perception radius of a participant, Section 13.7) learns from it better than passive
     observation and worse than personal combat (docs/mechanics/04_strategic_cognition.md Section 13.7).
@@ -4985,3 +4987,14 @@
   test_path: tests/unit/engine/test_leads_without_coordinates.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.275.
   support_boundary: 'Unit rows. The guild reads the true map (stopgap, owner #1093 7791882043) until TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS. APPROXIMATE carries the same information as VAGUE until the area band lands. 200, 800 and 600 ticks are unmeasured guesses. Guild visits run only where ENABLE_GUILD_QUEST_GENERATION is ON. The region walk/search has 0 walks and 0 looks in every gate world (q74, AREA spy). The scenario with an injected blocker is the only thing exercising it. It starts in gate worlds only when plan templates (cognition milestone) open material needs.'
+
+- id: STRAT-375
+  text: 'M1 item 8 stage 8a (ID-02, TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION): a job change (CHANGE_OCCUPATION) and coming of age each write the occupation and the legacy role together. The occupation is the id of the one role that declares open_job in roles.yaml for the chosen legacy role (shopkeeper, worker, guard), and role_set is that role''s declared legacy_engine_role. With no open job neither field is written; two open jobs for one legacy role are a content error (CAT-REL-021). No other field of the body changes.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/content/open_job.py (open_job_of), src/content/schema.py (RoleDefinition.open_job), src/content/validator.py (open_job_issues), src/engine/intent/action_intent.py (ActionIntentAdapter._change_occupation), src/systems/lifecycle_systems/lifecycle.py (_with_first_job), src/core/updates.py (IdentityUpdate.occupation_set), src/engine/patches.py (IdentityPatch.apply), docs/mechanics/01_entity_anatomy.md Identity Fields.'
+  proof_type: regression
+  test_path: tests/unit/content/test_open_job.py, tests/unit/core/test_occupation_update.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.282.
+  support_boundary: 'Unit rows. The party-role effect on formations is measured by the behaviour kit, not by these tests.'

@@ -219,6 +219,10 @@ direct coupling to engine internals.
 
 ---
 
+## Cause record
+
+Why each body died, ate, was refused or went hungry, in one file per run (`OBS_CAUSE_RECORD_DIR`), with a reader for the usual kit questions: [`docs/observability/cause_record.md`](../observability/cause_record.md).
+
 ## Further reading
 
 - [`docs/observability/how_to_run_simulation.md`](../observability/how_to_run_simulation.md) — full CLI reference for running and sweeping

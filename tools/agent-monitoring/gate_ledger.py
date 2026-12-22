@@ -324,6 +324,31 @@ def report(rows: list[dict], week: str | None = None) -> list[dict]:
     return [gates[k] for k in sorted(gates)]
 
 
+def blocking_breakdown(rows: list[dict], week: str | None = None) -> dict:
+    """What the gate ledger says blocked in `week` (all rows when None), for the retro's Gate Failure Breakdown
+    (TCK-20261219-RETRO-GATE-SECTION-CONTRADICTS-GATE-LEDGER).
+
+    Counts every blocking verdict row in the window, whatever followed it: a block that was fixed and re-run to PASS
+    still happened, and `unresolved` says how many of them have no outcome. A `verdict: FAIL` row with `blocking: false`
+    (a report-only WARN, or a post-close precheck) is a finding that stopped nothing: it is counted apart in
+    `findings`, never as a block. `parts` is one entry per (gate_id, failing sub-check, reason class), most frequent
+    first; a row with several FAIL parts counts once in each, so its sum can exceed `blocking`."""
+    view = [v for v in resolved_view(rows) if week is None or _week_of(v.get("ts")) == week]
+    parts: Counter = Counter()
+    blocks = [v for v in view if v.get("blocking")]
+    for v in blocks:
+        subs = v.get("sub_results") if isinstance(v.get("sub_results"), dict) else {}
+        reasons = v.get("sub_reasons") if isinstance(v.get("sub_reasons"), dict) else {}
+        failed = sorted(k for k, val in subs.items() if val == "FAIL") or ["(no failing part recorded)"]
+        for key in failed:
+            parts[(v.get("gate_id") or "?", key, reasons.get(key) or "-")] += 1
+    ordered = sorted(parts.items(), key=lambda kv: (-kv[1], kv[0]))
+    return {"verdicts": len(view), "blocking": len(blocks),
+            "unresolved": sum(1 for v in blocks if v["outcome"] is None),
+            "findings": sum(1 for v in view if v.get("verdict") == "FAIL" and not v.get("blocking")),
+            "parts": [{"gate_id": g, "sub_check": k, "reason": r, "count": n} for (g, k, r), n in ordered]}
+
+
 def _mix(counter: Counter) -> str:
     return ", ".join(f"{k} {n}" for k, n in sorted(counter.items())) or "-"
 

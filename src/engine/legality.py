@@ -15,8 +15,7 @@ from src.content_semantics.faction import (
     get_faction_semantics_service,
 )
 from src.content_semantics.relation import RelationContext
-from src.core.calendar import is_night
-from src.core.enums import EntityRole, ReasonCode
+from src.core.enums import ReasonCode
 from src.core.lodging_rules import is_lodged
 from src.core.skills import SKILL_REGISTRY
 from src.engine.domain.view import DomainView
@@ -29,15 +28,10 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState, RegionState
 
 
-def _resolve_night(state_or_context: Any, night: Optional[bool]) -> bool:
-    """Whether it is night for an attack's perception: the caller's explicit ``night`` when given, else ``is_night(state_or_context.world_time)``, the same clock the tactical decision uses.
-    A context that carries no ``world_time`` must be given ``night`` by its caller; a missing clock is a TypeError, never day."""
-    if night is not None:
-        return night
-    world_time = getattr(state_or_context, "world_time", None)
-    if world_time is None:
-        raise TypeError("verify_attack_legality: the state or context has no world_time; pass night= explicitly (a missing clock is never day)")
-    return is_night(world_time)
+def _require_clock(state_or_context: Any) -> None:
+    """A context that carries no ``world_time`` cannot judge perception by the tactical decision's clock: a ``TypeError``, never day."""
+    if getattr(state_or_context, "world_time", None) is None:
+        raise TypeError("verify_attack_legality: the state or context has no world_time (a missing clock is never day)")
 
 
 def _attack_relation_context(attacker: Any, target: Any) -> RelationContext:
@@ -267,8 +261,6 @@ class LegalityServiceV2:
         target: EntityState,
         state_or_context: Any,
         is_opportunity_attack: bool = False,
-        *,
-        night: Optional[bool] = None,
     ) -> Tuple[bool, ReasonCode]:
         """
         Authoritative validation for a combat interaction.
@@ -299,8 +291,8 @@ class LegalityServiceV2:
 
         # 3. Faction Validity (Friendly Fire Law / Dynamic Relationship Check)
         context = _attack_relation_context(attacker, target)
-        night = _resolve_night(state_or_context, night)
-        if not attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context), night=night, tick=getattr(state_or_context, "tick", None)):
+        _require_clock(state_or_context)
+        if not attack_allowed(attacker, target, LegalityServiceV2._attack_permitted(attacker, target, context), state=state_or_context):
             return False, ReasonCode.FRIENDLY_FIRE_ILLEGAL
 
         # 4. Range Validity
@@ -520,12 +512,8 @@ class LegalityServiceV2:
         if state is not None and hasattr(state, "occupancy_snapshot") and state.occupancy_snapshot is not None:
             return state.occupancy_snapshot.get_priority(entity.id)
 
-        base = 0
-        if entity.identity.role == EntityRole.HERO: base = 100
-        elif entity.identity.role == EntityRole.MONSTER: base = 50
-        
         hp_ratio = (entity.combat.hp / entity.combat.max_hp) if entity.combat.max_hp > 0 else 1.0
-        return base + (100 if hp_ratio < 0.3 else 0)
+        return 100 if hp_ratio < 0.3 else 0
 
     @staticmethod
     def get_engaged_hostiles(entity: EntityState, state: Any) -> List[int]:

@@ -9,8 +9,8 @@ from src.observability.behavior.behavior_metric_window import BehaviorMetricWind
 
 
 @pytest.fixture
-def temp_run_repository():
-    base_dir = "tests/warehouse_run_repo_test"
+def temp_run_repository(tmp_path):
+    base_dir = str(tmp_path / "warehouse_run_repo")  # both tests use this fixture and may run at once under xdist
     if os.path.exists(base_dir):
         shutil.rmtree(base_dir)
     os.makedirs(base_dir, exist_ok=True)

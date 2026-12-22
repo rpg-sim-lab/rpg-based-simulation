@@ -9,3 +9,10 @@
 {"ts":"2026-11-29T11:22:31.024512Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-11-29T13:11:51.626607Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/rpg-gate-report.yml","basis":"mention","attempt":true}
 {"ts":"2026-11-29T05:11:02.812831Z","event":"governing_edit_attempt","seat":"lead-planner","path":"tools/sessions/guard.py","basis":"mention","attempt":true}
+{"ts":"2026-11-23T04:28:50.824645Z","event":"governing_edit_attempt","seat":"rpg-implementer-3","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-23T04:33:44.409721Z","event":"governing_edit_attempt","seat":"rpg-implementer-3","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-23T09:16:26.231590Z","event":"governing_edit_attempt","seat":"rpg-implementer-3","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-24T06:40:09.966347Z","event":"governing_edit_attempt","seat":"rpg-implementer-3","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-24T18:34:32.582591Z","event":"governing_edit_attempt","seat":"rpg-implementer-3","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-26T09:12:35.928013Z","event":"governing_edit_attempt","seat":"rpg-implementer","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-11-29T10:35:52.881666Z","event":"governing_edit_attempt","seat":"rpg-implementer","path":".github/workflows/test.yml","basis":"mention","attempt":true}

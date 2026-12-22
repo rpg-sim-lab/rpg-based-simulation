@@ -42,6 +42,12 @@ def per_identifier_shard_paths(week_dir: Path, kind: str) -> list[Path]:
     return sorted(week_dir.glob(f"*.{kind}.jsonl"))
 
 
+def week_kind_paths(week_dir: Path, kind: str) -> list[Path]:
+    """One week's `<kind>` files that exist: the bare weekly file first, then the per-branch shards."""
+    bare = week_dir / f"{kind}.jsonl"
+    return ([bare] if bare.is_file() else []) + per_identifier_shard_paths(week_dir, kind)
+
+
 def shard_paths(data_root: Path, kind: str) -> list[Path]:
     """Every path that could hold real `<kind>` data across every week directory under
     `data_root`: the bare per-week canonical file (`<week>/<kind>.jsonl`) and every per-identifier
