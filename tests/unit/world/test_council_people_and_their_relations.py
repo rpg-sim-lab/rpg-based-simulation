@@ -8,10 +8,12 @@ import pytest
 from src.ai.goals.scorers import CombatEngageScorer
 from src.content.repository import CatalogRepository
 from src.content_semantics.faction import (
+    are_entities_hostile,
     configure_faction_semantics_service,
     get_faction_id_str,
     reset_faction_semantics_service,
 )
+from src.content_semantics.relation import RelationContext
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction, ReasonCode
 from src.core.movement_modes import MovementMode
@@ -98,10 +100,23 @@ def test_the_wardens_and_the_council_are_declared_friends_and_may_not_strike_eac
         False, ReasonCode.FRIENDLY_FIRE_ILLEGAL)
 
 
-def test_no_row_and_no_other_perspective_names_the_hero_guild(catalog):
+def test_no_row_names_the_hero_guild_and_only_two_other_perspectives_do(catalog):
     assert [r.id for r in catalog.faction_relationships.values() if "hero_guild" in (r.source_faction, r.target_faction)] == []
     naming = [p.id for p in catalog.perspectives.values() if any("hero_guild" in group for group in (p.projected_labels or {}).values())]
-    assert naming == []
+    assert sorted(naming) == ["swamp_tribe_perspective", "wild_beast_pack_perspective"]
+
+
+@pytest.mark.parametrize("faction_id,species", [("wild_beast_pack", "wolf"), ("swamp_tribe", "lizardfolk")])
+def test_a_body_still_built_as_hero_guild_and_a_wolf_or_a_lizardfolk_are_enemies_both_ways(catalog, faction_id, species):
+    """Until stage 8e removes the faction: the campaign and scenario runners build bodies with the HERO_GUILD bucket and no catalog faction id. No
+    relationship row covers these pairs, so the animal's side rests on `hero_guild` in its perspective. No species is passed, so no species
+    relation can stand in for it. Remove this test and the two entries with the faction."""
+    hero = V2EntityBuilder(1).kind("human").location(10.0, 10.0).identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD).build()
+    other = _body(catalog, 2, faction_id, pos=(11.0, 10.0), species=species)
+    engaged = RelationContext(distance=1.0, combat_engaged=True)
+    assert get_faction_id_str(hero) == "hero_guild"
+    assert are_entities_hostile(other, hero, engaged)
+    assert are_entities_hostile(hero, other, engaged)
 
 
 # ---------------------------------------------------------------- an attacked council body answers a lizardfolk (AGENCY-07, "when to fight back")

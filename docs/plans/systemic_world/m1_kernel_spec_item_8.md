@@ -117,6 +117,9 @@ Every dependency read below is **reading (drafter)**. rpg-planner rules on each.
 ### 8e. Deletions
 - **Scope:** item 8's leftovers once nothing reads them: `Faction.HERO_GUILD` (`src/core/enums.py:48`), the `hero_guild` faction and `hero_guild_perspective`, the name mappings that only fed them.
 - **Files:** `src/core/enums.py`, `src/entities/identity_resolver.py:15, :24`, `src/content_semantics/faction.py:112-134`, `src/worldbuilding/compiler.py:57-58, :82-83`, `src/content/schema.py:297`, `data/content/social/factions.yaml`, `perspectives.yaml`, perf and certification fixtures.
+- **Remove with the faction** (from stage 8d, 2026-12-22):
+  - `hero_guild` in the `wild_beast_pack` and `swamp_tribe` lists of `perspectives.yaml`, and `test_a_body_still_built_as_hero_guild_and_a_wolf_or_a_lizardfolk_are_enemies_both_ways` (`tests/unit/world/test_council_people_and_their_relations.py`);
+  - the `hero_guild: 0.4` tension override in `data/worlds/lifecycle_full_coverage_world/world.yaml`, where the faction has no members left: the resolver refuses an override for an unknown faction.
 - **Item 7:** indirect. The legacy faction bucket (`faction.py`) retires in R2, and R2's MONSTER family moves to declared data in step with item 7. So 8e comes after item 7 through R2.
 - **R2/R3:** depends on both. `EntityRole.HERO` itself is R3's to delete (legality, occupancy, combat_rewards, builder, biological_needs readers).
 - **Off-limits files:** yes if it deletes enum members that `legality.py`, `occupancy_snapshot.py` or `combat_rewards.py` read. Those are R3's anyway. 8e stays out of them and waits for the re-anchor if R3 has not removed those reads.
@@ -229,7 +232,7 @@ Stage 8b changes ch07 :300 and :302 again (a guild hall exists in module worlds)
 | forest_wardens_to_hero_guild (:707), hero_guild_to_forest_wardens (:718) | none | none, trust high | re-key to town_council (two new rows, same axes), so the wardens' alliance is kept; listed with its effect |
 
 - Hostility matches on every twin, as accepted-v2 says. **reading (drafter): the other axes do not all match.** goblin_warband→hero_guild has fear high; →town_council has fear medium. hero_guild→goblin_warband has resource_competition medium; town_council→goblin_warband has high. hero_guild↔merchant_league has trust high; town_council↔merchant_league has trust medium. If any decision reads fear, trust or resource_competition, dropping the hero_guild rows changes how goblins and merchants treat the trio. 8d checks who reads those axes and lists the effect.
-- `perspectives.yaml`: `hero_guild_perspective` (:3-4) goes with the faction. The 5 group lists naming hero_guild (:19, :29, :38, :48, :58) all also name town_council: drop, no change.
+- `perspectives.yaml`: `hero_guild_perspective` (:3-4) goes with the faction. The 5 group lists naming hero_guild (:19, :29, :38, :48, :58) all also name town_council: drop, no change. **Changed 2026-12-22 (rpg-planner, stage 8d):** the entries for `wild_beast_pack` and `swamp_tribe` stay until 8e. No relationship row covers those pairs, so dropping the word made these two stop counting a body still built as `HERO_GUILD` as an enemy.
 
 ## 9. Design question (c), ruled: more than one membership of the same kind of organization
 

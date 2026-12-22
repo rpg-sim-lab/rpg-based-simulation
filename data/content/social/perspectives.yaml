@@ -16,7 +16,9 @@
   projected_labels:
     ally_groups: ["wild_beast_pack"]
     neutral_groups: ["forest_wardens", "spirit_court"]
-    contextual_intruder_groups: ["town_council", "goblin_warband", "bandit_company", "orc_clan"]
+    # `hero_guild` stays until stage 8e removes the faction (2026-12-22, TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP;
+    # departs from section 8 of its spec): some bodies are still built as HERO_GUILD and no relationship row covers this pair.
+    contextual_intruder_groups: ["town_council", "hero_guild", "goblin_warband", "bandit_company", "orc_clan"]
     prey_or_threat_by_context: ["human", "goblin", "orc"]
 
 # STATE: ADDITIONAL
@@ -55,5 +57,7 @@
   projected_labels:
     ally_groups: ["swamp_tribe"]
     neutral_groups: ["wild_beast_pack"]
-    contextual_intruder_groups: ["town_council", "merchant_league"]
+    # `hero_guild` stays until stage 8e removes the faction (2026-12-22, TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP;
+    # departs from section 8 of its spec): some bodies are still built as HERO_GUILD and no relationship row covers this pair.
+    contextual_intruder_groups: ["hero_guild", "town_council", "merchant_league"]
     hostile_groups: []
