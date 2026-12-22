@@ -821,6 +821,14 @@ messages matching a category phrase, so decisions, design feedback, questions an
 under-counts. `tally` rows are the owner's own line per batch (`manual_actions.py tally <category> --batch <id>`),
 authoritative. Report-only; no gate reads it.
 
+**`permission_refusal` rows** (same file; `TCK-20261222-PERMISSION-REFUSAL-WEEK-MEASURE`, owner #1093 7933868484): one
+refused or owner-only action. Fields: `ts`, `category`, `source` (`refusal`), `seat`, `host`, `type` (`push`,
+`live_install`, `delete`, `settings`, `other`), `kind` (`refused`, or `owner_wait` for a wait with no refused call,
+where `refused_at` is the time asked), `refused_at`, `reported_at`, `approved_at`, `report_lag_min`, `wait_min`, `note`,
+`count`. Append-only: a later row with the same `seat`, `type` and `refused_at` closes the first. Write with
+`manual_actions.py refusal`, summarise with `manual_actions.py refusals --since <date>`. The category is not one of the
+six above, so the session-layer counts do not include it.
+
 **Batch latency** is derived on demand (`tools/agent-monitoring/batch_latency.py <PR...>`, or `generate_retro.py
 --latency-prs`), with no batch registry and no stored file: implementation (dispatch to PR green), finalization (PR
 green to finalized = merged) and cycle time. Dispatch is the batch's first commit unless given; an unavailable

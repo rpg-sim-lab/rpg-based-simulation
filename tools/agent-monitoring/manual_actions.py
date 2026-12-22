@@ -19,6 +19,12 @@ Never raises; a failure to record never blocks a prompt.
 
   python3 tools/agent-monitoring/manual_actions.py hook            # UserPromptSubmit hook: payload on stdin
   python3 tools/agent-monitoring/manual_actions.py tally <category> [--batch BATCH] [--count N]
+  python3 tools/agent-monitoring/manual_actions.py refusal --seat S --host H --type T --refused-at ISO [...]
+  python3 tools/agent-monitoring/manual_actions.py refusals --since YYYY-MM-DD
+
+`refusal` rows (`category: permission_refusal`, #1093 7933868484) are not in CATEGORIES, so the metric above never counts
+them. Rows are append-only: a later call with the same seat, type and refused-at plus `--approved-at` closes the first one,
+and `refusals` pairs them.
 """
 from __future__ import annotations
 
@@ -28,6 +34,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from statistics import median
 
 _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
@@ -138,6 +145,86 @@ def record_tally(category: str, batch: str | None = None, count: int = 1, data_d
     return record
 
 
+REFUSAL_CATEGORY = "permission_refusal"
+REFUSAL_TYPES = ("push", "live_install", "delete", "settings", "other")
+REFUSAL_KINDS = ("refused", "owner_wait")
+
+
+def _parse_iso(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _minutes(start: str, end: str) -> float:
+    delta = (_parse_iso(end) - _parse_iso(start)).total_seconds()
+    if delta < 0:
+        raise ValueError(f"{end} is before {start}")
+    return round(delta / 60, 1)
+
+
+def record_refusal(seat: str, host: str, type_: str, refused_at: str, *, kind: str = "refused",  # noqa: PLR0913 - one argument per row field
+                   reported_at: str | None = None, approved_at: str | None = None, note: str | None = None,
+                   data_dir: Path | None = None) -> dict:
+    """Write one `permission_refusal` row. `kind=owner_wait` marks a wait with no refused call (`refused_at` = time asked).
+    Raises ValueError for a bad type, kind or time."""
+    if type_ not in REFUSAL_TYPES:
+        raise ValueError(f"unknown type {type_!r}; known: {', '.join(REFUSAL_TYPES)}")
+    if kind not in REFUSAL_KINDS:
+        raise ValueError(f"unknown kind {kind!r}; known: {', '.join(REFUSAL_KINDS)}")
+    _parse_iso(refused_at)
+    record = {"ts": _now(), "category": REFUSAL_CATEGORY, "source": "refusal", "seat": seat, "host": host, "type": type_,
+              "kind": kind, "refused_at": refused_at, "reported_at": reported_at, "approved_at": approved_at,
+              "report_lag_min": _minutes(refused_at, reported_at) if reported_at else None,
+              "wait_min": _minutes(refused_at, approved_at) if approved_at else None, "note": note, "count": 1}
+    if not _write(record, data_dir):
+        raise ValueError("the row was not written")
+    return record
+
+
+def load_refusals(data_dir: Path | None = None) -> list[dict]:
+    """One merged record per (seat, type, refused_at), across the week folders' manual_actions files and shards. A later
+    row's non-null fields win."""
+    from tools.agent_working_paths import AGENT_MONITORING  # noqa: PLC0415 - same lazy import as _write
+
+    base = Path(data_dir) if data_dir is not None else Path(AGENT_MONITORING) / "data"
+    rows: list[dict] = []
+    for path in sorted(base.glob("*/*manual_actions.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(rec, dict) and rec.get("category") == REFUSAL_CATEGORY:
+                rows.append(rec)
+    merged: dict[tuple, dict] = {}
+    for rec in sorted(rows, key=lambda r: str(r.get("ts"))):
+        key = (rec.get("seat"), rec.get("type"), rec.get("refused_at"))
+        merged.setdefault(key, {}).update({k: v for k, v in rec.items() if v is not None})
+    return list(merged.values())
+
+
+def refusal_summary(records: list[dict], since: str) -> str:
+    """Counts per type, wait total and median per type, and open rows, for refused and owner_wait separately."""
+    start = _parse_iso(since)
+    lines: list[str] = []
+    for kind in REFUSAL_KINDS:
+        rows = [r for r in records if r.get("kind") == kind and _parse_iso(r["refused_at"]) >= start]
+        lines += [f"## {kind}: {len(rows)} row(s) since {since}"]
+        for type_ in REFUSAL_TYPES:
+            of_type = [r for r in rows if r.get("type") == type_]
+            if not of_type:
+                continue
+            waits = [r["wait_min"] for r in of_type if r.get("wait_min") is not None]
+            total = f"wait total {round(sum(waits), 1)} min, median {round(median(waits), 1)} min" if waits else "no closed wait"
+            lines.append(f"- {type_}: {len(of_type)}, {total}")
+        open_rows = [r for r in rows if r.get("wait_min") is None]
+        lines.append(f"open: {len(open_rows)}")
+        verb = "asked" if kind == "owner_wait" else "refused"
+        lines += [f"  - {r['seat']} ({r['host']}) {r['type']} {verb} {r['refused_at']}" for r in open_rows]
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def count_by_category(records: list[dict]) -> dict[str, dict[str, int]]:
     """`{category: {"sample": n, "tally": n}}` for every category (zeros included). Unknown categories are dropped."""
     out = {c: {"sample": 0, "tally": 0} for c in CATEGORIES}
@@ -156,6 +243,17 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
     tally.add_argument("category", choices=CATEGORIES)
     tally.add_argument("--batch")
     tally.add_argument("--count", type=int, default=1)
+    refusal = sub.add_parser("refusal", help="record a refused or owner-only action")
+    refusal.add_argument("--seat", required=True)
+    refusal.add_argument("--host", required=True)
+    refusal.add_argument("--type", required=True, dest="type_", choices=REFUSAL_TYPES)
+    refusal.add_argument("--refused-at", required=True)
+    refusal.add_argument("--kind", choices=REFUSAL_KINDS, default="refused")
+    refusal.add_argument("--reported-at")
+    refusal.add_argument("--approved-at")
+    refusal.add_argument("--note")
+    refusals = sub.add_parser("refusals", help="summarise the refusal rows")
+    refusals.add_argument("--since", required=True)
     args = parser.parse_args(argv)
     if args.cmd == "hook":
         try:
@@ -164,6 +262,18 @@ def main(argv: list[str] | None = None, stdin=None) -> int:
                 record_prompt(payload)
         except Exception:  # noqa: BLE001 - a hook must never block a prompt
             pass
+        return 0
+    if args.cmd in ("refusal", "refusals"):
+        try:
+            if args.cmd == "refusals":
+                print(refusal_summary(load_refusals(), args.since), end="")
+                return 0
+            row = record_refusal(args.seat, args.host, args.type_, args.refused_at, kind=args.kind,
+                                 reported_at=args.reported_at, approved_at=args.approved_at, note=args.note)
+        except ValueError as exc:
+            print(f"{args.cmd}: {exc}", file=sys.stderr)
+            return 2
+        print(f"recorded {row['kind']} {row['type']} for {row['seat']}, wait_min={row['wait_min']}")
         return 0
     try:
         record = record_tally(args.category, args.batch, args.count)
