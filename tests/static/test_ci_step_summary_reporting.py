@@ -416,13 +416,8 @@ def test_no_cross_job_aggregate_step_or_job_added() -> None:
     # close a real CI coverage gap -- it joins the exempt set alongside migration-lanes/typecheck/
     # slow (all non-pytest or pytest-reporting-exempt jobs), not _FASTLANE_JOBS, since it runs
     # npm/vitest, not pytest, and has no --junit-xml/base-branch-collect-only wiring to match.
-    # 'simq-grade-drift' (TCK-20260903-WORLD-COMPILE-REPORT-BASELINE-STALENESS) is another
-    # deliberate new job, same rationale as 'frontend': closes a real gap (test_grade_regression.py's
-    # anchor-comparison tests have silently pytest.skip()'d in every real CI run to date, since
-    # nothing ever populated data/calibration/) by wiring already-built tooling
-    # (`make simq-full-audit-full`) in as a `continue-on-error: true` informational job, mirroring
-    # the existing 'typecheck' job's own exempt informational pattern -- not _FASTLANE_JOBS, since
-    # it's deliberately non-blocking and has no --junit-xml/base-branch-collect-only wiring either.
+    # 'simq-grade-drift' (TCK-20260903-WORLD-COMPILE-REPORT-BASELINE-STALENESS) was removed by
+    # TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE: the nightly is its own workflow (simq-nightly.yml).
     # 'scenario-lane' (TCK-20260930-TEST-DECISIONS-RECORD-AND-SCENARIO-LANE, owner decision D-R2) is a
     # deliberate new non-required job: it runs tests/mechanic_scenarios when perf-cert-arena does not, so
     # a scenario-test-only or src/progression-only PR runs the scenarios in CI.
@@ -436,7 +431,6 @@ def test_no_cross_job_aggregate_step_or_job_added() -> None:
         "frontend",
         # TCK-20261008-CI-BACKEND-IMAGE-BUILD-CHECK: the path-gated backend image build job (plain docker, no pytest).
         "docker-build",
-        "simq-grade-drift",
         # TCK-20261003-CODE-HEALTH-RESEED-AND-ADVISORY-CI-JOB: the advisory ratchet job (no pytest, so it is
         # not in _FASTLANE_JOBS and has no JUnit/base-collection reporting).
         "code-health",

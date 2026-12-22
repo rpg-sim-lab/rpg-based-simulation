@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "40516c4150230573d3dff47cb7ab5404f4ec7e8a",
+  "close_ts": "2026-12-21T21:40:34Z",
+  "closure_id": "TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH",
+    "claude-TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH-1797889233183"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "05a74115-ba4c-4490-89a3-84121fc666de": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "05a74115-ba4c-4490-89a3-84121fc666de"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH",
+  "tier": "standard",
+  "writer": "hand"
+}

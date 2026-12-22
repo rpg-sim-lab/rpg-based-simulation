@@ -132,6 +132,17 @@ def discover_changed_ticket_ids(run_command=default_run_command, base_ref: str =
     return _dedup_preserve_order(ids)
 
 
+def discover_filed_ticket_paths(run_command: Callable = default_run_command, base_ref: str = "origin/main") -> list:
+    """Ticket files this branch ADDS under `todos/` (any subfolder) or `inprogress/`, i.e. the tickets it files.
+    Independent of commit subjects; a ticket moved to `done/` is not an add under either folder, so it is not listed."""
+    result = run_command(["git", "diff", "--name-only", "--diff-filter=A", f"{base_ref}..HEAD"])
+    if result.returncode != 0:
+        return []
+    roots = tuple(f"{posix(TICKETS)}/{folder}/" for folder in ("todos", "inprogress"))
+    paths = {line.strip() for line in result.stdout.splitlines() if line.strip().endswith(".md")}
+    return sorted(p for p in paths if p.startswith(roots) and Path(p).name != "SEQUENCE.md")
+
+
 def discover_changed_files(run_command=default_run_command, base_ref: str = "origin/main") -> list:
     result = run_command(["git", "diff", "--name-only", f"{base_ref}..HEAD"])
     if result.returncode != 0:
@@ -808,6 +819,34 @@ def _revert_path_filler(ticket: dict, ctx: dict) -> str:
     return _field(ticket, "revert_path") or NONE_RECORDED
 
 
+def render_filed_tickets(paths: list, root: Path = Path(_REPO_ROOT_STR)) -> str:
+    """One table row per filed ticket: id | title | why (first sentence of Request Summary) | status (folder). Empty when
+    the branch files nothing, so the optional section drops. An unreadable file or a missing field is "(none recorded)"."""
+    rows = []
+    for rel in paths:
+        folder = "/".join(Path(rel).parts[len(Path(posix(TICKETS)).parts):-1])
+        try:
+            ticket = load_ticket(root / rel)
+            body = (root / rel).read_text(encoding="utf-8")
+        except OSError:
+            ticket, body = {"ticket_id": Path(rel).stem, "title": "", "request_summary": ""}, ""
+        why = _collapse_whitespace(ticket.get("request_summary") or "")
+        why = _FIRST_SENTENCE_RE.split(why, maxsplit=1)[0] if why else ""
+        status = _collapse_whitespace(parse_body_section(_strip_frontmatter(body), "Status") or "")
+        cells = [ticket["ticket_id"], ticket.get("title") or "", why, f"{status} ({folder})" if status else f"({folder})"]
+        rows.append("| " + " | ".join(_render_table_cell(c) or NONE_RECORDED for c in cells) + " |")
+    if not rows:
+        return ""
+    return "| ticket | title | why | status |\n|---|---|---|---|\n" + "\n".join(rows)
+
+
+_FIRST_SENTENCE_RE = re.compile(r"(?<=[.!?])\s")
+
+
+def _filed_tickets_filler(ctx: dict) -> str:
+    return render_filed_tickets(ctx.get("filed") or [], ctx.get("root", Path(_REPO_ROOT_STR)))
+
+
 def _tickets_table_filler(ctx: dict) -> str:
     rows = "\n".join(
         f"| {_render_table_cell(t['ticket_id'])} | {_render_table_cell(t['tier'])} | {_render_table_cell(t['title'])} |"
@@ -863,6 +902,7 @@ FILLERS: Dict[str, Filler] = {
                            extra=_verification_extra, uncapped=_verification_gaps),
     "revert_path": Filler(_revert_path_filler, per_ticket=True, source="Revert Path"),
     "tickets_table": Filler(_tickets_table_filler),
+    "filed_tickets": Filler(_filed_tickets_filler),
     "simq_coverage": Filler(_simq_coverage_filler),
     "governing_paths": Filler(_governing_filler, heading=GOVERNING_HEADING),
     "closes": Filler(_closes_filler),
@@ -970,9 +1010,9 @@ def render_template(sections: List[Section], resolve: Callable, exclusions: Opti
 
 def render_body(tickets: list, sections: List[Section], warnings: list, exclusions: Optional[Dict[str, str]] = None,
                 changed_files: Optional[list] = None, diff_ok: bool = True, tickets_root: Path = _DEFAULT_TICKETS_ROOT,
-                route_line: Optional[str] = None) -> str:
+                route_line: Optional[str] = None, filed: Optional[list] = None) -> str:
     ctx = {
-        "tickets": tickets, "warnings": warnings, "changed_files": changed_files, "diff_ok": diff_ok,
+        "filed": filed or [], "root": Path(tickets_root).parent.parent, "tickets": tickets, "warnings": warnings, "changed_files": changed_files, "diff_ok": diff_ok,
         "src_changed": touches_src(changed_files) if diff_ok else None, "tickets_root": tickets_root,
         "route_line": route_line,
     }
@@ -1024,6 +1064,7 @@ def render(
                 _collapse_whitespace(theme), why.strip(), files, sections, warnings, exclusions=exclusions,
                 governing_files=governing_files, diff_ok=diff_ok,
                 route_line=delivery_route_line(run_command, base_ref),
+                filed=discover_filed_ticket_paths(run_command, base_ref),
             ),
             "warnings": warnings,
             "hints": [],
@@ -1038,7 +1079,8 @@ def render(
     title = render_title(tickets, scope, theme)
     body = render_body(tickets, sections, warnings, exclusions=exclusions,
                        changed_files=governing_files, diff_ok=diff_ok, tickets_root=tickets_root,
-                       route_line=delivery_route_line(run_command, base_ref))
+                       route_line=delivery_route_line(run_command, base_ref),
+                       filed=discover_filed_ticket_paths(run_command, base_ref))
     hints = []
     if theme is None and len(tickets) > 1:
         hints.append(
@@ -1051,6 +1093,7 @@ def render(
 def render_ticketless_body(
     theme: str, why: str, files: list, sections: List[Section], warnings: list, exclusions: Optional[Dict[str, str]] = None,
     governing_files: Optional[list] = None, diff_ok: bool = True, route_line: Optional[str] = None,
+    filed: Optional[list] = None,
 ) -> str:
     """Body for a branch that closes no ticket (docs-only or record-only), rendered through the same template. Nothing here
     is invented: the theme is the Summary, the why is the Problem, every ticket-sourced section says there is no ticket, and
@@ -1071,6 +1114,8 @@ def render_ticketless_body(
     def resolve(section: Section) -> str:
         if section.filler == "governing_paths":
             return _governing_filler(ctx)
+        if section.filler == "filed_tickets":
+            return render_filed_tickets(filed or [])
         return texts.get(section.filler, NO_TICKET_NA)
 
     return render_template(sections, resolve, exclusions)

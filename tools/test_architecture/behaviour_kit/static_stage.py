@@ -10,7 +10,7 @@ import shutil
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Sequence, Set, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from tools.test_architecture.behaviour_kit.config import Config
 from tools.test_architecture.behaviour_kit.model import EXIT_HOST_BUSY, FINDINGS, PASS, STOP, StageResult
@@ -58,8 +58,27 @@ def parse_ruff(text: str) -> "Counter[str]":
     return rows
 
 
+_NUMBER = re.compile(r"\b\d+\b")
+
+
+def parse_ruff_values(text: str) -> Dict[str, List[Tuple[int, str]]]:
+    """Rows keyed on ``path: rest`` with every number in ``rest`` replaced by ``#`` (so "(46 > 10)" and "(45 > 10)" are one row), each key holding its
+    rows' (first number, full row text), sorted by value, largest first. A row with no number has value 0. Ruff's own names (``F401``) are not numbers: ``\\b`` keeps ``x2`` whole."""
+    rows: Dict[str, List[Tuple[int, str]]] = {}
+    for line in text.splitlines():
+        m = _RUFF_ROW.match(line)
+        if m:
+            number = _NUMBER.search(m["rest"])
+            rows.setdefault(f"{m['path']}: {_NUMBER.sub('#', m['rest'])}", []).append((int(number[0]) if number else 0, f"{m['path']}: {m['rest']}"))
+    for values in rows.values():
+        values.sort(key=lambda v: v[0], reverse=True)
+    return rows
+
+
 _FIRST_NUMBER = re.compile(r"\d+")
-_HEALTH_ENTRY = re.compile(r"^\s+(?P<path>\S+?):\d+(?P<mid>.*?)(?P<tag>\[[^\]]+\])")
+# An entry is ``path:<line> ... [tag]`` (ruff, jscpd) or ``path <symbol> [tag] <value>`` with no line (complexipy, line_count): the line is optional.
+_HEALTH_ENTRY = re.compile(r"^\s+(?P<path>[^\s:]+)(?::\d+)?(?P<mid>.*?)(?P<tag>\[[^\]]+\])")
+_HEALTH_COUNTS = re.compile(r"^(?:OK|FAIL): (?P<new>\d+) new, (?P<worse>\d+) worse.*?(?:\((?P<report_only>\d+) report-only\))?$")
 
 
 @dataclass
@@ -67,6 +86,8 @@ class Health:
     blocking: Dict[str, int]  # key (no line number, no value) -> the entry's value (its first number after the tag)
     report_only: Dict[str, int]
     summary: str
+    expected_blocking: Optional[int] = None  # the summary's new + worse - report-only; None when the summary has no counts
+    parsed_blocking: int = 0  # blocking rows read, before keys collapse
 
 
 def parse_health(text: str) -> Health:
@@ -75,6 +96,7 @@ def parse_health(text: str) -> Health:
     report_only: Dict[str, int] = {}
     section = ""
     summary = ""
+    parsed = 0
     for line in text.splitlines():
         if line and not line[0].isspace():
             section = "new" if line.startswith("NEW") else "worse" if line.startswith("WORSE") else ""
@@ -86,8 +108,14 @@ def parse_health(text: str) -> Health:
             if m:
                 key = f"{section}: {m['path']}{m['mid'].rstrip()} {m['tag']}"
                 number = _FIRST_NUMBER.search(line[m.end():])
-                (report_only if "(report-only)" in line else blocking)[key] = int(number[0]) if number else 0
-    return Health(blocking, report_only, summary)
+                if "(report-only)" in line:
+                    report_only[key] = int(number[0]) if number else 0
+                else:
+                    blocking[key] = int(number[0]) if number else 0
+                    parsed += 1
+    counts = _HEALTH_COUNTS.match(summary)
+    expected = int(counts["new"]) + int(counts["worse"]) - int(counts["report_only"] or 0) if counts else None
+    return Health(blocking, report_only, summary, expected, parsed)
 
 
 _CONTRACTS = re.compile(r"(\d+) kept, (\d+) broken")
@@ -216,19 +244,37 @@ class StaticStage:
             result.status = STOP
             return result
         self._compare(ctx, result)
-        result.status = FINDINGS if result.findings else PASS
+        result.status = STOP if result.stops else FINDINGS if result.findings else PASS
         return result
+
+    def _compare_ruff(self, ctx: Context, result: StageResult) -> None:
+        """A key (path + message without its numbers) is a FINDING when it has more rows on head, or when a head value is above its base partner (both sorted, largest first).
+        An improved or unchanged value is not a finding (q147: ``compile`` 46 -> 45 read as two new rows)."""
+        head, base = parse_ruff_values(self._read(ctx, "ruff_head")), parse_ruff_values(self._read(ctx, "ruff_base"))
+        for key in sorted(head):
+            h, b = head[key], base.get(key, [])
+            if len(h) > len(b):
+                extra = len(h) - len(b)
+                result.findings.append(f"ruff: {h[len(b)][1]}" + (f" (x{extra})" if extra > 1 else ""))
+            for (hv, htext), (bv, _) in zip(h, b):
+                if hv > bv:
+                    result.findings.append(f"ruff: {htext} grew {bv} -> {hv}")
+                elif hv < bv:
+                    result.notes.append(f"ruff (improved): {htext} was {bv}")
 
     @staticmethod
     def _read(ctx: Context, label: str) -> str:
         return (ctx.out / f"{label}.out").read_text(encoding="utf-8", errors="replace")
 
     def _compare(self, ctx: Context, result: StageResult) -> None:
-        for kind, parse in (("ruff", parse_ruff), ("mypy", parse_mypy_new)):
-            head, base = parse(self._read(ctx, f"{kind}_head")), parse(self._read(ctx, f"{kind}_base"))
-            for row, count in sorted((head - base).items()):
-                result.findings.append(f"{kind}: {row}" + (f" (x{count})" if count > 1 else ""))
+        self._compare_ruff(ctx, result)
+        head_mypy, base_mypy = parse_mypy_new(self._read(ctx, "mypy_head")), parse_mypy_new(self._read(ctx, "mypy_base"))  # mypy messages carry no counts, so the full row is the key
+        for row, count in sorted((head_mypy - base_mypy).items()):
+            result.findings.append(f"mypy: {row}" + (f" (x{count})" if count > 1 else ""))
         h, b = parse_health(self._read(ctx, "health_head")), parse_health(self._read(ctx, "health_base"))
+        for side, health in (("head", h), ("base", b)):
+            if health.expected_blocking is not None and health.parsed_blocking < health.expected_blocking:
+                result.stops.append(f"code health {side}: the summary counts {health.expected_blocking} blocking entries but {health.parsed_blocking} were parsed ({health.summary!r}); a row shape the parser does not read would pass silently")
         for key in sorted(h.blocking):
             if key not in b.blocking:
                 result.findings.append(f"code health: {key}")

@@ -27,6 +27,7 @@ RESTATE_OVERLAP = 0.75
 RESTATE_MIN_WORDS = 3
 TITLE_STOPWORDS = frozenset(("a", "an", "the", "and", "or", "of", "for", "to", "in", "on", "with"))
 
+FROZEN_STATUSES = frozenset({"historical"})  # a closed plan is frozen (R16): its paths are not counted dead
 _BACKTICKED = re.compile(r"`([^`\n]+)`")
 _FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n", re.DOTALL)
 _H1 = re.compile(r"^# +(.+?) *$", re.MULTILINE)
@@ -135,7 +136,7 @@ def build_rows(root: Path, pin: str) -> List[Row]:
             path=p,
             status=frontmatter_status(texts[p]),
             last_changed=dates.get(p, "unknown"),
-            dead_paths=len(cited_paths(texts[p]) - existing),
+            dead_paths=0 if frontmatter_status(texts[p]) in FROZEN_STATUSES else len(cited_paths(texts[p]) - existing),
             restated_by=restated.get(p, []),
         )
         for p in docs
@@ -162,7 +163,8 @@ def render(rows: List[Row], pin: str) -> str:
         "- Dead paths: distinct backticked strings starting with " + ", ".join(f"`{p}`" for p in PATH_PREFIXES)
         + " that are neither a tracked file nor a directory of one. Command arguments, `::test` and `:<line>` are cut"
         + " off and strings with a glob character are skipped. A generated or untracked file counts as dead; a path"
-        + " written without backticks is not seen.",
+        + " written without backticks is not seen. A document with `status: historical` is frozen (R16, its Landed line"
+        + " points at what replaced it) and shows 0, so a closed plan's old paths are not reported.",
         f"- Restates: a heuristic on titles only (frontmatter `title`, else the first H1). Two documents match when"
         f" their title words overlap by {RESTATE_OVERLAP:.0%} or more (Jaccard) and each has at least"
         f" {RESTATE_MIN_WORDS} words. It does not read bodies: it misses restatements under a different title and"

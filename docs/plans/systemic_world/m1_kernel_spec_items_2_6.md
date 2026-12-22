@@ -293,7 +293,7 @@ Item 8's kernel spec (the hero is work, the guild is a membership) is in `m1_ker
 ### Kernel spec (the catalog text is ID-02's existing decision-63 amendment, which already states the rule)
 1. **The three-category inventory** (the closed de-hero epic's method, which has no stored inventory yet) is done as step 1 of this stage, over the probe's HERO and CITIZEN, WORKER, GUARD, SHOPKEEPER rows. The categories are: privilege to remove / capability to re-ground on real state / harmless naming.
 2. **My category rulings for the rows already known:**
-   - **Movement priority** (legality.py:525, occupancy_snapshot.py:33; HERO 100, MONSTER 50): category 1, removed. Equal priority with the deterministic id tie-break (owner Q9(a), #715 6937049127).
+   - **Movement priority** (legality.py:525, occupancy_snapshot.py:33; HERO 100, MONSTER 50): category 1, removed. At equal priority a blocked body never pushes the occupant aside (it sidesteps, waits or reroutes); only a body under 30% hp displaces a healthier one (owner #1093 7891135926, replacing the tie-break part of Q9(a), #715 6937049127).
    - **Hero-only AP and skills on level-up** (evolution.py:94 on main 8402940ff): category 2, re-grounded. A subject whose wits band is medium or more gains AP and spends it by choice; any other grows by its body's aptitude (owner 2026-12-02, #1045 7332882672, item 8 Q6 A). Skills are learned from its occupation's taught crafts (LEARN-03).
    - **Hero-only tax and the conquered debuff** (sovereignty :48, :82): category 1, removed. Tax is EXCH-02's share on income, for everyone.
    - **Stronghold aura for HERO_GUILD** (environment.py:83): dead branch (no stronghold writer since D71), removed.

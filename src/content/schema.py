@@ -256,7 +256,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
     wits: Optional[str] = Field(None, description="Coarse wits band of the kind: small, medium or large (absent = undeclared)")
     common_knowledge: Optional[CommonKnowledgeDefinition] = Field(
         None, description="KNOW-04: declared folk belief about this kind; absent means nothing is commonly believed")
-    food_taboos: List[str] = Field(default_factory=lambda: ["own_species"], description="Item 6 stage R2: the body relations this kind will not eat, from the closed vocabulary in src/core/food_taboos.py (own_species: a body of the same species; own_faction: a body of the same faction). The default is own_species; an empty list means the kind may eat its own. A body's list is this list plus its culture's list (today the faction's food_taboos, a STAND-IN for a culture list). A taboo turns the diet gate off for that body, so it also silences same-species PREDATION, WARY and THREATENING and changes attack_allowed and is_feeding_kill (engine/hostility.py). Body relations only: item-class food taboos, burial, looting and combat targeting are other lists")
+    food_taboos: List[str] = Field(default_factory=lambda: ["own_species"], description="Item 6 stage R2: the body relations this kind will not eat, from the closed vocabulary in src/core/food_taboos.py (own_species: a body of the same species; own_faction: a body of the same faction; any_people: a body whose kind is a person, a people culture declares it). The default is own_species; an empty list means the kind may eat its own. A body's list is this list plus its culture's list (today the faction's food_taboos, a STAND-IN for a culture list). A taboo turns the diet gate off for that body, so it also silences same-species PREDATION, WARY and THREATENING and changes attack_allowed and is_feeding_kill (engine/hostility.py). Body relations only: item-class food taboos, burial, looting and combat targeting are other lists")
     home_range: Optional[str] = Field(None, description="Item 6 stage R1 (slice 0, no reader yet): the home range a kind keeps, none, small, medium or large; a kind that is not none gets a home position at placement (absent = undeclared)")
 
     danger: Optional[str] = Field(None, description="How dangerous the kind is in truth: small, medium, large or extreme (absent = its power band); no reader yet")
@@ -317,7 +317,7 @@ class FactionDefinition(CatalogBaseDefinition):
     common_species: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
     hazard_immunities: List[str] = Field(default_factory=list, description="Hazard-kind tags this faction's members endure without harm (e.g. 'NATURAL_TERRAIN', 'CHAOS_CORRUPTION').")
-    food_taboos: List[str] = Field(default_factory=list, description="Item 6 stage R2: body relations this faction's members will not eat, added to their species' list (closed vocabulary in src/core/food_taboos.py; people factions declare own_faction). STAND-IN for a culture list: no culture content record exists yet, so the faction record carries it (owner #1093 7835620934); a later CultureDefinition changes only engine culture_taboos_of(facts). Body relations only. Limit: own_faction is applied by appraisal and when eating in place, not yet on the scavenge path (a carcass key has no faction, and eat_at_hunger_corpse routes to corpse_meal, which checks diet only; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND)")
+    food_taboos: List[str] = Field(default_factory=list, description="Item 6 stage R2: body relations this faction's members will not eat, added to their species' list (closed vocabulary in src/core/food_taboos.py; people factions declare own_faction and any_people, the latter refusing a body whose kind is a person whatever its faction). STAND-IN for a culture list: no culture content record exists yet, so the faction record carries it (owner #1093 7835620934); a later CultureDefinition changes only engine culture_taboos_of(facts). Body relations only. Limit: own_faction is applied by appraisal and when eating in place, not yet on the scavenge path (a carcass key has no faction, and eat_at_hunger_corpse routes to the EAT action, which checks diet and the kind-only taboos; follow-up TCK-20261218-A-CORPSE-RECORDS-ITS-BODY-KIND-SO-AN-UNKNOWN-BODY-IS-NO-LONGER-EATEN-OWN-KIND)")
 
     @field_validator("food_taboos")
     @classmethod
@@ -342,6 +342,7 @@ class RoleDefinition(CatalogBaseDefinition):
     default_inventory_profile: Optional[str] = Field(None, description="Default starting inventory profile ID")
     default_cognition_profile: Optional[str] = Field(None, description="Default memory profile ID")
     compatible_traits: List[str] = Field(default_factory=list)
+    guild_affinity: Optional[str] = Field(None, description="The guild hall (a building catalog id with hosts_guild) this occupation is drawn to: the join scorer reads it, never the occupation id (item 8 JOIN, owner Q1 = A). None = drawn to no guild.")
 
     @field_validator("legacy_engine_role")
     @classmethod
@@ -456,6 +457,7 @@ class BuildingDefinition(CatalogBaseDefinition):
     hires_for_pay: bool = Field(False, description="The building offers commercial paid work, paid from its OWN purse only, no treasury top-up (EXCH-02, owner decision 34 and ruling 66)")
     beds: int = Field(0, ge=0, description="Beds the building lodges: a subject served a bed here lodges inside it, up to this many at once (F3, divergence 2.155). 0 = the building lodges no one; its rest is served on the reach tile as before.")
     maintenance_shifts: int = Field(1, ge=0, description="Maintenance shifts the building needs each upkeep period (EXCH-02, ruling 61: upkeep in work, shifts times the wage; a coarse band, D50). 0 = no upkeep")
+    hosts_guild: bool = Field(False, description="The building is a guild hall: the compile seeds one guild, keyed by this building's catalog id, holding the hall (item 8 stage 8b, ORG-05). Occupations name the guild they are drawn to by this id (guild_affinity).")
 
 
 class ServiceProfileDefinition(CatalogBaseDefinition):
@@ -515,6 +517,12 @@ class BlockerSettingsDefinition(CatalogBaseDefinition):
         if unknown:
             raise ValueError(f"service_refusal_reasons names no ReasonCode: {unknown}")
         return value
+
+
+class GuildSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the guild join's tuning values (item 8 JOIN; ORG-05): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint."""
+    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, level with the guild visit")
+    join_reach: float = Field(..., ge=0.0, description="Walking distance to the hall within which a body has arrived")
 
 
 class NavigationExperienceSettingsDefinition(CatalogBaseDefinition):

@@ -1,20 +1,20 @@
 {
-  "manifest_id": "prov_50d8454e6115472d",
+  "manifest_id": "prov_334173e5ae1ef83d",
   "world_id": "hero_guild_routing",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "f26e73885a28246da6ad53c2224b3ce3b15d7ed38db68d9ab52f9c8ad7b3eb25",
+  "catalog_fingerprint": "0857e8adb24e997a19374574a90f1ce49bd720c2c6755ffb7c133ce5d516ae7a",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
-    "hero_adventurers": "9b0ff1d383b294faebd459136cfd085f19277a5b0f0bc57c18438ef3b8956c84",
+    "hero_adventurers": "6a69482428801f4ec418eba722efb6f120c19404a7030f1e11d66899f60c9314",
     "mountain_pass": "25529e16619ae519dde6e77d9aade020940ab0b7e78e58b7755be29562d561e6",
     "ruins_mystery_quest": "f3f207173e20af140fa99f881e6c39a94e60a1849f66cd33ad68ea6b6805cf71"
   },
   "composition_fingerprint": "bbd93ea144e4daa4ee19a9c1c06ce12127dca067109e06693cd2d61155246b17",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "50d8454e6115472db6c88b4f324f37ac02b3e2b7cb3b14420544427bc5813b0b",
-  "created_at": "2026-11-18T03:46:27.764831Z",
+  "content_fingerprint": "334173e5ae1ef83d428f81490cd9945300c8054cd86919d3a9958ee555b7acf9",
+  "created_at": "2026-12-17T08:12:25.892008Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -792,6 +792,19 @@
       "details": {
         "count": 1,
         "spawn_region": "hometown"
+      }
+    },
+    "guild_hall_0": {
+      "element_id": "guild_hall_0",
+      "element_type": "building",
+      "source_module": "hero_adventurers",
+      "recipe_type": "building_layout",
+      "parameters": {},
+      "profiles": {
+        "building_type": "guild_hall"
+      },
+      "details": {
+        "region": "hometown"
       }
     },
     "mountain_pass_zone": {

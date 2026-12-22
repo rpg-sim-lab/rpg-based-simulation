@@ -28,6 +28,8 @@ The `AuthoritativeState` is the singular, immutable source of truth for the enti
 | **Biological** | Resource pressures and survival needs. | `sleep_debt`, `hunger`, `rest_pressure`. |
 | **Lifecycle** | Aging, death, and heredity. | `age_ticks`, `generation`, `heirlooms`. |
 
+World-level records sit beside the components on `AuthoritativeState`. `guilds: Dict[str, GuildState]` (item 8 stage 8b, `ORG-05`) holds one guild per guild-hall kind: the hall's building ids and every membership record the guild ever held (`entity_id`, `joined_tick`, `left_tick`, `closed_by` LEFT, DEATH or the reserved DISSOLVED). A record is opened by a join at the hall, closed by a leave or by death, and never deleted, so a return is a new record. Only `ApplyPath` writes it, from typed `GuildUpdate`s; an older checkpoint without the field loads it as `{}`; lookups return every membership of a person, sorted by guild id (`guild_memberships_of`). The shaped read is `GuildPresenter`.
+
 ---
 
 ## The "Frozen Lifecycle" Law

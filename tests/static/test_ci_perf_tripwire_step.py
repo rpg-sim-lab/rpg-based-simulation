@@ -51,5 +51,14 @@ def test_the_artifact_is_uploaded_even_when_a_step_fails() -> None:
     assert "always()" in step["if"]
 
 
-def test_the_calibration_step_runs_on_manual_dispatch_only() -> None:
-    assert _STEPS["Perf tripwire A/A calibration (manual dispatch only)"]["if"] == "github.event_name == 'workflow_dispatch'"
+def test_the_calibration_steps_run_only_when_a_dispatch_asks_for_them() -> None:
+    wanted = "github.event_name == 'workflow_dispatch' && inputs.perf_calibrate"
+    assert _STEPS["Perf tripwire A/A calibration (manual dispatch only)"]["if"] == wanted
+    assert _STEPS["Perf tripwire A/A calibration artifact"]["if"] == wanted
+
+
+def test_the_perf_calibrate_input_is_a_boolean_off_by_default() -> None:
+    doc = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))
+    triggers = doc.get("on", doc.get(True))  # YAML reads a bare `on` key as True
+    spec = triggers["workflow_dispatch"]["inputs"]["perf_calibrate"]
+    assert spec["type"] == "boolean" and spec["default"] is False

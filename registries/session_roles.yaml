@@ -31,6 +31,7 @@ domains:
       - docs/guides/feature_flags.md
       - tools/rpg_measure/**  # the paired-run measurement tool the v1 runs depend on
       - .github/workflows/rpg-stage.yml   # TCK-20261213-A-MEASUREMENT-STAGE-RUNS-ITS-CELLS-IN-PARALLEL-ON-GITHUB-ACTIONS (lead-planner-u24 2026-12-13)
+      - .github/workflows/simq-nightly.yml   # TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE (lead-planner-u24 2026-12-21, #1093 7897963334)
       - docs/simulation_quality/**  # SimQ scoring contracts and observations (owner #1045 7405768534)
       - docs/event_ledger/**  # the entity event ledger (owner #1045 7405768534)
       - config/simulation_quality/**  # SimQ weights and profiles (owner #1045 7438352062); a weight, band or profile VALUE change
@@ -332,7 +333,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, testing-planner]
     capability: {may_write: ["**"]}
-    placement: {worktree: testing, max_sessions: 1}
+    placement: {worktree: testing, max_sessions: 2}
     handover: .claude/handover/testing-implementer.md
 
   - role: codebase-designer
@@ -526,7 +527,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, agent-working-designer-u24, agent-working-planner-u24]
     capability: {may_write: ["**"]}
-    placement: {worktree: agent-working-u24, max_sessions: 1}
+    placement: {worktree: agent-working-u24, max_sessions: 2}
     handover: .claude/handover/agent-working-implementer-u24.md
     card_note: "Host u24desktop; twin is plain."
 

@@ -602,6 +602,13 @@ def _place_usable(state: Any, subject: Any, place: KnownPlace, place_class: str,
     return True
 
 
+def remembered_places_of(subject: Any, place_class: str) -> List[KnownPlace]:
+    """Every place of ``place_class`` the SUBJECT remembers, usable or not, in no particular order: the observer's reading (the cause record asks which remembered carcasses a body refuses), where
+    ``known_place_of`` is the decision reader and filters by usability. Reads only the subject's own ``SpatialMemory.known_places``; read-only, no RNG."""
+    prefix = PLACE_ID_PREFIX[place_class]
+    return [p for p in subject.cognition.memory.spatial.known_places.values() if p.place_id.startswith(prefix)]
+
+
 def known_place_of(state: Any, subject: Any, place_class: str, accept: Optional[Callable[[KnownPlace], bool]] = None, food_only: bool = True) -> Optional[KnownPlace]:
     """The nearest place of ``place_class`` (``CLASS_BUILDING``, ``CLASS_NODE`` or ``CLASS_CARCASS``) the SUBJECT remembers AND can use (M1 item 4 S2a, KNOW-05): the reader every food site moves to. Reads only the subject's own
     ``SpatialMemory.known_places``; the one thing it reads from the world is a node's static ``yields_item`` (its diet test). Usability is a filter here, never a key. Nearest by Manhattan distance
