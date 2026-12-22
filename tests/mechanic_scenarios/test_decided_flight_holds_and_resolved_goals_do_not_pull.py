@@ -38,8 +38,8 @@ WORLD = "frontier_living_world"
 CADENCE = 10
 CARRIED_ITEM = "iron_ore"  # not food: the carried load is what makes the town walk ask the subject back
 FLIGHT = MovementCandidateSelector.FLIGHT_REASONS
-# Seeds are picked only for non-vacuity (the predator closes inside THREAT_RANGE in the sated, starving and carrying scenes), never on a result: first three from 42.
-SEEDS = {"goblin": (42, 43, 45), "small_plant_eater": (42, 43, 45)}
+# Seeds are picked only for non-vacuity (the predator closes inside THREAT_RANGE in the sated, starving and carrying scenes), never on a result: first three from 42 that pass (screen of 2026-12-22, run q277).
+SEEDS = {"goblin": (42, 43, 49), "small_plant_eater": (43, 44, 45)}
 CASES = [(prey, seed) for prey, seeds in SEEDS.items() for seed in seeds]
 case = pytest.mark.parametrize("prey_species,seed", CASES)
 
