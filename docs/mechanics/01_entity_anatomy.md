@@ -232,7 +232,7 @@ genetic multipliers (see Section 4's Genetics rules — same `GeneticProfile` ty
 0.8–1.3 per-attribute range). Like the birth-record fields above, it is populated only at
 entity-construction time and never mutated afterward.
 
-`GeneticsSystem.combine_profiles(parent_a, parent_b, *, combat_lean: bool, seed: int) ->
+`GeneticsSystem.combine_profiles(parent_a, parent_b, *, seed: int) ->
 GeneticProfile` (`src/systems/lifecycle_systems/genetics.py`) derives the child's profile from
 both parents', without a stored parent profile requiring a backfill: any `None` parent profile
 falls back to `generate_profile_from_seed()` seeded on that parent's entity id. Per attribute:

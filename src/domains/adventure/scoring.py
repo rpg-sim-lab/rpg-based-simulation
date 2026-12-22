@@ -65,7 +65,6 @@ class AdventureRouteScorer:
         quest_registry: Optional[Dict[str, "QuestOpportunity"]] = None,
         group: Optional["GroupRecord"] = None,
         faction_directives: Optional[list] = None,
-        factions: Optional[Any] = None,
         progression_plan: Optional["ProgressionPlan"] = None,
         culture_state: Optional["CultureState"] = None,
         legend_fact: Optional["LegendFact"] = None,

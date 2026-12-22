@@ -99,6 +99,9 @@ Revert the PR; no data or schema change.
 ## Implementation Notes
 - rpg-planner answers (2026-12-22): Q1 delete R3-07 and its pin; Q2 keep cost_gold/HIRE_SUPPORT; Q3 remove HERO's +10 (the spec's "match no goal" is false for HERO + QUEST: live change); Q4 the halving only (R3-08, R3-10 still read HERO).
 - testing-planner said yes (relayed by the lead via rpg-planner, 2026-12-22) to the tests/architecture deletions: 17 allowlist rows and test_calamity_intensity_producer_unwired.py, on condition each src removal is in this PR. No line is added under tests/architecture.
+- Gap (rpg-planner, 2026-12-22): world maturity advancement and the ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH branch, both in `CalamityService.process_world_dynamics`, have no mechanism binding. No new ticket and no new entry in this PR.
+- Deleting `apply_calamity_consequences` removed the only binding on `CalamityService`; `_spawn_world_boss` is now bound under `world_boss_spawn` (completeness pins unchanged).
+- Review fixes (rpg-planner, local review of ec83272d0): stale doc/parity mentions of the removed genetics parameters; the reader-less `factions` argument removed from `AdventureRouteScorer.score` and `AdventureDecisionService.decide`; a second U-02 test on `PartnerFitEvaluator`.
 
 ## Test Summary
 

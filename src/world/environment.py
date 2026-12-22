@@ -1,14 +1,11 @@
 from __future__ import annotations
-from typing import Dict, Any, List, Optional, TYPE_CHECKING
+from typing import Dict, Any, List, Optional
 from src.core.state import RegionState, EntityState
 from src.core.enums import Faction
 
-if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState
-
 class EnvironmentService:
     """
-    Manages the impact of regional hazards, weather on entities.
+    Manages the impact of regional hazards and weather on entities.
     VERIFIED v2: EnvironmentService
     """
 

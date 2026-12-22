@@ -3852,7 +3852,8 @@
     no live spawn path yet populates a parent''s own genetic_profile. Cross-references
     SOC-259 (the birth-record schema this entry''s write path extends). The natural-creature
     and magical/demonic parentless spawn paths never pass parent profiles, so genetic_profile
-    stays None for those entities (confirmed by dedicated anti-drift test).'
+    stays None for those entities (confirmed by dedicated anti-drift test).
+    Note (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED, 2026-12-22): the parent_a_role/parent_b_role kwargs and the combat-lean bias named above are removed (divergence 2.282).'
   status: verified
   priority: P2
   legacy_evidence: null

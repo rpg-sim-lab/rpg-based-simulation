@@ -2643,6 +2643,7 @@ mechanisms:
     state: gated
     implemented_by:
       - src/world/boss.py::BossService::check_for_boss_spawn
+      - src/world/calamity.py::CalamityService::_spawn_world_boss
     verified:
       instrument: code_trace
       verdict: observed
@@ -2657,7 +2658,7 @@ mechanisms:
         RESOLUTION): method-level, since `BossService` also defines `check_for_lair_spawn()`/
         `resolve_boss_death()`, separate concerns this entry's own note does not describe.
         **Deferred and made INERT (owner, 2026-10-05; catalog ENV-06; decision 14):** the boss branches
-        (this method, `check_for_lair_spawn()`, and the calamity-gated spawn at calamity.py:42-53,
+        (this method, `check_for_lair_spawn()`, and the calamity-gated spawn in `CalamityService._spawn_world_boss()`,
         the last confirmed by the owner 2026-10-05) now sit behind `ENABLE_WORLD_BOSS_SPAWN`, default OFF,
         with the code kept. While live, this branch spawned a boss with no hazard endurance at the region
         centre, and it died of drain within ticks every ~100 ticks. That produced 68% of
@@ -2675,6 +2676,9 @@ mechanisms:
         "Fixed" and "proven end-to-end" above are accurate about reachability only; they are not
         evidence that the spawn behaviour is correct. Under owner decision 15 violent-only trauma peaks
         at 4.42, below the 8.0 gate, so the gate does not open on the current corpus whatever the flag.
+        **TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED (2026-12-22):** bound `CalamityService::_spawn_world_boss`, the second of the
+        three boss branches. It is called only when a region's calamity_intensity is above 0.3, and nothing raises
+        that field today, so this branch is not reached even with the flag ON. State stays `gated`.
   # ── World building, SPLIT 2026-10-05 from the former single `world_generation` entry ──────
   # (change taxonomy kind Split, docs/plans/mechanism_identity_and_change_taxonomy.md §2). The
   # former entry bound four classes as one mechanism. These stages failed independently in

@@ -565,9 +565,8 @@ real `parent_a_entity_id`/`parent_b_entity_id`, `birth_tick`, and each parent's 
 its own yet (no live spawn path today populates a parent's own `genetic_profile`), since
 `birth_record()`'s internal `combine_profiles()` call only fires when at least one supplied parent
 profile is non-`None` — passing both through as `None` would silently skip genetics combination for
-every first-generation pairing. `parent_a_role`/`parent_b_role` are threaded through from each
-parent's live `identity.role`, driving `combine_profiles()`'s existing combat-lean bias (both
-`EntityRole.HERO` → combat-lean). The offspring spawns at `life_stage=LifeStage.CHILD`,
+every first-generation pairing. The parents' occupations do not shape the combination
+(divergence 2.282). The offspring spawns at `life_stage=LifeStage.CHILD`,
 `age_ticks=0` — a real newborn, not the Natural-Creature sibling's fast-forwarded maturation-clock
 trick, since this path has no analogous "must appear battle-ready soon" requirement.
 
