@@ -1,0 +1,88 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261220-CLOSE-TICKET-ONE-COMMAND
+phase: open
+date: 2026-12-20
+tags: [process-improvement, agent-monitoring]
+---
+
+# TCK-20261220-CLOSE-TICKET-ONE-COMMAND
+
+## Title
+R10: a hand-orchestrated close takes five separate commands; one close_ticket.py runs them all and prints one verdict
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+refactor
+
+## Priority
+P1
+
+## Route
+R1
+
+## Estimate
+files 3; src 0; layers 0
+
+## Request Summary
+Child of TCK-20261219-SEAT-COMMUNICATION-EPIC, re-scoped to the agent-working process optimization (owner #1093 7884003786, D1-D6). WS0 review: agent-working/agent-orchestration/ws0-reconciliation-2026-12-20.md (614483b96). Retire row of owner #1093 7884291197 (bundle 2); follows the owner's 7-step retirement contract: cost, replacement + source, proof normal + failure, parallel run where practical, nothing required lost, retire, tested rollback. Filed by agent-working-planner-u24.
+
+## Scope
+tools/gate_checks/close_ticket.py (or tools/agent-monitoring/): runs record_hand_orchestrated_closure (or checks it ran), record_review (standard tier, when a review ref is given), done_checker_static, mechanism_registry_changed_code_check and docs_search; keeps each tool's own result and output, prints one overall verdict, exits non-zero iff a blocking check fails (advisories stay report-only). The five tools stay callable on their own and unchanged.
+
+## Out of Scope
+RPG code and measurement; the C1 worker lifecycle (D3); any permission, deny-list, gate-policy or role change except the owner item named here.
+
+## Acceptance Criteria
+1. Per-check result lines + one verdict; exit status matches (owner condition). 2. A failing blocking check -> non-zero; advisory WARN -> zero. 3. Each tool unchanged and callable alone (regression). 4. Parallel run: next 3 closes use both paths, results compared and recorded. 5. Tests incl. a tool crashing (reported as FAIL, not hidden).
+
+## Related Tickets
+TCK-20261219-SEAT-COMMUNICATION-EPIC
+
+## Related Docs
+docs/guides/cross_session_messages.md, docs/agent-monitoring/README.md
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+tools/gate_checks/, tools/agent-monitoring/, tests/tools/
+
+## Assumptions / Open Questions
+CLAUDE.md wording for this row goes in TCK-20261220-CLAUDE-MD-RETIRE-WORDING (one owner diff), not here.
+
+## Durable state, lifecycle and clocks
+None: orchestrates existing tools.
+
+## Problem
+Five manual close steps, each with its own CLAUDE.md text; 6 HAND-ORCH tickets on missed steps.
+
+## Approach
+Thin orchestrator over the five tools.
+
+## Revert Path
+Revert; the five tools are untouched, so the old path works as before.
+
+## Implementation Notes
+- `tools/gate_checks/close_ticket.py` calls the five scripts as subprocesses; none of them changed. Mechanism check and docs search always exit 0, so their results are read from the drift line and the MARKER JSON; no result is a FAIL.
+- The ticket is moved to `done/` by hand first, as before.
+
+## Test Summary
+- `tests/tools/test_close_ticket.py`: 20 passed (light run). With the paths, orphan and file-name guards, before the import fix: 52 passed.
+- AC4 comparison 1 of 3 (2026-12-22, TCK-20261220-HOOK-ADVISORIES-ONCE-PER-VALUE, already closed): the command and the separate tools agree (done-checker PASS, 0 drift, no required docs, 14 candidates). It also found a defect the tests missed: run as a script, a system `validate` package shadowed the repo module; fixed, with a test.
+- AC4 comparisons 2 and 3: not done yet.
+
+## Files Changed
+- tools/gate_checks/close_ticket.py
+- tests/tools/test_close_ticket.py
+- docs/agent-monitoring/README.md
+
+## Completion Summary

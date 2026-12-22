@@ -375,6 +375,15 @@ label. "No gate failures" prints only when the ledger has no FAIL row and no run
 no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
 so the per-part counts can add up to more than the blocking total.
 
+## Closing a ticket by hand in one command
+
+Move the ticket to `agent-working/tickets/done/`, then run
+`python3 tools/gate_checks/close_ticket.py --ticket-id <TCK-ID> [--review-ref <PR#>#<comment id>]` followed by any
+`record_hand_orchestrated_closure.py` arguments (`--tier`, `--title`, `--log-summary`, `--events`, `--path-reason`).
+It records the closure (skipped when already recorded), records the review, and runs done-checker, the mechanism-registry
+changed-code check and the docs search. It exits 1 when a record or done-checker fails, or a tool crashes; report-only
+findings are `WARN`. Each tool still runs on its own.
+
 ## Closing a finished week
 
 Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonical `runs.jsonl`,
