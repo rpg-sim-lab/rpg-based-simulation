@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-CONTEXT-PILOT-SWITCH-ON-LAUNCH-WINDOW-AND-PRECOMPACT-HOOK
-phase: open
+phase: done
 date: 2026-12-22
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 Switch the context pilot on: launch window for the two testing seats and the PreCompact hook entry
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -111,13 +111,24 @@ Apply the two approved diffs and add the launch and wiring tests.
 Revert this PR and relaunch the two seats.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Both diffs applied as written in Scope; nothing else changed in `launch.py` or `.claude/settings.json`.
+
+A seat launched from inside a pilot seat's shell would inherit `SEAT_AUTOCOMPACT_WINDOW` (the launcher passes its own environment on). Left as approved; it changes only that seat's 250k line, and only if it is a pilot instance.
+
+`--dry-run` for the three testing instances. All three were live, so the launcher refused them here; the output is from a shallow scratch clone with empty seat state, with `--allow-stale --branch dryrun`, `<repo>` standing for the clone:
+
+```
+DRY RUN: SESSION_ROLE=testing-planner SEAT_AUTOCOMPACT_WINDOW=283000 claude --name testing-planner --agent session-testing-planner --agents '<<repo>/tools/sessions/cards/session-testing-planner.md>' --autocompact 283000   (cwd <repo>/.claude/worktrees/testing-planner)
+DRY RUN: SESSION_ROLE=testing-implementer SEAT_AUTOCOMPACT_WINDOW=283000 claude --name testing-implementer --agent session-testing-implementer --agents '<<repo>/tools/sessions/cards/session-testing-implementer.md>' --autocompact 283000   (cwd <repo>/.claude/worktrees/testing)
+DRY RUN: SESSION_ROLE=testing-implementer-2 claude --name testing-implementer-2 --agent session-testing-implementer --agents '<<repo>/tools/sessions/cards/session-testing-implementer.md>'   (cwd <repo>/.claude/worktrees/testing)
+```
 
 ## Test Summary
-(to be filled by the implementer)
+`rpg_light.sh`: 832 passed, 1 skipped over every `tests/tools` file that reads `.claude/settings.json` or imports the launcher, plus the context, pilot and note tests. New: the launch test over every roster instance (with and without resume) and the `PreCompact` wiring assertion.
+Known gap: no live compaction has run; both testing seats need a relaunch through `launch.py`.
 
 ## Files Changed
-(to be filled by the implementer)
+`tools/sessions/launch.py`, `.claude/settings.json`, `tests/tools/{test_session_launch,test_settings_json_hooks_wiring}.py`, `docs/agent-monitoring/schema.md`.
 
 ## Completion Summary
-(to be filled by the implementer)
+The two testing seats get the compaction window at launch and the `PreCompact` note check is registered; both seats need a relaunch through `launch.py`, a `/clear` is not enough.

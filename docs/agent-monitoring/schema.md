@@ -724,8 +724,8 @@ sweeps the main checkout's file like the other append-only kinds (above).
 
 One row per compaction of a pilot seat (`TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
 written by `tools/sessions/seat_notes.py::precompact_text()`. Fields: `ts`, `session_id`, `seat`, `trigger`, `state`
-(`current`, `stale`, `missing`, or `unknown` when the check failed), `reasons`. No message content. No row is written
-until the `PreCompact` hook is wired into `.claude/settings.json`. Folded and swept like the other append-only kinds.
+(`current`, `stale`, `missing`, or `unknown` when the check failed), `reasons`. No message content. Rows appear once the
+pilot seats are relaunched; the `PreCompact` hook is in `.claude/settings.json`. Folded and swept like the other append-only kinds.
 
 ## `gate_verdicts` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.gate_verdicts.jsonl`)
 
