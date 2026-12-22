@@ -10,7 +10,7 @@ tags: []
 
 # Investigation
 
-Read at eb066f923 (8b head 4ae02ff06 merged into this branch). Reading and grep only; nothing was run.
+Field list accepted by rpg-planner-ubuntu 2026-12-22. Read at eb066f923 (8b head 4ae02ff06 merged into this branch). Reading and grep only; nothing was run.
 
 ## Where an IdentityUpdate field must be listed
 By hand:
@@ -18,7 +18,7 @@ By hand:
 - `src/engine/patches.py`, `IdentityPatch.apply`: the local, the read, and the final `replace(...)`.
 Generic, no line needed, round-trip test only:
 - Replay: `replay_sink._clean_for_json` walks `dataclasses.fields`; `replay_manager` uses `asdict`.
-- Worker: `WorkerResult.update` carries the `EntityUpdate` object. No field-by-field worker codec was found in `src/`.
+- Worker: `WorkerResult.update` carries the `EntityUpdate` object; `worker_manager.py:93` uses a process pool, so its wire form is a pickle. No field-by-field codec was found in `src/`.
 - Checkpoint: it pickles the state, not updates. `IdentityComponent.occupation` already has its `FieldRule` (`checkpoint_fields.py`), canonical dict line (`state.py:647`), readonly copy (`state.py:979`) and apply copy (`apply.py:725`).
 Not needed: `stats_dirty` in `apply.py` (occupation feeds no derived stat).
 Optional: `tools/rpg_measure/replay_reader.py:273` prints role/class changes.
@@ -39,6 +39,8 @@ So a content id cannot be derived from `role_<int>`. The spec, the accepted-v2 r
 - A (recommended): declare it in content. A new optional boolean on `RoleDefinition` marks the role a job change or coming of age leads to; a load check allows at most one per legacy role. Both write sites look it up in the warmed catalog, as `guild_affinity_of` does. Choosers and the intent shape do not change.
 - B: the choosers pick content ids and the intent carries the id. Changes `intelligence.py`, the stored objective target and both choosers.
 - C: the first role listed in the catalog. No schema change, but file order becomes a hidden rule.
+
+Status 2026-12-22: a semantics ruling, sent by rpg-planner-ubuntu to rpg-planner (u24). Until it arrives only plan step 1 is allowed.
 
 ## The id chosen changes behaviour
 `PartyCompositionScorer.infer_party_role` (`party_composition.py:51-68`) reads the label:

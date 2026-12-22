@@ -188,6 +188,7 @@ class IdentityUpdate:
     traits_remove: list[str] = field(default_factory=list)
     cooldown_updates: Dict[str, int] = field(default_factory=dict) # skill_id -> tick_ready
     territory_maturity_delta: float = 0.0
+    occupation_set: Optional[str] = None  # a content role id (roles.yaml), never an EntityRole name (item 8 stage 8a)
 
     def is_noop(self) -> bool:
         return (self.role_set is None and self.faction_set is None and not self.recipes_learned and
@@ -197,24 +198,23 @@ class IdentityUpdate:
                 not self.breakthroughs_add and self.unspent_ap_delta == 0 and
                 self.unspent_ap_set is None and not self.learned_skills and
                 not self.traits_add and not self.traits_remove and not self.cooldown_updates and
-                self.territory_maturity_delta == 0.0)
+                self.territory_maturity_delta == 0.0 and self.occupation_set is None)
+
+    def _overwrite_changes(self) -> Dict[str, Any]:
+        """What a merge takes whole from this (later) update: every field where a set value replaces the earlier one and None means no write."""
+        sets = {"role_set": self.role_set, "faction_set": self.faction_set, "craft_target": self.craft_target, "evolution_level_set": self.evolution_level_set,
+                "life_stage_set": self.life_stage_set, "class_id_set": self.class_id_set, "unspent_ap_set": self.unspent_ap_set, "occupation_set": self.occupation_set}
+        return {name: value for name, value in sets.items() if value is not None}
 
     def merge(self, other: IdentityUpdate) -> IdentityUpdate:
         if not other or other.is_noop():
             return self
-        changes: Dict[str, Any] = {}
-        if other.role_set is not None: changes["role_set"] = other.role_set
-        if other.faction_set is not None: changes["faction_set"] = other.faction_set
+        changes: Dict[str, Any] = other._overwrite_changes()
         if other.recipes_learned: changes["recipes_learned"] = sorted(set(self.recipes_learned + other.recipes_learned))
-        if other.craft_target is not None: changes["craft_target"] = other.craft_target
-        if other.evolution_level_set is not None: changes["evolution_level_set"] = other.evolution_level_set
-        if other.life_stage_set is not None: changes["life_stage_set"] = other.life_stage_set
-        if other.class_id_set is not None: changes["class_id_set"] = other.class_id_set
         if other.evolution_points_delta != 0: changes["evolution_points_delta"] = self.evolution_points_delta + other.evolution_points_delta
         if other.veterancy_points_delta != 0: changes["veterancy_points_delta"] = self.veterancy_points_delta + other.veterancy_points_delta
         if other.breakthroughs_add: changes["breakthroughs_add"] = sorted(set(self.breakthroughs_add + other.breakthroughs_add))
         if other.unspent_ap_delta != 0: changes["unspent_ap_delta"] = self.unspent_ap_delta + other.unspent_ap_delta
-        if other.unspent_ap_set is not None: changes["unspent_ap_set"] = other.unspent_ap_set
         if other.learned_skills: changes["learned_skills"] = sorted(set(self.learned_skills + other.learned_skills))
         if other.traits_add: changes["traits_add"] = sorted(set(self.traits_add + other.traits_add))
         if other.traits_remove: changes["traits_remove"] = sorted(set(self.traits_remove + other.traits_remove))

@@ -113,10 +113,14 @@ Add `occupation_set` to `IdentityUpdate` and apply it in `IdentityPatch`. Have t
 Revert the PR. The new field defaults to None, so the old update and checkpoint shapes still load.
 
 ## Implementation Notes
-- 2026-12-22: base merged (8b head 4ae02ff06, merge commit eb066f923). No code written yet.
+- 2026-12-22: base merged (8b head 4ae02ff06, merge commit eb066f923). 
 - STOPPED on the open question about CHANGE_OCCUPATION's target: the legacy role number maps to several content roles, so no content id can be derived from it. Asked rpg-planner-ubuntu. Detail and options: staging investigation.md, "Blocking question".
 
+- Plan step 1 done (allowed ahead of the ruling by rpg-planner-ubuntu, 2026-12-22): the field, `is_noop`, `merge`, `IdentityPatch.apply`. The two methods went over their complexity ceilings, so the repeated set-or-keep test moved into `_overwrite_changes` and `_set_or_stored`; no ceiling changed. No writer sets the field yet.
+
 ## Test Summary
+- Step 1: new tests/unit/core/test_occupation_update.py. Scoped run (core, component patches, progression, strategic, architecture, not slow): 1324 passed, 1 failed. Determinism and occupation reachability: 72 passed.
+- OPEN: `test_occupation_field.py::test_k3_...` fails because `src/engine/patches.py` now reads `identity.occupation` (the carry in the apply path) and is not in its allowlist. The list is not this seat's to edit unasked; approval requested from rpg-planner-ubuntu.
 
 ## Files Changed
 

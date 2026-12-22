@@ -10,7 +10,7 @@ tags: []
 
 # Plan
 
-HELD on the blocking question (investigation.md). Steps 1 and 5 hold under any answer; steps 2-4 assume option A.
+Steps 2-5 HELD on the blocking question (investigation.md); step 1 allowed by rpg-planner-ubuntu 2026-12-22. Steps 1 and 5 hold under any answer; steps 2-4 assume option A.
 
 1. `IdentityUpdate.occupation_set` (last field), `is_noop`, `merge`, `IdentityPatch.apply`.
 2. Content: the destination declaration on `RoleDefinition` and on the chosen rows of `roles.yaml`, with the load check.
