@@ -66,7 +66,7 @@ None.
 None.
 
 ## Problem
-The [cancel] and [timeout] cases both start `sleep 3063`, and the foreground test's two cases both start `sleep 3064`. CI runs the file with `-n auto --dist loadgroup` and no group, so one case's `pgrep -f` can find the other case's live sleep. Inspected in the source; not yet reproduced.
+The [cancel] and [timeout] cases both start `sleep 3063`, and the foreground test's two cases both start `sleep 3064`. CI runs the file with `-n auto --dist loadgroup` and no group, so one case's `pgrep -f` can find the other case's live sleep. Reproduced 2026-12-22 (Test Summary).
 At af7c1cf46: tests/tools/test_host_queue_v6.py:451 and :463 (scope case), :490 and :502 (foreground case).
 Failure class: test isolation (shared process name under parallel workers).
 
