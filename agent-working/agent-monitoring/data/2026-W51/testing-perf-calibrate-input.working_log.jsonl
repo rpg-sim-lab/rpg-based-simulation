@@ -1,1 +1,0 @@
-{"timestamp": "2026-12-20T10:14:15.827487Z", "ticket_id": "TCK-20261220-THE-PERF-A-A-CALIBRATION-RUNS-ONLY-WHEN-A-DISPATCH-ASKS-FOR-IT", "title": "The perf A/A calibration runs only when a dispatch asks for it", "status": "DONE", "summary": "test.yml dispatch input perf_calibrate gates the A/A calibration steps", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
