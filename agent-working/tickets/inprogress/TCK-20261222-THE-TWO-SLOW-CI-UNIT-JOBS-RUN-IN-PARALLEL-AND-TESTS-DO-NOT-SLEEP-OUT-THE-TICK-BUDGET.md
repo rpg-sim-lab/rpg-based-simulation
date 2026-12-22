@@ -92,6 +92,11 @@ Isolate the colliding tests, turn off frame pacing where no test asserts it, the
 Revert the `test.yml` commit to go back to serial; the test fixes are safe to keep.
 
 ## Implementation Notes
+- Serial run 51033115771 (workflow_dispatch, 920ff2d6e, green): core 4846 passed / 3 skipped; infra 5380 passed / 2 skipped (17 calls).
+- `-n auto --dist loadgroup` is on all 19 head pytest calls of the two jobs (1 core, 18 infra including the pinned doc-reader call).
+- Base-checkout calls stay without `-n`: they are `--collect-only`, and the other parallel jobs leave theirs the same way.
+- The kernel-output test runs in a private cwd with every `data/` entry except `runs` linked in (the kernel loads `data/content` from the cwd).
+- `lodging_kernel` has 15 importing files, not 7. The scenario-test kernels' manifests still say paced.
 
 ## Test Summary
 
