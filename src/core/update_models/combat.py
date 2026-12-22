@@ -56,7 +56,7 @@ class EquipmentUpdate:
 @dataclass(frozen=True, slots=True)
 class FightBlow:
     """One damaging blow of a fight (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES): who struck whom, the damage, the tick, and both
-    bodies' level and species power band at the blow (the band None when undeclared). The resolve sites put it on the DEFENDER's CombatUpdate; FightRecordPhase routes it to both
+    bodies' level, species power band and species at the blow (band and species None when undeclared). The resolve sites put it on the DEFENDER's CombatUpdate; FightRecordPhase routes it to both
     bodies' EntityUpdate.fight_blows, and FightRecordPatch writes each side's FightRecord from that. Per tick only: the durable form is CombatComponent.fight_record."""
     attacker_id: int
     defender_id: int
@@ -66,6 +66,8 @@ class FightBlow:
     attacker_band: Optional[str]
     defender_level: int
     defender_band: Optional[str]
+    attacker_species: Optional[str] = None
+    defender_species: Optional[str] = None
 
 
 @dataclass(frozen=True, slots=True)

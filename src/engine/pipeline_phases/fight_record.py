@@ -26,6 +26,7 @@ from src.core.fight import FightMove, FightOpponent, FightRecord
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.updates import EntityUpdate
 from src.engine.patches import ComponentPatch
+from src.engine.pipeline_phases.kind_experience import learned_moves
 from src.progression.combat_xp import fight_xp
 
 if TYPE_CHECKING:
@@ -70,10 +71,11 @@ def _with_blow(record: Optional[FightRecord], blow: "FightBlow", me: int) -> Opt
     opp_id, opp_level, opp_band, own_level, own_band, dealt, taken = sides
     if record is None:
         record = FightRecord(opponents=(), started_tick=blow.tick, last_blow_tick=blow.tick, own_level=own_level, own_band=own_band)
+    species = blow.attacker_species if blow.defender_id == me else blow.defender_species
     opponents = list(record.opponents)
     index = next((i for i, o in enumerate(opponents) if o.opponent_id == opp_id), None)
     if index is None:
-        opponents.append(FightOpponent(opponent_id=opp_id, level=opp_level, band=opp_band, dealt=dealt, taken=taken))
+        opponents.append(FightOpponent(opponent_id=opp_id, level=opp_level, band=opp_band, dealt=dealt, taken=taken, species=species))
     else:
         o = opponents[index]
         opponents[index] = replace(o, dealt=o.dealt + dealt, taken=o.taken + taken)
@@ -173,15 +175,43 @@ def _close(body: "EntityState", record: FightRecord, upd: Optional[EntityUpdate]
     return replace(prior, fight_record_clear=True, resource_transfers=transfers)
 
 
+def _projected(body: "EntityState", blows: List["FightBlow"]) -> Optional[FightRecord]:
+    """The body's open fight as apply will leave it: the record in state plus this tick's routed blows."""
+    record = body.combat.fight_record
+    for blow in blows:
+        record = _with_blow(record, blow, body.id)
+    return record
+
+
+def _learn(state: "AuthoritativeState", entity_updates: Dict[int, EntityUpdate], routed: Dict[int, List["FightBlow"]]) -> bool:
+    """Adds each living body's learned danger moves to its update (kind_experience.learned_moves); True when any body learned."""
+    records: Dict[int, FightRecord] = {}
+    quiet_ticks = progression_settings().fight_quiet_ticks
+    for body_id in sorted(state.entities):
+        body = state.entities[body_id]
+        if not _present(body) or _dies_this_tick(entity_updates.get(body_id)):
+            continue
+        record = _projected(body, routed.get(body_id, []))
+        # A fight that has been quiet long enough closes this tick and teaches nothing more.
+        if record is not None and state.tick - record.last_blow_tick < quiet_ticks:
+            records[body_id] = record
+    moves = learned_moves(state, entity_updates, records, routed)
+    for body_id, learned in moves.items():
+        prior = entity_updates.get(body_id) or EntityUpdate(entity_id=body_id)
+        entity_updates[body_id] = replace(prior, learned_set=prior.learned_set + learned)
+    return bool(moves)
+
+
 class FightRecordPhase:
     """Routes blows and closes fights (module docstring)."""
 
     @staticmethod
     def resolve(state: "AuthoritativeState", update: "StateUpdate") -> "StateUpdate":
-        """This tick's update with the blows routed and every ended fight closed."""
+        """This tick's update with the blows routed, the decisive encounters learned and every ended fight closed."""
         entity_updates: Dict[int, EntityUpdate] = dict(update.entity_updates)
         routed = _route(update, entity_updates)
         changed = bool(routed)
+        changed = _learn(state, entity_updates, routed) or changed
         for body_id in sorted(state.entities):
             body = state.entities[body_id]
             record = body.combat.fight_record
