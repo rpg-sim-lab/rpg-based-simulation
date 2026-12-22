@@ -1,7 +1,7 @@
 # Compliance IDs: PERF-015
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
+from dataclasses import dataclass, field, replace as dataclass_replace
+from typing import Dict, Any, List, Optional, Self, Tuple, TYPE_CHECKING
 
 from src.core.approach_memory import approach_after
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
@@ -831,11 +831,10 @@ class SelfModelPatch(ComponentPatch):
         bundle = self.self_model_bundle_set
         if bundle is None:
             return
-        from src.engine.apply import replace
         # A bundle replaces everything but what experience taught: only LearnedRatingPatch writes `learned` (M1 item 2).
         learned = entity.self_model.knowledge.learned
         if bundle.knowledge.learned != learned:
-            bundle = replace(bundle, knowledge=replace(bundle.knowledge, learned=learned))
+            bundle = dataclass_replace(bundle, knowledge=dataclass_replace(bundle.knowledge, learned=learned))
         changes["self_model"] = bundle
 
 
@@ -845,22 +844,24 @@ class LearnedRatingPatch(ComponentPatch):
     learned_set: Tuple[Any, ...] = ()
 
     def is_noop(self) -> bool:
+        """True when the fight taught nothing."""
         return not self.learned_set
 
     def merge(self, other: LearnedRatingPatch) -> LearnedRatingPatch:
+        """Both sets of moves in order, so the later write of a key wins."""
         if not other or other.is_noop():
             return self
         return LearnedRatingPatch(entity_id=self.entity_id, learned_set=self.learned_set + other.learned_set)
 
     def apply(self, entity: EntityState, changes: Dict[str, Any]) -> None:
+        """Write each move's rating under its key onto the staged self model."""
         if not self.learned_set:
             return
-        from src.engine.apply import replace
         bundle = changes.get("self_model", entity.self_model)
         learned = dict(bundle.knowledge.learned)
         for move in self.learned_set:
             learned[move.rating.key] = move.rating
-        changes["self_model"] = replace(bundle, knowledge=replace(bundle.knowledge, learned=learned))
+        changes["self_model"] = dataclass_replace(bundle, knowledge=dataclass_replace(bundle.knowledge, learned=learned))
 
 
 @dataclass(frozen=True, slots=True)
@@ -917,9 +918,14 @@ class NavigationExperiencePatch(ComponentPatch):
 
 
 def _experience_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch]:
-    """The navigation experience patch of ``update`` (one, or none when it carries no experience update or an empty one)."""
-    patch = NavigationExperiencePatch(entity_id, navigation_experience=update.navigation_experience)
-    return [] if patch.is_noop() else [patch]
+    """The experience patches of ``update``: navigation experience, then what a fight taught (empty ones left out).
+
+    Both layer onto a staged bundle, so they follow the self model and cognition bundle patches."""
+    patches: Tuple[ComponentPatch, ...] = (
+        NavigationExperiencePatch(entity_id, navigation_experience=update.navigation_experience),
+        LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set)),
+    )
+    return [p for p in patches if not p.is_noop()]
 
 
 def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch]:
@@ -988,8 +994,6 @@ def extract_patches(entity_id: int, update: EntityUpdate) -> List[ComponentPatch
     if update.self_model_bundle_set is not None:
         p = SelfModelPatch(entity_id, self_model_bundle_set=update.self_model_bundle_set)
         if not p.is_noop(): patches.append(p)
-    if update.learned_set:  # after SelfModelPatch: it writes onto whatever bundle is staged
-        patches.append(LearnedRatingPatch(entity_id, learned_set=tuple(update.learned_set)))
     if update.cognition_bundle_set is not None:
         p = CognitionPatch(entity_id, cognition_bundle_set=update.cognition_bundle_set)
         if not p.is_noop(): patches.append(p)

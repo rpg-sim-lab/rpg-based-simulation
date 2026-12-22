@@ -79,6 +79,7 @@ class LearnedRating:
         return f"{self.aspect}.{self.subject}"
 
     def to_canonical_dict(self) -> Dict[str, Any]:
+        """Every field, in the shape the canonical state and the campaign carry use."""
         return {"aspect": self.aspect, "subject": self.subject, "outcome": self.outcome, "tick": self.tick, "level": self.level}
 
 

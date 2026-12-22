@@ -272,8 +272,9 @@ def test_the_event_shapers_emit_nothing_new_for_a_learner(templates, hits):
     state = _state(_body(templates, A, record=past), _body(templates, B, "wolf", hp=10))
     learning = FightRecordPhase.resolve(state, _update(state, *hits, dead=() if hits else (B,)))
     assert learning.entity_updates[A].learned_set
-    bare = dataclasses.replace(learning, entity_updates={
-        ident: dataclasses.replace(update, learned_set=()) for ident, update in learning.entity_updates.items()})
+    # Without learning, a body whose update carried nothing but what it learned would have had no update at all.
+    stripped = {ident: dataclasses.replace(update, learned_set=()) for ident, update in learning.entity_updates.items()}
+    bare = dataclasses.replace(learning, entity_updates={ident: update for ident, update in stripped.items() if not update.is_noop()})
 
     def events(shaper, update):
         ProgressionShaper.reset_run_state()

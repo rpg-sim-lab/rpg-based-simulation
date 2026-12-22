@@ -31,9 +31,11 @@ KILLED = "killed"
 HURT_BY = "hurt_by"
 
 
-def _killed_decisively(opponent: "FightOpponent", me: int, state: "AuthoritativeState", updates: Mapping[int, "EntityUpdate"],
-                       blows: List["FightBlow"], fraction: float) -> bool:
-    """True when ``opponent`` dies of combat this tick and ``me`` dealt more than ``fraction`` of its max hp to it in this fight."""
+def _killed_decisively(opponent: "FightOpponent", dealt_now: int, state: "AuthoritativeState", updates: Mapping[int, "EntityUpdate"],
+                       fraction: float) -> bool:
+    """True when ``opponent`` dies of combat this tick and the learner dealt more than ``fraction`` of its max hp to it in this fight.
+
+    ``dealt_now`` is the learner's own damage against it this tick, already counted in ``opponent.dealt``."""
     body = state.entities.get(opponent.opponent_id)
     upd = updates.get(opponent.opponent_id)
     if body is None or not body.combat.alive or upd is None or upd.combat is None:
@@ -41,8 +43,7 @@ def _killed_decisively(opponent: "FightOpponent", me: int, state: "Authoritative
     if upd.combat.alive_set is not False or upd.combat.outcome_kind not in TERMINAL_COMBAT_OUTCOME_KINDS:
         return False
     # Blow damage is not capped at the target's hp, so this tick's damage to a dying body counts as at most the hp it had.
-    now = sum(b.damage for b in blows if b.attacker_id == me and b.defender_id == opponent.opponent_id)
-    dealt = opponent.dealt - now + min(now, max(0, body.combat.hp))
+    dealt = opponent.dealt - dealt_now + min(dealt_now, max(0, body.combat.hp))
     return dealt > fraction * body.combat.max_hp
 
 
@@ -60,20 +61,35 @@ def _outcome(prior: Optional[str], lost: bool, killed: bool) -> Optional[str]:
     return KILLED if killed and prior is None else None
 
 
+def _by_species(record: "FightRecord") -> Dict[str, List["FightOpponent"]]:
+    """The record's opponents that have a species, grouped by it in the record's order."""
+    out: Dict[str, List["FightOpponent"]] = {}
+    for opponent in record.opponents:
+        if opponent.species is not None:
+            out.setdefault(opponent.species, []).append(opponent)
+    return out
+
+
+def _dealt_now(me: int, blows: List["FightBlow"]) -> Dict[int, int]:
+    """The damage ``me`` dealt in ``blows``, by defender."""
+    out: Dict[int, int] = {}
+    for blow in blows:
+        if blow.attacker_id == me:
+            out[blow.defender_id] = out.get(blow.defender_id, 0) + blow.damage
+    return out
+
+
 def _body_moves(learner: "EntityState", record: "FightRecord", state: "AuthoritativeState", updates: Mapping[int, "EntityUpdate"],
                 blows: List["FightBlow"]) -> Tuple[LearnedMove, ...]:
     rules = power_settings()
     fraction = rules.decisive_hp_fraction
-    by_species: Dict[str, List["FightOpponent"]] = {}
-    for opponent in record.opponents:
-        if opponent.species is not None:
-            by_species.setdefault(opponent.species, []).append(opponent)
+    dealt_now = _dealt_now(learner.id, blows)
     moves: List[LearnedMove] = []
-    for species, opponents in by_species.items():
+    for species, opponents in _by_species(record).items():
         prior = next((m for m in record.moves if m.subject == species), None)
         # A loss is only crossed by a blow, so a tick with none teaches no loss.
         lost = bool(blows) and sum(o.taken for o in opponents) > fraction * learner.combat.max_hp
-        killed = any(_killed_decisively(o, learner.id, state, updates, blows, fraction) for o in opponents)
+        killed = any(_killed_decisively(o, dealt_now.get(o.opponent_id, 0), state, updates, fraction) for o in opponents)
         outcome = _outcome(None if prior is None else prior.outcome, lost, killed)
         if outcome is None:
             continue

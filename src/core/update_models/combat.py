@@ -4,9 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
+from src.core.self_model import LearnedRating
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.update_models.social import SocialUpdate
-from src.core.self_model import LearnedRating
 from src.core.update_models.strategic import StrategicUpdate
 
 if TYPE_CHECKING:
