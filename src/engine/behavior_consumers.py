@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Tuple
 
 from src.content.common_knowledge_seed import install_warm_catalog_provider
+from src.content.guild_affinity import GUILD_SETTINGS_ID, guild_settings
 from src.core.species import species_of
 from src.engine.engagement_hold import (
     ENGAGEMENT_SETTINGS_ID,
@@ -32,6 +33,7 @@ def configure_behavior_consumers(catalog: Any) -> None:
     _perception_gate = PerceptionGate(catalog)
     _pressure_resolver = MotivationPressureResolver(catalog)
     _validate_engagement_hold(catalog)
+    _validate_guild_settings(catalog)
 
 
 def _validate_engagement_hold(catalog: Any) -> None:
@@ -40,6 +42,12 @@ def _validate_engagement_hold(catalog: Any) -> None:
     if getattr(catalog, "engagement_settings", {}).get(ENGAGEMENT_SETTINGS_ID) is not None:
         engagement_hold_ticks(catalog)
         closing_recent_ticks(catalog)
+
+
+def _validate_guild_settings(catalog: Any) -> None:
+    """Load-time check that the guild join is above the guild visit: a catalog that carries the record with a bad pair is refused here. One with no guild record (a test fixture catalog) is not: the accessor refuses when a value is read."""
+    if getattr(catalog, "guild_settings", {}).get(GUILD_SETTINGS_ID) is not None:
+        guild_settings(catalog)
 
 
 def reset_behavior_consumers() -> None:
@@ -103,6 +111,7 @@ def _auto_init() -> None:
     _perception_gate = PerceptionGate(_catalog)
     _pressure_resolver = MotivationPressureResolver(_catalog)
     _validate_engagement_hold(_catalog)
+    _validate_guild_settings(_catalog)
 
 
 def get_entity_signals(entity: Any, tick: Optional[int] = None) -> Dict[str, str]:

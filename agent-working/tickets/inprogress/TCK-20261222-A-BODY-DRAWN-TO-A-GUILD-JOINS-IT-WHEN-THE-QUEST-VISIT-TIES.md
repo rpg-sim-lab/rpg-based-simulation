@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES
-phase: open
+phase: inprogress
 date: 2026-12-22
 tags: [cognition, social]
 ---
@@ -15,7 +15,7 @@ tags: [cognition, social]
 A body drawn to a guild joins it when the quest visit ties
 
 ## Status
-BLOCKED
+INPROGRESS
 
 ## Tier
 standard
@@ -33,7 +33,7 @@ R2
 files 6; src 1-50; layers 1
 
 ## Request Summary
-Fix the defect found by TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE. Child of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP. The design is ruled (rpg-designer, C, 2026-12-22). BLOCKED: the code waits for a landing window.
+Fix the defect found by TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE. Child of TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP. The design is ruled (rpg-designer, C, 2026-12-22). The code is built on a local branch (rpg-planner-ubuntu, 2026-12-22: the landing window governs offering it for merge, not building it).
 
 ## Scope
 rpg-designer ruled C (a utility changes) on 2026-12-22.
@@ -91,7 +91,7 @@ Not a gap: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_wo
 
 ## Assumptions / Open Questions
 - Answered 2026-12-22, yes: a one-sided factor can still put the visit above the join, and an unreachable hall starves visits (Implementation Notes). Ruled the same day: C stands, and the unreachable hall is the general ticket (Scope).
-- This is a behaviour PR; it waits for a landing window.
+- This is a behaviour PR; it waits for a landing window before it is offered for merge.
 
 ## Durable state, lifecycle and clocks
 No record is added; two utility values live in content.
@@ -146,8 +146,20 @@ Yes, all of them. 24 worlds, seeds 42 to 46, no kernel run. 10 worlds have a gui
 - Walked by the real `MovementSystem.resolve_move` with the body alone in the world: all 310 arrive, with no give-up. The longest is 362 ticks, in frontier_marches, where one eligible body starts about 230 tiles from its hall.
 - Not covered: other bodies in the way, and walls or buildings that appear during a run.
 
+### Built 2026-12-22 (code only; nothing run yet)
+- Both values are in guild_settings.yaml (join 26, visit 25). `GuildNeedScorer` reads `guild_settings().visit_utility`: the same warmed-catalog lookup the join scorer uses, no file read at tick time, and no import cycle (import contracts 17 kept, 0 broken).
+- The load check is in the `guild_settings` accessor and runs when a catalog is installed (`configure_behavior_consumers`, called by the kernel's content warmup), like the engagement hold. It is not in the schema: a kernel loads its catalog without strict mode, which drops a refused record and keeps only the reason in the load report, so the run would fail later with a message that does not say why. `CatalogRepository.load_all(strict=True)` alone does not run this check.
+- The unreachable-hall scene blocks the eight tiles around the hall. A setup failure there raises `SetupError`, which the strict xfail does not accept, so the xfail cannot pass on a broken scene.
+- The mid-visit scene removes the guild until a visit is under way, then puts it back.
+- Tuning-literal scan: no row added or removed against d811055f6. The old 25.0 was a call argument, which the scan does not see by design.
+- Not touched, now incomplete: the guild row of src/content/matrix.py and docs/mechanics/content_usage_matrix.md does not name the visit or the join > visit check. Its evidence test keeps its name.
+- Stale elsewhere, not edited: docs/simulation/quest_contract.md says the flag defaults OFF and that no guild building exists; entry D-10 of docs/plans/deferred_tuning_decisions_register.md says the default reaches no run.
+- 2.NN is a placeholder in the divergence entry, 2.280, ch07 section 7, SOC-282 and STRAT-248: replace all five at merge.
+
 ## Test Summary
+Not run: rpg-planner-ubuntu holds test, kit and simulation runs until the host is free. Done: ruff on the changed files (no new finding in src/), py_compile, import contracts, the tuning-literal scan.
 
 ## Files Changed
+data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); docs: ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
 
 ## Completion Summary

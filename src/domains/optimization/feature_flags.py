@@ -90,32 +90,17 @@ class FeatureFlagManager:
             # setting it to "OFF" is a real, working rollback to pre-cutover behavior.
             "ENABLE_PUSH_EVENT_SHAPERS_PHASE2": FeatureMode.ON,
             # Flipped ON (TCK-20260912-KNOWLEDGE-INVESTIGATION-LAYER-INERT-NO-FACTS-NO-LEADS,
-            # 2026-09-13) to document intent and record real evidence the mechanism works -- but
-            # THIS DEFAULT DOES NOT CURRENTLY REACH REAL RUNS. GuildNeedScorer
-            # (src/ai/goals/scorers.py) and GuildVisitPhase's own internal check
-            # (src/engine/pipeline_phases/guild_visit.py) both read state.feature_flags directly
-            # with their own hardcoded `.get("ENABLE_GUILD_QUEST_GENERATION", "OFF")` fallback --
-            # a SEPARATE mechanism from this dict, which only feeds FeatureFlagManager's own
-            # run_phase() dispatch. state.feature_flags stays {} unless something explicitly
-            # populates it (an env var, a profile's own YAML feature_flags: block, a test
-            # constructing state directly); nothing seeds it from this dict's defaults anywhere in
-            # real code. Confirmed by reverting this exact line and re-running the same
-            # instrumented harness: zero guild-visit/GuildNeedScorer calls with or without this
-            # flip, for every real corpus profile that doesn't explicitly declare the key. Real
-            # blocker found and fixed separately: the guild-visit action (src/town/guild.py)
-            # checked node.kind == "iron" when the real content catalog's id is "iron_vein" --
-            # confirmed fixed via a real instrumented run with the key explicitly set (which does
-            # reach the mechanism). Before/after SimQ measurement under that explicit setting
-            # (frontier_living_world, seed 42, 500 ticks): COGNITION and INFORMATION both moved
-            # B->S, decision_diverged_by_belief fired 506 times -- real evidence the mechanism
-            # itself works, once actually reached. Full record: docs/plans/
-            # deferred_tuning_decisions_register.md D-10. The propagation gap that keeps this
-            # default from taking effect is now the headline of
-            # TCK-20260913-FEATURE-FLAG-DEFAULT-DOES-NOT-PROPAGATE-TO-STATE-FEATURE-FLAGS (renamed
-            # from its original SHADOW-only scope) -- not fixed here; do not read this flag's value
-            # as reflecting real behavior until that ticket resolves the propagation gap. Both
-            # inner gates left unchanged on purpose (see that ticket's own reasoning against
-            # patching the fallback string directly).
+            # 2026-09-13). GuildNeedScorer (src/ai/goals/scorers.py) and GuildVisitPhase's own
+            # check (src/engine/pipeline_phases/guild_visit.py) read state.feature_flags directly,
+            # with an "OFF" fallback. The default reaches them since
+            # TCK-20260913-FEATURE-FLAG-DEFAULT-DOES-NOT-PROPAGATE-TO-STATE-FEATURE-FLAGS: the
+            # kernel copies these defaults into state.feature_flags when it starts, for every key
+            # the profile or the state does not set. So a kernel run has the quest visit ON unless
+            # it is set OFF; a state used without a kernel reads the fallback, OFF.
+            # The guild JOIN reads no flag. It competes with this visit, and its utility is above
+            # the visit's in data/content/strategy/guild_settings.yaml.
+            # Evidence recorded at the flip (frontier_living_world, seed 42, 500 ticks, key set
+            # explicitly): docs/plans/deferred_tuning_decisions_register.md D-10.
             "ENABLE_GUILD_QUEST_GENERATION": FeatureMode.ON,
             # Default ON (not OFF): validated via real-kernel checks in both SHADOW
             # (construct-only) and ON (deliver, no double-fire against event_extractor.py's own

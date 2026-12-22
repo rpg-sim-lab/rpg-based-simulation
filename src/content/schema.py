@@ -521,8 +521,10 @@ class BlockerSettingsDefinition(CatalogBaseDefinition):
 
 
 class GuildSettingsDefinition(CatalogBaseDefinition):
-    """Schema for the guild join's tuning values (item 8 JOIN; ORG-05): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint."""
-    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, level with the guild visit")
+    """Schema for the guild goals' tuning values (item 8 JOIN; ORG-05): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint.
+    That the join is above the visit is checked at load by `src.content.guild_affinity.guild_settings`, which names the file and both values."""
+    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, above the guild visit")
+    visit_utility: float = Field(..., gt=0.0, description="Goal utility of the quest visit to the town hall; must be below join_utility")
     join_reach: float = Field(..., ge=0.0, description="Walking distance to the hall within which a body has arrived")
 
 
