@@ -44,11 +44,13 @@ import hand_closure_time as hct  # noqa: E402
 from monitoring_consolidation import DEFAULT_DATA_DIR, JSONL_KINDS, _default_csv_path_for  # noqa: E402
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
-#: What a week close folds: the three canonical kinds plus the gate-verdict ledger, so a closed week leaves no per-batch shard
-#: of any family that has them (TCK-20261015-WEEK-CLOSE-ALL-SHARD-KINDS-AND-VOID-ROW). `manual_actions.jsonl`, `context_over.jsonl`,
-#: `role_boundary.jsonl` and `governing_edits.jsonl` are bare per-week files with no per-batch shards, so there is nothing of theirs to fold
-#: from branches. A main-checkout session still writes the bare file, which is why MAIN_CHECKOUT_APPEND_ONLY_KINDS sweeps them.
-CLOSE_KINDS = (*JSONL_KINDS, "gate_verdicts")
+#: The append-only kinds that are not runs, events or tools: written per branch like those
+#: (TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS), and swept from the main checkout.
+APPEND_ONLY_KINDS = ("manual_actions", "reset_boundary", "governing_edits", "role_boundary", "context_over")
+
+#: What a week close folds: the three canonical kinds, the gate-verdict ledger and the append-only kinds, so a closed week
+#: leaves no per-batch shard of any family that has them (TCK-20261015-WEEK-CLOSE-ALL-SHARD-KINDS-AND-VOID-ROW).
+CLOSE_KINDS = (*JSONL_KINDS, "gate_verdicts", *APPEND_ONLY_KINDS)
 import closure_integration  # noqa: E402
 from monitoring_shard_paths import per_identifier_shard_paths  # noqa: E402
 from working_log_writer import consolidate_pending_rows  # noqa: E402
@@ -213,15 +215,15 @@ def sweep_main_checkout_tools(week: str, week_dir: Path, main_checkout: object =
     return result
 
 
-#: Append-only shard kinds a session in the main checkout writes as bare `<kind>.jsonl` that no PR branch carries
-#: (TCK-20261110-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-NON-TOOL-SHARDS). Swept the same way as `main.tools.jsonl`.
-#: TCK-20261111-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-ROLE-BOUNDARY added `role_boundary`.
-MAIN_CHECKOUT_APPEND_ONLY_KINDS = ("manual_actions", "reset_boundary", "governing_edits", "role_boundary", "context_over")
+#: Append-only kinds a session in the main checkout writes to files no PR branch carries: `main.<kind>.jsonl`, and the bare
+#: `<kind>.jsonl` of an older checkout (TCK-20261110-WEEK-CLOSE-SWEEPS-MAIN-CHECKOUT-NON-TOOL-SHARDS). Swept the same way
+#: as `main.tools.jsonl`.
+MAIN_CHECKOUT_APPEND_ONLY_KINDS = APPEND_ONLY_KINDS
 
 
 def sweep_main_checkout_append_only(week: str, week_dir: Path, main_checkout: object = _UNSET) -> dict:
-    """Per kind in MAIN_CHECKOUT_APPEND_ONLY_KINDS: append the main checkout's `<kind>.jsonl` rows for `week` that this checkout's
-    `<kind>.jsonl` lacks. Same rules as the tools sweep: read-only on the main checkout, only the week being closed, full-row
+    """Per kind in MAIN_CHECKOUT_APPEND_ONLY_KINDS: append the main checkout's `<kind>.jsonl` and `main.<kind>.jsonl` rows for
+    `week` that this checkout's `<kind>.jsonl` lacks. Same rules as the tools sweep: read-only on the main checkout, only the week being closed, full-row
     identity, torn lines skipped, idempotent, never raises. Returns {kind: {"swept", "duplicates_dropped", "skipped"}}."""
     results = {}
     try:
@@ -236,11 +238,14 @@ def sweep_main_checkout_append_only(week: str, week_dir: Path, main_checkout: ob
             if main is None:
                 result["skipped"] = why
             else:
-                src = Path(main) / AGENT_MONITORING / "data" / week / f"{kind}.jsonl"
-                if not src.is_file():
-                    result["skipped"] = f"no {kind}.jsonl for {week} in the main checkout"
-                else:
-                    result = _sweep_file(src, Path(week_dir) / f"{kind}.jsonl")
+                folder = Path(main) / AGENT_MONITORING / "data" / week
+                sources = [p for p in (folder / f"{kind}.jsonl", folder / f"main.{kind}.jsonl") if p.is_file()]
+                if not sources:
+                    result["skipped"] = f"no {kind}.jsonl or main.{kind}.jsonl for {week} in the main checkout"
+                for src in sources:
+                    part = _sweep_file(src, Path(week_dir) / f"{kind}.jsonl")
+                    result["swept"] += part["swept"]
+                    result["duplicates_dropped"] += part["duplicates_dropped"]
         except Exception as exc:  # noqa: BLE001 - a sweep problem never fails a week close
             result["skipped"] = f"sweep failed: {type(exc).__name__}: {exc}"
         results[kind] = result

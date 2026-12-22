@@ -4,8 +4,8 @@
 A session says at a stopping point whether a `/clear` is safe (HARD: clear now; SOFT: only with a note; NEVER: do not).
 Until now that was said in chat only, so whether a `/clear` happened at a HARD boundary could not be audited. The
 declaration is run as a command and appended, one row per call, to this week's
-`agent-working/agent-monitoring/data/<week>/reset_boundary.jsonl` (the bare weekly file, written through the shared locked
-writer, like `role_boundary.jsonl`; this is not a `manual_actions` row, that metric counts owner-typed repeats).
+`agent-working/agent-monitoring/data/<week>/<branch>.reset_boundary.jsonl` (folded into `reset_boundary.jsonl` at week
+close; written through the shared locked writer, like `role_boundary`; this is not a `manual_actions` row, that metric counts owner-typed repeats).
 
     python3 tools/sessions/reset_boundary.py declare --kind HARD --row "<process row of the boundary map>"
 
@@ -27,7 +27,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 KINDS = ("HARD", "SOFT", "NEVER")
-FILENAME = "reset_boundary.jsonl"
+KIND_NAME = "reset_boundary"
 
 
 def _data_dir(root: Path) -> Path:
@@ -72,13 +72,16 @@ def build_row(kind: str, row_text: str, session_id: str, instance: str | None, r
 
 
 def append_row(record: dict, root: Path, data_dir: Path | None = None) -> bool:
-    """Append `record` to this week's `reset_boundary.jsonl`. Never raises; True when written."""
+    """Append `record` to this week's `reset_boundary` shard of this branch. Never raises; True when written."""
     try:
         sys.path.insert(0, str(_REPO_ROOT / "tools" / "agent-monitoring"))
         from writer import write_line
 
+        from monitoring_batch_identifier import resolve_write_target
+
         week = datetime.strptime(record["ts"], "%Y-%m-%dT%H:%M:%SZ").strftime("%G-W%V")
-        target = (Path(data_dir) if data_dir is not None else _data_dir(root)) / week / FILENAME
+        name = resolve_write_target(KIND_NAME, iso_week=week, cwd=Path(root)).name
+        target = (Path(data_dir) if data_dir is not None else _data_dir(root)) / week / name
         target.parent.mkdir(parents=True, exist_ok=True)
         return bool(write_line(target, json.dumps(record, separators=(",", ":"))))
     except Exception:  # noqa: BLE001
@@ -86,11 +89,14 @@ def append_row(record: dict, root: Path, data_dir: Path | None = None) -> bool:
 
 
 def read_rows(root: Path, data_dir: Path | None = None) -> list[dict]:
-    """Every declaration of every week, file order. Bad lines are skipped; never raises."""
+    """Every declaration of every week, oldest first (`ts`). Bad lines are skipped; never raises."""
     rows: list[dict] = []
     base = Path(data_dir) if data_dir is not None else _data_dir(root)
     try:
-        for path in sorted(base.glob(f"*/{FILENAME}")):
+        sys.path.insert(0, str(_REPO_ROOT / "tools" / "agent-monitoring"))
+        from monitoring_shard_paths import week_kind_paths
+
+        for path in (p for week in sorted(base.glob("*")) for p in week_kind_paths(week, KIND_NAME)):
             for line in path.read_text(encoding="utf-8").splitlines():
                 try:
                     row = json.loads(line)
@@ -100,6 +106,7 @@ def read_rows(root: Path, data_dir: Path | None = None) -> list[dict]:
                     rows.append(row)
     except OSError:
         pass
+    rows.sort(key=lambda row: str(row.get("ts")))  # a week's rows sit in several files, one per branch
     return rows
 
 

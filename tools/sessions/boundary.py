@@ -14,7 +14,7 @@ Two kinds, both for a RESOLVED role only (an unresolved plain session is not rol
     request) to a role whose `accepts_dispatch_from` does not list the sender (plan 9.0).
 
 Each (kind, path class or target) warns once per session: the warning is the hook's `additionalContext`, the
-event is one line in `agent-working/agent-monitoring/data/<iso-week>/role_boundary.jsonl`. The event carries role,
+event is one line in `agent-working/agent-monitoring/data/<iso-week>/<branch>.role_boundary.jsonl`. The event carries role,
 session id, kind, path or target, never message content, and has its own field set (never the `agent` field).
 Every failure is swallowed: a write error or a bad roster must not fail or slow the tool call.
 """
@@ -177,7 +177,10 @@ def write_event(record: dict, data_dir: Path | None = None, family: str = "role_
 
         now = datetime.now(timezone.utc)
         base = Path(data_dir) if data_dir is not None else Path(AGENT_MONITORING) / "data"
-        target = base / now.strftime("%G-W%V") / family
+        from monitoring_batch_identifier import resolve_write_target
+
+        week = now.strftime("%G-W%V")
+        target = base / week / resolve_write_target(family.removesuffix(".jsonl"), iso_week=week).name
         target.parent.mkdir(parents=True, exist_ok=True)
         return bool(write_line(target, json.dumps(record, separators=(",", ":"))))
     except Exception:  # noqa: BLE001
