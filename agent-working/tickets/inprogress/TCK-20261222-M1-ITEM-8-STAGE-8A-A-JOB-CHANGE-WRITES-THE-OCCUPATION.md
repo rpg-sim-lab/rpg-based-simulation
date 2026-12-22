@@ -152,7 +152,8 @@ Revert the PR. The new field defaults to None, so the old update and checkpoint 
 - Steps 2 to 5: new tests/unit/content/test_open_job.py (19). Scoped runs, not slow, one process at a time: content+core 894, engine 2276, progression+strategic+social+ai 1963, domains+observability 2596, world+worldassembly+worldbuilding+entities 1433, architecture+static 617, integration strategic+worldassembly 129, kernel+determinism+parity 152, mechanism set in tests/unit/tools 284.
 - Two failures in tests/unit/observability/test_phase9_mining.py were DuckDB out-of-memory errors in the long run; the file passes alone (12 passed).
 - One known red: tests/unit/kernel/test_live_signal_golden.py fails the same way on the base without 8a (eb066f923). 8b's later commit 4b66f420b re-records the golden for its new phase; the comparison of this tree's recording with that file is in the report to the planner. It clears with the main merge.
-- Not run yet: @slow, the behaviour kit.
+- tests/mechanic_scenarios including @slow at 8c92d86f7: 244 passed, 2 xfailed, 1 xpassed, 1 warning in 251.82s (0:04:11)
+- Not run yet: the behaviour kit.
 
 ## Files Changed
 src/core/updates.py, src/engine/patches.py, src/content/open_job.py (new), src/content/schema.py, src/content/validator.py, src/engine/intent/action_intent.py, src/systems/lifecycle_systems/lifecycle.py, data/content/social/roles.yaml, registries/mechanisms.yaml, docs (Bible ch01 and ch04, parity STRAT-375, divergence 2.281, mechanism verification view), tests (test_open_job.py and test_occupation_update.py new, test_occupation_field.py, test_mechanism_registry_completeness_check.py).
