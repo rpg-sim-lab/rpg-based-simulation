@@ -1,6 +1,6 @@
 """Predation pair counts, base against head, and the STOP for a new same-species or person-on-person predation pair on head. Stdlib only.
 
-A cell's records are ``{"kills": [{"attacker", "victim", "relation", "feeding", "kills", "first_tick"}], "people": [species], "no_attacker": n}``. A predation pair is a
+A cell's records are ``{"kills": [{"attacker", "victim", "relation", "feeding", "kills", "first_tick"}], "people": [species], "no_attacker": n, "ticks": n, "observed": n}``. A predation pair is a
 kill row with ``feeding`` true. Every kill row is counted per world, pooled over seeds, whatever its relation.
 """
 from __future__ import annotations
@@ -24,6 +24,8 @@ def summarise(cells: Mapping[str, Dict[str, Any]]) -> Dict[str, List[str]]:
             stops.append(f"unknown cell label {label}")
             continue
         arm, world = match.group(1), match.group(2)
+        if cell["observed"] != cell["ticks"]:
+            stops.append(f"{label}: the spy saw {cell['observed']} of {cell['ticks']} ticks")
         people |= set(cell["people"])
         table = counts.setdefault(world, {"base": Counter(), "head": Counter()})[arm]
         found = pairs.setdefault(world, {"base": set(), "head": set()})[arm]

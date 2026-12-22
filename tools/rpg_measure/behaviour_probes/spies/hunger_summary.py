@@ -68,7 +68,7 @@ def _cell_lines(world: str, seed: int, cells: Mapping[str, Cell], notes: List[st
     notes.append(f"   first tick where base and head state hashes differ: {head.get('first_diff')}")
     rows = {arm: day_totals(cells[arm]) for arm in ARMS}
     for day in sorted(set(rows["base"]) | set(rows["head"])):
-        ticks = (rows["head"].get(day) or rows["base"].get(day))["ticks_observed"]
+        ticks = (rows["head"].get(day) or rows["base"][day])["ticks_observed"]
         title = f"day {day} ({ticks} ticks)"
         notes.append(f"   {title}: base {total_text(rows['base'].get(day), cells['base']['flag_day_fraction'])}")
         notes.append(f"   {'':{len(title)}}  head {total_text(rows['head'].get(day), head['flag_day_fraction'])}")
@@ -104,12 +104,12 @@ def _pooled_lines(world: str, seeds: List[int], pooled: Mapping[str, List[Cell]]
                 for key in _SUMMED:
                     total[key] += r[key]
     notes.append("   per day and species (living at start | starvation / other deaths | crossings of 95 | weakened body-days):")
-    for key in sorted(rows):
+    for slot in sorted(rows):
         parts = []
         for arm in arms:
-            r = rows[key].get(arm)
+            r = rows[slot].get(arm)
             parts.append(f"{arm} " + ("absent" if r is None else f"{r['start_living']} {r['starvation_deaths']}/{r['other_deaths']} x{r['crossings']} w{r['weakened_body_days']:.2f}"))
-        notes.append(f"      day {key[0]} {key[1]}: " + " -> ".join(parts))
+        notes.append(f"      day {slot[0]} {slot[1]}: " + " -> ".join(parts))
 
 
 def _extinct(cell: Cell) -> set:

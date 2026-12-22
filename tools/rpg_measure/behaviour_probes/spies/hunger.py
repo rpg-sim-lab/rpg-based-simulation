@@ -9,12 +9,13 @@ hunger-bearing = its need rate is above 0. Apply can run twice in one tick (the 
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
+from typing import Dict
 
 NAME = "hunger"
 KIND = "patch"
 PATCH_TARGETS = ("src.engine.apply.ApplyPath.apply_generation",)
 MIN_CALLS = 1
-EXEMPT_WORLDS = {}
+EXEMPT_WORLDS: Dict[str, str] = {}
 DATA_FILES = ("hunger_bars.json",)
 
 

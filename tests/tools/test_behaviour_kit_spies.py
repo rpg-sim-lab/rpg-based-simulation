@@ -15,6 +15,7 @@ from tools.test_architecture.behaviour_kit.model import StageResult
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "behaviour_kit" / "hunger_q92_crowded_frontier.json"
 HUNGER = spy_lib._module("hunger", spy_lib.HERE / "hunger.py", "_test_spy_")
 PREDATION = spy_lib._module("predation", spy_lib.HERE / "predation.py", "_test_spy_")
+PREDATION_FIXTURE = FIXTURE.parent / "predation_q271_crowded_frontier.json"
 BARS = HUNGER.load_bars()
 hunger_table = spy_lib.load_summary("hunger", spy_lib.HERE)
 predation_table = spy_lib.load_summary("predation", spy_lib.HERE)
@@ -193,7 +194,7 @@ def _kill(attacker, victim, n=1, feeding=True):
 
 
 def _pred(rows, people=("human", "orc")):
-    return {"kills": rows, "people": list(people), "no_attacker": 0}
+    return {"kills": rows, "people": list(people), "no_attacker": 0, "ticks": 10, "observed": 10}
 
 
 def test_a_new_same_species_or_person_on_person_predation_pair_on_head_is_a_stop():
@@ -209,6 +210,20 @@ def test_the_pair_table_prints_base_to_head_counts():
     out = predation_table({"cells_base_w_s1": _pred([_kill("wolf", "goblin", 3)]), "cells_head_w_s1": _pred([_kill("wolf", "goblin", 5)]),
                            "cells_head_w_s2": _pred([_kill("wolf", "goblin", 1)])})
     assert "   wolf kills goblin relation=PREDATION feeding=True: 3 -> 6" in out["notes"]
+
+
+def test_a_predation_spy_that_missed_ticks_is_a_stop():
+    short = {**_pred([]), "observed": 4}
+    assert "saw 4 of 10 ticks" in predation_table({"cells_base_w_s1": _pred([]), "cells_head_w_s1": short})["stops"][0]
+
+
+def test_real_predation_records_give_equal_counts_and_no_stop():
+    real = json.loads(PREDATION_FIXTURE.read_text(encoding="utf-8"))
+    cells = {f"cells_{arm}_w_s42": {**real[arm], "ticks": 3000, "observed": 3000} for arm in ("base", "head")}  # q271 predates the tick count
+    out = predation_table(cells)
+    rows = [line for line in out["notes"] if " kills " in line and "relation=" in line]
+    assert out["stops"] == [] and rows and sum(k["kills"] for k in real["head"]["kills"]) == 25
+    assert all(line.rsplit(": ", 1)[1].split(" -> ")[0] == line.rsplit(" -> ", 1)[1] for line in rows)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- the library changes

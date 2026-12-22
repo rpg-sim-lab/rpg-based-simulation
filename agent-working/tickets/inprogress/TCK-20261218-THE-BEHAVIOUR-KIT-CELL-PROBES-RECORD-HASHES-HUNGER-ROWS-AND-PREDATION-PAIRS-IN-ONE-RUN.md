@@ -53,7 +53,7 @@ Taboo-specific sections (q94 E/H, faction tables). The tests stage (ticket 3) an
 - AC1 (final, rpg-planner 2026-12-22; replaces its 09:05Z text of the same day): base f5eabfcb, head 20318ae1 (full SHAs: f5eabfcb30547d3de152ecff10f3178b05c5873b and 20318ae1e123be498699f1b56bd7dec721b83db6), 3 worlds x 3 seeds, 7200 ticks, recording off, `hash_every` 1. Reference: q92's `leash-r1/hunger_rows_v2/table.out`, 172 lines, sha256 `4b3e11101e266249103c299e71b3919ee2e9a9c726523248773d656a366a2b93`. No new reference run. Pass = the `day N <kind>` rows, first-diff lines and FINDINGS lines byte-identical after the stated leash filter (the two per-arm lines: EntityGenerator calls, leash and kit flags). A difference is a finding for rpg-planner, never a filter change. First check that the library builds and runs a cell on both old trees (crowded_frontier s42, short); only if it cannot, fall back to 40516c415 -> 027644557 with a fresh reference.
 - AC2: the spy-neutrality control passes on all 9 cells once (a new probe version).
 - AC3: predation pair counts on one q94 cell match q94's section D for the same cell and head, or the PR explains each difference.
-- AC4: the table logic has unit tests on fixtures cut from the real q92 and q94 outputs (CI, no host slot); the probes' own tests run in a host slot.
+- AC4: the table logic has unit tests on fixtures cut from the real q92 and q94 outputs (CI, no host slot); the probes' own tests run in a host slot. The predation fixture is q271's saved records (q94 counted evaluations, not kills, so it cannot be one; testing-planner 2026-12-22).
 - AC5: mypy and code health are clean; tests/architecture passes.
 
 ## Related Tickets
@@ -91,5 +91,7 @@ Cause record gaps found for the hunger rows (rpg-planner 2026-12-22: listed here
 Head 8cba3e5f9b4948c80681f48a89f609f496a798f0 (not pushed).
 - q270 (`lib_kit_v4.sh`, base e9fa821db): tests 811 passed, mypy clean (6 source files), cell_off, cell_cause and check rc 0.
 - q271 (`spies_oldtree_kit_v3.sh`, base f5eabfcb, old head 20318ae1): **stopped rc 1, mypy step not valid: `--explicit-package-bases` missing** in the kit's own mypy command (mypy rc 2, "Found 1 error in 1 file (errors prevented further checking)"). Not green. q270's mypy step listed six files and not the four spy files (`hunger.py`, `hunger_summary.py`, `predation.py`, `predation_summary.py`), so those four have no valid mypy result yet (testing-planner review B3). The other steps: 731 passed; four cells (crowded_frontier s42, 3000 ticks) rc 0, final hash 032a5920ef41 on all, spies == plain on both trees; check rc 0. No re-run (rpg-planner 2026-12-22).
+- q287 (`review_fix_kit_v1.sh`, head 5eea62085ba61bd4a6c0c9cf48be16c4814a7bd4, main with #1203 merged; old head 20318ae1): **stopped rc 1 on mypy only.** 737 tests passed; head plain == spies (5cb0515cdae0); 16 kills classified on head and 25 on the old tree, no spy error or blind; check rc 0. mypy (`--explicit-package-bases`, ten files) followed imports: 887 errors in 135 files, 5 of them in these files (`hunger_summary.py` 3, `hunger.py` 1, `predation.py` 1), fixed after the run; a re-run is owed.
+
 ## Files Changed
 ## Completion Summary

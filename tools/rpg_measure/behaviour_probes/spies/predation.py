@@ -7,12 +7,13 @@ counted evaluations (lane B's q94 section D). A patch spy because the cause reco
 """
 import inspect
 from collections import Counter
+from typing import Dict
 
 NAME = "predation"
 KIND = "patch"
 PATCH_TARGETS = ("src.engine.apply.ApplyPath.apply_generation",)
 MIN_CALLS = 1
-EXEMPT_WORLDS = {}
+EXEMPT_WORLDS: Dict[str, str] = {}
 KILL_CAUSES = ("COMBAT", "DEFEAT")
 PEOPLE_TRAIT = "keeps_coin_and_trades"
 
@@ -26,8 +27,11 @@ class Kills:
         self.first = {}
         self.no_attacker = 0
         self.seen = set()
+        self.observed, self.last_tick = 0, None  # ticks seen: a spy that ran for only part of a cell must show
 
     def observe(self, prior, current):
+        self.observed += int(current.tick != self.last_tick)
+        self.last_tick = current.tick
         for eid, victim in current.entities.items():
             record = victim.lifecycle.death_record
             if record is None:
@@ -88,6 +92,7 @@ def engine_kills():
 class _Hooks:
     def __init__(self):
         self.kills = None
+        self.ticks = 0
 
     def on_call(self, ctx, target, args, kwargs, result):
         if self.kills is None:
@@ -95,7 +100,7 @@ class _Hooks:
         self.kills.observe(args[0] if args else kwargs["prior_state"], result)
 
     def on_tick(self, ctx, tick):
-        return None
+        self.ticks = tick
 
     def on_end(self, ctx):
         return None
@@ -108,7 +113,7 @@ class _Hooks:
         catalog = get_catalog()
         species = sorted({s for key in self.kills.rows for s in key[:2]})
         people = [s for s in species if (d := catalog.get_species(s)) is not None and PEOPLE_TRAIT in d.natural_traits]
-        return {"kills": self.kills.report(), "people": people, "no_attacker": self.kills.no_attacker}
+        return {"kills": self.kills.report(), "people": people, "no_attacker": self.kills.no_attacker, "ticks": self.ticks, "observed": self.kills.observed}
 
 
 def make_hooks():
