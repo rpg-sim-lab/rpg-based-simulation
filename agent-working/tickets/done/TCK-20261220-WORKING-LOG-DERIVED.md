@@ -12,7 +12,7 @@ tags: [process-improvement, agent-monitoring]
 # TCK-20261220-WORKING-LOG-DERIVED
 
 ## Title
-R8: working_log.csv is hand-appended on every close: derive it from done/ tickets and closure records
+R8: one read view over working_log.csv and pending shard rows
 
 ## Status
 DONE
