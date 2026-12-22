@@ -173,6 +173,14 @@ def test_another_faction_is_answered_only_through_a_row_with_no_hostility_and_so
     assert relation == expected and not ally
 
 
+def test_a_killed_victim_of_the_same_faction_is_still_answered():
+    victim = _victim()
+    dead = dataclasses.replace(victim, combat=dataclasses.replace(victim.combat, hp=0, alive=False))
+    guard = _with(_guard(3, 15), _report())
+    answers = dr.reported_dangers(guard, _state(dead, guard))
+    assert answers and answers[0].factor > 0.0
+
+
 def test_a_reported_score_never_exceeds_the_seen_one_and_a_tie_goes_to_the_seen_target():
     guard = _with(_guard(3, 2), _report())
     score = CombatEngageScorer().score(guard, _state(_bandit(), _victim(), guard))
