@@ -95,10 +95,27 @@ Reading pass (rpg-implementer-ubuntu, 2026-12-22; no runs):
 - Records (137 8b treatment cells, 85,800 ticks, streamed): no tick with a non-empty guild_updates, no guild_join project in any strategic update. `state.guilds` is not in the records (end_state.json holds hashes), so step 1's cross-check needs a run.
 - HERO-role bodies (a proxy for eligibility; mage, hunter and shaman also declare guild_affinity) hold many `guild` visit projects: urban_political 451. Almost all score 5.0 (25 x the 0.2 rest factor).
 - Read, not measured: GUILD_JOIN and GUILD both score 25.0 with the same time factor; `_rank_tier5_candidates` breaks the tie by kind and "guild" sorts first; only the first eligible candidate is tried. The kernel turns ENABLE_GUILD_QUEST_GENERATION on by default. GUILD is 0 while GUILD_JOIN is not only when project capacity is full, and then admission refuses the join.
-- Open: in unit_selfmodel_pilot, lifecycle_full_coverage_world and the two selfmodel probes the HERO bodies hold neither a guild nor a guild_join project, so the tie alone does not explain them.
+- Corrected by the runs: the reading pass said the HERO bodies of unit_selfmodel_pilot hold neither project. They do hold `guild` visits (run 4), so the tie covers them too. lifecycle_full_coverage_world and the two selfmodel probes were not traced.
 - Written, unrun: tests/mechanic_scenarios/test_guild_join_through_kernel.py; probe at /data/vboxuser/guild-join-probe/probe.py (not in the repo).
 
+### Runs (2026-12-22, seed 42; head 4c71f3349; probe and outputs in /data/vboxuser/guild-join-probe/, not in the repo)
+**Cause (confirmed by rpg-planner-ubuntu):** with `ENABLE_GUILD_QUEST_GENERATION` ON, the kernel's default, `GUILD` and `GUILD_JOIN` score the same and `guild` sorts first.
+- The visit won an exact tie with the join 35 times in crowded_frontier (bodies 31, 32; 2000 ticks) and 23 times in unit_selfmodel_pilot (bodies 15, 14; 1000 ticks). The tie alone costs joins.
+- In every competition where both were above 0 they were equal (86 of 86 and 30 of 30).
+- When the visit scores 0 and the join does not, the join is refused for project capacity or outranked: crowded_frontier 107 rows (68 resolve_blocker with no capacity, 18 hunger continued, 8 hunger with no capacity, 7 town_return, 6 resolve_blocker continued). In unit_selfmodel_pilot the one competition the join ranked to win (tick 865, body 15) had capacity 3 of 3.
+- The zero is confirmed from `state.guilds`: no membership, open or closed, at the end of both long runs. The state of the 137 8b cells was not checked.
+- Scenario: flag OFF joins, the no-hall control takes no join, flag ON never holds a join project (now a strict xfail).
+
+**What 8b proved:** its acceptance criterion and tests set the quest flag OFF only, while full runs have it ON.
+
+**Stale texts for the fix (src, not edited here):** the `GuildNeedScorer` docstring (src/ai/goals/scorers.py) and the `ENABLE_GUILD_QUEST_GENERATION` comment (src/domains/optimization/feature_flags.py) say the default does not reach a run; the kernel merges it. Also docs/guides/feature_flags.md: the flag's table row says Default OFF, while the registry says ON.
+
+**Halls:** eligible bodies with no guild at all in generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_world; frontier_marches has one eligible body 230 tiles from its hall.
+
+**Open:** (1) whether a full run joins with the flag OFF (not measured); (2) why some eligible bodies rarely compete (unit_selfmodel_pilot 2 and 4 competitions in 1000 ticks; crowded_frontier body 33, 8 in 2000, all won by combat_engage).
+
 ## Test Summary
+- `tests/mechanic_scenarios/test_guild_join_through_kernel.py`: 2 passed, 1 failed (flag ON) before the strict xfail was added. The rerun with the xfail is pending a host slot.
 
 ## Files Changed
 
