@@ -122,8 +122,14 @@ Vendor a v6 runner with a short lane plus aging, cancel by the withdraw set, enf
 Copy the `.pre-c3b` live files back at an empty queue, then revert the PR.
 
 ## Implementation Notes
+- Plan: staging_artifacts/<ticket>/plan.md; design-fit pass (architecture-reviewer, CHANGES, all taken) and rpg-planner's BLOCKING OK at plan commit 6f61c8ccf2e9ccd8423328cfe62091087084df27 (message to this seat, 2026-12-22; planner asks rpg-planner to repeat it on the PR) for AC7.
+- `timeout --foreground` trade: timeout no longer signals the kit's children itself (it sends one TERM to the kit only, so the kit's EXIT trap is not cut short by a second signal); the runner's `end_session` ends the kit's remaining processes after the kit exits (any non-zero rc), and `stop_job` does the same for a cancel.
+- Vendored v6 differs from v5 only where listed in plan.md; `busy_gate.sh` (v4) is not shipped, `busy_gate_with_light_jobs.sh` is byte-identical to v5's.
 
 ## Test Summary
+New tests: tests/tools/test_host_queue_v6.py. Runs through the host queue (kit shape of v6a/b/c, planner-approved):
+- q227 (head 43464195e): 1396 passed, 1 skipped, 3 failed (1400 total). All three were mine: two standing-claim tests (`standing.claim` did not pass its clock to `approve`, so fixture asks older than 24 h expired; code fix) and the OOM test (`bytearray(n)` touches no memory, so the cap was never hit; test fix: allocate real bytes).
+- q228 (head 83c70ba93): 1398 passed, 1 skipped, 1 failed (1400 total). The failure was a real runner defect: on cancel the kit's EXIT trap did not finish, because the kit got several SIGTERMs (the session kill plus timeout's own forwarding) and a later one cut the trap short. Fix ceb8c25ad: one TERM to the kit's `timeout --foreground`, the grace, then end_session.
 
 ## Files Changed
 
