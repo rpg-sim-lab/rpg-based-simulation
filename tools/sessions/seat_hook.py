@@ -2,7 +2,8 @@
 """The one hook entry point for per-seat checks (TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING).
 
 A check is a function of the hook payload that returns a line or None. This runs the checks registered for the payload's
-`hook_event_name` and prints their lines as one `additionalContext`. A subagent's call (`agent_id`) is silent, and any
+`hook_event_name` and prints their lines as one `additionalContext` (`Stop` prints the `decision` of
+`stop_advisory.py` instead). A subagent's call (`agent_id`) is silent, and any
 error gives no output and exit 0.
 """
 from __future__ import annotations
@@ -16,11 +17,42 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 
+def unread_line(payload: dict) -> str | None:
+    """"N unread status lines", once per change of the newest line; None when nothing is unread."""
+    from tools.sessions import state as st  # noqa: PLC0415 - fail-open
+    from tools.sessions import status_lines as sl  # noqa: PLC0415
+    from tools.sessions.guard import find_session_instance  # noqa: PLC0415
+
+    root = st.state_root(payload.get("cwd") or ".")
+    seat = find_session_instance(root, str(payload.get("session_id") or ""))
+    if not seat or not sl.unread_count(seat, root=root):
+        return None
+    newest = sl.last_seq(root, seat)
+    if sl.cursor(root, seat, seat)["printed"] == newest:
+        return None
+    result = sl.read(seat, peek=True, root=root)
+    if not result.lines:
+        return None
+    sl.set_cursor(root, seat, seat, printed=newest)
+    urgent = sum(line.urgent for line in result.lines)
+    mark = f", {urgent} urgent" if urgent else ""
+    return f"{len(result.lines)} unread status lines{mark} (python3 tools/sessions/status_lines.py read)"
+
+
+def _stop(payload: dict) -> dict | None:
+    """The Stop event has its own output shape (`decision`), not `additionalContext`."""
+    from tools.sessions import state as st  # noqa: PLC0415 - fail-open
+    from tools.sessions.roster import load_roster  # noqa: PLC0415
+    from tools.sessions.stop_advisory import stop_advisory  # noqa: PLC0415
+
+    return stop_advisory(payload, load_roster(), st.state_root(payload.get("cwd") or "."))
+
+
 def _checks(event: str) -> tuple:
     """The checks registered for a hook event. Imported here, not at the top, so an import error stays fail-open."""
     from tools.sessions.context_size import context_warning  # noqa: PLC0415
 
-    return {"UserPromptSubmit": (context_warning,), "PostToolUse": (context_warning,)}.get(event, ())
+    return {"UserPromptSubmit": (context_warning, unread_line), "PostToolUse": (context_warning,)}.get(event, ())
 
 
 def run(payload: dict) -> dict | None:
@@ -28,6 +60,11 @@ def run(payload: dict) -> dict | None:
     if not isinstance(payload, dict) or payload.get("agent_id"):
         return None
     event = payload.get("hook_event_name")
+    if event == "Stop":
+        try:
+            return _stop(payload)
+        except Exception:  # noqa: BLE001 - a broken check never costs the turn
+            return None
     lines = []
     for check in _checks(event):
         try:

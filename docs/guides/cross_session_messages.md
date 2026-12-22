@@ -10,12 +10,16 @@ tags: [ai, process-improvement, governance]
 
 How long-lived sessions talk to each other. This is the working convention behind the role cards;
 the design and its rationale live in `docs/plans/agent_infrastructure/session_layer_working_process.md`
-sections 9.0 (classes and authorization), 9.2 (envelope) and 9.3 (rules), which stay binding. This
+sections 9.0 (classes and authorization), 9.2 (envelope) and 9.3 (rules), which stay binding except that
+`fyi` and `ack` are now status lines, not messages (owner #1093 7865194672). This
 page restates nothing the plan decides: it is the page a session reads when it is about to send or
 act on a message. **Advisory in v1**: nothing blocks, lints or logs a message (the `role_boundary`
 event is a later milestone).
 
 The rule: **information may bypass the hub; work assignment may not.**
+
+Messages are only for blocking questions, findings and authority decisions. Anything else is a status line: a
+message starts a turn that re-reads the receiver's whole context, a status line waits until the receiver looks.
 
 ## Classes
 
@@ -24,7 +28,8 @@ Each class is defined once here. `accepts_dispatch_from` is the receiving role's
 
 | Class | Who may send | Who may receive | Effect |
 |---|---|---|---|
-| `finding`, `fyi`, `ack` | any role | any role | No obligation to act. The receiver verifies before acting on it. |
+| `finding` | any role | any role | No obligation to act. The receiver verifies before acting on it. |
+| `fyi`, `ack` | not messages | n/a | Post a status line instead (see "Status lines"). |
 | `question` | any role, directly to the **named semantic owner** (`tools/sessions/route.py <path>` names it), across domains | the owner | The owner answers, or bounces once (see Rules). |
 | `status-request` | `lead-planner`, `lead-planner-u24`; each only to sessions on its own host | any role on the sender's host | Asks for a status line. Information only: it never authorizes work, and the receiver may answer or ignore it. |
 | `status-report` | any role | the lead seat on the sender's host (`lead-planner` on ubuntu, `lead-planner-u24` on u24desktop) | A short status (state, blocker, next step). No obligation to act; the lead's reading of it is advice, never a queue change. |
@@ -41,13 +46,41 @@ Until then it is a `finding` or a `question`: input the planner may use, not a w
 The first line is one self-contained sentence (the recipient's human sees only that line). Then:
 
 ```
-type: request | finding | handoff | question | fyi | ack
-batch: <id or none>        needs_user: yes|no
+type: request | finding | handoff | question
+batch: <id or none>
 artifact: <repo path, SHA, or PR#>
 asked: <the one thing wanted>
 ```
 
 Plain prose stays legal; the envelope is a convention and is linted nowhere.
+
+## Status lines
+
+`python3 tools/sessions/status_lines.py post --to <seat> --kind <kind> --state <state> --summary "..."`; a seat
+reads its own with `status_lines.py read` (`--peek` keeps the cursor). The lead's view of seats, the host queue
+and unread lines is `tools/sessions/seat_status.py`. Lines live under the session state root, never in the repo.
+
+- **Kinds:** `status`, `question` (needs `--requires-action`), `finding`, `owner_flag`. The legal states per kind
+  are in `tools/sessions/status_schema.py`.
+- **Owner flags:** `owner_flag` goes to a lead seat only, and the lead alone turns it into an owner ask. A
+  long-lived seat that is not the lead never asks the owner directly; a Stop-time advisory
+  (`tools/sessions/stop_advisory.py`) tells a seat that does.
+- **Urgent:** `--urgent` needs `--urgency` (blocked_work, new_defect, data_loss_or_security, broken_shared_infra
+  or real_deadline), `--severity`, `--expected-response` and `--fallback <seat>`. Nothing wakes the recipient by
+  itself: `post` prints `WAKE <seat> now: <id>` and the **posting** seat sends that line with `SendMessage`. With
+  no live session for the recipient, the line is also posted to the fallback seat.
+
+## Who handles each state
+
+| State a phase or seat ends in | Handled by | Within | Next step |
+|---|---|---|---|
+| question (for planner) | the named planner | its next stop | answers in the next phase prompt |
+| question (for designer) | the planner forwards it, or the designer answers in plan.md or its rulings file | planner's next stop | planner resumes the implementer |
+| blocked (a denied call, a missing allow) | the planner | next stop | planner fixes the allow request, or asks the lead; never worked around |
+| stalled or died (silent run, dead process) | the planner via reconcile | next planner SessionStart (and `--runs` once run records exist) | resume, restart fresh from files, or split the phase |
+| waiting_host | the runner; the planner only on `waiting_host` past the max wait | queue order | planner resumes with the console path when the job ends |
+| owner_flag | the lead | its next stop | the lead turns it into an owner ask on the approvals log, or answers from existing rules |
+| urgent (blocked work, new defect, data loss or security, broken shared infra, deadline) | the named recipient, else the fallback seat | its next prompt | acts, or escalates to the lead |
 
 ## Rules
 
