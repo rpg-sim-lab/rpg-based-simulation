@@ -10,7 +10,7 @@ on:
     # Once a day, clear of the other schedules; GitHub may start it hours late.
     - cron: "17 17 * * *"
   push:
-    branches: [evidence/nightly-batch-before-1203-kit]  # evidence branch only, never merged
+    branches: [evidence/nightly-batch-before-1203-s50-57-kit]  # evidence branch only, never merged
   workflow_dispatch:
     inputs:
       ref:
@@ -64,7 +64,7 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT: ${{ github.event_name }}
           REF_NAME: ${{ github.ref_name }}
-          SEEDS: ${{ inputs.seeds }}
+          SEEDS: "50 51 52 53 54 55 56 57"
           BATCH: ${{ inputs.batch }}
         run: |
           python -m tools.test_architecture.nightly_batch_runs plan --event "$EVENT" --ref-name "$REF_NAME" --sha "$(git rev-parse HEAD)" \
