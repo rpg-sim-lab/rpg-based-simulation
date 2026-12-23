@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-THE-KERNEL-RUNS-FIXTURE-IS-REPLACED-BY-LIVE-CHECKS
-phase: open
+phase: done
 date: 2026-12-23
 tags: [observability, testing]
 ---
@@ -15,7 +15,7 @@ tags: [observability, testing]
 Replace the recorded `kernel_runs.jsonl` with live checks
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -76,9 +76,15 @@ Run each world twice per test session and assert properties of the rows, not a c
 Revert the PR: the fixture and its two tests return.
 
 ## Implementation Notes
+The two live runs of a world are two module fixtures, not one: a single fixture took 40 s of the 60 s per-test limit (tests/conftest.py). The comparison test pays only for the second run. The kernel scenario subprocess no longer inherits the four rollback-flag variables.
 
 ## Test Summary
+Host job q306 at 3e330e95f: the characterization module, 19 passed; 9 one-line mutants (short run, non-LIGHT mode, hash-seed-dependent row, silent all_off_light, default flags differing, no body_died, repeated body_died, no lethal combat_damage, routine combat_damage in LIGHT) each turned its own test red; slowest setup 17.7 s. Kit and mutant script: host-local under rpg-measure/kernel-runs/.
 
 ## Files Changed
+- `tests/unit/observability/test_event_extractor_characterization.py`
+- `tests/unit/observability/extractor_characterization/corpus.py`
+- `tests/fixtures/event_extractor_characterization/kernel_runs.jsonl` (deleted)
 
 ## Completion Summary
+The recorded kernel-run fixture is gone; two live runs per world are checked by property. Known loss: a change of event output that shows only in real runs is no longer caught automatically.
