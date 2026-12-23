@@ -146,6 +146,7 @@ Observation, not asserted and not diagnosed: the guards close by about tick 19, 
 The older "not run" text below is superseded for the scenario only.
 
 Result: not run (0 tests executed; no host slot). Written and parsed only: `tests/unit/engine/test_danger_reports.py`, `tests/unit/content/test_danger_settings.py`, `tests/architecture/test_danger_reports_have_one_reader.py`, `tests/mechanic_scenarios/test_town_answers_an_attack.py`. Static only: ruff on changed src files adds no new finding; the faction-verdict scan finds one new row.
+- Region scenario (q357, 2026-12-23): the first cry the guards hear is the attacker's own (the shopkeeper hits the orc first, tick 1); the report about the shopkeeper is asserted apart.
 
 ## Files Changed
 
