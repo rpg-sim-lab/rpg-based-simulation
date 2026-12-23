@@ -82,6 +82,8 @@ rpg-designer's ruling on motive stage 2 (#715 7076126573; read notes at /mnt/dat
 Objective status, an existing typed field, gains a same-pass advance or complete. Any flight-hold state must be typed, with a lifecycle that ends when the threat ends.
 
 ## Implementation Notes
+- Note for the cognition milestone: COMBAT_RETREAT reads faction hostility only, so a predator never starts it (`src/ai/goals/scorers.py`, `scorers_support.py`; read, not executed). A1 therefore asserts on movement mode and flight reasons, not on a retreat project (rpg-planner, 2026-12-23).
+- A3 counts a cycle only for a stop made while the predator is within THREAT_RANGE or closing; a stop beyond that ends the flight (rpg-planner, 2026-12-23).
 
 ## Test Summary
 

@@ -1,7 +1,7 @@
 """TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT, invariants A1-A6 (rpg-designer 2026-11-22; readings of 2026-12-22), through the real kernel.
 
 2 predator/prey pairs chosen by properties (wolf over goblin, wolf over small_plant_eater) x 3 seeds. Every case must hold. "Flight" is a task reason in
-``MovementCandidateSelector.FLIGHT_REASONS``; KEEP_DISTANCE continues a started flight and never starts one. "Within 1 decision" reads "within ``CADENCE`` ticks".
+``MovementCandidateSelector.FLIGHT_REASONS``; a flight also shows as movement mode RETREAT; KEEP_DISTANCE continues a started flight and never starts one. "Within 1 decision" reads "within ``CADENCE`` ticks".
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.core.models.inventory import ItemStack
+from src.core.movement_modes import MovementMode
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, TaskComponent
 from src.core.strategic import (
@@ -38,6 +39,7 @@ WORLD = "frontier_living_world"
 CADENCE = 10
 CARRIED_ITEM = "iron_ore"  # not food: the carried load is what makes the town walk ask the subject back
 FLIGHT = MovementCandidateSelector.FLIGHT_REASONS
+RETREATING = str(MovementMode.RETREAT)
 # Seeds are picked only for non-vacuity (the predator closes inside THREAT_RANGE in the sated, starving and carrying scenes), never on a result: first three from 42 that pass (screen of 2026-12-22, run q277).
 SEEDS = {"goblin": (42, 43, 49), "small_plant_eater": (43, 44, 45)}
 CASES = [(prey, seed) for prey, seeds in SEEDS.items() for seed in seeds]
@@ -57,7 +59,6 @@ class Scene:
     carried: bool = False
     resolved_at: tuple[int, int] | None = None
     asleep: bool = False
-    prey_hp_share: float | None = None
 
 
 def _stage(prey_species: str, seed: int, scene: Scene) -> Stage:
@@ -74,8 +75,6 @@ def _stage(prey_species: str, seed: int, scene: Scene) -> Stage:
                                    status=ObjectiveStatus.RESOLVED)
         project = ProjectState(id="p1", kind=GoalKind.FATIGUE, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
         prey = replace(prey, strategic=replace(prey.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id="o1"))
-    if scene.prey_hp_share is not None:
-        prey = replace(prey, combat=replace(prey.combat, hp=max(1, int(prey.combat.max_hp * scene.prey_hp_share))))
     if scene.asleep:
         prey = replace(prey, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "REST", "reason": "REST_IN_PLACE"}),
                        biological=replace(prey.biological, sleep_debt=50.0), combat=replace(prey.combat, hp=100000, max_hp=100000, readiness=0.0))
@@ -109,7 +108,6 @@ def _run(stage: Stage, seed: int, ticks: int = 50, *, pin_wolf: bool = False) ->
                 "dist": manhattan_tile_distance(prey.navigation.position, wolf.navigation.position),
                 "closed": manhattan_tile_distance(was, wolf.navigation.position) < manhattan_tile_distance(was, was_wolf),
                 "stepped_closer": manhattan_tile_distance(prey.navigation.position, was_wolf) < manhattan_tile_distance(was, was_wolf),
-                "retreat_project": any(p.kind == GoalKind.COMBAT_RETREAT for p in prey.strategic.projects.values()),
                 "hit": prey.combat.last_hit_tick,
             })
     finally:
@@ -127,7 +125,10 @@ def _first_threat(rows: list[Row]) -> int | None:
 
 
 def _breaks(rows: list[Row]) -> list[tuple[int, str]]:
-    """Ticks where a started flight stopped while the predator was in reach or closing, and flight later resumed (A3 cycle)."""
+    """Ticks where a started flight stopped while the predator was in reach or closing, and flight later resumed (A3 cycle).
+
+    A stop with the predator beyond THREAT_RANGE and not closing ends that flight; a later one is a new flight, not a cycle.
+    """
     breaks: list[tuple[int, str]] = []
     gap: list[tuple[int, str]] = []
     started = False
@@ -139,7 +140,7 @@ def _breaks(rows: list[Row]) -> list[tuple[int, str]]:
         elif started and (r["dist"] <= THREAT_RANGE or r["closed"]):
             gap.append((r["tick"], r["reason"] or r["action"]))
         else:
-            gap = []
+            started, gap = False, []
     return breaks
 
 
@@ -157,15 +158,17 @@ def test_a1_a_still_predator_outside_threat_range_gives_no_flight(prey_species: 
     """A1: wary, no panic."""
     rows = _run(_stage(prey_species, seed, Scene(gap=WARY_DISTANCE + 1, wolf_hunger=0.0)), seed, pin_wolf=True)
     assert len(rows) == 50
-    flew = [(r["tick"], r["reason"]) for r in rows if r["reason"] in FLIGHT or r["retreat_project"]]
+    flew = [(r["tick"], r["reason"], r["mode"]) for r in rows if r["reason"] in FLIGHT or r["mode"] == RETREATING]
     assert not flew, f"flight from a predator that is not coming: {flew}"
     assert min(r["dist"] for r in rows) >= WARY_DISTANCE, _trail(rows)
 
 
 @case
 def test_a2_a_closing_predator_puts_the_prey_into_flight(prey_species: str, seed: int) -> None:
-    """A2: approach, then flee."""
-    _assert_flees(_run(_stage(prey_species, seed, Scene(gap=6)), seed))
+    """A2: approach, then flee. Also the positive control for A1: both of its readings can be true."""
+    rows = _run(_stage(prey_species, seed, Scene(gap=6)), seed)
+    _assert_flees(rows)
+    assert any(r["mode"] == RETREATING for r in rows), f"the flight never showed as movement mode RETREAT: {_trail(rows)}"
 
 
 @case
@@ -219,10 +222,3 @@ def test_a6_a_sleeping_prey_that_is_hit_wakes_and_flees(prey_species: str, seed:
     after = [r for r in rows if r["tick"] > hits[0] + 1]
     assert after and after[0]["action"] not in ("REST", "SLEEP"), f"still asleep after its next decision: {_trail(rows)}"
     assert any(r["reason"] in FLIGHT for r in after[: CADENCE + 1]), f"no flight within {CADENCE} ticks of the blow: {_trail(rows)}"
-
-
-@case
-def test_the_retreat_project_reading_can_be_true(prey_species: str, seed: int) -> None:
-    """Positive control for A1: a badly hurt prey with a closing predator adopts COMBAT_RETREAT, so A1's "no retreat project" reading is not blind."""
-    rows = _run(_stage(prey_species, seed, Scene(gap=6, prey_hp_share=0.25)), seed)
-    assert any(r["retreat_project"] for r in rows), f"no retreat project at a quarter of health: {_trail(rows)}"
