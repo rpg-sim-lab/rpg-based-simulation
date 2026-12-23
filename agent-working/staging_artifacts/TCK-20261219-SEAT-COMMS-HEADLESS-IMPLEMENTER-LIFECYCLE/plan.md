@@ -21,7 +21,7 @@ Inputs: ticket; investigation.md; epic plan 19902700f 1.1-1.6; owner #1093 78813
 |---|---|
 | 1.1 Identity | Kept: roster slot, `--name` = slot, per-ticket worktree, ticket in run state. Changed: a slot is held only while one worker runs. |
 | 1.2 Supervisor | Kept: detached `setsid` supervisor, record before the child, timeout + budget cap, stream-json, `wait`. Changed: one worker = one bounded step; the supervisor closes the run and frees slot and lease. Dropped: phase resume. |
-| 1.3 Permissions | Kept: `--permission-mode auto --permission-prompts none`, never bypass; denial = `blocked`. Deny rules needed (executed: auto mode ran a `curl`). |
+| 1.3 Permissions | Changed: `--permission-mode dontAsk --permission-prompts none`, never bypass; no credentials, short tool set, deny rules (section 6). |
 | 1.4 Run state | Changed: one record per worker run. `run_status.py` not built (C2 has `status_lines.py`). Resume re-binding dropped. |
 | 1.5 Start pack | Kept: capped pack, path in the prompt, measured. Dropped: `--resume` and "resume within 1 h" (executed: same cost as fresh). |
 | 1.6 Parallelism | Kept: per role slots, 3 headless runs per host, measurement lanes serial. |
@@ -139,18 +139,88 @@ role card (AC2), denial event for a deny rule, MCP elicitation and a blocking ho
 | Dirty worktree from a failed step | The next pack says so; nothing is reset or deleted. |
 | `--end` on a dirty or unmerged tree (child ticket) | Refuses unless run closed, PR merged, `git status --porcelain` empty, branch merged; never `--force`. |
 
-## 6. Owner bundle (list and text only; nothing applied or tried on live settings)
+## 6. Worker limits (planner v3, `c1-plan-review-v3-worker-limits.md`; replaces the v2 section and the 54-rule list, withdrawn)
 
-1. `registries/headless/agent-working-implementer-u24.json`, passed with `--settings`:
+Why: a Bash rule that constrains arguments is fragile (`/bin/rm`, `git -C . push` pass). Four layers, strongest first:
 
-   The final deny list is in section 9 (it replaces the 26-rule draft that stood here).
+1. **No credentials.** The worker env gets `GH_CONFIG_DIR=<empty folder in the run folder>`, `GIT_SSH_COMMAND=/bin/false`,
+   `GIT_TERMINAL_PROMPT=0`, and loses `GH_TOKEN`, `GITHUB_TOKEN`, `SSH_AUTH_SOCK`. The worker cannot read PRs or fetch: the
+   planner fetches first and the pack carries what is needed. SessionStart hooks must survive a failing `gh`.
+2. **Short tool set.** `--tools "Bash,Read,Edit,Write"`, `--strict-mcp-config` with knowledge-search only. `start` closes the
+   run as failed when the stream's init event lists any other tool.
+3. **Unlisted means refused.** `--permission-mode dontAsk` (replaces `auto`), `--setting-sources user,project` (no local file).
+4. **Deny rules** for what the project allows and a worker must not do (a deny wins over an allow).
 
-   A deny pattern is a **guard, not a boundary**: a shell can reach the same command another way (`git -C . push`, a script).
-   The path pattern syntax is **unverified**; the real run tries one denied call of each kind that is safe to try.
-2. The planner being allowed to run `headless_cli start` (it spawns an unattended agent; auto mode may refuse). Untested.
-3. Child ticket: the D4 entry in `session_authority.yaml`. No CLAUDE.md or `.claude/settings.json` change in C1.
+Settings file `registries/headless/agent-working-implementer-u24.json`, passed with `--settings`. `Write`, `Edit` and
+knowledge-search are already allowed by the project settings, so the only added allows are the three queue scripts:
 
-The build does not wait for the answer; the real run does.
+```json
+{
+ "permissions": {
+  "allow": [
+   "Bash(/mnt/data2/rpg-measure/lib/rpg_light.sh *)",
+   "Bash(/mnt/data2/rpg-measure/lib/host_ask.sh *)",
+   "Bash(/mnt/data2/rpg-measure/lib/host_wait.sh *)"
+  ],
+  "deny": [
+   "Bash(gh *)",
+   "Bash(git push *)",
+   "Bash(git branch -D *)",
+   "Bash(git branch -d *)",
+   "Bash(git update-ref *)",
+   "Bash(git remote *)",
+   "Bash(git config *)",
+   "Bash(git stash *)",
+   "Bash(git worktree *)",
+   "Bash(curl *)",
+   "Bash(wget *)",
+   "Bash(pkill *)",
+   "Bash(kill *)",
+   "Bash(killall *)",
+   "Bash(rm -*)",
+   "Bash(rm * -*)",
+   "Bash(docker *)",
+   "Bash(tmux *)",
+   "Bash(npm *)",
+   "Bash(npx *)",
+   "Bash(node *)",
+   "Bash(pip *)",
+   "Bash(pip3 *)",
+   "Bash(uv *)",
+   "Bash(systemd-run *)",
+   "Bash(systemctl *)",
+   "Bash(claude *)",
+   "Bash(python3 *launch.py*)",
+   "Bash(python3 *tools.sessions.launch*)",
+   "Bash(python3 *headless_cli start*)",
+   "Bash(*host_approve.sh*)",
+   "Bash(*host_queue.cli*approve*)",
+   "Edit(**/.claude/settings*.json)",
+   "Edit(**/CLAUDE.md)",
+   "Edit(**/registries/session_authority.yaml)",
+   "Edit(**/registries/headless/**)",
+   "Write(**/.claude/settings*.json)",
+   "Write(**/CLAUDE.md)",
+   "Write(**/registries/session_authority.yaml)",
+   "Write(**/registries/headless/**)"
+  ]
+ }
+}
+```
+
+**Stays open (goes on the owner page as is):** `python3 *` is allowed, so a script can do what a rule forbids, including
+network reads and local git changes; a worker can switch or reset its own branch. These limits stop mistakes, not a hostile
+program. **Unverified until the probe:** rule matching, and whether an allow matches an env-prefixed `rpg_light.sh` call.
+
+**Denials:** a refusal by these limits is recorded and counted and the worker's own status stands; any other refusal is
+`blocked`, with the lines to planner and host lead.
+
+**Probe (after the build, before the owner page):** a queued job, real `claude -p` with exactly these flags in a throwaway
+repo with no remote under `/mnt/data2/tmp-u24`, cost cap 2 USD, about 25 calls that must be refused and 15 that must pass. The
+planner sees the kit before it runs. A miss is reported, not patched on the spot.
+
+Also owner items: the planner being allowed to run `headless_cli start` (untested); the D4 entry in `session_authority.yaml`
+(child ticket). No CLAUDE.md or `.claude/settings.json` change in C1. The build does not wait; the real run does.
 
 ## 7. Files, tests, revert, acceptance criteria
 
@@ -215,22 +285,5 @@ parsing from trimmed spike streams; reconcile (dead with a result → `ok`, dead
     stop before spawn; stop against a supervisor write; a worker that ignores TERM; `timeout` dead with claude alive; a
     multi-line denied command; a crash before the status line; the real SessionStart hook for slot 3.
 
-**Deny list, final text for the owner ask** (`registries/headless/agent-working-implementer-u24.json`; still a guard, not a
-boundary; pattern matching **unverified** until the real run). A shell-style match of commit, status, log, `gh pr view/checks`,
-`host_ask.sh`, `host_wait.sh` and `headless_cli report` against the Bash rules hits none.
-
-```json
-{"permissions": {"deny": [
-  "Bash(git push)", "Bash(git push *)", "Bash(git -C * push*)", "Bash(git branch -D *)", "Bash(git branch -d *)",
-  "Bash(git update-ref *)", "Bash(git remote *)", "Bash(git config *)", "Bash(git stash *)",
-  "Bash(git worktree add *)", "Bash(git worktree remove *)", "Bash(gh pr create *)", "Bash(gh pr merge *)",
-  "Bash(gh pr edit *)", "Bash(gh pr comment *)", "Bash(gh pr review *)", "Bash(gh pr close *)", "Bash(gh pr reopen *)",
-  "Bash(gh pr ready *)", "Bash(gh issue *)", "Bash(gh workflow *)", "Bash(gh run cancel *)", "Bash(gh run rerun *)",
-  "Bash(gh repo *)", "Bash(gh release *)", "Bash(gh api -X *)", "Bash(gh api --method *)", "Bash(gh api * -X *)",
-  "Bash(gh api * --method *)", "Bash(gh api * -f *)", "Bash(gh api * -F *)", "Bash(curl *)", "Bash(wget *)",
-  "Bash(claude *)", "Bash(python3 -m tools.sessions.headless_cli start *)", "Bash(python3 -m tools.sessions.launch *)",
-  "Bash(pkill *)", "Bash(kill *)", "Bash(killall *)", "Bash(rm -r *)", "Bash(rm -rf *)", "Bash(*host_approve.sh*)",
-  "Bash(*host_queue.cli approve*)", "WebFetch", "SendMessage", "Edit(**/.claude/settings*.json)", "Edit(**/CLAUDE.md)",
-  "Edit(**/registries/session_authority.yaml)", "Edit(**/registries/headless/**)"
-]}}
-```
+**Deny list:** withdrawn; section 6 is the current text (mode, tools, environment, settings file). Where item 1 above says
+"our own deny list", read "our own limits, layers 1-4".
