@@ -105,7 +105,7 @@ def test_the_command_carries_every_limit_and_the_prompt_follows_p(world):
     folder = hr.run_dir(world[1], "TCK-1", record.run_id)
     argv = hw.worker_argv(target, record, folder, _REPO_ROOT, 90)
     assert argv[:6] == ["timeout", "-k", "1", "90", "claude", "-p"] and "pack.md" in argv[6]
-    pairs = dict(zip(argv, argv[1:]))
+    pairs = dict(zip(argv, argv[1:], strict=False))
     assert pairs["--permission-mode"] == "dontAsk" and pairs["--setting-sources"] == "user,project"
     assert pairs["--tools"] == "Bash,Read,Edit,Write" and pairs["--name"] == f"{ROLE}-3"
     assert "--strict-mcp-config" in argv and "bypassPermissions" not in " ".join(argv)
@@ -159,6 +159,49 @@ def test_timeout_dead_with_claude_alive_is_still_ended_at_the_deadline(world, mo
     monkeypatch.setattr(sup, "_watch", kill_timeout_first)
     done = _run(world, timeout_s=2)
     assert done.ended_at and done.status in ("failed", "stalled") and hr.marked_processes(done.run_id) == []
+
+
+def test_a_stop_after_the_environment_is_built_and_before_the_spawn_starts_no_worker(world, monkeypatch):
+    built = hw.worker_argv
+
+    def stop_then_build(target, record, folder, card_root, timeout_s):
+        hr.request_stop(world[1], record.run_id)
+        return built(target, record, folder, card_root, timeout_s)
+
+    monkeypatch.setattr(hw, "worker_argv", stop_then_build)
+    done = _run(world)
+    assert done.status == "stopped" and done.child is None
+
+
+def test_the_watcher_ends_the_processes_of_a_run_marked_stopped(world, monkeypatch):
+    monkeypatch.setenv("FAKE_MODE", "hang")
+    watch = sup._watch
+
+    def mark_then_watch(root, record, child, folder, timeout_s):
+        hr.update(root, record.run_id, stop_requested=True)  # no signal sent by the marker
+        return watch(root, record, child, folder, timeout_s)
+
+    monkeypatch.setattr(sup, "_watch", mark_then_watch)
+    started = time.monotonic()
+    done = _run(world, timeout_s=30)
+    assert done.status == "stopped" and time.monotonic() - started < 15 and hr.marked_processes(done.run_id) == []
+
+
+def test_an_unknown_planner_is_refused_before_anything_is_claimed(world):
+    with pytest.raises(hr.RunRefused, match="unknown planner seat"):
+        _claimed(world, planner="agent-working-planer-u24")
+    assert hr.all_runs(world[1]) == []
+
+
+def test_a_failure_after_the_claim_closes_the_run_as_failed(world, monkeypatch):
+    def full_disk(*_):
+        raise OSError("no space left")
+
+    monkeypatch.setattr(hw, "write_run_files", full_disk)
+    with pytest.raises(OSError, match="no space"):
+        _claimed(world)
+    (record,) = hr.all_runs(world[1])
+    assert record.status == "failed" and record.ended_at
 
 
 # ---- the planner's commands -------------------------------------------------------------------------

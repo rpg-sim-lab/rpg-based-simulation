@@ -74,8 +74,11 @@ Revert the PR; long-lived implementer cards are untouched until C5.
 ## Implementation Notes
 Built 2026-12-23 from plan.md (sections 6 and 9 override the earlier ones). Departures from the plan's file list: the worker's command, environment, files and start pack are in `headless_worker.py` and the stream and status rules in `headless_stream.py` (`launch.py` is unchanged; `build_command` is reused). Also: the step text must fit the start-pack cap with ticket and plan; processes left after claude exits are waited for until the deadline, then ended. `git worktree list` is denied to a worker (`git worktree *`); committing does not need it. Not done: the permission probe and the real run, so AC2 (role card on a real worker) is open, and whether the deny and allow rules match as written is unverified.
 
+Planner review of c12d2260b (F1-F4, S1-S3) fixed 2026-12-23: a stop is checked and the worker spawned under one lock hold; the shared search server starts without the worker's marker, seat or credential overrides; the run is marked notified only when every line is posted (and the host lead is told of a refused action at any end status, not only `blocked`); an unknown planner seat is refused at start. Other detached processes a worker can start: `git gc`/maintenance after a commit (inherits the marker, short-lived, ended with the run's processes at the deadline); the post-commit reindex runs in the foreground.
+
 ## Test Summary
 - 2026-12-23 light runs: `tests/tools/test_session_*.py` and `test_ci_workflow_test_coverage.py`, 1351 passed. New: `test_session_headless_runs.py`, `test_session_headless_worker.py` (a fake `claude` script; no real launch).
+- After the review fixes: `tests/tools/test_session_*.py`, `test_search_shared.py`, `test_seat_*.py`, `test_status_lines.py`, 1446 passed.
 - mypy on the new files: clean. Staged code-health ratchet: exit 0.
 
 ## Files Changed

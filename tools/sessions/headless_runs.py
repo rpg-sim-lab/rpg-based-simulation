@@ -13,6 +13,7 @@ import os
 import signal
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -92,6 +93,7 @@ class RunRecord:
     open_questions: list = field(default_factory=list)
     next_step_safe: str | None = None
     waiting_job: str | None = None
+    planner_notified_at: str | None = None
     notified_at: str | None = None
 
 
@@ -238,6 +240,25 @@ def claim(root: Path, request: RunRequest, supervisor: st.ProcessId, max_session
         )
         _write(root, record)
     return record
+
+
+def spawn_unless_stopped(root: Path, run_id: str,
+                         spawn: Callable[[], subprocess.Popen]) -> subprocess.Popen | None:
+    """Look for a stop and start the worker under one hold of the lock, so no stop falls between the two."""
+    with lock(root):
+        record = find_run(root, run_id)
+        if record is None or record.ended_at or record.stop_requested:
+            return None
+        child = spawn()
+        identity = st.process_identity(child.pid)
+        _update(root, run_id, child=asdict(identity) if identity else None)
+    return child
+
+
+def close_unstarted(root: Path, run_id: str) -> None:
+    """End, as failed, a claimed run whose preparation broke before a worker was started."""
+    with lock(root):
+        _update(root, run_id, status="failed", ended_at=_stamp(_now()))
 
 
 # ---- close and reconcile -------------------------------------------------------------------------
@@ -393,14 +414,19 @@ def _post(root: Path, record: RunRecord, to: str, summary: str) -> bool:
 
 
 def notify_ended(root: Path) -> None:
-    """Post the lines of every ended run that has none yet: at least once, so a crash here repeats a line."""
+    """Post the lines every ended run still owes; `notified_at` is set only once all of them are written.
+
+    At least once: a crash between a post and its mark repeats that line.
+    """
     for record in all_runs(root):
         if record.ended_at is None or record.notified_at is not None:
             continue
-        if not _post(root, record, record.planner, _planner_summary(record)):
-            continue
+        told = record.planner_notified_at is not None
+        if not told and _post(root, record, record.planner, _planner_summary(record)):
+            update(root, record.run_id, planner_notified_at=_stamp(_now()))
+            told = True
         refused = next((d for d in record.denials if not d["ours"]), None)
-        if record.status == "blocked" and refused:
-            _post(root, record, record.host_lead, _one_line(
-                f"{record.ticket_id}: a worker's call was refused. Owner types: {refused['owner_sentence']}"))
-        update(root, record.run_id, notified_at=_stamp(_now()))
+        lead_told = refused is None or _post(root, record, record.host_lead, _one_line(
+            f"{record.ticket_id}: a worker's call was refused. Owner types: {refused['owner_sentence']}"))
+        if told and lead_told:
+            update(root, record.run_id, notified_at=_stamp(_now()))

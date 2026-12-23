@@ -16,6 +16,7 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from tools import search_shared  # noqa: E402
 from tools.agent_working_paths import STAGING_ARTIFACTS, TICKETS  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
@@ -210,7 +211,8 @@ def test_a_hook_refusal_is_not_ours():
 
 def test_the_settings_file_keeps_the_four_edit_guards_and_the_three_queue_allows():
     settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
-    assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)"} <= set(settings["deny"])
+    assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)",
+            "Bash(python3 *headless_cli stop*)"} <= set(settings["deny"])
     assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)"]
 
 
@@ -303,6 +305,42 @@ def test_a_crash_before_the_status_line_is_made_good_by_the_next_reconcile(tmp_p
     hr.reconcile(tmp_path)
     hr.reconcile(tmp_path)
     assert len(sl.read(PLANNER, peek=True, root=tmp_path).lines) == 1 and hr.find_run(tmp_path, "r1").notified_at
+
+
+def test_a_refused_action_line_that_cannot_be_posted_is_retried_without_repeating_the_planners(tmp_path, monkeypatch):
+    post = sl.post
+
+    def no_lead(sender, to, *a, **k):
+        if to == "lead-planner-u24":
+            raise sl.StatusError("no instance record")
+        return post(sender, to, *a, **k)
+
+    monkeypatch.setattr(sl, "post", no_lead)
+    done = _closed_with_denial(tmp_path, "rm agent-working/agent-monitoring/data/x")
+    assert hr.find_run(tmp_path, done.run_id).notified_at is None
+    monkeypatch.setattr(sl, "post", post)
+    _seat(tmp_path, "lead-planner-u24")
+    hr.reconcile(tmp_path)
+    assert hr.find_run(tmp_path, done.run_id).notified_at
+    assert len(sl.read(PLANNER, peek=True, root=tmp_path).lines) == 1
+    assert len(sl.read("lead-planner-u24", peek=True, root=tmp_path).lines) == 1
+
+
+def test_the_shared_search_server_is_started_without_the_workers_identity(tmp_path, monkeypatch):
+    seen = {}
+
+    def popen(argv, **kw):
+        seen.update(kw["env"])
+        return type("P", (), {"pid": 1})()
+
+    worker = hw.worker_env({"PATH": "/usr/bin"}, f"{ROLE}-3", "r1", tmp_path)
+    for key, value in worker.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(search_shared, "_server_argv", lambda db: ["server"])
+    monkeypatch.setattr(search_shared, "_server_cwd", lambda db: tmp_path)
+    monkeypatch.setattr(search_shared.subprocess, "Popen", popen)
+    search_shared._spawn(tmp_path, tmp_path / "knowledge.db")
+    assert seen["PATH"] and not set(seen) & {hr.MARKER, "SEAT", "SESSION_ROLE", "GH_CONFIG_DIR", "GIT_SSH_COMMAND"}
 
 
 def test_seat_status_shows_open_runs_only(tmp_path):

@@ -111,6 +111,7 @@ python3 -m tools.sessions.headless_cli stop <run_id>
 - Limits: timeouts and budgets in `registries/headless/limits.yaml`; permissions in
   `registries/headless/<role>.json`, read from `origin/main` (never from the worker's tree). They stop mistakes, not a
   hostile program: `python3` is allowed.
+- A `run.json` that cannot be read is skipped by every command, so it does not hold its slot, ticket or worktree.
 - A quiet worker (20 minutes without output) is `stalled` but still open; `stop` ends every process that carries its
   `HEADLESS_RUN_ID`. A command that drops the environment escapes that marker.
 

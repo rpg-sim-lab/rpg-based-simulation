@@ -36,6 +36,7 @@
       "Bash(python3 *launch.py*)",
       "Bash(python3 *tools.sessions.launch*)",
       "Bash(python3 *headless_cli start*)",
+      "Bash(python3 *headless_cli stop*)",
       "Bash(*host_approve.sh*)",
       "Bash(*host_queue.cli*approve*)",
       "Edit(**/.claude/settings*.json)",
