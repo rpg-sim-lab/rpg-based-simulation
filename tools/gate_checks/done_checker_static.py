@@ -15,10 +15,12 @@ verifier for that subset:
   every real consumer of this contract branches only on the literal string `"FAIL"`, never on an
   assumption that only two values exist. `WARN` is reported and never blocks; the bookkeeping checks in
   `gate_verdicts.REPORT_ONLY_CONDITIONS` say it where they would FAIL (both aggregates).
-- Part B (`run_finalize_selfcheck`): the 4 post-Finalize conditions confirming Finalize's own
+- Part B (`run_finalize_selfcheck`): the 5 post-Finalize conditions confirming Finalize's own
   migration actually landed (agent-working/stored_artifacts/ complete and agent-working/staging_artifacts/ gone, ticket moved
   to agent-working/tickets/done/, exactly one working_log row, and — as of TCK-20260709-REGISTRY-REGEN-ON-CLOSE
-  — docs/REGISTRY.yaml regenerated with an entry for the closing ticket). Called directly via
+  — docs/REGISTRY.yaml regenerated with an entry for the closing ticket, and
+  TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK `done_frontmatter_valid`: the done/ ticket's
+  frontmatter is valid and canonical for its location). Called directly via
   `bash(...)` from the Finalize phase in `implement-ticket.js`; a FAIL here produces the one new
   status this ticket introduces, `FINALIZE_INCOMPLETE`.
 
@@ -1430,6 +1432,24 @@ def check_ticket_finalized(ticket_id: str) -> tuple[str, str]:
     return ("PASS", f"{done_path} exists and {inprogress_path} removed")
 
 
+def check_done_frontmatter_valid(ticket_id: str) -> tuple[str, str]:
+    """TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK: a post-close run executes only Part B, so the
+    precheck's `frontmatter_valid` never saw a closed ticket still saying `phase: open`. Applies the same
+    location-aware check (`validate_file` + `check_ticket_location_consistency`) to the done/ file, flat or one
+    folder deep. NA when no done/ file exists (`ticket_finalized` fails for that)."""
+    inprogress_path = TICKETS / "inprogress" / f"{ticket_id}.md"
+    done_path = next((c for c in _ticket_file_candidates(ticket_id) if c != inprogress_path and c.exists()), None)
+    if done_path is None:
+        return ("NA", f"no done/ file for {ticket_id}; nothing to validate")
+    errors = list(validate_file(done_path, registry=load_registry()))
+    location_errors = check_ticket_location_consistency(done_path, extract_frontmatter(done_path.read_text(encoding="utf-8")) or {})
+    errors += location_errors
+    if errors:
+        reason = "frontmatter_location_mismatch" if location_errors and len(errors) == len(location_errors) else "frontmatter_invalid"
+        return _fail("; ".join(errors), reason)
+    return ("PASS", f"Frontmatter valid and canonical for {done_path}")
+
+
 def check_working_log_exactly_one_row(
     ticket_id: str,
     csv_path: Path = TICKETS / "working_log.csv",
@@ -1662,7 +1682,7 @@ def run_advisory_checks(ticket_id: str, tier: str) -> list[dict]:
 def run_finalize_selfcheck(
     ticket_id: str, tier: str, regenerate_registry: bool = True, record_report_only: bool = True
 ) -> list[dict]:
-    """Aggregate all 4 Part B checks. Same return shape as `run_static_precheck`.
+    """Aggregate all 5 Part B checks (incl. `done_frontmatter_valid`). Same return shape as `run_static_precheck`.
 
     `regenerate_registry` chooses whether the registry check's tracked/staged guard applies (True: no guard, the
     pre-commit Finalize; False: the ticket must be tracked or staged). The check always generates to a temp path and
@@ -1670,6 +1690,7 @@ def run_finalize_selfcheck(
     checks = (
         ("migration_complete", check_migration_complete(ticket_id, tier)),
         ("ticket_finalized", check_ticket_finalized(ticket_id)),
+        ("done_frontmatter_valid", check_done_frontmatter_valid(ticket_id)),
         ("working_log_exactly_one_row", check_working_log_exactly_one_row(ticket_id)),
         (
             "registry_entry_regenerated",

@@ -77,8 +77,16 @@ Run the location-aware frontmatter check in finalize too.
 Revert the commit.
 
 ## Implementation Notes
+- Added `check_done_frontmatter_valid` to `tools/gate_checks/done_checker_static.py` and put it in `run_finalize_selfcheck` as the blocking condition `done_frontmatter_valid`, after `ticket_finalized`. Part B now has 5 conditions; both docstrings say so.
+- It runs `validate_file` and `check_ticket_location_consistency` on the done/ file (flat or one folder deep), and returns NA when there is none. Reason classes: `frontmatter_location_mismatch`, `frontmatter_invalid`.
+- `docs/agent-monitoring/schema.md` (`sub_reasons` row) lists the new condition and its classes.
+- Two test fixtures wrote a done/ ticket with active/open frontmatter (`_scaffold_finalize_repo`, `_write_disposition_ticket`); both are now historical/done. No assertion about another condition was weakened.
 
 ## Test Summary
+Run with `rpg_light.sh`:
+- `tests/tools/test_done_checker_static.py`: first run 1 failed, 191 passed (`test_disposition_closure_passes_full_finalize_selfcheck`, non-canonical fixture); after the fixture fix, 192 passed.
+- `test_done_checker_report_only.py`, `test_gate_verdicts.py`, `test_finalize_knowledge_index_refresh.py`, `test_proof_plan_advisory.py`, `test_cited_evidence_advisory.py`, `test_close_sequence_repairs.py` (all in `tests/tools/`): 91 passed.
+- ruff: not run.
 
 ## Files Changed
 
