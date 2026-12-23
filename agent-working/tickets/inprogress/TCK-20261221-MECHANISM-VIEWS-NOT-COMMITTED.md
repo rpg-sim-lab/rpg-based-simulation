@@ -84,6 +84,16 @@ Re-track the 5 files from the parent commit and restore the equality tests.
 ## Implementation Notes
 Stage A is TCK-20261221-MECHANISM-VIEWS-BUILT-IN-CI (its own PR, closes that ticket). The parallel-run window starts at that PR's merge and lasts one week or the next 3 mechanism PRs, whichever comes first. Stage B (this ticket's PR): `git rm --cached` + .gitignore, equality tests -> structural tests, test.yml:722 and route_scope.py:64, doc lines, rules_in_force row text to lead-planner-u24. Each step follows the 7-step contract; record each here.
 
+Stage B (2026-12-23, seven steps of #1093 7884291197):
+- Cost: the views were edited in 19 of the last 40 src PRs (ticket request).
+- Replacement: `make mechanism-*` locally; CI artifact from mechanism-views.yml.
+- Proof, normal and failure: structural tests and the unparseable-registry control.
+- Parallel run: five mechanism PRs (#1192, #1206, #1203, #1225, #1232); each main run built all 5 views byte-identical to the committed copies (run ids in investigation.md).
+- No loss: reader list in the stage A investigation; no link to a view is left dead outside the generated HTML, which now names the make command beside its sibling links.
+- Retire: 5 files untracked and ignored; `make mechanism-registry-html-check` left out of CI; priority view `--check` left out of route_scope.py. The Makefile target stays for a local freshness check.
+- Rollback: re-track the 5 files from 21d40906f and restore the equality tests and the two CI lines.
+- `registries/mechanisms.yaml`'s header comment still names the views; not edited (content is out of scope and the file is rpg-planner's).
+
 ## Test Summary
 
 ## Files Changed
