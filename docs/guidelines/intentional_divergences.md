@@ -4198,3 +4198,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Removed**: the weapon power term, the noise and the blend in the decision, `SelfCombatEstimate.estimated_power` and its condition modifiers (dead state), the combat term of the capability estimate with `combat_capability_against`, `CapabilityContext.for_combat` and `select_best_target`.
 - **Rationale**: **Unified** (one scale, one reader) and **Intentional Gameplay Change** (rpg-planner rulings on plan v3, 2026-12-20).
 - **Verification**: `tests/unit/engine/test_power_reads_go_through_the_seam.py`, `tests/unit/engine/test_power_judgement.py`, `tests/integration/scenarios/test_phase4_combat_engagement_scenarios.py`.
+
+### 2.284 A Finished Objective Gives No Direction (ch04 section 1; AGENCY-07; TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT)
+- **Legacy Behavior**: the step toward the current objective, the fatigue walk and the fast path's "objective owns the direction" hold did not read the objective's status, so a `RESOLVED` objective kept pulling its owner toward it.
+- **New Behavior**: a `RESOLVED` or `FAILED` objective gives no direction (rule text: Bible chapter 04 section 1). A body lodged for a fatigue project keeps its rest; leaving unrested sets the objective back to `ACTIVE`; an ejected body's fatigue project ends `ABANDONED` / `WAY_CLOSED`. No town walk target is written for a lodged body.
+- **Rationale**: **Bug Fix** (owner point 1, #715 7076062275).
+- **Verification**: `tests/unit/engine/test_a_finished_objective_gives_no_direction.py`, `tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py` (A4).
+- **Limits**: those of chapter 04 section 1. Flight holding (A3) is NOT fixed by this change (TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT, change 2).

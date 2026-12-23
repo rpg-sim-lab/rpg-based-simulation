@@ -4987,3 +4987,14 @@
   test_path: tests/unit/engine/test_leads_without_coordinates.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.275.
   support_boundary: 'Unit rows. The guild reads the true map (stopgap, owner #1093 7791882043) until TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS. APPROXIMATE carries the same information as VAGUE until the area band lands. 200, 800 and 600 ticks are unmeasured guesses. Guild visits run only where ENABLE_GUILD_QUEST_GENERATION is ON. The region walk/search has 0 walks and 0 looks in every gate world (q74, AREA spy). The scenario with an injected blocker is the only thing exercising it. It starts in gate worlds only when plan templates (cognition milestone) open material needs.'
+
+- id: STRAT-375
+  text: 'TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT, change 1 (ch04 section 1; AGENCY-07): a RESOLVED or FAILED objective gives no direction (core/strategic.py gives_direction); UNRESOLVED still does. A body lodged for a fatigue project keeps its rest, gets its objective back ACTIVE when it leaves unrested, and has the project ended WAY_CLOSED when ejected. No town walk target is written for a lodged body. Flight holding is not part of this entry.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/strategic.py (gives_direction), src/engine/tactical_objective.py (pursue_objective), src/engine/tactical_rest.py (_fatigue_target), src/systems/strategic_systems/intelligence.py, src/engine/lodging.py (_leaving_rest_projects), docs/mechanics/04_strategic_cognition.md section 1, docs/guidelines/intentional_divergences.md Section 2.284.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_a_finished_objective_gives_no_direction.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.284.
+  support_boundary: 'The slow path asks for status ACTIVE, so an UNRESOLVED objective owns the direction in the fast path only. Need and hunt predicates in engine/tactical.py and opening_steps.py still count a finished objective as current. An occupancy refusal of an exit keeps the body lodged while the re-activation write survives. A decided flight does not yet hold (A3, change 2 of the same ticket).'
