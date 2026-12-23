@@ -108,6 +108,7 @@ Revert the PR.
 - 2026-12-23: census run 1 paused for 8d after 9 of 79 directories; progress and reds in evidence/run1, raw rows in /data/vboxuser/item-census/run1 on the ubuntu host.
 - 2026-12-23: plan accepted by testing-planner and rpg-planner-ubuntu with changes. Scope item 2 moved to TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES, so this PR changes no file under src, data or config. The approach order above (list before code) is replaced: code first, reds read from a dispatched test.yml run.
 - 2026-12-23: 42d750ba0 (conftest change and guard) read and accepted by rpg-planner-ubuntu, pushed, test.yml dispatched: run 51291517230. Base for the red list: main 1f2487adb, run 51290818712.
+- 2026-12-23, rulings of rpg-planner-ubuntu on the red list (plan.md step 3): A, B and D as proposed. A: each lowered limit sits between "fits" and "does not fit" by one unit. The two plate tests declare the item in a function-scoped fixture. C: 12.0 (docs/mechanics/01_entity_anatomy.md:47, 10 + 15/5 - 1); cite the line, correct the comments, keep the exact assertion. All tests that name an unknown item are read; the same kind is fixed here: evidence/unknown_item_id_verdicts.md. A and D tests name or assert the refusal reason.
 
 ## Test Summary
 - Guard shown failing on the old conftest, 2026-12-23. This was NOT a pytest run: a plain Python process loaded the conftest file, installed its item table as the fixture does, and called the guard's function.
