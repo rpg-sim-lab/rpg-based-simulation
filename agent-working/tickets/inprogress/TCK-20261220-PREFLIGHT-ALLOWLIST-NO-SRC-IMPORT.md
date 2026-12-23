@@ -99,7 +99,9 @@ Result on this tree: 149 listed, 240 excluded of 389 (testing-planner's estimate
 ## Test Summary
 12-23, after the ruled rules: 76 passed via the live rpg_light.sh (test_preflight_scan.py, test_root_conftest_lazy_src.py, test_conftest_resource_budget.py). ruff clean on the two tools files and the test; code-health ratchet rc=0 on the 4 files; mypy clean on the 2 tools files. 
 Git-started programs (testing-planner's check, 12-23): a file naming a git hook or a setting that makes git run a program is excluded; the bare word "update" passes, `hooks/update` does not. 149 to 148, removing only test_post_commit_reindex_opt_in.py.
-First full run at 3cbbe0f7a (preflight_run, block on): rc=0, 2292 collected = 2275 passed + 17 skipped, 0 failed, no BLOCKED src import. Wall 112 s against the 120 s timeout; pytest's own 95 s. Peak memory 1073741824 bytes, which is the scope's MemoryMax (the cgroup figure counts page cache; no OOM). The 8 s margin and the reached cap are open for testing-planner.
+First full run at 3cbbe0f7a (preflight_run, block on): rc=0, 2292 collected = 2275 passed + 17 skipped, 0 failed, no BLOCKED src import. Wall 112 s against the 120 s timeout; pytest's own 95 s. Peak memory 1073741824 bytes, which is the scope's MemoryMax (the cgroup figure counts page cache; no OOM). The 8 s margin and the reached cap were raised with testing-planner.
+testing-planner accepted the scan and list (148) and asked for named files and two timeouts, built at 21281951e: preflight_run takes test file names (one unlisted name refuses the whole call), 120 s named, 240 s full.
+Measured at 21281951e. Three files by name: rc=0, 75 passed, 16.5 s wall (about 10 s of it the scan), anon peak 40 MB: AC3 is met for named files. Full list: rc=0, 2275 passed + 17 skipped, 104 s wall, anon peak 896081920 bytes (855 MiB of the 1 GiB cap), memory.events max=2171, oom_kill=0. anon is close enough to the cap (no swap) that testing-planner decides.
 
 ## Files Changed
 - tests/conftest.py (src block behind RPG_BLOCK_SRC_IMPORT)
