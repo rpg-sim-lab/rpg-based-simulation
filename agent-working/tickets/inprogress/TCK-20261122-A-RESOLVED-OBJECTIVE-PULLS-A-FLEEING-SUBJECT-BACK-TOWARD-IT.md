@@ -37,7 +37,7 @@ rpg-designer's ruling on motive stage 2 (#715 7076126573; read notes at /mnt/dat
 - This breaches owner point 1 ("a resolved goal never blocks"; Bible ch04 sentence) and point 3 (the AGENCY-07 amendment "flight holds once decided", owner #715 7076096298). Owner order: Step A = points 1-3, before Step B (#715, "fix 1-3 first, point 4 as separate step").
 
 ## Scope
-1. (a) A project whose active objective is RESOLVED advances to its next objective or completes in the same pass, so it stops pulling (ch04 goal lifecycle).
+1. (a) A RESOLVED or FAILED objective gives no direction. Its project advances or completes in the same pass, except a fatigue project whose body is lodged: it stays ACTIVE until the rest ends, and leaving unrested makes the objective ACTIVE again (or ends the project if the bed is gone). (2026-12-23, rpg-planner ruling; was "advances to its next objective or completes in the same pass", ch04 goal lifecycle.)
 2. (b) A decided flight holds while the same threat is present, per the AGENCY-07 amendment. Flight ends only when the threat term no longer holds, or at safety. The reach distance, safety and hysteresis are engineering; any constant goes in data.
 3. Mechanic-scenario tests (the tests/mechanic_scenarios pattern), with the designer's invariants verbatim (drafts/rpg-planner-goblin-fix-invariants.md):
    - N = 2 kind pairs chosen by properties (for example wolf→goblin, wolf→small_plant_eater) × 3 fixed seeds = 6 cases, and ALL must hold;
@@ -79,7 +79,9 @@ rpg-designer's ruling on motive stage 2 (#715 7076126573; read notes at /mnt/dat
 - Whether (a) alone removes the flip, or (b) is needed too. Both are in scope; the scenarios decide.
 
 ## Durable state, lifecycle and clocks
-Objective status, an existing typed field, gains a same-pass advance or complete. Any flight-hold state must be typed, with a lifecycle that ends when the threat ends.
+Objective status, an existing typed field, is read before an objective gives direction (ruling below). Any flight-hold state must be typed, with a lifecycle that ends when the threat ends.
+
+2026-12-23, rpg-planner ruling: A RESOLVED or FAILED objective gives no direction. Its project advances or completes in the same pass, except a fatigue project whose body is lodged: it stays ACTIVE until the rest ends, and leaving unrested makes the objective ACTIVE again (or ends the project if the bed is gone). No new field.
 
 ## Implementation Notes
 - Note for the cognition milestone: COMBAT_RETREAT reads faction hostility only, so a predator never starts it (`src/ai/goals/scorers.py`, `scorers_support.py`; read, not executed). A1 therefore asserts on movement mode and flight reasons, not on a retreat project (rpg-planner, 2026-12-23).

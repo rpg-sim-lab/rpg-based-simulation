@@ -34,43 +34,34 @@ Scenario file: 29 failed, 25 passed: A1 1 (goblin 43), A3 5 (all but goblin 42),
 - Goblin 43 t38 and 49 t58 may be a wrong scenario reading, not a src gap: q314 decides.
 - small_plant_eater 45 t42 (19 ticks, decision due after 9) is not explained by change 2: name its cause in change 2's plan.
 
-## Design-fit review 1 (change 1, 2026-12-23): NOT REVIEWABLE (no seam list), one blocker
+## Change 1 (A4): a finished objective gives no direction
 
-Read by the reviewer, nothing run. The amendments below are proposed to rpg-planner and replace the matching text under Change 1.
+Design-fit review 1 (2026-12-23): NOT REVIEWABLE (no seam list) and one blocker; its amendments, accepted by rpg-planner, are folded in here.
 
-- **Blocker (checked here by reading).** The predicate "status is ACTIVE" would freeze adventure-route projects: `domains/adventure/mapper.py` writes their objective `UNRESOLVED` inside an ACTIVE project, and today it is walked. Proposed: the predicate is "objective is not finished" (status neither RESOLVED nor FAILED). The slow path keeps its `== ACTIVE` as it is (not changed, so it is dropped from the reader table).
-- **Seam list.** One seam called from outside its module: `gives_direction(objective: ObjectiveState) -> bool` in `core/strategic.py`. The re-activation stays private to the lodging module. No new field, record or import exception.
-- **Re-activation, conditions.** Read the staged project and current project id, not only `entity.strategic` (a same-tick completion or suspension must not be overwritten). Write only when an exit tile was found. An occupancy refusal of the exit still keeps the body lodged while the write survives; state it in the code's limits and test it.
-- **Which projects.** Every non-terminal fatigue project (ACTIVE or SUSPENDED) whose active objective is RESOLVED, not only the current one: a suspended one is later resumed unchanged and would have no walk.
-- **Same tick.** The strategic pass on the leave tick still sees RESOLVED. A previously blocked leaver can get a REGROUP target that `drop_lodger_targets` drops and counts as `LODGER_TARGET_DROPPED` (documented as expected zero). To be tested; if it counts, rule on it before merge.
-- **`_fatigue_target`** returns `(False, None)` when the predicate is false; `(True, None)` would turn a resolved objective into a REST step.
-- **Not changed, named.** The need and hunt predicates in `engine/tactical.py` and `opening_steps.py` still count a resolved objective as current or as the need's way. They write no step toward it.
-- **Ticket.** Scope 1(a) and the Durable state section say a resolved objective advances or completes in the same pass; the plan keeps the project ACTIVE while lodged. Needs rpg-planner's ruling or a ticket amendment.
-- **Added tests.** An adventure-route project still walks; a lodger that switches project while lodged and later resumes fatigue still has a walk.
+**Predicate.** "This objective gives direction": status is neither RESOLVED nor FAILED. Not "is ACTIVE": `domains/adventure/mapper.py` writes an adventure-route objective `UNRESOLVED` inside an ACTIVE project and the fast path walks it today.
 
-## Change 1 (A4): a resolved objective gives no direction
-
-One predicate, "this objective gives direction" (objective status ACTIVE), beside `ObjectiveState`. No new field.
+**Seam list.** One seam called from outside its module: `gives_direction(objective: ObjectiveState) -> bool` in `core/strategic.py`, beside `ObjectiveState`. The re-activation is private to the lodging module. No new field, record or import exception. The predicate reads only the status, so it is coupled to no use case.
 
 | Reader that turns an objective into a step or holds the town walk | Today | Change |
 |---|---|---|
-| `engine/tactical_objective.py` `pursue_objective` (hostile-free path and pressing-need path) | no status read | no step unless ACTIVE |
+| `engine/tactical_objective.py` `pursue_objective` (hostile-free path and pressing-need path) | no status read | no step unless it gives direction |
 | `systems/strategic_systems/intelligence.py` fast path, "objective owns the direction" | point or entity target, status not read | reads the predicate |
-| same file, slow path | already `status == ACTIVE` | reads the predicate |
-| `engine/tactical_rest.py`, the fatigue walk position | no status read | reads the predicate |
+| `engine/tactical_rest.py` `_fatigue_target` | no status read | returns `(False, None)` when it gives none; `(True, None)` would start a REST where the body stands |
 
-Not in the list, and why: `engine/tactical.py` need-way helpers read only `target_entity_id` to decide hunt or not; `work_queue.py` already treats RESOLVED as finished. The probe names which of these readers actually wrote the step in each A4 red; a writer missing from the table is added before review.
+**Limits text.** The slow path keeps `== ACTIVE`, so an UNRESOLVED objective owns the direction in the fast path only. The need and hunt predicates in `engine/tactical.py` and `opening_steps.py` still count a finished objective as current or as the need's way; they write no step toward it. `work_queue` already treats RESOLVED as finished. The probe names no other writer of an A4 step.
 
-### Who re-activates the fatigue objective of a lodger that leaves unrested
-By reading: nobody. The only persisted ACTIVE project with a RESOLVED objective comes from `lodging.resolve_arrival`. A rested body's project is completed (`pipeline_phases/actions.py`, and the strategic pass). A body that leaves unrested keeps it, and today gets back to bed only because `pursue_objective` walks to the resolved target, where `building_arrival_update` issues REST again. With the predicate alone, that body would stand outside with a current project that gives no step.
+**Re-activation (`lodging.place_leavers`).** By reading, the only persisted ACTIVE project with a RESOLVED objective comes from `lodging.resolve_arrival`. A rested body's project is completed; one that leaves unrested keeps it and today gets back to bed only because `pursue_objective` walks the resolved target.
 
-So the same change re-activates it: where `lodging.place_leavers` steps a leaver out, a current ACTIVE fatigue project whose active objective is RESOLVED gets that objective back to ACTIVE, as a `StrategicUpdate` on the leaver's update. This keeps today's walk back to bed and the pinned lodged state (#823, divergence 2.155): the objective stays RESOLVED for as long as the body is lodged. A leaver woken by hunger or a threat still switches project through the normal decision.
+- Which projects: every non-terminal fatigue project (ACTIVE or SUSPENDED) whose active objective is RESOLVED, not only the current one (a suspended one is later resumed unchanged and would have no walk).
+- Read the staged project and current project id, so a same-tick completion or suspension is not overwritten.
+- Write only when an exit tile was found. An occupancy refusal of the exit keeps the body lodged while the strategic write survives: named in the limits and tested.
+- **Ejected, not leaving on its own** (building gone or not functional): no re-activation. Each such project ends `ProjectStatus.ABANDONED`, `ProjectEnd.WAY_CLOSED` through `end_record`. `way_closed_end` covers only the current project, so a SUSPENDED (or other non-current) one gets the same `end_record` from a private helper that leaves the current project and objective ids untouched; the current one also clears them, as `way_closed_end` does.
+- Otherwise the objective goes back to ACTIVE, as a `StrategicUpdate` on the leaver's update. The objective stays RESOLVED for as long as the body is lodged (divergence 2.155).
+- Order: the strategic pass and the actions phase run before occupancy, so readers see the write from the next tick and the leaver does not move again before then. On the leave tick the strategic pass still sees RESOLVED: a previously blocked leaver can get a REGROUP target that `drop_lodger_targets` drops and counts as `LODGER_TARGET_DROPPED`. Test it; above zero is a case for rpg-planner, the zero is not relaxed.
 
-Order against the readers: the leave step writes in the occupancy phase, so every reader sees ACTIVE from the next tick, and the leaver does not move again before then (2.155).
+Alternative not taken: re-activate when the fatigue goal is selected again (`live_record_route`); the body stands for up to a strategic cadence.
 
-Alternative not taken: re-activate when the fatigue goal is selected again (`live_record_route`). It waits for a goal pass, so the body stands for up to a strategic cadence.
-
-Tests: a lodger woken unrested steps out with an ACTIVE objective and lodges again when nothing else takes it (fails if only the predicate is added); a rested leaver's project is COMPLETED; the lodged state still shows ACTIVE project and RESOLVED objective.
+**Tests.** A lodger woken unrested steps out with an ACTIVE objective and lodges again when nothing else takes it (fails with the predicate alone). A rested leaver's project is COMPLETED. The lodged state still shows ACTIVE project and RESOLVED objective. An adventure-route project still walks. A lodger that switches project while lodged and later resumes fatigue still has a walk. A lodger ejected from a gone building ends WAY_CLOSED, current and suspended. Exit blocked. `LODGER_TARGET_DROPPED` stays zero.
 
 ## Change 2 (A3, own PR): no gap between the end of a flight leg and the next decision
 
