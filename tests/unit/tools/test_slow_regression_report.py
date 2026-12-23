@@ -285,6 +285,25 @@ def test_the_r3b_entries_own_no_neighbouring_guard(guard):
     assert srr.owner_of(f"{CORPUS}{guard}_grade_stability", srr.load_known_reds(REAL_KNOWN_REDS)) is None
 
 
+@pytest.mark.parametrize("test_id", [
+    "tests.perf.test_perf_movement::test_perf_movement[5000]",
+    "tests.perf.test_perf_passive_scaling::test_perf_passive_scaling[5000]",
+    "tests.perf.test_perf_strategic::test_perf_strategic[1000]",
+])
+def test_real_file_still_owns_each_parked_perf_test_that_fails(test_id):
+    owner = srr.owner_of(test_id, srr.load_known_reds(REAL_KNOWN_REDS))
+    assert owner is not None and owner["ticket"] == "TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE"
+
+
+@pytest.mark.parametrize("test_id", [
+    "tests.perf.test_perf_movement::test_perf_movement[1000]",
+    "tests.perf.test_perf_combat::test_perf_combat[500]",
+    "tests.arena.test_arena_stress::test_arena_stress_50v50",
+])
+def test_real_file_no_longer_owns_the_parked_perf_tests_that_pass(test_id):
+    assert srr.owner_of(test_id, srr.load_known_reds(REAL_KNOWN_REDS)) is None
+
+
 def test_real_file_has_no_corpus_catch_all_any_more():
     known = srr.load_known_reds(REAL_KNOWN_REDS)
     assert not [e for e in known if e["match"] == "tests.unit.worldassembly.test_corpus_diversity*"]
