@@ -90,6 +90,11 @@ None.
 A guard compares a run at test prices with a pin measured at game prices.
 
 ## Approach
+Order asked by rpg-planner, 2026-12-23 (seat: rpg-implementer-ubuntu-2, after R3b is merged):
+1. A list first: every test that runs the engine in-process, run at content prices, each red with its cause. Look for a test that needs the hardcoded table on purpose.
+2. Then rule red by red: a wrong expectation is corrected with evidence, a real economy defect gets its own ticket. No re-pin in one sweep.
+3. testing-planner reads the plan before code. It names test_behavioral_5k as a probable further case (code read only).
+
 Make the test table the content table, then fix the few tests that wanted the old numbers.
 
 ## Revert Path
