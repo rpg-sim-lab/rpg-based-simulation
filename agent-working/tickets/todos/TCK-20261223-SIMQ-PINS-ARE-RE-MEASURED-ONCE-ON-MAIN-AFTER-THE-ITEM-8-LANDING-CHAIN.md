@@ -74,6 +74,7 @@ R3b's row file, committed with its PR.
 - tools/test_architecture/slow_known_reds.yaml
 
 ## Assumptions / Open Questions
+- Depends on TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES, which lands first as its own PR (rpg-planner, 2026-12-23). Otherwise the pins hold game-price values while the guards run at test prices.
 - The owner's yes #1093 7950957676 covered only the re-pin of #1230. This one needs its own.
 - Landing R3b with the three slow tests red is a separate owner yes, asked together with R3b's merge.
 - testing-planner agreed on 2026-12-23: known-red entries for the three tests only after an owner yes, expiry 2027-01-31, removed by the re-pin PR.

@@ -81,7 +81,7 @@ None. Trace: /data/vboxuser/r3b-trace/repeat/findings.md on the ubuntu host.
 
 ## Assumptions / Open Questions
 - tests/conftest.py is shared: testing-planner reads the plan before the code.
-- Not dispatched.
+- Not dispatched. It lands before the SimQ re-pin and as its own PR, with every moved test listed (rpg-planner, 2026-12-23).
 
 ## Durable state, lifecycle and clocks
 None.
