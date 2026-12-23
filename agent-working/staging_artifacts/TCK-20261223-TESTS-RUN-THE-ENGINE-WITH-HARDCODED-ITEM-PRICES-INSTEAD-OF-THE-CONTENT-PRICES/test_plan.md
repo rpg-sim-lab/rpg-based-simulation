@@ -37,4 +37,4 @@ Then:
 4. Every test changed, its whole directory, the registry and content directories, tests/tools/test_root_conftest_lazy_src.py; then the slow tests of each touched domain.
 
 ## The xpass in tests/mechanic_scenarios
-Run 1 reported one. It is test_hunting_kill_to_meat.py `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at`, the only non-strict xfail of the directory (timing-dependent, owner decision #1093 7696934760; a strict one would have failed). It looks up herb, iron_ore and stone, so the new table can matter. Whether it also passes on base: open, read from main's run of the same lane, or else from run 2.
+Run 1 reported one. It is test_hunting_kill_to_meat.py `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at`, the only non-strict xfail of the directory (timing-dependent, owner decision #1093 7696934760; a strict one would have failed). It looks up herb, iron_ore and stone, so the new table can matter. It is there on base: main's run 51286769522 (48bf049e7, old table) also reports 1 xpassed and 2 xfailed in the lane that runs this directory. So the new table did not cause it.

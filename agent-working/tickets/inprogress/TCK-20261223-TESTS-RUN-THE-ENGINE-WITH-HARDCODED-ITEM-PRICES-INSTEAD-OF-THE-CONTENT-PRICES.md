@@ -105,10 +105,14 @@ Revert the PR.
 
 ## Implementation Notes
 - 2026-12-23: 34baf8a7a4a5b065c1d363dd997d3bd0b939758e pushed to origin/rpg-ubuntu-test-item-prices (plain push, no PR) on the owner's yes in the seat window, so that testing-planner can read the plan. It holds no src or test change.
-- 2026-12-23: census run 1 paused for 8d after 9 of 79 directories; rows in evidence/run1.
+- 2026-12-23: census run 1 paused for 8d after 9 of 79 directories; progress and reds in evidence/run1, raw rows in /data/vboxuser/item-census/run1 on the ubuntu host.
 - 2026-12-23: plan accepted by testing-planner and rpg-planner-ubuntu with changes. Scope item 2 moved to TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES, so this PR changes no file under src, data or config. The approach order above (list before code) is replaced: code first, reds read from a dispatched test.yml run.
+- 2026-12-23: 42d750ba0 (conftest change and guard) read and accepted by rpg-planner-ubuntu, pushed, test.yml dispatched: run 51291517230. Base for the red list: main 1f2487adb, run 51290818712.
 
 ## Test Summary
+- Guard shown failing on the old conftest, 2026-12-23. This was NOT a pytest run: a plain Python process loaded the conftest file, installed its item table as the fixture does, and called the guard's function.
+  - tests/conftest.py of bc4cc7ba2: `FAIL items the game does not have`, 50 items in the test table.
+  - tests/conftest.py of 42d750ba0: `PASS`, 40 items.
 
 ## Files Changed
 
