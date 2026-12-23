@@ -202,6 +202,7 @@ def test_module_loaded_from_a_file_location_disqualifies(tmp_path: Path) -> None
     [
         "HOOK = '.git/hooks/post-commit'\n",
         "HOOK = 'Pre-Push'\n",
+        "HOOK = '.git/hooks/update'\n",
         "ARGS = ['-c', 'core.hooksPath=x']\n",
         "ARGS = ['config', 'merge.mine.driver', 'sh']\n",
         "ARGS = ['-c', 'filter.x.smudge=sh']\n",
@@ -211,6 +212,12 @@ def test_git_started_programs_disqualify(tmp_path: Path, body: str) -> None:
     """Git started programs disqualify."""
     _plant(tmp_path, {**BASE, "tests/tools/test_a.py": body})
     assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
+
+
+def test_the_word_update_alone_is_not_a_hook(tmp_path: Path) -> None:
+    """The word update alone is not a hook."""
+    _plant(tmp_path, {**BASE, "tests/tools/test_a.py": "KIND = 'update'\n"})
+    assert _scan(tmp_path)["allowlisted"] == ["tests/tools/test_a.py"]
 
 
 def test_hook_name_in_a_docstring_is_prose(tmp_path: Path) -> None:

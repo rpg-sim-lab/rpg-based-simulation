@@ -39,7 +39,7 @@ ASYNC_LAUNCHES = frozenset({"create_subprocess_exec", "create_subprocess_shell",
 ALLOWED_PROGRAMS = frozenset({"git", "du", "df", "tar", "sleep"})
 GIT_HOOK_NAMES = frozenset(
     """applypatch-msg pre-applypatch post-applypatch pre-commit pre-merge-commit prepare-commit-msg commit-msg
-    post-commit pre-rebase post-checkout post-merge pre-push pre-receive update proc-receive post-receive post-update
+    post-commit pre-rebase post-checkout post-merge pre-push pre-receive proc-receive post-receive post-update
     reference-transaction push-to-checkout pre-auto-gc post-rewrite sendemail-validate fsmonitor-watchman
     post-index-change""".split()
 )
@@ -179,7 +179,7 @@ def _git_program_starts(tree: ast.AST) -> list[str]:
             text = node.value.casefold()
             name = text.rsplit("/", 1)[-1]
             setting = GIT_RUNS_A_PROGRAM.search(text)
-            if name in GIT_HOOK_NAMES:
+            if name in GIT_HOOK_NAMES or text.endswith("hooks/update"):  # "update" alone is an ordinary word
                 found.append(f"git may start a program (hook name {name})")
             elif setting:
                 found.append(f"git may start a program (setting {setting.group(0)})")
