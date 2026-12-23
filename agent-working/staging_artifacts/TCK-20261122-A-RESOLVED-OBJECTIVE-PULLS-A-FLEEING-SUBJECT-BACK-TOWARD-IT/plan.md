@@ -34,6 +34,20 @@ Scenario file: 29 failed, 25 passed: A1 1 (goblin 43), A3 5 (all but goblin 42),
 - Goblin 43 t38 and 49 t58 may be a wrong scenario reading, not a src gap: q314 decides.
 - small_plant_eater 45 t42 (19 ticks, decision due after 9) is not explained by change 2: name its cause in change 2's plan.
 
+## Design-fit review 1 (change 1, 2026-12-23): NOT REVIEWABLE (no seam list), one blocker
+
+Read by the reviewer, nothing run. The amendments below are proposed to rpg-planner and replace the matching text under Change 1.
+
+- **Blocker (checked here by reading).** The predicate "status is ACTIVE" would freeze adventure-route projects: `domains/adventure/mapper.py` writes their objective `UNRESOLVED` inside an ACTIVE project, and today it is walked. Proposed: the predicate is "objective is not finished" (status neither RESOLVED nor FAILED). The slow path keeps its `== ACTIVE` as it is (not changed, so it is dropped from the reader table).
+- **Seam list.** One seam called from outside its module: `gives_direction(objective: ObjectiveState) -> bool` in `core/strategic.py`. The re-activation stays private to the lodging module. No new field, record or import exception.
+- **Re-activation, conditions.** Read the staged project and current project id, not only `entity.strategic` (a same-tick completion or suspension must not be overwritten). Write only when an exit tile was found. An occupancy refusal of the exit still keeps the body lodged while the write survives; state it in the code's limits and test it.
+- **Which projects.** Every non-terminal fatigue project (ACTIVE or SUSPENDED) whose active objective is RESOLVED, not only the current one: a suspended one is later resumed unchanged and would have no walk.
+- **Same tick.** The strategic pass on the leave tick still sees RESOLVED. A previously blocked leaver can get a REGROUP target that `drop_lodger_targets` drops and counts as `LODGER_TARGET_DROPPED` (documented as expected zero). To be tested; if it counts, rule on it before merge.
+- **`_fatigue_target`** returns `(False, None)` when the predicate is false; `(True, None)` would turn a resolved objective into a REST step.
+- **Not changed, named.** The need and hunt predicates in `engine/tactical.py` and `opening_steps.py` still count a resolved objective as current or as the need's way. They write no step toward it.
+- **Ticket.** Scope 1(a) and the Durable state section say a resolved objective advances or completes in the same pass; the plan keeps the project ACTIVE while lodged. Needs rpg-planner's ruling or a ticket amendment.
+- **Added tests.** An adventure-route project still walks; a lodger that switches project while lodged and later resumes fatigue still has a walk.
+
 ## Change 1 (A4): a resolved objective gives no direction
 
 One predicate, "this objective gives direction" (objective status ACTIVE), beside `ObjectiveState`. No new field.
