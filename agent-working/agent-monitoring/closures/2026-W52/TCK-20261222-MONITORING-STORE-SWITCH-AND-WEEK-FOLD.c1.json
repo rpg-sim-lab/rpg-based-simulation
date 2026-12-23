@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "48bf049e7ef29a51bddfa4272fdc70afed99b6bc",
+  "close_ts": "2026-12-23T08:34:22Z",
+  "closure_id": "TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD",
+    "claude-TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD-1798014860544"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7c7609e6-e484-4e05-8cd4-6d6c740ccc6e": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "7c7609e6-e484-4e05-8cd4-6d6c740ccc6e"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD",
+  "tier": "standard",
+  "writer": "hand"
+}

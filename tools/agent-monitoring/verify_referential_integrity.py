@@ -42,7 +42,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from monitoring_shard_paths import shard_paths  # noqa: E402
+from monitoring_shard_paths import read_paths  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -77,7 +77,7 @@ def load_all_weeks(data_dir: Path, source: str) -> list[tuple[dict, str]]:
     # since TCK-20260925-MONITORING-SHARD-PER-PR-KEY-FIX). Previously an independent, drifted copy
     # of validate.py::load_data_glob_with_line_count()'s own logic, despite that function's own
     # docstring listing this file as a caller of it -- it never actually was one.
-    matched_paths = shard_paths(data_dir, source)
+    matched_paths = read_paths(data_dir, source)
     for path in sorted(matched_paths):
         week_folder = path.parent.name
         for i, line in enumerate(path.read_text().splitlines(), 1):

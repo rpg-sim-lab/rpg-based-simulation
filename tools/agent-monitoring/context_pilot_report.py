@@ -27,6 +27,7 @@ from typing import Any, Iterable, Iterator, Optional, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from monitoring_shard_paths import read_paths  # noqa: E402
 from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, iter_transcript_files  # noqa: E402
 
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
@@ -275,11 +276,11 @@ def main_checkout(repo_root: Path) -> Path:
 
 
 def monitoring_rows(main: Path, name: str) -> list[dict]:
-    """The rows of every `*<name>.jsonl` shard in the main checkout and its worktrees, each distinct row once."""
+    """The `<name>` rows of the main checkout and its worktrees, store-only rows included, each distinct row once."""
     roots = [main, *sorted((main / ".claude" / "worktrees").glob("*"))]
     lines: dict[str, None] = {}
     for root in roots:
-        for shard in sorted((root / AGENT_MONITORING / "data").glob(f"*/*{name}.jsonl")):
+        for shard in read_paths(root / AGENT_MONITORING / "data", name):
             lines.update(dict.fromkeys(shard.read_text(encoding="utf-8", errors="replace").splitlines()))
     rows = []
     for line in lines:

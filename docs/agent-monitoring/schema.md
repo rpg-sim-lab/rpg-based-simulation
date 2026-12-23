@@ -658,7 +658,7 @@ Already covered by the existing `agent-working/agent-monitoring/data/*/*.jsonl m
 `<identifier>.<kind>.jsonl` through `monitoring_batch_identifier.resolve_write_target()`, like runs, events and tools
 (`TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS`). The bare `<kind>.jsonl` they used before is one file
 every branch appended to: GitHub does not apply the `merge=union` attribute, so merging one PR left the others
-CONFLICTING. Readers take the bare file and the shards of a week together (`monitoring_shard_paths.week_kind_paths()`),
+CONFLICTING. Readers take the bare file and the shards of a week together (`monitoring_shard_paths.read_week_paths()`, which adds the week's store-only rows),
 and a week close folds the shards into the bare weekly file, skipping exact duplicate lines.
 
 ## `role_boundary` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.role_boundary.jsonl`)
