@@ -24,6 +24,10 @@ than reimplementing that normalization in SQL. It mirrors this repo's `agent-wor
 precedent: derived, gitignored, rebuildable, **never** the source of truth — the JSONL files below
 remain the sole write-path/append-only ground truth, untouched by the index or its build step.
 
+A build writes a temporary file beside the index and moves it into place with `os.replace`, so a parallel
+reader sees the old index, no index or a complete one. The finished index takes the build's start time, so a
+row added while it was being built leaves it stale.
+
 Run `make agent-monitoring-index` to (re)build it. `query.py` and `validate.py` **hard-require**
 the index to exist (exiting with an actionable "run `make agent-monitoring-index` first" error if
 it's missing) — a deliberate choice, since neither is meant to run without its data source.
@@ -654,7 +658,7 @@ Already covered by the existing `agent-working/agent-monitoring/data/*/*.jsonl m
 `<identifier>.<kind>.jsonl` through `monitoring_batch_identifier.resolve_write_target()`, like runs, events and tools
 (`TCK-20261222-SHARED-WEEKLY-MONITORING-FILES-CONFLICT-OPEN-PRS`). The bare `<kind>.jsonl` they used before is one file
 every branch appended to: GitHub does not apply the `merge=union` attribute, so merging one PR left the others
-CONFLICTING. Readers take the bare file and the shards of a week together (`monitoring_shard_paths.week_kind_paths()`),
+CONFLICTING. Readers take the bare file and the shards of a week together (`monitoring_shard_paths.read_week_paths()`, which adds the week's store-only rows),
 and a week close folds the shards into the bare weekly file, skipping exact duplicate lines.
 
 ## `role_boundary` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.role_boundary.jsonl`)
@@ -722,10 +726,12 @@ sweeps the main checkout's file like the other append-only kinds (above).
 
 ## `precompact` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.precompact.jsonl`)
 
-One row per compaction of a pilot seat (`TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
+One row per compaction of a seat with a compaction window: `testing-planner` and `testing-implementer` (#1093 7982978801;
+built as a pilot, `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
 written by `tools/sessions/seat_notes.py::precompact_text()`. Fields: `ts`, `session_id`, `seat`, `trigger`, `state`
-(`current`, `stale`, `missing`, or `unknown` when the check failed), `reasons`. No message content. Rows appear once the
-pilot seats are relaunched; the `PreCompact` hook is in `.claude/settings.json`. Folded and swept like the other append-only kinds.
+(`current`, `stale`, `missing`, or `unknown` when the check failed), `reasons`. No message content. The check runs when the
+summary is precomputed, 5 to 34 minutes before the compaction in the pilot (fix:
+`TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION`); the `PreCompact` hook is in `.claude/settings.json`. Folded and swept like the other append-only kinds.
 
 ## `gate_verdicts` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.gate_verdicts.jsonl`)
 
@@ -770,7 +776,7 @@ The long gate commands live in `tools/gate_checks/gate_cli.py`, which derives th
 | `verdict` | string | No | `PASS` or `FAIL` for these CLIs; an agent-verdict gate records its raw enum. |
 | `blocking` | bool | No | `true` when the verdict stopped the work (the CLI exited non-zero). A `FAIL` with `blocking: false` is a finding that did not stop anything (report-only checks, post-close precheck). |
 | `sub_results` | object | Yes | `{condition: PASS\|FAIL\|NA\|WARN}`, e.g. the done-checker checklist. `WARN` reported and did not block. On the five bookkeeping conditions (`gate_verdicts.REPORT_ONLY_CONDITIONS`: `working_log_no_row_yet`, `working_log_exactly_one_row`, `docs_to_update_coverage`, `staging_artifacts_complete`, `migration_complete`) it is a would-be `FAIL` (`TCK-20261208-DONE-CHECKER-BOOKKEEPING-CHECKS-REPORT-ONLY`); `data_runs_clean` also says `WARN` for leftover files. |
-| `sub_reasons` | object | Yes | `{finalize.<condition>: <reason class>}` for the FAILing (or report-only `WARN`) Finalize conditions only (`TCK-20261020-FINALIZE-SELFCHECK-RECORDS-FAIL-REASON-CLASS`); absent when nothing failed or the gate has no classes (precheck, other gates). Keys are a subset of `sub_results`' keys; a closed vocabulary, never evidence text. Classes: `registry_entry_regenerated`: `registry_file_missing` (no file on disk), `ticket_not_staged` (read-only check: the `done/` ticket exists but git neither tracks nor stages it, so no registry can index it), `registry_stale_on_disk` (a fresh registry has the `done/` entry, the file does not), `entry_absent` (no `done/` entry even in a fresh or regenerated registry); `migration_complete`: `stored_artifacts_missing`, `staging_not_cleaned`, `disposition_invalid`, `disposition_src_changes`; `working_log_exactly_one_row`: `no_row`, `duplicate_rows`; `ticket_finalized` (the first problem found): `ticket_not_in_done`, `ticket_still_inprogress`, `stale_todos_copy`. |
+| `sub_reasons` | object | Yes | `{finalize.<condition>: <reason class>}` for the FAILing (or report-only `WARN`) Finalize conditions only (`TCK-20261020-FINALIZE-SELFCHECK-RECORDS-FAIL-REASON-CLASS`); absent when nothing failed or the gate has no classes (precheck, other gates). Keys are a subset of `sub_results`' keys; a closed vocabulary, never evidence text. Classes: `registry_entry_regenerated`: `registry_file_missing` (no file on disk), `ticket_not_staged` (read-only check: the `done/` ticket exists but git neither tracks nor stages it, so no registry can index it), `registry_stale_on_disk` (a fresh registry has the `done/` entry, the file does not), `entry_absent` (no `done/` entry even in a fresh or regenerated registry); `migration_complete`: `stored_artifacts_missing`, `staging_not_cleaned`, `disposition_invalid`, `disposition_src_changes`; `working_log_exactly_one_row`: `no_row`, `duplicate_rows`; `ticket_finalized` (the first problem found): `ticket_not_in_done`, `ticket_still_inprogress`, `stale_todos_copy`; `done_frontmatter_valid`: `frontmatter_invalid`, `frontmatter_location_mismatch`. |
 | `inputs_ref` | object | No | What the gate looked at: `head_sha`, `cmd_sha` or `files_sha` (a hash of the command or file list), and `stdout_sha`/`exit_code` for an attested command. |
 
 Opt out with `--no-record` or `GATE_VERDICT_NO_RECORD=1` (`tests/conftest.py` sets it so no test writes into the

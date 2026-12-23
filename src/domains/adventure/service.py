@@ -8,7 +8,7 @@ and constructs the final bridge state using RouteToProjectMapper.
 """
 
 from __future__ import annotations
-from typing import Any, Dict, List, Tuple, Optional, TYPE_CHECKING
+from typing import Dict, List, Tuple, Optional, TYPE_CHECKING
 
 from src.core.state import EntityState, ResourceNodeState
 
@@ -39,7 +39,6 @@ class AdventureDecisionService:
         tick: int = 0,
         resource_nodes: Optional[Dict[int, ResourceNodeState]] = None,
         faction_directives: Optional[list] = None,
-        factions: Optional[Any] = None,
         culture_state: Optional["CultureState"] = None,
         legend_fact: Optional["LegendFact"] = None,
         belief_institutions: Optional[Tuple["BeliefInstitution", ...]] = None,
@@ -96,7 +95,6 @@ class AdventureDecisionService:
                 entity, cand,
                 resource_nodes=resource_nodes,
                 faction_directives=faction_directives,
-                factions=factions,
                 culture_state=culture_state,
                 legend_fact=legend_fact,
                 belief_institutions=belief_institutions,

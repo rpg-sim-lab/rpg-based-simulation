@@ -3834,19 +3834,14 @@
   support_boundary: null
 - id: SOC-260
   text: 'Genetic inheritance/combination (idea 32, Reproduction): GeneticsSystem.combine_profiles(parent_a,
-    parent_b, *, combat_lean, seed) -> GeneticProfile (src/systems/lifecycle_systems/genetics.py)
+    parent_b, *, seed) -> GeneticProfile (src/systems/lifecycle_systems/genetics.py)
     is GeneticsSystem/GeneticProfile''s first real, live, non-test, non-shim caller.
     Per attribute, the child multiplier is a convex combination of both parents''
     values, convex-blended with a generate_profile_from_seed(seed) perturbation draw
-    (0.6/0.4 weighting), then -- only when combat_lean is True and the attribute is
-    strength_mult/agility_mult/constitution_mult -- pulled 35% of the remaining distance
-    toward the 1.3 ceiling; the result is clamped to [0.8, 1.3]. Every step is a convex
-    combination of values already in that range or an explicit clamp, so the range
-    law holds by construction. combat_lean is True only when both parents'' IdentityComponent.role
-    == EntityRole.HERO; any other parent-role pairing (civilian CITIZEN/SHOPKEEPER,
-    WORKER/GUARD, or a mismatch) falls through to the same neutral default -- this
-    is the general fallthrough for any non-double-HERO pairing, not a rule scoped
-    narrowly to CITIZEN/SHOPKEEPER. LifecycleComponent gains genetic_profile: Optional[GeneticProfile]
+    (0.6/0.4 weighting), and the result is clamped to [0.8, 1.3]. Every step is a
+    convex combination of values already in that range or an explicit clamp, so the
+    range law holds by construction. The parents'' occupations do not shape the combination
+    (divergence 2.285). LifecycleComponent gains genetic_profile: Optional[GeneticProfile]
     (default None, to_canonical_dict() asdict()-serialized), written only through
     LifecycleUpdate.genetic_profile_set applied via LifecyclePatch.apply -- the sole
     authoritative LifecycleComponent write path, never a direct replace(). V2EntityBuilder.birth_record()
@@ -3857,7 +3852,8 @@
     no live spawn path yet populates a parent''s own genetic_profile. Cross-references
     SOC-259 (the birth-record schema this entry''s write path extends). The natural-creature
     and magical/demonic parentless spawn paths never pass parent profiles, so genetic_profile
-    stays None for those entities (confirmed by dedicated anti-drift test).'
+    stays None for those entities (confirmed by dedicated anti-drift test).
+    Note (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED, 2026-12-22): the parent_a_role/parent_b_role kwargs and the combat-lean bias named above are removed (divergence 2.285).'
   status: verified
   priority: P2
   legacy_evidence: null
@@ -3866,7 +3862,7 @@
     (LifecycleUpdate.genetic_profile_set, is_noop()/merge()); src/engine/patches.py
     (LifecyclePatch.apply()); src/core/builder.py (V2EntityBuilder.lifecycle(), V2EntityBuilder.birth_record()).
   proof_type: regression
-  test_path: tests/unit/progression/test_genetics.py::TestCombineGeneticProfiles::test_adventurer_parents_bias_toward_combat_attributes
+  test_path: tests/unit/progression/test_genetics.py::TestCombineGeneticProfiles::test_two_hero_parents_give_the_same_profile_as_two_citizen_parents
   divergence_note: null
   support_boundary: null
 - id: SOC-261
@@ -4392,10 +4388,23 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: src/core/guild_state.py (GuildState, GuildMembership, guild_memberships_of); src/core/update_models/world.py (GuildUpdate); src/engine/guild_clan_apply.py (apply_guild_updates, the one writer); src/engine/pipeline_phases/guild_join.py (GuildJoinPhase); src/ai/goals/guild_join_scorer.py; src/content/guild_affinity.py; src/worldbuilding/compiler.py (_seed_guild_hall); data/content/world/buildings.yaml (guild_hall); data/content/social/roles.yaml (guild_affinity); data/content/strategy/guild_settings.yaml (join_utility above visit_utility). Divergences 2.280 and 2.NN.
+  v2_evidence: src/core/guild_state.py (GuildState, GuildMembership, guild_memberships_of); src/core/update_models/world.py (GuildUpdate); src/engine/guild_clan_apply.py (apply_guild_updates, the one writer); src/engine/pipeline_phases/guild_join.py (GuildJoinPhase); src/ai/goals/guild_join_scorer.py; src/content/guild_affinity.py; src/worldbuilding/compiler.py (_seed_guild_hall); data/content/world/buildings.yaml (guild_hall); data/content/social/roles.yaml (guild_affinity); data/content/strategy/guild_settings.yaml (join_utility above visit_utility). Divergences 2.280 and 2.287.
   proof_type: regression
   test_path: tests/unit/engine/test_guild_join_phase.py::test_join_at_the_guild_hall_opens_one_membership; tests/unit/engine/test_guild_join_phase.py::test_death_closes_in_the_death_tick; tests/unit/engine/test_guild_join_phase.py::test_leave_closes_with_left; tests/unit/core/test_guild_state.py::test_two_guild_memberships_lookup_returns_both; tests/integration/worldassembly/test_guild_hall_per_module_world.py; tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py::test_a_join_that_is_not_above_the_visit_is_refused_naming_the_file_and_both_values
-  divergence_note: 'Divergences 2.280 and 2.NN (the join outscores the quest visit). Live leave traffic starts when stage 8c lets an adventurer lose its occupation; until then the leave path is proven by unit tests only.'
+  divergence_note: 'Divergences 2.280 and 2.287 (the join outscores the quest visit). Live leave traffic starts when stage 8c lets an adventurer lose its occupation; until then the leave path is proven by unit tests only.'
   support_boundary: 'The leave path is not reachable in play until stage 8c (TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP).
     A body whose hall cannot be reached chooses the join again after each give-up and
     starts no quest visit (TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE).'
+- id: SOC-283
+  text: 'Cooperation partner candidates: hostility alone removes a candidate and no
+    occupation adds a hire cost; cost_gold is 0 for every candidate, so HIRE_SUPPORT
+    is unreachable (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED).'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: src/domains/cooperation/providers.py::PartnerCandidateProvider.get_candidates;
+    src/domains/cooperation/evaluators.py
+  proof_type: contract
+  test_path: tests/unit/domains/cooperation/test_shopkeeper_has_no_partner_exception.py
+  divergence_note: intentional_divergences.md 2.285
+  support_boundary: null

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a819118242427cc4f82a6cf340ecf34a7b3ca6ee",
+  "close_ts": "2026-12-23T15:12:33Z",
+  "closure_id": "TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL",
+    "claude-TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL-1798038750633"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "eb9b6922-ca04-4d39-8892-7985b6a6b8e3": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "eb9b6922-ca04-4d39-8892-7985b6a6b8e3"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL",
+  "tier": "standard",
+  "writer": "hand"
+}

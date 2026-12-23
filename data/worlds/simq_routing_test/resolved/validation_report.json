@@ -267,18 +267,6 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
-      "message": "Faction_relationship 'hero_guild_to_goblin' is active but never consumed by any downstream component",
-      "target": "hero_guild_to_goblin"
-    },
-    {
-      "severity": "WARNING",
-      "rule_id": "CAT-DEAD-001",
-      "message": "Faction_relationship 'goblin_to_hero_guild' is active but never consumed by any downstream component",
-      "target": "goblin_to_hero_guild"
-    },
-    {
-      "severity": "WARNING",
-      "rule_id": "CAT-DEAD-001",
       "message": "Faction_relationship 'orc_to_goblin' is active but never consumed by any downstream component",
       "target": "orc_to_goblin"
     },
@@ -339,18 +327,6 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
-      "message": "Faction_relationship 'hero_to_town' is active but never consumed by any downstream component",
-      "target": "hero_to_town"
-    },
-    {
-      "severity": "WARNING",
-      "rule_id": "CAT-DEAD-001",
-      "message": "Faction_relationship 'town_to_hero' is active but never consumed by any downstream component",
-      "target": "town_to_hero"
-    },
-    {
-      "severity": "WARNING",
-      "rule_id": "CAT-DEAD-001",
       "message": "Faction_relationship 'arcane_to_dwarves' is active but never consumed by any downstream component",
       "target": "arcane_to_dwarves"
     },
@@ -365,6 +341,12 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Faction_relationship 'swamp_tribe_to_town' is active but never consumed by any downstream component",
       "target": "swamp_tribe_to_town"
+    },
+    {
+      "severity": "WARNING",
+      "rule_id": "CAT-DEAD-001",
+      "message": "Faction_relationship 'town_to_swamp_tribe' is active but never consumed by any downstream component",
+      "target": "town_to_swamp_tribe"
     },
     {
       "severity": "WARNING",
@@ -585,14 +567,14 @@
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
-      "message": "Faction_relationship 'forest_wardens_to_hero_guild' is active but never consumed by any downstream component",
-      "target": "forest_wardens_to_hero_guild"
+      "message": "Faction_relationship 'forest_wardens_to_town_council' is active but never consumed by any downstream component",
+      "target": "forest_wardens_to_town_council"
     },
     {
       "severity": "WARNING",
       "rule_id": "CAT-DEAD-001",
-      "message": "Faction_relationship 'hero_guild_to_forest_wardens' is active but never consumed by any downstream component",
-      "target": "hero_guild_to_forest_wardens"
+      "message": "Faction_relationship 'town_council_to_forest_wardens' is active but never consumed by any downstream component",
+      "target": "town_council_to_forest_wardens"
     },
     {
       "severity": "WARNING",
@@ -605,18 +587,6 @@
       "rule_id": "CAT-DEAD-001",
       "message": "Faction_relationship 'forest_wardens_to_merchants' is active but never consumed by any downstream component",
       "target": "forest_wardens_to_merchants"
-    },
-    {
-      "severity": "WARNING",
-      "rule_id": "CAT-DEAD-001",
-      "message": "Faction_relationship 'merchants_to_hero_guild' is active but never consumed by any downstream component",
-      "target": "merchants_to_hero_guild"
-    },
-    {
-      "severity": "WARNING",
-      "rule_id": "CAT-DEAD-001",
-      "message": "Faction_relationship 'hero_guild_to_merchants' is active but never consumed by any downstream component",
-      "target": "hero_guild_to_merchants"
     },
     {
       "severity": "WARNING",

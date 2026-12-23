@@ -8,7 +8,8 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from monitoring_shard_paths import per_identifier_shard_paths  # noqa: E402
+from monitoring_shard_paths import per_identifier_shard_paths, unexported_rows  # noqa: E402
+from monitoring_store import is_store_export  # noqa: E402
 from week_close import APPEND_ONLY_KINDS, WeekCloseError, is_finished  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
@@ -31,7 +32,7 @@ def weeks_needing_close(data_root: Path, today: date | None = None) -> list[tupl
                 continue
         except WeekCloseError:
             continue  # not an ISO-week directory
-        n = sum(len(per_identifier_shard_paths(week_dir, k)) for k in _KINDS)
+        n = sum(not is_store_export(p) for k in _KINDS for p in per_identifier_shard_paths(week_dir, k))
         if n:
             out.append((week_dir.name, n))
     return out
@@ -48,6 +49,31 @@ def nudge_message(pending: list[tuple[str, int]]) -> str | None:
     )
 
 
+def weeks_needing_export(data_root: Path, today: date | None = None) -> list[tuple[str, int]]:
+    """[(week, row_count)] for every finished week with rows in this host's store that no export holds yet. A host
+    that did not run the close is told nowhere else."""
+    today = today or date.today()
+
+    def finished(week: str) -> bool:
+        try:
+            return is_finished(week, today)
+        except WeekCloseError:
+            return False  # not an ISO-week directory
+
+    return unexported_rows(Path(data_root), finished)
+
+
+def close_nudge(data_root: Path, today: date | None = None) -> str | None:
+    """Both report-only lines (shards to fold, store rows to export), or None."""
+    lines = [nudge_message(weeks_needing_close(data_root, today))]
+    pending = weeks_needing_export(data_root, today)
+    if pending:
+        listing = ", ".join(f"{week} ({rows} row(s))" for week, rows in pending)
+        lines.append(f"agent-monitoring-store: this host's store holds rows of finished week(s) that git does not: {listing}. "
+                     "Report only: `python3 tools/agent-monitoring/monitoring_store_export.py --week <YYYY-Www>`, then commit.")
+    return "\n".join(line for line in lines if line) or None
+
+
 if __name__ == "__main__":
-    msg = nudge_message(weeks_needing_close(AGENT_MONITORING / "data"))
+    msg = close_nudge(AGENT_MONITORING / "data")
     print(msg or "No finished week has shards.")

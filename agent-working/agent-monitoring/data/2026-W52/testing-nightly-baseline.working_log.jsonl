@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-22T18:29:42.776878Z", "ticket_id": "TCK-20261223-THE-NIGHTLY-BATCH-TRIAL-BASELINE-IS-TWO-RUNS-OF-16-SEEDS-ON-MAIN", "title": "Set the nightly batch trial baseline", "status": "DONE", "summary": "baseline_run_ids set to two 16-seed runs on a2111e0f0; DuckDB address-space ticket filed", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

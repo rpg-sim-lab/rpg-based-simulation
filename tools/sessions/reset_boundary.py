@@ -94,9 +94,9 @@ def read_rows(root: Path, data_dir: Path | None = None) -> list[dict]:
     base = Path(data_dir) if data_dir is not None else _data_dir(root)
     try:
         sys.path.insert(0, str(_REPO_ROOT / "tools" / "agent-monitoring"))
-        from monitoring_shard_paths import week_kind_paths
+        from monitoring_shard_paths import read_week_dirs, read_week_paths
 
-        for path in (p for week in sorted(base.glob("*")) for p in week_kind_paths(week, KIND_NAME)):
+        for path in (p for week in read_week_dirs(base) for p in read_week_paths(week, KIND_NAME)):
             for line in path.read_text(encoding="utf-8").splitlines():
                 try:
                     row = json.loads(line)

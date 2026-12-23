@@ -1,0 +1,26 @@
+/data/vboxuser/Work/rpg-based-simulation/.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_urban_political_seed123_500t_cognition_grade_stability __________
+tests/unit/worldassembly/test_corpus_diversity.py:690: in test_urban_political_seed123_500t_cognition_grade_stability
+    assert not band_failures, (
+E   AssertionError: urban_political_seed123_500t -- 1 trial(s) drifted beyond anchor band:
+E       trial 0 COGNITION: pillar gained data (anchor is no-data, live='B'): re-anchor under a ruling
+E   assert not ["  trial 0 COGNITION: pillar gained data (anchor is no-data, live='B'): re-anchor under a ruling"]
+----------------------------- Captured stdout call -----------------------------
+trial 0 COGNITION: at_the_line: none
+=============================== warnings summary ===============================
+../../../../Work/rpg-based-simulation/.venv/lib/python3.13/site-packages/anyio/pytest_plugin.py:14
+  /data/vboxuser/Work/rpg-based-simulation/.venv/lib/python3.13/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/worldassembly/test_corpus_diversity.py::test_urban_political_seed123_500t_cognition_grade_stability
+1 failed, 1 warning in 31.52s

@@ -259,18 +259,18 @@ EXPECTED_DISTINCT_POPULATED_FACTIONS: dict[str, int] = {
     "wilderness_survival": 3,
     "sandbox_world": 4,
     "highland_traverse": 3,
-    "urban_political": 4,
+    "urban_political": 3,  # 8d: the hero trio are the town council's people, so hero_guild has no population here
     "dungeon_crawl": 2,  # TCK-20261004-CLOSED-P1-BALANCE-FIX-WRITTEN-TO-NON-RUNNING-WORLD-DEFINITION: the accepted 2-module remedy now runs; was 4, a faithful count of the unintended 4-module world that ran
     "swamp_border_world": 5,
-    "simq_routing_test": 5,
+    "simq_routing_test": 4,  # 8d, as urban_political
     "frontier_living_world": 7,
     "generated_frontier_3_42": 7,
     "frontier_extended": 10,
     # new — TCK-20260704-SIMQ-CORPUS-STRESS-WORLDS (re-confirmed against each world's own
     # world_compile_report.json, not eyeballed from world.yaml).
-    "crowded_frontier": 6,
+    "crowded_frontier": 5,  # 8d, as urban_political
     "resource_dense_basin": 4,
-    "frontier_marches": 10,
+    "frontier_marches": 9,  # 8d, as urban_political
 }
 
 # The 10 modules Step 4 (of the corpus-uplift ticket this constant originates from) brought

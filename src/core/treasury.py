@@ -6,7 +6,11 @@ folds `StateUpdate.resource_updates` into); this module is the one place that kn
 the resolver cannot disagree about which key is whose.
 
 Debt (rpg-planner's engineering ruling): the account unit is the four-value legacy bucket (`Faction`) that regions and entity identity are
-defined on, so catalog factions that share a bucket share one treasury (today only HERO_GUILD owns regions, so the effect is nil). A typed
+defined on, so catalog factions that share a bucket share one treasury. Towns are held by TOWN_COUNCIL: its bucket is the purse towns spend.
+The forest wardens and the dwarven mine clan are declared members of it, but a faction's starting coin reaches its declared bucket only in a
+world where the faction has a population: the wardens in frontier_extended and simq_scale_stress_seed42, the dwarves in none. Elsewhere the
+compiler guesses the bucket from the name and theirs lands in NEUTRAL (TCK-20261222-UNPOPULATED-FACTIONS-COIN-GOES-TO-A-BUCKET-GUESSED-FROM-THE-NAME).
+The hero guild's bucket holds its own starting coin, idle, until the faction goes (M1 item 8, stage 8e). A typed
 `AuthoritativeState.treasuries` keyed by catalog faction belongs with M2's ledger.
 """
 from __future__ import annotations

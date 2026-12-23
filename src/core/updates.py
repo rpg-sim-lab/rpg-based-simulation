@@ -533,7 +533,8 @@ class StateUpdate:
         new_scars_add_or_update = list(self.scars_add_or_update)
         new_scars_remove = set(self.scars_remove)
         new_trace = list(self.transaction_trace)
-        new_processed_ids = set(self.processed_transaction_ids)
+        # Dict keys, not a set: transaction ids are strings, so a set would list them in PYTHONHASHSEED order. The removal ids above are ints.
+        new_processed_ids = dict.fromkeys(self.processed_transaction_ids)
         new_rejection_events = list(self.rejection_events)
         new_world_events_add = list(self.world_events_add)
         new_quest_registry_add = list(self.quest_registry_add)
@@ -601,7 +602,7 @@ class StateUpdate:
             new_scars_add_or_update.extend(other.scars_add_or_update)
             new_scars_remove.update(other.scars_remove)
             new_trace.extend(other.transaction_trace)
-            new_processed_ids.update(other.processed_transaction_ids)
+            new_processed_ids.update(dict.fromkeys(other.processed_transaction_ids))
             new_rejection_events.extend(other.rejection_events)
             new_world_events_add.extend(other.world_events_add)
             new_quest_registry_add.extend(other.quest_registry_add)

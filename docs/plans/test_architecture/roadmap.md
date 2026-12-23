@@ -148,7 +148,7 @@ Tests without an approved claim appear only as *executed evidence*:
   - unknown impact triggers the **PR-eligible fallback**: every always-on PR job that holds core-RPG
     tests, plus the path-filtered core-RPG lanes forced on (the scenario lane, today inside
     `perf-cert-arena`, and `migration-lanes`). Jobs that CI runs only on `main`, nightly or by
-    manual dispatch (`slow`, `simq-grade-drift`) are **not** part of the PR fallback. Their results
+    manual dispatch (`slow`, the SimQ nightly) are **not** part of the PR fallback. Their results
     are reported separately as nightly evidence, never as PR evidence;
   - it reports *selected*, *lane-triggered* and *executed* as three separate facts.
 

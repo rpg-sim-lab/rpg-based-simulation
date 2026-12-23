@@ -72,6 +72,13 @@ class DefaultSemanticsService:
         defn = self._get_default_definition()
         return float(defn.default_tax_share) if defn else 0.0
 
+    def get_default_town_owner(self) -> str:
+        """The catalog faction that holds a town region declaring no owner. Raises when no profile is loaded: an owner is content, never a guess."""
+        defn = self._get_default_definition()
+        if not defn:
+            raise ValueError("no default compile profile is loaded (defaults.yaml), so a town region has no default owner")
+        return str(defn.default_town_owner)
+
     def _get_default_definition(self) -> Any:
         """Finds the first available compile defaults definition in the loaded catalog repository."""
         if not self.repo.defaults:

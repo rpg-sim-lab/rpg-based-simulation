@@ -51,7 +51,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate import load_jsonl_with_line_count  # noqa: E402
-from monitoring_shard_paths import shard_paths  # noqa: E402
+from monitoring_shard_paths import read_paths  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -78,7 +78,7 @@ def week_shards(
     week range. String comparison is correct for "YYYY-Wnn" labels (matches iso_week() /
     week_range()'s own convention in generate_retro.py). None on either side means unbounded."""
     shards = []
-    all_shards = shard_paths(data_dir, source)
+    all_shards = read_paths(data_dir, source)
     for shard in sorted(all_shards):
         week = shard.parent.name
         if since_week and week < since_week:

@@ -29,7 +29,6 @@ _KS_STUB._hybrid_score = MagicMock(return_value=0.5)
 _KS_STUB._index_owner_root = lambda db: None
 _KS_STUB.not_indexed_note = lambda db, root: None
 
-sys.modules.setdefault("knowledge_search", _KS_STUB)
 # sentence_transformers and sqlite_vec are lazy imports inside _ensure_loaded() —
 # do NOT stub them at module level to avoid poisoning _check_deps() in other test files.
 
@@ -38,7 +37,11 @@ def _load_mcp_module():
     spec = importlib.util.spec_from_file_location("search_mcp_test", _MCP_PATH)
     mod = importlib.util.module_from_spec(spec)
     sys.modules["search_mcp_test"] = mod
-    spec.loader.exec_module(mod)
+    # The stub is in sys.modules only while search_mcp binds it, so no other test file picks it up, and this one
+    # does not pick up theirs (TCK-20261222-FOUR-SEARCH-TOOL-TESTS-FAIL-LOCALLY-AND-CI-DOES-NOT-SHOW-IT).
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setitem(sys.modules, "knowledge_search", _KS_STUB)
+        spec.loader.exec_module(mod)
     return mod
 
 

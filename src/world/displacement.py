@@ -24,9 +24,7 @@ class DisplacementService:
     displaced entity's home -- distinct from idea 39's faction-mutation trigger and
     idea 56's loyalty-drift signal, which are unrelated social/political mechanisms."""
 
-    # One tier above CalamityService.apply_calamity_consequences()'s own hazard_level > 0.5
-    # threshold -- that threshold gates calamity_intensity *growth*, this one gates its
-    # *consequence* (displacement), deliberately distinct events on the same underlying signal.
+    # The calamity_intensity above which a region displaces its living population.
     DISPLACEMENT_THRESHOLD: float = 0.6
 
     @staticmethod

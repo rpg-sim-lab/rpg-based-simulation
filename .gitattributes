@@ -33,4 +33,7 @@
 # the copy whose bytes match `main` and delete the other — deleting the copy that
 # *doesn't* match main just re-triggers the same duplication on the next such merge.
 agent-working/agent-monitoring/data/*/*.jsonl text eol=lf merge=union
+# A store export (`<host-id>@store.<kind>.jsonl`) is rewritten whole and marks how many store rows git holds: two
+# branches that export one week must conflict (run the export again), not union.
+agent-working/agent-monitoring/data/*/*@store.*.jsonl !merge
 agent-working/tickets/working_log.csv text eol=lf merge=union

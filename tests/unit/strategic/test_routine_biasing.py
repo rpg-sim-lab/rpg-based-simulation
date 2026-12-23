@@ -49,7 +49,7 @@ def test_routine_and_role_biasing(monkeypatch):
     
     print("\nThe tired hero takes the sleep goal.")
 
-def test_role_biasing(monkeypatch):
+def test_a_shopkeeper_gets_no_role_boost(monkeypatch):
      # Setup state at Day (12:00)
     state = AuthoritativeState(tick=100, seed=42, world_time=1200)
     
@@ -70,6 +70,4 @@ def test_role_biasing(monkeypatch):
     # Evaluate shopkeeper
     update_sk = StrategicIntelligenceSystem.evaluate_strategic_intent(state, shopkeeper, force=True)
     
-    assert "shopkeeping" in update_sk.current_project_id_set
-    
-    print("\nSuccessfully demonstrated Role-based Shopkeeping bias.")
+    assert "sleep" in update_sk.current_project_id_set
