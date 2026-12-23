@@ -124,9 +124,11 @@ frontend image.
    for other projects (expect only the github-mcp-server containers; touch none), no pytest or measurement process.
    **Secrets.** `SECRETS=/data/vboxuser/platform-secrets` (outside git and every worktree, so the next proof doesn't
    lose them again). `mkdir -p $SECRETS`, then follow the recipe at the top of `compose.yaml` there:
-   `grafana_admin_password`, `ntfy_topic` and an empty `ntfy_token`, mode 644. Symlink the worktree's
+   `grafana_admin_password` (new), plus an empty `ntfy_topic` and an empty `ntfy_token` so compose parses (Grafana's
+   guard refuses to start on either while empty; step 6 fills both), mode 644. Symlink the worktree's
    `docker/secrets -> $SECRETS` (gitignored). Contents are never printed, never on argv, never copied into the repo.
-   0a. Image prune as in Disk above.
+   0a. Image prune as in Disk above. Copy the untagged-image listing (repository, id, size, created) into this
+   ticket's Implementation Notes before the prune (lead-planner, 2026-12-24).
 1. Prove `tools/loadtest/stack_guard.sh` in dry mode: a memory `WOULD DOWN` and a disk `WOULD DOWN`
    (`MAX_DISK_PCT=1 DISK_PATHS=/data`), as on 12-04.
 2. `$DC pull` of the seven bumped images plus loki, node-exporter and docker-socket-proxy (unchanged, already local)
@@ -138,10 +140,20 @@ frontend image.
    `/data/vboxuser/platform-backups/TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF/redis_data_before.tgz`.
    sha256 and size into `$RUN/redis_backup.txt`. Never committed; the owner keeps or deletes it.
 5. Start the guard in real mode (setsid, own log).
-6. **ntfy and Grafana credentials.** `$DC up -d ntfy`. `ntfy user list` shows whether user `grafana` exists in
-   `platform_ntfy_data` (names only); add it as in the recipe if not. `ntfy access --reset grafana` (drops the old,
-   unknown topic's ACL), then the recipe's `ntfy access grafana "$NTFY_TOPIC" write-only` through the environment
-   with output discarded, and `ntfy token add --label=grafana grafana` into `$SECRETS/ntfy_token`. The old Grafana
+6. **ntfy and Grafana credentials: keep the owner's current topic** (lead-planner, 2026-12-24), so the owner's phone
+   subscription keeps working. `$DC up -d ntfy`; `NTFY=$($DC ps -q ntfy)`.
+   - **Read the topic back from Grafana's grant in `platform_ntfy_data`.** ntfy v2.38.4 `cmd/access.go` `showUsers()`
+     prints one line per grant: `- write-only access to topic <TopicPattern>` (plus ` (server config)` only for
+     provisioned grants; ours was granted by CLI). The topic never goes to the terminal; counts only:
+     `docker exec "$NTFY" ntfy access grafana | grep -c '^- write-only access to topic '` must print `1`; then
+     `docker exec "$NTFY" ntfy access grafana | sed -n 's/^- write-only access to topic \([^ ]*\)$/\1/p' > $SECRETS/ntfy_topic`;
+     then `grep -Exc '[0-9a-f]{32}' $SECRETS/ntfy_topic` must print `1` (the recipe's `openssl rand -hex 16` shape).
+   - **Stop rule.** If user `grafana` does not exist, the count is not 1, or the shape check is not 1: empty
+     `$SECRETS/ntfy_topic` again (`: >`), take ntfy down (no -v), create no new topic, and report to platform-planner;
+     lead-planner asks the owner.
+   - **No ACL change.** No `ntfy access --reset`, no new grant: Grafana's write-only grant on that topic stays as is.
+   - **New Grafana token only** (the old token's file went with the `platform` worktree):
+     `ntfy token add --label=grafana grafana` piped into `$SECRETS/ntfy_token` as in the recipe. The old Grafana
    token stays in ntfy_data: count tokens only, as in `docs/runbooks/ntfy-topic-rotation.md`
    (`ntfy token list grafana | grep -c 'tk_'`, never shown), record the count, and leave the old one (removing it puts
    it on a command line; the owner decides).
@@ -179,8 +191,7 @@ frontend image.
 - Dependabot #1195 (node, docker/frontend.Dockerfile) and #1200 (Actions pins): reviewed on their own PRs.
 - redis-py or any `src/` change (rpg-planner).
 - Historical records under `docs/runbooks/records/`: they stay as written.
-- The owner's own ntfy subscription: the topic changes (step 6); the owner resubscribes to the new topic from
-  `$SECRETS/ntfy_topic` (named in the report, never printed).
+- A new ntfy topic. Step 6 keeps the current one; if it cannot be read back, the run stops and the owner decides.
 - A longer Alloy memory re-measure (handover queue): this run is 15-30 minutes.
 
 ## Acceptance Criteria
@@ -196,6 +207,9 @@ frontend image.
 - TCK-20261111-COMPOSE-IMAGE-BUMPS-WITH-STACK-PROOF (done; replaced #878).
 - TCK-20261018-DEPS-REDIS-8 (why the redis pin moves deliberately).
 - TCK-20261111-LOKI-REJECTS-EVERY-PUSH-ON-WAL-DISK-THROTTLE (done; why disk comes first).
+- Same PR (lead-planner, 2026-12-24): TCK-20261020-DISK-FILL-ALERT-TUNING (its rule edit lands before the run and its
+  query proof runs at step 8) and TCK-20261224-COMPOSE-PROJECT-NAME-IS-PLATFORM (`docker compose config` shows
+  `name: platform` without `-p`, recorded at step 0).
 
 ## Related Docs
 docs/runbooks/records/2026-12-04-compose-image-bumps.md
@@ -215,8 +229,9 @@ tools/loadtest/stack_guard.sh
 
 ## Durable state, lifecycle and clocks
 No simulation state. The `platform_*` volumes are kept (down without -v). redis 8.12.2 opens the 8.12.0 AOF and
-Prometheus 3.17 replays the 3.16 WAL in place (checks 3 and 4). The ntfy ACL and token for user `grafana` and the Grafana
-admin password change (step 6); the new values live only in `$SECRETS`.
+Prometheus 3.17 replays the 3.16 WAL in place (checks 3 and 4). The ntfy topic and ACL stay as they are; user `grafana` gets
+one new token and the Grafana admin password is reset (step 6; lead-planner tells the owner). The values live only in
+`$SECRETS`.
 
 ## Problem
 #1196 changes seven image lines but none of the comments next to them, so compose.yaml would name replaced versions
