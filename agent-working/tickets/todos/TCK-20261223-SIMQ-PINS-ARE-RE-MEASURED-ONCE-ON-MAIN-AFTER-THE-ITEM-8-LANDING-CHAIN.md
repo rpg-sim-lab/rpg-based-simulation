@@ -103,6 +103,10 @@ Slow tests red on R3b's head and green on its base, all in `test_corpus_diversit
 
 urban_political 42 1000t SOCIAL is not separable from chance: the means of offsets 1 to 8 are 23.2 on base and 20.4 on head, SE 3.0. Keys measured only at offset 0 do not separate effect from chance.
 
+Main after R3b, no other behaviour PR landed (rpg-planner, 2026-12-23): nightly dispatch run 51318436449 at 856a1755d. All 891 rows equal R3b's recorded head scores in `r3b_simq_rows.jsonl`, to 1e-6. The run lists 61 NEW moves and 14 status flips against run 51083178143; every one is R3b's. 57 rows are out of their pins: 49 of the 61 and 8 of the 14. The other 12 and 6 moved inside their pins.
+
+Consequence for the next PR of the chain: compare its rows with this run, not with 51083178143.
+
 ## Test Summary
 
 ## Files Changed
