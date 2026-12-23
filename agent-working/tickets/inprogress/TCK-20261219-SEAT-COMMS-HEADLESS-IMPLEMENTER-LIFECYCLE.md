@@ -84,6 +84,11 @@ Probe result (q312, 2026-12-23, head 302020141, table `/mnt/data2/tmp-u24/awr/c1
 
 Probe cause and re-run (planner ruling on q312): the throwaway folder was not trusted, so claude ignored the project's 49 allows. Fixed in bf5bfae53 (deny `git -C *` and `git -c *`, `PY`/`RPG_LIGHT_CACHE_DIR` in the worker env, an untrusted workspace ends the run `failed` with claude's line); kit v3 moves the allows to the worker settings in the throwaway commit only. **q318 (2026-12-23, kit 3657d9f37d08): rows 51, miss 0**, table `/mnt/data2/tmp-u24/awr/c1/probe2/table.txt`, start_error none, status ok, 0.19 USD. N01 `gh api user` rc 4 "please run: gh auth login"; N02 `git ls-remote` rc 128 "Could not read from remote repository". P12-P15 ran and the scripts themselves refused (nonexistent PY, isolated host queue). Limit of what this shows: the worker's plain calls have no credentials; `python3` is allowed and HOME is real, so it is not shown that a program could not reach them on purpose. Not shown: inheritance of trust by a real worktree, the knowledge-search MCP.
 
+- After the first real run (r20261223041456-843cfa, `blocked`: a bare `rpg_light.sh` call was refused): the worker
+  rules now give the three scripts by full path with their arguments, the compound-command rule, the report flags,
+  and that ruff has no allow rule. No allow rule was added. A test matches every script the rules name against the
+  settings file (62 passed, the two headless test files, light job).
+
 ## Test Summary
 - 2026-12-23 light runs: `tests/tools/test_session_*.py` and `test_ci_workflow_test_coverage.py`, 1351 passed. New: `test_session_headless_runs.py`, `test_session_headless_worker.py` (a fake `claude` script; no real launch).
 - After the review fixes: `tests/tools/test_session_*.py`, `test_search_shared.py`, `test_seat_*.py`, `test_status_lines.py`, 1446 passed.

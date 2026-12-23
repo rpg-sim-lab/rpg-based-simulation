@@ -2,9 +2,11 @@
 (TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE). No worker is started here."""
 from __future__ import annotations
 
+import fnmatch
 import json
 import multiprocessing
 import os
+import re
 import subprocess
 import sys
 import time
@@ -18,6 +20,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from tools import search_shared  # noqa: E402
 from tools.agent_working_paths import STAGING_ARTIFACTS, TICKETS  # noqa: E402
+from tools.sessions import headless_cli as hc  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
 from tools.sessions import headless_worker as hw  # noqa: E402
@@ -214,6 +217,17 @@ def test_the_settings_file_keeps_the_four_edit_guards_and_the_three_queue_allows
     assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)",
             "Bash(git -C *)", "Bash(git -c *)", "Bash(python3 *headless_cli stop*)"} <= set(settings["deny"])
     assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)"]
+
+
+def test_every_script_and_report_flag_the_worker_rules_name_is_one_the_worker_may_use():
+    settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
+    allowed = [rule[len("Bash("):-1] for rule in settings["allow"] if rule.startswith("Bash(")]
+    scripts = re.findall(r"[^\s`]*\b\w+\.sh\b[^`\n]*", hw.WORKER_RULES)
+    assert {s.split()[0].rsplit("/", 1)[-1] for s in scripts} == {"rpg_light.sh", "host_ask.sh", "host_wait.sh"}
+    assert all(any(fnmatch.fnmatch(s, rule) for rule in allowed) for s in scripts), scripts
+    for flag in set(re.findall(r"`(--[a-z-]+)`", hw.WORKER_RULES)) - {"--summary"}:
+        value = "ok" if flag == "--status" else "x"
+        hc._parser().parse_args(["report", "--status", "ok", flag, value])
 
 
 # ---- reconcile ------------------------------------------------------------------------------------
