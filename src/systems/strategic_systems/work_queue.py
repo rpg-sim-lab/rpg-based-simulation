@@ -2,7 +2,6 @@
 from __future__ import annotations
 from typing import Tuple, List, Set, Optional, TYPE_CHECKING
 from src.core.state import EntityState
-from src.engine.cadence import should_run
 from src.core.strategic import ProjectStatus, ObjectiveStatus, ContractStatus
 from src.systems.strategic_systems.entity_target_objective import project_transition_pending
 
@@ -29,7 +28,7 @@ def _sweep_order(state: AuthoritativeState, sweep: List[int], step: int) -> List
     (so a stun that comes and goes does not move the others), and the start rank moves by one on each of the class's due passes. With N bodies in the class
     and s sweep slots, a body that stays eligible is served within max(1, N - s + 1) of its own due passes; a birth or death in the class restarts the count.
     """
-    due_class = [e_id for e_id in sorted(state.entities) if should_run(state.tick, e_id, step)
+    due_class = [e_id for e_id in sorted(state.entities) if (state.tick + e_id) % step == 0
                  and state.entities[e_id].lifecycle.active and state.entities[e_id].combat.alive]
     start = state.tick // step
     place = {e_id: (rank - start) % len(due_class) for rank, e_id in enumerate(due_class)}
@@ -137,7 +136,7 @@ class StrategicWorkQueue:
 
             # 7. Background sweep
             if not added:
-                if (state.tick + e_id) % sweep_interval == 0 or should_run(state.tick, e_id, due_step):
+                if (state.tick + e_id) % sweep_interval == 0 or (state.tick + e_id) % due_step == 0:
                     tier7.append(e_id)
 
         tier7 = _sweep_order(state, tier7, due_step)  # due bodies first: none is starved (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS)
