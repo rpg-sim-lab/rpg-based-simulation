@@ -253,12 +253,28 @@ def test_every_fixture_run_logs_wall_time_and_loadavg(tmp_path):
 REAL_GATE = Path("/mnt/data2/rpg-measure/lib/busy_gate.sh")
 
 
-def _gate_busy(*, extra_exclude=()):
-    """rpg_busy from the real gate file, ignoring this pytest process and its parent (their own command line names pytest and a project path)."""
-    import os
+def _with_descendants(roots):
+    """The pids of ``roots`` and of everything they started."""
+    from pathlib import Path as _Path
+    parents = {}
+    for stat in _Path("/proc").glob("[0-9]*/stat"):
+        try:
+            parents[int(stat.parent.name)] = int(stat.read_text().rsplit(")", 1)[1].split()[1])
+        except OSError:  # the process ended while being listed
+            continue
+    found = set(roots)
+    while True:
+        more = {pid for pid, parent in parents.items() if parent in found} - found
+        if not more:
+            return found
+        found |= more
+
+
+def _gate_busy(own):
+    """rpg_busy from the real gate file, seeing only the processes this test started (``own``) and theirs: another seat's python must not count."""
     import subprocess
-    exclude = "|".join(str(p) for p in (os.getpid(), os.getppid(), *extra_exclude))
-    script = (f". {REAL_GATE}\npgrep() {{ command pgrep \"$@\" | grep -vxE '{exclude}'; }}\nrpg_busy; echo $?")
+    allowed = "|".join(str(pid) for pid in sorted(_with_descendants([child.pid for child in own]))) or "0"
+    script = (f". {REAL_GATE}\npgrep() {{ command pgrep \"$@\" | grep -xE '{allowed}'; }}\nrpg_busy; echo $?")
     done = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=30)
     return done.stdout.strip().splitlines()[-1] == "0"
 
@@ -272,29 +288,30 @@ def test_gate_v4_counts_only_python_processes_with_kit_words(tmp_path):
     probe.write_text("import time\ntime.sleep(60)\n")
     arg = "/mnt/data2/rpg-measure/x"
     children = []
+    unrelated = subprocess.Popen([sys.executable, str(probe), arg])  # stands for another seat's job
     try:
         # a bash whose command line carries the kit words and a project path is NOT busy
         bash = subprocess.Popen(["bash", "-c", f"sleep 60 # python x_probe.py pytest {arg}"])
         children.append(bash)
         time.sleep(0.3)
-        assert _gate_busy() is False
+        assert _gate_busy(children) is False
         # a python process on a *_probe path under the project is busy
         py = subprocess.Popen([sys.executable, str(probe), arg])
         children.append(py)
         time.sleep(0.5)
-        assert _gate_busy() is True
+        assert _gate_busy(children) is True
         py.kill()
         py.wait()
         time.sleep(0.2)
-        assert _gate_busy() is False
+        assert _gate_busy(children) is False
         # python launched by `timeout` is busy
         if shutil.which("timeout"):
             under = subprocess.Popen(["timeout", "60", sys.executable, str(probe), arg])
             children.append(under)
             time.sleep(0.5)
-            assert _gate_busy() is True
+            assert _gate_busy(children) is True
     finally:
-        for child in children:
+        for child in [*children, unrelated]:
             child.kill()
             child.wait()
 

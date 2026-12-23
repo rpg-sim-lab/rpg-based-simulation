@@ -21,7 +21,11 @@ Regional sovereignty governs faction control at runtime — who owns a region, w
 
 ## What sovereignty means at runtime
 
-A region is under faction sovereignty when one faction's influence ≥ +50 (player/hero faction) or ≤ −50 (monster/enemy faction). See [threat_and_consequences_contract.md](threat_and_consequences_contract.md) for the influence threshold mechanics.
+A region is under faction sovereignty when one faction's influence ≥ +50 (the region's holder: a town's own council) or ≤ −50 (monster/enemy faction). See [threat_and_consequences_contract.md](threat_and_consequences_contract.md) for the influence threshold mechanics.
+
+**Who holds a region** (divergence 2.286, `TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL`): `FactionSemanticsService.region_holder` (`src/content_semantics/faction.py`) is the one place that names it, read at build (`src/worldassembly/resolver.py`, `src/worldbuilding/compiler.py`) and at liberation (`src/engine/world_dynamics.py`). A town goes to its declared `controlling_faction`, else to `default_town_owner` (`town_council`); a liberated region with no town goes to the default. The `SOVEREIGNTY_SHIFT` subject is that holder's bucket name (`TOWN_COUNCIL`). The sweep skips a region its holder already has. The build refuses a town whose holder is stored as `MONSTER_HORDE`: a storage limit until M2's typed owner, not a rule of the world.
+
+A committed world runs the owner stored in `resolved/compile_context.json`, so a change to a declared owner takes effect only after `make world-resolve`.
 
 Sovereignty has three runtime effects:
 
@@ -146,6 +150,7 @@ Liberation (influence ≥ +50) removes the stronghold and restores open town acc
 
 ## Regression tests
 
+- `tests/unit/world/test_a_town_is_held_by_its_council.py`, `tests/integration/worldassembly/test_every_committed_town_is_held_by_its_council.py` — who holds a region at build, after a liberation and in every committed world
 - `tests/unit/resource/test_tax_and_upkeep.py` — the live rule: a tenth of a sale or wage rounded down, nobody taxed where nobody holds the ground, no periodic levy (an idler in a held town is never taxed)
 - `tests/unit/world/test_suppression.py`, `tests/unit/world/test_regional_consequences.py` — the suppression action-legality gate (`REGIONAL_SUPPRESSION`). No test found asserts the stat debuff of `town_resolution.py`.
 - `tests/integration/world/test_long_run_stability.py` — long-run memory and population stability and determinism parity. It does not cover taxation, gold transfer or the faction lock (corrected 2026-10-26; this line used to cite it for "taxation cadence, gold transfer correctness, faction lock").

@@ -5,12 +5,18 @@ shards, outside every work tree, shared by all worktrees of one clone. Only the 
 runs, events, gate verdicts, the working log and closures stay in git because CI and the close checks read
 committed files. `writer.py` asks `targets()` where a row goes, so no writer names the store itself.
 
-`MODE`: `shards` writes git only, `both` writes git and the store (readers still read git only), `store` writes
-the store only. Do not set `store` before TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD: until then
-nothing reads or folds the store.
+`MODE`: `shards` writes git only, `both` writes git and the mirror under `data/`, `store` writes only
+`<git-common-dir>/agent-monitoring/only/<week>/<kind>.jsonl`. Rows under `only/` exist nowhere else: readers take
+them through `monitoring_shard_paths.read_paths()` and `monitoring_store_export.py` copies them into git as
+`data/<week>/<host-id>@store.<kind>.jsonl`. The mirror is never read by a reader. Do not set `store` before
+TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY.
 """
 from __future__ import annotations
 
+import os
+import re
+import secrets
+import socket
 import sys
 from pathlib import Path
 
@@ -22,6 +28,9 @@ MODES = ("shards", "both", "store")
 MOVED_KINDS = ("tools", "manual_actions", "context_over", "precompact", "reset_boundary", "role_boundary",
                "governing_edits")
 STORE_DIRNAME = AGENT_MONITORING.name
+ONLY_DIRNAME = "only"
+HOST_ID_NAME = "host-id"
+EXPORT_MARK = "@store."  # `@` so no branch name, sanitized, can produce an export's file name
 _DATA_PARTS = (*AGENT_MONITORING.parts, "data")
 
 
@@ -45,6 +54,47 @@ def store_data_dir(checkout: Path) -> Path | None:
     """The store's `data` directory for the clone `checkout` belongs to; None outside a repository."""
     common = common_git_dir(checkout)
     return None if common is None else common / STORE_DIRNAME / "data"
+
+
+def only_dir(checkout: Path) -> Path | None:
+    """The rows written in `store` mode: `<git-common-dir>/agent-monitoring/only`; None outside a repository."""
+    common = common_git_dir(checkout)
+    return None if common is None else common / STORE_DIRNAME / ONLY_DIRNAME
+
+
+def host_id(checkout: Path, create: bool = False) -> str | None:
+    """This clone's name in export file names, `<hostname>-<6 hex>`, kept beside the store so a re-clone gets a new
+    one. None when there is none yet and `create` is off."""
+    common = common_git_dir(checkout)
+    if common is None:
+        return None
+    path = common / STORE_DIRNAME / HOST_ID_NAME
+    if create and not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        host = re.sub(r"[^A-Za-z0-9_-]+", "-", socket.gethostname()) or "host"
+        try:
+            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            pass
+        else:
+            try:
+                os.write(fd, f"{host}-{secrets.token_hex(3)}\n".encode())
+            finally:
+                os.close(fd)
+    try:
+        return path.read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def is_store_export(path: Path) -> bool:
+    """A committed copy of the store's rows: a week close neither folds it nor counts it as a leftover shard."""
+    return EXPORT_MARK in path.name
+
+
+def clone_ends_with_session() -> bool:
+    """A cloud session's clone is thrown away with it, so its store would be lost: it keeps writing git shards."""
+    return os.environ.get("CLAUDE_CODE_REMOTE") == "true"
 
 
 def moved_kind(target: Path) -> str | None:
@@ -74,6 +124,10 @@ def targets(target: Path) -> tuple[Path, Path | None]:
         store = store_target(target)
         if store is None:
             return target, None
-        return (store, None) if MODE == "store" else (target, store)
+        if MODE != "store":
+            return target, store
+        if clone_ends_with_session():
+            return target, None
+        return store.parents[2] / ONLY_DIRNAME / store.parent.name / f"{moved_kind(target)}.jsonl", None
     except Exception:  # noqa: BLE001 - the git row is written whatever happens here
         return target, None

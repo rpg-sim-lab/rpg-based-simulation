@@ -27,7 +27,9 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import tempfile
 from pathlib import Path
+from typing import Any
 
 _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
@@ -37,7 +39,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.append(str(_REPO_ROOT))
 
 from generate_retro import _resolve_status  # noqa: E402
-from monitoring_shard_paths import shard_paths  # noqa: E402
+from monitoring_shard_paths import StoreTail, read_paths  # noqa: E402
 from vocabulary import infer_workflow  # noqa: E402
 
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
@@ -125,17 +127,33 @@ def _empty_sql(kind: str) -> str:
     return f"SELECT {cols}, CAST(NULL AS VARCHAR) AS filename WHERE false"
 
 
+def _create(con: Any, kind: str, files: list) -> None:  # noqa: ANN401 - duckdb is imported lazily
+    """The view of one kind over its files. duckdb reads real files only, so store rows are written to a scratch
+    folder of the same week name and copied into a table before it goes."""
+    name = "_runs_raw" if kind == "runs" else kind
+    # The week is the shard's directory name (`2026-W42`), read from the path, never from a record.
+    week = "regexp_extract(filename, '([^/]+)/[^/]+$', 1) AS week"
+    with tempfile.TemporaryDirectory() as scratch:
+        real = []
+        for path in files:
+            if isinstance(path, StoreTail):
+                copy = Path(scratch) / path.parent.name / path.name
+                copy.parent.mkdir(exist_ok=True)
+                copy.write_bytes(path.read_bytes())
+                path = copy
+            real.append(path)
+        source = f"SELECT * FROM {_read_json_sql(real, kind)}" if real else _empty_sql(kind)
+        what = "TABLE" if any(isinstance(path, StoreTail) for path in files) else "VIEW"
+        con.execute(f"CREATE {what} {name} AS SELECT *, {week} FROM ({source})")
+
+
 def connect(data_root: Path = DEFAULT_DATA_ROOT):
     """An in-memory connection with the four views defined. Raises ImportError when duckdb is missing."""
     import duckdb
 
     con = duckdb.connect(":memory:")
     for kind in _COLUMNS:
-        files = shard_paths(data_root, kind)
-        source = f"SELECT * FROM {_read_json_sql(files, kind)}" if files else _empty_sql(kind)
-        # The week is the shard's directory name (`2026-W42`), read from the path, never from a record.
-        week = "regexp_extract(filename, '([^/]+)/[^/]+$', 1) AS week"
-        con.execute(f"CREATE VIEW {'_runs_raw' if kind == 'runs' else kind} AS SELECT *, {week} FROM ({source})")
+        _create(con, kind, read_paths(data_root, kind))
     # Normalization is the Python helpers' own, applied to the distinct inputs only (a scalar UDF would need numpy,
     # which is not a declared dependency). Joins are NULL-safe because legacy records lack these fields.
     con.execute("CREATE TABLE _status_map (final_status VARCHAR, status VARCHAR, resolved_status VARCHAR)")

@@ -164,7 +164,8 @@
         "humanoid",
         "tool_user",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -219,7 +220,8 @@
         "tool_user",
         "social_humanoid",
         "disciplined",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -271,7 +273,8 @@
         "tool_user",
         "merchant_minded",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "trade",
@@ -324,7 +327,8 @@
         "tool_user",
         "craftsman",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",

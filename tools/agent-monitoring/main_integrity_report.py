@@ -153,7 +153,7 @@ def check_leftover_shards(reader: RefReader, today: date) -> list[str]:
     findings = []
     for p in sorted(reader.paths):
         m = _SHARD_RE.match(p)
-        if m and is_finished(m.group(1), today):
+        if m and "@store." not in p and is_finished(m.group(1), today):
             findings.append(f"{p}: per-batch shard left for finished week {m.group(1)}")
     return findings
 

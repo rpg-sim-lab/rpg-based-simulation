@@ -1,21 +1,21 @@
 {
-  "manifest_id": "prov_732320890f38cbd6",
+  "manifest_id": "prov_e99f4418fd9ae89a",
   "world_id": "crowded_frontier",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "0857e8adb24e997a19374574a90f1ce49bd720c2c6755ffb7c133ce5d516ae7a",
+  "catalog_fingerprint": "8504a9263b589394f9b4043f73d501b3ff4ef06d4640ae7d5fab4d25e2d7bc56",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
     "goblin_camp_conflict": "cd019fb5d37335c8c869afecb554f59769f2ea39c06bb3a4d897da15a932f262",
     "goblin_camp_forage": "79af965c2ca3a71404f844c2f02753c21149e5cff4e6f21707e6223e1dac63cb",
-    "hero_adventurers": "6a69482428801f4ec418eba722efb6f120c19404a7030f1e11d66899f60c9314",
+    "hero_adventurers": "503b573ddd611eb2f17e3444c00548d5bab5eab7f249e5ff9963b9ed679fc288",
     "orc_clan_territory": "ef831c3098410e440c3e67d22c57f9e4ae6ee9cbb7e9ddaaf4bc02020e55f97e",
     "wild_edge_forage": "d8a0de2eac9569521b460a7a986b9b0bde683b81f8e7a86da78a84a80cb7bd3d"
   },
   "composition_fingerprint": "ba1c780fee163d5349990b97075bf70ba91dde1527dab518da61c00b9856be5a",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "732320890f38cbd62d7e885e3af137bc214d1a220f3bc7a64b31efb73e95961c",
-  "created_at": "2026-12-17T08:12:22.576550Z",
+  "content_fingerprint": "e99f4418fd9ae89a37c7b027e13ae70d932730491e2d76225260e6da0df3dc0e",
+  "created_at": "2026-12-23T08:19:10.399914Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -953,7 +953,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {
@@ -969,7 +969,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {
@@ -985,7 +985,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {

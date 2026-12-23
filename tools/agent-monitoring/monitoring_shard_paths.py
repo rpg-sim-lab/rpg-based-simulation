@@ -31,7 +31,20 @@ CWD-independence; it didn't (the two are behaviorally identical) -- corrected af
 """
 from __future__ import annotations
 
+import io
+import os
+import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import IO
+
+for _entry in (str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)):
+    if _entry not in sys.path:
+        sys.path.append(_entry)
+
+import monitoring_store as store  # noqa: E402
+
+from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
 
 def per_identifier_shard_paths(week_dir: Path, kind: str) -> list[Path]:
@@ -63,3 +76,131 @@ def shard_paths(data_root: Path, kind: str) -> list[Path]:
         for week_dir in sorted(p for p in data_root.iterdir() if p.is_dir())
         for path in per_identifier_shard_paths(week_dir, kind)
     ]
+
+
+# Readers below also see the rows that exist only in the host store (`monitoring_store`, `store` mode). The functions
+# above stay tree-only: a consolidator must never fold or delete a store file.
+
+
+class StoreTail:
+    """The store rows of one week and kind that this tree's export does not hold yet, read like a shard file.
+    It has the part of `Path` the monitoring readers use and no more; it is never a path to write to."""
+
+    def __init__(self, source: Path, week_dir: Path, name: str, held: bytes) -> None:
+        self._source, self._held = source, held
+        self.parent, self.name = week_dir, name
+
+    def read_bytes(self) -> bytes:
+        """The complete store lines after the ones the export holds."""
+        data = self._source.read_bytes()
+        data = data[: data.rfind(b"\n") + 1]
+        # a git file that is not a prefix holds other rows, so none of these are in it
+        return data[len(self._held):] if data.startswith(self._held) else data
+
+    def read_text(self, encoding: str = "utf-8", errors: str | None = None) -> str:
+        """`read_bytes`, decoded."""
+        return self.read_bytes().decode(encoding, errors or "strict")
+
+    def open(self, mode: str = "r", encoding: str | None = None, errors: str | None = None) -> IO:
+        """The rows as an open file, text unless `mode` asks for bytes."""
+        if "b" in mode:
+            return io.BytesIO(self.read_bytes())
+        return io.StringIO(self.read_text(encoding or "utf-8", errors))
+
+    def stat(self) -> os.stat_result:
+        """The store file's times, with the size of the tail."""
+        found = list(self._source.stat())
+        found[6] = len(self.read_bytes())  # st_size
+        return os.stat_result(found)
+
+    def exists(self) -> bool:
+        """True: a tail is only built when it holds rows."""
+        return True
+
+    def is_file(self) -> bool:
+        """True, like `exists`."""
+        return True
+
+    def __str__(self) -> str:
+        return str(self.parent / self.name)
+
+    def __lt__(self, other: "Path | StoreTail") -> bool:
+        return (str(self.parent), self.name) < (str(other.parent), other.name)
+
+    def __gt__(self, other: "Path | StoreTail") -> bool:
+        return (str(self.parent), self.name) > (str(other.parent), other.name)
+
+
+def store_checkout(data_root: Path) -> Path | None:
+    """The checkout whose monitoring data directory `data_root` is; None for any other directory."""
+    resolved = data_root.resolve()
+    return resolved.parents[2] if resolved.parts[-3:] == (*AGENT_MONITORING.parts, "data") else None
+
+
+def _store_of(data_root: Path) -> tuple[Path, str | None] | None:
+    """(the `only/` directory, this clone's host id) when `data_root` is a checkout's monitoring data directory."""
+    checkout = store_checkout(data_root)
+    base = None if checkout is None else store.only_dir(checkout)
+    if checkout is None or base is None or not base.is_dir():
+        return None
+    return base, store.host_id(checkout)
+
+
+def _tail(found: tuple[Path, str | None], week_dir: Path, kind: str) -> list[StoreTail]:
+    base, host = found
+    source = base / week_dir.name / f"{kind}.jsonl"
+    if not source.is_file():
+        return []
+    exported = week_dir / f"{host}{store.EXPORT_MARK}{kind}.jsonl"
+    held = exported.read_bytes() if host and exported.is_file() else b""
+    tail = StoreTail(source, week_dir, f"{host or 'host'}@only.{kind}.jsonl", held)
+    return [tail] if tail.read_bytes() else []
+
+
+def read_week_paths(week_dir: Path, kind: str) -> list:
+    """`week_kind_paths()` plus the week's store rows."""
+    paths: list = week_kind_paths(week_dir, kind)
+    found = _store_of(week_dir.parent) if kind in store.MOVED_KINDS else None
+    return paths if found is None else paths + _tail(found, week_dir, kind)
+
+
+def read_week_dirs(data_root: Path) -> list[Path]:
+    """Every week directory under `data_root`, plus the weeks only the store has rows for (not created)."""
+    names = {p.name for p in data_root.iterdir() if p.is_dir()} if data_root.is_dir() else set()
+    found = _store_of(data_root)
+    if found is not None:
+        names |= {p.name for p in found[0].iterdir() if p.is_dir()}
+    return [data_root / name for name in sorted(names)]
+
+
+def read_paths(data_root: Path, kind: str) -> list:
+    """`shard_paths()` plus the store rows of every week: what a report or a live check reads."""
+    paths: list = shard_paths(data_root, kind)
+    found = _store_of(data_root) if kind in store.MOVED_KINDS else None
+    if found is None:
+        return paths
+    return paths + [tail for week_dir in read_week_dirs(data_root) for tail in _tail(found, week_dir, kind)]
+
+
+def unexported_rows(data_root: Path, include: Callable[[str], bool]) -> list[tuple[str, int]]:
+    """[(week, rows)] the store holds and this tree's exports do not, oldest week first, over the weeks `include`
+    accepts. It runs on every tool call, so a week it rejects is not read, and nor is a file whose export is the same
+    size."""
+    found = _store_of(data_root)
+    if found is None:
+        return []
+    base, host = found
+    out = []
+    for week_dir in read_week_dirs(data_root):
+        if not include(week_dir.name):
+            continue
+        rows = 0
+        for kind in store.MOVED_KINDS:
+            source = base / week_dir.name / f"{kind}.jsonl"
+            exported = week_dir / f"{host}{store.EXPORT_MARK}{kind}.jsonl"
+            if not source.is_file() or (exported.is_file() and exported.stat().st_size == source.stat().st_size):
+                continue
+            rows += sum(tail.read_bytes().count(b"\n") for tail in _tail(found, week_dir, kind))
+        if rows:
+            out.append((week_dir.name, rows))
+    return out
