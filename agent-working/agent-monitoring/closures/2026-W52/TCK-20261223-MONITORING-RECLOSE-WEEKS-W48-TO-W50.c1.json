@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c43df02e09b01b8f5550a2b6137c0558561d3403",
+  "close_ts": "2026-12-23T01:41:01Z",
+  "closure_id": "TCK-20261223-MONITORING-RECLOSE-WEEKS-W48-TO-W50#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-MONITORING-RECLOSE-WEEKS-W48-TO-W50",
+    "claude-TCK-20261223-MONITORING-RECLOSE-WEEKS-W48-TO-W50-1797990059171"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b295f255-d8b1-4657-8ceb-14f6605c52d8": "agent-working-planner"
+  },
+  "session_ids": [
+    "b295f255-d8b1-4657-8ceb-14f6605c52d8"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-MONITORING-RECLOSE-WEEKS-W48-TO-W50",
+  "tier": "hotfix",
+  "writer": "hand"
+}

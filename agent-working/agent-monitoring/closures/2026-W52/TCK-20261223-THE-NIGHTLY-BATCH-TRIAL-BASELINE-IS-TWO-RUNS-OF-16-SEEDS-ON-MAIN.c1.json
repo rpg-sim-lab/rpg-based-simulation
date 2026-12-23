@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c43df02e09b01b8f5550a2b6137c0558561d3403",
+  "close_ts": "2026-12-22T18:29:44Z",
+  "closure_id": "TCK-20261223-THE-NIGHTLY-BATCH-TRIAL-BASELINE-IS-TWO-RUNS-OF-16-SEEDS-ON-MAIN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-THE-NIGHTLY-BATCH-TRIAL-BASELINE-IS-TWO-RUNS-OF-16-SEEDS-ON-MAIN",
+    "claude-TCK-20261223-THE-NIGHTLY-BATCH-TRIAL-BASELINE-IS-TWO-RUNS-OF-16-SEEDS-ON-MAIN-1797964182814"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-THE-NIGHTLY-BATCH-TRIAL-BASELINE-IS-TWO-RUNS-OF-16-SEEDS-ON-MAIN",
+  "tier": "hotfix",
+  "writer": "hand"
+}

@@ -6,7 +6,8 @@ ticks: 7200
 stale_after_days: 30
 
 # The fixed trial-start baseline: workflow run ids, loaded together as one side. Set and moved only by a PR, which is the written record.
-baseline_run_ids: []
+# 16 seeds on a2111e0f0 (#1093 7954786229): 42-49 and 50-57. Their artifacts expire 2027-01-21.
+baseline_run_ids: [51120834457, 51121021593]
 # A cleared alarm: alarmed run id -> the fresh-seed run id that cleared it. The last-good side then loads both.
 cleared_run_ids: {}
 

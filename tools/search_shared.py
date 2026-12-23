@@ -285,6 +285,12 @@ def _server_cwd(db_path: Path) -> Path:
     return _own_main_root() or code_tools_dir(db_path).parent
 
 
+# The starter's identity: a headless worker's run marker and credential overrides, and any seat's. The server is
+# shared by every seat, so it must carry none (a marked server would be ended with the worker's processes).
+_STARTER_ONLY_VARS = ("HEADLESS_RUN_ID", "SEAT", "SESSION_ROLE", "GH_CONFIG_DIR", "GIT_SSH_COMMAND",
+                      "GIT_TERMINAL_PROMPT")
+
+
 def _spawn(directory: Path, db_path: Path) -> int:
     """Start the detached server and return its pid; its stdout/stderr go to `server.log` in the private directory."""
     log_fd = os.open(directory / "server.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
@@ -292,6 +298,7 @@ def _spawn(directory: Path, db_path: Path) -> int:
         return subprocess.Popen(  # noqa: S603 - fixed argv built from the code root's own path
             _server_argv(db_path), stdin=subprocess.DEVNULL, stdout=log_fd, stderr=log_fd,
             start_new_session=True, close_fds=True, cwd=_server_cwd(db_path),
+            env={k: v for k, v in os.environ.items() if k not in _STARTER_ONLY_VARS},
         ).pid
     finally:
         os.close(log_fd)

@@ -355,3 +355,11 @@ backend.hcl
 
 # Generated local copy of the doc registry (make docs-registry); not committed
 docs/REGISTRY.yaml
+
+# Generated mechanism views (make mechanism-{verification,priority,registry,system-rollup}-view, mechanism-registry-html);
+# not committed, CI uploads them (.github/workflows/mechanism-views.yml)
+docs/brainstorm/mechanism_priority_view.md
+docs/brainstorm/mechanism_registry.html
+docs/brainstorm/mechanism_registry_view.md
+docs/brainstorm/mechanism_system_rollup_view.md
+docs/brainstorm/mechanism_verification_view.md
