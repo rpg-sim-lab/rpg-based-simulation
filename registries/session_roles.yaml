@@ -527,7 +527,7 @@ roles:
     responsibility:
       accepts_dispatch_from: [user, agent-working-designer-u24, agent-working-planner-u24]
     capability: {may_write: ["**"]}
-    placement: {worktree: agent-working-u24, max_sessions: 2}
+    placement: {worktree: agent-working-u24, max_sessions: 3}  # slot 3 is for headless workers (C1)
     handover: .claude/handover/agent-working-implementer-u24.md
     card_note: "Host u24desktop; twin is plain."
 

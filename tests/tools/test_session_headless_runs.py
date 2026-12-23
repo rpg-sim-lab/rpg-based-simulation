@@ -1,0 +1,351 @@
+"""Run records of disposable headless workers: claim, reconcile, status rules, stream parsing and the start pack
+(TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE). No worker is started here."""
+from __future__ import annotations
+
+import json
+import multiprocessing
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from tools.agent_working_paths import STAGING_ARTIFACTS, TICKETS  # noqa: E402
+from tools.sessions import headless_runs as hr  # noqa: E402
+from tools.sessions import headless_stream as hs  # noqa: E402
+from tools.sessions import headless_worker as hw  # noqa: E402
+from tools.sessions import seat_status  # noqa: E402
+from tools.sessions import state as st  # noqa: E402
+from tools.sessions import status_lines as sl  # noqa: E402
+
+ROLE = "agent-working-implementer-u24"
+PLANNER = "agent-working-planner-u24"
+
+
+def _request(n: int = 1, **kw) -> hr.RunRequest:
+    values = dict(run_id=f"r{n}", ticket_id=f"TCK-{n}", role=ROLE, phase="build", step="do it", planner=PLANNER,
+                  session_id=f"s{n}", worktree=f"/wt/{n}", branch="b", base_sha="0" * 40, timeout_s=600,
+                  max_budget_usd=1.0)
+    values.update(kw)
+    return hr.RunRequest(**values)
+
+
+def _me() -> st.ProcessId:
+    return st.process_identity(os.getpid())
+
+
+def _claim(root: Path, n: int = 1, supervisor: st.ProcessId | None = None, **kw) -> hr.RunRecord:
+    return hr.claim(root, _request(n, **kw), supervisor or _me(), 3, 3)
+
+
+def _dead() -> st.ProcessId:
+    return st.ProcessId(pid=2 ** 22, start="1", cmdline="gone")
+
+
+def _seat(root: Path, role: str) -> None:
+    st.record_start(root, st.Binding(session_id=f"sid-{role}", role=role, source="startup", worktree="/w", branch="b",
+                                     transcript_path="", process=None, manifest_digest="d", ts="2026-12-23T00:00:00Z"))
+
+
+def _stream(root: Path, record: hr.RunRecord, *events: dict) -> Path:
+    path = hr.run_dir(root, record.ticket_id, record.run_id) / "stream.jsonl"
+    path.write_text("".join(json.dumps(e) + "\n" for e in events) + '{"type": "cut', encoding="utf-8")
+    return path
+
+
+INIT = {"type": "system", "subtype": "init", "tools": ["Bash", "Read", "Edit", "Write",
+                                                       "mcp__knowledge-search__search_docs"]}
+RESULT = {"type": "result", "subtype": "success", "is_error": False, "total_cost_usd": 0.5}
+
+
+def _report(root: Path, record: hr.RunRecord, **payload) -> None:
+    (hr.run_dir(root, record.ticket_id, record.run_id) / "report.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
+@pytest.fixture
+def marked():
+    """A live process that carries a run's marker, as a worker's tool process does."""
+    started = []
+
+    def start(run_id: str) -> subprocess.Popen:
+        proc = subprocess.Popen(["sleep", "60"], env={**os.environ, hr.MARKER: run_id}, start_new_session=True)
+        started.append(proc)
+        deadline = time.monotonic() + 5
+        while proc.pid not in hr.marked_processes(run_id) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        return proc
+
+    yield start
+    for proc in started:
+        proc.kill()
+        proc.wait()
+
+
+# ---- claim --------------------------------------------------------------------------------------
+
+def test_claim_takes_the_highest_slot_and_never_slot_one(tmp_path):
+    first, second = _claim(tmp_path, 1), _claim(tmp_path, 2)
+    assert (first.seat, second.seat) == (f"{ROLE}-3", f"{ROLE}-2")
+    assert first.host_lead == "lead-planner-u24" and first.ended_at is None
+    with pytest.raises(hr.RunRefused, match="no free slot"):
+        _claim(tmp_path, 3)
+
+
+@pytest.mark.parametrize("kw,why", [({"ticket_id": "TCK-1"}, "already has the open run"),
+                                    ({"worktree": "/wt/1"}, "is used by the open run")])
+def test_claim_refuses_a_second_run_for_a_ticket_or_a_worktree(tmp_path, kw, why):
+    _claim(tmp_path, 1)
+    with pytest.raises(hr.RunRefused, match=why):
+        _claim(tmp_path, 2, **kw)
+
+
+def test_claim_refuses_at_the_host_limit_and_on_a_lease_held_by_another(tmp_path):
+    _claim(tmp_path, 1)
+    with pytest.raises(hr.RunRefused, match="open on this host"):
+        hr.claim(tmp_path, _request(2), _me(), 3, 1)
+    st.take_lease(tmp_path, tmp_path / "leased", "someone-else", "sid", None)
+    with pytest.raises(hr.RunRefused, match="writer lease"):
+        _claim(tmp_path, 3, worktree=str((tmp_path / "leased").resolve()))
+
+
+def test_a_slot_with_a_live_session_is_not_free(tmp_path):
+    st.record_start(tmp_path, st.Binding(session_id="x", role=f"{ROLE}-3", source="startup", worktree="/w", branch="b",
+                                         transcript_path="", process=_me(), manifest_digest="d",
+                                         ts="2026-12-23T00:00:00Z"))
+    assert _claim(tmp_path).seat == f"{ROLE}-2"
+
+
+def _race(args) -> str:
+    root, n = args
+    try:
+        hr.claim(Path(root), _request(n, ticket_id="TCK-same"), _me_of_parent(), 3, 3)
+    except hr.RunRefused:
+        return "refused"
+    return "claimed"
+
+
+def _me_of_parent() -> st.ProcessId:
+    return st.process_identity(os.getppid())
+
+
+def test_two_concurrent_starts_for_one_ticket_give_one_run(tmp_path):
+    with multiprocessing.get_context("fork").Pool(4) as pool:
+        outcomes = pool.map(_race, [(str(tmp_path), n) for n in range(1, 5)])
+    assert sorted(outcomes) == ["claimed", "refused", "refused", "refused"]
+
+
+# ---- status rules and stream ---------------------------------------------------------------------
+
+_DONE = dict(bad_tools=False, stop_requested=False, foreign_denial=False, rc=0, has_result=True, past_deadline=False,
+             result_is_error=False, reported_status="ok")
+
+
+@pytest.mark.parametrize("change,expected", [
+    ({}, ("ok", False)),
+    ({"reported_status": "waiting_host"}, ("waiting_host", False)),
+    ({"reported_status": None}, ("failed", False)),
+    ({"reported_status": "stopped"}, ("failed", False)),
+    ({"result_is_error": True}, ("failed", False)),
+    ({"has_result": False, "rc": 1}, ("failed", False)),
+    ({"has_result": False, "rc": None}, ("died", False)),
+    ({"has_result": False, "rc": None, "past_deadline": True}, ("stalled", True)),
+    ({"rc": 124}, ("stalled", True)),
+    ({"foreign_denial": True, "rc": 124}, ("blocked", False)),
+    ({"stop_requested": True, "foreign_denial": True}, ("stopped", False)),
+    ({"bad_tools": True, "stop_requested": True}, ("failed", False)),
+])
+def test_final_status_takes_the_first_rule_that_matches(change, expected):
+    assert hs.final_status(hs.Outcome(**{**_DONE, **change})) == expected
+
+
+def test_stream_gives_tools_cost_peak_context_and_denied_commands(tmp_path):
+    events = [
+        INIT,
+        {"type": "assistant", "message": {"usage": {"input_tokens": 2, "cache_read_input_tokens": 100,
+                                                    "cache_creation_input_tokens": 10},
+                                          "content": [{"type": "tool_use", "id": "t1", "name": "Bash",
+                                                       "input": {"command": "git push\norigin x"}}]}},
+        {"type": "system", "subtype": "permission_denied", "tool_use_id": "t1", "tool_name": "Bash",
+         "decision_reason": "nope", "decision_reason_type": "asyncAgent"},
+        {**RESULT, "permission_denials": [{"tool_name": "Bash", "tool_use_id": "t1",
+                                           "tool_input": {"command": "git push\norigin x"}}]},
+    ]
+    path = tmp_path / "s.jsonl"
+    path.write_text("".join(json.dumps(e) + "\n" for e in events) + '{"cut', encoding="utf-8")
+    got = hs.parse_stream(path)
+    assert got.has_result and not got.result_is_error and got.cost_usd == 0.5 and got.peak_context_tokens == 112
+    assert got.denials == (hs.Denial("Bash", "git push\norigin x", "nope", "asyncAgent"),)
+    assert hs.extra_tools(got.tools) == []
+    assert hs.extra_tools(["Bash", "SendMessage", "mcp__claude_ai_Claude_Docs__create"]) == [
+        "SendMessage", "mcp__claude_ai_Claude_Docs__create"]
+
+
+def _settings_deny() -> list[str]:
+    path = _REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json"
+    return json.loads(path.read_text(encoding="utf-8"))["permissions"]["deny"]
+
+
+def _ask_rules() -> list[str]:
+    return json.loads((_REPO_ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["ask"]
+
+
+@pytest.mark.parametrize("command,own", [
+    ("git push origin x", True), ("cd /tmp && git push", True), ("echo a\ncurl http://x", True),
+    ("make something-not-listed-anywhere", True), ("rm agent-working/agent-monitoring/data/x", False),
+])
+def test_a_refusal_is_ours_unless_the_project_would_ask_the_owner(command, own):
+    denial = hs.Denial("Bash", command, "r", "asyncAgent")
+    assert hs.is_own_limit(denial, _settings_deny(), _ask_rules()) is own
+
+
+def test_a_hook_refusal_is_not_ours():
+    assert not hs.is_own_limit(hs.Denial("Bash", "ls", "r", "hook"), _settings_deny(), _ask_rules())
+
+
+def test_the_settings_file_keeps_the_four_edit_guards_and_the_three_queue_allows():
+    settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
+    assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)"} <= set(settings["deny"])
+    assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)"]
+
+
+# ---- reconcile ------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("events,report,expected", [((INIT, RESULT), {"status": "ok"}, "ok"), ((INIT,), {}, "died")])
+def test_reconcile_closes_a_run_nobody_supervises_from_its_files(tmp_path, events, report, expected):
+    record = _claim(tmp_path, supervisor=_dead())
+    _stream(tmp_path, record, *events)
+    _report(tmp_path, record, **report)
+    hr.reconcile(tmp_path)
+    done = hr.find_run(tmp_path, "r1")
+    assert (done.status, done.rc) == (expected, None) and done.ended_at
+
+
+def test_reconcile_leaves_a_claimed_run_whose_supervisor_lives(tmp_path):
+    _claim(tmp_path)
+    hr.reconcile(tmp_path)
+    assert hr.find_run(tmp_path, "r1").ended_at is None
+
+
+def test_an_orphaned_worker_keeps_the_run_open_and_quiet_is_stalled_and_back(tmp_path, marked):
+    record = _claim(tmp_path, supervisor=_dead())
+    stream = _stream(tmp_path, record, INIT)
+    marked("r1")
+    hr.reconcile(tmp_path)
+    assert hr.is_orphaned(hr.find_run(tmp_path, "r1"))
+    old = time.time() - hr.QUIET_AFTER_S - 60
+    os.utime(stream, (old, old))
+    hr.reconcile(tmp_path)
+    assert (hr.find_run(tmp_path, "r1").status, hr.find_run(tmp_path, "r1").ended_at) == ("stalled", None)
+    os.utime(stream)
+    hr.reconcile(tmp_path)
+    assert hr.find_run(tmp_path, "r1").status == "running"
+
+
+def test_stop_signals_only_processes_that_carry_the_run_marker(tmp_path, marked):
+    record = _claim(tmp_path, supervisor=_dead())
+    _stream(tmp_path, record, INIT)
+    mine, other = marked("r1"), marked("another-run")
+    done = hr.request_stop(tmp_path, "r1", grace_s=2)
+    assert done.status == "stopped" and mine.wait(timeout=5) is not None and other.poll() is None
+
+
+def test_a_write_changes_only_its_own_fields(tmp_path):
+    _claim(tmp_path)
+    hr.update(tmp_path, "r1", stop_requested=True)
+    hr.update(tmp_path, "r1", child={"pid": 1, "start": "1", "cmdline": "c"})
+    assert hr.find_run(tmp_path, "r1").stop_requested
+
+
+# ---- status lines and seat view -------------------------------------------------------------------
+
+def _closed_with_denial(tmp_path: Path, command: str) -> hr.RunRecord:
+    for role in (PLANNER, "lead-planner-u24"):
+        _seat(tmp_path, role)
+    record = _claim(tmp_path, supervisor=_dead())
+    folder = hr.run_dir(tmp_path, record.ticket_id, record.run_id)
+    (folder / "settings.json").write_text((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(), encoding="utf-8")
+    (folder / "project_settings.json").write_text((_REPO_ROOT / ".claude/settings.json").read_text(), encoding="utf-8")
+    _stream(tmp_path, record, INIT,
+            {**RESULT, "permission_denials": [{"tool_name": "Bash", "tool_use_id": "t",
+                                               "tool_input": {"command": command}}]})
+    _report(tmp_path, record, status="ok")
+    hr.reconcile(tmp_path)
+    return hr.find_run(tmp_path, "r1")
+
+
+def test_a_hit_on_our_own_limit_keeps_the_workers_status_and_tells_only_the_planner(tmp_path):
+    done = _closed_with_denial(tmp_path, "git push origin x")
+    assert done.status == "ok" and done.denials[0]["ours"] and done.denials[0]["owner_sentence"] is None
+    lines = sl.read(PLANNER, peek=True, root=tmp_path).lines
+    assert len(lines) == 1 and "1 calls refused" in lines[0].summary
+    assert not sl.read("lead-planner-u24", peek=True, root=tmp_path).lines
+
+
+def test_another_refusal_blocks_the_run_and_the_lead_gets_the_owners_sentence(tmp_path):
+    command = "rm agent-working/agent-monitoring/data/x\n" + "y" * 400
+    done = _closed_with_denial(tmp_path, command)
+    assert done.status == "blocked" and "\n" not in done.denials[0]["command"]
+    (line,) = sl.read("lead-planner-u24", peek=True, root=tmp_path).lines
+    assert "I approve rm agent-working/agent-monitoring" in line.summary and len(line.summary) <= sl.SUMMARY_MAX
+
+
+def test_a_crash_before_the_status_line_is_made_good_by_the_next_reconcile(tmp_path):
+    _seat(tmp_path, PLANNER)
+    record = _claim(tmp_path, supervisor=_dead())
+    _stream(tmp_path, record, INIT, RESULT)
+    hr.close(tmp_path, "r1", 0)  # closed, never notified
+    hr.reconcile(tmp_path)
+    hr.reconcile(tmp_path)
+    assert len(sl.read(PLANNER, peek=True, root=tmp_path).lines) == 1 and hr.find_run(tmp_path, "r1").notified_at
+
+
+def test_seat_status_shows_open_runs_only(tmp_path):
+    _claim(tmp_path, 1)
+    _claim(tmp_path, 2, supervisor=_dead())
+    hr.reconcile(tmp_path)
+    rows = {r["seat"]: r["tickets"] for r in seat_status._seats(tmp_path)}
+    assert rows == {f"{ROLE}-3": ["TCK-1"]}
+
+
+# ---- start pack -----------------------------------------------------------------------------------
+
+def _tree(tmp_path: Path, plan: str | None = "the plan", tests: str | None = None) -> Path:
+    wt = tmp_path / "tree"
+    ticket = wt / TICKETS / "inprogress" / "TCK-1.md"
+    ticket.parent.mkdir(parents=True)
+    ticket.write_text("the ticket", encoding="utf-8")
+    for name, text in (("plan.md", plan), ("test_plan.md", tests)):
+        if text is not None:
+            path = wt / STAGING_ARTIFACTS / "TCK-1" / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+    return wt
+
+
+def test_the_pack_holds_ticket_plan_and_step_and_cuts_later_items_by_name(tmp_path):
+    pack = hw.build_pack(tmp_path / "s", _tree(tmp_path, tests="t" * 9000), "TCK-1", "build", "step one", cap_tokens=600)
+    assert "the ticket" in pack and "the plan" in pack and "step one" in pack
+    assert "Cut at the start-pack cap" in pack and "Test plan" in pack and len(pack) < 600 * hw.CHARS_PER_TOKEN + 200
+
+
+def test_a_build_without_a_plan_and_an_oversized_plan_are_refused(tmp_path):
+    with pytest.raises(hr.RunRefused, match="needs a plan.md"):
+        hw.build_pack(tmp_path / "s", _tree(tmp_path, plan=None), "TCK-1", "build", "x", cap_tokens=20000)
+    with pytest.raises(hr.RunRefused, match="start-pack cap"):
+        hw.build_pack(tmp_path / "s", _tree(tmp_path / "b", plan="p" * 9000), "TCK-1", "build", "x", cap_tokens=500)
+
+
+def test_the_worker_env_has_no_planner_identity_and_no_github_credentials(tmp_path):
+    base = {"PATH": "/bin", "CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "p", "AI_AGENT": "a", "SEAT": "planner",
+            "SESSION_ROLE": "planner", "GH_TOKEN": "t", "GITHUB_TOKEN": "t", "SSH_AUTH_SOCK": "/s",
+            "HOST_QUEUE_ROOT": "/q", "ANTHROPIC_BASE_URL": "u"}
+    env = hw.worker_env(base, "seat-3", "r1", tmp_path)
+    assert env == {"PATH": "/bin", "HOST_QUEUE_ROOT": "/q", "ANTHROPIC_BASE_URL": "u", "SEAT": "seat-3",
+                   "SESSION_ROLE": "seat-3", hr.MARKER: "r1", "GH_CONFIG_DIR": str(tmp_path / "gh"),
+                   "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0"}

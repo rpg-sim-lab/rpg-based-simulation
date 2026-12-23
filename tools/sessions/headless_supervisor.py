@@ -1,0 +1,121 @@
+"""The detached process that claims a run, starts its worker, watches it and closes the record.
+
+Started by `headless_cli start` in its own session, so it outlives the planner's tool call and a /clear. It
+writes one JSON line on stdout (claimed, or why not) and then logs to the run folder. Limits and refusals:
+TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE, plan sections 2, 6 and 9.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from tools.sessions import headless_runs as hr  # noqa: E402
+from tools.sessions import headless_stream as hs  # noqa: E402
+from tools.sessions import headless_worker as hw  # noqa: E402
+from tools.sessions import state as st  # noqa: E402
+from tools.sessions.launch import Target, card_path, resolve_target  # noqa: E402
+from tools.sessions.roster import load_roster  # noqa: E402
+
+POLL_S = 1.0
+
+
+def _card_root(target: Target, worktree: Path) -> Path:
+    return worktree if card_path(target.role, worktree).is_file() else _REPO_ROOT
+
+
+def claim_and_prepare(state_root: Path, request: hr.RunRequest, settings_ref: str,
+                      rulings: Path | None) -> tuple[hr.RunRecord, Target]:
+    """Everything that can refuse happens before the record is written; the files follow the claim."""
+    limits = hw.load_limits(_REPO_ROOT)
+    role = load_roster(_REPO_ROOT).role(request.role)
+    if role is None:
+        raise hr.RunRefused(f"unknown role {request.role!r}")
+    files = hw.read_ref_files(_REPO_ROOT, settings_ref, request.role)
+    pack = hw.build_pack(state_root, Path(request.worktree), request.ticket_id, request.phase, request.step,
+                         cap_tokens=limits.pack_cap_tokens, rulings=rulings)
+    me = st.process_identity(os.getpid())
+    record = hr.claim(state_root, request, me, role.max_sessions, limits.max_open_runs_per_host)
+    hw.write_run_files(hr.run_dir(state_root, record.ticket_id, record.run_id), files, pack)
+    return record, resolve_target(record.seat, load_roster(_REPO_ROOT))
+
+
+def _watch(state_root: Path, record: hr.RunRecord, child: subprocess.Popen, folder: Path,
+           timeout_s: int) -> int | None:
+    """Wait for the worker and every process it started; end them at the deadline or on a wrong tool list."""
+    deadline = time.monotonic() + timeout_s + hw.KILL_AFTER_S
+    tools_checked = False
+    while child.poll() is None or hr.marked_processes(record.run_id):
+        if not tools_checked:
+            tools = hs.parse_stream(folder / "stream.jsonl").tools
+            if tools is not None:
+                tools_checked = True
+                extra = hs.extra_tools(tools)
+                if extra:
+                    hr.update(state_root, record.run_id, bad_tools=extra)
+                    hr.end_processes(record.run_id)
+        if time.monotonic() > deadline:
+            hr.end_processes(record.run_id)
+            deadline = time.monotonic() + timeout_s
+        time.sleep(POLL_S)
+    return child.wait()
+
+
+def supervise(state_root: Path, record: hr.RunRecord, target: Target, timeout_s: int) -> None:
+    """Start the worker unless the run was stopped meanwhile, watch it, close the record."""
+    folder = hr.run_dir(state_root, record.ticket_id, record.run_id)
+    current = hr.find_run(state_root, record.run_id)
+    if current is None or current.ended_at or current.stop_requested:
+        hr.close(state_root, record.run_id, None)
+        return
+    worktree = Path(record.worktree)
+    env = hw.worker_env(os.environ, record.seat, record.run_id, folder)
+    argv = hw.worker_argv(target, record, folder, _card_root(target, worktree), timeout_s)
+    with (folder / "stream.jsonl").open("wb") as out, (folder / "worker.err").open("wb") as err:
+        # argv comes from the role registry, the run record and fixed flags; no shell.
+        child = subprocess.Popen(argv, cwd=record.worktree, env=env, stdin=subprocess.DEVNULL, stdout=out,  # nosemgrep
+                                 stderr=err, start_new_session=True)
+    identity = st.process_identity(child.pid)
+    hr.update(state_root, record.run_id, child=asdict(identity) if identity else None)
+    rc = _watch(state_root, record, child, folder, timeout_s)
+    hr.close(state_root, record.run_id, rc)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Supervise one headless worker (started by headless_cli).")
+    ap.add_argument("--request", required=True, help="the run request as JSON")
+    ap.add_argument("--state-root", required=True)
+    ap.add_argument("--settings-ref", required=True)
+    ap.add_argument("--rulings")
+    a = ap.parse_args(argv)
+    state_root = Path(a.state_root)
+    request = hr.RunRequest(**json.loads(a.request))
+    try:
+        record, target = claim_and_prepare(state_root, request, a.settings_ref,
+                                           Path(a.rulings) if a.rulings else None)
+    except (hr.RunRefused, st.StateError, OSError, ValueError, KeyError) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}), flush=True)
+        return 2
+    print(json.dumps({"ok": True, "run_id": record.run_id, "seat": record.seat}), flush=True)
+    log = os.open(hr.run_dir(state_root, record.ticket_id, record.run_id) / "supervisor.log",
+                  os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+    os.dup2(log, sys.stdout.fileno())
+    os.dup2(log, sys.stderr.fileno())
+    try:
+        supervise(state_root, record, target, request.timeout_s)
+    finally:
+        hr.notify_ended(state_root)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
