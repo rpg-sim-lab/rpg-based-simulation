@@ -147,7 +147,7 @@ class EntityGenerator:
         from src.entities.checked_builder import species_builder
         return (species_builder(entity_id, hero_species_id(), "EntityGenerator.spawn_hero")
             .location(*pos)
-            .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, evolution_level=evolution_level, occupation="hero")
+            .identity(role=EntityRole.HERO, faction=Faction.TOWN_COUNCIL, evolution_level=evolution_level, occupation="hero")
             .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0)
             .inventory(gold=int(base_gold))
             .spawn_combat_stats_are_final()

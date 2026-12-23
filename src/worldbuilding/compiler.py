@@ -13,6 +13,7 @@ from src.content.archetype_less_breeders import refuse_archetype_less_monster_br
 from src.content.common_knowledge_seed import default_self_model, warmed_catalog
 from src.content.home_range import keeps_a_home
 from src.content.repository import check_sense_profiles
+from src.content_semantics.faction import get_faction_semantics_service
 from src.core.state import (
     AuthoritativeState,
     GuildState,
@@ -560,9 +561,12 @@ class WorldCompiler:
                             town_tiles.add((x, y))
 
             # Map RegionSpec to RegionState
-            owner_faction = Faction.HERO_GUILD if r_spec.type == "town" else None
+            # (only a town starts with an owner; the resolved context already names it)
+            owner_faction: Optional[Faction] = None
             if context is not None and hasattr(context, "region_ownership") and r_spec.id in context.region_ownership:
                 owner_faction = context.region_ownership[r_spec.id]
+            elif r_spec.type == "town":
+                owner_faction = get_faction_semantics_service().region_holder_bucket(r_spec.id, is_town=True)
 
             # Idea 66 (TCK-20260902-WORLDCOMPILER-PLACE-WIRING): construct real PlaceState
             # instances from any Place-shaped content declared on this region (r_spec.places,

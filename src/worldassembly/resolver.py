@@ -959,7 +959,6 @@ class CompileProfileResolver:
 
     def _register_legacy_enums_and_regions(self, ctx: CompileContext, spec: Any) -> Dict[str, Tuple[int, int, int, int]]:
         """Register each population's legacy role and faction enums and each town region's owner on `ctx`; return every region's bounds by id."""
-        from src.core.enums import Faction
         for pop_spec in getattr(spec, "entities", []):
             try:
                 ctx.register_legacy_role(pop_spec.role, self.role_semantics.get_legacy_entity_role(pop_spec.role))
@@ -973,7 +972,7 @@ class CompileProfileResolver:
         region_bounds: Dict[str, Tuple[int, int, int, int]] = {}
         for r_spec in getattr(spec, "regions", []):
             if r_spec.type == "town":
-                ctx.register_region_ownership(r_spec.id, Faction.HERO_GUILD)
+                ctx.register_region_ownership(r_spec.id, self.faction_semantics.region_holder_bucket(r_spec.id, is_town=True))
             region_bounds[r_spec.id] = tuple(r_spec.bounds)  # type: ignore[assignment]
         return region_bounds
 

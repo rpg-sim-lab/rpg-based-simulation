@@ -1,0 +1,4 @@
+{"ts":"2026-12-23T03:48:26.123262Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu-3","path":".github/workflows/","basis":"mention","attempt":true}
+{"ts":"2026-12-23T08:39:08.760479Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu-3","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T08:41:29.221907Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu-3","path":".github/workflows/","basis":"mention","attempt":true}
+{"ts":"2026-12-23T09:00:50.028529Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu-3","path":".github/workflows/nightly-batch.yml","basis":"mention","attempt":true}

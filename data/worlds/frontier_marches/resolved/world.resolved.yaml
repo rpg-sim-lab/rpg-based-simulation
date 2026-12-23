@@ -332,17 +332,17 @@ entities:
 - id: pop_0
   count: 1
   role: hero
-  faction: hero_guild
+  faction: town_council
   spawn_region: hometown
 - id: pop_1
   count: 1
   role: hero
-  faction: hero_guild
+  faction: town_council
   spawn_region: hometown
 - id: pop_2
   count: 1
   role: hero
-  faction: hero_guild
+  faction: town_council
   spawn_region: hometown
 - id: old_mine_spider_cluster_cave_spider
   count: 5
