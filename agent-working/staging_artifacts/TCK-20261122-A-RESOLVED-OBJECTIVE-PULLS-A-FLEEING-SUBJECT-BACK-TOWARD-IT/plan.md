@@ -26,6 +26,8 @@ Scenario file: 29 failed, 25 passed: A1 1 (goblin 43), A3 5 (all but goblin 42),
   - small_plant_eater 45 t42 (19 ticks, next decision after 9).
 - **Cornered body.** At (40, 40) a flight leg is written with target equal to position. Under change 2 such a leg completes at once, so the brain would run every tick while the body is cornered. Bounded (one decision per tick per cornered body); decide in review whether a zero-length leg wakes.
 
+A3 resume check (q314, same head): 5 flights ended beyond THREAT_RANGE and not closing in the A3, A2 and A5 scenes; none resumed within 10 ticks. The per-tick `closed` reading ended no flight too early there.
+
 ## rpg-planner rulings on draft 3 (2026-12-23)
 
 - Two PRs, change 1 (A4) first. Change 2 (A3) is its own PR, reviewed after q314.
@@ -62,6 +64,15 @@ Design-fit review 1 (2026-12-23): NOT REVIEWABLE (no seam list) and one blocker;
 Alternative not taken: re-activate when the fatigue goal is selected again (`live_record_route`); the body stands for up to a strategic cadence.
 
 **Tests.** A lodger woken unrested steps out with an ACTIVE objective and lodges again when nothing else takes it (fails with the predicate alone). A rested leaver's project is COMPLETED. The lodged state still shows ACTIVE project and RESOLVED objective. An adventure-route project still walks. A lodger that switches project while lodged and later resumes fatigue still has a walk. A lodger ejected from a gone building ends WAY_CLOSED, current and suspended. Exit blocked. `LODGER_TARGET_DROPPED` stays zero.
+
+**Design-fit review 2 (2026-12-23): FIT** (coupling none; read, nothing run). No other project kind was found ACTIVE on a finished objective. Its conditions for the re-activation:
+
+1. The effective project is the last staged entry for that id, else the state record.
+2. The effective current id is the staged one if it is not None, else state's (`""` means cleared: never `or`).
+3. Do not call `way_closed_end(entity, upd, tick)` for the ejected current project: it reads state's current id and record, and would overwrite a same-tick suspension or blank a newly switched current project. The private helper covers it from the staged values.
+4. Filter on the staged status (ACTIVE or SUSPENDED) before `end_record`, which raises on an ended record.
+
+**Woken lodger.** The predicate also removes a woken lodger's REST re-issue (`pursue_objective` -> `building_arrival_update`). By reading, with no group the held REST continues and the body stays in; a grouped body far from its anchor gets a REGROUP move and leaves. So the "woken unrested steps out" test must give the body a reason to leave, and the grouped case gets its own test.
 
 ## Change 2 (A3, own PR): no gap between the end of a flight leg and the next decision
 
