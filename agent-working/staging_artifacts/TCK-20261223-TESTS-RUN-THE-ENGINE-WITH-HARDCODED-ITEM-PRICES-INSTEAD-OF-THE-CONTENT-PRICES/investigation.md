@@ -50,16 +50,16 @@ So moving only the prices leaves tests on another table than the game. The accep
 - Upper bound [executed, static]: 1,482 test files can reach `src.core.items` through some import, 481 of them import the kernel, pipeline or apply path directly or through a test helper. List: evidence/tests_that_can_reach_the_item_table.txt (evidence/reach_scan.py).
 - Already on content values: tests that start calibrate_simq or the CLI in a subprocess; tests/simulation_quality/test_grade_regression.py (it reads saved reports).
 - Corpus guards that run in-process against command-line pins: tests/unit/worldassembly/test_corpus_diversity.py. [kit] 13 of 15 shared runs are hash-identical to their cell on every tick; urban_political 42 1000t and unit_selfmodel_pilot 42 1000t are not.
-- tests/regression/test_behavioral_5k.py is in-process and slow (testing-planner named it); not measured.
+- tests/regression/test_behavioral_5k.py is in-process and slow (testing-planner named it). [executed] Red on main already; content values move quest_active_count 15.52 -> 16.02 through one herb sale at tick 1188 (ticket, Test Summary).
 
-### The list of reds: NOT MEASURED YET
-Which tests go red at content values cannot be read off the source: 217 test files name a changed item and 57 name a legacy-only id, but naming an item is not reading its value. It needs one census run (test_plan.md, run 1). Static expectations, to be confirmed or refuted by it:
-| test | why |
-|---|---|
-| tests/tools/test_root_conftest_lazy_src.py `..._equals_the_old_module_level_computation` | restates `{**post, **pre}`: the behaviour this ticket removes |
-| tests/integration/kernel/test_race_conditions_v2.py | declares its own items in a fixture: should stay green |
-| tests/unit/resource/test_domain_8_economy.py, test_economy_hardening.py, test_buy_price_independent_of_host_timing.py | declare their own prices: should stay green |
-| tests that hold bread, WOOD, ORE, gold_coin, iron_plate and so on (57 files) | the id is unknown to the content: the likely bulk of the reds |
+### The list of reds [executed: census, 79 of 79 directories, 2026-12-24]
+No red comes from the item table. The static expectations below were checked by the run: the tests that held unknown ids were the bulk of the 17 GitHub reds and are corrected (plan.md step 3, evidence/unknown_item_id_verdicts.md); the tests that declare their own items stayed green. The census reds that remain (4) and the slow-lane reds (6) have causes that do not read a changed item: ticket, Test Summary.
+| test | static expectation | result |
+|---|---|---|
+| tests/tools/test_root_conftest_lazy_src.py `..._equals_the_old_module_level_computation` | restates `{**post, **pre}` | changed with the conftest |
+| tests/integration/kernel/test_race_conditions_v2.py | own items: stays green | green |
+| tests/unit/resource/test_domain_8_economy.py, test_economy_hardening.py, test_buy_price_independent_of_host_timing.py | own prices: stay green | green |
+| tests holding bread, WOOD, ORE, gold_coin, iron_plate and so on | unknown id: the bulk of the reds | corrected or ruled per file |
 
 ### Tests that want the hardcoded table on purpose
 Found by reading: only the LEGACY_FALLBACK tests (tests/unit/core/test_registry_parity.py, test_catalog_fallback.py, test_registry_bridge.py and others that call `seed_phase1_content(None, LEGACY_FALLBACK)`), and tests that call `ItemRegistry.bootstrap({})` as a cleanup (test_price_comes_from_content.py, test_every_material_item_sells_as_spare.py). They reach the table through `bootstrap({})`, not through the conftest overlay. test_registry_parity.py already states that value and weight differ and skips them. No test found that wants iron_ore at 1 gold for its own sake; the conftest comment ("many tests depend on") concerns weight 2.0.
