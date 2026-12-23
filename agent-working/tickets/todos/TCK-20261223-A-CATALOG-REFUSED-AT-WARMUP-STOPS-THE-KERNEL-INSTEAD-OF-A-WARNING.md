@@ -38,12 +38,14 @@ Found by the independent src review of the guild fix (branch rpg-ubuntu-guild-jo
 - So the load-time checks in src/engine/behavior_consumers.py (the engagement hold; the guild pair after the guild fix) do not stop a kernel built from a ready state. The bad value fails later, inside a tick, or never when no body reads it.
 - `warmup()` runs `configure_terrain_costs` last, so a refusal before it also skips the terrain costs.
 - A record that fails its schema is dropped into `schema_errors` by the non-strict load; the checks then see no record and pass.
+- After the guild fix (77ec4d010, read, not run) a refused catalog is no longer installed. So after a refusal the kernel goes on with any catalog installed earlier in the same process, while the faction semantics service already holds the refused one (warmup sets it first): two catalogs in one run, and only a log line says so. With none installed earlier, the first read loads the default catalog again, possibly inside a tick, where `load_all` is forbidden.
 
 ## Scope
 1. A refused catalog stops `Kernel.__init__` with the original error, which names the file.
 2. Decide which warmup failures are expected in tests (a fixture catalog, no content root) and handle those by name, not by a broad except.
 3. A shipped settings family whose record was dropped by its schema is reported at warmup, naming the file and the field.
-4. Correct the texts that claim a refusal "before the first tick" where they are still untrue.
+4. Warmup installs all consumers from one catalog or none of them, never a mix.
+5. Correct the texts that claim a refusal "before the first tick" where they are still untrue.
 
 ## Out of Scope
 - The settings values.
@@ -52,6 +54,7 @@ Found by the independent src review of the guild fix (branch rpg-ubuntu-guild-jo
 ## Acceptance Criteria
 - A kernel built with an equal guild join and visit pair raises at construction; the same for a too short engagement hold.
 - A settings record with a field its schema rejects raises or is reported at construction, naming the file.
+- After a refused warmup no consumer holds the refused catalog, the faction semantics service included.
 - The shipped catalog builds a kernel as before; end-state hashes of the gate worlds are equal.
 - The list of tests that relied on the swallowed error is in the PR body, each with how it was fixed.
 
