@@ -397,6 +397,15 @@ that "packets with a stale hash must be rejected, not trusted" — staging conte
 churn or disappear before a packet consumer could act on it. This paragraph does not reopen or
 re-litigate the question; it records an already-correct decision as durable and explicit.
 
+**Drafts of open tickets, once they live in the stored folder (rpg-planner, 2026-12-23).** The
+exclusion above rests on a separate staging folder. When drafts are written in the stored folder from
+the start, location no longer tells a draft from a closed record. The exclusion stays, and its test
+becomes the parent ticket: an artifact is a `stored_artifact` source only when its ticket is closed
+(`phase: done`). A draft carries no mark of its own, because the ticket's phase already says it and a
+second mark could disagree with it. No scanner exists yet, so nothing changes in code today; a future
+one must apply this rule and test it. Text search may still find a draft; the rule covers only
+what counts as an authority-ranked source.
+
 **What does not change.** `docs/REGISTRY.yaml`'s generator, schema, and enum values remain
 untouched by this resolution. No `tools/generate_registry.py`, `tools/context_packet_assembler.py`,
 or `tools/hybrid_retrieval.py` code change accompanies this document. A future, separately-scoped
