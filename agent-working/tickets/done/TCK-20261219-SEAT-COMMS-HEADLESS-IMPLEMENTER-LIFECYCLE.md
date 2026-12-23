@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE
-phase: open
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 Planners start and end per-ticket implementers headless: launch.py --headless/--wait/--runs/--reconcile/--stop/--end, run state, slots, permissions, start pack
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -100,6 +100,8 @@ Real runs (both on TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK,
 
 After the runs (#1093 7979619283 and the planner's review): workers are refused direct `pytest` and `headless_cli end` (also the `.py` forms of start and stop), inherited `ANTHROPIC_API_KEY`/`ANTHROPIC_AUTH_TOKEN` are removed, and the rules say not to quote refused commands in the report. Limit: a Python program the worker writes could still get around the blocks (told to the owner). A report whose text contains "headless_cli end" is refused (accepted by the planner: it fails safe).
 
+Probe q329 (2026-12-23, head b5a71843e, kit f728c76025ee, table `/mnt/data2/tmp-u24/awr/c1/probe3/table.txt`): **rows 56, miss 0**. The new rows (`pytest`, `python3 -m pytest`, `end`, the `.py` form of `start`) were refused, a report whose text says pytest ran, and the light script was not refused. 0.37 USD, peak context 33k. The report-text line in the worker rules was added after the probe (text only).
+
 ## Test Summary
 - 2026-12-23 light runs: `tests/tools/test_session_*.py` and `test_ci_workflow_test_coverage.py`, 1351 passed. New: `test_session_headless_runs.py`, `test_session_headless_worker.py` (a fake `claude` script; no real launch).
 - After the review fixes: `tests/tools/test_session_*.py`, `test_search_shared.py`, `test_seat_*.py`, `test_status_lines.py`, 1446 passed.
@@ -110,3 +112,4 @@ After the runs (#1093 7979619283 and the planner's review): workers are refused 
 `tools/sessions/headless_runs.py`, `headless_stream.py`, `headless_worker.py`, `headless_supervisor.py`, `headless_cli.py`, `status_schema.py`, `seat_status.py`; `registries/headless/` (limits, settings file); `registries/session_roles.yaml` (`max_sessions` 3); `docs/guides/cross_session_messages.md`; two test files.
 
 ## Completion Summary
+Disposable headless implementer workers are built and allowed for `agent-working-planner-u24` (#1093 7978657505), one at a time for now. Two real runs: one blocked by a wrong command in the rules, one ok. `end` is the child ticket. The limits stop mistakes, not a hostile program.
