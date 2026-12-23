@@ -1,11 +1,12 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE
 phase: open
 date: 2026-12-20
+artifact_type: investigation
 tags: [ai, governance, delivery]
 ---
 

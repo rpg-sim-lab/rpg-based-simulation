@@ -21,17 +21,26 @@ LIMITS_FILE = HEADLESS_DIR / "limits.yaml"
 KILL_AFTER_S = 30
 CHARS_PER_TOKEN = 4
 REMOVED_PREFIXES = ("CLAUDE",)
-REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK")
+REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK",
+                "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")  # workers use the subscription sign-in: a key would bill money
 
 WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
 - A refused call means: report `blocked`. Never work around it.
-- Tests run only through rpg_light.sh or a queued job (host_ask.sh, then host_wait.sh in rounds of 540 s). PY and
-  RPG_LIGHT_CACHE_DIR are already set: call rpg_light.sh with no `VAR=` prefix, which would be refused. If the job
-  is still waiting, report `waiting_host` with its id.
+- Tests run only through the light script or a queued job, each called by its full path with no `VAR=` prefix (PY,
+  RPG_LIGHT_CACHE_DIR and SEAT are already set; a bare script name or a prefix is refused):
+  - `/mnt/data2/rpg-measure/lib/rpg_light.sh <worktree> <test paths under tests/tools or tests/static>`
+  - `/mnt/data2/rpg-measure/lib/host_ask.sh <kit> <full head sha>` (queued job; prints its id)
+  - `/mnt/data2/rpg-measure/lib/host_wait.sh <job id> 540` (give that Bash call a 600000 ms timeout; rc 3 = still
+    waiting, call it again or report `waiting_host` with the id)
+- One refused part refuses the whole compound command: run each test call alone, with no `&&`, `;` or pipe.
+- ruff has no allow rule: do not try it, and say in the report that it was not run.
+- Do not quote refused commands (pytest, headless_cli end) in the report text: the report call can be refused.
 - Run git in your own directory: `git -C` and `git -c` are refused.
 - Commit locally. Never push or open a PR: the planner does both. You have no GitHub credentials; do not fetch.
-- Last action: `python3 -m tools.sessions.headless_cli report --status <ok|question|waiting_host|blocked|failed> ...`
+- Last action: `python3 -m tools.sessions.headless_cli report --status <ok|question|waiting_host|blocked|failed>`.
+  There is no `--summary`: put the report text, quoted, in `--evidence` (repeatable, as are `--command` and
+  `--open-question`); single values: `--question`, `--question-for`, `--next-step-safe`, `--waiting-job`.
 """
 
 
@@ -134,7 +143,7 @@ def build_pack(state_root: Path, worktree: Path, ticket_id: str, phase: str, ste
     plan = _read(worktree / STAGING_ARTIFACTS / ticket_id / "plan.md")
     if plan is None and phase == "build":
         raise hr.RunRefused(f"a build run needs a plan.md for {ticket_id}")
-    must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{WORKER_RULES}")]
+    must = [("Ticket", ticket), ("Plan", plan), ("Step", f"Phase: {phase}\n{step}\n\n{WORKER_RULES.replace('<worktree>', str(worktree))}")]
     later = [
         ("Previous run", _previous_run(state_root, ticket_id)),
         ("Rulings", _read(rulings) if rulings else None),

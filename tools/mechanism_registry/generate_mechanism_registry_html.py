@@ -201,7 +201,8 @@ def render(data: dict, target: str = "repo") -> str:
             'See <a href="mechanism_priority_view.md">mechanism_priority_view.md</a> for the '
             "focused, unverified-only, top-25 &quot;verify next&quot; ranking, and "
             '<a href="mechanism_verification_view.md">mechanism_verification_view.md</a> for the '
-            "full verification ledger with notes."
+            "full verification ledger with notes (neither is committed: "
+            "<code>make mechanism-priority-view mechanism-verification-view</code>)."
         )
         epic_mention = (
             f'<a href="{_EPIC_TICKET_RELATIVE_LINK}">{_EPIC_TICKET_ID}\'s Completion Summary</a>'

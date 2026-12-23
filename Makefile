@@ -405,7 +405,7 @@ cross-domain-management-view: ## Regenerate docs/brainstorm/cross_domain_managem
 mechanism-registry-html: ## Regenerate docs/brainstorm/mechanism_registry.html (generated, data-only page; never hand-edit)
 	$(PYTHON3) tools/mechanism_registry/generate_mechanism_registry_html.py
 
-mechanism-registry-html-check: ## Check docs/brainstorm/mechanism_registry.html against the real registry state (--check, writes nothing)
+mechanism-registry-html-check: ## Check your local, uncommitted docs/brainstorm/mechanism_registry.html is current (--check, writes nothing)
 	$(PYTHON3) tools/mechanism_registry/generate_mechanism_registry_html.py --check
 
 mechanism-state-caller-check: ## Report-only: flag mechanisms whose declared state disagrees with a real caller-count check (claims-as-tests phase 1)

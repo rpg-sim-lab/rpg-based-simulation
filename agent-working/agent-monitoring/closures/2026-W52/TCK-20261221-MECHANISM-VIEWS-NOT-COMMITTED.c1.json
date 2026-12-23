@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "21d40906f1b7cd154e4bc539c7bb284c5078be51",
+  "close_ts": "2026-12-23T04:57:13Z",
+  "closure_id": "TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED",
+    "claude-TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED-1798001831977"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "c010e0f4-766b-4e99-8b27-93c5a5b9134f": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "c010e0f4-766b-4e99-8b27-93c5a5b9134f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED",
+  "tier": "standard",
+  "writer": "hand"
+}
