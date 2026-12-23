@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "2fc58d3048cb688978b33c4c76e1271d4fe5b787",
+  "close_ts": "2026-12-23T05:27:27Z",
+  "closure_id": "TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT",
+    "claude-TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT-1798003645647"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7b852147-8093-4141-b1b2-36266bb5dffe": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "7b852147-8093-4141-b1b2-36266bb5dffe"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT",
+  "tier": "standard",
+  "writer": "hand"
+}

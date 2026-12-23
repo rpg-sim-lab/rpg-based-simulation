@@ -137,7 +137,41 @@ class _SnapshotBeforeFirstSrcImport(importlib.abc.MetaPathFinder):
         return spec
 
 
-if "src" in sys.modules:
+_BLOCKED_SRC_IMPORTS: list[str] = []
+
+
+class _BlockSrcImport(importlib.abc.MetaPathFinder):
+    """Refuse every ``src`` import and remember it, so that a caught ImportError still fails the session.
+
+    Set by the preflight runner, which runs tools tests outside the host queue on the promise that none reaches ``src``
+    (TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT). An environment variable, because the light launcher refuses ``-p``.
+    """
+
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> Any:
+        if fullname != "src" and not fullname.startswith("src."):
+            return None
+        where = os.environ.get("PYTEST_CURRENT_TEST", "collection or session setup")
+        _BLOCKED_SRC_IMPORTS.append(f"{fullname} during {where}")
+        raise ImportError(f"import of {fullname} is blocked (RPG_BLOCK_SRC_IMPORT); run this test through the host queue")
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Fail the session when a blocked ``src`` import was attempted, even if the test caught the error."""
+    if _BLOCKED_SRC_IMPORTS and not exitstatus:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def pytest_terminal_summary(terminalreporter: Any) -> None:
+    """Name every blocked ``src`` import and the test that tried it."""
+    for attempt in _BLOCKED_SRC_IMPORTS:
+        terminalreporter.write_line(f"BLOCKED src import: {attempt}")
+
+
+if os.environ.get("RPG_BLOCK_SRC_IMPORT"):
+    if "src" in sys.modules:
+        raise RuntimeError("RPG_BLOCK_SRC_IMPORT is set but src was already imported before tests/conftest.py")
+    sys.meta_path.insert(0, _BlockSrcImport())
+elif "src" in sys.modules:
     _take_src_snapshot()  # something already imported src (a plugin); the state is as it is
 else:
     sys.meta_path.insert(0, _SnapshotBeforeFirstSrcImport())
