@@ -100,6 +100,7 @@ Filed by rpg-planner on the owner's order for cell 3 (#1093 7753103306, option B
   3. All settings in section 4 of the design read are accepted. defend_weight is per-archetype data.
   - TIMING: after M1. No pickup now (#1093 7609112756, no todo pickups until M1 closes). Cell 3 of the ONE re-anchor stays HELD until this ticket lands.
 - The measurement needs the attacker on engagement events. Until the target_id ticket lands, use the defender snapshots and the tactical ATTACK records, as q58 did.
+- KNOWN LIMIT (rpg-planner 2026-12-23; also goes in the PR body): a guard answering an attack can be pulled off it by a `resolve_blocker` project on a `block_no_partner_*` entry, which then displaces `combat_engage` (read from the q343 trace, head 6051ebc42). Held as TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK; it does not block step A.
 
 ## Durable state, lifecycle and clocks
 Step A plan (rpg-implementer-2, 2026-12-22): typed DangerReport in MemoryModel, one writer phase, sim-tick clock, four named end causes; see staging_artifacts plan.md section 1. Plan only; no src until rpg-planner approves and #1203 merges.
