@@ -167,7 +167,14 @@ The core change is sound: 26 over 25 settles the tie.
 7. For the PR body: goals between 25 and 26 now lose to the join. By arithmetic from the code, not measured: an adventure route with raw 0.600 to 0.624, and a party member whose trust in the leader is under about 0.067, who now goes to join instead of following.
 
 ## Test Summary
-Not run: rpg-planner-ubuntu holds test, kit and simulation runs until the host is free. Done: ruff on the changed files (no new finding in src/), py_compile, import contracts, the tuning-literal scan.
+GitHub, b26e82664, test.yml run 51241976223: every job green except two tests of tests/unit/observability/test_event_extractor_characterization.py [lifecycle_full_coverage_world], which compare with the recorded event rows that PR #1240 removes. No fixture was regenerated.
+
+This host, 77ec4d010, 2026-12-23, on rpg-planner-ubuntu's go:
+- tests/unit/content/test_guild_settings.py: 13 passed.
+- tests/mechanic_scenarios/test_guild_join_through_kernel.py: 6 passed, 1 xfailed (the unreachable hall, strict).
+- Event diff of the failing world (seed 42, 200 ticks), base d4b3f3b4c against 77ec4d010, by a throwaway script that is not in the repo. The base equals the recorded rows. The first change is body 24, a hero, at tick 17: it takes guild_join where it took an adventure route to form a party (raw 0.6038). Body 23 follows at tick 18: guild_join where it took a harvesting route (raw 0.6074). Both join (ticks 47 and 66); the base has no join. Neither replaced a quest visit: these are routes in the band between 25 and 26 (Review notes, item 7). The head gives the same rows at two hash seeds.
+
+Not run: the remaining slow tests, the grade regression, the behaviour kit, and a full crowded_frontier run.
 
 ## Files Changed
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
