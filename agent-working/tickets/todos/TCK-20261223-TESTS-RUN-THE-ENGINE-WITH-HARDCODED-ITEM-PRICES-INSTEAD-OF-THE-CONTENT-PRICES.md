@@ -72,7 +72,7 @@ Traced from saved kit data by rpg-planner-ubuntu, 2026-12-23. It is not the bug 
 - docs/mechanics/03_economic_laws.md section 4
 
 ## Related Stored Artifacts
-None. Trace: /data/vboxuser/r3b-trace/repeat/findings.md on the ubuntu host.
+agent-working/staging_artifacts/TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES/evidence/same_seed_split_findings.txt
 
 ## Related Code Areas
 - tests/conftest.py
