@@ -31,7 +31,9 @@ A region flips ownership when influence crosses specific boundaries:
 - **Contested**: Between -50.0 and 50.0.
 
 ### 1.3 Territorial Effects
-| Ownership | Effect |
+**Designed, not in effect.** Nothing in `src/` reads a region's owner when a monster spawns or a hazard does damage (checked 2026-12-23): `EnvironmentService.calculate_hazard_drain` reads the region's hazard level, calamity intensity and hazard kind, and no spawn code reads the owner. The last code near this table, the stronghold aura, was removed as dead (divergence 2.285). Every region runs at the "Contested" rates, whoever holds it.
+
+| Ownership | Designed effect (not in effect) |
 | :--- | :--- |
 | **Its council** (the holder above) | 50% slower monster spawn rate; 50% lower hazard damage. |
 | **Monster Horde** | 100% faster monster spawn rate; 100% higher hazard damage (Aura of Despair). |

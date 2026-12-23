@@ -148,6 +148,7 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
 - For the PR body, relations coverage test: the guild has no population any more, so `hero_guild` leaves the test's list of populated factions. On the same 11 factions: 30 of 55 pairs before, 31 of 55 after (at least 28 asked, the same 50% rule). The list is not complete: `wild_fauna` is populated and has no row with a listed faction, and with it the count is 31 of 66 (47.0%). That gap is on main since #536 and 8d does not change it (TCK-20261223-ANIMALS-ARE-A-POPULATED-FACTION-THE-RELATIONS-COVERAGE-TEST-DOES-NOT-COUNT, filed, not closed by this PR).
 - For the PR body (rpg-planner-ubuntu, 2026-12-23): risk list yes (fighting); what 8d is expected to move; first strikes from its own kit or scenario. The 7,200-tick run goes to GitHub, against a main batch taken after R3b.
 - The step below is DONE 2026-12-23 at 64d7c163a (investigation section 11): only allowed fields moved. Three compile reports went back to main's own seeds (91, 602, 101).
+- rpg-planner read the diff at cd5fac2f3 (2026-12-23): OK, no change to src, data or config. Its points: (1) `regional_sovereignty.md` 1.3 now says both ownership rows are designed and not in effect (checked: no spawn or hazard code reads the owner); (2) a dated comment on `regional_sovereignty` in `mechanisms.yaml`, no verdict changed; (3) the xpass is on main too (Test Summary); (4) the kit report also gives orc deaths and first strikes between the trio or townspeople and orcs, as disclosure, not a stop; (5) SimQ on all anchored keys, base 1e60394da (run 51288944931) against head cd5fac2f3 (run 51288951441), compared with `compare_pillar`. Moved rows go into the PR body and the re-pin ticket's table. Stop: a pillar going to no data, or a row not explained by the owner, the trio, orc service or the lizardfolk row.
 - **STEP, at the final merge of main (after 8a and R3b), before the final kit** (rpg-planner-ubuntu, 2026-12-22): regenerate all 24 worlds once and compare with the committed files.
   - Why then: the perspectives change left the catalog fingerprint stale in all 24 worlds and the stored perspectives in 6 (frontier_extended, frontier_living_world, frontier_marches, highland_traverse, resource_dense_basin, swamp_border_world), and 8a changes `data/content` again.
   - Allowed to move: `catalog_fingerprint`, `content_fingerprint`, `manifest_id`, the perspective text in `compile_context.json`, and fields that 8a, R3b or #1203 explain, each named.
@@ -182,6 +183,8 @@ After the final merge of main (2026-12-23, 15:23 to 15:37, head 4e4bda20a, BASE 
 | tests/mechanic_scenarios | 253 | 6 | 2 xfailed, 1 xpassed |
 | tests/tools/test_corpus_registry.py | 12 | 0 | |
 | tests/unit/observability/test_event_extractor_characterization.py | 13 | 0 | |
+
+The xpass is on main too: main's run 51284517392 at 1e60394da has 1 xpassed in the job that runs `tests/mechanic_scenarios`, and `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` is the only non-strict xfail there (a strict one would fail). Not from 8d.
 
 Stage `early` (2026-12-23, head 2d0491ddc): the words-removed red proof failed in its 2 cases as expected; the 3 @slow tests of `tests/mechanic_scenarios` passed. Those 3 cover recorded deaths and a region search, so they show no breakage, not that 8d's own behaviour works.
 
