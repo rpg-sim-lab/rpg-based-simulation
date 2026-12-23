@@ -176,7 +176,9 @@ This host, 77ec4d010, 2026-12-23, on rpg-planner-ubuntu's go:
 
 Ruling, rpg-planner-ubuntu, 2026-12-23: the two reds are class (a), the disclosed effect of 26, not a visit tie; the PR says so. No fixture is regenerated: #1240 removes it.
 
-Not run: the remaining slow tests, the grade regression, the behaviour kit, and a full crowded_frontier run.
+The remaining slow tests of planned steps 1 and 4 (same src, data and tests as 77ec4d010, 2026-12-23): 8 passed, 0 failed, in 5 files: test_scenario_checkpointer.py 3, test_restored_body_senses.py 1, test_entity_death_authority_boundary.py 1, test_region_lead_is_walked_and_searched_through_kernel.py 2, test_health_never_exceeds_max_hp.py 1. An early signal: the head after the merge of main gets its own run.
+
+Not run: the grade regression, the behaviour kit, and a full crowded_frontier run.
 
 Run data: 2805 run_* folders of this seat's own sessions (2026-11-19 to 2026-12-23) removed from this worktree's data/runs by id under S12 (#1045 7412804725), 1321 MB. Id list: /data/vboxuser/rpg-ubuntu-2-run-cleanup-20261223/run_ids.txt, sha256 4e71c42d9b4412206bb446fa4fa5e8fd8ea740385d831ff5c22f71ace81f6488.
 
