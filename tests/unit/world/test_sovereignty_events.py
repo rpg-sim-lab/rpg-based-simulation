@@ -56,7 +56,7 @@ def test_sovereignty_shift_category_exists():
 # Sovereignty event emission
 # ---------------------------------------------------------------------------
 
-def test_sovereignty_shift_event_emitted_on_hero_takeover():
+def test_sovereignty_shift_event_emitted_on_liberation():
     region = _region("borderland", influence=110.0, owner_faction_id=None)
     state = _state({"borderland": region}, tick=500)
     upd = _run_step22(state)
@@ -68,7 +68,7 @@ def test_sovereignty_shift_event_emitted_on_hero_takeover():
     assert len(sv_events) == 1
     ev = sv_events[0]
     assert ev.region_id == "borderland"
-    assert ev.subject == "HERO_GUILD"
+    assert ev.subject == "TOWN_COUNCIL"  # a liberated region goes to the council (M1 item 8, stage 8d)
     assert ev.tick == 500
     assert ev.severity == pytest.approx(0.9)
 
@@ -134,7 +134,7 @@ def test_world_dynamics_flips_ownership_at_shared_threshold_boundary():
 
     region_hero = _region("borderland", influence=50.0, owner_faction_id=None)
     upd_hero = _run_step22(_state({"borderland": region_hero}, tick=1))
-    assert upd_hero.world_updates["borderland"].owner_faction_id_set == Faction.HERO_GUILD
+    assert upd_hero.world_updates["borderland"].owner_faction_id_set == Faction.TOWN_COUNCIL
 
     region_monster = _region("darkwood", influence=-50.0, owner_faction_id=None)
     upd_monster = _run_step22(_state({"darkwood": region_monster}, tick=1))

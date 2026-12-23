@@ -5,8 +5,8 @@ from src.core.updates import StateUpdate
 from src.core.enums import EntityRole
 
 # TCK-20260903-ECONOMIC-VACANCY-SIGNAL. Role set rationale: see plan.md's Occupancy Definition
-# section -- SHOPKEEPER (routine.py:138, SHOPKEEPING) and WORKER (routine.py:142, HARVESTING) are
-# production-relevant; GUARD (routine.py:144, PATROLLING) is not. Deliberately narrower than
+# section -- SHOPKEEPER and WORKER (routine.py, HARVESTING) are
+# production-relevant; GUARD is not. Deliberately narrower than
 # OccupationChangeGoalScorer's _CANDIDATE_ROLES (occupation_change_scorer.py:14), which also
 # includes GUARD for retraining purposes unrelated to production.
 _PRODUCTION_RELEVANT_ROLES = (EntityRole.SHOPKEEPER, EntityRole.WORKER)

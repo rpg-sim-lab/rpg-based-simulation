@@ -5,7 +5,7 @@ A later run-record state field imports `STATES` from here; there is no second co
 """
 from __future__ import annotations
 
-STATES = ("ok", "question", "waiting_host", "blocked", "failed", "stalled", "died", "done")
+STATES = ("ok", "question", "waiting_host", "blocked", "failed", "stalled", "died", "stopped", "done")
 
 LEGAL_PAIRS: dict[str, frozenset[str]] = {
     "status": frozenset(STATES) - {"question"},

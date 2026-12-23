@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "35be93cec9f6bcdb5fa13e622b813c4b3f7dc123",
+  "close_ts": "2026-12-23T07:00:31Z",
+  "closure_id": "TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT",
+    "claude-TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT-1798009229038"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7b852147-8093-4141-b1b2-36266bb5dffe": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "7b852147-8093-4141-b1b2-36266bb5dffe"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT",
+  "tier": "standard",
+  "writer": "hand"
+}

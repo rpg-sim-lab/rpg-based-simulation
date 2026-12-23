@@ -27,7 +27,7 @@ sys.path.insert(0, str(_TOOLS_DIR))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tag_registry import load_registry, get_skill_mapping  # noqa: E402
 from tag_report import categorize_tag, collect_completed_tickets  # noqa: E402
-from monitoring_shard_paths import shard_paths, week_kind_paths  # noqa: E402
+from monitoring_shard_paths import read_paths, read_week_paths  # noqa: E402
 from validate_frontmatter import (  # noqa: E402
     TAG_TAXONOMY_EFFECTIVE_DATE,
     _ticket_id_effective_date,
@@ -96,7 +96,7 @@ def _source_mtime(path, source_name):
     CONSOLIDATION) if path is the data-dir root (a directory), else the literal file's own mtime
     if it exists, else None."""
     if path.is_dir():
-        matched_paths = shard_paths(path, source_name)
+        matched_paths = read_paths(path, source_name)
         mtimes = [f.stat().st_mtime for f in matched_paths]
         return max(mtimes) if mtimes else None
     if path.exists():
@@ -2321,7 +2321,7 @@ def _reset_declarations(week_str):
             return None
         data_dir = DEFAULT_TOOLS_FILE if DEFAULT_TOOLS_FILE.is_dir() else DEFAULT_TOOLS_FILE.parent
         counts = {"HARD": 0, "SOFT": 0, "NEVER": 0}
-        for path in week_kind_paths(Path(data_dir) / week_str, "reset_boundary"):
+        for path in read_week_paths(Path(data_dir) / week_str, "reset_boundary"):
             for line in path.read_text(encoding="utf-8").splitlines():
                 try:
                     kind = json.loads(line).get("kind")

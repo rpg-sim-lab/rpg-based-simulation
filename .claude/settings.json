@@ -49,6 +49,7 @@
       "Bash(docker *)",
       "Bash(timeout *)",
       "Bash(gh pr create *)",
+      "Bash(python3 -m tools.sessions.headless_cli start *)",
       "Bash(rm -rf data/runs*)",
       "Bash(rm -rf reports/release_proof*)",
       "Bash(rm -rf data/runs/*)",

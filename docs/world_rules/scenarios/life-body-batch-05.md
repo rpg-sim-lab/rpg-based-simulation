@@ -183,8 +183,8 @@ individual consequences. Kept schematic — no detailed food-web simulator is de
   individual-level `ecological_predator` role classification exists
   (`src/content_semantics/role.py`), and general density/scarcity pressure (ECOL-04) is real —
   but no aggregate predator-count-to-prey-pressure formula specific to predation was found.
-  (2026-10-09, rpg-planner via Lane A: `ecological_predator` is read only by
-  `RoleDefinition.is_combatant`, which has no callers, so no live behaviour reads it as a label.)
+  (2026-10-09, rpg-planner via Lane A: no live behaviour reads `ecological_predator` as a label.
+  Its only reader, `RoleDefinition.is_combatant`, had no callers and was deleted by R3b.)
   Recorded as PARTIAL rather than either SUPPORTED (which would overclaim) or MISSING (which
   would underclaim what general pressure mechanisms already provide).
 
