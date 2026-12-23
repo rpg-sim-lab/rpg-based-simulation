@@ -51,10 +51,6 @@ def test_role_semantics(base_repo):
     assert service.get_legacy_entity_role("monster") == EntityRole.MONSTER
     assert service.get_legacy_entity_role("unknown") == EntityRole.CITIZEN
 
-    assert service.is_combatant("hero") is True
-    assert service.is_worker("worker") is True
-    assert service.is_civilian("citizen") is True
-
 
 def test_default_semantics(base_repo):
     service = DefaultSemanticsService(base_repo)

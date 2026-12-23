@@ -1,7 +1,8 @@
 """PartnerCandidateIndex must give exactly the tuple the exhaustive per-requester scan gave
 (TCK-20261023-COOPERATION-CANDIDATES-ENUMERATED-PER-ENTITY-PER-TICK).
 
-``_legacy_get_candidates`` is the pre-index implementation kept verbatim as the reference.
+``_legacy_get_candidates`` is the pre-index implementation kept as the reference; its two role-number rules (a hostile
+shopkeeper passed, a shopkeeper cost 20 gold) left both sides together (divergence 2.285).
 """
 import random
 
@@ -33,8 +34,7 @@ def _legacy_get_candidates(entity, state, budget):
             continue
         manhattan = abs(my_pos[0] - cand.navigation.position[0]) + abs(my_pos[1] - cand.navigation.position[1])
         if are_entities_hostile(entity, cand, RelationContext(distance=float(manhattan), combat_engaged=True)):
-            if cand.identity.role != 1:
-                continue
+            continue
         c_pos = cand.navigation.position
         dx = my_pos[0] - c_pos[0]
         dy = my_pos[1] - c_pos[1]
@@ -57,13 +57,12 @@ def _legacy_get_candidates(entity, state, budget):
                 role_fit = 0.8
             elif cand.combat.tactical_role == "VANGUARD":
                 role_fit = 0.7
-            cost = 20 if cand.identity.role == 1 else 0
             grudge = entity.social.grudge_history.get(cand_id, 0.0)
             risk_pen = grudge * 0.5
             reason_str = "Within spatial radius" if dist <= budget.spatial_radius else "Highly trusted ally"
             candidates.append(PartnerCandidate(
                 entity_id=cand_id, relationship_score=familiarity, trust_score=trust,
-                role_fit_score=role_fit, availability_score=availability, cost_gold=cost,
+                role_fit_score=role_fit, availability_score=availability, cost_gold=0,
                 risk_penalty=risk_pen, reason=reason_str))
     candidates.sort(key=lambda x: (x.trust_score * 0.4 + x.role_fit_score * 0.3 + x.availability_score * 0.3 - x.risk_penalty), reverse=True)
     return tuple(candidates[:budget.max_candidates])
