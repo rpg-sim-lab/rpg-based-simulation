@@ -36,3 +36,10 @@ authority:
         date: 2026-10-04
         quote: "after a batch you always need to push and open PR"
         source: user, in the agent-working-implementer terminal
+  agent-working-planner-u24:
+    grants:
+      - action: [start_headless_worker, end_headless_worktree]
+        scope: "agent-working-implementer-u24 workers on u24 only; start: at most 3 at once, 90 minutes and 15 USD per run, never raised; end: a worker's own worktree, run closed, PR merged at its head, status clean, never forced; every other worktree or data delete still asks the user"
+        date: 2026-12-23
+        quote: "Yes, as described"
+        source: "#1093 7978657505"

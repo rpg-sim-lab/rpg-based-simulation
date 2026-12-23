@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "35be93cec9f6bcdb5fa13e622b813c4b3f7dc123",
+  "close_ts": "2026-12-23T06:52:37Z",
+  "closure_id": "TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK",
+    "claude-TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK-1798008755191"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7b852147-8093-4141-b1b2-36266bb5dffe": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "7b852147-8093-4141-b1b2-36266bb5dffe"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK",
+  "tier": "hotfix",
+  "writer": "hand"
+}

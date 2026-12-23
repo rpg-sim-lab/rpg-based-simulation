@@ -478,6 +478,6 @@ def test_autospec_decide_mock_rejects_unknown_kwarg_structurally():
     # Sanity check: the real, current kwargs are still accepted (proves the failure above is
     # about the *unknown* kwarg, not autospec rejecting kwargs in general).
     mock_decide(
-        entity, [], tick=0, resource_nodes=None, faction_directives=None, factions=None,
+        entity, [], tick=0, resource_nodes=None, faction_directives=None,
         culture_state=None, legend_fact=None, belief_institutions=None, event_fidelity=None,
     )

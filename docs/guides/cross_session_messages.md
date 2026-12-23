@@ -102,6 +102,7 @@ python3 -m tools.sessions.headless_cli start --ticket <TCK> --role agent-working
 python3 -m tools.sessions.headless_cli wait <run_id>   # 0 ok, 1 ended otherwise, 2 no such run, 3 open but quiet
 python3 -m tools.sessions.headless_cli runs [--all]
 python3 -m tools.sessions.headless_cli stop <run_id>
+python3 -m tools.sessions.headless_cli end <ticket>   # removes the finished worker's worktree
 ```
 
 - One worker per step, no resume. Run `wait` as a background command; after a /clear, `runs` shows what is open.
@@ -117,6 +118,29 @@ python3 -m tools.sessions.headless_cli stop <run_id>
   the run ends `failed` with that message.
 - A quiet worker (20 minutes without output) is `stalled` but still open; `stop` ends every process that carries its
   `HEADLESS_RUN_ID`. A command that drops the environment escapes that marker.
+- A planner session's start shows each open run it started, with its `wait` command.
+- `start` refuses unless the caller's `SESSION_ROLE` has `start_headless_worker` on `origin/main` and is the
+  `--planner`. Limits come from `origin/main` too: `--timeout` and `--budget` can only lower them, and
+  `--settings-ref` can only be `origin/main`. These are checks of this command, not a sandbox.
+- Known limit: a permission probe can no longer use `start` in a remote-less throwaway repository. It needs one with
+  its own local `origin/main` that holds the grant (`tests/tools/test_session_headless_end.py` builds one). There is
+  no flag that skips the check.
+
+### Removing a finished worker's worktree
+
+`end <ticket>` takes the worktree of the ticket's newest run and runs `git worktree remove` without `--force`; the
+branch is kept. It refuses, names the check and changes nothing unless all of these hold:
+
+- the caller's `SESSION_ROLE` has `end_headless_worktree`, with an owner comment id as its source, in
+  `registries/session_authority.yaml` **on `origin/main`** (a grant on a branch does not count);
+- every run of the ticket and of that worktree is closed;
+- the worktree is not the main checkout, a shared worktree of the roster or the one you are in, is on the run's branch
+  and has no live writer lease;
+- `gh` shows that branch's PR merged at the worktree's HEAD, and no open PR;
+- `git status` shows nothing but monitoring shards, and every ignored file is a known cache or generated copy.
+
+Monitoring rows the worker did not commit are appended to **your** branch's shard and read back first; commit them.
+The entry in `session_authority.yaml` is the owner's: until it is on `main`, `start` and `end` refuse.
 
 ## Rules
 

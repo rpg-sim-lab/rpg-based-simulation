@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -68,6 +69,7 @@ def world(tmp_path, monkeypatch):
     fake.chmod(0o755)
     monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setattr(sup, "POLL_S", 0.1)
+    monkeypatch.setattr(hw, "LIMITS_REF", "HEAD")
     monkeypatch.setattr(hw, "KILL_AFTER_S", 1)
     monkeypatch.setattr(hr, "KILL_GRACE_S", 1)
     return wt, st.state_root(wt)
@@ -75,7 +77,7 @@ def world(tmp_path, monkeypatch):
 
 def _request(wt: Path, **kw) -> hr.RunRequest:
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=wt, capture_output=True, text=True).stdout.strip()
-    values = dict(run_id=f"r-{wt.parent.name}", ticket_id="TCK-1", role=ROLE, phase="build", step="do it",
+    values = dict(run_id=f"r-{wt.parent.name}-{uuid.uuid4().hex[:8]}", ticket_id="TCK-1", role=ROLE, phase="build", step="do it",
                   planner="agent-working-planner-u24", session_id="00000000-0000-0000-0000-000000000000",
                   worktree=str(wt), branch="topic", base_sha=head, timeout_s=20, max_budget_usd=1.0)
     values.update(kw)
@@ -221,6 +223,7 @@ def cli(world, monkeypatch):
     wt, root = world
     monkeypatch.setattr(hc.st, "state_root", lambda *_: root)
     monkeypatch.setattr(hc, "preflight", lambda *a, **k: (True, []))
+    monkeypatch.setattr(hc.he, "check_authority", lambda *_: "agent-working-planner-u24")  # tested in the end tests
     args = ["start", "--ticket", "TCK-1", "--role", ROLE, "--phase", "build", "--step", "do it", "--planner",
             "agent-working-planner-u24", "--worktree", str(wt), "--settings-ref", "HEAD"]
     yield args, root

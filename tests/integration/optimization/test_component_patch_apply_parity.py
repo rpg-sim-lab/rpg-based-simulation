@@ -133,7 +133,6 @@ def test_birth_record_writes_genetic_profile_via_authoritative_apply_path():
     produced by V2EntityBuilder.birth_record()'s new parent-profile kwargs, must survive a
     full ApplyPath.apply_generation() round-trip -- never a direct mutation."""
     from src.core.builder import V2EntityBuilder
-    from src.core.enums import EntityRole
     from src.systems.lifecycle_systems.genetics import GeneticsSystem
 
     parent_a_profile = GeneticsSystem.generate_profile_from_seed(1)
@@ -145,7 +144,6 @@ def test_birth_record_writes_genetic_profile_via_authoritative_apply_path():
                  parent_a_entity_id=1, parent_b_entity_id=2, birth_tick=10,
                  parent_a_genetic_profile=parent_a_profile,
                  parent_b_genetic_profile=parent_b_profile,
-                 parent_a_role=EntityRole.HERO, parent_b_role=EntityRole.HERO,
              )
              .build())
 

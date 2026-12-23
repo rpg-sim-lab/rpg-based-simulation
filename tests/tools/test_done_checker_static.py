@@ -1246,7 +1246,13 @@ def test_ticket_finalized_still_fails_when_folder_nested_but_also_in_inprogress(
 def _scaffold_finalize_repo(tmp_path, ticket_id="TCK-FAKE"):
     (tmp_path / TICKETS / "done").mkdir(parents=True)
     (tmp_path / TICKETS / "inprogress").mkdir(parents=True)
-    _write_ticket(tmp_path / TICKETS / "done" / f"{ticket_id}.md", ticket_id)
+    done_ticket = tmp_path / TICKETS / "done" / f"{ticket_id}.md"
+    _write_ticket(done_ticket, ticket_id)
+    # canonical for done/ (TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK)
+    done_ticket.write_text(
+        done_ticket.read_text(encoding="utf-8").replace("status: active", "status: historical", 1).replace("phase: open", "phase: done", 1),
+        encoding="utf-8",
+    )
 
     stored_dir = tmp_path / STORED_ARTIFACTS / ticket_id
     _write_artifact_dir(stored_dir, ticket_id)
@@ -1292,8 +1298,62 @@ def test_run_finalize_selfcheck_all_pass(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     results = run_finalize_selfcheck("TCK-FAKE", "standard")
-    assert len(results) == 4
+    assert len(results) == 5
     assert all(r["status"] == "PASS" for r in results), results
+
+
+def _result_for(results, name):
+    return next(r for r in results if r["condition"] == name)
+
+
+def test_done_frontmatter_valid_fails_phase_open_in_done(tmp_path, monkeypatch):
+    _scaffold_finalize_repo(tmp_path)
+    done_ticket = tmp_path / TICKETS / "done" / "TCK-FAKE.md"
+    done_ticket.write_text(done_ticket.read_text(encoding="utf-8").replace("phase: done", "phase: open", 1), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    row = _result_for(run_finalize_selfcheck("TCK-FAKE", "standard"), "done_frontmatter_valid")
+    assert row["status"] == "FAIL"
+    assert row["reason"] == "frontmatter_location_mismatch"
+
+
+def test_done_frontmatter_valid_passes_canonical_done_ticket(tmp_path, monkeypatch):
+    _scaffold_finalize_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+
+    row = _result_for(run_finalize_selfcheck("TCK-FAKE", "standard"), "done_frontmatter_valid")
+    assert row["status"] == "PASS"
+
+
+def test_done_frontmatter_valid_checks_ticket_one_folder_deep(tmp_path, monkeypatch):
+    _scaffold_finalize_repo(tmp_path)
+    flat = tmp_path / TICKETS / "done" / "TCK-FAKE.md"
+    nested_dir = tmp_path / TICKETS / "done" / "some-epic"
+    nested_dir.mkdir()
+    (nested_dir / "TCK-FAKE.md").write_text(flat.read_text(encoding="utf-8").replace("phase: done", "phase: open", 1), encoding="utf-8")
+    flat.unlink()
+    monkeypatch.chdir(tmp_path)
+
+    row = _result_for(run_finalize_selfcheck("TCK-FAKE", "standard"), "done_frontmatter_valid")
+    assert row["status"] == "FAIL"
+
+
+def test_done_frontmatter_valid_is_na_without_a_done_file(tmp_path, monkeypatch):
+    _scaffold_finalize_repo(tmp_path)
+    (tmp_path / TICKETS / "done" / "TCK-FAKE.md").unlink()
+    monkeypatch.chdir(tmp_path)
+
+    row = _result_for(run_finalize_selfcheck("TCK-FAKE", "standard"), "done_frontmatter_valid")
+    assert row["status"] == "NA"
+
+
+def test_cli_post_close_run_fails_on_done_ticket_with_phase_open(tmp_path):
+    _scaffold_finalize_repo(tmp_path, ticket_id="TCK-CLOSED-OPEN")
+    done_ticket = tmp_path / TICKETS / "done" / "TCK-CLOSED-OPEN.md"
+    done_ticket.write_text(done_ticket.read_text(encoding="utf-8").replace("phase: done", "phase: open", 1), encoding="utf-8")
+    result = _run_cli(["--ticket-id", "TCK-CLOSED-OPEN", "--no-record"], tmp_path)
+    assert result.returncode != 0
+    assert "done_frontmatter_valid" in result.stdout
 
 
 def test_run_finalize_selfcheck_surfaces_missing_registry_entry(tmp_path, monkeypatch):
@@ -1691,6 +1751,7 @@ def test_check_tag_drift_not_in_run_finalize_selfcheck_checks_tuple(tmp_path, mo
     assert conditions == [
         "migration_complete",
         "ticket_finalized",
+        "done_frontmatter_valid",
         "working_log_exactly_one_row",
         "registry_entry_regenerated",
     ]
@@ -2964,6 +3025,8 @@ def _write_disposition_ticket(tmp_path, ticket_id="TCK-DISP", value="STALE-PREMI
         text += _DISPOSITION_TICKET_TAIL.format(value=value, rationale=rationale)
     else:
         text += f"\n## Disposition\n{value}\n"
+    # a closed ticket, so canonical for done/
+    text = text.replace("status: active", "status: historical", 1).replace("phase: open", "phase: done", 1)
     (done / f"{ticket_id}.md").write_text(text, encoding="utf-8")
 
 
