@@ -89,9 +89,10 @@ Revert the PR; worktrees are then removed by hand as today.
 - After part B: `tests/tools/test_session_*.py` and `test_ci_workflow_test_coverage.py`, 1400 passed (light job); session validator 0 findings.
 - Light job, three headless test files: 80 passed (`test_session_headless_end.py` is new; scratch repository, fake `gh`).
 - Light job, the other tests/tools files naming the SessionStart hook: 238 passed.
+- At ae141c29f (main merged in): `tests/tools/test_session_*.py` 1368 passed and `test_ci_workflow_test_coverage.py` 32 passed, 1400 in all (light job).
 
 ## Files Changed
-`tools/sessions/headless_end.py` (new), `tools/sessions/headless_cli.py`, `tools/sessions/session_start_hook.py`, `tests/tools/test_session_headless_end.py` (new), `docs/guides/cross_session_messages.md`.
+`tools/sessions/headless_end.py` (new), `tools/sessions/headless_cli.py`, `tools/sessions/session_start_hook.py`, `tests/tools/test_session_headless_end.py` (new), `docs/guides/cross_session_messages.md`, `registries/headless/limits.yaml`, `registries/session_authority.yaml`, `tools/sessions/headless_supervisor.py`, `tools/sessions/headless_worker.py`, `tests/tools/test_session_headless_runs.py`, `tests/tools/test_session_headless_worker.py`, `tools/sessions/cards/session-agent-working-{designer,implementer,planner}.md` and their `-u24` twins, `docs/guidelines/session_roles/domains/agent-working.md`.
 
 ## Completion Summary
 `end` and the planner's open-run lines are in place; `end` stays unusable until the owner's authority entry is on main.
