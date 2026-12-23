@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "21d40906f1b7cd154e4bc539c7bb284c5078be51",
+  "close_ts": "2026-12-23T04:15:41Z",
+  "closure_id": "TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-e30c86be21684e1b",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS",
+    "claude-TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS-1797999339898"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7fbbeaee-f8ad-4831-81c2-4dd00eaf4981": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "7fbbeaee-f8ad-4831-81c2-4dd00eaf4981"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS",
+  "tier": "standard",
+  "writer": "hand"
+}

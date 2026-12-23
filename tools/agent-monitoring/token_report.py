@@ -47,6 +47,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent_working_paths import TICKETS, posix, resolve_legacy_citation  # noqa: E402
 from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, iter_transcript_files  # noqa: E402
 from sessions.roster import load_roster  # noqa: E402
+from sessions.state import StateError, state_root  # noqa: E402
+from token_report_metrics import (  # noqa: E402
+    SRC_DATA,
+    Lookups,
+    changed_lines,
+    cut_sections,
+    pr_line_sections,
+    run_sections,
+    start_contexts,
+    window_metrics,
+)
+from token_report_runs import HeadlessRun, load_runs  # noqa: E402
 
 USAGE_KEYS = (
     "cache_read_input_tokens",
@@ -59,6 +71,7 @@ MESSAGE_TOOLS = frozenset({"SendMessage", "ListAgents", "ReadNotifications", "To
 MAIN_BRANCHES = frozenset({"main", "master", "HEAD"})
 # `files` is not asked for in the list: with it GitHub's query failed (at 500 every time, at 200 sometimes).
 PR_LIMIT = 500
+DISPATCH = "planner_dispatch"  # a headless worker's opening turn: the planner started it, no user typed it
 CONTEXT_THRESHOLD = 250_000  # owner, #1093 7665975124
 OTHER_SESSIONS = "(other sessions)"
 GH_FILE_CAP = 100
@@ -111,6 +124,8 @@ class PullRequest:
     merged: float
     tickets: Tuple[str, ...] = ()
     files_capped: bool = False
+    src_lines: int = 0  # changed lines under src/ and data/
+    touches_src: bool = False
 
 
 @dataclass
@@ -148,6 +163,7 @@ class Message:
     usage: Usage
     branch: Optional[str]
     turn: Turn
+    split: Optional[Tuple[int, int]] = None  # (cache write 5m, cache write 1h); None when the message carries no split
 
 
 @dataclass
@@ -160,6 +176,8 @@ class Scan:
     oldest: Optional[float] = None
     files: int = 0
     bad_lines: int = 0
+    known_runs: Dict[str, HeadlessRun] = field(default_factory=dict)  # by session id, from the run records
+    runs: Dict[Tuple[str, str], HeadlessRun] = field(default_factory=dict)  # by seat key, headless sessions seen
 
     def seat(self, turn: Turn) -> str:
         """The turn's session name, else the start of its session id."""
@@ -239,12 +257,14 @@ def _note_text(turn: Turn, text: str, matcher: Matcher) -> None:
     turn.prs |= matcher.find(text)
 
 
-def _opening_trigger(row: Dict[str, Any], text: str) -> Optional[str]:
+def _opening_trigger(row: Dict[str, Any], text: str, dispatched: bool) -> Optional[str]:
     """The trigger this user row opens a turn with, or None if it stays in the current turn."""
     origin = row.get("turnOrigin")
     if not isinstance(origin, str):
         raw = row.get("origin")
         origin = raw.get("kind") if isinstance(raw, dict) else None
+    if dispatched and origin == "sdk":
+        return DISPATCH
     if isinstance(origin, str) and origin in TRIGGERS:
         return TRIGGERS[origin]
     if "<cross-session-message" in text:
@@ -282,7 +302,7 @@ def _blocks(row: Dict[str, Any]) -> List[Dict[str, Any]]:
     return [b for b in content if isinstance(b, dict)] if isinstance(content, list) else []
 
 
-def _apply_user(row: Dict[str, Any], turn: Turn, matcher: Matcher) -> Turn:
+def _apply_user(row: Dict[str, Any], turn: Turn, matcher: Matcher, dispatched: bool = False) -> Turn:
     """The turn that is running after this user row."""
     blocks = _blocks(row)
     if any(b.get("type") == "tool_result" for b in blocks):
@@ -291,7 +311,7 @@ def _apply_user(row: Dict[str, Any], turn: Turn, matcher: Matcher) -> Turn:
         return turn
     content = _message(row).get("content")
     text = content if isinstance(content, str) else " ".join(str(b.get("text", "")) for b in blocks)
-    trigger = _opening_trigger(row, text)
+    trigger = _opening_trigger(row, text, dispatched)
     if trigger:
         turn = Turn(seat_key=turn.seat_key, is_sub=turn.is_sub, trigger=trigger)
     elif row.get("isMeta"):
@@ -322,13 +342,33 @@ def _record_usage(row: Dict[str, Any], stamp: Optional[float], turn: Turn, scan:
     scan.line_usage.append((stamp, values))
     message_id = str(_message(row).get("id") or row.get("requestId") or fallback_id)
     if message_id not in scan.messages:
-        scan.messages[message_id] = Message(stamp, values, row.get("gitBranch"), turn)
+        scan.messages[message_id] = Message(stamp, values, row.get("gitBranch"), turn, _cache_split(usage))
+
+
+def _cache_split(usage: Dict[str, Any]) -> Optional[Tuple[int, int]]:
+    """(5m, 1h) cache-write tokens from `usage.cache_creation`; None when either number is missing. Never estimated."""
+    detail = usage.get("cache_creation")
+    if not isinstance(detail, dict):
+        return None
+    five, hour = detail.get("ephemeral_5m_input_tokens"), detail.get("ephemeral_1h_input_tokens")
+    if not isinstance(five, int) or not isinstance(hour, int):
+        return None
+    return five, hour
 
 
 def _note_seat(row: Dict[str, Any], turn: Turn, scan: Scan) -> None:
     name = row.get("agentName") or row.get("customTitle")
-    if name and not turn.is_sub:
+    if name and not turn.is_sub and turn.seat_key not in scan.runs:  # a run record names the slot itself
         scan.seats[turn.seat_key] = str(name)[:40]
+
+
+def _bind_run(seat_key: Tuple[str, str], scan: Scan) -> bool:
+    """Names the session's seat from its run record, when it has one."""
+    run = scan.known_runs.get(seat_key[1])
+    if run:
+        scan.runs[seat_key] = run
+        scan.seats[seat_key] = run.seat
+    return run is not None
 
 
 def scan_file(path: Path, root: Path, matcher: Matcher, until: float, scan: Scan) -> None:
@@ -341,6 +381,7 @@ def scan_file(path: Path, root: Path, matcher: Matcher, until: float, scan: Scan
     session = parts[1].removesuffix(".jsonl") if len(parts) > 1 else path.stem
     is_sub = "subagents" in parts
     turn = Turn(seat_key=(project, session), is_sub=is_sub, trigger="user")
+    dispatched = _bind_run(turn.seat_key, scan) and not is_sub
     for row in _read_rows(path, scan):
         kind = row.get("type")
         stamp = parse_time(row.get("timestamp"))
@@ -351,7 +392,7 @@ def scan_file(path: Path, root: Path, matcher: Matcher, until: float, scan: Scan
         elif stamp is not None and stamp > until:
             continue
         elif kind == "user":
-            turn = _apply_user(row, turn, matcher)
+            turn = _apply_user(row, turn, matcher, dispatched=dispatched)
         elif kind == "attachment":
             attachment = row.get("attachment")
             if isinstance(attachment, dict) and attachment.get("type") == "queued_command":
@@ -361,9 +402,10 @@ def scan_file(path: Path, root: Path, matcher: Matcher, until: float, scan: Scan
             _record_usage(row, stamp, turn, scan, f"{path}:{stamp}")
 
 
-def scan_transcripts(root: Path, matcher: Matcher, until: float) -> Scan:
+def scan_transcripts(root: Path, matcher: Matcher, until: float,
+                     runs: Optional[Dict[str, HeadlessRun]] = None) -> Scan:
     """Reads every transcript file under `root`, in path order."""
-    scan = Scan()
+    scan = Scan(known_runs=runs or {})
     for path in sorted(iter_transcript_files(root)):
         scan_file(path, root, matcher, until, scan)
     return scan
@@ -391,6 +433,9 @@ def pull_requests_from_json(rows: Iterable[Dict[str, Any]]) -> List[PullRequest]
             merged=merged,
             tickets=tuple(tickets),
             files_capped=len(files) >= GH_FILE_CAP,
+            src_lines=sum(_count(f.get("additions")) + _count(f.get("deletions")) for f in files
+                          if str(f.get("path", "")).startswith(SRC_DATA)),
+            touches_src=any(str(f.get("path", "")).startswith("src/") for f in files),
         ))
     return prs
 
@@ -621,21 +666,195 @@ def seat_costs(scan: Scan, since: float, until: float, seat_names: Dict[str, str
     }
 
 
+COST_WEIGHTS_FILE = Path(__file__).resolve().parent / "token_cost_weights.json"
+SPLIT_CLASSES = ("fresh_input", "cache_write_5m", "cache_write_1h", "cache_read", "output")
+MODELLED = "modelled"
+KINDS = ("implementer", "coordination", "RPG seats")
+
+
+def load_cost_weights(path: Optional[Path] = None) -> Dict[str, float]:
+    """The relative price per token class, from the one data table; a missing class is an error, not a default."""
+    path = path or COST_WEIGHTS_FILE
+    weights = json.loads(path.read_text(encoding="utf-8"))["weights"]
+    missing = [name for name in SPLIT_CLASSES if name not in weights]
+    if missing:
+        raise ValueError(f"{path.name} has no weight for: {', '.join(missing)}")
+    return {name: float(weights[name]) for name in SPLIT_CLASSES}
+
+
+def load_noise_band(path: Optional[Path] = None) -> float:
+    """The relative change under which a cost-weighted figure counts as unchanged."""
+    return float(json.loads((path or COST_WEIGHTS_FILE).read_text(encoding="utf-8"))["noise_band"])
+
+
+def _message_cost(message: Message, weights: Dict[str, float]) -> float:
+    bucket = _split_bucket()
+    _split_add(bucket, message)
+    return _modelled(bucket, weights)
+
+
+def _split_bucket() -> Dict[str, float]:
+    return {"messages": 0, "no_split": 0, "cache_write_unsplit": 0,
+            **{name: 0 for name in SPLIT_CLASSES}}
+
+
+def _split_add(bucket: Dict[str, float], message: Message) -> None:
+    """One message into a bucket. Without the 5m/1h split its cache write goes to `cache_write_unsplit`."""
+    cache_read, cache_write, fresh, out = message.usage
+    bucket["messages"] += 1
+    bucket["fresh_input"] += fresh
+    bucket["cache_read"] += cache_read
+    bucket["output"] += out
+    if message.split is None:
+        bucket["no_split"] += 1
+        bucket["cache_write_unsplit"] += cache_write
+    else:
+        bucket["cache_write_5m"] += message.split[0]
+        bucket["cache_write_1h"] += message.split[1]
+
+
+def _modelled(bucket: Dict[str, float], weights: Dict[str, float]) -> float:
+    """The modelled cost of the split classes; an unsplit cache write is left out, never given a split."""
+    return sum(bucket[name] * weights[name] for name in SPLIT_CLASSES)
+
+
+def _split_row(bucket: Dict[str, float], weights: Dict[str, float]) -> Dict[str, Any]:
+    count = bucket["messages"]
+    return {**bucket, "no_split_share": bucket["no_split"] / count if count else None,
+            "modelled_cost": _modelled(bucket, weights)}
+
+
+def _kinds_of(role: str) -> List[str]:
+    kinds = ["implementer" if "implementer" in role else "coordination"]
+    if role.startswith("rpg-"):
+        kinds.append("RPG seats")
+    return kinds
+
+
+def _window(since: float, until: float, include_until: bool) -> Callable[[float], bool]:
+    """Whether a time is in [since, until), or [since, until] when `include_until`."""
+    return lambda stamp: since <= stamp and (stamp < until or (include_until and stamp == until))
+
+
+def _last_message(messages: List[Message]) -> Message:
+    """The last message of a turn; a tie in time goes to the later line."""
+    last = messages[0]
+    for message in messages[1:]:
+        if message.timestamp >= last.timestamp:
+            last = message
+    return last
+
+
+def _peer_by_kind(scan: Scan, turns: Dict[int, List[Message]], inside: Callable[[float], bool],
+                  seat_names: Dict[str, str], weights: Dict[str, float]) -> Dict[str, Dict[str, Any]]:
+    """Per seat kind, the main-session turns, the peer-triggered ones, and their modelled cost and share."""
+    empty = {"turns": 0, "peer_turns": 0, "cost": 0.0, "peer_cost": 0.0, "dispatch_turns": 0, "dispatch_cost": 0.0,
+             "no_split": 0}
+    kinds: Dict[str, Dict[str, float]] = {k: dict(empty) for k in KINDS}
+    for messages in turns.values():
+        last = _last_message(messages)
+        role = seat_names.get(scan.seat(last.turn))
+        if role is None or not inside(last.timestamp):
+            continue
+        bucket = _split_bucket()
+        for message in messages:
+            _split_add(bucket, message)
+        cost = _modelled(bucket, weights)
+        for kind in _kinds_of(role):
+            row = kinds[kind]
+            row["turns"] += 1
+            row["cost"] += cost
+            row["no_split"] += bucket["no_split"]
+            if last.turn.trigger == "peer_message":
+                row["peer_turns"] += 1
+                row["peer_cost"] += cost
+            elif last.turn.trigger == DISPATCH:
+                row["dispatch_turns"] += 1
+                row["dispatch_cost"] += cost
+    return {kind: {**row, "turn_share": row["peer_turns"] / row["turns"] if row["turns"] else None,
+                   "cost_share": row["peer_cost"] / row["cost"] if row["cost"] else None,
+                   "dispatch_share": row["dispatch_turns"] / row["turns"] if row["turns"] else None,
+                   "dispatch_cost_share": row["dispatch_cost"] / row["cost"] if row["cost"] else None}
+            for kind, row in kinds.items()}
+
+
+def cost_split(scan: Scan, inside: Callable[[float], bool], seat_names: Dict[str, str],
+               weights: Dict[str, float]) -> Dict[str, Any]:
+    """Per seat, for one window (`inside` says whether a time is in it): tokens by class (each assistant message
+    once), the count and share of messages without the 5m/1h split, and a modelled cost; and per seat kind the
+    peer-triggered share of main-session turns, by count and by modelled cost. Sessions outside the roster are in
+    `seats` and `all` but in no kind."""
+    seats: Dict[str, Dict[str, float]] = defaultdict(_split_bucket)
+    total = _split_bucket()
+    turns: Dict[int, List[Message]] = defaultdict(list)
+    for message in scan.messages.values():
+        if not any(message.usage):
+            continue  # a failed call is written with zero usage
+        if inside(message.timestamp):
+            _split_add(seats[seat_names.get(scan.seat(message.turn), OTHER_SESSIONS)], message)
+            _split_add(total, message)
+        if not message.turn.is_sub:
+            turns[id(message.turn)].append(message)
+    return {"seats": {name: _split_row(seats[name], weights) for name in sorted(seats)},
+            "all": _split_row(total, weights),
+            "peer": _peer_by_kind(scan, turns, inside, seat_names, weights)}
+
+
+def _spans(until: float, cut: Optional[float], days: float) -> Dict[str, Tuple[float, float, bool]]:
+    """(start, end, end included) per window label."""
+    if cut is None:
+        return {"window": (until - days * 86400, until, True)}
+    return {"before": (cut - days * 86400, cut, False), "after": (cut, until, True)}
+
+
 def seat_cost_data(scan: Scan, until: float, cut: Optional[float], days: float,
                    roster: Tuple[Dict[str, str], int]) -> Dict[str, Any]:
     """What the per-seat table is formatted from, and what `--json` writes; `roster` is `roster_seat_names()`."""
     seat_names, roster_seats = roster
-    since = until - days * 86400
-    if cut is None:
-        windows = {"window": seat_costs(scan, since, until, seat_names)}
-    else:
-        since = cut - days * 86400
-        windows = {
-            "before": seat_costs(scan, since, cut, seat_names, include_until=False),
-            "after": seat_costs(scan, cut, until, seat_names),
-        }
-    return {"since": since, "until": until, "cut": cut, "threshold": CONTEXT_THRESHOLD,
-            "roster_seats": roster_seats, "windows": windows}
+    weights = load_cost_weights()
+    spans = _spans(until, cut, days)
+    windows = {
+        label: {**seat_costs(scan, lo, hi, seat_names, include_until=inc),
+                "split": cost_split(scan, _window(lo, hi, inc), seat_names, weights)}
+        for label, (lo, hi, inc) in spans.items()
+    }
+    return {"since": min(lo for lo, _, _ in spans.values()), "until": until, "cut": cut, "days": days,
+            "threshold": CONTEXT_THRESHOLD, "roster_seats": roster_seats, "weights": weights, "windows": windows}
+
+
+def add_cut_metrics(data: Dict[str, Any], scan: Scan, merged: Sequence[PullRequest],
+                    seat_names: Dict[str, str], lines: Callable[[float, float], Tuple[Optional[int], Optional[int]]]) -> None:
+    """Puts each window's `metrics` and `start` on `data`; `merged` is every listed PR, `lines` reads git."""
+    messages = list(scan.messages.values())
+    weights = data["weights"]
+    data["noise_band"] = load_noise_band()
+
+    look = Lookups(role_of=lambda m: seat_names.get(scan.seat(m.turn)), cost=lambda m: _message_cost(m, weights))
+    for label, (lo, hi, inc) in _spans(data["until"], data["cut"], data["days"]).items():
+        inside = _window(lo, hi, inc)
+        window = data["windows"][label]
+        window["metrics"] = window_metrics([m for m in messages if inside(m.timestamp)], (hi - lo) / 86400,
+                                           [p for p in merged if inside(p.merged)], lines(lo, hi), look)
+        window["start"] = start_contexts(messages, inside, look.role_of, _kinds_of)
+
+
+def cut_report(data: Dict[str, Any], scan: Scan, selected: Optional[Sequence[PullRequest]]) -> List[str]:
+    """The cut metrics, the headless runs and the per-PR line figures, as markdown lines."""
+    messages = list(scan.messages.values())
+    since, until = data["since"], data["until"]
+
+    def cost(message: Message) -> float:
+        return _message_cost(message, data["weights"])
+
+    out = cut_sections(data, _table) + run_sections(messages, scan.runs, _window(since, until, True), cost, _table)
+    if selected:
+        by_branch: Dict[str, List[PullRequest]] = defaultdict(list)
+        for pr in selected:
+            if pr.branch and pr.branch not in MAIN_BRANCHES:
+                by_branch[pr.branch].append(pr)
+        out += pr_line_sections([m for m in messages if m.timestamp <= until], selected,
+                                lambda m: pr_shares(m, by_branch), cost, _table)
+    return out
 
 
 _COST_COLUMNS = (
@@ -684,6 +903,57 @@ def seat_cost_sections(data: Dict[str, Any]) -> List[str]:
         "A turn counts in main sessions only and belongs to the window of its last message. Context is that "
         "message's input, cache read and cache write tokens. A message with zero usage (a failed call) is ignored."
     )
+    return lines
+
+
+_SPLIT_COLUMNS = (
+    ("messages", "messages", False),
+    ("fresh input", "fresh_input", False),
+    ("cache write 5m", "cache_write_5m", False),
+    ("cache write 1h", "cache_write_1h", False),
+    ("cache write, no split", "cache_write_unsplit", False),
+    ("cache read", "cache_read", False),
+    ("output", "output", False),
+    ("messages without split", "no_split", False),
+    ("share without split", "no_split_share", True),
+    ("cost (modelled)", "modelled_cost", False),
+)
+
+
+def cost_split_sections(data: Dict[str, Any]) -> List[str]:
+    """The tokens-by-class table and the peer-triggered share by seat kind, as markdown lines."""
+    labels = ("window",) if data["cut"] is None else ("before", "after")
+    windows = {label: data["windows"][label]["split"] for label in labels}
+    names = sorted({name for w in windows.values() for name in w["seats"]}, key=lambda n: (n == OTHER_SESSIONS, n))
+    rows = [[name, *(" / ".join(_cell(w["seats"].get(name), key, pct) for w in windows.values())
+                     for _, key, pct in _SPLIT_COLUMNS)] for name in names]
+    rows.append(["all seats and sessions",
+                 *(" / ".join(_cell(w["all"], key, pct) for w in windows.values()) for _, key, pct in _SPLIT_COLUMNS)])
+    lines = _table("Per seat: tokens by class and modelled cost", ["seat", *(c[0] for c in _SPLIT_COLUMNS)], rows)
+    weights = data["weights"]
+    lines += ["", "Cost (modelled) = " + " + ".join(f"{weights[name]:g} x {name.replace('_', ' ')}" for name in SPLIT_CLASSES)
+              + f", weights from {COST_WEIGHTS_FILE.name}. It is a {MODELLED} figure: there is no billing source.",
+              "Each assistant message counts once. A message without the 5m/1h cache-write split is counted under "
+              "\"messages without split\"; its cache write is shown as \"cache write, no split\" and is left out of the "
+              "modelled cost. No split is ever estimated."]
+    if data["cut"] is not None:
+        lines.append(f"Cells are before / after the cut at {_day(data['cut'])}.")
+    peer_rows = []
+    for kind in KINDS:
+        cells = []
+        for w in windows.values():
+            row = w["peer"][kind]
+            turn = "-" if row["turn_share"] is None else f"{row['peer_turns']:.0f}/{row['turns']:.0f} = {row['turn_share']:.0%}"
+            cost = "-" if row["cost_share"] is None else f"{row['cost_share']:.0%}"
+            dispatch = "-" if row["dispatch_share"] is None else f"{row['dispatch_share']:.0%}"
+            cells.append((turn, cost, dispatch, _number(row["no_split"])))
+        peer_rows.append([kind, *(" / ".join(c[i] for c in cells) for i in range(4))])
+    lines += [""] + _table("Peer-triggered share by seat kind",
+                           ["seat kind", "turn share", f"cost-weighted share ({MODELLED})", f"{DISPATCH} turn share",
+                            "messages without split"], peer_rows)
+    lines += ["", "Main-session turns only; a turn belongs to the window of its last message. Cost-weighted share = modelled cost "
+              "of peer-triggered turns over the modelled cost of all turns of the kind. Kinds overlap: an RPG seat that is "
+              "an implementer is in both; sessions outside the roster are in no kind."]
     return lines
 
 
@@ -831,6 +1101,27 @@ def _select(rows: List[Dict[str, Any]], args: argparse.Namespace,
     return selected, notes
 
 
+def _merged_in(rows: List[Dict[str, Any]], since: float, args: argparse.Namespace,
+               until: float) -> Tuple[List[PullRequest], List[str]]:
+    """Every listed PR merged since the first window's start, with its files read; and a note on failures."""
+    numbers = {pr.number for pr in pull_requests_from_json(rows) if since <= pr.merged <= until}
+    failed: List[int] = []
+    if not args.pr_data:
+        failed = add_files(rows, {r["number"] for r in rows if r.get("number") in numbers and not r.get("files")})
+    notes = ["Files not read for the cut metrics, so src counts miss: "
+             + ", ".join(f"#{n}" for n in failed) + "."] if failed else []
+    return [pr for pr in pull_requests_from_json(rows) if pr.number in numbers], notes
+
+
+def _runs(args: argparse.Namespace) -> Dict[str, HeadlessRun]:
+    if args.runs_dir:
+        return load_runs(Path(args.runs_dir))
+    try:
+        return load_runs(state_root(Path(__file__).resolve().parent) / "_runs")
+    except StateError:
+        return {}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     """Command line entry."""
     parser = argparse.ArgumentParser(description="Tokens per seat, stage, trigger and merged PR.")
@@ -841,6 +1132,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--pr-data", default=None, help="JSON file in `gh pr list --json` form, instead of gh.")
     parser.add_argument("--compare-at", default=None, help="ISO time: per-seat cost before (--days up to it) and after.")
     parser.add_argument("--json", default=None, help="Write the per-seat cost numbers to this file, as one line.")
+    parser.add_argument("--runs-dir", default=None, help="Override the headless run record directory.")
     args = parser.parse_args(argv)
 
     until = dt.datetime.now(dt.timezone.utc).timestamp()
@@ -863,11 +1155,21 @@ def main(argv: Optional[List[str]] = None) -> int:
     if rows is not None:
         selected, notes = _select(rows, args, (since, until))
 
-    scan = scan_transcripts(root, Matcher(selected or []), until)
-    costs = seat_cost_data(scan, until, cut, args.days, roster_seat_names())
+    scan = scan_transcripts(root, Matcher(selected or []), until, _runs(args))
+    roster = roster_seat_names()
+    for run in scan.runs.values():  # a slot the roster does not list yet is still the worker's own seat
+        roster[0].setdefault(run.seat, run.seat)
+    costs = seat_cost_data(scan, until, cut, args.days, roster)
+    merged: List[PullRequest] = []
+    if rows is not None:
+        merged, more = _merged_in(rows, costs["since"], args, until)
+        notes += more
+    repo = Path(__file__).resolve().parents[2]
+    add_cut_metrics(costs, scan, merged, roster[0], lambda lo, hi: changed_lines(lo, hi, repo))
     if args.json:
         Path(args.json).write_text(json.dumps(costs, sort_keys=True) + "\n", encoding="utf-8")
-    print(render(scan, selected, (since, until), problem, [*seat_cost_sections(costs), *notes]))
+    print(render(scan, selected, (since, until), problem, [
+        *seat_cost_sections(costs), "", *cost_split_sections(costs), *cut_report(costs, scan, selected), *notes]))
     return 0
 
 

@@ -256,6 +256,17 @@ except the file `--json` names.
   named; other sessions are one `(other sessions)` row.
 - `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
   `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
+- Tokens by class and a cost line. The cost is **modelled** from the weights in
+  `tools/agent-monitoring/token_cost_weights.json`; there is no billing source.
+- Headless workers are named from their run records (`<git-common-dir>/session-roles/_runs`, `--runs-dir` to
+  override): a "Headless runs" table gives role, slot, ticket and phase, and a turn the planner started counts as
+  `planner_dispatch`, shown beside the peer share. A headless session with no record counts as before.
+- "Cut metrics": changed lines on `origin/main`, PRs merged per day, tokens and cost per src PR and per changed
+  line, peer share and start context (a session's first message, so base prompt plus start pack). With
+  `--compare-at` it shows before, after and change, and one sentence says whether the RPG seats' cost per src PR
+  and per changed src+data line moved by more than the noise band (`noise_band` in the weights file). "After"
+  runs from the cut to `--until`, so the two windows can differ in length; compare the per-day, per-PR and
+  per-line rows, not the totals.
 
 ## Seat context size
 
