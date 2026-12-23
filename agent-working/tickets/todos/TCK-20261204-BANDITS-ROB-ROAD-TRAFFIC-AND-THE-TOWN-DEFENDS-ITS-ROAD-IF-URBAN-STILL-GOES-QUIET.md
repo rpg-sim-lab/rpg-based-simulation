@@ -55,6 +55,8 @@ src/ai/ (goals and routines); src/world/raid.py (retired raids); RoutineService.
 ## Assumptions / Open Questions
 Owner order, #1045 7407915414: caravan-guard fix first, re-measure urban, then motives if still quiet; replenishment later; not more initial bandits. Must follow rpg-designer's rules: motives, not timers; nothing keyed to a role or kind name.
 
+2026-12-23 (rpg-designer's counts, from existing q238 files `/mnt/data2/rpg-measure/power-bands/out_killers_v1/hk/cells_head`; frontier_living_world s42 + s123, 7,200 ticks, head 027644557; not re-counted by rpg-planner): bandits killed 27 people (19 town_council, 8 merchant_league) and struck first in 21. In 14 of the 21 the bandit had grown to true band 2 and mostly hit healthy townspeople. The other 7 were at band 1: 3 healthy merchants, 3 worn townspeople, 1 healthy townsperson at a tie (s123, 17 > 21, t43, unexplained). Limits: one world, two seeds, deaths only, 600-tick look-back. Ruling: a fresh lone bandit normally does not attack a healthy worker or guard (its power ties theirs, and a tie is "cannot"); that is intended. Rob the weak, grow, then raid. No change to bandit stats or band cuts. Group raiding belongs to town defence step B.
+
 ## Durable state, lifecycle and clocks
 To be planned; any new goal or project state needs a typed model.
 
