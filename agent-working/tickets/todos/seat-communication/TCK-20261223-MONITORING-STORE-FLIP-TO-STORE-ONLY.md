@@ -66,6 +66,7 @@ Owner item, open: `rm` in the store path runs without a question today. Asked wi
 Comparison readings so far (2026-12-23):
 - Ubuntu 07:09Z, as reported by its agent-working-planner through the leads, not rerun here: store_only 0 in every kind; 144 git_only rows in three branches, 88 from a worktree without the store code and 56 older than their branch's first store row. precompact and role_boundary: no rows on either side, so unproven there.
 - u24 07:20Z, rc 1, store_only 0 in every kind, no defect. Each git_only tools row is older than its batch's first store row, except two of rpg-simq-nightly (07:03:14Z, 07:03:16Z): that worktree aborted its merge of main at 07:03:13Z and ran the old code until it merged again at 07:03:29Z. The other kinds' git_only rows are all older than the store code in their worktree.
+- u24 about 08:00Z, rc 1, store_only 0 in every kind, no defect. 24 differing files on 8 branches; in each, the newest git_only row is older than the time that worktree's HEAD first held 8858107a3 (read from its reflog; closest gap 4 s).
 - Limit of both readings: W52 already has folded files for five kinds, so a row the store lost that is only in a folded file would not show. The final record states or closes this gap.
 
 ## Durable state, lifecycle and clocks

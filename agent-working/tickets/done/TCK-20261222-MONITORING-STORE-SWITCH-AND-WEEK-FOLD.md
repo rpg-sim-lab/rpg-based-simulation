@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD
-phase: inprogress
+phase: done
 date: 2026-12-22
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 R7 step 2: store-only monitoring rows can be exported into git and are read, before the switch
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -78,9 +78,15 @@ Build the export and the readers while `only/` is still empty, so this merges wi
 Revert the merge: with `MODE` at `both` no row has been written only to the store.
 
 ## Implementation Notes
+`MODE` stays `both`. `shard_paths()` stays tree-only; readers use `read_paths()` / `read_week_paths()`, so the ops dashboard and `agent_replay*` are unchanged. A week close and `monitoring_consolidation` skip `@store` files. After the planner's review: the nudge reads only finished weeks whose store and export sizes differ, and the close returns 1 on a refused or failed export. `context_pilot_report.monitoring_rows` (from #1248) reads through the helper. A cloud clone being thrown away with its session is an assumption; the documented part is only the `CLAUDE_CODE_REMOTE=true` signal.
+
+Deletes, approved by agent-working-planner-u24 (#1045 7580614369), own pytest temp folders, `tests*.out` kept: `/mnt/data2/tmp-u24/store-switch/run1/tmp` (avail 4252 to 6207 MB) and `run2/tmp` (4377 to 6034 MB).
 
 ## Test Summary
+Host job q341 at bb161fd06: 12 batches of tools and merge-union integrity tests, all rc 0 (3021 passed, 43 skipped). Earlier q336 at b10915ea2, one process for 117 files, ended in `INTERNALERROR MemoryError` at 47% (1424 passed, 1 failed, name lost; last started was `test_the_command_renders_the_same_retro_from_both_sides_and_exits_on_a_difference`). That test passed alone and in q341; the cause of the q336 failure is not shown. ruff and mypy: no new finding in `tools/` against main.
 
 ## Files Changed
+`tools/agent-monitoring/` (store, new export command, shard paths, week close, nudge, integrity report and the readers), `tools/sessions/reset_boundary.py`, `.gitattributes`, `docs/agent-monitoring/` (README, schema, duckdb_view), `tests/tools/test_monitoring_store.py`, new `tests/tools/test_monitoring_store_only.py`.
 
 ## Completion Summary
+Store-only rows can be written, exported into git and read, with no change in output while `MODE` is `both`. The switch is TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY.
