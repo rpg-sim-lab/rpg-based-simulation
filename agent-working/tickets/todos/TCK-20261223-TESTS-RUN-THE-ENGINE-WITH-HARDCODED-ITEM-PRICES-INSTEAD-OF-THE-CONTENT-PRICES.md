@@ -81,7 +81,9 @@ agent-working/staging_artifacts/TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED
 
 ## Assumptions / Open Questions
 - tests/conftest.py is shared: testing-planner reads the plan before the code.
-- Not dispatched. It lands before the SimQ re-pin and as its own PR, with every moved test listed (rpg-planner, 2026-12-23).
+- Its own PR, landed before the SimQ re-pin, with every moved test listed (rpg-planner, 2026-12-23).
+- Dispatched to rpg-implementer-ubuntu-2 on 2026-12-23. The owner allowed this ticket before M1 closes (#1093 7984490664), as a foundation for other features; the hold on other todo pickups stands, so TCK-20261223-A-MEAL-FROM-FOOD-HELD-IN-TWO-STACKS-IS-RECORDED-WITH-NO-SOURCE is only filed by this PR, not fixed.
+- Limit: src/core/items.py is in scope, but the game's own prices do not change. Proof: equal state hashes on command-line runs, base against head.
 
 ## Durable state, lifecycle and clocks
 None.
