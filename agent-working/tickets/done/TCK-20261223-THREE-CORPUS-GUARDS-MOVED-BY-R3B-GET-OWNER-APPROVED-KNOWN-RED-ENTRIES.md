@@ -85,8 +85,7 @@ Values in the entry notes are read from the two SimQ runs' `rows.json` (base d4b
 filed by #1249, so this merges after it.
 
 ## Test Summary
-PR CI runs `tests/unit/tools/test_slow_regression_report.py`. The kit_preflight gate test skips in CI (no host gate there), so it is run on this
-host in a host slot; the result goes on the PR.
+Host job q340 at a601437f1: `test_kit_preflight.py` and `test_slow_regression_report.py`, 113 passed, 0 skipped, so the gate test itself ran beside its foreign probe (it skips in CI, which has no host gate). PR CI runs the lint tests too.
 
 ## Files Changed
 tools/test_architecture/slow_known_reds.yaml; tests/unit/tools/test_slow_regression_report.py; tests/unit/tools/test_kit_preflight.py. Carried from
