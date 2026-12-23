@@ -139,10 +139,10 @@ def _held_target_unperceived(state: "AuthoritativeState", entity: "EntityState",
 def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState") -> Optional[EntityUpdate]:
     """A body lodged for this fatigue project keeps its REST: its reach objective RESOLVED when the bed was granted (`lodging.resolve_arrival`), the rest it arrived for did not.
     Continuing a rest where the body lies is not a direction, so nothing outside the building it lodges in is dispatched. None for every other subject."""
-    lodged_in = entity.navigation.lodged_in
-    if lodged_in is None or obj.status != ObjectiveStatus.RESOLVED or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue":
+    inn = entity.navigation.lodged_in
+    if inn is None or obj.status != ObjectiveStatus.RESOLVED or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue":
         return None
-    return building_arrival_update(state, entity, project, lodged_in)
+    return building_arrival_update(state, entity, project, inn)
 
 
 def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbors: Optional[List["EntityState"]], resolve: Resolver,

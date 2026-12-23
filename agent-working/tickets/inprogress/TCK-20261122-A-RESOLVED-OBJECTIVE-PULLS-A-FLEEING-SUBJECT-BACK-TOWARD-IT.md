@@ -89,6 +89,8 @@ Objective status, an existing typed field, is read before an objective gives dir
 
 ## Test Summary
 
+q359 (change 2's run, base = this branch's head) showed `test_lodged_in_stays_in_the_apply_path` red on this change: `_continue_lodged_rest` read `lodged_in` into a local of the same name, which the guard matches by text (it is about writes; the guard is unchanged). Fixed by renaming the local. q342 and q346 did not show it because their test scope was the files naming a changed module, and this guard names none. The final kit on this change runs all of `tests/unit` and `tests/integration`.
+
 ## Files Changed
 
 ## Completion Summary
