@@ -151,7 +151,7 @@ def test_window_metrics_per_pr_per_line_and_per_day(tmp_path: Path, capsys: pyte
 
 
 def test_compare_says_no_change_inside_the_band(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """AC7: 5% more is inside the 10% band."""
+    """AC7: 5% more is inside the 15% band."""
     _compare(tmp_path, 1050)
     out = capsys.readouterr().out
     assert "| RPG cost (modelled) per src PR | 5,000 | 5,250 | +5% |" in out
@@ -162,7 +162,7 @@ def test_compare_reports_a_change_outside_the_band(tmp_path: Path, capsys: pytes
     """AC7: 40% fewer is a change, and the plain "no change" sentence is absent."""
     _compare(tmp_path, 600)
     out = capsys.readouterr().out
-    assert "Cost-weighted change outside the ±10% noise band (RPG seats): cost per src PR -40%" in out
+    assert "Cost-weighted change outside the ±15% noise band (RPG seats): cost per src PR -40%" in out
     assert "No cost-weighted change" not in out
 
 

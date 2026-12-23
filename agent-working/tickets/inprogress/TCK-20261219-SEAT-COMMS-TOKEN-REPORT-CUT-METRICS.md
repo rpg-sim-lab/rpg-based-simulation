@@ -88,18 +88,23 @@ Cut times for the C5 run: C3 2026-12-21T18:51:14Z. C2 2026-12-22T08:43:11Z, the 
 `<git-common-dir>/session-roles/_status` on u24 (#1218 merged 08:22:44Z). C1: not yet known.
 Planner ruling 2026-12-23: this PR closes the ticket. C1's cut time and the after-report move to the C5 ticket
 (TCK-20261219-SEAT-COMMS-GO-LIVE).
-Noise band basis, written 2026-12-23 before any after-numbers: 0.10 is a chosen round value, not derived from data;
-the plan names none. The two baseline windows themselves differ by more than it on the judged figures (RPG seats,
-from the q191 numbers): modelled cost per src PR 19,864,878 to 22,506,916 (+13.3%), per changed src+data line
-80,425 to 92,166 (+14.6%). So a move somewhat over 10% is within ordinary variation between two windows. The band
-is left at 0.10 and the figure is reported to the planner.
+Noise band, planner ruling 2026-12-23, fixed before any after-numbers: 0.15. Basis: the two ordinary baseline
+windows differ by 13.3% (RPG seats modelled cost per src PR, 19,864,878 to 22,506,916) and 14.6% (per changed
+src+data line, 80,425 to 92,166), from q191, so 0.10 would call noise a change; 0.15 is the larger figure rounded
+up. Limit: one pair of windows is not a variance estimate, so a change just over 15% is weak evidence, and the C5
+after-report must print both baseline differences next to its verdict. The band is not moved after the first
+after-window is read.
+Full run on real transcripts: host job q326 (head a6b98e5b5, rc 0, /mnt/data2/tmp-u24/awr/c4/full). Its baseline
+rows equal the 12-19 and q191 figures (RPG tokens 2,604M to 1,364M, src+data lines 4,446 to 2,442, src PRs 18 to
+10); no headless run record exists yet, and the report says so. It printed "outside the ±10%" because the band
+was still 0.10 then.
 
 ## Test Summary
 Host job q191 (head 7180f38c4, rc 0): tests/tools/test_token_report.py 36 passed (7 new: classes and dedupe, modelled cost, weights table, label, peer share by kind, JSON and printed report); the baseline windows re-ran with raw totals equal to the 12-19 report and no-split 0 of 29,957 messages. ruff clean on both files.
 Steps 3-5 (2026-12-23, `rpg_light.sh`, rc 0): test_token_report.py and test_token_report_cut_metrics.py, 46
 passed (10 new). ruff clean; mypy clean on the three token_report files (its 2 errors are older ones in
 real_token_usage.py). `changed_lines` on real git for 2026-12-07..13 gives 4446 and 45974, the 12-19 baseline's
-numbers. Not run: the full report on this host's transcripts with the new sections.
+numbers. The full report ran as q326 (see Implementation Notes).
 
 ## Files Changed
 
