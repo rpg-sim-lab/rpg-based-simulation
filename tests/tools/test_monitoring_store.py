@@ -204,3 +204,65 @@ def test_the_command_renders_the_same_retro_from_both_sides_and_exits_on_a_diffe
         handle.write(_row(9) + "\n")
     assert compare_cmd.main(["--since", SINCE]) == 1
     assert f"differs: {WEEK}/wt.tools.jsonl store_only=0 git_only=1" in capsys.readouterr().out
+
+
+def _commit_and_switch_away(worktree: Path) -> None:
+    _git(worktree, "add", "-A")
+    _git(worktree, "commit", "-q", "-m", "rows")
+    _git(worktree, "switch", "-q", "-c", "later", "HEAD~1")
+
+
+@pytest.mark.parametrize("folded", [False, True])
+def test_a_row_committed_on_a_branch_no_worktree_has_checked_out_is_listed_apart(clone, monkeypatch, capsys, folded):
+    main, worktree = clone
+    target = _shard(worktree, "wt.tools.jsonl")
+    writer.write_line(target, _row(1))
+    if folded:
+        target.rename(target.parent / "tools.jsonl")
+    _commit_and_switch_away(worktree)
+    result = _compare(main, worktree)
+    assert result["differing"] == []
+    assert result["on_refs"] == [(WEEK, "wt.tools.jsonl", 1, "refs/heads/wt")]
+    assert _table(main, worktree)["tools"]["git"] == 1
+    monkeypatch.setattr(compare_cmd, "_REPO_ROOT", worktree)
+    assert compare_cmd.main(["--since", SINCE]) == 0
+    assert f"  {WEEK}/wt.tools.jsonl rows=1 ref=refs/heads/wt" in capsys.readouterr().out
+
+
+def test_a_store_row_on_no_ref_stays_store_only(clone, monkeypatch):
+    main, worktree = clone
+    target = _shard(worktree, "wt.tools.jsonl")
+    writer.write_line(target, _row(1))
+    _commit_and_switch_away(worktree)
+    with _store_file(main, target.name).open("a") as handle:
+        handle.write(_row(2) + "\n")
+    assert _table(main, worktree)["tools"]["store_only"] == 1
+    monkeypatch.setattr(compare_cmd, "_REPO_ROOT", worktree)
+    assert compare_cmd.main(["--since", SINCE]) == 1
+
+
+def test_a_row_held_twice_in_the_store_and_once_on_a_ref_leaves_one_store_only(clone):
+    main, worktree = clone
+    target = _shard(worktree, "wt.tools.jsonl")
+    writer.write_line(target, _row(1))
+    _commit_and_switch_away(worktree)
+    with _store_file(main, target.name).open("a") as handle:
+        handle.write(_row(1) + "\n")
+    tools = _table(main, worktree)["tools"]
+    assert (tools["store"], tools["git"], tools["store_only"]) == (2, 1, 1)
+
+
+def test_a_checked_out_row_is_not_counted_again_from_its_ref(clone, monkeypatch):
+    main, worktree = clone
+    target = _shard(worktree, "wt.tools.jsonl")
+    writer.write_line(target, _row(1))
+    with _store_file(main, target.name).open("a") as handle:
+        handle.write(_row(1) + "\n")
+    monkeypatch.setattr(compare_cmd, "_REPO_ROOT", worktree)
+    for commit in (False, True):
+        if commit:
+            _git(worktree, "add", "-A")
+            _git(worktree, "commit", "-q", "-m", "rows")
+        tools = _table(main, worktree)["tools"]
+        assert (tools["git"], tools["store_only"]) == (1, 1), commit
+        assert compare_cmd.main(["--since", SINCE]) == 1

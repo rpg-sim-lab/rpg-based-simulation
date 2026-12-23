@@ -6,7 +6,9 @@
 For each moved kind it counts the rows at or after `--since` (the time the dual write reached this host) in the
 store and in git, and matches them line by line, duplicates counted. Git rows live in several checkouts at once, so
 the git side of one file is the union, over every worktree of this clone, of that file and of the week's folded
-`<kind>.jsonl`. A git file the store has no file for is another host's (or older code's): it is listed apart and
+`<kind>.jsonl`. A store row that no checkout has is then looked for in the same two files on every branch and
+remote-tracking ref (a worktree that switched branch takes its committed rows with it); a row found there counts
+as present in git and is listed apart with a ref that holds it. A git file the store has no file for is another host's (or older code's): it is listed apart and
 fails only when its branch is checked out in a worktree of this clone. Exit 1 when a row is on one side only; each
 such file is printed. Weeks that end before `--since` are not read. Run it before a week is closed: after the fold,
 a row the store lost cannot be told from another host's. With `--week` it also renders that week's retro from each
@@ -50,11 +52,15 @@ def checkouts(root: Path) -> list[Path]:
 
 def _lines(path: Path, since: str) -> Counter:
     """The file's rows at or after `since`, as a multiset of whole lines; a line with no readable `ts` is skipped."""
-    found: Counter = Counter()
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return found
+        return Counter()
+    return _rows_in(text, since)
+
+
+def _rows_in(text: str, since: str) -> Counter:
+    found: Counter = Counter()
     for line in text.splitlines():
         try:
             ts = json.loads(line).get("ts")
@@ -110,10 +116,76 @@ def collect(store_files: dict, git_files: dict, kind: str, since: str, local: se
     return ours, theirs, elsewhere
 
 
+def _git_bytes(root: Path, args: list[str], lines: list[str]) -> bytes:
+    return subprocess.run(["git", *args], cwd=str(root), input="".join(f"{line}\n" for line in lines).encode(),
+                          capture_output=True, check=True).stdout
+
+
+def _blobs_on_refs(root: Path, paths: list[str]) -> dict[str, dict[str, str]]:
+    """{path: {blob id: first ref holding it}} over the clone's local and remote-tracking refs, in two git processes."""
+    refs = _git_bytes(root, ["for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes"], []).decode().split()
+    asked = [(path, ref) for path in paths for ref in refs]
+    answers = _git_bytes(root, ["cat-file", "--batch-check=%(objectname)"],
+                         [f"{ref}:{path}" for path, ref in asked]).decode().splitlines()
+    found: dict[str, dict[str, str]] = defaultdict(dict)
+    for (path, ref), answer in zip(asked, answers):
+        if not answer.endswith(" missing"):
+            found[path].setdefault(answer, ref)
+    return found
+
+
+def _blob_texts(root: Path, blobs: list[str]) -> dict[str, str]:
+    out = _git_bytes(root, ["cat-file", "--batch"], blobs)
+    texts: dict[str, str] = {}
+    at = 0
+    for blob in blobs:
+        end = out.index(b"\n", at)
+        size = int(out[at:end].split()[-1])
+        texts[blob] = out[end + 1:end + 1 + size].decode("utf-8", errors="replace")
+        at = end + size + 2
+    return texts
+
+
+def rows_on_refs(root: Path, missing: dict[tuple[str, str, str], tuple[Counter, Counter]],
+                 since: str) -> tuple[dict[tuple[str, str, str], Counter], list[tuple[str, str, int, str]]]:
+    """Of the store rows the checkouts fall short of, what the refs add: (rows per key, [(week, file, count, ref)]).
+
+    `missing` is {(kind, week, file name): (store rows, checkout rows)}. A ref's copy of the file and of the week's
+    `<kind>.jsonl` are read. The checkouts are one more copy: git holds a row as often as the copy that holds it
+    most, never the sum, so the same committed row read from a checkout and from its ref counts once.
+    """
+    if not missing:
+        return {}, []
+    data = (AGENT_MONITORING / "data").as_posix()
+    wanted = {key: [f"{data}/{key[1]}/{key[2]}", f"{data}/{key[1]}/{key[0]}.jsonl"] for key in missing}
+    on_refs = _blobs_on_refs(root, sorted({path for paths in wanted.values() for path in paths}))
+    texts = _blob_texts(root, sorted({blob for blobs in on_refs.values() for blob in blobs}))
+    held: dict = {}
+    listed: list[tuple[str, str, int, str]] = []
+    for key, (rows, checked_out) in missing.items():
+        copies = [(ref, _rows_in(texts[blob], since) & rows)
+                  for path in wanted[key] for blob, ref in on_refs.get(path, {}).items()]
+        found = checked_out & rows
+        added: Counter = Counter()
+        # the copy with the most of what is still unaccounted for first, so as few refs as possible are named
+        while copies:
+            ref, best = max(copies, key=lambda copy: sum((copy[1] - found).values()))
+            new = best - found
+            if not new:
+                break
+            listed.append((key[1], key[2], sum(new.values()), ref))
+            found |= best
+            added += new
+        if added:
+            held[key] = added
+    return held, listed
+
+
 def compare(store_data: Path, roots: list[Path], since: str) -> dict:
     """The comparison of the clone's store with the checkouts in `roots`, from `since` on.
 
-    `table` is one row of counts per moved kind, `differing` the files with a row on one side only, `elsewhere` the
+    `table` is one row of counts per moved kind, `differing` the files with a row on one side only, `on_refs` the rows
+    counted as in git although only a ref that no checkout has checked out holds them, `elsewhere` the
     git files the store is not expected to hold, `folded` the (week, kind) pairs already folded in some checkout, and
     `rows` the matched rows by kind.
     """
@@ -122,11 +194,18 @@ def compare(store_data: Path, roots: list[Path], since: str) -> dict:
     git_files = index_files([root / AGENT_MONITORING / "data" for root in roots], first_week)
     local = local_batches(roots)
     out: dict = {"table": [], "differing": [], "elsewhere": [], "folded": [], "rows": {}}
+    missing: dict = {}
     for kind in store.MOVED_KINDS:
         ours, theirs, elsewhere = collect(store_files, git_files, kind, since, local)
         out["rows"][kind] = (ours, theirs)
+        missing.update({(kind, *key): (ours[key], theirs[key]) for key in ours if ours[key] - theirs[key]})
         out["folded"] += sorted((week, kind) for week, name in git_files if name == f"{kind}.jsonl")
         out["elsewhere"] += [(week, name, sum(rows.values())) for (week, name), rows in elsewhere.items()]
+    held, out["on_refs"] = rows_on_refs(roots[0], missing, since)
+    for (kind, *key), rows in held.items():
+        out["rows"][kind][1][tuple(key)] += rows
+    for kind in store.MOVED_KINDS:
+        ours, theirs = out["rows"][kind]
         only = [(key, sum((ours[key] - theirs[key]).values()), sum((theirs[key] - ours[key]).values())) for key in ours]
         out["differing"] += [(week, name, s, g) for (week, name), s, g in only if s or g]
         out["table"].append({"kind": kind, "store": sum(sum(c.values()) for c in ours.values()),
@@ -188,6 +267,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{r['kind']:<15}{r['store']:>7}{r['git']:>7}{r['store_only']:>12}{r['git_only']:>10}")
     for week, name, store_only, git_only in result["differing"]:
         print(f"differs: {week}/{name} store_only={store_only} git_only={git_only}")
+    on_refs = result["on_refs"]
+    print(f"in git only on a ref, not in a checkout: {sum(n for _, _, n, _ in on_refs)} rows")
+    for week, name, count, ref in on_refs:
+        print(f"  {week}/{name} rows={count} ref={ref}")
     elsewhere = result["elsewhere"]
     print(f"not written by the store on this host: {len(elsewhere)} files, {sum(n for _, _, n in elsewhere)} rows")
     for week, name, count in elsewhere:
