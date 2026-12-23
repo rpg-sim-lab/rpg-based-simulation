@@ -77,6 +77,14 @@ tags: [combat, damage]
 ---
 ```
 
+**Closed plans (R16, `TCK-20261221-CLOSED-PLANS-HISTORICAL-WITH-LANDED-LINE`, owner #1093 7899328498).** A plan whose work landed gets `status: historical` and one body line, directly under the H1, in this form:
+
+```
+Landed: #<PR>, TCK-<ID>; home: <doc path or id>[, <doc path or id>]
+```
+
+After that the plan is edited only on that line: nobody fixes its paths, line numbers or prose for drift. The plan's owning planner sets the status (M1 and systemic plans: rpg-planner); a plan with an open item keeps `status: active` until the item has a ticket. Nothing is deleted, and the plan stays searchable. `docs_search.py`, `doc_drift.py` (both modes) and `tools/search/doc_classification_list.py` skip a `historical` doc, so a closed plan's old paths are not reported dead. `python3 tools/gate_checks/historical_doc_edits.py [--base origin/main] [--head HEAD]` is report-only (always exit 0): it lists a doc that was historical at the base and changed in any line other than its `Landed:` line. To reopen a plan, set `status: active` again.
+
 ---
 
 ### `ticket` — Ticket files

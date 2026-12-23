@@ -99,7 +99,7 @@ since that corpus was never governed by any vocabulary to begin with.
 ### What it does
 
 Covers four reporting angles over `agent-working/tickets/done/` in one tool: ticket velocity/throughput (closed
-tickets per day and per ISO-week, from `agent-working/tickets/working_log.csv`), tier/type/priority distribution
+tickets per day and per ISO-week, from the working log: `working_log.csv` plus pending shard rows), tier/type/priority distribution
 (counts per canonical value, plus a non-canonical marker for anything outside
 `tools/ticket_field_values.py`'s `TIER_VALUES`/`PRIORITY_VALUES`), layer distribution (counts per
 value in `registries/layer_registry.jsonl`, same non-canonical marker), and artifact
@@ -144,7 +144,7 @@ non-canonical `unknown`, 25 `P0`, 24 `P3`. Layer: 19 distinct values, topped by 
 
 Scoped to `agent-working/tickets/done/` only, matching `tag_report.py`'s own scope choice — the same
 `SEQUENCE.md`-skip rule applies (folder index files are never counted as tickets). Velocity groups
-`agent-working/tickets/working_log.csv` rows by calendar day and by ISO-week (via
+working-log rows (`read_working_log_rows()`: `agent-working/tickets/working_log.csv` plus pending shard rows) by calendar day and by ISO-week (via
 `tools/agent-monitoring/generate_retro.py::iso_week`, reused not reimplemented), tolerating
 unparseable rows by counting and skipping them rather than crashing. Distribution counts use
 `Counter`s over the three body-section fields (tier, ticket_type, priority) plus the frontmatter

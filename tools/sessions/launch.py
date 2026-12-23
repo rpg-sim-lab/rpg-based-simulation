@@ -42,6 +42,7 @@ from tools.graphify_link import link_shared_graph  # noqa: E402
 from tools.handover_home import handover_base  # noqa: E402
 
 from tools.sessions import state as st  # noqa: E402
+from tools.sessions.context_size import COMPACTION_PILOT_SEATS, PILOT_AUTOCOMPACT_WINDOW, PILOT_WINDOW_ENV  # noqa: E402
 from tools.sessions.generate_agents import AGENT_DIR, agent_name  # noqa: E402
 from tools.sessions.resolve import instance_ids  # noqa: E402
 from tools.sessions.roster import Role, Roster, handover_rel, load_roster  # noqa: E402
@@ -122,7 +123,11 @@ def build_command(target: Target, resume_session: str | None = None,
     if resume_session:
         cmd += ["--resume", resume_session]
     cmd += ["--name", target.instance, "--agent", agent_name(target.role), "--agents", agent_definition(target.role, root)]
-    return cmd, {"SESSION_ROLE": target.instance}
+    env = {"SESSION_ROLE": target.instance}
+    if target.instance in COMPACTION_PILOT_SEATS:
+        cmd += ["--autocompact", str(PILOT_AUTOCOMPACT_WINDOW)]
+        env[PILOT_WINDOW_ENV] = str(PILOT_AUTOCOMPACT_WINDOW)
+    return cmd, env
 
 
 def preflight(worktree: Path, allow_stale: bool) -> tuple[bool, list[str]]:
@@ -417,15 +422,19 @@ def plan_launch(target: Target, root: Path, state_root: Path, worktree: Path, pd
 
 def disk_warning(root: Path) -> list[str]:
     """One warning line when free space is below the threshold, else nothing. Warns only: any failure
-    here yields no line, never a changed exit code. The tree walk runs only when the cheap free-space
-    reading is already low (a walk of ~50 worktrees is slow)."""
+    here yields no line, never a changed exit code. Only when the cheap free-space reading is already low are the
+    run-data folders sized, under a time limit; past it the line carries no holders."""
     try:
         from tools.sessions import disk_headroom as dh
 
         limit = dh.threshold_bytes()
         if dh.low_space_line(dh.free_bytes(root), limit) is None:
             return []
-        line = dh.warning_line(dh.measure(root), limit) or dh.low_space_line(dh.free_bytes(root), limit)
+        try:
+            line = dh.warning_line(dh.measure_run_data(root, time.monotonic() + dh.WARNING_TIME_LIMIT_S), limit)
+        except TimeoutError:
+            line = None
+        line = line or dh.low_space_line(dh.free_bytes(root), limit)
         return [line] if line else []
     except Exception:
         return []

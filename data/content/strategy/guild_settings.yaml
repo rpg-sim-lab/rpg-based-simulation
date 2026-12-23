@@ -1,0 +1,10 @@
+# data/content/strategy/guild_settings.yaml
+# Tuning values of the guild join (item 8 JOIN; ORG-05; divergence 2.280). A one-record catalog family, so the values are part of the catalog fingerprint; read through the warmed catalog by
+# src/content/guild_affinity.py, never from the file at tick time.
+# join_utility: a moderate, non-urgent want, level with the guild visit, so hunger, rest and danger all outscore it. join_reach: the walking distance guild_visit also uses to count as arrived.
+- id: "guild_settings"
+  display_name: "Guild settings"
+  description: "Tuning values of joining a guild"
+  schema_version: "guildsettings.v1"
+  join_utility: 25.0
+  join_reach: 1.0

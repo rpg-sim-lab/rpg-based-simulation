@@ -171,6 +171,11 @@ class InteractionPatch(ComponentPatch):
                 )
 
 
+def _set_or_stored(set_value: Any, stored: Any) -> Any:
+    """The value a `*_set` field leaves: the update's own when it sets one, else the stored value (None means no write)."""
+    return stored if set_value is None else set_value
+
+
 @dataclass(frozen=True, slots=True)
 class IdentityPatch(ComponentPatch):
     identity: Optional[Any] = None # IdentityUpdate
@@ -216,16 +221,18 @@ class IdentityPatch(ComponentPatch):
         cds = dict(new_id.cooldowns)
         ls = new_id.life_stage
         cls_id = new_id.class_id
+        occ = new_id.occupation
 
         if self.identity:
             u_id = self.identity
-            if u_id.role_set is not None: rl = u_id.role_set
-            if u_id.faction_set is not None: fac = u_id.faction_set
+            rl = _set_or_stored(u_id.role_set, rl)
+            fac = _set_or_stored(u_id.faction_set, fac)
             rec |= set(u_id.recipes_learned)
-            if u_id.craft_target is not None: tgt = u_id.craft_target
-            if u_id.evolution_level_set is not None: lvl = u_id.evolution_level_set
-            if u_id.life_stage_set is not None: ls = u_id.life_stage_set
-            if u_id.class_id_set is not None: cls_id = u_id.class_id_set
+            tgt = _set_or_stored(u_id.craft_target, tgt)
+            lvl = _set_or_stored(u_id.evolution_level_set, lvl)
+            ls = _set_or_stored(u_id.life_stage_set, ls)
+            cls_id = _set_or_stored(u_id.class_id_set, cls_id)
+            occ = _set_or_stored(u_id.occupation_set, occ)
             ep += u_id.evolution_points_delta
             if u_id.veterancy_points_delta != 0:
                 proc_id = VeterancyService.process_points(new_id, u_id.veterancy_points_delta)
@@ -258,7 +265,7 @@ class IdentityPatch(ComponentPatch):
                                           territory_maturity=tm, learned_skills=frozenset(sk),
                                           traits=frozenset(tr), active_breakthroughs=frozenset(brk),
                                           cooldowns=ReadOnlyDict(cds), group_id=gid, properties=ReadOnlyDict(props),
-                                          latest_intent_results=intents)
+                                          latest_intent_results=intents, occupation=occ)
 
 
 

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "8a9d9dec85b1fe495302530e641fe06e25c914a3",
+  "close_ts": "2026-12-22T04:52:27Z",
+  "closure_id": "TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL",
+    "claude-TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL-1797915145782"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4cf895f7-71a6-4fd5-8a77-31a158ee1589": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "4cf895f7-71a6-4fd5-8a77-31a158ee1589"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261216-SKILL-LIST-USAGE-AND-DISABLE-PROPOSAL",
+  "tier": "standard",
+  "writer": "hand"
+}

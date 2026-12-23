@@ -346,7 +346,7 @@ mechanisms:
     systems: [combat]
     depends_on: [personality]
     state: done
-    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService, src/engine/engagement_candidates.py::select_engagement_candidate]
+    implemented_by: [src/domains/combat_engagement/service.py::CombatEngagementDecisionService, src/engine/engagement_candidates.py::select_engagement_candidate, src/engine/power_judgement.py::judge_power]
     verified:
       instrument: scenario
       verdict: observed
@@ -1075,6 +1075,7 @@ mechanisms:
     state: done
     implemented_by:
       - src/core/enums.py::EntityRole
+      - src/content/open_job.py::open_job_of
     verified:
       instrument: scenario
       verdict: observed
@@ -1096,6 +1097,11 @@ mechanisms:
         own compiled role) takes the other real branch instead and grants no AP (negative control)
         -- confirms `role`'s own value, not merely that a level-up happened, selects the outcome.
         Same-tick, immediate (no §5.1 horizon concern).
+
+        `open_job_of` bound 2026-12-22 (TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION, item 8 stage 8a, rpg-planner-ubuntu ruling): it decides which role and
+        occupation a body has after a job change or on coming of age. It reads `open_job` and `legacy_engine_role` from the warmed role catalog, and has two callers:
+        `ActionIntentAdapter._change_occupation` (`src/engine/intent/action_intent.py`) and `_with_first_job` (`src/systems/lifecycle_systems/lifecycle.py`). Evidence for this
+        binding: code trace, `tests/unit/content/test_open_job.py` and `tests/unit/core/test_occupation_update.py`; the 2026-09 scenario above does not cover it.
 
   # ── Entity layer — Modification (2, atlas `entity-modification`) ───────────────────────────
 
@@ -1815,7 +1821,7 @@ mechanisms:
     implemented_by:
       - src/cognition/knowledge_model.py::KnowledgeModelService
       - src/content/common_knowledge_seed.py::seeded_knowledge
-      - src/cognition/common_knowledge.py::combat_capability_against
+      - src/cognition/common_knowledge.py::believed_danger_rank
     verified:
       instrument: scenario
       verdict: observed
@@ -1836,7 +1842,7 @@ mechanisms:
         through a real `Kernel.tick_once()`; with the flag off (real default), it stays empty.
         Positive control confirms `KnowledgeModelService.assimilate()` itself is not broken.
         KNOW-04 (TCK-20260912-CAPABILITY-CONTEXT-REGION-ENEMY-DATA-ALWAYS-EMPTY): `seeded_knowledge` seeds each subject's
-        common-knowledge danger facts at spawn and `combat_capability_against` reads them; seeding runs at spawn regardless of
+        common-knowledge danger facts at spawn and `believed_danger_rank` reads them for the power seam; seeding runs at spawn regardless of
         `ENABLE_SELF_MODEL_COGNITION`; the update service stays gated.
   - id: causal_spatial_memory
     layer: entity
@@ -2163,6 +2169,30 @@ mechanisms:
         zero real callers anywhere -- not bound here, flagged as its own smaller finding.
         **Resolved 2026-10-27 (TCK-20261027-FIVE-DEAD-SYSTEMS-CLASSES-STILL-CITED-AS-PROOF):** `GuildIntelSystem` and `guilds.py` are deleted. Guild intel is designed, not in effect (parity TOWN-042 `unsupported`).
 
+  - id: guild_membership
+    layer: group
+    summary: "Heroes, mages, hunters and shamans whose role names a guild hall walk to it and join; a membership records when it began and when it ended (left, or closed by death)."
+    systems: [social, faction]
+    depends_on: [guilds]
+    state: done
+    implemented_by:
+      - src/engine/pipeline_phases/guild_join.py::GuildJoinPhase
+      - src/ai/goals/guild_join_scorer.py::GuildJoinScorer
+      - src/core/guild_state.py::GuildState
+      - src/engine/guild_clan_apply.py::apply_guild_updates
+      - src/content/guild_affinity.py::guild_affinity_of
+    verified:
+      instrument: code_trace
+      verdict: observed
+      date: "2026-12-22"
+      note: >-
+        TCK-20261216-A-GUILD-HALL-AND-A-MEMBERSHIP-RECORD-JOINED-LEFT-AND-CLOSED-AT-DEATH (item 8 stage 8b + JOIN, world rule ORG-05). The role catalog declares the hall an occupation
+        is drawn to (`guild_affinity`, read by `guild_affinity_of`); `GuildJoinScorer` offers the GUILD_JOIN goal to an entity with that affinity and no open membership;
+        `GuildJoinPhase` (unflagged, after `guild_visit`) walks it to the hall and is the only producer of `GuildUpdate`; `apply_guild_updates` (called by `ApplyPath`, the only
+        writer) opens, leaves and closes `GuildMembership` records on `GuildState`, closing every open record at death (`closed_by` DEATH). Evidence: code trace and the unit,
+        architecture and integration tests listed in the ticket; how often joins happen in the corpus worlds was not measured. `guild_affinity_of` is placed here, not under a role
+        entry: it only reads the catalog field for this one lookup.
+
   # ── Faction layer (8, atlas `faction-layer`) ────────────────────────────────────────────────
 
   - id: diplomacy
@@ -2386,6 +2416,7 @@ mechanisms:
       - src/world/consequences.py::RegionalConsequenceService
       - src/world/threat.py::ThreatService
       - src/core/violent_cause.py::is_violent_death_cause
+      - src/engine/region_trauma.py
     verified:
       instrument: corpus_run
       verdict: contradicted
@@ -2722,6 +2753,7 @@ mechanisms:
       - src/worldassembly/resolver.py::WorldAssemblyResolver
       - src/worldassembly/resolver.py::CompileProfileResolver
       - src/worldassembly/region_precedence.py::order_regions
+      - src/worldassembly/building_profile.py::building_profile
     verified:
       instrument: corpus_run
       verdict: observed
@@ -3213,6 +3245,7 @@ mechanisms:
     implemented_by:
       - src/systems/social_systems/clan_lifecycle.py::ClanLifecycleService
       - src/engine/pipeline_phases/clan_lifecycle.py::ClanLifecyclePhase
+      - src/engine/guild_clan_apply.py::apply_clan_updates
     verified:
       instrument: code_trace
       verdict: observed
@@ -3810,6 +3843,7 @@ mechanisms:
       - src/engine/known_places.py::KnownPlacesPhase
       - src/engine/known_places.py::known_work_place
       - src/engine/known_places.py::known_sale_place
+      - src/engine/known_places.py::remembered_places_of
       - src/engine/known_places.py::arrival_refusals
       - src/engine/known_places.py::with_refusals
       - src/engine/work_shift.py::shift_payable
@@ -3830,6 +3864,7 @@ mechanisms:
         Starting knowledge is also an S1 write (starting_places, the same function at t0 and at a birth): a settled keeper of coin knows the buildings of its settlement-type region at t0, and a homed creature knows the usable food within home_food_radius_tiles (data, 10) of its home. A newborn takes its mother's home, else its birth tile (newborn_home, src/entities/archetype_factory.py), and starts with the same rules at its birth tick.
         Evidence: tests/unit/engine/test_known_places_writer.py (the S1 writer unit tests); world rule KNOW-05 in docs/world_rules/knowledge-agency/knowledge-information.md. code_trace alone does not support done. **Reader S2a, 2026-12-09** (TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES): the food choice (opening_steps, scorers, live_record_route), the inn choice (work_shift.nearest_inn), the gather project's node check (intelligence.py) and the food-opportunity concern (intake.py) read the subject's own known places, never the world's live nodes. The SEARCH step (src/engine/search_cells.py, still unbound and counted in the owner-approved 279 pin) sweeps world-anchored cells near before far (search_look_wait_cells 3, owner-approved). **Reader S2b-i, 2026-12-11** (TCK-20261210-SUBJECTS-FIND-WORK-SHOPS-AND-TOWN-FROM-THEIR-KNOWN-PLACES): the earn step finds its workplace or shop among the subject's own known places by the sign (known_work_place: work offered; known_sale_place: serves SELL; nearest by Manhattan, ties by place id; open; not refused within place_recheck_ticks, data 600), never the world's map; work_shift.nearest_work and shop_sale.nearest_sale no longer exist. The purse, the pay and whether the faction is served are read at the DOOR: arrival_refusals writes KnownPlace.refused_tick (with_refusals keeps the first tick while the same door refuses again inside the window, and a clearing verdict removes it), and a refused place is not chosen again until the window has passed. SEEK_WORK stays in the step list closed for good (owner Q1(a) #1045 7580116693). SEARCH carries a typed purpose (food or earn). The SEARCH blocker counts a known workplace only if work_shift.shift_survivable holds. Evidence: tests/unit/engine/test_hiring_and_shop_places_are_known_places.py and test_true_map_place_lookups_have_an_allowlist.py (F1: no decision-path true-map place lookup outside world build and arrival, apart from the 15 S2B_II sites); the S2b-i measure arms (F2 = 0 on head). Still partial: S2b-ii (sleep, guild, adventure and town-centre reads) is to come. Known hold recorded in the ticket: orcs at a stronghold with no food within 80 tiles hold at hunger 100 through the night (a design item). **Desperation and night, 2026-12-12** (TCK-20261211-A-STARVING-BODY-THAT-KNOWS-NO-FOOD-WIDENS-ITS-SEARCH-AND-MAY-SEARCH-AT-NIGHT): the SEARCH area takes more rings of regions as hunger rises (a ring with nothing in reach takes the nearest region), and from the starving line a body may search in the dark with short-lived marks when its own senses reach every searchable class at search_night_reach_tiles (no kind's sight changes; today only small_plant_eater qualifies).
         **Leads told by others (S3, 2026-12-16)** (TCK-20261216-VAGUE-AND-APPROXIMATE-LEADS-CARRY-NO-COORDINATES): a VAGUE or APPROXIMATE lead carries the region only, never a coordinate; a guild visit tells every vein by its region only. A material blocker with such a lead walks to the told region and looks there; only ticks inside the region and headed where the search says count (lead_search_ticks 200 mark it searched; lead_search_give_up_ticks 800 as the destination without them gives it up, unsearched; lead_search_recheck_ticks 600, data), recorded as a typed searched mark (AreaSearch, keyed intent kind, subject, region; fixed things only) in spatial memory. The lifecycle does not know why the body searches: a policy per intent kind (material only) supplies wanted, found and selection. A lead about a fixed place never ends on age; a searched or given-up region only pauses it for the recheck window, and no search sets it EXHAUSTED. S2b-ii is still to come.
+        **Observer reader, 2026-12-21** (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES): remembered_places_of lists every remembered place of a class, usable or not, for the cause record; it is an observer read, never a decision read.
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)

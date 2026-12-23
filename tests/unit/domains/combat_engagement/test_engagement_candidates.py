@@ -29,6 +29,8 @@ from src.engine.appraisal import Relation
 from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.hostility import relation
 from src.engine.spatial_query import SpatialQueryService
+from tests.helpers.judgement import clock
+from src.engine.power_judgement import judge_power
 
 FACTION_OF = {"wolf": "wild_beast_pack", "human": "town_council", "goblin": "goblin_warband"}
 HUNGRY = 90.0
@@ -65,7 +67,7 @@ def _wolf(eid: int = 2, pos: tuple[float, float] = (11.0, 10.0), hunger: float =
 def _apply(*bodies: EntityState) -> dict[int, EntityUpdate]:
     assert not is_night(NOON)
     state = AuthoritativeState(tick=TICK, world_time=NOON, seed=42, entities={b.id: b for b in bodies})
-    return CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate).entity_updates
+    return CombatEngagementPhase.apply(state, select_candidate=select_engagement_candidate, judge=judge_power).entity_updates
 
 
 def _posture(update: Optional[EntityUpdate]) -> tuple[Optional[int], Optional[str]]:
@@ -76,7 +78,7 @@ def _posture(update: Optional[EntityUpdate]) -> tuple[Optional[int], Optional[st
 def test_a_wolf_nobody_may_attack_gets_no_posture_but_its_danger_is_still_recorded() -> None:
     """A wary-of wolf informs risk belief and opponent memory only."""
     human, wolf = _human(), _wolf()
-    assert relation(human, wolf, night=False, tick=TICK) is Relation.WARY  # the setup: a danger, not a target
+    assert relation(human, wolf, state=clock(False, TICK)) is Relation.WARY  # the setup: a danger, not a target
 
     updates = _apply(human, wolf)
 
@@ -90,7 +92,7 @@ def test_a_real_target_farther_out_is_chosen_over_a_nearer_wolf() -> None:
     """A nearer danger does not hide an attack target."""
     human, wolf = _human(), _wolf()
     goblin = _body(3, "goblin", (13.0, 10.0), atk=3)
-    assert relation(human, goblin, night=False, tick=TICK) is Relation.FACTION_HOSTILE
+    assert relation(human, goblin, state=clock(False, TICK)) is Relation.FACTION_HOSTILE
 
     updates = _apply(human, wolf, goblin)
 
@@ -104,7 +106,7 @@ def test_a_hungry_predator_still_gets_a_posture_toward_its_prey(catalog: Catalog
     goblin = _body(1, "goblin", (10.0, 10.0), atk=3)
     # Predation reads what the wolf believes about goblins; a compiled world seeds that knowledge, a hand-built body has none.
     wolf = replace(_wolf(hunger=HUNGRY), self_model=SelfModelBundle(knowledge=seeded_knowledge(catalog)))
-    assert relation(wolf, goblin, night=False, tick=TICK) is Relation.PREDATION
+    assert relation(wolf, goblin, state=clock(False, TICK)) is Relation.PREDATION
 
     target, posture = _posture(_apply(goblin, wolf)[wolf.id])
 
@@ -152,7 +154,7 @@ def test_the_nearer_of_two_attack_targets_is_chosen_whatever_order_they_arrive_i
     near = _body(3, "goblin", (12.0, 10.0), atk=3)
     far = _body(4, "goblin", (15.0, 10.0), atk=3)
 
-    chosen, is_attack_target = select_engagement_candidate(human, [far, near], night=False, tick=TICK)
+    chosen, is_attack_target = select_engagement_candidate(human, [far, near], state=clock(False, TICK))
 
     assert (chosen.id if chosen else None, is_attack_target) == (near.id, True)
 
@@ -181,11 +183,11 @@ def test_a_dead_inactive_or_lodged_body_never_reaches_the_selector(monkeypatch: 
     monkeypatch.setattr(SpatialQueryService, "nearby_entities", staticmethod(lambda *_: [b.id for b in bodies]))
     offered: dict[int, list[int]] = {}
 
-    def spy(actor: EntityState, nearby: list[EntityState], *, night: bool, tick: int) -> tuple[None, bool]:
+    def spy(actor: EntityState, nearby: list[EntityState], *, state: AuthoritativeState) -> tuple[None, bool]:
         offered[actor.id] = [other.id for other in nearby]
         return None, False
 
     state = AuthoritativeState(tick=TICK, world_time=NOON, seed=42, entities={b.id: b for b in bodies})
-    CombatEngagementPhase.apply(state, select_candidate=spy)
+    CombatEngagementPhase.apply(state, select_candidate=spy, judge=judge_power)
 
     assert offered[human.id] == [present.id]

@@ -23,12 +23,14 @@ ALLOWLIST = {
     ('src/ai/goals/live_record_route.py', '_earn_objective', 'buildings'): 'CHOSEN_TARGET',
     ('src/ai/goals/opening_steps.py', '_forage_step', 'resource_nodes'): 'CHOSEN_TARGET',
     ('src/ai/goals/scorers.py', 'CombatRetreatScorer.score', 'town_center'): S2B_II,
+    ('src/ai/goals/guild_join_scorer.py', 'GuildJoinScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'GuildNeedScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'HarvestScorer.score', 'resource_nodes'): 'CHOSEN_TARGET',
     ('src/ai/goals/scorers.py', 'RecoverScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'ResolveBlockerScorer.score', 'town_center'): S2B_II,
     ('src/ai/goals/scorers.py', 'SleepScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'TownScorer.score', 'town_center'): S2B_II,
+    ('src/engine/pipeline_phases/guild_join.py', 'GuildJoinPhase._hall_reached', 'buildings'): 'CHOSEN_TARGET',
     ('src/api/presenters/manifest_presenter.py', 'ManifestPresenter.present_manifest', 'buildings'): 'OBSERVER',
     ('src/api/presenters/metadata_presenter.py', 'MetadataPresenter.present_buildings', 'buildings'): 'OBSERVER',
     ('src/api/presenters/state_presenter.py', 'StatePresenter.present_full', 'corpses'): 'OBSERVER',
@@ -155,7 +157,14 @@ ALLOWLIST = {
     ('src/observability/hard_law_monitor.py', '_lodger_violations', 'buildings'): 'OBSERVER',
     ('src/observability/rpg_gate_metrics.py', '_final_meat', 'corpses'): 'OBSERVER',
     ('src/observability/run_ledger.py', 'RunLedger._count_meat', 'corpses'): 'OBSERVER',
-    ('src/observability/run_ledger.py', 'RunLedger._items_that_left', 'corpses'): 'OBSERVER',
+    ('src/observability/tick_facts.py', 'items_that_left', 'corpses'): 'OBSERVER',
+    ('src/ai/goals/food_observation.py', '_objective_corpse', 'corpses'): 'OBSERVER',
+    ('src/ai/goals/food_observation.py', 'hunger_corpse_target', 'corpses'): 'OBSERVER',
+    ('src/observability/cause_record.py', 'CauseRecord._ate_by', 'buildings'): 'OBSERVER',
+    ('src/observability/cause_record.py', 'CauseRecord._ate_by', 'resource_nodes'): 'OBSERVER',
+    ('src/observability/cause_record.py', 'CauseRecord._corpse_source', 'corpses'): 'OBSERVER',
+    ('src/observability/cause_record.py', 'CauseRecord._loot', 'corpses'): 'OBSERVER',
+    ('src/observability/cause_record.py', 'CauseRecord._loot_refusals', 'corpses'): 'OBSERVER',
     ('src/observability/sleep_ledger.py', 'SleepLedger._lodging', 'buildings'): 'OBSERVER',
     ('src/observability/starvation_record.py', '_attempted_way', 'resource_nodes'): 'OBSERVER',
     ('src/observability/warehouse/provenance_lookup.py', 'ProvenanceLookupService._resolve_id_key', 'buildings'): 'OBSERVER',
@@ -255,4 +264,4 @@ def test_every_reason_is_in_the_closed_set_and_the_follow_up_count_is_printed(ca
     remaining = sorted(k for k, r in ALLOWLIST.items() if r == S2B_II)
     print(f"F1 = {len(remaining)} (sites S2b-ii removes)")
     assert all(isinstance(k, tuple) and len(k) == 3 for k in ALLOWLIST)
-    assert len(remaining) == 14, "F1 must equal the number of sites the S2b-ii ticket removes (15 at S2b-i's close, 14 since recover stopped reading the town centre); it falls to 0 when S2b-ii closes"
+    assert len(remaining) == 15, "F1 must equal the number of sites the S2b-ii ticket removes (15 at S2b-i's close, 14 since recover stopped reading the town centre, 15 again since GuildJoinScorer reads the nearest hall of its guild like GuildNeedScorer, item 8 JOIN); it falls to 0 when S2b-ii closes"

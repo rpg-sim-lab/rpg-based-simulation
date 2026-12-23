@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 from src.engine.cadence import SystemCadence as DefaultCadence, should_run
 from src.engine.blacksmith import BlacksmithSystem
 from src.engine.engagement_candidates import select_engagement_candidate
+from src.engine.power_judgement import judge_power
 from src.engine.interaction import InteractionSystem
 from src.engine.known_places import KnownPlacesPhase
 from src.engine.legality import LegalityServiceV2
@@ -32,6 +33,8 @@ from src.systems.world_systems.generator import EntityGenerator
 from src.engine.compactor import StateUpdateCompactor
 from src.engine.phase_graph import PhaseDependencyGraph
 from src.engine.pipeline_phases.fight_record import FightRecordPhase
+from src.engine.pipeline_phases.guild_join import GuildJoinPhase
+from src.engine.pipeline_phases.guild_visit import GuildVisitPhase
 from src.engine.access_audit.hook import dispatch_phase
 
 logger = logging.getLogger(__name__)
@@ -328,7 +331,7 @@ class AuthoritativeApplyPipeline:
         # this tick's own action_routing produced (attacker_id set), which is what the
         # witnessed-combat tier reads to find real fights to check for nearby witnesses -- no new
         # event field, per the spec's own citation.
-        update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate)), "ENABLE_COMBAT_ENGAGEMENT")
+        update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate, judge=judge_power)), "ENABLE_COMBAT_ENGAGEMENT")
         costs["combat_engagement"] = (time.perf_counter_ns() - t_start) / 1e6
 
         # --- Phase 4: Interaction & World Effects ---
@@ -370,9 +373,9 @@ class AuthoritativeApplyPipeline:
         # TCK-20260807-QUEST-GUILDACTION-DEAD-WIRING: guild-visit arrival detection + completion.
         # Placed adjacent to quest_rewards — new project completion/lead generation is
         # conceptually part of this phase group, not earlier trust/validity phases.
-        from src.engine.pipeline_phases.guild_visit import GuildVisitPhase
         update = run_phase("guild_visit", update, lambda u: GuildVisitPhase.resolve(state, u), "ENABLE_GUILD_QUEST_GENERATION")
 
+        update = run_phase("guild_join", update, lambda u: GuildJoinPhase.resolve(state, u))  # item 8 JOIN (ORG-05), unflagged
         update = run_phase("shop", update, lambda u: ShopSystem.enforce(state, u))
 
         # E42C: Paid information transactions — inject intents before resolver runs.

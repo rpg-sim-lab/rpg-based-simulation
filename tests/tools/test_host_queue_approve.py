@@ -34,6 +34,10 @@ NOW = datetime(2026, 12, 20, 12, 0, tzinfo=timezone.utc)
 
 
 def _approve(root: Path, job: str, who: Approver = PLANNER, **kw: Any) -> approve.Approval:
+    if who.role == "rpg-planner":  # v6: rpg-planner always names the cap
+        kw.setdefault("cap_minutes", 360)
+        kw.setdefault("cap_mem_mb", 6144)
+    kw.setdefault("now", NOW)  # the fixture rows were asked 2026-12-20T00:00Z; the real clock would expire them (stale_ask_hours)
     return approve.approve(root, job, who, ROSTER, CFG, REPO, wait=1, **kw)
 
 
@@ -303,7 +307,7 @@ def test_prune_apply_refuses_without_owner_approval_and_dry_run_deletes_nothing(
     picked, _ = prune.plan(root, CFG, lambda t: True, lambda j: False, now=NOW)
     assert (root / "host_runs/q1").is_dir()
     with pytest.raises(PermissionError, match="owner approval"):
-        prune.apply(root, CFG, picked)
+        prune.apply(root, dataclasses.replace(CFG, prune_owner_ref=""), picked)
     assert (root / "host_runs/q1").is_dir()
 
 

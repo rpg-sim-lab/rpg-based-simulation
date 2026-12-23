@@ -13,6 +13,7 @@ from pathlib import Path
 
 from batch_latency import render_row
 from manual_actions import CATEGORIES, count_by_category
+from monitoring_shard_paths import week_kind_paths
 from session_role import UNRESOLVED
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -30,9 +31,12 @@ _LABELS = {
 
 
 def load_family(data_dir: Path, filename: str) -> list[dict]:
-    """Every record of one new file family (`manual_actions.jsonl`, `role_boundary.jsonl`) across the week folders."""
+    """Every record of one file family (`manual_actions.jsonl`, `role_boundary.jsonl`) across the week folders: each week's
+    bare file and its `<branch>.<kind>.jsonl` shards."""
     out: list[dict] = []
-    for path in sorted(Path(data_dir).glob(f"*/{filename}")):
+    kind = filename.removesuffix(".jsonl")
+    weeks = sorted(p for p in Path(data_dir).glob("*") if p.is_dir())
+    for path in (p for week in weeks for p in week_kind_paths(week, kind)):
         for line in path.read_text().splitlines():
             try:
                 rec = json.loads(line)

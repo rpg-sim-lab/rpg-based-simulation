@@ -22,6 +22,8 @@ HEADER = "#id\tseat\tkit\tkit_sha256\thead\tenv\tstatus\trc\tsummary\tlast\taske
 STATUS_COL = 7
 LAST_COL = 10
 APPROVED_COL = 12
+V6_STATUSES = ("cancelled", "timed_out", "oom_killed", "expired")  # written by v6; a v5 reader treats none of them as terminal
+CLOSED_STATUSES = frozenset({"ended", "stopped", *V6_STATUSES})
 LOCK_WAIT_SECONDS = 60.0  # hq_locked: flock -w 60
 
 

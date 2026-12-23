@@ -342,6 +342,8 @@ class RoleDefinition(CatalogBaseDefinition):
     default_inventory_profile: Optional[str] = Field(None, description="Default starting inventory profile ID")
     default_cognition_profile: Optional[str] = Field(None, description="Default memory profile ID")
     compatible_traits: List[str] = Field(default_factory=list)
+    guild_affinity: Optional[str] = Field(None, description="The guild hall (a building catalog id with hosts_guild) this occupation is drawn to: the join scorer reads it, never the occupation id (item 8 JOIN, owner Q1 = A). None = drawn to no guild.")
+    open_job: bool = Field(False, description="A body may take this occupation during a run (a job change or coming of age). At most one open job per legacy_engine_role (CAT-REL-021); read through src/content/open_job.py (item 8 stage 8a).")
 
     @field_validator("legacy_engine_role")
     @classmethod
@@ -456,6 +458,7 @@ class BuildingDefinition(CatalogBaseDefinition):
     hires_for_pay: bool = Field(False, description="The building offers commercial paid work, paid from its OWN purse only, no treasury top-up (EXCH-02, owner decision 34 and ruling 66)")
     beds: int = Field(0, ge=0, description="Beds the building lodges: a subject served a bed here lodges inside it, up to this many at once (F3, divergence 2.155). 0 = the building lodges no one; its rest is served on the reach tile as before.")
     maintenance_shifts: int = Field(1, ge=0, description="Maintenance shifts the building needs each upkeep period (EXCH-02, ruling 61: upkeep in work, shifts times the wage; a coarse band, D50). 0 = no upkeep")
+    hosts_guild: bool = Field(False, description="The building is a guild hall: the compile seeds one guild, keyed by this building's catalog id, holding the hall (item 8 stage 8b, ORG-05). Occupations name the guild they are drawn to by this id (guild_affinity).")
 
 
 class ServiceProfileDefinition(CatalogBaseDefinition):
@@ -515,6 +518,12 @@ class BlockerSettingsDefinition(CatalogBaseDefinition):
         if unknown:
             raise ValueError(f"service_refusal_reasons names no ReasonCode: {unknown}")
         return value
+
+
+class GuildSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the guild join's tuning values (item 8 JOIN; ORG-05): a one-record family like `blocker_settings`, so the values are part of the catalog fingerprint."""
+    join_utility: float = Field(..., gt=0.0, description="Goal utility of walking to the hall to join: a quiet-hour want, level with the guild visit")
+    join_reach: float = Field(..., ge=0.0, description="Walking distance to the hall within which a body has arrived")
 
 
 class NavigationExperienceSettingsDefinition(CatalogBaseDefinition):
@@ -766,6 +775,8 @@ class PowerSettingsDefinition(CatalogBaseDefinition):
     condition_fraction: float = Field(..., gt=0.0, le=1.0, description="A body under this fraction of its max hp counts one band lower")
     company_radius_tiles: int = Field(..., ge=1, strict=True, description="Manhattan distance from the other body within which a companion counts")
     company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count the other one band higher")
+    outmatch_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="Summed weight of the near hostiles (band_step to the band difference each) at which the subject counts itself outmatched")
+    avoid_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="A refused fight reads AVOID when the other's scaled power exceeds the actor's own times this")
 
     @field_validator("band_cuts")
     @classmethod

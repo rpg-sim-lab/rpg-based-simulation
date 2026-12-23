@@ -12,6 +12,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.engine import behavior_consumers
 from src.engine.hostility import attack_allowed, faction_hostile, is_wild_creature
+from tests.helpers.judgement import clock
 
 FACTION_OF = {
     "wolf": "wild_beast_pack", "spider": "wild_beast_pack", "small_plant_eater": "wild_fauna",
@@ -54,4 +55,4 @@ def test_a_raider_and_a_wolf_have_no_faction_verdict_either_way():
 
 def test_a_faction_verdict_cannot_make_an_attack_on_a_wild_creature_legal():
     raider, plant_eater = _entity(1, "goblin"), _entity(2, "small_plant_eater", (10.0, 11.0))
-    assert not attack_allowed(raider, plant_eater, True, night=False, tick=None)  # not hungry: no PREDATION, and no faction verdict counts
+    assert not attack_allowed(raider, plant_eater, True, state=clock(False, None))  # not hungry: no PREDATION, and no faction verdict counts

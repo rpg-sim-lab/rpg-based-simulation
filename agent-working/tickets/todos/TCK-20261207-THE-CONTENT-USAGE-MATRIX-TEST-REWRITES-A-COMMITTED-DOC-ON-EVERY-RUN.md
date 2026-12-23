@@ -41,14 +41,17 @@ Found by agent-working-planner-u24 while scoping TCK-20261205-CLOSE-CHECK-DOCS-R
 - docs/brainstorm/mechanism_system_rollup_view.md
 The likely writers are the `test_make_target_generates_*` tests in tests/unit/tools/ (test_mechanism_priority_derivation.py, test_mechanism_registry_html.py, test_mechanism_registry_view.py and test_mechanism_system_rollup_view.py). They run the generator for real instead of a `--check`. test_mechanism_registry.py::test_make_target_generates_verification_view already uses `--check`, which is the pattern to follow. The fix in Scope applies to these as well.
 
+**DRIFT TODAY, with its cause** (added by rpg-planner-ubuntu, 2026-12-22, main 55c9314ce): the committed doc has two `strategy/power_settings` rows. Line 42 is right; line 63 is stale ("None yet (src.engine.power_judgement has no caller)"). #1203 edited the doc and not its source, so each run of the test drops the right row and keeps the stale one. The stale text is in `src/content/matrix.py`, entry `strategy/power_settings`, fields `compile_runtime_consumer` and `runtime_consumer_evidence`.
+
 ## Scope
+0. Put line 42's two texts into those two fields of `src/content/matrix.py`, then regenerate, so one right row remains.
 1. The test stops writing. It generates the report in memory and asserts it equals the committed doc, read via a repo-root path, not the cwd. A drift fails with the regenerate command in the message.
 2. Move the regenerate step into a tool or make target, the same pattern as the committed perf inventories (tests/tools/test_perf_inventories_committed_in_sync.py).
 3. Regenerate the committed doc once if it has drifted, and say so in the PR.
 4. The same for the four mechanism view tests named above: each asserts the committed view is in sync (`--check`), and writes nothing.
 
 ## Out of Scope
-- The matrix content and CONTENT_USAGE_MATRIX itself.
+- The matrix content and CONTENT_USAGE_MATRIX itself, except the `strategy/power_settings` entry (step 0).
 - The close check's own handling (TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES).
 
 ## Acceptance Criteria
@@ -66,10 +69,10 @@ The likely writers are the `test_make_target_generates_*` tests in tests/unit/to
 - none
 
 ## Related Code Areas
-- tests/unit/content/test_content_usage_matrix.py, the generate_matrix_report source
+- tests/unit/content/test_content_usage_matrix.py, the generate_matrix_report source, src/content/matrix.py
 
 ## Assumptions / Open Questions
-- This ticket does not check whether the committed doc has drifted from the generator today; that check is part of step 3.
+- Apart from the row in step 0, this ticket does not check whether the committed doc has drifted; that check is part of step 3.
 
 ## Durable state, lifecycle and clocks
 None.

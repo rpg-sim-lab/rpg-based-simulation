@@ -21,6 +21,7 @@ from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.judgement import clock
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 W, H = 2, 1
@@ -99,7 +100,7 @@ def test_invariant_no_adjacency_episode_of_two_ticks_ends_without_a_brain_decisi
             for e in st.entities.values():
                 holding = e.task.work_kind == "ENTITY_ACT" and bool(e.task.payload)
                 if (e.lifecycle.active and e.combat.alive and not holding
-                        and MovementCandidateSelector.unengaged_adjacent_hostile(e, st.entities, index, (is_night(st.world_time), st.tick))):  # mirrors the scheduler's predicate (its clock: night and tick)
+                        and MovementCandidateSelector.unengaged_adjacent_hostile(e, st.entities, index, context=clock(is_night(st.world_time), st.tick))):  # mirrors the scheduler's predicate (its clock: night and tick)
                     runs.setdefault(e.id, []).append(st.tick)
             kernel.tick_once()
     finally:

@@ -12,6 +12,7 @@ from src.core.enums import ReasonCode
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
+    from src.engine.judgement_context import JudgementContext
 
 class SimulationDomainLogic:
     """
@@ -56,7 +57,7 @@ class SimulationDomainLogic:
         )
     @staticmethod
     def get_neighbor_view(
-        state: AuthoritativeState,
+        state: "JudgementContext",
         subject: EntityState, 
         radius: float = 10.0
     ) -> List[tuple[int, EntityState]]:

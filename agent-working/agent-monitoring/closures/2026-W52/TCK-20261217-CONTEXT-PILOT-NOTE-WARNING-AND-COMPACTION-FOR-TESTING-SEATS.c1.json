@@ -1,0 +1,24 @@
+{
+  "approval_refs_cited": [
+    "1093#7944111649"
+  ],
+  "base_sha": "84e9e8d77e872f1fb2fd161a1a92e34e467c5e6d",
+  "close_ts": "2026-12-22T08:55:49Z",
+  "closure_id": "TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS",
+    "claude-TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS-1797929747489"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "cec57fff-19ee-428c-bba5-afd20916328e": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "cec57fff-19ee-428c-bba5-afd20916328e"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS",
+  "tier": "standard",
+  "writer": "hand"
+}
