@@ -321,6 +321,11 @@ def totals(rows: Sequence[dict]) -> dict:
             "comparison_depends_on_rule": len(sides) > 1}
 
 
+def _default_seats(seats: Sequence[str]) -> bool:
+    """Only the pilot's own seats end with the pilot; `--seats` naming any other has no end date."""
+    return set(seats) <= set(PILOT_SEATS)
+
+
 def build_report(sessions: Sequence[Session], since: float, until: float, runs: Sequence[dict],
                  precompact: Sequence[dict], seats: Sequence[str], context_seats: Sequence[str]) -> dict:
     """The whole report as data. The pilot closes at its tenth compaction."""
@@ -335,7 +340,7 @@ def build_report(sessions: Sequence[Session], since: float, until: float, runs: 
         if row.get("seat") in seats and since <= (parse_time(row.get("ts")) or 0) <= end)
     return {
         "window": {"since": iso(since), "until": iso(until), "closed_by_count_at": closed_at,
-                   "ended": bool(closed_at) or until >= (parse_time(PILOT_END) or 0)},
+                   "ended": bool(closed_at) or (_default_seats(seats) and until >= (parse_time(PILOT_END) or 0))},
         "per_seat": {seat: sum(r["seat"] == seat for r in pilot) for seat in seats},
         "pilot": pilot,
         "context_seats": [r for r in every if r["seat"] in context_seats],
@@ -395,14 +400,17 @@ def _names(text: str) -> tuple[str, ...]:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--since", type=_time_arg, default=parse_time(PILOT_START))
-    parser.add_argument("--until", type=_time_arg, help="default: now, at most the pilot's end date")
+    parser.add_argument("--until", type=_time_arg, help="default: now; for the pilot seats at most the pilot's end date")
     parser.add_argument("--seats", type=_names, default=PILOT_SEATS)
     parser.add_argument("--context-seats", type=_names, default=CONTEXT_SEATS)
     parser.add_argument("--transcripts", type=Path, default=DEFAULT_TRANSCRIPT_ROOT)
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument("--json", type=Path)
     args = parser.parse_args(argv)
-    until = args.until or min(datetime.now(timezone.utc).timestamp(), parse_time(PILOT_END))
+    until = args.until
+    if not until:
+        now = datetime.now(timezone.utc).timestamp()
+        until = min(now, parse_time(PILOT_END)) if _default_seats(args.seats) else now
     main_root = main_checkout(args.repo_root)
     day = iso(args.since)[:10]
     sessions = [read_session(path) for path in iter_transcript_files(args.transcripts, since=day)]
