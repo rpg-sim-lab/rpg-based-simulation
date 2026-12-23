@@ -82,8 +82,16 @@ Mechanism for both options, with no new durable record: the scheduler runs the b
 
 Decided: (i), a body whose `FLIGHT_REASONS` leg ends, LEASH_RETURN excluded, zero-length legs excluded. Open for its design review: whether ending the move and deciding can be one update at both dispatchers (`executor.py`, `worker_logic.py`).
 
+## Change 2, second mechanism: flight hysteresis (rpg-planner ruling 2026-12-23, after q314)
+
+- Goblin 43 t38 and 49 t58 are a real A3 cause. By reading: CLOSING and TARGETED are bounded by THREAT_RANGE (4), so at distance 7 an unwounded, unhit prey has no threat term and drops the flight, then restarts it when the predator comes inside 4. **To confirm from rows:** no other term held at those two ticks. "or the predator closes" stays in `_breaks`.
+- Rule (Scope 2 allows hysteresis): a body already in a started flight keeps fleeing while the SAME predator is perceived and its last step closed the distance, also beyond THREAT_RANGE. It ends when that predator stops closing with no term holding, or is no longer perceived.
+- Limits: starting a flight is unchanged; no edit to `present_threat_terms`, THREAT_RANGE or the need rules (A5, `need_yields`); no new constant if the existing closing window serves; no new durable field. If "started flight from this predator" cannot be read from the task the body already holds, stop and bring rpg-planner the options.
+- Control: with the hold removed, goblin 43 and 49 are red.
+- Change 2's design-fit review covers both the wake and the hold.
+
 ## Scope guard
-No edit to `tactical_flight_guard.py`, `present_threat_terms`, or the threat term. No kind logic, no new constant. Logic goes in small modules (`intelligence.py` and `tactical.py` are under the code-health ratchet).
+No edit to `present_threat_terms` or the threat term. No kind logic, no new constant. Logic goes in small modules (`intelligence.py` and `tactical.py` are under the code-health ratchet).
 
 ## Proof, docs, revert
 Behaviour change, so hashes move: A1-A6 scenarios, the lodging tests, the standard behaviour evidence for the risk class rpg-planner names (long-run trial #1093 7952409049 is in force until 2026-12-30). Docs: ch04 section 1 limits sentence, AGENCY-07 evidence line, a Bug Fix divergence, a strategic_cognition parity entry, `kernel.md` Sticky-Task Law for the wake. Revert: the PR; no stored field changes.
