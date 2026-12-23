@@ -80,12 +80,10 @@ Subject against the town owner (no context, as `serves()` calls it). Only bodies
 | arcane_circle | served | served | no |
 | swamp_tribe | served | served | no |
 | dragon_cult | refused | refused | no |
-
-(Correction 2026-12-23: only the sale to a shop and the paid shift ask `serves()`; meals, beds and repairs do not, TCK-20261109-M1-WHO-A-PLACE-REFUSES.)
 | spirit_court | not hostile (keeps no coin) | not hostile (keeps no coin) | no |
 | wild_fauna | not hostile (keeps no coin) | not hostile (keeps no coin) | no |
 
-`orc_clan` has no perspective and no row toward hero_guild, so `is_hostile` answered: alignment `rival` is not `invader`, not hostile. It has a row toward town_council (`orc_clan_to_town`, hostility high). So orcs lose trade, meals, beds and paid work in towns. Seven worlds hold orcs and an owned town: crowded_frontier (a gate world), frontier_marches, frontier_extended, generated_frontier_3_42, lifecycle_full_coverage_world, resource_dense_basin, simq_scale_stress_seed42.
+`orc_clan` has no perspective and no row toward hero_guild, so `is_hostile` answered: alignment `rival` is not `invader`, not hostile. It has a row toward town_council (`orc_clan_to_town`, hostility high). So orcs lose trade, meals, beds and paid work in towns. (Correction 2026-12-23: only the sale to a shop and the paid shift ask `serves()`; meals, beds and repairs do not, TCK-20261109-M1-WHO-A-PLACE-REFUSES.) Seven worlds hold orcs and an owned town: crowded_frontier (a gate world), frontier_marches, frontier_extended, generated_frontier_3_42, lifecycle_full_coverage_world, resource_dense_basin, simq_scale_stress_seed42.
 
 ## 3. The trio's relations change when they join the council
 
