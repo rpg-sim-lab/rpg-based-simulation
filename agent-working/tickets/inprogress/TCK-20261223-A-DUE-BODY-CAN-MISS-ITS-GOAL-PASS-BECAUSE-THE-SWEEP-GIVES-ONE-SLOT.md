@@ -99,8 +99,8 @@ Kit `/mnt/data2/rpg-measure/goal-sweep/test_kit_v1.sh` (executed through the hos
 - Control (q316, new tests on main b14ebe93e's queue file): 25 failed, 9 passed, so the bound tests fail on the old code.
 - q323 sweep probe (executed; kit e7cbf401, evidence 10a08d018, under fc4432d30, base b14ebe93e; 3 worlds x seeds 42-43 x 2,000 ticks): spies read-only, hashseed 0 == 1, head differs from base in every cell, 0 errors, 0 blind.
   No head pass served fewer due bodies than the base queue on the same state (passes_head_due_short 0). Missed due goal passes: base 785/16428 (4.8%), head 148/15277 (1.0%). Goal passes per tick 1.30 -> 1.26.
-  Longest run of missed due passes per body: base up to 80, head 2. On head's states the base queue comparison gives due gained 256, due lost 35, not-due lost 228 (concern due 66).
-  Limits: the two arms' trajectories differ; the concern cost is read from queue membership, not measured; the max(1, N-s+1) bound is proved by the unit test, not by this run (no per-body N recorded).
+  Longest run of missed due passes per body: in urban_political s43 base left two bodies 78 and 80 due passes in a row without one; head's longest run in any cell is 2. On head's states the base queue comparison gives due gained 256, due lost 35, not-due lost 228 (concern due 66).
+  Limits: that the 35 due lost are swaps is an inference (no pass was short); the two arms' trajectories differ; the concern cost is read from queue membership, not measured; the max(1, N-s+1) bound is proved by the unit test, not by this run (no per-body N recorded).
 - No own 7,200-tick run: the risk-list run is one nightly-batch.yml run on the PR head.
 
 ## Files Changed
