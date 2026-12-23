@@ -8,7 +8,7 @@ artifact_type: plan
 tags: []
 ---
 
-# Plan, Step A (DRAFT 3: probe read, awaits the A3 resume check (q314), then design-fit review, then rpg-planner; no src change yet)
+# Plan, Step A (DRAFT 4: change 1 in design-fit review; change 2 waits for q314, then rpg-planner; no src change yet)
 
 Code facts below are read, not executed. Reading-only history is in `investigation.md`; cases are in `test_plan.md`.
 
@@ -25,6 +25,14 @@ Scenario file: 29 failed, 25 passed: A1 1 (goblin 43), A3 5 (all but goblin 42),
   - goblin 43 t38 and goblin 49 t58 (11 ticks, dist 7, predator closing): the brain ran next tick and chose no flight. A wake rule alone leaves these red under the current `_breaks` reading; the q314 check is about this reading.
   - small_plant_eater 45 t42 (19 ticks, next decision after 9).
 - **Cornered body.** At (40, 40) a flight leg is written with target equal to position. Under change 2 such a leg completes at once, so the brain would run every tick while the body is cornered. Bounded (one decision per tick per cornered body); decide in review whether a zero-length leg wakes.
+
+## rpg-planner rulings on draft 3 (2026-12-23)
+
+- Two PRs, change 1 (A4) first. Change 2 (A3) is its own PR, reviewed after q314.
+- Goblin 42 and 49, gap 6: rerun A4 after change 1. If they stay red, name the second cause before any further edit. The predicate is not widened for them.
+- Change 2 is option (i), FLIGHT moves only. LEASH_RETURN is out (a home walk, not a flight). A zero-length leg does not wake the brain: a cornered body keeps its cadence.
+- Goblin 43 t38 and 49 t58 may be a wrong scenario reading, not a src gap: q314 decides.
+- small_plant_eater 45 t42 (19 ticks, decision due after 9) is not explained by change 2: name its cause in change 2's plan.
 
 ## Change 1 (A4): a resolved objective gives no direction
 
@@ -50,26 +58,20 @@ Alternative not taken: re-activate when the fatigue goal is selected again (`liv
 
 Tests: a lodger woken unrested steps out with an ACTIVE objective and lodges again when nothing else takes it (fails if only the predicate is added); a rested leaver's project is COMPLETED; the lodged state still shows ACTIVE project and RESOLVED objective.
 
-## Change 2 (A3): no gap between the end of a flight leg and the next decision
+## Change 2 (A3, own PR): no gap between the end of a flight leg and the next decision
 
 A flight leg ends when the body comes within a tile of its point. It then holds an empty `ENTITY_ACT` and waits for its brain cadence, and on those ticks the town walk may write REGROUP. The probe says how many A3 gaps are this; other causes (a woken need path under LAW P, a WARY pursuer giving KEEP_DISTANCE) are not addressed here until it does.
 
 Mechanism for both options, with no new durable record: the scheduler runs the brain for a held move whose end condition holds (a wake, like the need wake), and the move is ended only if that decision wrote no new task.
 
-| | (i) FLIGHT moves only | (ii) any held move |
-|---|---|---|
-| Who changes | a body whose `FLIGHT_REASONS` leg ends (flee, avoid, panic, safety pressure, leash return) | every body on arriving anywhere: walks, wander, regroup, pursuit |
-| Effect | the next leg is chosen the same tick; faction-hostile flights change too | decision rate up for all moving bodies; idle gaps disappear world-wide; far larger hash and balance shift; more tactical passes per tick |
-| Cost | small | not measured, expected large |
-
-Recommendation: (i). Open for review: whether LEASH_RETURN belongs (a home walk, not a flight from anything), and whether ending the move and deciding can be one update at both dispatchers (`executor.py`, `worker_logic.py`).
+Decided: (i), a body whose `FLIGHT_REASONS` leg ends, LEASH_RETURN excluded, zero-length legs excluded. Open for its design review: whether ending the move and deciding can be one update at both dispatchers (`executor.py`, `worker_logic.py`).
 
 ## Scope guard
 No edit to `tactical_flight_guard.py`, `present_threat_terms`, or the threat term. No kind logic, no new constant. Logic goes in small modules (`intelligence.py` and `tactical.py` are under the code-health ratchet).
 
 ## Proof, docs, revert
 Behaviour change, so hashes move: A1-A6 scenarios, the lodging tests, the standard behaviour evidence for the risk class rpg-planner names (long-run trial #1093 7952409049 is in force until 2026-12-30). Docs: ch04 section 1 limits sentence, AGENCY-07 evidence line, a Bug Fix divergence, a strategic_cognition parity entry, `kernel.md` Sticky-Task Law for the wake. Revert: the PR; no stored field changes.
-Changed existing test expectations are an owner ask. The two changes may land as two PRs.
+Changed existing test expectations are an owner ask. The two changes land as two PRs.
 
 ## Design-fit triggers
 Change 1 adds a shared predicate; change 2 adds a wake rule. Both go to architecture-reviewer (design-fit) before code.
