@@ -122,5 +122,6 @@ Measured at 21281951e. Three files by name: rc=0, 75 passed, 16.5 s wall (about 
 - tools/sessions/preflight_run.py (new)
 - tests/tools/test_preflight_scan.py (new)
 - agent-working/tickets/inprogress/TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT.md
+- docs/guides/delivery_process.md (Short path: the preflight runner)
 
 ## Completion Summary
