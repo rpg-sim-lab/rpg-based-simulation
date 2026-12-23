@@ -6,6 +6,8 @@ Covers:
 - LEG-RPG-145: Skill Scaling (Types)
 """
 import inspect
+
+from src.core.builder import V2EntityBuilder
 from pathlib import Path
 
 import pytest
@@ -129,69 +131,29 @@ class TestCombineGeneticProfiles:
         ceiling = GeneticProfile(strength_mult=1.3, agility_mult=1.3, intelligence_mult=1.3,
                                   wisdom_mult=1.3, constitution_mult=1.3, charisma_mult=1.3)
 
-        for combat_lean in (True, False):
-            for seed in (0, 1, 42, 999999):
-                combined = GeneticsSystem.combine_profiles(
-                    floor, ceiling, combat_lean=combat_lean, seed=seed
-                )
-                for attr in ("strength_mult", "agility_mult", "intelligence_mult",
-                             "wisdom_mult", "constitution_mult", "charisma_mult"):
-                    mult = getattr(combined, attr)
-                    assert 0.8 <= mult <= 1.3
+        for seed in (0, 1, 42, 999999):
+            combined = GeneticsSystem.combine_profiles(floor, ceiling, seed=seed)
+            for attr in ("strength_mult", "agility_mult", "intelligence_mult",
+                         "wisdom_mult", "constitution_mult", "charisma_mult"):
+                assert 0.8 <= getattr(combined, attr) <= 1.3
 
     def test_combine_genetic_profiles_is_deterministic(self):
         parent_a = GeneticsSystem.generate_profile_from_seed(11)
         parent_b = GeneticsSystem.generate_profile_from_seed(22)
 
-        combined_1 = GeneticsSystem.combine_profiles(parent_a, parent_b, combat_lean=True, seed=100)
-        combined_2 = GeneticsSystem.combine_profiles(parent_a, parent_b, combat_lean=True, seed=100)
+        combined_1 = GeneticsSystem.combine_profiles(parent_a, parent_b, seed=100)
+        combined_2 = GeneticsSystem.combine_profiles(parent_a, parent_b, seed=100)
         assert combined_1 == combined_2
 
         combined_different_seed = GeneticsSystem.combine_profiles(
-            parent_a, parent_b, combat_lean=True, seed=200
+            parent_a, parent_b, seed=200
         )
         assert combined_1 != combined_different_seed
 
-    def test_adventurer_parents_bias_toward_combat_attributes(self):
-        """Two-HERO-parent pairs pull combat-relevant attributes (strength/agility/
-        constitution) measurably higher than the same parent pair without the bias."""
-        parent_a = GeneticsSystem.generate_profile_from_seed(1)
-        parent_b = GeneticsSystem.generate_profile_from_seed(2)
-        combat_attrs = ("strength_mult", "agility_mult", "constitution_mult")
-
-        combat_lean_means = []
-        neutral_means = []
-        for seed in range(30):
-            combat_lean = GeneticsSystem.combine_profiles(
-                parent_a, parent_b, combat_lean=True, seed=seed
-            )
-            neutral = GeneticsSystem.combine_profiles(
-                parent_a, parent_b, combat_lean=False, seed=seed
-            )
-            combat_lean_means.append(sum(getattr(combat_lean, a) for a in combat_attrs) / 3)
-            neutral_means.append(sum(getattr(neutral, a) for a in combat_attrs) / 3)
-
-        avg_combat_lean = sum(combat_lean_means) / len(combat_lean_means)
-        avg_neutral = sum(neutral_means) / len(neutral_means)
-        assert avg_combat_lean > avg_neutral
-
-    def test_civilian_parents_produce_flatter_neutral_spread(self):
-        """Any non-double-HERO pairing (civilian, worker/guard, or a mismatch) falls
-        through to the same neutral spread -- non-combat attributes are unaffected by
-        combat_lean either way."""
-        parent_a = GeneticsSystem.generate_profile_from_seed(3)
-        parent_b = GeneticsSystem.generate_profile_from_seed(4)
-        non_combat_attrs = ("intelligence_mult", "wisdom_mult", "charisma_mult")
-
-        for seed in range(10):
-            combat_lean = GeneticsSystem.combine_profiles(
-                parent_a, parent_b, combat_lean=True, seed=seed
-            )
-            neutral = GeneticsSystem.combine_profiles(
-                parent_a, parent_b, combat_lean=False, seed=seed
-            )
-            for attr in non_combat_attrs:
-                assert getattr(combat_lean, attr) == getattr(neutral, attr)
+    def test_two_hero_parents_give_the_same_profile_as_two_citizen_parents(self):
+        """The parents' occupation does not shape the child's genetics: the birth record takes no parent role."""
+        parameters = inspect.signature(V2EntityBuilder.birth_record).parameters
+        assert not {"parent_a_role", "parent_b_role"} & set(parameters)
 
 
 def test_genetics_system_has_real_non_test_non_shim_caller():

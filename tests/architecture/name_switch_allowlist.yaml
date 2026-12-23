@@ -219,48 +219,6 @@ rows:
   count: 1
   reason: legacy role enum chosen by substring-matching a role id against names (HERO, SHOP, GUARD, ...)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/content_semantics/role.py
-  symbol: RoleSemanticsService.is_combatant
-  name: EntityRole.GUARD
-  count: 1
-  reason: combatant test falls back to the legacy role enum (HERO, MONSTER, GUARD)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/content_semantics/role.py
-  symbol: RoleSemanticsService.is_combatant
-  name: EntityRole.HERO
-  count: 1
-  reason: combatant test falls back to the legacy role enum (HERO, MONSTER, GUARD)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/content_semantics/role.py
-  symbol: RoleSemanticsService.is_combatant
-  name: EntityRole.MONSTER
-  count: 1
-  reason: combatant test falls back to the legacy role enum (HERO, MONSTER, GUARD)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/content_semantics/role.py
-  symbol: RoleSemanticsService.is_civilian
-  name: EntityRole.CITIZEN
-  count: 1
-  reason: civilian test falls back to the legacy role enum (CITIZEN, SHOPKEEPER)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/content_semantics/role.py
-  symbol: RoleSemanticsService.is_civilian
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: civilian test falls back to the legacy role enum (CITIZEN, SHOPKEEPER)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/content_semantics/role.py
-  symbol: RoleSemanticsService.is_worker
-  name: EntityRole.WORKER
-  count: 1
-  reason: worker test falls back to the legacy role enum (WORKER)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/core/builder.py
-  symbol: V2EntityBuilder.birth_record
-  name: EntityRole.HERO
-  count: 2
-  reason: combat lean when both parents have role HERO (promoted to gating by rpg-planner, 2026-11-15)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/domains/adventure/generator.py
   symbol: AdventureRouteGenerator.generate
   name: EntityRole.MONSTER
@@ -272,18 +230,6 @@ rows:
   name: EntityRole.HERO
   count: 3
   reason: hero role gets the quest-opportunity weighting; plus the COMMISSION_QUEST boost read through the alias _ER (R3-11), stage R3 (ruled; item 6 ticket, 46210696f)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/domains/adventure/scoring.py
-  symbol: AdventureRouteScorer.score
-  name: EntityRole.GUARD
-  count: 1
-  reason: patrol boost read through the alias _ER (U-03), dead code to delete, stage R3 (ruled; item 6 ticket, 46210696f)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/domains/adventure/scoring.py
-  symbol: AdventureRouteScorer.score
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: trade-route boost read through the alias _ER (U-04), dead code to delete, stage R3 (ruled; item 6 ticket, 46210696f)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/domains/cooperation/evaluators.py
   symbol: PartnerFitEvaluator.evaluate
@@ -303,12 +249,6 @@ rows:
   count: 1
   reason: partner fit scored by tactical role name (VANGUARD, SUPPORT, STRIKER)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/domains/cooperation/evaluators.py
-  symbol: PartnerFitEvaluator.evaluate
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: hireling cost picked by the int role 1 (U-02), category 1 removal, stage R3 (ruled; item 6 ticket, 46210696f)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/domains/cooperation/providers.py
   symbol: PartnerCandidateProvider.get_candidates
   name: '''SUPPORT'''
@@ -320,12 +260,6 @@ rows:
   name: '''VANGUARD'''
   count: 1
   reason: candidates bucketed by tactical role name
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/domains/cooperation/providers.py
-  symbol: PartnerCandidateProvider.get_candidates
-  name: EntityRole.SHOPKEEPER
-  count: 2
-  reason: the int role 1 overrides hostility (U-01, first in R3) and prices a hireling (U-02), category 1 removals, stage R3 (ruled; item 6 ticket, 46210696f)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/economy/vacancy.py
   symbol: <module>[_PRODUCTION_RELEVANT_ROLES]
@@ -599,27 +533,9 @@ rows:
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/systems/world_systems/routine.py
   symbol: RoutineService.get_role_utility_boost
-  name: EntityRole.SHOPKEEPER
-  count: 1
-  reason: routine utility boost by role (SHOPKEEPER, HERO, WORKER, GUARD)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/systems/world_systems/routine.py
-  symbol: RoutineService.get_role_utility_boost
-  name: EntityRole.HERO
-  count: 1
-  reason: routine utility boost by role (SHOPKEEPER, HERO, WORKER, GUARD)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/systems/world_systems/routine.py
-  symbol: RoutineService.get_role_utility_boost
   name: EntityRole.WORKER
   count: 1
-  reason: routine utility boost by role (SHOPKEEPER, HERO, WORKER, GUARD)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/systems/world_systems/routine.py
-  symbol: RoutineService.get_role_utility_boost
-  name: EntityRole.GUARD
-  count: 1
-  reason: routine utility boost by role (SHOPKEEPER, HERO, WORKER, GUARD)
+  reason: routine utility boost by role (WORKER)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/boss.py
   symbol: BossService.check_for_boss_spawn._is_active_living_boss
@@ -632,12 +548,6 @@ rows:
   name: '''dragonkin'''
   count: 1
   reason: lair spawn control, finds a living lair occupant by the kind name dragonkin (U-15, allowlisted past item 6 stage R2, needs a declared lair field, which is home-range territory; behind the OFF boss flag)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/calamity.py
-  symbol: CalamityService.apply_calamity_consequences
-  name: '''hero'''
-  count: 1
-  reason: calamity consequences pick out entities by the kind name hero
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/creature_territory.py
   symbol: CreatureTerritoryService.process_territories
@@ -656,18 +566,6 @@ rows:
   name: '''orc_warrior'''
   count: 1
   reason: territory maturity rate keyed on the occupation label (U-12), becomes a species value in data, stage R2 (ruled; item 6 ticket, 46210696f)
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/environment.py
-  symbol: EnvironmentService.get_aura_multipliers
-  name: Faction.HERO_GUILD
-  count: 1
-  reason: environment aura multiplier chosen by the faction HERO_GUILD
-  ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
-- file: src/world/environment.py
-  symbol: EnvironmentService.get_aura_multipliers
-  name: "'stronghold'"
-  count: 1
-  reason: the aura read of the stronghold occupation label (owner disclosure #715 6937829823; it existed before M1 step 3 as getattr(s, "kind") on a receiver the scan did not count, and became visible when the scan learned the occupation word)
   ticket: TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES
 - file: src/world/occupation_config.py
   symbol: <module>[BASE_OCCUPATION_DENSITY]

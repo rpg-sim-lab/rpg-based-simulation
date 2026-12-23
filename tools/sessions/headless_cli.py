@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Planner commands for disposable headless implementer workers: start, wait, runs, stop; `report` is the worker's.
+"""Planner commands for disposable headless implementer workers: start, wait, runs, stop, end; `report` is the
+worker's.
 
     python3 -m tools.sessions.headless_cli start --ticket TCK-... --role <role> --phase build --step "..." \\
         --planner <seat> --worktree <path> [--branch <topic>]
     python3 -m tools.sessions.headless_cli wait <run_id>      # 0 ok, 1 ended otherwise, 2 no such run, 3 quiet
     python3 -m tools.sessions.headless_cli runs [--all]
     python3 -m tools.sessions.headless_cli stop <run_id>
+    python3 -m tools.sessions.headless_cli end <ticket>     # removes the finished worker's worktree, after checks
 
 TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE.
 """
@@ -25,6 +27,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from tools.sessions import headless_end as he  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
 from tools.sessions import headless_worker as hw  # noqa: E402
@@ -60,17 +63,32 @@ def _ready_worktree(a: argparse.Namespace) -> Path:
     return wt
 
 
-def start(a: argparse.Namespace) -> int:
+def _granted_limits(a: argparse.Namespace) -> tuple[int, float]:
+    """(timeout seconds, budget) of a start the caller may make: origin/main's grant and limits, never raised."""
+    seat = he.check_authority(_REPO_ROOT, he.START_ACTION, os.environ)
+    if a.planner != seat:
+        raise hr.RunRefused(f"--planner {a.planner} is not you ({seat})")
+    if a.settings_ref != hw.LIMITS_REF:
+        raise hr.RunRefused(f"--settings-ref must be {hw.LIMITS_REF}")
     limits = hw.load_limits(_REPO_ROOT)
     if a.phase not in limits.phases:
         raise hr.RunRefused(f"unknown phase {a.phase!r}; one of {', '.join(limits.phases)}")
     timeout_s, budget = limits.phases[a.phase]
+    if a.timeout is not None and not 0 < a.timeout * 60 <= timeout_s:
+        raise hr.RunRefused(f"--timeout must be 1 to {timeout_s // 60} minutes for {a.phase}: it is never raised")
+    if a.budget is not None and not 0 < a.budget <= budget:
+        raise hr.RunRefused(f"--budget must be above 0 and at most {budget} USD for {a.phase}: it is never raised")
+    return (a.timeout * 60 if a.timeout else timeout_s), a.budget or budget
+
+
+def start(a: argparse.Namespace) -> int:
+    timeout_s, budget = _granted_limits(a)
     wt = _ready_worktree(a)
     request = hr.RunRequest(
         run_id=f"r{time.strftime('%Y%m%d%H%M%S', time.gmtime())}-{uuid.uuid4().hex[:6]}", ticket_id=a.ticket,
         role=a.role, phase=a.phase, step=a.step, planner=a.planner, session_id=str(uuid.uuid4()), worktree=str(wt),
         branch=_git(wt, "rev-parse", "--abbrev-ref", "HEAD"), base_sha=_git(wt, "rev-parse", "HEAD"),
-        timeout_s=a.timeout * 60 if a.timeout else timeout_s, max_budget_usd=a.budget or budget,
+        timeout_s=timeout_s, max_budget_usd=budget,
     )
     argv = [sys.executable, str(SUPERVISOR), "--request", json.dumps(asdict(request)),
             "--state-root", str(st.state_root(_REPO_ROOT)), "--settings-ref", a.settings_ref]
@@ -147,6 +165,14 @@ def stop(a: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def end(a: argparse.Namespace) -> int:
+    done = he.end(_REPO_ROOT, st.state_root(_REPO_ROOT), a.ticket, Path.cwd())
+    print(f"removed {done.worktree} (PR #{done.pr}); branch {done.branch} is kept")
+    if done.saved_rows:
+        print(f"saved {done.saved_rows} monitoring rows; commit: {' '.join(done.saved_to)}")
+    return EXIT_OK
+
+
 def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Disposable headless implementer workers.")
     sub = ap.add_subparsers(dest="verb", required=True)
@@ -155,9 +181,9 @@ def _parser() -> argparse.ArgumentParser:
         s.add_argument(flag, required=True)
     s.add_argument("--branch", help="topic for a new worktree branch when --worktree does not exist")
     s.add_argument("--rulings", help="a file of rulings to put in the start pack")
-    s.add_argument("--timeout", type=int, help="minutes (default: by phase)")
-    s.add_argument("--budget", type=float, help="USD cap (default: by phase)")
-    s.add_argument("--settings-ref", default="origin/main", help="git ref the worker's limits are read from")
+    s.add_argument("--timeout", type=int, help="minutes, at most the phase's (default)")
+    s.add_argument("--budget", type=float, help="USD cap, at most the phase's (default)")
+    s.add_argument("--settings-ref", default=hw.LIMITS_REF, help="only origin/main: where the limits are read")
     r = sub.add_parser("report")
     r.add_argument("--status", choices=hs.REPORT_STATUSES, required=True)
     for flag in ("--command", "--evidence", "--open-question"):
@@ -169,12 +195,13 @@ def _parser() -> argparse.ArgumentParser:
     w.add_argument("--poll", type=float, default=5.0)
     sub.add_parser("runs").add_argument("--all", action="store_true")
     sub.add_parser("stop").add_argument("run_id")
+    sub.add_parser("end").add_argument("ticket")
     return ap
 
 
 def main(argv: list[str] | None = None) -> int:
     a = _parser().parse_args(argv)
-    handler = {"start": start, "report": report, "wait": wait, "runs": runs, "stop": stop}[a.verb]
+    handler = {"start": start, "report": report, "wait": wait, "runs": runs, "stop": stop, "end": end}[a.verb]
     try:
         return handler(a)
     except (hr.RunRefused, st.StateError) as exc:

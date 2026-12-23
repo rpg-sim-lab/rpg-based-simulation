@@ -238,6 +238,21 @@ def compact_reconcile_line(payload: dict, root: Path, environ: Mapping[str, str]
     return f"seat-notes: reconcile your note (flags: {'; '.join(stale)})" if stale else None
 
 
+def open_run_lines(role: "Role", instance_id: str, state_root: Path) -> list[str]:
+    """For a planner seat, one line per open headless run it started, with the wait command; nothing on any error."""
+    if role.function != "planner":
+        return []
+    try:
+        from tools.sessions import headless_runs as hr  # noqa: PLC0415 - fail-open: it must not cost the card
+
+        hr.reconcile(state_root)
+        return [f"session-roles: headless run {r.run_id} ({r.ticket_id}, {r.phase}, {r.status}) is open; wait: "
+                f"`python3 -m tools.sessions.headless_cli wait {r.run_id}`"
+                for r in hr.all_runs(state_root) if r.ended_at is None and r.planner in (instance_id, role.role)]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def _context_lines(source: str, cwd: str, worktree: str) -> list[str]:
     """How old the shared graph is, and a warning when the session started through a symlinked path (its auto memory
     is then keyed apart from the real path's). Never raises."""
@@ -374,6 +389,7 @@ def bind(payload: dict, environ, root: Path, state_root: Path, proc_root: Path =
     if link_shared_graph(worktree) == "linked":
         notes.append("session-roles: linked graphify-out to the main checkout's graph (read-only here; refresh it from the main checkout).")
     notes.extend(_context_lines(source, cwd, worktree))
+    notes.extend(open_run_lines(role, instance_id, state_root))
     parts.extend(notes)
     parts.append(_handover_text(role, root, instance_id))
     parts.extend(_reread_lines(source, role, root, instance_id))

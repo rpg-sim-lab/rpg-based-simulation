@@ -1,5 +1,5 @@
 # Limits of disposable headless workers (TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE).
-# Timeouts and budgets are estimates, not measured. `headless_cli start --timeout/--budget` overrides per run.
+# Timeouts and budgets are estimates, not measured. `headless_cli start --timeout/--budget` can only lower them for one run.
 max_open_runs_per_host: 3
 pack_cap_tokens: 20000  # counted as characters / 4
 phases:

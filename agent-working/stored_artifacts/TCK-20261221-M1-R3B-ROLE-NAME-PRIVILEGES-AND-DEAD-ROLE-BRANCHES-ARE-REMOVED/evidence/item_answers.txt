@@ -1,0 +1,32 @@
+# Items 2, 3, 4, patterns A and C (saved kit data only; base d4b3f3b4c = ctrl, head 3b57a3401 = treat)
+
+No R3b defect found. Every first difference checked is the removed role-1 hire cost (partner choice or HIRE_SUPPORT -> REQUEST_HELP). The rest is downstream; the links marked "inference" or "not determined" were not proven.
+
+First differing tick (refined updates, set order ignored): FLW s42 = 6 (body 55 recruits 36 instead of 5); swamp s42 = 15 (body 35 recruits 12 instead of 32); sandbox s42 and unit_faction_tension s42 = 105 (body 19 recruits 12 instead of 2); urban s123 = 27 (body 18 HIRE_SUPPORT pay 20 -> REQUEST_HELP pay 0). Candidates 36 and 12 are role 1.
+
+## Item 2: urban_political s123 500t COGNITION, scored events per offset (min_events 3)
+| k | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| base | 2 | 3 | 2 | 2 | 2 | 2 | 3 | 2 | 3 |
+| head | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 2 |
+Two events are always there (tick 1, body 22: self_model_updated, belief_updated). The third is decision_divergence_detected, body 13, tick 208 (checked at k0 and k6). So the row turns on that single event.
+
+## Item 3: swamp_border s42 200t INFORMATION 31 -> 22 (k0 only analysed)
+decision_diverged_by_belief 23 -> 17: body 2 4->0, body 5 2->0, body 7 2->0, body 4 7->5, body 11 3->6, body 6 1->2. belief_stale 7 -> 4: bodies 2, 5, 7 lose one each. belief_assimilated 1 -> 1.
+Cause: bodies 2 and 7 never finish their guild visit on head. Base: proj_guild_38 COMPLETED t68 (body 2), proj_guild_33 COMPLETED t71 (body 7), each then takes a quest and the lead iron_lead_10005. Head: both SUSPENDED (t78, t73), no quest, no lead. Body 5 never gets proj_guild_75.
+On head bodies 4, 9, 11, 13 stand on all four tiles next to the guild (15,31) from t66 to at least t78; in base that ring opens by t70. Base formed group 12+11 at t61 and 11 walked off; on head 12 was already recruited by 35 at t15/t22 (hire cost gone).
+Inference (not proven): the closed ring is what stops 2 and 7, and 11 stays because it has no group to follow. Body-blocking a guild door is not new behaviour from R3b.
+
+## Item 4 / C: silent pillars
+### frontier_living_world s42 200t SURVIVAL 3 -> 1 events
+The events are body_died need_death of undead 40 (t148), 41 (t158), 43 (t169), all HAZARD NATURAL_TERRAIN. Head: only 41, at t200.
+These undead exist from t0 and make the same "stabilize haunted_battlefield" trip from the same tiles, but start later: 41 t79 -> t119, 40 t80 -> t140, 43 t101 -> t161. So 40 and 43 are still walking at the 200t horizon.
+Why they start later: NOT determinable from saved data. No diffed R3b file is in LOD, scheduler or the region-stabilization scorer; haunted_battlefield gets no region update in either arm. A scheduler/level-of-detail timing effect is a guess, unchecked.
+### swamp_border s42 200t COGNITION 3 -> 2 events
+Missing: decision_divergence_detected, body 5, t196 (harvesting while top concern danger_hostile_25). On head body 5 is on combat_engage at t195 (guild project suspended), so the condition never arises. Same guild-door chain as item 3 (inference).
+### sandbox_world s42 and unit_faction_tension s42, FACTION (A)
+The two runs differ in only 3 of 1000 ticks' updates, with identical faction events: treat them as ONE case.
+The one transition is town_council <-> wild_fauna -> TENSE. It needs pairwise tension, which comes from hostile interactions between the two. By t1000 (sandbox k0): base 22 tension updates, 3 combats, 1 death (body 5 kills small_plant_eater 25, t847); head 2 tension updates (t831), 1 combat, 0 deaths. Base transitions at t997, head at t1771.
+The 3 lost "events" are penalties scored at that transition (diplomacy_dormant -20, stagnant -8 x2), so 1000t has no score.
+2000t by offset, first transition tick (base / head): k0 997/1771; k1 1312/1357; k2 1897/1908; k3 1764/none; k4 1115/1343; k5 1764/none; k6 1764/none; k7 1699/none; k8 1197/1184. Head has none by t2000 on k3, k5, k6, k7 (the 4 of 8).
+Removed branch: the chain starts at the hire cost (t105, body 19's partner). That this is what reduces the town/wildlife fighting is inference.
