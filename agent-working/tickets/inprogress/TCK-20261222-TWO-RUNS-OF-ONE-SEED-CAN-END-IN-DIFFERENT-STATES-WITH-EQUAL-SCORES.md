@@ -47,7 +47,7 @@ Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa
 - [x] The differing paths are named from an executed run (q279); the writer is named by reading.
 - [x] Both writers keep first-seen order and drop duplicates (no set in between), with no sort that hides the transaction order.
 - [x] Every other place in `src/` where a set of strings becomes a list or tuple that reaches state is listed in the ticket: fixed here if it is the same one-line shape, filed otherwise.
-- [x] The engine fingerprint of the anchor runs is unchanged.
+- [ ] The engine fingerprint of the anchor runs is unchanged.
 - [x] Runs of both keys under different PYTHONHASHSEED values end with one `end_state_hash`.
 - [x] A test fails on the old code and passes on the new.
 
@@ -111,6 +111,7 @@ All executed on head `fd70ab489` (host kit q291, output `/mnt/data2/rpg-measure/
 - `tests/unit/resource/test_processed_transaction_ids_keep_first_seen_order.py`: fails on the base `src/`, passes on head.
 - Tests: 3639 passed, 4 skipped. Code health gate rc 0. Mypy gate rc 0 with empty output, which is what it prints when there is no new error.
 - `urban_political` seed 42 at 1,000 and 2,000 ticks under `PYTHONHASHSEED` 1, 2, 3: one `end_state_hash` per key, equal to base at seed 1. Engine fingerprint unchanged.
+- Not run yet: the engine fingerprint of the 81 anchor runs on base and head. Only the two `urban_political` keys above were compared.
 - Limit: base at seed 1 gave the same state, so these state runs do not show the old defect. The q279 run and the unit test do.
 
 ## Files Changed
