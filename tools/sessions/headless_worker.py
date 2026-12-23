@@ -35,6 +35,7 @@ WORKER_RULES = """## Worker rules
     waiting, call it again or report `waiting_host` with the id)
 - One refused part refuses the whole compound command: run each test call alone, with no `&&`, `;` or pipe.
 - ruff has no allow rule: do not try it, and say in the report that it was not run.
+- Do not quote refused commands (pytest, headless_cli end) in the report text: the report call can be refused.
 - Run git in your own directory: `git -C` and `git -c` are refused.
 - Commit locally. Never push or open a PR: the planner does both. You have no GitHub credentials; do not fetch.
 - Last action: `python3 -m tools.sessions.headless_cli report --status <ok|question|waiting_host|blocked|failed>`.
