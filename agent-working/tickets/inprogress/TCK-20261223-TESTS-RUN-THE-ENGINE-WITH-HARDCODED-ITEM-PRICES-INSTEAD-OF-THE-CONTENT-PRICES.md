@@ -67,6 +67,7 @@ Traced from saved kit data by rpg-planner-ubuntu, 2026-12-23. It is not the bug 
 - TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
 - TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST (possibly the same cause; not checked)
 - TCK-20260929-CATALOG-REGISTRY-TEST-LEAK (done)
+- TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES (scope item 2, its own PR after 8d)
 
 ## Related Docs
 - docs/mechanics/03_economic_laws.md section 4
@@ -105,6 +106,7 @@ Revert the PR.
 ## Implementation Notes
 - 2026-12-23: 34baf8a7a4a5b065c1d363dd997d3bd0b939758e pushed to origin/rpg-ubuntu-test-item-prices (plain push, no PR) on the owner's yes in the seat window, so that testing-planner can read the plan. It holds no src or test change.
 - 2026-12-23: census run 1 paused for 8d after 9 of 79 directories; rows in evidence/run1.
+- 2026-12-23: plan accepted by testing-planner and rpg-planner-ubuntu with changes. Scope item 2 moved to TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES, so this PR changes no file under src, data or config. The approach order above (list before code) is replaced: code first, reds read from a dispatched test.yml run.
 
 ## Test Summary
 
