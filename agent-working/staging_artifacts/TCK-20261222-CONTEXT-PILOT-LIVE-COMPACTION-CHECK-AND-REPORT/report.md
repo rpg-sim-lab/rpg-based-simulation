@@ -16,6 +16,7 @@ tags: [process-improvement]
 
 - The pilot ended at its 10th compaction (2026-12-23 06:43:59Z), about 21 hours after it started: testing-planner 8, testing-implementer 2.
 - Cost per reset: the 9 window-triggered compactions average 0.16M to 0.41M ITE, depending on how much reading after the compaction is counted, against 0.55M for a `/clear`. One of the 9, on the widest count, cost more than a `/clear` (0.58M).
+- About 0.32M of the 0.55M is the seat running on from 250k until someone types `/clear`. Against a `/clear` typed right at 250k (about 0.23M, start-up only), the pilot shows no proven saving.
 - The 283k window fires at about 250k of context, as intended.
 - Both testing-implementer compactions happened in the middle of a ticket, and the work carried on.
 - testing-planner did not reread the rules page after its first 3 compactions.
