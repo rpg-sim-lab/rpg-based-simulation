@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "06c07189f8ebd797a6cd181b93b8b74b1903ef7b",
+  "close_ts": "2026-12-23T08:23:13Z",
+  "closure_id": "TCK-20261223-HEADLESS-START-ALLOW-LINE-IN-SETTINGS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-HEADLESS-START-ALLOW-LINE-IN-SETTINGS",
+    "claude-TCK-20261223-HEADLESS-START-ALLOW-LINE-IN-SETTINGS-1798014191405"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b72634d4-3365-454d-a9a7-c357b1d834d3": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "b72634d4-3365-454d-a9a7-c357b1d834d3"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-HEADLESS-START-ALLOW-LINE-IN-SETTINGS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

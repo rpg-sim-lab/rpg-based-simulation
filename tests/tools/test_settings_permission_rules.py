@@ -120,3 +120,15 @@ def test_no_rule_mixes_a_wildcard_with_the_trailing_colon_star_prefix_syntax():
 def test_workflow_tool_needs_the_users_go():
     # Owner decision 2026-10-05: workflow_run is not visible to the Bash/Edit/Write guard, so it is asked here.
     assert "Workflow" in json.loads(_SETTINGS_PATH.read_text(encoding="utf-8"))["permissions"]["ask"]
+
+
+def test_headless_start_is_the_only_headless_cli_allow_rule():
+    """Owner decision 2026-12-23 (#1093 7984123846): a planner starts a worker without a yes each time."""
+    line = "Bash(python3 -m tools.sessions.headless_cli start *)"
+    allow = json.loads(_SETTINGS_PATH.read_text(encoding="utf-8"))["permissions"]["allow"]
+    assert [rule for rule in allow if "headless_cli" in rule] == [line]
+    pattern = re.compile("^" + ".*".join(re.escape(part) for part in line[len("Bash("):-1].split("*")) + "$")
+    cli = "python3 -m tools.sessions.headless_cli"
+    assert pattern.match(f"{cli} start --ticket TCK-X --phase build")
+    for command in ("stop r1", "end TCK-X", "wait r1", "runs --all"):
+        assert not pattern.match(f"{cli} {command}"), command
