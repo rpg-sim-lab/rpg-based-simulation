@@ -186,6 +186,19 @@ After the final merge of main (2026-12-23, 15:23 to 15:37, head 4e4bda20a, BASE 
 
 The xpass is on main too: main's run 51284517392 at 1e60394da has 1 xpassed in the job that runs `tests/mechanic_scenarios`, and `test_a_kill_leads_to_the_meal_at_the_same_hunger_the_hunt_starts_at` is the only non-strict xfail there (a strict one would fail). Not from 8d.
 
+The final CI of cd5fac2f3 is green: test.yml run 51288607636, 0 failed jobs, the same job list and results as main's 51284517392 at 1e60394da.
+
+SimQ, all 81 anchored keys, 2026-12-23: base run 51288944931 at 1e60394da against head run 51288951441 at cd5fac2f3, compared with `compare_pillar` (base row as anchor, no pin). 2 of 891 rows moved, no pillar lost its data.
+
+| row | base | head | verdict |
+|---|---|---|---|
+| urban_political_seed42_500t FACTION | no data (1 event) | C -0.0868 (4 events) | moved: gained data |
+| urban_political_seed42_1000t FACTION | C -0.0358 | C -0.0868 | moved: score |
+| urban_political_seed42_2000t FACTION | C -0.0358 | C -0.0620 | within tolerance |
+| frontier_marches_seed42_200t FACTION | no data (0 events) | no data (1 event) | within tolerance |
+
+Cause in urban_political, traced by replaying both shas: bandit_company and town_council turn hostile at tick 357 instead of 865. The trio's 13 hostile bond records with bandits up to tick 356 count for the council (tension 0.71, line 0.7) instead of for hero_guild (0.58 and 0.13). In the 1,000-tick replay fights, kills and event counts are the same in both arms. In frontier_marches the new event is the same pair turning tense at tick 135; its tension sum was not traced.
+
 Stage `early` (2026-12-23, head 2d0491ddc): the words-removed red proof failed in its 2 cases as expected; the 3 @slow tests of `tests/mechanic_scenarios` passed. Those 3 cover recorded deaths and a region search, so they show no breakage, not that 8d's own behaviour works.
 
 Stage `first` of the test plan, 2026-12-22, BASE a166462ad. `scoped` and `slow` have not run.
