@@ -13,14 +13,17 @@ from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
 
 from src.core.arrival import has_arrived
 from src.core.calendar import is_night
+from src.core.lodging_rules import is_lodged
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
 from src.core.strategic import (
     SEEK_WORK_TARGET_ID,
     ObjectiveKind,
+    ObjectiveStatus,
     ProjectEnd,
     ProjectStatus,
     end_record,
+    gives_direction,
 )
 from src.core.updates import (
     EntityUpdate,
@@ -134,9 +137,17 @@ def _held_target_unperceived(state: "AuthoritativeState", entity: "EntityState",
     return target is not None and not perceives(entity, target, night=is_night(state.world_time), tick=state.tick, include_dead=True)
 
 
+def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState") -> Optional[EntityUpdate]:
+    """A body lodged for this fatigue project keeps its REST: its reach objective RESOLVED when the bed was granted (`lodging.resolve_arrival`), the rest it arrived for did not.
+    Continuing a rest where the body lies is not a direction, so nothing outside the building it lodges in is dispatched. None for every other subject."""
+    if not is_lodged(entity) or obj.status != ObjectiveStatus.RESOLVED or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue":
+        return None
+    return building_arrival_update(state, entity, project, entity.navigation.lodged_in)
+
+
 def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbors: Optional[List["EntityState"]], resolve: Resolver,
                      hostiles: Sequence["EntityState"] = ()) -> Optional[EntityUpdate]:
-    """The step toward the current objective, or None when the objective gives no step (DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` is passed only by the
+    """The step toward the current objective, or None when the objective gives no step (a finished one gives none, `gives_direction`; DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` is passed only by the
     pressing-need path (hostiles in sight, none acting); the no-hostile path leaves it empty and is unchanged."""
     strat = entity.strategic
     if not strat.current_objective_id:
@@ -147,6 +158,8 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
     obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
     if obj is None:
         return None
+    if not gives_direction(obj):
+        return _continue_lodged_rest(state, entity, project, obj)
     if obj.kind == "reach_location":
         if not obj.target:
             return None

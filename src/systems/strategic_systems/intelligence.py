@@ -104,7 +104,7 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction
 )
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
 from src.core.lodging_rules import is_lodged_stayer
@@ -294,7 +294,7 @@ class StrategicIntelligenceSystem:
                             if target_pos and entity.navigation.target != target_pos:
                                 nav_changed = True
                 if not nav_changed and not proj_resolved:
-                    if not lodged_stayer and not (active_obj and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's active objective with a point OR an entity target owns the direction, as on the slow path (~:663); the objective's own status is not checked here (pre-existing, see TCK-20261101-FUSED-STRATEGIC-PASS-RESTRUCTURE)
+                    if not lodged_stayer and not (active_obj and gives_direction(active_obj) and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's unfinished objective with a point OR an entity target owns the direction; the slow path asks for status ACTIVE, so an UNRESOLVED one owns it here only
                         town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
                         purpose = purpose_of(entity, ent_upd, MovementMode.REGROUP)
                         if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target and destination_open(entity, town_target, state.tick, purpose, ent_upd) and not holds_move(entity, ent_upd):  # last: a held move owns the direction

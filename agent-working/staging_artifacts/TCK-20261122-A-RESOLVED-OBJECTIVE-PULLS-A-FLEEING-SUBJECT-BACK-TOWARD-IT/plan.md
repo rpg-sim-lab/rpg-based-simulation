@@ -72,6 +72,8 @@ Alternative not taken: re-activate when the fatigue goal is selected again (`liv
 3. Do not call `way_closed_end(entity, upd, tick)` for the ejected current project: it reads state's current id and record, and would overwrite a same-tick suspension or blank a newly switched current project. The private helper covers it from the staged values.
 4. Filter on the staged status (ACTIVE or SUSPENDED) before `end_record`, which raises on an ended record.
 
+**Grouped lodger (rpg-planner ruling 2026-12-23): fixed, not only limited.** An unrested lodged body keeps its REST until something that outranks sleep takes it (hunger, a threat, a project switch); a group anchor alone does not. `pursue_objective` keeps today's REST re-issue for a body lodged for that fatigue project; `gives_direction` still reads only the status.
+
 **Woken lodger.** The predicate also removes a woken lodger's REST re-issue (`pursue_objective` -> `building_arrival_update`). By reading, with no group the held REST continues and the body stays in; a grouped body far from its anchor gets a REGROUP move and leaves. So the "woken unrested steps out" test must give the body a reason to leave, and the grouped case gets its own test.
 
 ## Change 2 (A3, own PR): no gap between the end of a flight leg and the next decision
@@ -91,7 +93,7 @@ Decided: (i), a body whose `FLIGHT_REASONS` leg ends, LEASH_RETURN excluded, zer
 - Change 2's design-fit review covers both the wake and the hold.
 
 ## Scope guard
-No edit to `present_threat_terms` or the threat term. No kind logic, no new constant. Logic goes in small modules (`intelligence.py` and `tactical.py` are under the code-health ratchet).
+No edit to `present_threat_terms` or THREAT_RANGE in either change. `tactical_flight_guard.py`: allowed for change 2 only, and only for the hold; change 1 does not touch it (if the hold fits better outside the guard, change 2's design-fit review decides). No kind logic, no new constant. Logic goes in small modules (`intelligence.py` and `tactical.py` are under the code-health ratchet).
 
 ## Proof, docs, revert
 Behaviour change, so hashes move: A1-A6 scenarios, the lodging tests, the standard behaviour evidence for the risk class rpg-planner names (long-run trial #1093 7952409049 is in force until 2026-12-30). Docs: ch04 section 1 limits sentence, AGENCY-07 evidence line, a Bug Fix divergence, a strategic_cognition parity entry, `kernel.md` Sticky-Task Law for the wake. Revert: the PR; no stored field changes.
