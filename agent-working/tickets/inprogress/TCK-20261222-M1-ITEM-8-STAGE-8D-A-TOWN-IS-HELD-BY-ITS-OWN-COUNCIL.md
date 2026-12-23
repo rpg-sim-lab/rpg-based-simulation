@@ -182,7 +182,7 @@ Fast tests on GitHub, 2026-12-23: test.yml run 51241304486 at 5ed69a450 (owner y
 | `test_faction_relationships_coverage_meets_threshold` | 31 of 66, asked 33 | `hero_guild` out of the list, 28 of 55 asked |
 | code health, `resolve_dynamics` | 271 lines, ceiling 270 | `_new_holder_on_liberation` split out, no behaviour change, ceiling unchanged |
 
-"Import contracts" and "Package registry" were skipped in that run because the code health step before them failed. These changes have not been run yet. Still for the host: the words-removed red proof, `slow`, the final kit.
+"Import contracts" and "Package registry" were skipped in that run because the code health step before them failed. The second run, 51244414328 at 2e8df0011 (owner yes for the push and this run), is green: every lane, 0 failed, and "Import contracts" and "Package registry" ran. It does not replace the CI of the final head. Still for the host: the words-removed red proof, `slow`, the final kit.
 
 ## Files Changed
 
