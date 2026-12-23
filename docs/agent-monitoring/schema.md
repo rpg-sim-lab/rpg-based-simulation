@@ -24,6 +24,10 @@ than reimplementing that normalization in SQL. It mirrors this repo's `agent-wor
 precedent: derived, gitignored, rebuildable, **never** the source of truth — the JSONL files below
 remain the sole write-path/append-only ground truth, untouched by the index or its build step.
 
+A build writes a temporary file beside the index and moves it into place with `os.replace`, so a parallel
+reader sees the old index, no index or a complete one. The finished index takes the build's start time, so a
+row added while it was being built leaves it stale.
+
 Run `make agent-monitoring-index` to (re)build it. `query.py` and `validate.py` **hard-require**
 the index to exist (exiting with an actionable "run `make agent-monitoring-index` first" error if
 it's missing) — a deliberate choice, since neither is meant to run without its data source.
