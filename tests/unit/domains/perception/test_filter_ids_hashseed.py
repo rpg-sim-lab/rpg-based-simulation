@@ -18,7 +18,7 @@ from src.domains.perception.filter import PerceptionBudget, PerceptionFilterServ
 from src.domains.perception.salience import WorldSignal
 
 signals = [
-    WorldSignal("hero_abc", "HERO", (1.0, 1.0), 0.9),
+    WorldSignal("hero_abc", "entity", (1.0, 1.0), 0.9),
     WorldSignal("herb_patch_7", "healing_resource", (2.0, 2.0), 0.9),
 ]
 update = PerceptionFilterService.filter(EntityState(id=1, kind="HERO"), signals, PerceptionBudget(max_perceived=10))

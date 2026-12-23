@@ -1,67 +1,180 @@
-import pytest
+import importlib.abc
+import importlib.util
 import os
 import signal
-from src.core.items import ItemRegistry
+import sys
+from typing import Any, Dict, NamedTuple, Optional, Tuple
 
-# Step 1: Capture hardcoded defaults BEFORE bootstrap.
-_PRE_BOOTSTRAP_ITEMS = dict(ItemRegistry._items)
-_PRE_BOOTSTRAP_BACKUP = dict(ItemRegistry._backup_items)
+import pytest
 
-# Step 2: Trigger bootstrap so catalog items (small_potion, etc.) are loaded.
-import src.core.registries  # noqa: E402, F401
 
-# Step 3: Capture post-bootstrap registry (full catalog).
-_POST_BOOTSTRAP_ITEMS = dict(ItemRegistry._items)
-_POST_BOOTSTRAP_BACKUP = dict(ItemRegistry._backup_items)
+class _SrcSnapshot(NamedTuple):
+    """The canonical registry state the isolation fixtures restore, taken once, when src is first imported."""
 
-# Step 4: Build canonical test state = full catalog PLUS pre-bootstrap weights/values
-# for items that exist in both. This ensures catalog-only items (small_potion) are
-# always present, while hardcoded items (iron_ore) retain their original properties
-# (e.g. weight=2.0) that many tests depend on.
-_CANONICAL_ITEMS: dict = {**_POST_BOOTSTRAP_ITEMS, **_PRE_BOOTSTRAP_ITEMS}
-_CANONICAL_BACKUP: dict = {**_POST_BOOTSTRAP_BACKUP, **_PRE_BOOTSTRAP_BACKUP}
+    item_registry: Any  # src.core.items.ItemRegistry
+    items: Dict[str, Any]
+    backup: Dict[str, Any]
+    resource_registry: Any
+    resources: Dict[str, Any]
+    registries_item_registry: Any  # src.core.registries.ItemRegistry, a distinct class from item_registry
+    registries_items: Dict[str, Any]
+    catalog: Tuple[Tuple[Any, str, Dict[str, Any]], ...]
 
-# ResourceRegistry has the identical real-code hazard as ItemRegistry above:
-# src/runtime/bootstrap.py calls ResourceRegistry.bootstrap({}) (an empty dict) on the real
-# runtime bootstrap path. Any test that exercises it leaves ResourceRegistry empty for the rest
-# of the process (TCK-20260809-TEST-ISOLATION-RESOURCE-REGISTRY-RESET) -- capture the canonical
-# post-import state (full real catalog, populated by src.core.registries's own module-level
-# bootstrap above) so it can be restored the same way ItemRegistry already is.
-from src.core.registries import ResourceRegistry
-_CANONICAL_RESOURCES: dict = dict(ResourceRegistry._resources)
 
-# src.core.registries.ItemRegistry is a SEPARATE, distinct class from src.core.items.ItemRegistry
-# imported above (confirmed via direct identity check: `src.core.items.ItemRegistry is not
-# src.core.registries.ItemRegistry`) -- _reset_item_registry above only ever resets the
-# src.core.items one. src/runtime/bootstrap.py also calls this OTHER ItemRegistry's own
-# .bootstrap({}) (empty dict) on the real runtime bootstrap path, the same hazard as
-# ResourceRegistry above, but with zero reset protection until now
-# (TCK-20260809-TEST-ISOLATION-ITEM-REGISTRY-STONE, found via test_registries.py::
-# test_referential_integrity failing under specific test-ordering combinations).
-from src.core.registries import ItemRegistry as RegistriesItemRegistry
-_CANONICAL_REGISTRIES_ITEMS: dict = dict(RegistriesItemRegistry._items)
+_SNAPSHOT: Optional[_SrcSnapshot] = None
+_SNAPSHOT_ERROR: Optional[BaseException] = None
 
-# EnemyRegistry / RecipeRegistry / ServiceRegistry / RegionRegistry have the same hazard as the
-# registries above: catalog-mode and content-mode tests (tests/unit/core/test_registry_*.py,
-# test_catalog_*.py, tests/unit/content/test_runtime_content_mode.py, ...) call their .bootstrap()
-# with the legacy 3-recipe set, or an empty/partial one, and nothing restored them. Later tests
-# then saw e.g. RecipeRegistry with 3 entries instead of the 46 the catalog bootstrap loads, which
-# failed 7 tests in tests/unit/domains/progression/ whenever they ran after any of those files.
-from src.core.registries import (
-    EnemyRegistry,
-    RecipeRegistry,
-    RegionRegistry,
-    ServiceRegistry,
-)
-_CANONICAL_CATALOG_REGISTRY_STATE: tuple = tuple(
-    (cls, attr, dict(getattr(cls, attr)))
-    for cls, attr in (
-        (EnemyRegistry, "_enemies"),
-        (RecipeRegistry, "_recipes"),
-        (ServiceRegistry, "_services"),
-        (RegionRegistry, "_regions"),
+
+def _take_src_snapshot() -> None:
+    """Import src and capture the canonical registry state, in the order the module-level code always had.
+
+    Until TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT this ran when the conftest was imported, so every test run imported
+    src. It now runs at the first import of ``src`` (see `_SnapshotBeforeFirstSrcImport`), which is still before any
+    test module's own src code runs; a run that never imports src never imports it here.
+    """
+    global _SNAPSHOT
+    from src.core.items import ItemRegistry
+
+    # Step 1: Capture hardcoded defaults BEFORE bootstrap.
+    pre_items = dict(ItemRegistry._items)
+    pre_backup = dict(ItemRegistry._backup_items)
+
+    # Step 2: Trigger bootstrap so catalog items (small_potion, etc.) are loaded.
+    import src.core.registries  # noqa: F401
+
+    # Step 3: Capture post-bootstrap registry (full catalog).
+    post_items = dict(ItemRegistry._items)
+    post_backup = dict(ItemRegistry._backup_items)
+
+    # Step 4: Build canonical test state = full catalog PLUS pre-bootstrap weights/values
+    # for items that exist in both. This ensures catalog-only items (small_potion) are
+    # always present, while hardcoded items (iron_ore) retain their original properties
+    # (e.g. weight=2.0) that many tests depend on.
+    canonical_items = {**post_items, **pre_items}
+    canonical_backup = {**post_backup, **pre_backup}
+
+    # ResourceRegistry has the identical real-code hazard as ItemRegistry above:
+    # src/runtime/bootstrap.py calls ResourceRegistry.bootstrap({}) (an empty dict) on the real
+    # runtime bootstrap path. Any test that exercises it leaves ResourceRegistry empty for the rest
+    # of the process (TCK-20260809-TEST-ISOLATION-RESOURCE-REGISTRY-RESET) -- capture the canonical
+    # post-import state (full real catalog, populated by src.core.registries's own module-level
+    # bootstrap above) so it can be restored the same way ItemRegistry already is.
+    from src.core.registries import ResourceRegistry
+
+    # src.core.registries.ItemRegistry is a SEPARATE, distinct class from src.core.items.ItemRegistry
+    # imported above (confirmed via direct identity check: `src.core.items.ItemRegistry is not
+    # src.core.registries.ItemRegistry`) -- _reset_item_registry below only ever resets the
+    # src.core.items one. src/runtime/bootstrap.py also calls this OTHER ItemRegistry's own
+    # .bootstrap({}) (empty dict) on the real runtime bootstrap path, the same hazard as
+    # ResourceRegistry above, but with zero reset protection until now
+    # (TCK-20260809-TEST-ISOLATION-ITEM-REGISTRY-STONE, found via test_registries.py::
+    # test_referential_integrity failing under specific test-ordering combinations).
+    from src.core.registries import ItemRegistry as RegistriesItemRegistry
+
+    # EnemyRegistry / RecipeRegistry / ServiceRegistry / RegionRegistry have the same hazard as the
+    # registries above: catalog-mode and content-mode tests (tests/unit/core/test_registry_*.py,
+    # test_catalog_*.py, tests/unit/content/test_runtime_content_mode.py, ...) call their .bootstrap()
+    # with the legacy 3-recipe set, or an empty/partial one, and nothing restored them. Later tests
+    # then saw e.g. RecipeRegistry with 3 entries instead of the 46 the catalog bootstrap loads, which
+    # failed 7 tests in tests/unit/domains/progression/ whenever they ran after any of those files.
+    from src.core.registries import (
+        EnemyRegistry,
+        RecipeRegistry,
+        RegionRegistry,
+        ServiceRegistry,
     )
-)
+
+    catalog = tuple(
+        (cls, attr, dict(getattr(cls, attr)))
+        for cls, attr in (
+            (EnemyRegistry, "_enemies"),
+            (RecipeRegistry, "_recipes"),
+            (ServiceRegistry, "_services"),
+            (RegionRegistry, "_regions"),
+        )
+    )
+    _SNAPSHOT = _SrcSnapshot(
+        item_registry=ItemRegistry,
+        items=canonical_items,
+        backup=canonical_backup,
+        resource_registry=ResourceRegistry,
+        resources=dict(ResourceRegistry._resources),
+        registries_item_registry=RegistriesItemRegistry,
+        registries_items=dict(RegistriesItemRegistry._items),
+        catalog=catalog,
+    )
+
+
+class _SnapshotBeforeFirstSrcImport(importlib.abc.MetaPathFinder):
+    """Take the canonical snapshot right after the ``src`` package itself is executed, then step aside.
+
+    A test module imports src at its top, during collection and before any fixture runs, so the pre-bootstrap
+    registry state can only be captured from an import hook. The hook hands the normal ``src`` spec back with the
+    snapshot run after the package body, so the snapshot's own imports happen under the one real ``src`` module and
+    whatever triggered the import (``src`` or ``src.anything``) goes on as normal. Importing inside ``find_spec``
+    instead made Python execute ``src`` twice, leaving the already loaded subpackages unbound on the second module.
+    """
+
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> Any:
+        if fullname != "src":
+            return None
+        if self in sys.meta_path:
+            sys.meta_path.remove(self)
+        spec = importlib.util.find_spec(fullname)
+        if spec is None or spec.loader is None:
+            return spec
+        run_package = spec.loader.exec_module
+
+        def run_package_then_snapshot(module: Any) -> None:
+            global _SNAPSHOT_ERROR
+            run_package(module)
+            try:
+                _take_src_snapshot()
+            except Exception as exc:  # keep it, not raise: the guard fixture fails every later test with it
+                _SNAPSHOT_ERROR = exc
+
+        spec.loader.exec_module = run_package_then_snapshot
+        return spec
+
+
+_BLOCKED_SRC_IMPORTS: list[str] = []
+
+
+class _BlockSrcImport(importlib.abc.MetaPathFinder):
+    """Refuse every ``src`` import and remember it, so that a caught ImportError still fails the session.
+
+    Set by the preflight runner, which runs tools tests outside the host queue on the promise that none reaches ``src``
+    (TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT). An environment variable, because the light launcher refuses ``-p``.
+    """
+
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> Any:
+        if fullname != "src" and not fullname.startswith("src."):
+            return None
+        where = os.environ.get("PYTEST_CURRENT_TEST", "collection or session setup")
+        _BLOCKED_SRC_IMPORTS.append(f"{fullname} during {where}")
+        raise ImportError(f"import of {fullname} is blocked (RPG_BLOCK_SRC_IMPORT); run this test through the host queue")
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Fail the session when a blocked ``src`` import was attempted, even if the test caught the error."""
+    if _BLOCKED_SRC_IMPORTS and not exitstatus:
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
+
+
+def pytest_terminal_summary(terminalreporter: Any) -> None:
+    """Name every blocked ``src`` import and the test that tried it."""
+    for attempt in _BLOCKED_SRC_IMPORTS:
+        terminalreporter.write_line(f"BLOCKED src import: {attempt}")
+
+
+if os.environ.get("RPG_BLOCK_SRC_IMPORT"):
+    if "src" in sys.modules:
+        raise RuntimeError("RPG_BLOCK_SRC_IMPORT is set but src was already imported before tests/conftest.py")
+    sys.meta_path.insert(0, _BlockSrcImport())
+elif "src" in sys.modules:
+    _take_src_snapshot()  # something already imported src (a plugin); the state is as it is
+else:
+    sys.meta_path.insert(0, _SnapshotBeforeFirstSrcImport())
 
 try:
     import resource
@@ -184,10 +297,33 @@ def pytest_collection_modifyitems(config, items):
         raise pytest.UsageError("\n" + "\n".join(errors))
 
 
+def _src_isolation_is_off() -> bool:
+    return "src" in sys.modules and _SNAPSHOT is None
+
+
+def _fail_if_src_isolation_is_off(where: str) -> None:
+    if _src_isolation_is_off():
+        pytest.fail(
+            f"{where}: src is imported but the canonical registry snapshot was never taken, so the registry reset fixtures "
+            f"do nothing and test isolation is off for the rest of this run. The snapshot failed with: {_SNAPSHOT_ERROR!r}",
+            pytrace=False,
+        )
+
+
+@pytest.fixture(autouse=True)
+def _src_snapshot_guard():
+    """Fail loudly, never silently run without registry isolation (TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT)."""
+    _fail_if_src_isolation_is_off("before the test")
+    yield
+    _fail_if_src_isolation_is_off("after the test")
+
+
 def _restore_canonical_registry() -> None:
-    """Restore ItemRegistry to the canonical test state."""
-    ItemRegistry._items = dict(_CANONICAL_ITEMS)
-    ItemRegistry._backup_items = dict(_CANONICAL_BACKUP)
+    """Restore ItemRegistry to the canonical test state; nothing to do while src has not been imported."""
+    snap = _SNAPSHOT
+    if snap is not None:
+        snap.item_registry._items = dict(snap.items)
+        snap.item_registry._backup_items = dict(snap.backup)
 
 
 @pytest.fixture(autouse=True)
@@ -206,6 +342,12 @@ def _reset_item_registry():
     _restore_canonical_registry()
 
 
+def _restore_resource_registry() -> None:
+    snap = _SNAPSHOT
+    if snap is not None:
+        snap.resource_registry._resources = dict(snap.resources)
+
+
 @pytest.fixture(autouse=True)
 def _reset_resource_registry():
     """Restore ResourceRegistry to canonical test state before and after each test.
@@ -215,9 +357,15 @@ def _reset_resource_registry():
     process, silently failing resource-kind lookups (e.g. ResourceOpportunityProvider) in
     unrelated later tests (TCK-20260809-TEST-ISOLATION-RESOURCE-REGISTRY-RESET).
     """
-    ResourceRegistry._resources = dict(_CANONICAL_RESOURCES)
+    _restore_resource_registry()
     yield
-    ResourceRegistry._resources = dict(_CANONICAL_RESOURCES)
+    _restore_resource_registry()
+
+
+def _restore_registries_item_registry() -> None:
+    snap = _SNAPSHOT
+    if snap is not None:
+        snap.registries_item_registry._items = dict(snap.registries_items)
 
 
 @pytest.fixture(autouse=True)
@@ -230,40 +378,33 @@ def _reset_registries_item_registry():
     ResourceRegistry above, previously with zero reset protection
     (TCK-20260809-TEST-ISOLATION-ITEM-REGISTRY-STONE).
     """
-    RegistriesItemRegistry._items = dict(_CANONICAL_REGISTRIES_ITEMS)
+    _restore_registries_item_registry()
     yield
-    RegistriesItemRegistry._items = dict(_CANONICAL_REGISTRIES_ITEMS)
+    _restore_registries_item_registry()
 
 
 def _restore_catalog_registries() -> None:
-    for cls, attr, canonical in _CANONICAL_CATALOG_REGISTRY_STATE:
-        setattr(cls, attr, dict(canonical))
+    snap = _SNAPSHOT
+    if snap is not None:
+        for cls, attr, canonical in snap.catalog:
+            setattr(cls, attr, dict(canonical))
 
 
 @pytest.fixture(autouse=True)
 def _reset_catalog_registries():
     """Restore Enemy/Recipe/Service/Region registries to canonical test state before/after each test.
 
-    Same pattern as the item and resource registry fixtures above; see the module-level comment
-    on _CANONICAL_CATALOG_REGISTRY_STATE for the leak this closes.
+    Same pattern as the item and resource registry fixtures above; see `_take_src_snapshot` for the leak this closes.
     """
     _restore_catalog_registries()
     yield
     _restore_catalog_registries()
 
 
-@pytest.fixture(autouse=True)
-def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
-    """A Kernel built on a MOCKED rng writes its run output under tmp_path, never into the real data/runs.
-
-    Such a kernel used to leave run folders named after the mock in the working copy. Only a kernel that draws its own default run id from a
-    mock rng is affected (the draw is where the kernel names its run); every kernel on a real rng, one with an explicit run_id, and a repository
-    that names its own base_dir keep their behaviour, and a test that deliberately checks data/runs opts out with ``@pytest.mark.real_data_runs``."""
-    if request.node.get_closest_marker("real_data_runs"):
-        return
+def _redirect_mocked_rng_output(kernel_module: Any, monkeypatch: Any, tmp_path: Any) -> None:
+    """Send the run output of a Kernel on a mocked rng to tmp_path until the test's monkeypatch is undone."""
     from unittest.mock import NonCallableMock
 
-    from src.engine import kernel as kernel_module
     from src.observability.reporting import artifact_repository as repo_module
 
     state = {"mocked": False}
@@ -280,6 +421,53 @@ def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
 
     monkeypatch.setattr(kernel_module, "new_run_id", new_run_id)
     monkeypatch.setattr(repo_module.RunArtifactRepository, "__init__", redirected)
+
+
+class _AfterFirstKernelImport(importlib.abc.MetaPathFinder):
+    """Run `install` right after the body of ``src.engine.kernel`` has executed, once, then step aside."""
+
+    def __init__(self, install: Any) -> None:
+        self._install = install
+
+    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> Any:
+        if fullname != "src.engine.kernel" or self not in sys.meta_path:
+            return None
+        sys.meta_path.remove(self)
+        spec = importlib.util.find_spec(fullname)
+        if spec is None or spec.loader is None:
+            return spec
+        run_module = spec.loader.exec_module
+
+        def run_module_then_install(module: Any) -> None:
+            run_module(module)
+            self._install(module)
+
+        spec.loader.exec_module = run_module_then_install
+        return spec
+
+
+@pytest.fixture(autouse=True)
+def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
+    """A Kernel built on a MOCKED rng writes its run output under tmp_path, never into the real data/runs.
+
+    Such a kernel used to leave run folders named after the mock in the working copy. Only a kernel that draws its own default run id from a
+    mock rng is affected (the draw is where the kernel names its run); every kernel on a real rng, one with an explicit run_id, and a repository
+    that names its own base_dir keep their behaviour, and a test that deliberately checks data/runs opts out with ``@pytest.mark.real_data_runs``."""
+    if request.node.get_closest_marker("real_data_runs"):
+        yield
+        return
+    if _SNAPSHOT is None:
+        # src is not imported yet, so no Kernel exists. If the test imports it in its body, install right after the kernel module ran.
+        armed = _AfterFirstKernelImport(lambda kernel_module: _redirect_mocked_rng_output(kernel_module, monkeypatch, tmp_path))
+        sys.meta_path.insert(0, armed)
+        yield
+        if armed in sys.meta_path:
+            sys.meta_path.remove(armed)
+        return
+    from src.engine import kernel as kernel_module
+
+    _redirect_mocked_rng_output(kernel_module, monkeypatch, tmp_path)
+    yield
 
 
 @pytest.fixture(autouse=True)

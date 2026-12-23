@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c43df02e09b01b8f5550a2b6137c0558561d3403",
+  "close_ts": "2026-12-23T01:46:38Z",
+  "closure_id": "TCK-20261222-TWO-RUNS-OF-ONE-SEED-CAN-END-IN-DIFFERENT-STATES-WITH-EQUAL-SCORES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-TWO-RUNS-OF-ONE-SEED-CAN-END-IN-DIFFERENT-STATES-WITH-EQUAL-SCORES",
+    "claude-TCK-20261222-TWO-RUNS-OF-ONE-SEED-CAN-END-IN-DIFFERENT-STATES-WITH-EQUAL-SCORES-1797990394528"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "0b289b91-7fa9-4ba8-a38b-c207304e8c05": "rpg-implementer"
+  },
+  "session_ids": [
+    "0b289b91-7fa9-4ba8-a38b-c207304e8c05"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-TWO-RUNS-OF-ONE-SEED-CAN-END-IN-DIFFERENT-STATES-WITH-EQUAL-SCORES",
+  "tier": "standard",
+  "writer": "hand"
+}

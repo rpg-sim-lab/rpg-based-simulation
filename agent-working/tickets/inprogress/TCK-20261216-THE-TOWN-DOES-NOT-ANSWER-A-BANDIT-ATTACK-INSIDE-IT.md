@@ -139,6 +139,8 @@ Re-record, 2026-12-23 (rpg-planner approval): `tests/unit/kernel/golden/live_sig
 
 Scenario attacker, 2026-12-23 (rpg-planner ruling: setup error, not a src defect): the guard scenario uses a compiled orc_brute, not a bandit, because a fresh compiled bandit normally declines this fight. Assert conditions are unchanged; the scenario also asserts first that the attacker judges it can beat the shopkeeper.
 
+Merged origin/main (16a5ac86d, includes 8d) 2026-12-24: divergence 2.284 -> 2.288 and ledger STRAT-377 -> STRAT-380 (rpg-planner; the old ids go to the due-goal-pass fix). `kernel_runs.jsonl` and the mechanism verification view were deleted on main (#1240, #1244) and main's delete is taken. Not verified after the merge.
+
 ## Test Summary
 
 q335, 2026-12-23, head 6051ebc42 (accepted by rpg-planner): green. The two scenario tests passed; mutant 1 (the report writer returns the update unchanged) failed on the "learn of the attack" assert; mutant 2 (reports kept, not answered) failed on the walk assert. Trace: shopkeeper alive after 40 ticks.

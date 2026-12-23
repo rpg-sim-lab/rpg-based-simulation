@@ -10,6 +10,7 @@ from src.core.movement_modes import MovementMode
 from src.core.state import (
     AuthoritativeState, BuildingState, EntityState, RegionState, ResourceNodeState,
 )
+from src.core.treasury import treasury_key
 from src.core.strategic import (
     ProjectState, BlockerState, LeadState, ConcernState, CognitionProfile,
     BlockerKind, ProjectKind, ConcernKind
@@ -424,7 +425,7 @@ def build_metropolis_state(
             id=r_id,
             name=f"District {i}",
             bounds=(float(x), float(y), float(x + 100), float(y + 100)),
-            owner_faction_id=Faction.HERO_GUILD if i % 2 == 0 else Faction.MONSTER_HORDE,
+            owner_faction_id=Faction.TOWN_COUNCIL if i % 2 == 0 else Faction.MONSTER_HORDE,
             hazard_level=0.1 if i % 5 == 0 else 0.0
         )
         
@@ -445,7 +446,7 @@ def build_metropolis_state(
             
     # 4. Global Resources
     global_resources = {
-        "faction_hero_guild_gold": 1000000.0,
+        treasury_key(Faction.TOWN_COUNCIL): 1000000.0,
         "faction_monster_horde_gold": 1000000.0
     }
     

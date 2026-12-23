@@ -427,7 +427,6 @@ rows:
 - {file: src/world/ecology.py, symbol: ResourceEcologyService.DENSITY_CAP, value: 16, count: 1, class: unruled}
 - {file: src/world/ecology.py, symbol: ResourceEcologyService.DENSITY_FLOOR, value: 0.25, count: 1, class: unruled}
 - {file: src/world/ecology.py, symbol: ResourceEcologyService.ECOLOGY_INTERVAL, value: 200, count: 1, class: unruled}
-- {file: src/world/environment.py, symbol: EnvironmentService.get_aura_multipliers, value: 12, count: 1, class: unruled}
 - {file: src/world/influence.py, symbol: FactionInfluenceService.CONQUEST_THRESHOLD, value: -50.0, count: 1, class: unruled}
 - {file: src/world/influence.py, symbol: FactionInfluenceService.DEATH_INFLUENCE_SHIFT, value: 5.0, count: 1, class: unruled}
 - {file: src/world/influence.py, symbol: FactionInfluenceService.LIBERATION_THRESHOLD, value: 50.0, count: 1, class: unruled}

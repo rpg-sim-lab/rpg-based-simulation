@@ -87,29 +87,6 @@ class CalamityService:
         except NoFreeSpawnTileError:
             return []  # no tile to stand on: this calamity brings no boss (last_calamity_tick advances either way)
 
-    @staticmethod
-    def apply_calamity_consequences(state: AuthoritativeState, recent_deaths: List[EntityState]) -> StateUpdate:
-        """
-        Increases regional calamity intensity when significant entities die.
-        """
-        world_updates = {}
-        for entity in recent_deaths:
-            from src.engine.legality import LegalityServiceV2
-            region = LegalityServiceV2.get_region_for_position(entity.navigation.position, state)
-            if not region:
-                continue
-                
-            # Calamity intensity increases on Hero death in high-hazard regions
-            if entity.identity.occupation == "hero" and region.hazard_level > 0.5:
-                intensity_delta = 0.05
-                current_intensity = region.calamity_intensity
-                world_updates[region.id] = WorldUpdate(
-                    region_id=region.id,
-                    calamity_intensity_set=min(1.0, current_intensity + intensity_delta)
-                )
-                
-        return StateUpdate(world_updates=world_updates)
-
 
 class CalamityPressurePropagator:
     """

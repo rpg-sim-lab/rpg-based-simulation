@@ -725,9 +725,9 @@ model this reads.
 | `HERO` (full match) | 1.0 | `expected_benefit × 2.0` |
 | `HERO` (partial match) | 0.5 | `expected_benefit × 1.5` |
 | `HERO` (no match / no registry) | 0.0 | `expected_benefit × 1.0` |
-| Non-HERO | N/A | `expected_benefit × 0.5` |
+| Non-HERO | N/A | `expected_benefit × 1.0` |
 
-Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 for everyone else is a privilege of the label and goes with it (category 1).
+Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 that everyone else used to take was a privilege of the label and is gone (divergence 2.285).
 
 #### Capability match algorithm
 
@@ -923,15 +923,12 @@ faction-directive-excluded live path this section describes.
 
 | Entity role | Route family | Condition | Urgency delta |
 |---|---|---|---|
-| `GUARD` | `HUNT_WEAK_ENEMY` | Any `DEFEND_BORDER` directive in faction_directives | `+2.0` |
-| `SHOPKEEPER` | `GATHER_RESOURCE`, `SELL_LOOT_FOR_GOLD` | Any faction has `diplomatic_relations[*] == "allied"` | `+1.5` |
 | `HERO` (an adventuring occupation from item 8 stage 8c) | `QUEST_OPPORTUNITY` | Any `COMMISSION_QUEST` directive in faction_directives | `+3.0` |
 
 These are additive urgency boosts on top of the need-urgency baseline. Final scores above 1.0
 are valid and expected when faction pressure compounds with active needs.
 
-`HUNT_WEAK_ENEMY` serves as the patrol proxy for GUARD entities because no `PATROL` RouteFamily
-exists. See `docs/guidelines/v2_intentional_divergences.md` for rationale.
+No directive boost reads the GUARD or SHOPKEEPER role (both were unreachable with `faction_directives=None` and are deleted).
 
 **Parity reference:** `docs/parity_ledger/strategic_cognition.yaml` (FACTION-DIR-001)
 
