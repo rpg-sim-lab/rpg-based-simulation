@@ -6,6 +6,7 @@ ITEM_TABLE_MODE   base            the table tests/conftest.py builds today (hard
                   values          base, with the content value on the shared items
                   shared          base, with the whole content definition on the shared items (value, weight); legacy-only ids stay
                   content         the content table alone, what a command-line run has
+                  corrected       for the corrected conftest: its table is left alone, only the lookups of OLD_DIFFERENCE are recorded
 ITEM_TABLE_OUT    directory; one tab-separated file per worker process: node id, outcome, differing item ids looked up
 """
 from __future__ import annotations
@@ -16,7 +17,12 @@ from typing import Any, Dict, Set
 
 import pytest
 
-MODES = ("base", "values", "shared", "content")
+MODES = ("base", "values", "shared", "content", "corrected")
+# The ids that differed between the old test table and the content (item_table_field_diff.txt). All 18: eight shared, ten hardcoded only.
+OLD_DIFFERENCE = frozenset({
+    "herb", "iron_ore", "iron_sword", "steel_sword", "leather_armor", "wooden_staff", "stone", "wood",
+    "ORE", "WOOD", "bread", "gold", "gold_coin", "healing_potion", "iron_dagger", "iron_plate", "ore", "wooden_club",
+})
 _looked_up: Set[str] = set()
 _outcome: Dict[str, str] = {}
 _writes = {"rows": True, "wrapped": False}
@@ -43,8 +49,13 @@ def wrap_snapshot(conftest: Any, mode: str) -> None:
         snap = conftest._SNAPSHOT
         registry = snap.item_registry
         content = dict(registry._items)  # the live table right after the content bootstrap
-        differs = {k for k, d in snap.items.items() if content.get(k) != d}
-        conftest._SNAPSHOT = snap._replace(items=_table(mode, snap.items, content))
+        if mode == "corrected":
+            if snap.items != content:
+                raise pytest.UsageError("this conftest does not install the content table: use the modes of the old conftest")
+            differs = OLD_DIFFERENCE
+        else:
+            differs = {k for k, d in snap.items.items() if content.get(k) != d}
+            conftest._SNAPSHOT = snap._replace(items=_table(mode, snap.items, content))
         read = registry.get.__func__
 
         def get(cls: Any, item_id: str) -> Any:
