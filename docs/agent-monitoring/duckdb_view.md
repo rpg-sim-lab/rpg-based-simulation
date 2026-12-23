@@ -15,7 +15,7 @@ Ticket: TCK-20261013-MONITORING-DUCKDB-VIEW. Tool: `tools/agent-monitoring/duckd
 
 An in-memory DuckDB database with four views (`runs`, `events`, `tools`, `gate_verdicts`) over the
 `data/<ISO-week>/[<id>.]<kind>.jsonl` shards, read with `read_json`. Shard discovery is
-`monitoring_shard_paths.shard_paths()`. Nothing is written: the database is in memory, the shards are only read and the
+`monitoring_shard_paths.read_paths()` (which adds the store-only rows). Nothing is written: the database is in memory, the shards are only read and the
 `query` command accepts one read statement (SELECT, WITH, EXPLAIN, DESCRIBE, SHOW, SUMMARIZE). `runs` adds `week` (the
 shard directory), `resolved_status` (from `generate_retro._resolve_status`) and `workflow_inferred` (from
 `vocabulary.infer_workflow`). The other views add `week`. If `duckdb` cannot be imported the tool prints one line and

@@ -162,17 +162,17 @@ entities:
 - id: pop_0
   count: 1
   role: hero
-  faction: hero_guild
+  faction: town_council
   spawn_region: hometown
 - id: pop_1
   count: 1
   role: hero
-  faction: hero_guild
+  faction: town_council
   spawn_region: hometown
 - id: pop_2
   count: 1
   role: hero
-  faction: hero_guild
+  faction: town_council
   spawn_region: hometown
 resources:
 - id: res_0

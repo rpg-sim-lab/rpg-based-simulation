@@ -59,7 +59,8 @@
         "humanoid",
         "tool_user",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -114,7 +115,8 @@
         "tool_user",
         "social_humanoid",
         "disciplined",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -166,7 +168,8 @@
         "tool_user",
         "merchant_minded",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "trade",
@@ -219,7 +222,8 @@
         "tool_user",
         "craftsman",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -284,7 +288,8 @@
         "tool_user",
         "opportunistic",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "bandit",
@@ -339,7 +344,8 @@
         "tool_user",
         "merchant_minded",
         "social_humanoid",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "trade",
@@ -396,7 +402,8 @@
         "tool_user",
         "social_humanoid",
         "disciplined",
-        "keeps_coin_and_trades"
+        "keeps_coin_and_trades",
+        "person"
       ],
       "themes": [
         "village",
@@ -418,7 +425,7 @@
     },
     "pop_0": {
       "legacy_role": 0,
-      "legacy_faction": 0,
+      "legacy_faction": 2,
       "hp": 100,
       "max_hp": 100,
       "atk": 10,
@@ -456,7 +463,7 @@
     },
     "pop_1": {
       "legacy_role": 0,
-      "legacy_faction": 0,
+      "legacy_faction": 2,
       "hp": 100,
       "max_hp": 100,
       "atk": 10,
@@ -494,7 +501,7 @@
     },
     "pop_2": {
       "legacy_role": 0,
-      "legacy_faction": 0,
+      "legacy_faction": 2,
       "hp": 100,
       "max_hp": 100,
       "atk": 10,
@@ -748,14 +755,13 @@
     }
   },
   "region_ownership": {
-    "hometown": 0,
-    "trading_hometown": 0
+    "hometown": 2,
+    "trading_hometown": 2
   },
   "legacy_factions": {
     "town_council": 2,
     "merchant_league": 3,
-    "bandit_company": 1,
-    "hero_guild": 0
+    "bandit_company": 1
   },
   "legacy_roles": {
     "worker": 4,

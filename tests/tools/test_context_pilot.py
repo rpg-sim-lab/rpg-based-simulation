@@ -18,6 +18,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 from tools.sessions import context_size as cs  # noqa: E402
 from tools.sessions import guard, seat_hook  # noqa: E402
+from tools.sessions import state as st  # noqa: E402
 from tools.sessions import seat_notes as sn  # noqa: E402
 from tools.sessions.roster import handover_rel, load_roster  # noqa: E402
 
@@ -217,3 +218,16 @@ def test_other_seats_and_subagents_are_silent(repo: Path, monkeypatch: pytest.Mo
     _seated(monkeypatch, PILOT)
     assert seat_hook.run({**_precompact(repo), "agent_id": "a"}) is None
     assert _rows(repo) == []
+
+
+@pytest.mark.parametrize("seat", [PILOT, "rpg-implementer-ubuntu-2"])
+def test_the_hook_process_steers_a_bound_seat(repo: Path, seat: str) -> None:
+    """The real script, the real binding lookup: a numbered instance gets its own note path and one row."""
+    st.append_binding(st.state_root(str(repo)), st.Binding(
+        session_id="s-1", role=seat, source="startup", worktree=str(repo), branch="b", transcript_path="",
+        process=None, manifest_digest="d", ts="2026-12-23T00:00:00Z"))
+    result = subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "sessions" / "seat_hook.py")],
+                            input=json.dumps(_precompact(repo)), cwd=repo, capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert f"handover note path (.claude/handover/{seat}.md)" in result.stdout
+    assert [row["seat"] for row in _rows(repo)] == [seat]
