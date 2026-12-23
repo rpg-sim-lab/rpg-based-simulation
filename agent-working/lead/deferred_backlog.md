@@ -1,4 +1,12 @@
-# Lead-planner deferred backlog (uncommitted working note)
+---
+status: active
+layer: ai
+authority: P2
+audience: agent
+tags: [ai, process-improvement]
+---
+
+# Lead-planner deferred backlog
 
 ## D1. The API read side can stall the engine loop (Option A: immutable per-tick snapshot by reference swap)
 - Decided 2026-11-07, owner via personal-career: plan for a LATER batch, after TCK-20261107-A-RESTORED-SCENARIO-CHECKPOINT-DRAWS-FROM-SEED-0. Not in the next batch. No ticket yet. File it on the owner's go; the work is rpg-planner's.
