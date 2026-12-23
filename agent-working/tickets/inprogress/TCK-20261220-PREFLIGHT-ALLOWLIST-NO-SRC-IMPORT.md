@@ -90,10 +90,17 @@ State at 508a4243c: 0 of 389 files listed (257 excluded only by the root conftes
 Tests to add: root exception applies to tests/conftest.py only (same lazy import in tests/tools/conftest.py excludes); module-level src import in the root conftest still excludes all; command held in a variable excludes; with the block on, a test importing src in its body, one catching the ImportError and one getting src via a fixture each fail the session, a src-free test passes; with the variable unset the existing lazy-src tests stay green.
 Before first use: preflight_run must set RPG_LIGHT_CACHE_DIR (rpg_light.sh refuses without it); measure time and peak memory of the first full run (120 s is unmeasured; a timeout is a failure, drop no files); point 3 edits tests/conftest.py, so rpg-planner reviews that part before the PR. Send testing-planner the new scan output and the diff; it checks scan and list before any use.
 
+### Built 2026-12-23 (ruling points 1 to 4; replaces the list counts above)
+The four points and the listed tests are implemented. preflight_run sets RPG_BLOCK_SRC_IMPORT=1 and RPG_LIGHT_CACHE_DIR.
+Three gaps the scan itself had, each of which listed files it should not have, are closed (stricter than the ruling, for testing-planner to check):
+a bare name imported after a sys.path insert (tools/, tests/, codebase/) is now followed; a package directory without __init__.py no longer stops the walk; spec_from_file_location disqualifies. concurrent.futures.ProcessPoolExecutor and pty count as process launches; a launcher passed as a value disqualifies, a type annotation does not.
+Result on this tree: 149 listed, 240 excluded of 389 (testing-planner's estimate was 234 listed). The scan now takes about 10 s (was 1.4 s).
+
 ## Test Summary
-Result: not run (host rule: parent runs tests/tools/test_preflight_scan.py through the queue). ruff 0 findings on 3 files; mypy 0 errors on 3 files.
+12-23, after the ruled rules: 76 passed via the live rpg_light.sh (test_preflight_scan.py, test_root_conftest_lazy_src.py, test_conftest_resource_budget.py). ruff clean on the two tools files and the test; code-health ratchet rc=0 on the 4 files; mypy clean on the 2 tools files. The full allowlist has NOT been run: first use waits for testing-planner's check.
 
 ## Files Changed
+- tests/conftest.py (src block behind RPG_BLOCK_SRC_IMPORT)
 - tools/sessions/preflight_scan.py (new)
 - tools/sessions/preflight_run.py (new)
 - tests/tools/test_preflight_scan.py (new)

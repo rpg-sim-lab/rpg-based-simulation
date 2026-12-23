@@ -5,6 +5,10 @@ Every case plants a tiny repository under tmp_path; nothing here imports or runs
 
 from __future__ import annotations
 
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -80,6 +84,12 @@ def test_parent_package_init_is_part_of_the_closure(tmp_path: Path) -> None:
     assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
 
 
+def test_package_without_init_is_followed(tmp_path: Path) -> None:
+    """Package without init is followed."""
+    _plant(tmp_path, {**BASE, "tools/bare/mod.py": "import src.x\n", "tests/tools/test_a.py": "from tools.bare import mod\n"})
+    assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
+
+
 def test_conftest_import_excludes_every_test_beneath_it(tmp_path: Path) -> None:
     """Conftest import excludes every test beneath it."""
     _plant(tmp_path, {**BASE, "tests/conftest.py": "from src.x import VALUE\n", "tests/tools/test_a.py": "import json\n"})
@@ -129,6 +139,130 @@ def test_non_python_subprocess_is_not_disqualifying(tmp_path: Path) -> None:
     """Non python subprocess is not disqualifying."""
     _plant(tmp_path, {**BASE, "tests/tools/test_a.py": "import subprocess\nsubprocess.run(['git', 'status'])\n"})
     assert _scan(tmp_path)["allowlisted"] == ["tests/tools/test_a.py"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "cmd = ['git']\nimport subprocess\nsubprocess.run(cmd)\n",
+        "import subprocess\nsubprocess.run(['bash', '-c', 'x'])\n",
+        "import subprocess\nsubprocess.run(['make', '-n'])\n",
+        "import subprocess\nsubprocess.run('git status', shell=True)\n",
+        "import subprocess\nsubprocess.run(['git'], executable='x')\n",
+        "import subprocess as sp\nsp.check_output(['node', 'x'])\n",
+        "from subprocess import run\nrun(['sh'])\n",
+        "import subprocess\nrunner = subprocess.run\n",
+        "import subprocess\nsubprocess.getoutput('git status')\n",
+        "import os\nos.system('git status')\n",
+        "import os\nos.popen('x')\n",
+        "import os\nos.execv('x', [])\n",
+        "import asyncio\nasyncio.create_subprocess_exec('git')\n",
+        "import multiprocessing\n",
+        "from concurrent.futures import ProcessPoolExecutor\n",
+    ],
+)
+def test_process_launch_off_the_allowed_list_disqualifies(tmp_path: Path, body: str) -> None:
+    """Process launch off the allowed list disqualifies."""
+    _plant(tmp_path, {**BASE, "tests/tools/test_a.py": body})
+    assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "import subprocess\nsubprocess.run(['git', 'log'] + ['-1'], check=True)\n",
+        "import subprocess\nsubprocess.Popen(args=('sleep', '1'), stdout=subprocess.PIPE)\n",
+        "def go(runner):\n    runner.run(['bash'])\n",
+        "import subprocess\ndef go(child: subprocess.Popen[str]) -> subprocess.Popen: ...\n",
+    ],
+)
+def test_allowed_program_or_unrelated_run_keeps_test_allowlisted(tmp_path: Path, body: str) -> None:
+    """Allowed program or unrelated run keeps test allowlisted."""
+    _plant(tmp_path, {**BASE, "tests/tools/test_a.py": body})
+    assert _scan(tmp_path)["allowlisted"] == ["tests/tools/test_a.py"]
+
+
+@pytest.mark.parametrize("statement", ["import helper", "from helper import VALUE", "import kit.helper"])
+def test_bare_name_import_after_sys_path_insert_is_followed(tmp_path: Path, statement: str) -> None:
+    """Bare name import after sys path insert is followed."""
+    helper = "tools/group-a/kit/helper.py" if "kit." in statement else "tools/group-a/helper.py"
+    _plant(tmp_path, {**BASE, helper: "import src.x\nVALUE = 1\n", "tests/tools/test_a.py": f"{statement}\n"})
+    assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
+
+
+def test_module_loaded_from_a_file_location_disqualifies(tmp_path: Path) -> None:
+    """Module loaded from a file location disqualifies."""
+    body = "import importlib.util\nimportlib.util.spec_from_file_location('a', 'b')\n"
+    _plant(tmp_path, {**BASE, "tests/tools/test_a.py": body})
+    assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
+
+
+LAZY_SRC = "def load():\n    import src.x\n"
+
+
+def test_root_conftest_function_body_import_does_not_count(tmp_path: Path) -> None:
+    """Root conftest function body import does not count."""
+    body = LAZY_SRC + "def helper(run_module):\n    run_module()\n"
+    _plant(tmp_path, {**BASE, "tests/conftest.py": body, "tests/tools/test_a.py": ""})
+    assert _scan(tmp_path)["allowlisted"] == ["tests/tools/test_a.py"]
+
+
+def test_root_exception_applies_to_the_root_conftest_only(tmp_path: Path) -> None:
+    """Root exception applies to the root conftest only."""
+    _plant(tmp_path, {**BASE, "tests/tools/conftest.py": LAZY_SRC, "tests/tools/test_a.py": ""})
+    assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "import src.x\n",
+        "if True:\n    import src.x\n",
+        "try:\n    import src.x\nexcept ImportError:\n    pass\n",
+        "class C:\n    import src.x\n",
+        "import runpy\nrunpy.run_module('src.x')\n",
+    ],
+)
+def test_load_time_import_in_root_conftest_excludes_all(tmp_path: Path, body: str) -> None:
+    """Load time import in root conftest excludes all."""
+    _plant(tmp_path, {**BASE, "tests/conftest.py": body, "tests/tools/test_a.py": ""})
+    assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _run_under_real_root_conftest(root: Path, body: str) -> subprocess.CompletedProcess[str]:
+    """Run one planted test with a copy of the repository's root conftest and the src block on."""
+    probe = "def count_drain_workers():\n    return 0\n"
+    _plant(root, {**BASE, "pytest.ini": "[pytest]\n", "tests/__init__.py": "", "tests/tools/memory_probe.py": probe, "tests/tools/test_x.py": body})
+    shutil.copy(REPO_ROOT / "tests" / "conftest.py", root / "tests" / "conftest.py")
+    return subprocess.run(
+        [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/tools/test_x.py"],
+        cwd=root, env={**os.environ, "RPG_BLOCK_SRC_IMPORT": "1"}, capture_output=True, text=True, check=False,
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "def test_x():\n    import src.x\n",
+        "def test_x():\n    try:\n        import src.x\n    except ImportError:\n        pass\n",
+        "import pytest\n@pytest.fixture\ndef value():\n    try:\n        from src.x import VALUE\n    except ImportError:\n        return 1\n\ndef test_x(value):\n    pass\n",
+    ],
+    ids=["in-body", "caught", "via-fixture"],
+)
+def test_src_block_fails_the_session(tmp_path: Path, body: str) -> None:
+    """Src block fails the session."""
+    result = _run_under_real_root_conftest(tmp_path, body)
+    assert result.returncode != 0, result.stdout
+    assert "BLOCKED src import: src during tests/tools/test_x.py::test_x" in result.stdout
+
+
+def test_src_block_lets_a_src_free_test_pass(tmp_path: Path) -> None:
+    """Src block lets a src free test pass."""
+    result = _run_under_real_root_conftest(tmp_path, "def test_x():\n    pass\n")
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_unparseable_file_is_excluded(tmp_path: Path) -> None:
@@ -184,6 +318,8 @@ def test_runner_command_is_capped_and_lists_only_allowlisted(tmp_path: Path, cap
     assert preflight_run.main(["--root", str(tmp_path), "--dry-run", "--timeout", "30"]) == 0
     command = capsys.readouterr().out
     assert command.startswith("timeout 30 nice -n 19 env PY=")
+    assert "RPG_BLOCK_SRC_IMPORT=1" in command
+    assert "RPG_LIGHT_CACHE_DIR=" in command
     assert "rpg_light.sh" in command
     assert "tests/tools/test_a.py" in command
     assert "test_b.py" not in command

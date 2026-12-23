@@ -19,6 +19,7 @@ from tools.sessions.preflight_scan import RepoScan
 LIB_DIR = Path("/mnt/data2/rpg-measure/lib")
 DEFAULT_PYTHON = Path("/mnt/data/venv-sync2/bin/python")
 DEFAULT_TIMEOUT_SECONDS = 120
+LIGHT_CACHE_DIR = Path("/mnt/data2/rpg-measure/busy-gate-light/pytest_cache")
 
 
 def gate_is_busy(lib_dir: Path = LIB_DIR) -> bool:
@@ -30,7 +31,8 @@ def gate_is_busy(lib_dir: Path = LIB_DIR) -> bool:
 
 def build_command(root: Path, files: list[str], timeout_seconds: int, python: Path, lib_dir: Path = LIB_DIR) -> list[str]:
     """The capped command: wall-clock timeout, lowest CPU priority, memory-capped scope, -B pytest, no cache writes in repo."""
-    launcher = ["env", f"PY={python}", str(lib_dir / "rpg_light.sh"), str(root), "-q", *files]
+    env = [f"PY={python}", "RPG_BLOCK_SRC_IMPORT=1", f"RPG_LIGHT_CACHE_DIR={LIGHT_CACHE_DIR}"]
+    launcher = ["env", *env, str(lib_dir / "rpg_light.sh"), str(root), "-q", *files]
     return ["timeout", str(timeout_seconds), "nice", "-n", "19", *launcher]
 
 
