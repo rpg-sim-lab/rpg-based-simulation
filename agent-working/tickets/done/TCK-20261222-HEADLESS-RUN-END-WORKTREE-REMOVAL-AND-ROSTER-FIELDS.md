@@ -39,9 +39,10 @@ Split from TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE at its plan re
 1. `headless_cli end <ticket>`: removes a per-ticket worktree only when every run is closed, the PR is merged at the worktree's HEAD and `git status --porcelain` holds nothing but monitoring shards, whose unsaved rows are first carried to the caller's shard. Never `--force`; it names the failed check and changes nothing.
 2. The entry that allows it, read from registries/session_authority.yaml on origin/main (the entry itself is an owner item and is not part of this change).
 3. The planner's SessionStart output names its open runs and the `wait` command.
+4. Added after the owner's confirmation (#1093 7979768343): `start` requires the caller's `start_headless_worker` grant on origin/main, `--planner` equal to the caller, limits read from origin/main and never raised; the confirmed literal entry is added to registries/session_authority.yaml.
 
 ## Out of Scope
-Log pruning, roster fields `lifetime` and `phases`, `max_sessions`, SessionStart trims for workers, `wait --through-quiet` (a follow-up the planner files); function cards, flipping `lifetime`, retiring seats (TCK-20261219-SEAT-COMMS-GO-LIVE); any .claude/settings.json, CLAUDE.md, registries/headless or session_authority.yaml change.
+Log pruning, roster fields `lifetime` and `phases`, `max_sessions`, SessionStart trims for workers, `wait --through-quiet` (a follow-up the planner files); function cards, flipping `lifetime`, retiring seats (TCK-20261219-SEAT-COMMS-GO-LIVE); any .claude/settings.json, CLAUDE.md, registries/headless change, any authority text beyond the confirmed entry; the .claude/settings.json allow line (not approved).
 
 ## Acceptance Criteria
 1. `end` refuses, and changes nothing, for each failed check (one test each) and when `gh` cannot be read.
@@ -80,9 +81,12 @@ Revert the PR; worktrees are then removed by hand as today.
 - `tools/sessions/headless_end.py`; verb `end` in `headless_cli`; `open_run_lines` in the SessionStart hook (planner function only, fail-open).
 - Choices the request did not fix: the worktree is the newest run's; an open PR on the branch refuses even beside a merged one; `end` fetches origin/main before reading the grant and refuses if the fetch fails; a headless worker is refused outright.
 - Ignored files that may go with the worktree are a short named list in the module (caches, generated copies, session-hook state); anything else, for example `data/runs/` or `tmp/`, refuses.
-- The registry entry is not written: until the owner's entry is on main, every real `end` refuses at the first check.
+- The registry entry is the owner-confirmed text of #1093 7979768343; until it is on main, every real `start` and `end` refuses.
+- The planner card went to 466 tokens against 456, so the agent-working domain line was shortened (planner's choice; old wording kept in the domain file). Regenerated cards: `tools/sessions/cards/session-agent-working-{designer,implementer,planner}.md` and their `-u24` twins.
+- These are checks of the `start` command, not a sandbox: the supervisor can still be run directly by anyone who may run `python3`.
 
 ## Test Summary
+- After part B: `tests/tools/test_session_*.py` and `test_ci_workflow_test_coverage.py`, 1400 passed (light job); session validator 0 findings.
 - Light job, three headless test files: 80 passed (`test_session_headless_end.py` is new; scratch repository, fake `gh`).
 - Light job, the other tests/tools files naming the SessionStart hook: 238 passed.
 

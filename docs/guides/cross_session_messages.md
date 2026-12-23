@@ -122,6 +122,9 @@ python3 -m tools.sessions.headless_cli end <ticket>   # removes the finished wor
 - `start` refuses unless the caller's `SESSION_ROLE` has `start_headless_worker` on `origin/main` and is the
   `--planner`. Limits come from `origin/main` too: `--timeout` and `--budget` can only lower them, and
   `--settings-ref` can only be `origin/main`. These are checks of this command, not a sandbox.
+- Known limit: a permission probe can no longer use `start` in a remote-less throwaway repository. It needs one with
+  its own local `origin/main` that holds the grant (`tests/tools/test_session_headless_end.py` builds one). There is
+  no flag that skips the check.
 
 ### Removing a finished worker's worktree
 
