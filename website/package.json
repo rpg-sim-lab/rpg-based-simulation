@@ -20,7 +20,6 @@
   },
   "overrides": {
     "tinypool": "^2.1.2",
-    "domutils": "^4.1.0",
     "postcss-selector-parser": "^7.1.8",
     "copy-webpack-plugin": {
       "serialize-javascript": "^7.1.3"
