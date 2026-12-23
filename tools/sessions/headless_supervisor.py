@@ -44,9 +44,14 @@ def claim_and_prepare(state_root: Path, request: hr.RunRequest, settings_ref: st
     pack = hw.build_pack(state_root, Path(request.worktree), request.ticket_id, request.phase, request.step,
                          cap_tokens=limits.pack_cap_tokens, rulings=rulings)
     me = st.process_identity(os.getpid())
+    if me is None:
+        raise hr.RunRefused("the supervisor's own process identity is not readable from /proc")
     record = hr.claim(state_root, request, me, role.max_sessions, limits.max_open_runs_per_host)
     hw.write_run_files(hr.run_dir(state_root, record.ticket_id, record.run_id), files, pack)
-    return record, resolve_target(record.seat, load_roster(_REPO_ROOT))
+    target = resolve_target(record.seat, load_roster(_REPO_ROOT))
+    if target is None:
+        raise hr.RunRefused(f"the roster has no seat {record.seat!r}")
+    return record, target
 
 
 def _watch(state_root: Path, record: hr.RunRecord, child: subprocess.Popen, folder: Path,

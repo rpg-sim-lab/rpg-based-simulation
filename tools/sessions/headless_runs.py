@@ -357,7 +357,7 @@ def request_stop(root: Path, run_id: str, grace_s: float | None = None) -> RunRe
         _update(root, run_id, stop_requested=True)
     end_processes(run_id, grace_s)
     reconcile(root)
-    return find_run(root, run_id)
+    return find_run(root, run_id) or record
 
 
 # ---- status lines ---------------------------------------------------------------------------------

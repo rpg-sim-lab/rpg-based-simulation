@@ -79,6 +79,7 @@ def start(a: argparse.Namespace) -> int:
     # our own supervisor with our own argv; no shell. A new session, so the caller's end does not reach it.
     proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,  # nosemgrep
                             text=True, start_new_session=True)
+    assert proc.stdout is not None and proc.stderr is not None  # both are PIPE above
     line = proc.stdout.readline()
     if not line:
         print(f"the supervisor ended without answering: {proc.stderr.read().strip()}", file=sys.stderr)

@@ -72,9 +72,13 @@ Detached per-phase claude -p runs started and ended by planners; plan sections 1
 Revert the PR; long-lived implementer cards are untouched until C5.
 
 ## Implementation Notes
+Built 2026-12-23 from plan.md (sections 6 and 9 override the earlier ones). Departures from the plan's file list: the worker's command, environment, files and start pack are in `headless_worker.py` and the stream and status rules in `headless_stream.py` (`launch.py` is unchanged; `build_command` is reused). Also: the step text must fit the start-pack cap with ticket and plan; processes left after claude exits are waited for until the deadline, then ended. `git worktree list` is denied to a worker (`git worktree *`); committing does not need it. Not done: the permission probe and the real run, so AC2 (role card on a real worker) is open, and whether the deny and allow rules match as written is unverified.
 
 ## Test Summary
+- 2026-12-23 light runs: `tests/tools/test_session_*.py` and `test_ci_workflow_test_coverage.py`, 1351 passed. New: `test_session_headless_runs.py`, `test_session_headless_worker.py` (a fake `claude` script; no real launch).
+- mypy on the new files: clean. Staged code-health ratchet: exit 0.
 
 ## Files Changed
+`tools/sessions/headless_runs.py`, `headless_stream.py`, `headless_worker.py`, `headless_supervisor.py`, `headless_cli.py`, `status_schema.py`, `seat_status.py`; `registries/headless/` (limits, settings file); `registries/session_roles.yaml` (`max_sessions` 3); `docs/guides/cross_session_messages.md`; two test files.
 
 ## Completion Summary
