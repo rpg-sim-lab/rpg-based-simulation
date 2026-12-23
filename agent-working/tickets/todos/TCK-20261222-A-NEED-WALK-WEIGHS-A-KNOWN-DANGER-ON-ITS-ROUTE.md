@@ -43,15 +43,16 @@ A danger cost in the need step's route or destination weighing, values in data f
 
 ## Scope
 1. The cost term and its data values.
-2. Flip the two xfails, tests otherwise unchanged; first confirm each fails for the stated reason.
-3. Ch04 and AGENCY-07 evidence lines, a Bug Fix divergence, parity.
+2. (2026-12-23, rpg-planner) The cost covers a walk toward any goal, not only a need. Third case: `test_a1_a_still_predator_outside_threat_range_gives_no_flight[goblin-43]`, a strict xfail citing this ticket. A goblin's walk to stabilise its camp passes a still wolf: distance 6 at tick 19, 2 at tick 25, no reaction before its decision at tick 29 (measured, host job q331).
+3. Flip the three xfails, tests otherwise unchanged; first confirm each fails for the stated reason.
+4. Ch04 and AGENCY-07 evidence lines, a Bug Fix divergence, parity.
 
 ## Out of Scope
 - Changing LAW P (STRAT-297) or `present_threat_terms`.
 - Fight-back; kind-specific logic.
 
 ## Acceptance Criteria
-1. Both xfails pass for the stated reason and move here unchanged.
+1. All three xfails pass for the stated reason and move here unchanged.
 2. A subject whose only route to food passes the danger still goes (positive control: no freeze, no starvation by refusal).
 3. A subject with an equal route away from the danger takes it.
 4. Docs, divergence and parity updated; hash change disclosed.
