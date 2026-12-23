@@ -87,6 +87,7 @@ Probe cause and re-run (planner ruling on q312): the throwaway folder was not tr
 ## Test Summary
 - 2026-12-23 light runs: `tests/tools/test_session_*.py` and `test_ci_workflow_test_coverage.py`, 1351 passed. New: `test_session_headless_runs.py`, `test_session_headless_worker.py` (a fake `claude` script; no real launch).
 - After the review fixes: `tests/tools/test_session_*.py`, `test_search_shared.py`, `test_seat_*.py`, `test_status_lines.py`, 1446 passed.
+- At bf5bfae53: the same set with `test_ci_workflow_test_coverage.py`, 1480 passed.
 - mypy on the new files: clean. Staged code-health ratchet: exit 0.
 
 ## Files Changed
