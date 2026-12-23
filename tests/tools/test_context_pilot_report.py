@@ -181,3 +181,16 @@ def test_main_prints_no_message_text_and_writes_only_json(tmp_path, capsys):
     assert SENTINEL not in capsys.readouterr().out + out.read_text(encoding="utf-8")
     assert path.read_bytes() == before
     assert sorted(p.name for p in tmp_path.iterdir()) == ["out.json", "projects"]
+
+
+@pytest.mark.parametrize(("seat", "counted"), [("rpg-implementer-ubuntu", 1), ("testing-planner", 0)])
+def test_only_the_pilot_seats_stop_at_the_pilot_end_date(tmp_path, monkeypatch, seat, counted):
+    monkeypatch.setattr(cpr, "PILOT_END", cpr.iso(SINCE + 3600))  # the compaction below is after it
+    transcripts, out = tmp_path / "projects", tmp_path / "out.json"
+    _write(transcripts, "a", seat, [_request("a", 0, 300_000), *_boundary(1, 300_000)])
+    seats = [] if seat in cpr.PILOT_SEATS else ["--seats", seat]
+    assert cpr.main(["--since", cpr.iso(SINCE), *seats, "--transcripts", str(transcripts),
+                     "--repo-root", str(tmp_path), "--json", str(out)]) == 0
+    report = json.loads(out.read_text(encoding="utf-8"))
+    assert report["per_seat"][seat] == counted
+    assert report["window"]["ended"] is (not counted)
