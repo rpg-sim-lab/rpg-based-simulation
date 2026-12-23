@@ -116,14 +116,8 @@ class RoutineService:
         role = entity.identity.role
         pk = project_kind.upper()
         
-        if role == EntityRole.SHOPKEEPER and pk == "SHOPKEEPING":
-            return 20.0
-        if role == EntityRole.HERO and pk == "QUEST":
-            return 10.0
         if role == EntityRole.WORKER and pk == "HARVESTING":
             return 15.0
-        if role == EntityRole.GUARD and pk == "PATROLLING":
-            return 12.0
             
         return 0.0
 

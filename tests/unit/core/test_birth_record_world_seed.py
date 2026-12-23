@@ -1,7 +1,6 @@
 # Compliance IDs: WORLD-122
 """V2EntityBuilder.birth_record(world_seed=...): the genetics combination seed gains the world seed only when one is given (rulings Q19)."""
 from src.core.builder import V2EntityBuilder
-from src.core.enums import EntityRole
 from src.systems.lifecycle_systems.genetics import GeneticsSystem
 
 A, B = GeneticsSystem.generate_profile_from_seed(11), GeneticsSystem.generate_profile_from_seed(22)
@@ -10,13 +9,13 @@ A, B = GeneticsSystem.generate_profile_from_seed(11), GeneticsSystem.generate_pr
 def _combined(**extra):
     child = V2EntityBuilder(900).birth_record(
         parent_a_entity_id=1, parent_b_entity_id=2, birth_tick=300, parent_a_genetic_profile=A, parent_b_genetic_profile=B,
-        parent_a_role=EntityRole.CITIZEN, parent_b_role=EntityRole.CITIZEN, **extra,
+        **extra,
     ).build()
     return child.lifecycle.genetic_profile
 
 
 def test_without_a_world_seed_the_combination_seed_is_the_original_expression():
-    expected = GeneticsSystem.combine_profiles(A, B, combat_lean=False, seed=1 * 1_000_003 + 2 * 97 + 300)
+    expected = GeneticsSystem.combine_profiles(A, B, seed=1 * 1_000_003 + 2 * 97 + 300)
     assert _combined() == expected == _combined(world_seed=None)
 
 

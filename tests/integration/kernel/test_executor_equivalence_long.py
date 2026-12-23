@@ -13,11 +13,13 @@ Strength is limited by the digest: the canonical hash omits fields decisions rea
 field-by-field content comparison is made here as well; a field outside both is not covered.
 
 Each test stands alone and runs both arms live (no recorded hash). Governor pinned, audit mode, worker count pinned by the profile (PROD_SMALL: 2 workers).
-Horizon: 2000 ticks on every case. The content comparison reaches the pre-fix concurrent split of crowded s45 by t300; the canonical-hash split of crowded s45 at t2051-2100 on main is recorded
+Horizon: 2000 ticks, 1500 on frontier_living_world s44. The content comparison reaches the pre-fix concurrent split of crowded s45 by t300; the canonical-hash split of crowded s45 at t2051-2100 on main is recorded
 as evidence, not required as a horizon (a 2200-tick s45 passed at 599.5 s, 0.5 s under the 600 s alarm, which is why the horizon was cut).
 Crowded s42 (hash split at t1974 on the packet's missing ``blocked_tiles``) left the list for time; the PR-lane control test_a_walled_or_built_tile_is_blocked_on_the_packet_as_on_the_state in
 tests/unit/kernel/test_executor_context_parity.py guards that cause (it fails when the executor's ``blocked_tiles=`` line is removed). A CI run over 540 s on any case is a finding for
 testing-planner, not something to re-run.
+frontier_living_world s44 was cut to 1500 for time (about 8% more living bodies once the role-name privileges were removed); it passed at 2000 ticks on
+863feb0554be (679.4 s). What is lost there: a split that first shows between ticks 1500 and 2000.
 """
 import dataclasses
 import hashlib
@@ -157,7 +159,9 @@ def first_mismatch(a: dict, b: dict):
 # cheapest frontier case. Crowded s42 left the list for time (about 430-585 s on this VM for identical code); its late split, the packet's missing ``blocked_tiles`` (hash split at
 # t1974 with the other causes fixed), is guarded in the PR lane by test_a_walled_or_built_tile_is_blocked_on_the_packet_as_on_the_state in
 # tests/unit/kernel/test_executor_context_parity.py, which fails when the executor's ``blocked_tiles=`` line is removed. A CI run over 540 s on any case is a finding for testing-planner.
-CASES = [("crowded_frontier", 45, 2000), ("crowded_frontier", 43, 2000), ("urban_political", 42, 2000), ("frontier_living_world", 44, 2000)]
+# frontier s44 runs 1500 ticks, for time (about 8% more living bodies once the role-name privileges were removed; it passed at 2000 ticks on 863feb0554be).
+# Lost: a split that first shows there between ticks 1500 and 2000.
+CASES = [("crowded_frontier", 45, 2000), ("crowded_frontier", 43, 2000), ("urban_political", 42, 2000), ("frontier_living_world", 44, 1500)]
 
 
 @pytest.mark.extra_slow

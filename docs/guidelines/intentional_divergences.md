@@ -4207,3 +4207,11 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (item 8 stage 8a, owner GO #1093 7935280116; rpg-planner rulings 2026-12-22, copied into the ticket). The occupation is what the body does now, so a writer of the work must write the label.
 - **Verification**: `tests/unit/content/test_open_job.py`, `tests/unit/core/test_occupation_update.py`.
 - **Limits**: only the label writer is added. The choosers (`src/ai/coming_of_age.py`, `src/ai/goals/occupation_change_scorer.py`) still pick a legacy role; removing those reads is item 6 (R3-17, R3-18). The job-change goal does not read the life stage, so a newborn child can take a job and is then labelled with it (TCK-20261222-A-NEWBORN-CHILD-TAKES-A-JOB-AND-NEVER-COMES-OF-AGE-INTO-ONE).
+
+### 2.285 No Role Or Kind Name Grants A Partner, Cost, Quest, Routine Or Birth Privilege (ch01; ch04; ch07; CONFLICT-03; ID-02; TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED)
+- **Legacy Behavior**: a hostile SHOPKEEPER stayed a partner candidate; a SHOPKEEPER candidate silently cost 20 gold; every non-HERO's quest benefit was halved; a HERO's QUEST project got +10 routine utility; two HERO parents pulled a child's strength, agility and constitution toward the ceiling.
+- **New Behavior**: hostility alone removes a candidate; no candidate carries a hire cost; quest benefit is never halved; no routine boost reads HERO, SHOPKEEPER or GUARD; the parents' occupations do not shape genetics.
+- **Also removed, with no live effect**: the HERO_GUILD slow near a stronghold, the uncalled hero-death calamity method, the never-produced HERO/MONSTER signal kinds, the GUARD and SHOPKEEPER directive boosts and three uncalled role predicates.
+- **Limits**: `HIRE_SUPPORT` is unreachable until a hire price comes from a declared contract term (TCK-20261222-A-HIRE-PRICE-COMES-FROM-A-DECLARED-CONTRACT-TERM). The HERO quest capability multiplier and x1.10 score stay until item 8; WORKER keeps its routine boost until item 8.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Verification**: `tests/unit/domains/cooperation/test_shopkeeper_has_no_partner_exception.py`, `tests/unit/strategic/test_role_biasing.py`, `tests/unit/progression/test_genetics.py`, `tests/unit/domains/adventure/test_hero_quest_scoring.py`.

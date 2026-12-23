@@ -183,21 +183,6 @@ class PartnerFitEvaluator:
             objective_alignment = 0.2
             reasons.append("Conflicting active objective reduces alignment")
 
-        # Cost penalty check
-        cost = 0
-        poor_penalty = 0.0
-        # TODO(TCK-20260824-OCCUPATION-CHANGE-TRIGGER): EntityRole(1) is SHOPKEEPER
-        # (src/core/enums.py:8), not a distinct "Hireling"/"Guild Merchant" role. Now that
-        # role_set is runtime-reachable (OccupationChangeGoalScorer), any entity that
-        # transitions into SHOPKEEPER is silently charged a hireling cost here. Disclosed,
-        # not fixed -- out of that ticket's scope.
-        # If candidate has HIRE_SUPPORT posture in mind, they want pay
-        if candidate.identity.role == 1: # Guild Merchant/Hireling
-            cost = 20
-            if requester.inventory.gold < cost:
-                poor_penalty = 0.4
-                reasons.append("Cannot afford hireling cost")
-
         # Risk score calculation
         risk = 0.1
         if trust_score < 0.3:
@@ -207,9 +192,9 @@ class PartnerFitEvaluator:
             risk += 0.3
             reasons.append("Candidate health risk factor added")
 
-        # Final fit score: aggregate trust, capability, alignment, minus risk and poor penalty
+        # Final fit score: aggregate trust, capability, alignment, minus risk
         fit_score = (trust_score * 0.35 + capability_match * 0.3 + objective_alignment * 0.2 + (1.0 - risk) * 0.15)
-        fit_score = max(0.0, min(fit_score - poor_penalty, 1.0))
+        fit_score = max(0.0, min(fit_score, 1.0))
         
         return PartnerFitReport(
             candidate_id=candidate.id,

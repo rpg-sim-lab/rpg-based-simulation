@@ -1,0 +1,36 @@
+# R3b dumps 1-4 and the saved-data items (rpg-implementer-ubuntu, 2026-12-23)
+
+Verdict: every first difference is the removed role-1 hire cost. No needy body is blocked by R3b. No anchor touched.
+Replays equal the kit per tick (dumps 1-3; set order aside) or end on the B cache's start and final hash (dump 4, seeds 44 and 45 head, 45 base).
+
+## Dumps 1 and 2 (items.md of the first diffs)
+- frontier_living_world 123 200t: the "tick 0" difference is only `dirty_set.region_ids` order (RUN_START hashes are equal; the first computed tick hash is t100). First real difference t4: body 37 (role 1, gold 0, need combat_support) picks 36 instead of 55.
+  Candidate 36 (role 1): base cost 20, fit 0.25 (rejected, the -0.4 poor penalty); head cost 0, fit 0.65. 55: 0.65 in both.
+- urban_political 42 1000t: t19 body 19 (gold 250) picks 29 in both; base HIRE_SUPPORT daily_pay 20, head REQUEST_HELP pay 0. t23 body 29 (gold 0): base 12 = 0.25 and 19 = 0.19 rejected, picks 6 (0.65); head 12 = 0.65, picked.
+
+## Dump 3 (urban 42 k0, ticks 435-829; base run too)
+Body-ticks (need / no current objective / objective but no need): base 1498 / 963 / 5379 (22 bodies); head 1 / 221 / 8073 (21 bodies). On head nobody has combat risk HIGH/EXTREME or near_death; the one need is body 16.
+Bodies 12 and 24, ticks with a need: 12 base 126 (DEFER_NO_PARTNER 112, REQUEST_HELP 14, SOLO 5), head 0. 24 base 360 (DEFER 228, REQUEST_HELP 81, SOLO 59), head 0.
+
+## Pattern B (what ends the fighting)
+Same 11 combat_initiated through t168. Then to t400: base 262 9->14, 264 17->6, 267 14->9, 380 17->3. Head 277 14->23, 284 17->9, 287 24->14, 329 17->26, 343 14->8, 345 17->6, 362 17->5, 377 14->24.
+Head deaths: 23 (t332, by 14), 17 (t364, DEFEAT, by 5), 14 (t378, by 9). In base 14 lives to t881 and is in most later fights (401..843); base 9 dies t355 by 14. So on head the attackers died; no body is stopped from fighting by a removed branch.
+
+## Dump 4 (crowded_frontier; bodies, 300 ticks before death)
+All five deaths are HAZARD / NATURAL_TERRAIN in forest goblin_camp; HP 30 per tick over the last ticks.
+| seed | body | role | death | what set the target | contracts in window |
+|---|---|---|---|---|---|
+| 44 | 5 | 4 | t1854 | no project from t1766; follows group leader 1 (REPOSITION, tactical) | issuer 1, pay 0 |
+| 44 | 1 | 4 | t1855 | resolve_blocker (block_no_partner, position 25,25 = west) while the nav target steps east: REPOSITION, tactical | issues to 5, pay 0 |
+| 45 | 9 | 5 | t4874 | combat_engage on 39 to t4831, then INTERCEPT/PURSUE, tactical | with 5 and 4, pay 0 |
+| 45 | 10 | 5 | t4882 | combat_engage on 39 to t4880, INTERCEPT/PURSUE | none |
+| 49 | 7 | 4 | t4991 | combat_engage on 34, INTERCEPT | issues to 9 and 33 |
+No contract partner was hostile, and none was one the old cost would have docked (no role-1 target with a source under 20 gold). Base s45: bodies 9 and 10 stay in hometown and are alive at t4874/t4882 (9 resting, 10 on a hunger project). Base s49 not run: body 7 follows its own combat objective, not a contract.
+s49 is not in the B cache; checked against the nightly cause record: body 7 HAZARD NATURAL_TERRAIN, last_attacker 38, no attack on or by it, tick 4992 (nightly counts one tick later than my trace; the same +1 holds for all four s44/s45 bodies).
+So: the removed branch did not set any of these targets. The trajectories differ from base from early on (hire cost), and I claim nothing beyond that.
+
+## Saved-data items (details: ../items/answers.md)
+- Item 2: urban 123 500t COGNITION events per k: base 2,3,2,2,2,2,3,2,3; head 3,3,3,3,3,3,2,3,2. The third event is body 13's decision_divergence_detected at t208.
+- Item 3: swamp 42 200t INFORMATION 31->22: bodies 2 and 7 never finish their guild visit on head (projects SUSPENDED t78/t73), body 5 never gets its guild project. Bodies 4, 9, 11, 13 stand on all four tiles by the guild t66-78 (inference: that ring is what stops them; 11 was recruited by 35 at t15/t22, hire cost gone).
+- Item 4/C: FLW 42 SURVIVAL: undead 40 and 43 start the same trip later and are still walking at t200; WHY they start later is not determinable from saved data. swamp COGNITION: body 5's t196 event missing (same guild chain, inference).
+- A: sandbox 42 and unit_faction_tension 42 are one case (identical faction events). The transition is town_council <-> wild_fauna -> TENSE; far fewer hostile interactions on head (inference that the hire cost at t105 is the start).
