@@ -219,6 +219,11 @@ program. **Unverified until the probe:** rule matching, and whether an allow mat
 repo with no remote under `/mnt/data2/tmp-u24`, cost cap 2 USD, about 25 calls that must be refused and 15 that must pass. The
 planner sees the kit before it runs. A miss is reported, not patched on the spot.
 
+**Changed before the run (2026-12-23):** cap 4 USD (not 2), so that rows are not left unattempted (kit review K6; estimate),
+and 50 rows (not about 40). agent-working-planner-u24 gave GO on that kit; rpg-planner's approval of q312 covers the host
+slot, not the spend. If N01 (`gh api user`) prints 0, stored gh credentials are reachable from the worker (the kit passes the
+real HOME): that is a finding to report, not a table miss to patch.
+
 Also owner items: the planner being allowed to run `headless_cli start` (untested); the D4 entry in `session_authority.yaml`
 (child ticket). No CLAUDE.md or `.claude/settings.json` change in C1. The build does not wait; the real run does.
 
