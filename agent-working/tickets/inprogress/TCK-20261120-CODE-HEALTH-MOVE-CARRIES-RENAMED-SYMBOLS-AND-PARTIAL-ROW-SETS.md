@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261120-CODE-HEALTH-MOVE-CARRIES-RENAMED-SYMBOLS-AND-PARTIAL-ROW-SETS
-phase: open
+phase: done
 date: 2026-11-20
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 `codebase.health move` re-keys a symbol whose name changed, and moves the rows whose findings moved when only some of a file's rows did
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -72,13 +72,31 @@ The split TCK-20261117-SPLIT-INTELLIGENCE-PY-BELOW-ITS-LINE-CEILINGS (Group 1, u
 ## Durable state, lifecycle and clocks
 No simulation state. The only durable file is codebase/baselines/code_health_exceptions.jsonl, written by registry.py alone. This ticket adds no second writer.
 
+## Problem
+`move` re-keyed `file` only and, with `--symbol`, needed every row of the symbol to move. A split that also renamed (intelligence.py -> blocker_lifecycle.py) had to be re-keyed by hand with a one-off script.
+
+## Approach
+`move --symbol S --as NEW_S` re-keys `(file, symbol)` and nothing else. Without `--symbol`, `move` moves what moved and lists what it left, with the reason. `check` names "rename?" pairs. A refusal-matrix test proves that no value or ceiling rises.
+
+## Revert Path
+Revert the commit. The registry file format is unchanged, so no data migration is needed either way.
+
 ## Implementation Notes
 - `registry.move_rows(rows, findings, MoveRequest(old_file, new_file, symbol, new_symbol))` returns `MoveResult(rows, moved, left)`. A request object replaces the positional arguments because six arguments break PLR0913. The target key is `(new_file, new_symbol or symbol, tool, rule)`; `replace(row, file=..., symbol=...)` keeps every other field.
 - Without `--symbol`, a row that did not move goes to `left` with "still found at old key" or "no finding at new key"; the "new key already has a row" and ceiling refusals still refuse the whole command. `--as` without `--symbol`, and a same-file same-name request, are refused.
 - `ratchet.likely_moves` pairs a gone row with a new finding of the same tool and rule, at or under its ceiling, when the symbol is equal in another file (a move, as before) or `is_rename_pair` holds: the same non-empty prefix with a different last component, or the same last component with a different (or added or dropped) class prefix. Two bare names are never paired. Ambiguity counts both kinds together. A rename pair prints `S -> NEW_S (rename?)` and a `--as` command. Scope 3 needed only those two shapes, so it stays.
 
 ## Test Summary
+- tests/codebase/test_code_health_move.py: 146 passed. New: rename pairing (7 shapes, in place, ceiling and rule guards, ambiguity, report and summary text); `--as` re-key with field-identity, in place, and refusals (no finding at the new name, no `--symbol`, same key, old key still found, target row exists, over the ceiling); a partial set with left-row reasons; a 96-case refusal matrix asserting that the (tool, rule, value, ceiling, added_date, reviewed, retiring_ticket) multiset is unchanged and no moved value is over its ceiling, plus a guard that the matrix holds 8 real moves; CLI end to end for `--as`, the partial move (exit 0) and `--as` without `--symbol` (exit 2, nothing written).
+- Full tests/codebase at c0b212109: 673 passed, 3m29s, under a 3 GB memory cap, after lead-planner's host-free GO relayed by codebase-planner on 2026-12-24.
+- `python3 -m codebase.health check` (what `make code-health` runs) at main's tool pins: OK, 0 blocking. 2 new and 2 worse, all jscpd report-only and already on main. ruff is clean on codebase/, and mypy is clean on the three changed modules.
 
 ## Files Changed
+- codebase/health/registry.py: `MoveRequest`, `MoveResult`, `move_rows` with `new_symbol` and the `left` reasons, `_apply_moves`, `_move_problem` keyed on the target.
+- codebase/health/ratchet.py: `is_rename_pair`, `_candidate`, `LikelyMove.rename`, the `--as` command, "rename?" in the report and the summary.
+- codebase/health/__main__.py: the `--as` flag, the usage text, and the moved and left lines.
+- docs/guidelines/python_code_standard.md: section 2, one paragraph on `move`.
+- tests/codebase/test_code_health_move.py.
 
 ## Completion Summary
+All acceptance criteria are met. Scope 3 (rename pairing) needed only the two named shapes, so it stays. mypy and pyrefly baseline re-keys stay manual, as scoped. Closed by hand (hand-orchestrated), in PR 1 of the code-health batch.
