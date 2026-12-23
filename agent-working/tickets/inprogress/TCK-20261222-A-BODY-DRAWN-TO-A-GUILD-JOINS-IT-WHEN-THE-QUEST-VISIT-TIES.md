@@ -182,6 +182,13 @@ Not run: the grade regression, the behaviour kit, and a full crowded_frontier ru
 
 Run data: 2805 run_* folders of this seat's own sessions (2026-11-19 to 2026-12-23) removed from this worktree's data/runs by id under S12 (#1045 7412804725), 1321 MB. Id list: /data/vboxuser/rpg-ubuntu-2-run-cleanup-20261223/run_ids.txt, sha256 4e71c42d9b4412206bb446fa4fa5e8fd8ea740385d831ff5c22f71ace81f6488.
 
+After the merge of main 282d72a37 (8d), rpg-implementer-ubuntu, 2026-12-23, this host:
+- The entry is divergence 2.287. #1240's removal of kernel_runs.jsonl is on main; test_event_extractor_characterization.py: 13 passed, no row regenerated.
+- test_guild_settings.py, test_guild_join_through_kernel.py, test_guild_need_scorer.py and the snapshot freshness test: 75 passed, 1 xfailed (the unreachable hall).
+- Import contracts 17 kept, 0 broken; code-health exit 0.
+- 8d (heroes are town_council): no difference found by reading. The join scorer, join phase, affinity, guild state and its apply read no faction.
+- No src, data or config line was edited by hand in the merge.
+
 ## Files Changed
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
 
