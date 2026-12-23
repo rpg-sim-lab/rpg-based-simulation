@@ -10,7 +10,7 @@
   "warnings": [
     "QuestDefinition 'survey_river_route' required_location_tag 'river' does not match any region type or tag in this world"
   ],
-  "compile_duration_ms": 1051.7500910063973,
+  "compile_duration_ms": 1015.4202530102339,
   "state_hash": "7efb51e983c0019dd363007b8f613dcf",
   "canonical_state_hash": "3dbee87558ea372d1fd9c8df30d8f2bc56be2d466f8c1da86b4c79313823bf3d",
   "place_count": 4

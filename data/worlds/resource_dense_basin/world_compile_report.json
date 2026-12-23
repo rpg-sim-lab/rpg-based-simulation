@@ -1,6 +1,6 @@
 {
   "world_id": "resource_dense_basin",
-  "seed": 42,
+  "seed": 602,
   "entity_count": 23,
   "region_count": 3,
   "resource_node_count": 7,
@@ -8,8 +8,8 @@
   "quest_count": 7,
   "distinct_populated_factions": 4,
   "warnings": [],
-  "compile_duration_ms": 1058.6501869984204,
-  "state_hash": "ff7b5afaa5524e2835e488eb589749ad",
-  "canonical_state_hash": "d98c03273444b05e68ba66bfa2f2fd5177c4f16a991657b81334d537e4546ae8",
+  "compile_duration_ms": 929.6741240250412,
+  "state_hash": "9e05090db123f24144cb50556e30ba25",
+  "canonical_state_hash": "38af32613137288c50e8478c40714c615822d3a068f64bf4c7bb68a26ef45bbb",
   "place_count": 1
 }

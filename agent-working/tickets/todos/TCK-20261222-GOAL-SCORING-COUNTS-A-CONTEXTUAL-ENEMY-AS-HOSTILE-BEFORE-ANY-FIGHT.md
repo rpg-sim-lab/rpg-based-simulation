@@ -82,7 +82,7 @@ Every `src/` site that passes a constant `combat_engaged=True` (read 2026-12-22 
 - src/engine/body_verdicts.py
 
 ## Assumptions / Open Questions
-- Is the wider range wanted, so that peoples with a border dispute seek each other out? For rpg-planner.
+- Is the wider range wanted, so that peoples with a border dispute seek each other out? For rpg-planner. Answered 2026-12-23: no (Implementation Notes).
 
 ## Durable state, lifecycle and clocks
 No durable field.
@@ -97,6 +97,15 @@ Rule each site, then pass the real engagement where the ruling says so.
 Revert the PR.
 
 ## Implementation Notes
+**Not dispatched.** rpg-planner's ruling, 2026-12-23, copied verbatim (its order: after 8d and after flight change 1):
+
+Basis: call sites read at main 1e60394da; nothing was run.
+1. Choosing whom to go and fight: CombatEngageScorer (scorers.py:225) passes the pair's REAL engagement, as tactics do since divergence 2.269. A contextual row means "an enemy in a fight, or within 5 tiles"; walking 10 tiles to start one is standing enmity, which has its own row. A border dispute that should make peoples seek each other out must be declared as hostile, not reached through this constant.
+2. Noticing a possible danger stays wide (True at 10 tiles): perceived_hostiles, the "outnumbered" panic (cognition.py:145), saliency (cognition.py:47), intake.py:36, _threat_resolved, tactical_threat.py:79. These must keep ONE answer among themselves, so that what starts a retreat is what ends it. None of them starts a fight. Give each a one-line reason in the code. The question whether a peaceful neighbour should count towards "outnumbered" goes to the cognition milestone.
+3. Lead confirmation (intelligence.py:344) and partner choice (providers.py:111) stay wide: a possible enemy is no partner, and seeing one does confirm a rumour of danger.
+4. Legality-only sites: unchanged.
+Tests: at 7 tiles, no fight goal before a hit and a fight goal after one; at 5 tiles, a fight goal without a hit; a plainly hostile row at 7 tiles, unchanged. The pin in test_council_people_and_their_relations.py moves with it.
+Order: after 8d and after flight change 1 (same scorer files). It changes who starts fights, so it is on the risk list: first strikes per pair before and after, and base + head nightly batches as the long run. It needs a divergence entry and a STRAT row. Not dispatched.
 
 ## Test Summary
 

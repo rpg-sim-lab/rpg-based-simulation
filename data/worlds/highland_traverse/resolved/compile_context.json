@@ -644,6 +644,7 @@
         ],
         "contextual_intruder_groups": [
           "town_council",
+          "hero_guild",
           "goblin_warband",
           "bandit_company",
           "orc_clan"

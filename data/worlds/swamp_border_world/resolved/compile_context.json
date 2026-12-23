@@ -994,6 +994,7 @@
         ],
         "contextual_intruder_groups": [
           "town_council",
+          "hero_guild",
           "goblin_warband",
           "bandit_company",
           "orc_clan"
@@ -1025,6 +1026,7 @@
           "wild_beast_pack"
         ],
         "contextual_intruder_groups": [
+          "hero_guild",
           "town_council",
           "merchant_league"
         ],
