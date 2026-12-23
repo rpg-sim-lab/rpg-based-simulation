@@ -233,6 +233,13 @@ the return of `KnowledgeModelService.assimilate`, and the `fight_blows`/`learned
 - For testing-planner: `tests/tools/test_delivery_pr_render.py` and `tests/agent_replay/test_no_mutation_snapshot.py` collide on a probe file when run together; the PR-render file passes alone.
 
 ## Test Summary
+Full learned-counts probe, 2026-12-23 (executed, host jobs q317 -> q322 -> q333, kit sha ce84136d, evidence 4f51b65b8, under e96fb72b9;
+3 worlds x seeds 42-44, 7,200 ticks, rc 0): every plain/spy pair hash-equal, no blind spy or error, B1-B3 = 0, no EMPTY path.
+239 fought combat deaths: 104 taught no body, 126 one, 9 two or more. 184 human>human learned moves (own power band 0: 35, 1: 115, 2: 34).
+A learned rating flipped a human-on-human "can I win" answer to yes on 110 (tick, observer, other) and to no on 70.
+Not answered by this probe: which humans the learners are (no id, faction or role recorded), and whether a flip to yes led to an attack on a
+non-enemy (no intent or target recorded). B3 = 0 does not cover a body that dies that tick.
+
 _(pending — classification only this pass; no test authored or run beyond the `_ENEMY_DANGER`
 code-path confirmation above, which is a direct code read, not a test)_
 
