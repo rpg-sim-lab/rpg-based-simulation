@@ -10,12 +10,11 @@ from pathlib import Path
 
 import pytest
 
-from tools.agent_working_paths import AGENT_MONITORING
-
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(_REPO_ROOT / "tools" / "agent-monitoring"))
 
 import monitoring_store as store  # noqa: E402
+import monitoring_store_export as export_cmd  # noqa: E402
 
 WEEK = "2026-W52"
 RUN = "SIMQ-AUDIT-TEST"
@@ -67,8 +66,8 @@ def test_rows_that_are_only_in_the_store_are_counted_per_seq(clone: Path) -> Non
 
 def test_a_row_in_both_the_store_and_an_export_counts_once(clone: Path) -> None:
     """An exported row is not counted again from the store."""
-    exported = _lines((RUN, 2, 1), (RUN, 3, 2))
-    _write(_only(clone), exported + _lines((RUN, 3, 3)))
-    name = f"b{store.EXPORT_MARK}{store.host_id(clone, create=True)}.tools.jsonl"
-    _write(clone / AGENT_MONITORING / "data" / WEEK / name, exported)
+    _write(_only(clone), _lines((RUN, 2, 1), (RUN, 3, 2)))
+    assert [added for _, added in export_cmd.export(clone, [WEEK])["written"]] == [2]
+    with _only(clone).open("a", encoding="utf-8") as handle:
+        handle.write(_lines((RUN, 3, 3)))
     assert _counts(clone) == {"2": 1, "3": 2}
