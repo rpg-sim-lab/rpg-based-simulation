@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD
-phase: open
+phase: inprogress
 date: 2026-12-22
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 R7 step 2: hook-written monitoring rows go only to the host store, and the week close folds them into git
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
