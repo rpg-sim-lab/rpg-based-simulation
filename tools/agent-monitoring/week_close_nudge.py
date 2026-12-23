@@ -53,14 +53,14 @@ def weeks_needing_export(data_root: Path, today: date | None = None) -> list[tup
     """[(week, row_count)] for every finished week with rows in this host's store that no export holds yet. A host
     that did not run the close is told nowhere else."""
     today = today or date.today()
-    out = []
-    for week, rows in unexported_rows(Path(data_root)):
+
+    def finished(week: str) -> bool:
         try:
-            if is_finished(week, today):
-                out.append((week, rows))
+            return is_finished(week, today)
         except WeekCloseError:
-            continue
-    return out
+            return False  # not an ISO-week directory
+
+    return unexported_rows(Path(data_root), finished)
 
 
 def close_nudge(data_root: Path, today: date | None = None) -> str | None:

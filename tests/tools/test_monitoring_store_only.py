@@ -218,3 +218,38 @@ def test_the_duckdb_views_see_a_store_row(clone):
     writer.write_line(_shard(clone), json.dumps({"ts": "2026-12-22T01:00:00Z", "tool": "Bash"}))
     con = duckdb_view.connect(_data(clone))
     assert con.execute("SELECT tool, week FROM tools").fetchall() == [("Bash", WEEK)]
+
+
+def test_the_nudge_reads_neither_an_exported_week_nor_the_running_one(clone, monkeypatch):
+    writer.write_line(_shard(clone), _row(1))
+    export_cmd.export(clone)
+    writer.write_line(_data(clone) / "2027-W01" / "b.tools.jsonl", _row(2))  # running on AFTER_WEEK
+    read: list[Path] = []
+    real = Path.read_bytes
+
+    def spy(path: Path) -> bytes:
+        read.append(path)
+        data: bytes = real(path)
+        return data
+
+    monkeypatch.setattr(Path, "read_bytes", spy)
+    assert week_close_nudge.weeks_needing_export(_data(clone), AFTER_WEEK) == []
+    assert read == []
+
+
+def test_the_close_exits_1_on_a_refused_export_after_doing_the_rest(clone, capsys):
+    writer.write_line(_shard(clone), _row(1))
+    export_cmd.export(clone)
+    _exports(clone)[0].write_text(_row(9) + "\n")
+    _shard(clone, "b.runs.jsonl").write_text(_row(5) + "\n")
+    args = ["--week", WEEK, "--data-dir", str(_data(clone)), "--today", AFTER_WEEK.isoformat()]
+    assert week_close.main(args) == 1
+    assert "REFUSED" in capsys.readouterr().out
+    assert (_data(clone) / WEEK / "runs.jsonl").read_text() == _row(5) + "\n"
+
+
+def test_the_context_pilot_report_reads_store_only_precompact_rows(clone):
+    import context_pilot_report  # noqa: PLC0415
+
+    context_size.append_row("precompact", {"seat": "s"}, str(clone))
+    assert [row["seat"] for row in context_pilot_report.monitoring_rows(clone, "precompact")] == ["s"]

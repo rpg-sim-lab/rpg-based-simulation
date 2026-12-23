@@ -29,6 +29,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
@@ -126,7 +127,7 @@ def _empty_sql(kind: str) -> str:
     return f"SELECT {cols}, CAST(NULL AS VARCHAR) AS filename WHERE false"
 
 
-def _create(con, kind: str, files: list) -> None:
+def _create(con: Any, kind: str, files: list) -> None:  # noqa: ANN401 - duckdb is imported lazily
     """The view of one kind over its files. duckdb reads real files only, so store rows are written to a scratch
     folder of the same week name and copied into a table before it goes."""
     name = "_runs_raw" if kind == "runs" else kind

@@ -34,7 +34,9 @@ from __future__ import annotations
 import io
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import IO
 
 for _entry in (str(Path(__file__).resolve().parents[2]), str(Path(__file__).resolve().parent)):
     if _entry not in sys.path:
@@ -89,37 +91,43 @@ class StoreTail:
         self.parent, self.name = week_dir, name
 
     def read_bytes(self) -> bytes:
+        """The complete store lines after the ones the export holds."""
         data = self._source.read_bytes()
         data = data[: data.rfind(b"\n") + 1]
         # a git file that is not a prefix holds other rows, so none of these are in it
         return data[len(self._held):] if data.startswith(self._held) else data
 
     def read_text(self, encoding: str = "utf-8", errors: str | None = None) -> str:
+        """`read_bytes`, decoded."""
         return self.read_bytes().decode(encoding, errors or "strict")
 
-    def open(self, mode: str = "r", encoding: str | None = None, errors: str | None = None):
+    def open(self, mode: str = "r", encoding: str | None = None, errors: str | None = None) -> IO:
+        """The rows as an open file, text unless `mode` asks for bytes."""
         if "b" in mode:
             return io.BytesIO(self.read_bytes())
         return io.StringIO(self.read_text(encoding or "utf-8", errors))
 
     def stat(self) -> os.stat_result:
+        """The store file's times, with the size of the tail."""
         found = list(self._source.stat())
         found[6] = len(self.read_bytes())  # st_size
         return os.stat_result(found)
 
     def exists(self) -> bool:
+        """True: a tail is only built when it holds rows."""
         return True
 
     def is_file(self) -> bool:
+        """True, like `exists`."""
         return True
 
     def __str__(self) -> str:
         return str(self.parent / self.name)
 
-    def __lt__(self, other) -> bool:
+    def __lt__(self, other: "Path | StoreTail") -> bool:
         return (str(self.parent), self.name) < (str(other.parent), other.name)
 
-    def __gt__(self, other) -> bool:
+    def __gt__(self, other: "Path | StoreTail") -> bool:
         return (str(self.parent), self.name) > (str(other.parent), other.name)
 
 
@@ -174,14 +182,25 @@ def read_paths(data_root: Path, kind: str) -> list:
     return paths + [tail for week_dir in read_week_dirs(data_root) for tail in _tail(found, week_dir, kind)]
 
 
-def unexported_rows(data_root: Path) -> list[tuple[str, int]]:
-    """[(week, rows)] the store holds and this tree's exports do not, oldest week first."""
+def unexported_rows(data_root: Path, include: Callable[[str], bool]) -> list[tuple[str, int]]:
+    """[(week, rows)] the store holds and this tree's exports do not, oldest week first, over the weeks `include`
+    accepts. It runs on every tool call, so a week it rejects is not read, and nor is a file whose export is the same
+    size."""
     found = _store_of(data_root)
     if found is None:
         return []
+    base, host = found
     out = []
     for week_dir in read_week_dirs(data_root):
-        rows = sum(tail.read_bytes().count(b"\n") for kind in store.MOVED_KINDS for tail in _tail(found, week_dir, kind))
+        if not include(week_dir.name):
+            continue
+        rows = 0
+        for kind in store.MOVED_KINDS:
+            source = base / week_dir.name / f"{kind}.jsonl"
+            exported = week_dir / f"{host}{store.EXPORT_MARK}{kind}.jsonl"
+            if not source.is_file() or (exported.is_file() and exported.stat().st_size == source.stat().st_size):
+                continue
+            rows += sum(tail.read_bytes().count(b"\n") for tail in _tail(found, week_dir, kind))
         if rows:
             out.append((week_dir.name, rows))
     return out

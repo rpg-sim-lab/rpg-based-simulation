@@ -391,6 +391,7 @@ def close_week(week: str, data_dir: Path = DEFAULT_DATA_DIR, today: date | None 
         raise WeekCloseError(f"no such week directory: {week_dir}")
     result: dict = {kind: _fold_kind(week_dir, kind) for kind in CLOSE_KINDS}
     result["store_export"] = store_export.report(exported)
+    result["store_export_failed"] = bool(exported["refused"] or exported["errors"])
     result["main_checkout_tools"] = sweep_main_checkout_tools(week, week_dir, main_checkout)
     result["main_checkout_append_only"] = sweep_main_checkout_append_only(week, week_dir, main_checkout)
     result["durations"] = rederive_week_durations(week, week_dir)
@@ -475,7 +476,8 @@ def main(argv=None) -> int:
                   f"{ig['pending']} not yet merged or read" + (f"; {ig['error']}" if ig["error"] else ""))
         if not args.data_dir:
             print("\n".join(doc_drift_summary()))
-    return 0
+    # the rest of the close is done either way; rows left in the store must not read as a clean close
+    return 1 if result.get("store_export_failed") else 0
 
 
 if __name__ == "__main__":
