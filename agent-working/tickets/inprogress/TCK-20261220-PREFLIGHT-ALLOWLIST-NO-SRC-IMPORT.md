@@ -30,7 +30,7 @@ P1
 R1
 
 ## Estimate
-files 4; src 0; layers 0
+files 5; src 0; layers 0
 
 ## Request Summary
 Child of TCK-20261219-SEAT-COMMUNICATION-EPIC, re-scoped to the agent-working process optimization (owner #1093 7884003786, D1-D6). WS0 review: agent-working/agent-orchestration/ws0-reconciliation-2026-12-20.md (614483b96). Filed by agent-working-planner-u24.
@@ -38,11 +38,18 @@ Child of TCK-20261219-SEAT-COMMUNICATION-EPIC, re-scoped to the agent-working pr
 ## Scope
 A static import scan (ast, no execution) that lists tests/tools files whose import closure never reaches src/ or a heavy module; a runner that executes only that list outside the host queue with a CPU/time cap; everything else stays queued. OWNER ITEM (D5 host policy): the allowlist rule is approved once by the owner; testing-planner validates the scan and list at the interface.
 
+Scope addendum 2026-12-23 (testing-planner's rule, sent to agent-working-implementer-u24-2):
+- tests/conftest.py only: the scan counts imports that run when the file loads and skips function bodies. Every other conftest, test file and imported module stays strict.
+- The root conftest has an autouse fixture whose body imports src, so the runner turns on a runtime block: any attempt to import src fails the session.
+- Python started through a variable (example: tests/tools/test_build_index.py) is not seen by the scan today; only a short named list of programs passes.
+- This ticket now also changes tests/conftest.py. rpg-planner reviews that part before the PR.
+- testing-planner's count on main's tree: 0 of 388 files as built, about 234 with this rule. testing-planner checks the finished scan and its list before first use.
+
 ## Out of Scope
 RPG code and measurement; the C1 worker lifecycle (D3); any permission, deny-list, gate-policy or role change except the owner item named here.
 
 ## Acceptance Criteria
-1. The scan is static only (ast, -B, no writes). 2. A file importing src transitively is never on the list (test with a planted transitive import). 3. q132-shaped kits run in under a minute without a queue slot. 4. busy_gate is respected (no run while a measurement is active, if testing requires it).
+1. The scan is static only (ast, -B, no writes). 2. A file importing src transitively is never on the list (test with a planted transitive import). 3. q132-shaped kits run in under a minute without a queue slot. 4. busy_gate is respected (no run while a measurement is active, if testing requires it). 5. In a run by the runner, an import of src from a fixture or a hook fails the session (test with a planted fixture import). 6. A src import inside a function body is skipped in tests/conftest.py only; the same import in another conftest keeps its files off the list. 7. A file that starts Python through a variable is off the list. 8. rpg-planner's review of the tests/conftest.py change is recorded before the PR.
 
 ## Related Tickets
 TCK-20261219-SEAT-COMMUNICATION-EPIC
@@ -54,7 +61,7 @@ docs/guides/cross_session_messages.md, docs/agent-monitoring/README.md
 None.
 
 ## Related Code Areas
-tools/sessions/host_queue/, tools/gate_checks/, tests/tools/
+tools/sessions/host_queue/, tools/gate_checks/, tests/tools/, tests/conftest.py
 
 ## Assumptions / Open Questions
 Whether runs must still pause during active measurement is testing-planner's/rpg-planner's call.
@@ -95,6 +102,12 @@ The four points and the listed tests are implemented. preflight_run sets RPG_BLO
 Three gaps the scan itself had, each of which listed files it should not have, are closed (stricter than the ruling, for testing-planner to check):
 a bare name imported after a sys.path insert (tools/, tests/, codebase/) is now followed; a package directory without __init__.py no longer stops the walk; spec_from_file_location disqualifies. concurrent.futures.ProcessPoolExecutor and pty count as process launches; a launcher passed as a value disqualifies, a type annotation does not.
 Result on this tree: 149 listed, 240 excluded of 389 (testing-planner's estimate was 234 listed). The scan now takes about 10 s (was 1.4 s).
+
+### Evidence and notes for the PR
+- Owner approval for running these files outside the queue: #1093 7884061139 item 2 (2026-12-20, WS6A host policy).
+- AC3: three files by name, 16.5 s wall (about 10 s of it the scan), 75 passed, 21281951e. AC5 to AC7: tests in test_preflight_scan.py. AC8: pending.
+- Full list: anon peak 855 MiB of 1 GiB, two short spikes late in the run, oom_kill 0; a killed full run means a heavy test, not a reason to raise the cap (testing-planner 12-23).
+- The spikes are in the last ten files of the list: a measured run of those ten alone reached anon 798 MiB; the other five groups of ten before them stayed under 200 MiB. Not narrowed further.
 
 ## Test Summary
 12-23, after the ruled rules: 76 passed via the live rpg_light.sh (test_preflight_scan.py, test_root_conftest_lazy_src.py, test_conftest_resource_budget.py). ruff clean on the two tools files and the test; code-health ratchet rc=0 on the 4 files; mypy clean on the 2 tools files. 
