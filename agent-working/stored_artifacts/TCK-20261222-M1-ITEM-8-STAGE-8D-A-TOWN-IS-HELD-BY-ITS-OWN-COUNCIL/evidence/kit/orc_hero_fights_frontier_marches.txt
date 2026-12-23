@@ -1,0 +1,25 @@
+
+### cells_base_frontier_marches_s42: ticks 7200, fights 7, first striker {'orc': 7, 'trio': 0, 'mutual': 0}
+strikes [all, hits, kills] {'orc>trio': [8, 8, 0]}
+deaths {'trio|human|COMBAT|bandit_company': 1, 'trio|human|COMBAT|undead_remnants': 1, 'trio|human|COMBAT|wild_beast_pack': 1}
+first fight tick 900; median strike distance 1.0; target named before the strike in 0 of 7, median distance then None
+tick | first | strike distance | target distance
+900 | orc | 1.0 | None
+1030 | orc | 1.0 | None
+1190 | orc | 1.0 | None
+1214 | orc | 1.0 | None
+1236 | orc | 1.0 | None
+1412 | orc | 1.0 | None
+1880 | orc | 1.0 | None
+
+### cells_head_frontier_marches_s42: ticks 7200, fights 6, first striker {'orc': 6, 'trio': 0, 'mutual': 0}
+strikes [all, hits, kills] {'orc>trio': [15, 15, 1]}
+deaths {'trio|human|COMBAT|bandit_company': 1, 'trio|human|COMBAT|orc': 1, 'trio|human|DEFEAT|orc': 1}
+first fight tick 568; median strike distance 1.0; target named before the strike in 1 of 6, median distance then 7.0
+tick | first | strike distance | target distance
+568 | orc | 1.0 | None
+612 | orc | 1.0 | None
+710 | orc | 1.0 | None
+780 | orc | 1.0 | None
+848 | orc | 1.0 | None
+862 | orc | 1.0 | 7.0

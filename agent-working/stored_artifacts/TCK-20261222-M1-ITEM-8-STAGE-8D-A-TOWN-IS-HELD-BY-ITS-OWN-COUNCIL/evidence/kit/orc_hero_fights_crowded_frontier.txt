@@ -1,0 +1,52 @@
+
+### cells_base_crowded_frontier_s123: ticks 7200, fights 5, first striker {'orc': 5, 'trio': 0, 'mutual': 0}
+strikes [all, hits, kills] {'orc>trio': [5, 5, 0]}
+deaths {'orc|orc|COMBAT|goblin_warband': 1, 'orc|orc|COMBAT|town': 3, 'orc|orc|DEFEAT|town': 1}
+first fight tick 5926; median strike distance 1.0; target named before the strike in 0 of 5, median distance then None
+tick | first | strike distance | target distance
+5926 | orc | 1.0 | None
+5952 | orc | 1.0 | None
+5976 | orc | 1.0 | None
+6003 | orc | 1.0 | None
+6030 | orc | 1.0 | None
+
+### cells_head_crowded_frontier_s123: ticks 7200, fights 4, first striker {'orc': 2, 'trio': 2, 'mutual': 0}
+strikes [all, hits, kills] {'orc>trio': [9, 9, 2], 'trio>orc': [2, 2, 1]}
+deaths {'orc|orc|COMBAT|town': 1, 'orc|orc|COMBAT|trio': 1, 'orc|orc|DEFEAT|town': 2, 'trio|human|COMBAT|orc': 2}
+first fight tick 325; median strike distance 1.0; target named before the strike in 1 of 4, median distance then 1.0
+tick | first | strike distance | target distance
+325 | orc | 1.0 | None
+408 | orc | 1.0 | 1.0
+4324 | trio | 1.0 | None
+4364 | trio | 1.0 | None
+
+### cells_base_crowded_frontier_s42: ticks 7200, fights 14, first striker {'orc': 13, 'trio': 1, 'mutual': 0}
+strikes [all, hits, kills] {'orc>trio': [13, 13, 0], 'trio>orc': [5, 5, 0]}
+deaths {'orc|orc|COMBAT|goblin_warband': 2, 'orc|orc|COMBAT|town': 2, 'trio|human|COMBAT|goblin_warband': 1}
+first fight tick 984; median strike distance 1.0; target named before the strike in 0 of 14, median distance then None
+tick | first | strike distance | target distance
+984 | trio | 1.0 | None
+5490 | orc | 1.0 | None
+5512 | orc | 1.0 | None
+5534 | orc | 1.0 | None
+5556 | orc | 1.0 | None
+5829 | orc | 1.0 | None
+5870 | orc | 1.0 | None
+5930 | orc | 1.0 | None
+6370 | orc | 1.0 | None
+6392 | orc | 1.0 | None
+6414 | orc | 1.0 | None
+6490 | orc | 1.0 | None
+6512 | orc | 1.0 | None
+6534 | orc | 1.0 | None
+
+### cells_head_crowded_frontier_s42: ticks 7200, fights 5, first striker {'orc': 2, 'trio': 3, 'mutual': 0}
+strikes [all, hits, kills] {'orc>trio': [11, 11, 2], 'trio>orc': [9, 9, 0]}
+deaths {'orc|orc|COMBAT|goblin_warband': 2, 'orc|orc|COMBAT|town': 2, 'trio|human|COMBAT|goblin_warband': 1, 'trio|human|COMBAT|orc': 2}
+first fight tick 879; median strike distance 1.0; target named before the strike in 4 of 5, median distance then 1.5
+tick | first | strike distance | target distance
+879 | trio | 1.0 | 1.0
+4633 | trio | 1.0 | None
+4653 | trio | 1.0 | 7.0
+4753 | orc | 1.0 | 2.0
+5692 | orc | 1.0 | 1.0
