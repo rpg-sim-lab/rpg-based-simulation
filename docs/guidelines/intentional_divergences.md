@@ -4215,7 +4215,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (cross-process determinism of durable state).
 - **Verification**: `tests/unit/resource/test_processed_transaction_ids_keep_first_seen_order.py`.
 
-### 2.284 A Finished Objective Gives No Direction (ch04 section 1; AGENCY-07; TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT)
+### 2.290 A Finished Objective Gives No Direction (ch04 section 1; AGENCY-07; TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT)
 - **Legacy Behavior**: the step toward the current objective, the fatigue walk and the fast path's "objective owns the direction" hold did not read the objective's status, so a `RESOLVED` objective kept pulling its owner toward it.
 - **New Behavior**: a `RESOLVED` or `FAILED` objective gives no direction (rule text: Bible chapter 04 section 1). A body lodged for a fatigue project keeps its rest; leaving unrested sets the objective back to `ACTIVE`; an ejected body's fatigue project ends `ABANDONED` / `WAY_CLOSED`. No town walk target is written for a lodged body.
 - **Rationale**: **Bug Fix** (owner point 1, #715 7076062275).

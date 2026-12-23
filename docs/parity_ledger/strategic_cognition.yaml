@@ -5004,8 +5004,8 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: 'src/core/strategic.py (gives_direction), src/engine/tactical_objective.py (pursue_objective), src/engine/tactical_rest.py (_fatigue_target), src/systems/strategic_systems/intelligence.py, src/engine/lodging.py (_leaving_rest_projects), docs/mechanics/04_strategic_cognition.md section 1, docs/guidelines/intentional_divergences.md Section 2.284.'
+  v2_evidence: 'src/core/strategic.py (gives_direction), src/engine/tactical_objective.py (pursue_objective), src/engine/tactical_rest.py (_fatigue_target), src/systems/strategic_systems/intelligence.py, src/engine/lodging.py (_leaving_rest_projects), docs/mechanics/04_strategic_cognition.md section 1, docs/guidelines/intentional_divergences.md Section 2.290.'
   proof_type: regression
   test_path: tests/unit/engine/test_a_finished_objective_gives_no_direction.py
-  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.284.
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.290.
   support_boundary: 'The slow path asks for status ACTIVE, so an UNRESOLVED objective owns the direction in the fast path only. Need and hunt predicates in engine/tactical.py and opening_steps.py still count a finished objective as current. An occupancy refusal of an exit keeps the body lodged while the re-activation write survives. A decided flight does not yet hold (A3, change 2 of the same ticket).'
