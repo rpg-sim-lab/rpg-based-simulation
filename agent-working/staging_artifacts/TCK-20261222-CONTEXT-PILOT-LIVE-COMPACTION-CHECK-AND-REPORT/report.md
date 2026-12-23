@@ -19,7 +19,7 @@ tags: [process-improvement]
 - The 283k window fires at about 250k of context, as intended.
 - Both testing-implementer compactions happened in the middle of a ticket, and the work carried on.
 - testing-planner did not reread the rules page after its first 3 compactions.
-- Open: no lost-item comparison yet for the compactions after 17:21Z on 12-22.
+- No lost open item was found in any compaction, but testing-planner's summaries left out more of its note's ids each time (15 of 47, then 23 of 48). Rereading the note is what keeps them.
 - Changing the threshold, the seats or the hook is a new owner decision. This report changes nothing.
 
 ## Compactions
@@ -68,7 +68,17 @@ Blocked: 0 (by design). testing-implementer has one row for two compactions; why
 
 ## 4. Lost open items
 
-testing-planner's comparison (sent 2026-12-22 17:21:24Z): no open item lost in any compaction up to then. The SimQ nightly demo check was no longer named after its 3rd and 4th, and two parking ride-along commits after its 3rd. Limit: compared with that day's note, not the note as it was at each compaction. The later compactions (#7 to #10 in the table) have no comparison yet.
+testing-planner's comparison (sent 2026-12-22 17:21:24Z): no open item lost in any compaction up to then. The SimQ nightly demo check was no longer named after its 3rd and 4th, and two parking ride-along commits after its 3rd. Limit: compared with that day's note, not the note as it was at each compaction. 
+testing-planner's comparison of the later ones (sent 2026-12-23), each summary against its note as read just after that compaction (comment ids, PR numbers, ticket ids and commits in NOW and NEXT, plus the open-task list):
+
+| compaction | lost | note ids missing from the summary |
+|---|---|---|
+| #7, 12-22 19:37Z | none found | 15 of 47 |
+| #8, 12-23 02:18Z | none found | 19 of 46 |
+| #9, 12-23 04:27Z | none found | 22 of 46 |
+| #10, 12-23 06:43Z | none found | 23 of 48 |
+
+The missing ids were all still in the note and belong mostly to smaller open items, which the summaries cover with "the rest is in the note's NEXT section". The other way round, one item (a red job on PR #1201) was in the last three summaries and not in the note. Limits: an item missing from both would not show; ids were compared by script and the task lists read, not every sentence.
 
 ## Reread after compaction
 
@@ -76,7 +86,7 @@ The SessionStart hook injected the note text after each of the 10 compactions. R
 - testing-implementer: note and rules page read first, 2 of 2.
 - testing-planner before the 17:30Z message asking about it: no whole-note or rules-page read seen in tool calls after its first 3 compactions (0 of 3). "Not opened" is not "not seen": the hook had injected the note.
 - testing-planner's 4th: both files read 4 s before the boundary and kept in context (`preservedMessages`). One case, not counted as a miss.
-- testing-planner's 5th to 8th: note and rules page read in the first calls after the boundary, 4 of 4. These may be prompted by the 17:30Z message.
+- testing-planner's 5th to 8th: note and rules page read in the first calls after the boundary, 4 of 4. These may be prompted by the 17:30Z message. testing-planner itself counts four slips on 12-22 (it includes the 4th) and has withdrawn its own 02:19Z report of a fifth.
 
 ## Window size
 

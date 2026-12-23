@@ -106,7 +106,7 @@ Checks on real transcripts, 2026-12-22: pilot seats' compactions since 12-07, sc
 Still open: the live reread check, the pilot window and the report.
 
 ### Report (2026-12-23)
-The pilot closed at its 10th compaction, 06:43:59Z. Report and numbers: `report.md` and `pilot_numbers.json` in this ticket's artifacts folder. Waiting: the planner's review, testing-planner's lost-item answer for the compactions after 17:21Z on 12-22, and the summary reaching the lead (AC2).
+The pilot closed at its 10th compaction, 06:43:59Z. Report and numbers: `report.md` and `pilot_numbers.json` in this ticket's artifacts folder. Waiting: the planner's review, and the summary reaching the lead (AC2). testing-planner's lost-item answer for the later compactions is in the report (none found).
 
 ## Test Summary
 `tests/tools/test_context_pilot_report.py`: 20 passed (rpg_light.sh). Code health ratchet on both files: rc 0.
