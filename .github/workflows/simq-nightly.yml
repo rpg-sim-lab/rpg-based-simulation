@@ -1,255 +1,52 @@
 name: SimQ nightly
 
-# TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE (owner rule #1093 7836193209: SimQ measured nightly on main, bisected on a move).
-# Replaces test.yml's informational `simq-grade-drift` job. Runs every anchored key in tests/simulation_quality/fixtures/grade_anchors.json at k0 (audit_mode),
-# judges each (key, pillar) against the pins and against the previous scheduled night, lists the merges behind a NEW move, and keeps one rolling issue.
-#   - schedule + workflow_dispatch only; never a push or pull_request trigger (a separate file so test.yml's cancel-in-progress cannot evict a nightly);
-#   - baseline = the newest COMPLETED scheduled run of this workflow on main (any conclusion) whose `simq-nightly-rows` artifact is unexpired. Only scheduled runs
-#     upload that name, so a dispatch or a confirm_keys run never moves the baseline;
-#   - red on a NEW move, a status flip or a run failure; KNOWN drift stays green with a listing; moves back inside the pins are listed as improved;
-#   - the rolling issue (label `simq-nightly`) is written by scheduled runs on main only; a dispatch writes the summary and its own artifact;
-#   - every shard tests ONE commit, resolved once by `plan`.
+# EVIDENCE BRANCH ONLY (evidence/simq-spread-kit, never merged; #715 7207747219). This file replaces simq-nightly.yml on this branch so that
+# `gh workflow run simq-nightly.yml --ref evidence/simq-spread-kit` can dispatch it: GitHub dispatches only a workflow file that exists on the default branch.
+# No schedule, so it can never become a nightly or a baseline; it has read permission only and writes no issue.
+# TCK-20261221-SIMQ-ANCHOR-TOLERANCES-COME-FROM-THE-MEASURED-RUN-SPREAD-NOT-ONE-RUN: set A (all anchored keys, k0..k8) and the 8b pair (one key, k0..k8).
 
 on:
-  schedule:
-    # Off the hour, after test.yml (03:00), slow-regression (02:41) and rpg-gate-report (05:23).
-    - cron: "37 6 * * *"
   workflow_dispatch:
     inputs:
-      ref:
-        description: "Branch, tag or SHA to measure (default: the ref the workflow was dispatched from)"
-        required: false
-        default: ""
-      inject_fixture:
-        description: "Demo only: move one scored pillar by hand, so the run must go red (needs a baseline night)"
-        type: boolean
-        default: false
-      confirm_keys:
-        description: "Space-separated run keys: rerun each at k=1..8 on the two shas below and report the median move (no nightly run)"
-        required: false
-        default: ""
-      confirm_shas:
-        description: "Two full SHAs for confirm_keys: old then new"
-        required: false
-        default: ""
+      sha_base:
+        description: "Full SHA of the base arm"
+        required: true
+      sha_head:
+        description: "Full SHA of the head arm"
+        required: true
 
-concurrency:
-  group: simq-nightly-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: false
+permissions:
+  contents: read
 
 jobs:
-  plan:
-    name: "Plan: one commit, keys dealt into shards"
-    if: ${{ github.event_name == 'schedule' || inputs.confirm_keys == '' }}
+  cells:
+    name: "arm ${{ matrix.side }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    outputs:
-      sha: ${{ steps.plan.outputs.sha }}
-      started: ${{ steps.plan.outputs.started }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.ref || github.sha }}
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
-      - run: uv sync --locked --no-install-project --no-group lint
-      - name: Plan
-        id: plan
-        run: |
-          sha="$(git rev-parse HEAD)"
-          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
-          echo "started=$(date +%s)" >> "$GITHUB_OUTPUT"
-          python3 tools/rpg_measure/simq_nightly.py plan --shards 4 --sha "${sha}" --out plan.json
-          echo "### SimQ nightly plan: head \`${sha}\`" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: simq-plan
-          path: plan.json
-          retention-days: 14
-
-  shard:
-    name: "Shard ${{ matrix.shard }}"
-    needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    permissions:
-      contents: read
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.plan.outputs.sha }}
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
-      - run: uv sync --locked --no-install-project --no-group lint
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: simq-plan
-      # Two workers on the 2-vCPU runner; a fresh process per key. A key that fails is a run failure in the rows, never a skip.
-      - name: Run this shard's keys at k0
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: python tools/rpg_measure/simq_nightly.py run --plan plan.json --shard "${SHARD}" --workers 2 --out "rows-${SHARD}.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() }}
-        with:
-          name: simq-shard-${{ matrix.shard }}
-          path: rows-${{ matrix.shard }}.json
-          retention-days: 14
-
-  aggregate:
-    name: "SimQ nightly"
-    needs: [plan, shard]
-    # A failed or timed-out shard must still be reported (its keys become run failures), so this job runs unless cancelled.
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions:
-      actions: read   # find and download the previous scheduled night's rows
-      contents: read
-      issues: write   # the rolling issue, scheduled runs on main only
+        side: [base, head]
     env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
+      SHA: ${{ matrix.side == 'base' && inputs.sha_base || inputs.sha_head }}
+      PYTHONHASHSEED: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Keep the kit outside the tree
+        run: cp -r tools/rpg_measure/single_trial_spread "${RUNNER_TEMP}/kit"
+      - name: Check the sha is full
+        run: '[[ "${SHA}" =~ ^[0-9a-f]{40}$ ]] || { echo "not a full sha"; exit 2; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.plan.outputs.sha }}
-          fetch-depth: 0   # the merge range reads first-parent history back to the previous night's head
+          ref: ${{ env.SHA }}
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: simq-plan
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true   # a shard that never uploaded is reported by name below
-        with:
-          pattern: simq-shard-*
-          path: shards
-          merge-multiple: true
-      - name: Previous night
-        id: baseline
-        env:
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          # any rc != 0 (3 = lookup failed, 1 = crash) is a failed LOOKUP, not "no baseline": the night is red and uploads no baseline rows, so the next night keeps the last good baseline.
-          rc=0
-          python tools/rpg_measure/simq_nightly.py baseline --out previous.json --exclude-run-id "${RUN_ID}" > baseline.txt || rc=$?
-          cat baseline.txt
-          if [ "${rc}" != "0" ]; then echo "failed=true" >> "$GITHUB_OUTPUT"; else echo "failed=false" >> "$GITHUB_OUTPUT"; fi
-          if [ ! -s previous.json ]; then rm -f previous.json; fi
-      - name: Compare
-        id: compare
-        env:
-          SHARD_RESULT: ${{ needs.shard.result }}
-          INJECT: ${{ inputs.inject_fixture }}
-          STARTED: ${{ needs.plan.outputs.started }}
-          BASELINE_FAILED: ${{ steps.baseline.outputs.failed }}
-        run: |
-          # One overall matrix result for every shard: a missing key's reason names that result, not its own shard's (needs.shard.result is not per-matrix-leg).
-          extra=""
-          if [ "${INJECT}" = "true" ]; then extra="--inject-fixture"; fi
-          prev=""
-          if [ -f previous.json ]; then prev="--previous previous.json"; fi
-          fail=""
-          if [ "${BASELINE_FAILED}" = "true" ]; then
-            BASELINE_REASON="$(tr -d '\n' < baseline.txt | sed 's/ /_/g')"
-            fail="--baseline-failure"
-          fi
-          python tools/rpg_measure/simq_nightly.py compare --plan plan.json --rows-dir shards ${fail:+"${fail}" "${BASELINE_REASON:-baseline_lookup_failed}"} \
-            --shard-results "0=${SHARD_RESULT},1=${SHARD_RESULT},2=${SHARD_RESULT},3=${SHARD_RESULT}" \
-            ${prev} ${extra} --combined-out rows.json --out result.json
-          wall=$(( $(date +%s) - STARTED ))
-          {
-            python tools/rpg_measure/simq_nightly.py report --result result.json --repo . --wall-seconds "${wall}"
-            echo
-            echo "Baseline lookup: $(cat baseline.txt)"
-          } | tee report.md >> "$GITHUB_STEP_SUMMARY"
-      # BEFORE the verdict step: a red night must still become the next baseline (otherwise a NEW move stays NEW every night). Scheduled runs only; a dispatch
-      # uploads under its own name, so it never becomes a baseline.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() && github.event_name == 'schedule' && steps.baseline.outputs.failed != 'true' }}
-        with:
-          name: simq-nightly-rows
-          path: rows.json
-          retention-days: 14
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() && (github.event_name != 'schedule' || steps.baseline.outputs.failed == 'true') }}
-        with:
-          name: simq-dispatch-rows-${{ github.run_id }}
-          path: |
-            rows.json
-            result.json
-            report.md
-          retention-days: 14
-      # The rolling issue is for main's SCHEDULED runs only; a dispatch (the demo, a branch run) writes the summary and the artifact, never the issue.
-      - name: Update the rolling issue
-        if: ${{ always() && github.event_name == 'schedule' && github.ref == 'refs/heads/main' }}
-        continue-on-error: true
-        env:
-          RUN_ID: ${{ github.run_id }}
-          REPO: ${{ github.repository }}
-        run: |
-          if out=$(python tools/rpg_measure/simq_nightly.py post --result result.json --repo "${REPO}" --run-id "${RUN_ID}" 2>&1); then
-            echo "Rolling issue: ${out}" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Rolling issue post FAILED: ${out}" >> "$GITHUB_STEP_SUMMARY"
-            exit 1
-          fi
-      - name: Verdict
-        run: |
-          python - <<'PY'
-          import json, sys
-          r = json.load(open("result.json"))
-          print("red" if r["red"] else "green")
-          sys.exit(1 if r["red"] else 0)
-          PY
-
-  confirm:
-    name: "Confirm keys at k=1..8"
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_keys != '' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 340
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
-      - name: Rerun the keys on both shas
-        env:
-          KEYS: ${{ inputs.confirm_keys }}
-          SHAS: ${{ inputs.confirm_shas }}
-        run: |
-          set -e
-          set -f   # the keys are split on spaces below, never globbed
-          read -r old new extra <<< "${SHAS}"
-          [[ "${old}" =~ ^[0-9a-f]{40}$ && "${new}" =~ ^[0-9a-f]{40}$ && -z "${extra}" ]] || { echo "confirm_shas must be two full 40-hex shas"; exit 2; }
-          for k in ${KEYS}; do [[ "$k" =~ ^[A-Za-z0-9_]+_seed[0-9]+_[0-9]+t$ ]] || { echo "not a run key: $k"; exit 2; }; done
-          # Run a COPY of the dispatch ref's script: a checked-out sha older than this workflow has no tools/rpg_measure/simq_nightly.py. The copy imports
-          # tools.test_architecture.* and tools.evaluate_simq from the checkout (PYTHONPATH=.); earliest supported sha: df3cb7256 (see the script's docstring).
-          cp tools/rpg_measure/simq_nightly.py "${RUNNER_TEMP}/simq_nightly.py"
-          for pair in "old:${old}" "new:${new}"; do
-            git checkout --detach "${pair#*:}"
-            uv sync --locked --no-install-project --no-group lint
-            PYTHONPATH=. python "${RUNNER_TEMP}/simq_nightly.py" confirm --keys ${KEYS} --out "confirm-${pair%%:*}.json"
-          done
-          PYTHONPATH=. python "${RUNNER_TEMP}/simq_nightly.py" confirm-report --old confirm-old.json --new confirm-new.json | tee confirm.md >> "$GITHUB_STEP_SUMMARY"
-      # A different name from the nightly rows, so a confirm run can never be read as a baseline.
+      - name: Run the cells
+        run: PYTHONPATH=. python "${RUNNER_TEMP}/kit/ci_cells.py" --sha "${SHA}" --k 0 --out "${RUNNER_TEMP}/out"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
-          name: simq-confirm-${{ github.run_id }}
-          path: |
-            confirm-old.json
-            confirm-new.json
-            confirm.md
+          name: fingerprint-${{ matrix.side }}
+          path: ${{ runner.temp }}/out/rows.jsonl
           retention-days: 14
