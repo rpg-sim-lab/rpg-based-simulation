@@ -51,6 +51,7 @@ The allowlist tool itself (TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT); doma
 4. Evidence: one host kit running tests/unit + tests/integration + tests/architecture at base and at head; failing test ids compared (not counts); no new red id. rpg-planner gives the slot.
    (2026-12-22: the comparison is q256 at 516317f1f. After merging main (8858107a3, merged head 88d7feabc) unit + integration + architecture are not re-run: the merge was clean, main did not touch `tests/conftest.py` since c061c8591, and the PR's CI runs the full lanes on the merged head.)
 5. rpg-planner review recorded as BLOCKING approval in the ticket before the PR.
+   (2026-12-23: APPROVED, `tests/` part, at c3d537c37f24021e78f6e4b917c9e80415e225bd; again at 3c7894c844b5c7066dd7888e8608a3f34c71f795 after the test file moved.)
 
 ## Related Tickets
 TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT (blocked on this), TCK-20260809-TEST-ISOLATION-RESOURCE-REGISTRY-RESET, TCK-20261219-SEAT-COMMUNICATION-EPIC
@@ -98,10 +99,11 @@ Built 2026-12-21 on branch agent-working-root-conftest-lazy-src (dispatch from a
 - rpg-planner's AC5 read of fae5e356b was NEEDS_CHANGES, in its words: "A test file that imports src only in its bodies now fails when run alone if its first test imports src.engine.kernel. Executed: tests/cli/test_infra_isolation.py alone passes on main c43df02e0 and errors on the head." By reading, the same held for two files in `tests/unit/worldassembly/` (`test_hero_guild_routing_population_stability.py`, `test_throttled_kernel_smoke.py`). The cause was the known limit of the first build: the fixture failed the test instead of redirecting. Fixed at c3d537c37 (see Implementation Notes).
 - 2026-12-23 light run of `tests/tools/test_root_conftest_lazy_src.py` at the fix: 10 passed.
 - q294 (head c3d537c37): the first test of each of the 54 files that import no src at collection, each alone in its own process: 54 green, 0 red, 0 not run.
-- PR #1238 review: no CI lane ran the AC3 file (the unit lanes in `test.yml` list paths one by one and `tests/unit/` itself is not listed), so it moved to `tests/unit/core/`, which the core/world lane runs; no assertion or workflow change. It also turned `tests/tools/test_ci_workflow_test_coverage.py` red at 3cedc0485 (`ci_test_dir_covered:tests/unit`); after the move that file and the lazy tests: 42 passed (light run).
+- PR #1238 review: no CI lane ran the AC3 file (the unit lanes in `test.yml` list paths one by one and `tests/unit/` itself is not listed), so it moved to `tests/unit/core/`, which the core/world lane runs; no assertion or workflow change. It also turned `tests/tools/test_ci_workflow_test_coverage.py` red at 3cedc0485 (`ci_test_dir_covered:tests/unit`; seen in the CI run's Tools a–e lane: 1 failed, 3120 passed); after the move that file and the lazy tests: 42 passed (light run).
+- q301 (head 3c7894c844b5c7066dd7888e8608a3f34c71f795): the moved file alone, one process: 9 passed, 0 skipped.
 
 ## Files Changed
 `tests/conftest.py`, `tests/tools/test_root_conftest_lazy_src.py`, `tests/unit/core/test_root_conftest_registry_isolation.py`.
 
 ## Completion Summary
-The root conftest imports `src` only when a test does; the canonical registry snapshots are taken at the first `src` import. AC5: rpg-planner APPROVED the `tests/` part at c3d537c37f24021e78f6e4b917c9e80415e225bd (2026-12-23). For the approval it read the diff fae5e356b..c3d537c37 under `tests/` and the q294 result; it ran no test itself and did not review the part of the branch outside `tests/`. A later commit under `tests/` needs a new read.
+The root conftest imports `src` only when a test does; the canonical registry snapshots are taken at the first `src` import. AC5: rpg-planner APPROVED the `tests/` part at c3d537c37f24021e78f6e4b917c9e80415e225bd (2026-12-23). For the approval it read the diff fae5e356b..c3d537c37 under `tests/` and the q294 result; it ran no test itself and did not review the part of the branch outside `tests/`. After the move for PR #1238, rpg-planner APPROVED `tests/` at 3c7894c844b5c7066dd7888e8608a3f34c71f795 (rename into `tests/unit/core/` plus one docstring path), conditional on q301 showing 9 passed, 0 skipped, which it did. A later commit under `tests/` needs a new read.
