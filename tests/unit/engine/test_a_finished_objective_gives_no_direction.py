@@ -174,15 +174,20 @@ def test_a_blocked_exit_writes_nothing(monkeypatch):
         k.shutdown()
 
 
-def test_a_leaver_blocked_last_tick_is_given_no_walk_target_for_the_leave_step_to_drop():
-    """rpg-planner 2026-12-23: a count above zero is a case to report, never a reason to relax the zero."""
+@pytest.mark.parametrize("slow_path", [False, True])
+def test_a_leaver_blocked_last_tick_is_given_no_walk_target_for_the_leave_step_to_drop(slow_path):
+    """rpg-planner 2026-12-23: a lodged body cannot walk, so the town fallback writes it no target and the drop count stays zero. A held blocker record takes the slow pass."""
     from src.core.inventory import ItemStack
+    from src.core.strategic import BlockerKind, BlockerState
     k = _lodged()
     try:
         state = k._state
         subject = state.entities[1]
         object.__setattr__(subject, "inventory", replace(subject.inventory, items=[ItemStack(item_id="wood", quantity=1)]))
         object.__setattr__(subject, "task", replace(subject.task, payload={"action": "WORK"}))
+        if slow_path:
+            blocker = BlockerState(id="b1", kind=next(iter(BlockerKind)), subject="gold", resolved=True)
+            object.__setattr__(subject, "strategic", replace(subject.strategic, blockers={blocker.id: blocker}))
         update = StrategicIntelligenceSystem.fused_strategic_pass(state, StateUpdate(entity_updates={}))
         assert place_leavers(state, update).rejections_delta.get("LODGER_TARGET_DROPPED") is None
     finally:

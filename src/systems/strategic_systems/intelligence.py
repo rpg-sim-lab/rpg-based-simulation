@@ -107,7 +107,7 @@ from src.core.strategic import (
     CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction
 )
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
-from src.core.lodging_rules import is_lodged_stayer
+from src.core.lodging_rules import is_lodged, is_lodged_stayer
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
@@ -294,7 +294,7 @@ class StrategicIntelligenceSystem:
                             if target_pos and entity.navigation.target != target_pos:
                                 nav_changed = True
                 if not nav_changed and not proj_resolved:
-                    if not lodged_stayer and not (active_obj and gives_direction(active_obj) and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's unfinished objective with a point OR an entity target owns the direction; the slow path asks for status ACTIVE, so an UNRESOLVED one owns it here only
+                    if not is_lodged(entity) and not (active_obj and gives_direction(active_obj) and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's unfinished objective with a point OR an entity target owns the direction; the slow path asks for status ACTIVE, so an UNRESOLVED one owns it here only
                         town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
                         purpose = purpose_of(entity, ent_upd, MovementMode.REGROUP)
                         if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and entity.navigation.target != town_target and destination_open(entity, town_target, state.tick, purpose, ent_upd) and not holds_move(entity, ent_upd):  # last: a held move owns the direction
@@ -558,7 +558,7 @@ class StrategicIntelligenceSystem:
                                  if entity.navigation.target != target_pos:
                                      ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
             
-            if not has_nav_update:
+            if not has_nav_update and not is_lodged(entity):   # a lodged body cannot walk, its rest going on or not: the leave step drops any target written for it
                 town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
                 purpose = purpose_of(entity, _staged(), MovementMode.REGROUP)
                 if len(pending_inventory.items) > 0 and entity.navigation.position != (0.0, 0.0) and town_target and destination_open(entity, town_target, state.tick, purpose, _staged()):
