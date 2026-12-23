@@ -4207,3 +4207,11 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (item 8 stage 8a, owner GO #1093 7935280116; rpg-planner rulings 2026-12-22, copied into the ticket). The occupation is what the body does now, so a writer of the work must write the label.
 - **Verification**: `tests/unit/content/test_open_job.py`, `tests/unit/core/test_occupation_update.py`.
 - **Limits**: only the label writer is added. The choosers (`src/ai/coming_of_age.py`, `src/ai/goals/occupation_change_scorer.py`) still pick a legacy role; removing those reads is item 6 (R3-17, R3-18). The job-change goal does not read the life stage, so a newborn child can take a job and is then labelled with it (TCK-20261222-A-NEWBORN-CHILD-TAKES-A-JOB-AND-NEVER-COMES-OF-AGE-INTO-ONE).
+
+### 2.284 A Due Body Takes The Background Sweep Slot First (ch04 section 1; STRAT-PERF-001; STRAT-377; TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT)
+- **Legacy Behavior**: the sweep rotated all non-urgent bodies it selected by `tick % count` and did not look at whose goal pass was due. With the urgent tiers filling the budget it gave one slot, so a body could miss its goal pass on many of its due ticks in a row.
+- **New Behavior**: due bodies take the slots first, rotated by their own due passes, with the bound of ch04 section 1. A due body now enters the sweep also where the sweep interval does not divide the cadence. Urgent tiers, budgets, cadences and the slot count are unchanged.
+- **Expected effect**: more goal passes per tick when the budget is full, since the slots go to bodies that use them. A body that is not due can lose a slot it had: it has no goal pass then, but its concerns, craft or collect completion, closed-target clearing, capacity cap and return to town can wait until its next due pass.
+- **Rationale**: **Bug Fix** (rpg-planner plan OK and design-fit verdict, 2026-12-23).
+- **Verification**: `tests/unit/domains/optimization/test_strategic_work_queue.py`.
+- **Limits**: the bound restarts on a birth or death in the group and on a mode change. Why many bodies are urgent at once is not addressed.

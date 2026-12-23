@@ -4998,3 +4998,14 @@
   test_path: tests/unit/content/test_open_job.py, tests/unit/core/test_occupation_update.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.282.
   support_boundary: 'Unit rows. The party-role effect on formations is measured by the behaviour kit, not by these tests.'
+
+- id: STRAT-377
+  text: 'Background strategic sweep (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT): bodies whose goal pass is due are served before others, and a body that stays eligible is served within max(1, N - s + 1) of its own due passes (N living bodies sharing its due tick, s the smallest sweep slot count over those passes); a birth or death in that group or a change of step restarts the count.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/systems/strategic_systems/work_queue.py (StrategicWorkQueue.build, _sweep_order), src/systems/strategic_systems/intelligence.py (fused_strategic_pass passes due_cadence), docs/mechanics/04_strategic_cognition.md section 1, docs/engine/performance_contract.md section 7.'
+  proof_type: regression
+  test_path: tests/unit/domains/optimization/test_strategic_work_queue.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.284.
+  support_boundary: 'Unit rows on the queue. The effect on a real run (miss rate, goal and concern passes per tick) is measured by the ticket''s probe and long run.'

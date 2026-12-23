@@ -23,6 +23,7 @@ Labels: inspected = source read; measured = rows of q302 (`town-defence/diag/out
   its due ticks, so a rule that only reorders the sweep cannot bound the wait.
 
 ## Diagnosis rows (measured)
-- Run settings on every row: cadence 10, budget 10, sweep interval 5 (the probe's "sweep" key holds the interval).
-- Body 13 is due on 7, 17, 27, ... 117 (every 10 ticks), not every 20 as the ticket says. In the queue on those 12 ticks: base 7, head 4. On the ticket's six ticks (7, 27, ... 107): base 3, head 0.
-- Where it was served it was last in the queue (the single sweep slot); urgent bodies numbered about 18 to 24.
+- The strategic pass runs on the **profile** cadence (`kernel.py` passes `self._profile.cadence`; PROD_SMALL: goals 20, concerns default 10). The probe logged `policy.system_cadence` (10),
+  which the pass does not use, so its "due" column is wrong. The ticket's ticks are right: body 13 is due on 7, 27, 47, 67, 87, 107; in the queue 3 of 6 on base, 0 of 6 on head.
+- Budget 10, sweep interval 5 (the probe's "sweep" key holds the interval). Urgent bodies about 20; where body 13 was served it was last (the single sweep slot).
+- The step 5 probe logs the `cadence` argument the pass receives.

@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import Tuple, List, Set, Optional, TYPE_CHECKING
 from src.core.state import EntityState
+from src.engine.cadence import should_run
 from src.core.strategic import ProjectStatus, ObjectiveStatus, ContractStatus
 from src.systems.strategic_systems.entity_target_objective import project_transition_pending
 
@@ -21,6 +22,25 @@ def _enqueue_late_urgent(entity: EntityState, e_id: int, dirty_strat: Set[int], 
     return True
 
 
+def _sweep_order(state: AuthoritativeState, sweep: List[int], step: int) -> List[int]:
+    """Tier 7 in service order: the due bodies first, then the rest in a tick rotation.
+
+    Due bodies are those with ``(tick + id) % step == 0``. Each is ranked among all living, active bodies of its due class, stunned and frozen ones included
+    (so a stun that comes and goes does not move the others), and the start rank moves by one on each of the class's due passes. With N bodies in the class
+    and s sweep slots, a body that stays eligible is served within max(1, N - s + 1) of its own due passes; a birth or death in the class restarts the count.
+    """
+    due_class = [e_id for e_id in sorted(state.entities) if should_run(state.tick, e_id, step)
+                 and state.entities[e_id].lifecycle.active and state.entities[e_id].combat.alive]
+    start = state.tick // step
+    place = {e_id: (rank - start) % len(due_class) for rank, e_id in enumerate(due_class)}
+    due = sorted((e_id for e_id in sweep if e_id in place), key=place.__getitem__)
+    rest = [e_id for e_id in sweep if e_id not in place]
+    if rest:
+        shift = state.tick % len(rest)
+        rest = rest[shift:] + rest[:shift]
+    return due + rest
+
+
 class StrategicWorkQueue:
     """
     Decides which entities require strategic intelligence work this tick based on urgency.
@@ -29,12 +49,13 @@ class StrategicWorkQueue:
     """
 
     @staticmethod
-    def build(
+    def build(  # noqa: PLR0913  # due_cadence is the caller's goal cadence; grouping it with budget and sweep_interval would change every caller
         state: AuthoritativeState,
         update: StateUpdate,
         dirty: Optional[DirtySet],
         budget: int = 50,
         sweep_interval: int = 1,
+        due_cadence: int = 1,
     ) -> Tuple[int, ...]:
         eligible_ids: List[int] = []
         for e_id in sorted(state.entities.keys()):
@@ -58,6 +79,7 @@ class StrategicWorkQueue:
         tier7: List[int] = []  # background sweep sample
 
         dirty_strat = dirty.strategic_entities if dirty else set()
+        due_step = due_cadence * ((sweep_interval + due_cadence - 1) // due_cadence)  # goal ticks, never more often than the sweep interval
 
         for e_id in eligible_ids:
             entity = state.entities[e_id]
@@ -115,13 +137,10 @@ class StrategicWorkQueue:
 
             # 7. Background sweep
             if not added:
-                if (state.tick + e_id) % sweep_interval == 0:
+                if (state.tick + e_id) % sweep_interval == 0 or should_run(state.tick, e_id, due_step):
                     tier7.append(e_id)
 
-        # Deterministic round-robin rotation for starvation prevention in tier 7
-        if tier7:
-            shift = state.tick % len(tier7)
-            tier7 = tier7[shift:] + tier7[:shift]
+        tier7 = _sweep_order(state, tier7, due_step)  # due bodies first: none is starved (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS)
 
         combined: List[int] = []
         seen: Set[int] = set()

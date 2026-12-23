@@ -90,11 +90,13 @@ Serve due bodies first and rotate them by their due pass, not by the raw tick.
 Revert the PR; no stored field changes.
 
 ## Implementation Notes
-**Correction (rpg-planner accepted):** body 13 is due every 10 ticks, not 20. On its 12 due ticks up to 117 it was in the queue 7 times on base and 4 on the step A head (the six ticks above: 3 and 0).
-So step A does make it worse for this body (7 to 4), by adding urgent bodies.
+**Note:** the request summary's ticks stand: the pass runs on the profile cadence 20. A first re-read of the diagnosis rows took the probe's `policy.system_cadence` (10) for it; withdrawn.
 
 ## Test Summary
 
 ## Files Changed
+- src/systems/strategic_systems/work_queue.py, src/systems/strategic_systems/intelligence.py (one argument)
+- tests/unit/domains/optimization/test_strategic_work_queue.py
+- docs/mechanics/04_strategic_cognition.md, docs/engine/performance_contract.md, docs/guidelines/intentional_divergences.md, docs/parity_ledger/strategic_cognition.yaml
 
 ## Completion Summary
