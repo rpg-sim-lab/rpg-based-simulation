@@ -233,6 +233,12 @@ the return of `KnowledgeModelService.assimilate`, and the `fight_blows`/`learned
 - For testing-planner: `tests/tools/test_delivery_pr_render.py` and `tests/agent_replay/test_no_mutation_snapshot.py` collide on a probe file when run together; the PR-render file passes alone.
 
 ## Test Summary
+Learned-people probe, 2026-12-23 (executed, q334; kit 608c0fd5, evidence 831921c91, under e96fb72b9, base c43df02e0; urban_political s42/s44 and
+frontier_living_world s42, 7,200 ticks): every plain/spy pair hash-equal, 0 blind, 0 errors. 118 human>human learning moves; all 141 (outcome, body learned from)
+rows are enemy factions. now_can flips 54: 50 enemy, 0 neutral, 4 same faction (3 pairs, none followed by the learner attacking). now_cannot 65: 44 enemy, 21 same faction.
+Killing faction pairs: none on head that base lacks. Human-on-human kills base -> head over the three cells: 72 -> 58 (hero_guild>bandit_company 2 -> 0).
+Limits: three of the nine cells; pairs are compared by faction only; "enemy" is catalog hostility without the fight itself; the choice is not re-run without the rating.
+
 Full learned-counts probe, 2026-12-23 (executed, host jobs q317 -> q322 -> q333, kit sha ce84136d, evidence 4f51b65b8, under e96fb72b9;
 3 worlds x seeds 42-44, 7,200 ticks, rc 0): every plain/spy pair hash-equal, no blind spy or error, B1-B3 = 0, no EMPTY path.
 239 fought combat deaths: 104 taught no body, 126 one, 9 two or more. 184 human>human learned moves (own power band 0: 35, 1: 115, 2: 34).
