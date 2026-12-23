@@ -1,0 +1,12 @@
+{"type": "custom-title", "customTitle": "agent-working-implementer"}
+{"type": "agent-name", "agentName": "agent-working-implementer"}
+{"type": "user", "timestamp": "2026-12-20T04:12:43.122Z", "turnOrigin": "sdk", "promptSource": "sdk", "entrypoint": "sdk-cli", "gitBranch": "agent-working-seat-comms-headless-implementer", "message": {"role": "user", "content": "(text removed)"}}
+{"type": "custom-title", "customTitle": "agent-working-implementer"}
+{"type": "agent-name", "agentName": "agent-working-implementer"}
+{"type": "custom-title", "customTitle": "agent-working-implementer"}
+{"type": "agent-name", "agentName": "agent-working-implementer"}
+{"type": "assistant", "timestamp": "2026-12-20T04:12:45.255Z", "entrypoint": "sdk-cli", "gitBranch": "agent-working-seat-comms-headless-implementer", "message": {"role": "assistant", "id": "msg_011CiCKsAVZrSsmnvWut6B4Q", "usage": {"input_tokens": 2, "output_tokens": 202, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 45852, "cache_creation": {"ephemeral_1h_input_tokens": 45852, "ephemeral_5m_input_tokens": 0}}, "content": [{"type": "text", "text": "(text removed)"}]}}
+{"type": "custom-title", "customTitle": "agent-working-implementer"}
+{"type": "agent-name", "agentName": "agent-working-implementer"}
+{"type": "user", "timestamp": "2026-12-20T04:12:47.944Z", "turnOrigin": "sdk", "promptSource": "sdk", "entrypoint": "sdk-cli", "gitBranch": "agent-working-seat-comms-headless-implementer", "message": {"role": "user", "content": "(text removed)"}}
+{"type": "assistant", "timestamp": "2026-12-20T04:12:50.175Z", "entrypoint": "sdk-cli", "gitBranch": "agent-working-seat-comms-headless-implementer", "message": {"role": "assistant", "id": "msg_011CiCKsX3L5GW77Kg6hvd9u", "usage": {"input_tokens": 2, "output_tokens": 226, "cache_read_input_tokens": 45852, "cache_creation_input_tokens": 1226, "cache_creation": {"ephemeral_1h_input_tokens": 1226, "ephemeral_5m_input_tokens": 0}}, "content": [{"type": "text", "text": "(text removed)"}]}}

@@ -8,8 +8,7 @@ from src.core.strategic import GoalKind, ProjectKind, ObjectiveKind
 from src.world.occupation_config import BASE_OCCUPATION_DENSITY, MIN_OCCUPATION_SLOTS
 
 # TCK-20260824-OCCUPATION-CHANGE-TRIGGER, Design Decision #2: role -> attribute family mapping,
-# chosen to align with RoleSemanticsService's existing family groupings (is_civilian groups
-# CITIZEN+SHOPKEEPER, is_worker is WORKER-only, GUARD is in the is_combatant family) rather than
+# one work family per role (trade for SHOPKEEPER, labour for WORKER, fighting for GUARD) rather than
 # an arbitrary pairing. Fixed evaluation order also doubles as the destination-role priority order.
 _CANDIDATE_ROLES: Tuple[int, ...] = (EntityRole.SHOPKEEPER, EntityRole.WORKER, EntityRole.GUARD)
 _ROLE_APTITUDE_ATTR = {

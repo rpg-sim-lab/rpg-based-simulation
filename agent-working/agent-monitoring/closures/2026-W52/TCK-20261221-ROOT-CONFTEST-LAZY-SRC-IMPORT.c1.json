@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "8858107a391d9ea1ce1f7d4eddf58ee77f839d4a",
+  "close_ts": "2026-12-22T16:56:28Z",
+  "closure_id": "TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT",
+    "claude-TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT-1797958586442"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a544fb4c-8e48-4dff-9f6d-05cc4a1c8de2": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "a544fb4c-8e48-4dff-9f6d-05cc4a1c8de2"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT",
+  "tier": "standard",
+  "writer": "hand"
+}

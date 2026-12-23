@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "af7c1cf46b517cdc46831af55c2c44459df0af8f",
+  "close_ts": "2026-12-22T12:17:26Z",
+  "closure_id": "TCK-20261222-HOST-QUEUE-V6-TESTS-SHARE-A-SLEEP-MARKER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-HOST-QUEUE-V6-TESTS-SHARE-A-SLEEP-MARKER",
+    "claude-TCK-20261222-HOST-QUEUE-V6-TESTS-SHARE-A-SLEEP-MARKER-1797941845181"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "16e0746e-cca7-41c8-974a-7a4328a1cb25": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "16e0746e-cca7-41c8-974a-7a4328a1cb25"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-HOST-QUEUE-V6-TESTS-SHARE-A-SLEEP-MARKER",
+  "tier": "hotfix",
+  "writer": "hand"
+}

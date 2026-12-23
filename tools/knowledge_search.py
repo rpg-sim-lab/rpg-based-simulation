@@ -8,7 +8,7 @@ Subcommands:
 Corpus (targeted — not the full codebase):
   agent-working/tickets/done/TCK-*.md            → ## Request Summary section only
   agent-working/stored_artifacts/*/investigation.md → first 500 characters
-  agent-working/tickets/working_log.csv          → title + summary per row
+  agent-working/tickets/working_log.csv          → title + summary per row, plus pending shard rows
   docs/ (excluding archive/, lab/) → heading-aware chunks
 
 Embedding model: all-MiniLM-L6-v2 via sentence-transformers (~22 MB, cached after first run)
@@ -23,7 +23,6 @@ Usage:
 """
 
 import argparse
-import csv
 import json
 import os
 import re
@@ -42,10 +41,17 @@ _TOOLS_DIR = Path(__file__).resolve().parent
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 from hybrid_retrieval import hybrid_fuse_and_filter  # noqa: E402
+from working_log_writer import read_working_log_rows  # noqa: E402
+
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[1])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
-from tools.agent_working_paths import KNOWLEDGE_INDEX, STORED_ARTIFACTS, TICKETS  # noqa: E402
+from tools.agent_working_paths import (  # noqa: E402
+    AGENT_MONITORING,
+    KNOWLEDGE_INDEX,
+    STORED_ARTIFACTS,
+    TICKETS,
+)
 
 # Anchored to this file's checkout, not the process cwd: the MCP server can be started from any directory
 # and must still resolve the index of the worktree it belongs to.
@@ -99,8 +105,8 @@ def _extract_request_summary(text: str) -> str:
     return body[:500]
 
 
-def _extract_working_log_rows(csv_path: Path) -> list[dict]:
-    """Read working_log.csv, return list of {id, title, summary, path} dicts.
+def _extract_working_log_rows(csv_path: Path, data_root: Path | None = None) -> list[dict]:
+    """Read working_log.csv (and, with `data_root`, the pending shard rows), return {id, title, summary, path} dicts.
 
     Read-only: this function never opens csv_path in a write/append mode. Exact-content
     duplicate rows (e.g. the whole-block squash-merge duplication documented in
@@ -113,47 +119,43 @@ def _extract_working_log_rows(csv_path: Path) -> list[dict]:
     skipped_embedded_header_duplicates = 0
     skipped_exact_content_duplicates = 0
     seen_content = set()
-    if not csv_path.exists():
-        return rows
     try:
-        with open(csv_path, newline="", encoding="utf-8-sig") as fh:
-            reader = csv.DictReader(fh)
-            for row in reader:
-                # Common column name variants across project evolution
-                ticket_id = (
-                    row.get("ticket_id") or row.get("id") or row.get("ID") or ""
-                ).strip()
-                title = (
-                    row.get("title") or row.get("Title") or row.get("name") or ""
-                ).strip()
-                summary = (
-                    row.get("summary")
-                    or row.get("Summary")
-                    or row.get("description")
-                    or row.get("request_summary")
-                    or ""
-                ).strip()
-                if not ticket_id and not title:
-                    continue
-                # A data row whose ticket_id is literally the header's own column name is
-                # an embedded duplicate header row (e.g. agent-working/tickets/working_log.csv:1594 from
-                # a whole-block merge duplication), not a real corpus document.
-                if ticket_id == "ticket_id":
-                    skipped_embedded_header_duplicates += 1
-                    continue
-                content_key = (ticket_id, title, summary)
-                if content_key in seen_content:
-                    skipped_exact_content_duplicates += 1
-                    continue
-                seen_content.add(content_key)
-                rows.append(
-                    {
-                        "id": ticket_id or title,
-                        "title": title,
-                        "summary": summary,
-                        "path": str(csv_path),
-                    }
-                )
+        for row in read_working_log_rows(csv_path, data_root, with_source=True):
+            # Common column name variants across project evolution
+            ticket_id = (
+                row.get("ticket_id") or row.get("id") or row.get("ID") or ""
+            ).strip()
+            title = (
+                row.get("title") or row.get("Title") or row.get("name") or ""
+            ).strip()
+            summary = (
+                row.get("summary")
+                or row.get("Summary")
+                or row.get("description")
+                or row.get("request_summary")
+                or ""
+            ).strip()
+            if not ticket_id and not title:
+                continue
+            # A data row whose ticket_id is literally the header's own column name is
+            # an embedded duplicate header row (e.g. agent-working/tickets/working_log.csv:1594 from
+            # a whole-block merge duplication), not a real corpus document.
+            if ticket_id == "ticket_id":
+                skipped_embedded_header_duplicates += 1
+                continue
+            content_key = (ticket_id, title, summary)
+            if content_key in seen_content:
+                skipped_exact_content_duplicates += 1
+                continue
+            seen_content.add(content_key)
+            rows.append(
+                {
+                    "id": ticket_id or title,
+                    "title": title,
+                    "summary": summary,
+                    "path": row["source_path"],
+                }
+            )
     except Exception as exc:
         print(f"Warning: could not read {csv_path}: {exc}", file=sys.stderr)
     if skipped_embedded_header_duplicates:
@@ -232,7 +234,7 @@ def _collect_corpus(corpus_root: Path) -> list[dict]:
 
     # 3. agent-working/tickets/working_log.csv — title + summary per row
     wl_path = corpus_root / TICKETS / "working_log.csv"
-    rows = _extract_working_log_rows(wl_path)
+    rows = _extract_working_log_rows(wl_path, corpus_root / AGENT_MONITORING / "data")
     for row in rows:
         combined = f"{row['title']} {row['summary']}".strip()
         if not combined:
@@ -664,6 +666,8 @@ def _corpus_source_paths(corpus_root: Path) -> list[str]:
                          if os.path.isfile(f"{e.path}/investigation.md"))
     if (corpus_root / TICKETS / "working_log.csv").exists():
         paths.append(str(TICKETS / "working_log.csv"))
+    paths.extend(str(p)[prefix:] if p.is_absolute() else str(p)
+                 for p in (corpus_root / AGENT_MONITORING / "data").glob("*/*.working_log.jsonl"))
     docs_dir = corpus_root / "docs"
     if docs_dir.is_dir():
         paths.extend(str(p)[prefix:] for p in _iter_doc_files(docs_dir))
