@@ -360,3 +360,41 @@ def test_runner_command_is_capped_and_lists_only_allowlisted(tmp_path: Path, cap
     assert "rpg_light.sh" in command
     assert "tests/tools/test_a.py" in command
     assert "test_b.py" not in command
+
+
+TWO_LISTED = {**BASE, "tests/tools/test_a.py": "", "tests/tools/test_b.py": "", "tests/tools/test_c.py": "import src.x\n"}
+
+
+def test_runner_runs_a_named_listed_file_alone(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Runner runs a named listed file alone."""
+    _plant(tmp_path, TWO_LISTED)
+    assert preflight_run.main(["--root", str(tmp_path), "--dry-run", "tests/tools/test_a.py"]) == 0
+    command = capsys.readouterr().out
+    assert command.startswith("timeout -k 10 120 ")
+    assert command.rstrip().endswith("-q tests/tools/test_a.py")
+
+
+def test_runner_full_list_gets_the_longer_timeout(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Runner full list gets the longer timeout."""
+    _plant(tmp_path, TWO_LISTED)
+    assert preflight_run.main(["--root", str(tmp_path), "--dry-run"]) == 0
+    command = capsys.readouterr().out
+    assert command.startswith("timeout -k 10 240 ")
+    assert command.rstrip().endswith("-q tests/tools/test_a.py tests/tools/test_b.py")
+
+
+@pytest.mark.parametrize(
+    ("name", "reason"),
+    [("tests/tools/test_c.py", "reaches src"), ("tests/tools/test_gone.py", "no such file"), ("src/x.py", "not a test_*.py")],
+)
+def test_runner_refuses_the_whole_call_for_one_unlisted_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], name: str, reason: str
+) -> None:
+    """Runner refuses the whole call for one unlisted name."""
+    _plant(tmp_path, TWO_LISTED)
+    started: list[object] = []
+    monkeypatch.setattr(preflight_run.subprocess, "run", lambda *a, **k: started.append(a))
+    assert preflight_run.main(["--root", str(tmp_path), "tests/tools/test_a.py", name]) == 2
+    out = capsys.readouterr().out
+    assert f"{name}: " in out and reason in out
+    assert started == []
