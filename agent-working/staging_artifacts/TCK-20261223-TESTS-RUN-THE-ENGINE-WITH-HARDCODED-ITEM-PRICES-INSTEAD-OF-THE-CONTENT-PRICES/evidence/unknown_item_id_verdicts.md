@@ -1,6 +1,6 @@
 # Tests that name an item the content does not have: verdicts (read 2026-12-23, no run)
 
-Source: unknown_item_id_scan.txt (102 rows). The scan finds the nine ids other than `gold` anywhere as a literal, and any other unknown id (and `gold`) in an ItemStack, item_id or yields_item position. It does NOT see unknown ids in equipment slots or loot tables (test_durability_repair.py has `iron_helmet`, for example): extend it before the final list.
+Source: unknown_item_id_scan.txt (102 rows). The scan finds the nine ids other than `gold` anywhere as a literal, and any other unknown id (and `gold`) in an ItemStack, item_id or yields_item position. It does NOT see unknown ids in equipment slots or loot tables (test_durability_repair.py has `iron_helmet`, for example): the scan was extended for them on 2026-12-23, see below.
 
 What tells the refusals apart: the interaction path writes `rejections_delta[UNKNOWN_ITEM_REJECTION_KEY]` and a rejection event with ReasonCode.UNKNOWN_ITEM (src/engine/interaction.py), so a test can assert its absence. The transfer resolver answers INVENTORY_FULL for an unknown item too, so there only a content item proves anything.
 
@@ -21,12 +21,26 @@ What tells the refusals apart: the interaction path writes `rejections_delta[UNK
 
 Paths are under tests/unit unless they start with integration.
 
-## Still to check
-- resource/test_conservation_rejection_paths.py carried_food_not_carried (bread): does an unknown food give the same reason? Use travel_ration.
-- observability/test_run_ledger.py (bread, 4 uses): does the ledger read the item table?
-- integration/pipeline/test_mutation_boundary.py: legendary_sword (is the update stripped whatever the item is?) and gold at line 184 (asserts that resource_transfers is empty, which the resolver may do for any intent).
-- ai/test_food_observation.py (berries), domains/progression/test_phase6_possession_understanding_service.py (broken_mug: the item is meant to be junk; is "unknown" the point?).
-- Not read yet: domains/adventure/test_phase3_route_generator.py:136 (ore), domains/faction/test_faction_decision_phase.py:207 (ORE), economy/test_economy_health_monitor.py:122 (gold_coin), world/test_risen.py:31 (potion), world/test_guild_pipeline.py:59.
+All rows above are done (2026-12-23). Findings while doing them:
+- shop_1: the resolver checks the bag before the building, so the refusal is the full bag; the test now asserts INVENTORY_FULL.
+- INVENTORY_FULL trace: 16 stacks in the 16 default slots, so the bag is full for a known item.
+
+## Checked after the first list, 2026-12-23
+| test | verdict |
+|---|---|
+| resource/test_durability_repair.py test_broken_weapon_reverts_range | FIXED: `desert_bow` is an item in neither table, so its `if bow` skipped every assertion, on main too. Now basic_bow (range 3), no `if` |
+| integration/pipeline/test_mutation_boundary.py test_mutation_boundary_strips_unauthorized_intents | FIXED: a resolved intent also leaves resource_transfers empty, so the test could not see a missing strip. Now a content item, and intent_results must be empty |
+| same file, legendary_sword | iron_sword: the update is stripped whatever the item is; changed so that the item cannot be the reason |
+| resource/test_conservation_rejection_paths.py carried_food_not_carried | travel_ration; same reason |
+| observability/test_run_ledger.py (4 uses) | travel_ration: the ledger's diet check reads the food class of what was eaten |
+| ai/test_food_observation.py (berries) | no change: node and ground item win before any item is read |
+| domains/progression/test_phase6_possession_understanding_service.py (broken_mug) | no change: the table gives only the estimated value, which is not asserted |
+| domains/adventure/test_phase3_route_generator.py (ore), domains/faction/test_faction_decision_phase.py (ORE), world/test_guild_pipeline.py | no change: a subject, a node kind, a yield nobody harvests |
+| economy/test_economy_health_monitor.py (gold_coin) | no change: shows that carried stacks are not counted as wealth |
+| world/test_risen.py (potion) | no change: corpse_remains tests only for raw meat |
+
+### Equipment slots and loot lists (scan extended; unknown_item_id_scan_after_fix.txt)
+No change, the item table is not read or the id is never applied: test_campaign_orchestrator.py (sword, sword_iron: keys and round trip), test_campaign_state.py, test_plan_revision.py (wooden_stick is "not the iron sword"), test_event_extractor_equipment_multislot.py, test_event_extractor_progression.py, test_classes_loadouts.py, test_lifecycle.py (Excalibur: the intent is read, not applied), test_durability_repair.py armour decay (iron_plate, iron_helmet: decay counts slots). Declares it itself: test_rpg_math.py heavy_anvil, test_rpg_advancement.py iron_plate.
 
 ## No change: the item table is not what the test is about
 - Declares the item itself: test_race_conditions_v2.py, test_economy_hardening.py, test_buy_price_independent_of_host_timing.py, test_rpg_advancement.py.

@@ -41,11 +41,11 @@ def test_inventory_weight_preservation_delta():
     entity = (V2EntityBuilder(1)
         .kind("HERO")
         .location(0, 0)
-        .inventory(items=[ItemStack("iron_ore", 2)], max_slots=10, max_weight=5.0)
+        .inventory(items=[ItemStack("iron_ore", 2)], max_slots=10, max_weight=2.5)
         .build())
     state = AuthoritativeState(tick=1, seed=42, entities={1: entity})
     
-    # Adding 1 more iron ore (2.0) should fail as it exceeds 5.0
+    # Two iron ore weigh 2.0; one more (1.0) should fail as it exceeds 2.5
     update = StateUpdate(entity_updates={
         1: EntityUpdate(entity_id=1, inventory=InventoryUpdate(items_add=[ItemStack("iron_ore", 1)]))
     })
