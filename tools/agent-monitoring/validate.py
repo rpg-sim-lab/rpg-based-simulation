@@ -29,7 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vocabulary import CANONICAL_TIERS, PATH_REASONS, SKIP_REASONS, WORKFLOW_PHASES, infer_workflow, is_known_agent  # noqa: E402
-from monitoring_shard_paths import shard_paths  # noqa: E402
+from monitoring_shard_paths import read_paths, shard_paths  # noqa: E402
 import gate_verdicts  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
@@ -95,7 +95,7 @@ def stale_shard_count(db_path: Path, data_dir: Path) -> int:
     return sum(
         1
         for source in ("runs", "events", "tools")
-        for shard in shard_paths(data_dir, source)
+        for shard in read_paths(data_dir, source)
         if shard.stat().st_mtime > db_mtime
     )
 
@@ -353,7 +353,7 @@ def load_data_glob_with_line_count(data_dir: Path, source: str) -> "tuple[list, 
     separately, same ticket)."""
     records = []
     total_lines = 0
-    shards = shard_paths(data_dir, source)
+    shards = read_paths(data_dir, source)
     for shard in shards:
         shard_records, shard_lines = load_jsonl_with_line_count(shard)
         records.extend(shard_records)
@@ -453,7 +453,7 @@ def compute_tool_row_report(data_dir: Path, max_listed: int = 20) -> str:
     """Report-only: tools-shard lines the loader cannot parse, named `file:line`. A torn line is skipped
     by every reader, so it is invisible unless counted here."""
     bad = []
-    for shard in shard_paths(data_dir, "tools"):
+    for shard in read_paths(data_dir, "tools"):
         lines = [line.strip() for line in shard.read_text(errors="replace").splitlines() if line.strip()]
         for i, line in enumerate(lines, 1):
             try:

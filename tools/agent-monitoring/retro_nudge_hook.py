@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from validate import load_data_glob  # noqa: E402
 from retro_cutoff import latest_retro_week_end_ts  # noqa: E402
-from week_close_nudge import nudge_message, weeks_needing_close  # noqa: E402
+from week_close_nudge import close_nudge  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -117,7 +117,7 @@ def _nudges(session_id: str) -> list:
             f"DONE since the last dated retro report (threshold {THRESHOLD}). "
             "Run /agent-monitoring-retro to review the accumulated data."
         )
-    close_message = nudge_message(weeks_needing_close(RUNS_FILE))
+    close_message = close_nudge(RUNS_FILE)
     if close_message and (not session_id or _once("close-week", close_message, session_id)):
         messages.append(close_message)
 

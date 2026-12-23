@@ -47,6 +47,10 @@ def _store_file(main: Path, name: str) -> Path:
     return main / ".git" / store.STORE_DIRNAME / "data" / WEEK / name
 
 
+def _only_file(main: Path, kind: str) -> Path:
+    return main / ".git" / store.STORE_DIRNAME / store.ONLY_DIRNAME / WEEK / f"{kind}.jsonl"
+
+
 def _row(n: int, ts: str = "2026-12-22T01:00:00Z") -> str:
     return json.dumps({"ts": ts, "n": n})
 
@@ -104,7 +108,8 @@ def test_the_store_mode_writes_the_store_only(clone, monkeypatch):
     target = _shard(worktree, "wt.tools.jsonl")
     assert writer.write_line(target, _row(1))
     assert not target.exists()
-    assert _store_file(main, target.name).read_text() == _row(1) + "\n"
+    assert not _store_file(main, target.name).exists()
+    assert _only_file(main, "tools").read_text() == _row(1) + "\n"
 
 
 def test_this_ticket_lands_the_dual_write():

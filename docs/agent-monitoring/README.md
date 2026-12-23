@@ -417,8 +417,8 @@ already recorded, so record the second closure of a reopened ticket with `record
 The kinds that hooks write continually (`tools`, `manual_actions`, `context_over`, `precompact`, `reset_boundary`,
 `role_boundary`, `governing_edits`) are also written to `<git-common-dir>/agent-monitoring/data/<week>/`, with the same
 file names. One clone has one store, shared by its worktrees. Git still gets every row and every reader still reads git.
-The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), or `shards` to stop writing the store.
-Do not set `store` before TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD.
+The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), `shards` to stop writing the store, or
+`store` (set only by TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY; see "Store-only rows" below).
 
 ```
 python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]
@@ -428,6 +428,29 @@ It counts the rows of each kind on both sides, prints each differing file and th
 difference. A git file with no store file (another host's rows) is listed apart and fails only when its branch is
 checked out in a worktree of this clone; such a checkout with code older than the dual write fails that way. Run it
 before a week is closed: after the fold, a row the store lost no longer shows, and the command only warns.
+
+### Store-only rows
+
+In `store` mode a row of those kinds is written only to `<git-common-dir>/agent-monitoring/only/<week>/<kind>.jsonl`.
+If that write fails it goes to the git shard instead, and a cloud session (`CLAUDE_CODE_REMOTE=true`, whose clone is
+thrown away) always writes the git shard. So every row is in one place, whatever mix of old and new trees wrote it.
+
+```
+python3 tools/agent-monitoring/monitoring_store_export.py --week <YYYY-Www>   # or --all, the current week included
+```
+
+It copies the store rows into `data/<week>/<host-id>@store.<kind>.jsonl` (host id: `<git-common-dir>/agent-monitoring/host-id`);
+commit those files. The week close runs it for the week it closes. The export files are never folded into the weekly
+file or deleted: folding drops exact duplicates, and two hosts would rewrite one file on two branches. Two branches that
+export one week conflict (`.gitattributes` turns union merge off for them): run the export again. A git file that is not
+a prefix of the store file is refused and reported.
+
+Readers take a tree's files plus the store rows its export files do not hold yet (`monitoring_shard_paths.read_paths()`),
+so a row counts once with or without the export commit. These see a store row only after it is exported and committed:
+readers of a git ref (`--ref` modes), `main_integrity_report.py`, the ops dashboard
+(`src/api/agent_ops_dashboard/ingest.py`), `tools/agent_replay*`, and every reader on the other host.
+
+Rollback: set `MODE` back to `both`, run the export with `--all`, commit.
 
 ## Closing a finished week
 
