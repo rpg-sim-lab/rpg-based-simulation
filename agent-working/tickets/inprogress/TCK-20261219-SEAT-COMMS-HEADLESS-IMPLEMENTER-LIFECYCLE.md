@@ -76,7 +76,9 @@ Built 2026-12-23 from plan.md (sections 6 and 9 override the earlier ones). Depa
 
 Planner review of c12d2260b (F1-F4, S1-S3) fixed 2026-12-23: a stop is checked and the worker spawned under one lock hold; the shared search server starts without the worker's marker, seat or credential overrides; the run is marked notified only when every line is posted (and the host lead is told of a refused action at any end status, not only `blocked`); an unknown planner seat is refused at start. Other detached processes a worker can start: `git gc`/maintenance after a commit (inherits the marker, short-lived, ended with the run's processes at the deadline); the post-commit reindex runs in the foreground.
 
-## Test Summary
+Planner code review (agent-working-planner-u24, 2026-12-23): c12d2260b NEEDS_CHANGES, F1 a stop could be lost between the check and the spawn, F2 the shared search server inherited the run marker, F3 a refused-action line could be lost for good, F4 an unknown planner was accepted; probe kit c8aa5cb7 not cleared (K1-K8). OK at 302020141 and kit GO (sha256 d28557155764894479e80c615a8d871a2de85ccde4dfa1a87b3714f29e934f06): it read the code diff c12d2260b..63a1e8ca8, the kit diff and the dry-run log and reran its lost-stop script; it did not run the tests. Departure beyond the review list, kept by the planner: the host lead is told of a refused action at any end status (#1093 7933612626).
+
+Kit dry run with a fake claude found a bug also present in c8aa5cb7: `grep -m1 -o` returned the run id twice, so `wait` said "no run" and the table was read from a running worker. Fixed before the ask. Real probe queued as q312.
 - 2026-12-23 light runs: `tests/tools/test_session_*.py` and `test_ci_workflow_test_coverage.py`, 1351 passed. New: `test_session_headless_runs.py`, `test_session_headless_worker.py` (a fake `claude` script; no real launch).
 - After the review fixes: `tests/tools/test_session_*.py`, `test_search_shared.py`, `test_seat_*.py`, `test_status_lines.py`, 1446 passed.
 - mypy on the new files: clean. Staged code-health ratchet: exit 0.
