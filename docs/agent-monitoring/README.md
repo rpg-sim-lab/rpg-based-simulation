@@ -452,6 +452,10 @@ readers of a git ref (`--ref` modes), `main_integrity_report.py`, the ops dashbo
 
 Rollback: set `MODE` back to `both`, run the export with `--all`, commit.
 
+**Who closes the week.** ubuntu: agent-working-planner (decided by the ubuntu lead, 2026-12-23). u24:
+agent-working-planner-u24, committed by its implementer. A missed close loses nothing: the rows wait in that host's
+store, SessionStart names the finished week, and a later close exports them.
+
 ## Closing a finished week
 
 Per-batch shards (`<batch>.runs.jsonl` and siblings) are folded into the canonical `runs.jsonl`,
