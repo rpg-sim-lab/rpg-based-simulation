@@ -95,6 +95,8 @@ the ledger. Lines live under the session state root, never in the repo.
 A planner can hand one bounded step to a disposable `claude -p` worker instead of messaging a long-lived implementer
 (C1; `tools/sessions/headless_cli.py`). Allowed for `agent-working-planner-u24` with `agent-working-implementer-u24`
 workers (#1093 7978657505), one at a time for now.
+The project settings allow `start` without a prompt (#1093 7984123846); the grant check inside `start` is what
+refuses other seats, and whether auto mode honours that line is not yet tested.
 
 ```bash
 python3 -m tools.sessions.headless_cli start --ticket <TCK> --role agent-working-implementer-u24 --phase build \

@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-23T07:10:41.010443Z", "ticket_id": "TCK-20261223-HEADLESS-START-ALLOW-LINE-IN-SETTINGS", "title": "A planner can start a background worker without the owner's yes each time", "status": "DONE", "summary": "Allow headless_cli start in the project settings, owner-approved.", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
