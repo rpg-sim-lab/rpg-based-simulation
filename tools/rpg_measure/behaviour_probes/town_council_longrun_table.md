@@ -3,6 +3,10 @@
 3 worlds, seeds 42-49, 7,200 ticks. Cells are base / head. Shas confirmed from record file names and docs `sha`.
 Every cell's death count and alive-at-end per species match its metrics doc.
 
+## Summary
+
+Human deaths, crowded_frontier: not clearly up. The per-seed differences average +1.9 with a spread of about 4.4 over 8 seeds (by seed 42-49: +4, +0, +0, -1, +9, -4, +0, +7).
+
 ## Alarms and hard checks
 
 Head run's own judge against the base run (summary.json and report.md): alarm=False, compared=True; report has an Alarms section: False, a Not measured section: False. The docs files hold no alarm field, only the checks below.
@@ -121,7 +125,7 @@ People-on-people pairs in head and not in base: ['orc/orc_clan > human/trio']
 | human/trio > orc/orc_clan | 87 | 32 | 8 | 9 |
 | orc/orc_clan > human/merchant_league | 62 | 74 | 15 | 14 |
 | orc/orc_clan > human/town_council | 652 | 638 | 52 | 57 |
-| orc/orc_clan > human/trio | 33 | 66 | 8 | 12 |
+| orc/orc_clan > human/trio | 26 | 66 | 6 | 12 |
 
 ## frontier_living_world
 
@@ -292,6 +296,77 @@ People-on-people pairs in head and not in base: none
 | human/merchant_league > human/bandit_company | 96 | 96 | 16 | 16 |
 | human/town_council > human/bandit_company | 474 | 474 | 80 | 80 |
 | human/trio > human/bandit_company | 52 | 52 | 14 | 14 |
+
+## Heroes (the trio)
+
+3 per seed, 24 per world and arm. frontier_living_world has no trio. Cells are base / head.
+
+### crowded_frontier
+
+| seed | trio deaths, all causes | heroes left alive | killed by, base | killed by, head |
+|---|---|---|---|---|
+| 42 | 1 / 3 | 2 / 0 | goblin_warband 1 | goblin_warband 1, orc_clan 2 |
+| 43 | 1 / 3 | 2 / 0 | bandit_company 1 | bandit_company 1, orc_clan 2 |
+| 44 | 3 / 3 | 0 / 0 | goblin_warband 3 | goblin_warband 3 |
+| 45 | 0 / 0 | 3 / 3 | none | none |
+| 46 | 0 / 3 | 3 / 0 | none | goblin_warband 2, orc_clan 1 |
+| 47 | 1 / 0 | 2 / 3 | goblin_warband 1 | none |
+| 48 | 3 / 3 | 0 / 0 | goblin_warband 3 | goblin_warband 3 |
+| 49 | 0 / 3 | 3 / 0 | none | orc_clan 3 |
+| total | 9 / 18 | 15 / 6 | bandit_company 1, goblin_warband 8 | bandit_company 1, goblin_warband 9, orc_clan 8 |
+
+### urban_political
+
+| seed | trio deaths, all causes | heroes left alive | killed by, base | killed by, head |
+|---|---|---|---|---|
+| 42 | 1 / 1 | 2 / 2 | bandit_company 1 | bandit_company 1 |
+| 43 | 0 / 0 | 3 / 3 | none | none |
+| 44 | 3 / 3 | 0 / 0 | bandit_company 3 | bandit_company 3 |
+| 45 | 3 / 3 | 0 / 0 | bandit_company 3 | bandit_company 3 |
+| 46 | 3 / 3 | 0 / 0 | bandit_company 3 | bandit_company 3 |
+| 47 | 0 / 0 | 3 / 3 | none | none |
+| 48 | 0 / 0 | 3 / 3 | none | none |
+| 49 | 1 / 1 | 2 / 2 | bandit_company 1 | bandit_company 1 |
+| total | 11 / 11 | 13 / 13 | bandit_company 11 | bandit_company 11 |
+
+Not counted above: hero_guild bodies born later on base (world, seed, eid): crowded_frontier 43 40; crowded_frontier 46 41; crowded_frontier 47 39; urban_political 49 31. Births of that culture on head: none.
+
+## Trio and orcs per seed, crowded_frontier
+
+| seed | trio > orc attacks | orc > trio attacks | orc deaths | trio deaths |
+|---|---|---|---|---|
+| 42 | 5 / 9 | 13 / 11 | 4 / 4 | 1 / 3 |
+| 43 | 56 / 9 | 4 / 12 | 4 / 5 | 1 / 3 |
+| 44 | 0 / 0 | 0 / 0 | 3 / 5 | 3 / 3 |
+| 45 | 11 / 2 | 1 / 11 | 3 / 3 | 0 / 0 |
+| 46 | 0 / 7 | 0 / 7 | 3 / 3 | 0 / 3 |
+| 47 | 0 / 3 | 1 / 8 | 1 / 2 | 1 / 0 |
+| 48 | 0 / 0 | 0 / 0 | 2 / 2 | 3 / 3 |
+| 49 | 15 / 2 | 7 / 17 | 3 / 0 | 0 / 3 |
+| total | 87 / 32 | 26 / 66 | 23 / 24 | 9 / 18 |
+
+Exchanges of seed 43, one row per trio-and-orc pair:
+
+| arm | trio eid | orc eid | trio attacks | orc attacks | first tick | last tick |
+|---|---|---|---|---|---|---|
+| base | 31 | 34 | 23 | 1 | 2626 | 2880 |
+| base | 32 | 38 | 20 | 2 | 4447 | 4755 |
+| base | 32 | 35 | 2 | 0 | 4989 | 5124 |
+| base | 31 | 38 | 11 | 0 | 6160 | 6410 |
+| base | 31 | 35 | 0 | 1 | 6401 | 6401 |
+| head | 32 | 34 | 3 | 6 | 943 | 1002 |
+| head | 31 | 34 | 6 | 6 | 976 | 1068 |
+
+Reading: seed 43 on base holds 56 of the 87 trio > orc attacks, spread over several exchanges (ticks 2626-6410) in which the orc rarely attacks back; it is not one fight. On head seed 43, trio eids 31 and 32 are killed by orc eid 34 by tick 1068, so they make no later attacks. Why the head's trio and orcs meet earlier is cause not traced (the records hold no positions or decisions).
+
+## Last orc in seeds 43 and 44
+
+Seed 43: head's last orc: eid 36 tick 6373 COMBAT by goblin/goblin_warband eid 30. The same eid on base: eid 36 tick 6373 COMBAT by goblin/goblin_warband eid 30.
+- orc eid 35, alive at end on base; on head: eid 35 tick 4406 DEFEAT by human/town_council eid 20
+
+Seed 44: head's last orc: eid 36 tick 6646 COMBAT by human/merchant_league eid 12. The same eid on base: eid 36 tick 6419 COMBAT by human/merchant_league eid 19.
+- orc eid 35, alive at end on base; on head: eid 35 tick 6004 COMBAT by goblin/goblin_warband eid 30
+- orc eid 38, alive at end on base; on head: eid 38 tick 5895 COMBAT by goblin/goblin_warband eid 30
 
 ## Record faults (footers, all 24 cells)
 

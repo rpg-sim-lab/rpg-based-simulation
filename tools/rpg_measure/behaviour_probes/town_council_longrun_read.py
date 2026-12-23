@@ -1,13 +1,15 @@
 """Item 8 stage 8d long run, base against head. Started from r3b-trace/read_nightly.py (new paths, ref2 dropped).
 
 Run from the folder that holds both downloads: python3 -I -B town_council_longrun_read.py [download_dir] > table.md
-The trio is the eids that are hero_guild in the base records; they are labelled "trio" in both arms.
+The trio is the eids that are hero_guild at tick 1 in the base records; they are labelled "trio" in both arms.
+A hero_guild body born later on base keeps that culture name (on head such births read town_council).
 A first strike is the first attack row between two bodies in a cell, in either direction.
 """
 import collections as C
 import glob
 import json
 import re
+import statistics
 import sys
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
@@ -32,7 +34,7 @@ for g in A:
         DOC[g, d["world"], d["seed"]] = d["metrics"][0]
 assert len(D) == 48 and len(DOC) == 48 and set(D) == set(DOC), (len(D), len(DOC))
 
-TRIO = {(w, s): {r["eid"] for r in R if r["type"] == "body" and r["culture"] == "hero_guild"}
+TRIO = {(w, s): {r["eid"] for r in R if r["type"] == "body" and r["culture"] == "hero_guild" and r["tick"] == 1}
         for (g, w, s), R in D.items() if g == "base"}
 
 
@@ -103,6 +105,30 @@ def cell(key):
             seen.add(frozenset((x, y)))
             first[name(x), name(y)] += 1
     c["atk"], c["first"], c["person"] = atk, first, person
+    trio = TRIO[w, s]
+
+    def how(d):
+        k = d.get("killer")
+        by = name(k["eid"]) + f" eid {k['eid']}" if k else "no killer"
+        return f"eid {d['eid']} tick {d['tick']} {d['cause']} by {by}"
+
+    c["trio_n"] = len(trio)
+    c["trio_dead"] = [d for d in deaths if d["eid"] in trio]
+    c["trio_killer"] = C.Counter(bodies[d["killer"]["eid"]]["culture"] if d.get("killer") else d["cause"] for d in c["trio_dead"])
+    orcs = [e for e, b in bodies.items() if b["species"] == "orc"]
+    c["orc_dead"] = sorted((d for d in deaths if d["species"] == "orc"), key=lambda d: d["tick"])
+    c["orc_alive"] = sorted(set(orcs) - dead)
+    c["last_orc"] = how(c["orc_dead"][-1]) if c["orc_dead"] else "none died"
+    c["orc_how"] = {d["eid"]: how(d) for d in c["orc_dead"]}
+    ex = {}
+    for a in sorted(attacks, key=lambda a: a["tick"]):
+        x, y = a["attacker"]["eid"], a["victim"]["eid"]
+        if (x in trio and y in orcs) or (x in orcs and y in trio):
+            t, o = (x, y) if x in trio else (y, x)
+            v = ex.setdefault((t, o), dict(t=0, o=0, first=a["tick"], last=a["tick"]))
+            v["t" if x == t else "o"] += 1
+            v["last"] = a["tick"]
+    c["exchanges"] = ex
     return c
 
 
@@ -132,6 +158,15 @@ def pair(a):
 print("# 8d long run: head cd5fac2f3 (run 51291042786) against base 1e60394da (run 51284656186)")
 print("\n3 worlds, seeds 42-49, 7,200 ticks. Cells are base / head. Shas confirmed from record file names and docs `sha`.")
 print("Every cell's death count and alive-at-end per species match its metrics doc.\n")
+
+def human(g, se):
+    return sum(n for (sp, _), n in X[g, W[0], se]["dk"].items() if sp == "human")
+
+
+diff = [human("head", se) - human("base", se) for se in SEEDS]
+print("## Summary\n")
+print(f"Human deaths, {W[0]}: not clearly up. The per-seed differences average {statistics.mean(diff):+.1f} with a spread of "
+      f"about {statistics.stdev(diff):.1f} over 8 seeds (by seed 42-49: {', '.join(f'{d:+d}' for d in diff)}).\n")
 
 print("## Alarms and hard checks\n")
 s = json.load(open(f"{ROOT}/nightly/nightly-batch-other/summary.json"))
@@ -210,6 +245,56 @@ for w in W:
                   if (k[0] in town and foes(k[1])) or (k[1] in town and foes(k[0])))
     table(["attacker > victim", "attacks base", "attacks head", "first strikes base", "first strikes head"],
           [[pair(k), a["base"][k], a["head"][k], f["base"][k], f["head"][k]] for k in keys])
+
+print("## Heroes (the trio)\n")
+print("3 per seed, 24 per world and arm. frontier_living_world has no trio. Cells are base / head.\n")
+for w in (W[0], W[2]):
+    print(f"### {w}\n")
+    rows = [[se, " / ".join(str(len(X[g, w, se]["trio_dead"])) for g in A),
+             " / ".join(str(X[g, w, se]["trio_n"] - len(X[g, w, se]["trio_dead"])) for g in A)]
+            + [", ".join(f"{k} {n}" for k, n in sorted(X[g, w, se]["trio_killer"].items())) or "none" for g in A] for se in SEEDS]
+    t = {g: total(g, w, "trio_killer") for g in A}
+    dead = {g: sum(t[g].values()) for g in A}
+    rows.append(["total", f"{dead['base']} / {dead['head']}", f"{24 - dead['base']} / {24 - dead['head']}"]
+                + [", ".join(f"{k} {n}" for k, n in sorted(t[g].items())) for g in A])
+    table(["seed", "trio deaths, all causes", "heroes left alive", "killed by, base", "killed by, head"], rows)
+
+born = sorted((w, se, e) for (g, w, se), R in D.items() if g == "base"
+              for e in (r["eid"] for r in R if r["type"] == "body" and r["culture"] == "hero_guild" and r["tick"] > 1))
+print("Not counted above: hero_guild bodies born later on base (world, seed, eid): "
+      + "; ".join(f"{w} {se} {e}" for w, se, e in born) + ". Births of that culture on head: none.\n")
+assert not any(r["type"] == "body" and r["culture"] == "hero_guild" for (g, *_), R in D.items() if g == "head" for r in R)
+
+print(f"## Trio and orcs per seed, {W[0]}\n")
+
+
+def side(c, i):
+    return sum(v[i] for v in c["exchanges"].values())
+
+
+rows = [[se] + [" / ".join(str(side(X[g, W[0], se], i)) for g in A) for i in ("t", "o")]
+        + [" / ".join(str(len(X[g, W[0], se]["orc_dead"])) for g in A),
+           " / ".join(str(len(X[g, W[0], se]["trio_dead"])) for g in A)] for se in SEEDS]
+rows.append(["total"] + [" / ".join(str(sum(side(X[g, W[0], se], i) for se in SEEDS)) for g in A) for i in ("t", "o")]
+            + [" / ".join(str(sum(len(X[g, W[0], se][f]) for se in SEEDS)) for g in A) for f in ("orc_dead", "trio_dead")])
+table(["seed", "trio > orc attacks", "orc > trio attacks", "orc deaths", "trio deaths"], rows)
+print("Exchanges of seed 43, one row per trio-and-orc pair:\n")
+table(["arm", "trio eid", "orc eid", "trio attacks", "orc attacks", "first tick", "last tick"],
+      [[g, t, o, v["t"], v["o"], v["first"], v["last"]] for g in A
+       for (t, o), v in sorted(X[g, W[0], 43]["exchanges"].items(), key=lambda kv: kv[1]["first"])])
+print("Reading: seed 43 on base holds 56 of the 87 trio > orc attacks, spread over several exchanges (ticks 2626-6410) "
+      "in which the orc rarely attacks back; it is not one fight. On head seed 43, trio eids 31 and 32 are killed by orc "
+      "eid 34 by tick 1068, so they make no later attacks. Why the head's trio and orcs meet earlier is cause not traced "
+      "(the records hold no positions or decisions).\n")
+
+print("## Last orc in seeds 43 and 44\n")
+for se in (43, 44):
+    b, h = X["base", W[0], se], X["head", W[0], se]
+    print(f"Seed {se}: head's last orc: {h['last_orc']}. The same eid on base: "
+          f"{b['orc_how'].get(h['orc_dead'][-1]['eid'], 'alive at end')}.")
+    for e in b["orc_alive"]:
+        print(f"- orc eid {e}, alive at end on base; on head: {h['orc_how'].get(e, 'alive at end')}")
+    print()
 
 print("## Record faults (footers, all 24 cells)\n")
 for g in A:
