@@ -1,4 +1,4 @@
-"""Run the existing EventExtractor unit tests under the recorder plugin, and load/compare/regenerate the committed fixtures."""
+"""Run the existing EventExtractor unit tests under the recorder plugin (compared with the committed corpus fixture), and run the two seeded kernel scenarios live."""
 from __future__ import annotations
 
 import json
@@ -9,10 +9,11 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from tests.unit.observability.extractor_characterization.recorder_plugin import FLAGS
+
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 FIXTURE_DIR = _REPO_ROOT / "tests" / "fixtures" / "event_extractor_characterization"
 CORPUS_FIXTURE = FIXTURE_DIR / "unit_corpus.jsonl"
-KERNEL_FIXTURE = FIXTURE_DIR / "kernel_runs.jsonl"
 
 # The recorders run in a subprocess with this fixed hash seed. Event order no longer follows the seed (the emit-order fix sorts the set-listing
 # events), and ALT_HASH_SEED lets a test prove it: a second recording at another seed must be byte-identical.
@@ -20,7 +21,7 @@ _HASH_SEED = "0"
 ALT_HASH_SEED = "12345"
 
 # (world, seed, ticks): the two seeded kernel scenarios. lifecycle_full_coverage_world exercises lifecycle, biological, social and
-# progression diffs; dungeon_crawl adds combat and hazards.
+# progression diffs; dungeon_crawl adds combat and hazards. Their rows are compared between two live runs, never with a committed file.
 KERNEL_SCENARIOS = (("lifecycle_full_coverage_world", 42, 200), ("dungeon_crawl", 42, 200))
 
 # The three real_kernel tests run a Kernel without audit_mode, so wall-clock governors vary what they see; the kernel scenarios above replace them.
@@ -48,7 +49,8 @@ def run_corpus(hash_seed: str = _HASH_SEED) -> list[dict[str, Any]]:
 
 
 def run_kernel_scenario(world: str, seed: int, ticks: int, hash_seed: str = _HASH_SEED) -> list[dict[str, Any]]:
-    env = {**os.environ, "PYTHONPATH": str(_REPO_ROOT), "PYTHONHASHSEED": hash_seed}
+    env = {k: v for k, v in os.environ.items() if k not in FLAGS}  # a rollback flag left in the caller's environment must not reach the run
+    env.update(PYTHONPATH=str(_REPO_ROOT), PYTHONHASHSEED=hash_seed)
     proc = subprocess.run(
         [sys.executable, "-m", "tests.unit.observability.extractor_characterization.kernel_scenario", world, str(seed), str(ticks)],
         cwd=_REPO_ROOT, env=env, capture_output=True, text=True, timeout=300,
@@ -88,12 +90,8 @@ def differences(expected: list[dict[str, Any]], actual: list[dict[str, Any]]) ->
 
 
 def regenerate() -> None:
-    """Rewrite both fixtures from the current code. Only for an intentional change of what extract() emits, agreed with rpg-planner."""
+    """Rewrite the corpus fixture from the current code. Only for an intentional change of what extract() emits, agreed with rpg-planner."""
     write_rows(CORPUS_FIXTURE, run_corpus())
-    kernel_rows: list[dict[str, Any]] = []
-    for world, seed, ticks in KERNEL_SCENARIOS:
-        kernel_rows.extend(run_kernel_scenario(world, seed, ticks))
-    write_rows(KERNEL_FIXTURE, kernel_rows)
 
 
 if __name__ == "__main__":
