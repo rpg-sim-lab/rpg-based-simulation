@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-TWO-RUNS-OF-ONE-SEED-CAN-END-IN-DIFFERENT-STATES-WITH-EQUAL-SCORES
-phase: implementation
+phase: inprogress
 date: 2026-12-22
 tags: [determinism]
 ---
@@ -45,11 +45,11 @@ Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa
 
 ## Acceptance Criteria
 - [x] The differing paths are named from an executed run (q279); the writer is named by reading.
-- [ ] Both writers keep first-seen order and drop duplicates (no set in between), with no sort that hides the transaction order.
-- [ ] Every other place in `src/` where a set of strings becomes a list or tuple that reaches state is listed in the ticket: fixed here if it is the same one-line shape, filed otherwise.
-- [ ] The engine fingerprint of the anchor runs is unchanged.
-- [ ] Runs of both keys under different PYTHONHASHSEED values end with one `end_state_hash`.
-- [ ] A test fails on the old code and passes on the new.
+- [x] Both writers keep first-seen order and drop duplicates (no set in between), with no sort that hides the transaction order.
+- [x] Every other place in `src/` where a set of strings becomes a list or tuple that reaches state is listed in the ticket: fixed here if it is the same one-line shape, filed otherwise.
+- [x] The engine fingerprint of the anchor runs is unchanged.
+- [x] Runs of both keys under different PYTHONHASHSEED values end with one `end_state_hash`.
+- [x] A test fails on the old code and passes on the new.
 
 ## Related Tickets
 - TCK-20261221-SIMQ-ANCHOR-TOLERANCES-COME-FROM-THE-MEASURED-RUN-SPREAD-NOT-ONE-RUN
@@ -87,9 +87,35 @@ Diff the end states first, then fix the one writer.
 Revert the PR.
 
 ## Implementation Notes
+- `StateUpdate.merge_many` and `ResourceTransactionSystem.resolve_all` hold the transaction ids as dict keys instead of a set. Nothing is sorted.
+- The four removal id lists in `merge_many` (`entities_remove`, `ground_items_remove`, `corpses_remove`, `scars_remove`) hold ints (`LocalScarState.id` is an int) and stay sets.
+
+### Set-to-order sites in `src/` (AC3)
+Found by an AST sweep for iteration and conversion of locally built sets (`observability/` and `lab/` excluded), plus a grep of set-typed annotations and set-typed state fields. By reading, not executed. The sweep does not follow a set through a return value or an unannotated parameter. No other site of the same defect was found, so nothing is filed.
+
+| Site | Why it does not carry hash order into state |
+|---|---|
+| `systems/strategic_systems/blocker_lifecycle.py` (resolved blocker ids) | String ids. The list order reaches only the appended copies and the removal list of one update; `intelligence.py` sorts blockers before use. |
+| `core/group_update_merge.py`, `engine/pipeline_phases/groups.py`, `systems/world_systems/groups.py` | Int ids. |
+| `core/dirty.py`, `engine/apply_plan.py`, `engine/pipeline_phases/occupancy.py`, `api/read_model_cache.py` | Int ids. |
+| `domains/culture/deriver.py` | Set of region ids becomes dict key order in `CampaignState.region_cultures`; serialization and the bridge into the episode state both iterate it `sorted`. |
+| `domains/culture/applicator.py`, `progression/leveling.py`, `domains/world_emergence/quest_grammar.py` | Order-free (same result in any order: tag counts, one skill's bonus, membership). |
+| `engine/military_conflict.py` | Sums region centre halves, which add exactly in any order. |
+| `engine/tactical.py` (learned skills) | Ties are broken by id. |
+| `core/state.py`, `domains/campaigns/` (set-typed identity fields), `platform/spatial_hash.py`, `domains/world_emergence/models.py` | Sorted. |
+| `world/perception/gate.py` | Transient signal dict, not state. |
+| `testing/scenario_runner.py` (`detected_route_families`), `worldassembly/resolver.py` (error message), `rendering/`, `api/agent_ops_dashboard/` | Report, message or view output, not state. |
 
 ## Test Summary
+All executed on head `fd70ab489` (host kit q291, output `/mnt/data2/rpg-measure/txn-order/out_run2`):
+- `tests/unit/resource/test_processed_transaction_ids_keep_first_seen_order.py`: fails on the base `src/`, passes on head.
+- Tests: 3639 passed, 4 skipped. Code health gate rc 0. Mypy gate rc 0 with empty output, which is what it prints when there is no new error.
+- `urban_political` seed 42 at 1,000 and 2,000 ticks under `PYTHONHASHSEED` 1, 2, 3: one `end_state_hash` per key, equal to base at seed 1. Engine fingerprint unchanged.
+- Limit: base at seed 1 gave the same state, so these state runs do not show the old defect. The q279 run and the unit test do.
 
 ## Files Changed
+- `src/core/updates.py`, `src/engine/economy.py`
+- `tests/unit/resource/test_processed_transaction_ids_keep_first_seen_order.py`
+- `docs/guidelines/intentional_divergences.md` (2.283), `docs/parity_ledger/substrate.yaml` (SUB-405)
 
 ## Completion Summary
