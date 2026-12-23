@@ -4215,6 +4215,14 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (cross-process determinism of durable state).
 - **Verification**: `tests/unit/resource/test_processed_transaction_ids_keep_first_seen_order.py`.
 
+### 2.284 A Due Body Takes The Background Sweep Slot First (ch04 section 1; STRAT-PERF-001; STRAT-377; TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT)
+- **Legacy Behavior**: the sweep rotated all non-urgent bodies it selected by `tick % count` and did not look at whose goal pass was due. With the urgent tiers filling the budget it gave one slot, so a body could miss its goal pass on many of its due ticks in a row.
+- **New Behavior**: due bodies take the slots first, rotated by their own due passes, with the bound of ch04 section 1. A due body now enters the sweep also where the sweep interval does not divide the cadence. Urgent tiers, budgets, cadences and the slot count are unchanged.
+- **Expected effect**: more goal passes per tick when the budget is full, since the slots go to bodies that use them. A body that is not due can lose a slot it had: it has no goal pass then, but its concerns, craft or collect completion, closed-target clearing, capacity cap and return to town can wait until its next due pass.
+- **Rationale**: **Bug Fix** (rpg-planner plan OK and design-fit verdict, 2026-12-23).
+- **Verification**: `tests/unit/domains/optimization/test_strategic_work_queue.py`.
+- **Limits**: the bound restarts on a birth or death in the group and on a mode change. Why many bodies are urgent at once is not addressed.
+
 ### 2.285 No Role Or Kind Name Grants A Partner, Cost, Quest, Routine Or Birth Privilege (ch01; ch04; ch07; CONFLICT-03; ID-02; TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED)
 - **Legacy Behavior**: a hostile SHOPKEEPER stayed a partner candidate; a SHOPKEEPER candidate silently cost 20 gold; every non-HERO's quest benefit was halved; a HERO's QUEST project got +10 routine utility; two HERO parents pulled a child's strength, agility and constitution toward the ceiling.
 - **New Behavior**: hostility alone removes a candidate; no candidate carries a hire cost; quest benefit is never halved; no routine boost reads HERO, SHOPKEEPER or GUARD; the parents' occupations do not shape genetics.
