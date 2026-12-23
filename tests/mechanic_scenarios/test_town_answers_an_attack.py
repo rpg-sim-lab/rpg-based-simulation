@@ -22,7 +22,7 @@ def _body(i, faction, archetype, **extra):
 def _world():
     entities = [
         _body(BANDIT, "bandit_company", "bandit_cutpurse"),
-        _body(SHOPKEEPER, "town_council", "village_worker", hp=500, max_hp=500),
+        _body(SHOPKEEPER, "town_council", "village_worker", hp=100, max_hp=100, atk=10, def_stat=0),  # the archetype's own hp and power, so the bandit judges it can win
         *(_body(i, "town_council", "frontier_guard") for i in (NEAR, MID, FAR)),
     ]
     return make_state(entities=entities, tick=1, seed=SEED, world_time=1200)
@@ -31,23 +31,27 @@ def _world():
 def _run(ticks: int = 40):
     kernel = Kernel(profile=PROD_SMALL, state=_world(), rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
                     executor=LocalSequentialExecutor())
-    first, closest = {}, {}
+    first, closest, reported = {}, {}, {}
     try:
         for _ in range(ticks):
             kernel.tick_once()
             for i, entity in kernel._state.entities.items():
                 if entity.cognition.memory.dangers:
                     first.setdefault(i, entity.cognition.memory.dangers[0])
+                    reported.setdefault(i, set()).update(d.affected_id for d in entity.cognition.memory.dangers)
                 closest[i] = min(closest.get(i, entity.navigation.position[0]), entity.navigation.position[0])
+        shopkeeper = kernel._state.entities[SHOPKEEPER].combat
     finally:
         kernel.shutdown()
-    return first, closest
+    return first, closest, reported, (shopkeeper.alive, shopkeeper.hp, shopkeeper.last_attacker_id)
 
 
 def test_guards_in_earshot_hold_a_report_and_walk_towards_it_and_a_far_one_does_not():
-    first, closest = _run()
+    first, closest, reported, (alive, hp, last_attacker) = _run()
 
+    assert alive and hp < 100 and last_attacker == BANDIT, "the bandit must really hit the shopkeeper, or this scenario shows nothing"
     assert {NEAR, MID} <= set(first), "the guards within earshot must learn of the attack"
+    assert SHOPKEEPER in reported[NEAR] and SHOPKEEPER in reported[MID], "the report must be about the shopkeeper being attacked"
     assert FAR not in first
     assert BANDIT not in first and SHOPKEEPER not in first
     assert closest[NEAR] < START[NEAR] and closest[MID] < START[MID]
