@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Planner commands for disposable headless implementer workers: start, wait, runs, stop; `report` is the worker's.
+"""Planner commands for disposable headless implementer workers: start, wait, runs, stop, end; `report` is the
+worker's.
 
     python3 -m tools.sessions.headless_cli start --ticket TCK-... --role <role> --phase build --step "..." \\
         --planner <seat> --worktree <path> [--branch <topic>]
     python3 -m tools.sessions.headless_cli wait <run_id>      # 0 ok, 1 ended otherwise, 2 no such run, 3 quiet
     python3 -m tools.sessions.headless_cli runs [--all]
     python3 -m tools.sessions.headless_cli stop <run_id>
+    python3 -m tools.sessions.headless_cli end <ticket>     # removes the finished worker's worktree, after checks
 
 TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE.
 """
@@ -25,6 +27,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from tools.sessions import headless_end as he  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
 from tools.sessions import headless_worker as hw  # noqa: E402
@@ -147,6 +150,14 @@ def stop(a: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def end(a: argparse.Namespace) -> int:
+    done = he.end(_REPO_ROOT, st.state_root(_REPO_ROOT), a.ticket, Path.cwd())
+    print(f"removed {done.worktree} (PR #{done.pr}); branch {done.branch} is kept")
+    if done.saved_rows:
+        print(f"saved {done.saved_rows} monitoring rows; commit: {' '.join(done.saved_to)}")
+    return EXIT_OK
+
+
 def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Disposable headless implementer workers.")
     sub = ap.add_subparsers(dest="verb", required=True)
@@ -169,12 +180,13 @@ def _parser() -> argparse.ArgumentParser:
     w.add_argument("--poll", type=float, default=5.0)
     sub.add_parser("runs").add_argument("--all", action="store_true")
     sub.add_parser("stop").add_argument("run_id")
+    sub.add_parser("end").add_argument("ticket")
     return ap
 
 
 def main(argv: list[str] | None = None) -> int:
     a = _parser().parse_args(argv)
-    handler = {"start": start, "report": report, "wait": wait, "runs": runs, "stop": stop}[a.verb]
+    handler = {"start": start, "report": report, "wait": wait, "runs": runs, "stop": stop, "end": end}[a.verb]
     try:
         return handler(a)
     except (hr.RunRefused, st.StateError) as exc:
