@@ -118,38 +118,48 @@ def test_corpus_recording_is_identical_under_a_second_hash_seed():
 
 # -- the two live kernel runs --
 
-KernelRun = tuple[int, list[dict[str, Any]], list[dict[str, Any]]]  # (ticks, rows at the pinned hash seed, rows at the other)
+KernelRun = tuple[tuple[str, int, int], list[dict[str, Any]]]  # ((world, seed, ticks), rows at the pinned hash seed)
 
 # Rollback-path and both-modes configs: the ones that emit on most ticks of a real run. The others emit a handful of events in 200 ticks, so no count is asserted for them.
 _CONFIGS_WITH_CONTENT = ("all_off_normal", "all_off_light", "off_ENABLE_PUSH_EVENT_SHAPERS_PHASE2")
 _MIN_EMITTING_TICKS = 50
 
 
+# The two runs are separate fixtures so that no single test pays for both inside the per-test time limit (tests/conftest.py).
 @pytest.fixture(scope="module", params=corpus.KERNEL_SCENARIOS, ids=[s[0] for s in corpus.KERNEL_SCENARIOS])
 def kernel_run(request: pytest.FixtureRequest) -> KernelRun:
-    """One world run twice, at the pinned hash seed and at another: (ticks, rows, rows at the other seed). A run that does not finish fails here."""
-    world, seed, ticks = request.param
-    return ticks, corpus.run_kernel_scenario(world, seed, ticks), corpus.run_kernel_scenario(world, seed, ticks, corpus.ALT_HASH_SEED)
+    """One world run at the pinned hash seed. A run that does not finish fails here."""
+    return request.param, corpus.run_kernel_scenario(*request.param)
 
 
-def test_kernel_run_covers_every_tick_and_is_the_same_under_a_second_hash_seed(kernel_run: KernelRun) -> None:
-    """One row per tick, all in LIGHT mode, and the same rows at both hash seeds."""
-    ticks, rows, other = kernel_run
+@pytest.fixture(scope="module")
+def other_seed_rows(kernel_run: KernelRun) -> list[dict[str, Any]]:
+    """The same world run again at the other hash seed."""
+    return corpus.run_kernel_scenario(*kernel_run[0], corpus.ALT_HASH_SEED)
+
+
+def test_kernel_run_covers_every_tick_in_light_mode(kernel_run: KernelRun) -> None:
+    """One row per tick, all in LIGHT mode."""
+    (_, _, ticks), rows = kernel_run
     assert len(rows) == ticks
     assert {r["mode"] for r in rows} == {ObservabilityMode.LIGHT.value}
-    assert other == rows
+
+
+def test_kernel_run_is_the_same_under_a_second_hash_seed(kernel_run: KernelRun, other_seed_rows: list[dict[str, Any]]) -> None:
+    """The same rows at both hash seeds."""
+    assert other_seed_rows == kernel_run[1]
 
 
 def test_kernel_run_configs_with_real_content_still_emit(kernel_run: KernelRun) -> None:
     """An extractor path that goes silent in a real run fails here; no totals or digests are pinned."""
-    _, rows, _ = kernel_run
+    _, rows = kernel_run
     emitting = {config: sum(r["results"][config][0] > 0 for r in rows) for config in _CONFIGS_WITH_CONTENT}
     assert all(n >= _MIN_EMITTING_TICKS for n in emitting.values()), emitting
 
 
 def test_kernel_run_built_in_flags_equal_the_default_flags(kernel_run: KernelRun) -> None:
     """The state a kernel builds emits what an empty flag override emits, on every tick."""
-    _, rows, _ = kernel_run
+    _, rows = kernel_run
     assert [r["call"] for r in rows if r["results"]["as_built"] != r["results"]["default_flags"]] == []
 
 
