@@ -97,7 +97,11 @@ Kit `/mnt/data2/rpg-measure/goal-sweep/test_kit_v1.sh` (executed through the hos
 - q313, head 6e2180bf7: one failure, `tests/architecture/test_phase18_import_boundaries.py::test_systems_do_not_import_engine_outside_pinned_exceptions` (C step 1505 passed, 1 failed). Fixed in fc4432d30: the queue computes due ticks itself.
 - q316, head fc4432d30: green. Queue tests 34 passed; importers, mechanic scenarios and parity gate 1506 passed; the hungry-blacksmith case passed merged with c0ae1285a, unedited; mypy and code health steps passed. Outputs `goal-sweep/out_test2`.
 - Control (q316, new tests on main b14ebe93e's queue file): 25 failed, 9 passed, so the bound tests fail on the old code.
-- Not run yet: the sweep probe (miss rate, goal passes per tick, two hash seeds) and the 7,200-tick risk-list run.
+- q323 sweep probe (executed; kit e7cbf401, evidence 10a08d018, under fc4432d30, base b14ebe93e; 3 worlds x seeds 42-43 x 2,000 ticks): spies read-only, hashseed 0 == 1, head differs from base in every cell, 0 errors, 0 blind.
+  No head pass served fewer due bodies than the base queue on the same state (passes_head_due_short 0). Missed due goal passes: base 785/16428 (4.8%), head 148/15277 (1.0%). Goal passes per tick 1.30 -> 1.26.
+  Longest run of missed due passes per body: base up to 80, head 2. On head's states the base queue comparison gives due gained 256, due lost 35, not-due lost 228 (concern due 66).
+  Limits: the two arms' trajectories differ; the concern cost is read from queue membership, not measured; the max(1, N-s+1) bound is proved by the unit test, not by this run (no per-body N recorded).
+- No own 7,200-tick run: the risk-list run is one nightly-batch.yml run on the PR head.
 
 ## Files Changed
 - src/systems/strategic_systems/work_queue.py, src/systems/strategic_systems/intelligence.py (one argument)
