@@ -8,12 +8,23 @@ artifact_type: plan
 tags: []
 ---
 
-# Plan, Step A (DRAFT 2: awaits the probe, then design-fit review, then rpg-planner; no src change yet)
+# Plan, Step A (DRAFT 3: probe read, awaits the A3 resume check (q314), then design-fit review, then rpg-planner; no src change yet)
 
 Code facts below are read, not executed. Reading-only history is in `investigation.md`; cases are in `test_plan.md`.
 
 ## Measured so far
 Run q277 on the old test expectations: 37 failed, 31 passed. A1 5/6, A2 6/6, A3 1/6, A4 gap 40 0/12, A4 gap 6 1/12, A5 6/6, A6 6/6. A7 is split to `TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE`. A1 and A3 expectations were then changed by rpg-planner's rulings of 2026-12-23; not run since.
+
+## Probe (q305, head f6fe5c8a1, 2026-12-23)
+
+Scenario file: 29 failed, 25 passed: A1 1 (goblin 43), A3 5 (all but goblin 42), A4 23 of 24. A2, A5, A6 pass.
+
+- **A4 writers.** Every held-run step toward the finished target is written by `tactical_objective.pursue_objective` -> `_reach_location_step` -> `_walk_to`. In the carried cases the held run also lacks the twin's REGROUP write (`destination_suppression.regroup_to_town_update`, from the fused strategic pass): the reader that lets an objective own the direction. Both are in the table; the probe names no other writer.
+- **A4, one shape the predicate may not fix.** Goblin 42 and 49, gap 6, not carried, tick 23: both runs end a flight leg; the twin's strategic pass writes the next leg in the same tick (`intelligence.py:559`) and the held run does not. By reading, the held body still has `p1` as its current ACTIVE project, so this may be project switching rather than a direction reader. Not proven. Run A4 after change 1; if these stay red, it is a second cause to name before any further edit.
+- **A3 gaps.** Each gap starts with a move completion. For most, the gap length equals the ticks to the next tactical decision, which is change 2's cause. Three do not:
+  - goblin 43 t38 and goblin 49 t58 (11 ticks, dist 7, predator closing): the brain ran next tick and chose no flight. A wake rule alone leaves these red under the current `_breaks` reading; the q314 check is about this reading.
+  - small_plant_eater 45 t42 (19 ticks, next decision after 9).
+- **Cornered body.** At (40, 40) a flight leg is written with target equal to position. Under change 2 such a leg completes at once, so the brain would run every tick while the body is cornered. Bounded (one decision per tick per cornered body); decide in review whether a zero-length leg wakes.
 
 ## Change 1 (A4): a resolved objective gives no direction
 
