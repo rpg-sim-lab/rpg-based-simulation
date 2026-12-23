@@ -1,0 +1,255 @@
+---
+status: active
+layer: platform
+authority: P1
+audience: agent
+ticket_id: TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF
+phase: open
+date: 2026-12-24
+tags: [platform, observability, security]
+---
+
+# TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF
+
+## Title
+Take Dependabot #1196's seven compose image bumps by hand, fix the stale pin comments, and prove the stack live
+
+## Status
+OPEN
+
+## Tier
+hotfix
+
+## Type
+chore
+
+## Priority
+P2
+
+## Route
+R1
+
+## Estimate
+files 3; src 0; layers 0
+
+## Request Summary
+Dependabot #1196 ("compose-minor-patch group with 7 updates", head a29368b9e, CI 24 success / 4 skipped) moves seven
+pinned images in `compose.yaml`. Owner decision: platform takes the Dependabot PRs (#1093 8004243369), and lead-planner
+asked for a stack proof as #1066 did for redis. The PR changes only the `image:` lines, so the comments next to them
+would name replaced versions as current (redis, prometheus, ntfy, redis_exporter, and the already stale alloy and tempo
+comments), and the redis_exporter comment would cite a compatibility proof for the old pair. This ticket replaces
+#1196, as TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF replaced #1038. #1196 closes when this PR
+merges (the owner merges).
+
+## Scope
+- `compose.yaml`, the same seven image lines as #1196, each `tag@sha256:<multi-arch index digest>`:
+  - `redis:8.12.0-alpine` -> `8.12.2-alpine` (`sha256:7c001f908c1f...ddb2`)
+  - `prom/prometheus:v3.16.0` -> `v3.17.0` (`sha256:a6f2ddb4d32d...761c`)
+  - `binwiederhier/ntfy:v2.38.3` -> `v2.38.4` (`sha256:921f9adcb868...5559`)
+  - `oliver006/redis_exporter:v1.99.0` -> `v1.100.0` (`sha256:726d1dfe7f19...52ea9`)
+  - `grafana/grafana:13.3.2` -> `13.4.0` (`sha256:0dcf4655bb13...68b2`)
+  - `grafana/alloy:v1.22.0` -> `v1.23.0` (`sha256:b209f37fad44...fb74`)
+  - `grafana/tempo:3.1.1` -> `3.1.2` (`sha256:9864b014568a...0b731`)
+
+  platform-planner checked all seven digests against the Docker Hub tags API on 2026-12-24: all match #1196. The
+  implementer checks them again with `docker buildx imagetools inspect` (index digest, not a platform manifest).
+- The comments next to those lines: redis (8.12.2, the verification date; still moves with redis-py 8, uv.lock has
+  redis-py 8.2.0), prometheus (v3.17.0), ntfy (v2.38.4 and this ticket), redis_exporter (v1.100.0; "proven by the live
+  run in" the new record), alloy (the comment still says v1.20.1), tempo (the comment still describes 3.0.3). The
+  grafana line has no version comment; add none. Change a `mem_limit` only if check 7 measures one over its limit, with
+  the anon and anon + active_file numbers in the comment, as the existing ones do.
+- Release notes: platform-planner's pre-read is in Implementation Notes. The implementer re-reads the redis 8.12.1 and
+  8.12.2 notes, and the Grafana 13.4.0 and Alloy 1.23.0 breaking-change sections, and records any disagreement.
+- Secrets for the run (see Run plan step 0). The old `platform` worktree that held `docker/secrets/` is gone, so the
+  files are recreated in a stable place outside every worktree.
+- The proof run, recorded at `docs/runbooks/records/2026-12-<dd>-compose-image-bumps.md` in the shape of the
+  2026-12-04 record. Evidence goes to
+  `agent-working/stored_artifacts/TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF/run-2026-12-<dd>/`
+  as .txt or .jsonl, not .log or .json.
+
+## Run plan
+**Host: ubuntu.** Nothing in this plan starts (no pull, build, container start or prune) before lead-planner's GO.
+
+### Gates, in order
+1. Owner decision #1093 8004243369 (platform takes #1196) and lead-planner's request for a stack proof (2026-12-24).
+2. This plan's commit sha goes to lead-planner, which checks it.
+3. GO and the host slot from lead-planner, after the overnight test chain (until about 04:00 local). RPG keeps first
+   claim (#715 6911759453). At start: MemAvailable >= 3.5 GB, loadavg1 < 1.5, swap flat, no pytest or measurement run
+   on the host.
+
+### Disk (read on 2026-12-24, read-only)
+Docker root is `/data/docker` (overlayfs), on `/data` (`/dev/sdb1`, 99G, 79G used, 16G free, **84 %**). `/` is 78 %.
+The named volumes `platform_*` (6, 737 MB) are under the Docker root. `docker system df`: images 13.47 GB, 2.53 GB
+reclaimable (untagged older versions of these same images: grafana 2.03/2.01 GB, alloy 957/946 MB and so on); build
+cache 3.07 GB, 88 MB reclaimable.
+
+What the run needs:
+| item | compressed (amd64, Docker Hub) | on disk, estimate |
+|---|---|---|
+| grafana/grafana:13.4.0 | 518 MB | 2.0-2.1 GB |
+| grafana/alloy:v1.23.0 | 196 MB | 0.96 GB |
+| prom/prometheus:v3.17.0 | 119 MB | 0.39 GB |
+| redis:8.12.2-alpine | 45 MB | 0.17 GB |
+| grafana/tempo:3.1.2 | 41 MB | 0.18 GB |
+| binwiederhier/ntfy:v2.38.4 | 37 MB | 0.13 GB |
+| oliver006/redis_exporter:v1.100.0 | 5 MB | 0.02 GB |
+| **seven pulls** | **about 1.0 GB** | **about 3.9 GB** |
+| backend + ai_worker rebuild (src changed since 12-05) | | up to 1.5 GB |
+| volume growth in a 15-30 min run | | under 0.3 GB |
+| **budget** | | **about 5.5 GB** |
+
+On-disk figures are the local sizes of the current versions; layers shared with images already present make the real
+figure lower. 79 + 5.5 = 84.5 of 99 GB is 85 %, the stop line, so the plan frees space first:
+
+- **Step 0a, before the pulls:** list the untagged images (`docker images --filter dangling=true`) into
+  `$RUN/preflight.txt`, check each is an older version of a compose image (`platform-*` or the third-party images
+  above), then `docker image prune -f` (untagged images only; no `-a`, no volume, container or build-cache prune).
+  Expected gain about 2.5 GB, giving about 77 % before the pulls and about 82 % after them and the build.
+- **Start rule:** `/data` under 80 % and at least 10 GiB free after 0a. Otherwise stop and report.
+- **After pulls and build:** any filesystem at 85 % or more means the stack does not start; report.
+- **During the run:** `stack_guard.sh` with `MAX_DISK_PCT=85`, `DISK_PATHS="/ /data"`, MIN_AVAIL_MIB 1500,
+  MAX_SWAP_MIB 7500.
+- **After the run (step 10):** the replaced versions (grafana 13.3.2, alloy 1.22.0 and the rest) are untagged by the
+  pulls. Run `docker image prune -f` again and record `df`. This returns about 3.9 GB, leaving `/data` near 80 %.
+
+### Steps
+Scripts: copy the 12-04 kit (`agent-working/stored_artifacts/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/run-plan/`:
+`env.sh`, `sampler.sh`, `checks.sh`, `mem_summary.py`) into this ticket's `run-plan/`, with versions updated. Project
+`-p platform` (reuses the `platform_*` volumes, so redis 8.12.2 opens the 8.12.0 AOF and Prometheus replays its WAL).
+Services: the 12-04 set of 12 (backend, redis, ai_worker, prometheus, grafana, loki, alloy, docker-socket-proxy,
+node-exporter, ntfy, redis-exporter, tempo). Leave out watchdog and frontend; CI's `images (frontend)` job builds the
+frontend image.
+
+0. Preflight into `$RUN/preflight.txt`: `df -h / /data`, `docker info` root, MemAvailable, loadavg, swap, `docker ps`
+   for other projects (expect only the github-mcp-server containers; touch none), no pytest or measurement process.
+   **Secrets.** `SECRETS=/data/vboxuser/platform-secrets` (outside git and every worktree, so the next proof doesn't
+   lose them again). `mkdir -p $SECRETS`, then follow the recipe at the top of `compose.yaml` there:
+   `grafana_admin_password`, `ntfy_topic` and an empty `ntfy_token`, mode 644. Symlink the worktree's
+   `docker/secrets -> $SECRETS` (gitignored). Contents are never printed, never on argv, never copied into the repo.
+   0a. Image prune as in Disk above.
+1. Prove `tools/loadtest/stack_guard.sh` in dry mode: a memory `WOULD DOWN` and a disk `WOULD DOWN`
+   (`MAX_DISK_PCT=1 DISK_PATHS=/data`), as on 12-04.
+2. `$DC pull` of the seven bumped images plus loki, node-exporter and docker-socket-proxy (unchanged, already local)
+   into `pull.txt`.
+3. `$DC build backend ai_worker` into `build.txt`.
+4. `df` into `df_after_pull.txt`; 85 % or more: stop.
+4a. Read-only copy of `platform_redis_data` first, as in the 12-04 step 4a (project `platform` not running; the
+   redis:8.12.2 image with `--entrypoint tar`, volume mounted `:ro`). Target
+   `/data/vboxuser/platform-backups/TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF/redis_data_before.tgz`.
+   sha256 and size into `$RUN/redis_backup.txt`. Never committed; the owner keeps or deletes it.
+5. Start the guard in real mode (setsid, own log).
+6. **ntfy and Grafana credentials.** `$DC up -d ntfy`. `ntfy user list` shows whether user `grafana` exists in
+   `platform_ntfy_data` (names only); add it as in the recipe if not. `ntfy access --reset grafana` (drops the old,
+   unknown topic's ACL), then the recipe's `ntfy access grafana "$NTFY_TOPIC" write-only` through the environment
+   with output discarded, and `ntfy token add --label=grafana grafana` into `$SECRETS/ntfy_token`. The old Grafana
+   token stays in ntfy_data: count tokens only, as in `docs/runbooks/ntfy-topic-rotation.md`
+   (`ntfy token list grafana | grep -c 'tk_'`, never shown), record the count, and leave the old one (removing it puts
+   it on a command line; the owner decides).
+   Then `$DC up -d` the other 11 services. `platform_grafana_data` keeps the old admin password (Grafana applies the file
+   only to a new database), so run `grafana cli admin reset-admin-password --password-from-stdin` in the grafana
+   container with the new file on stdin. Start `sampler.sh` (setsid).
+7. About 3 minutes in: `checks.sh all` (checks 1-6 below). A red check: stop sampler and guard, `$DC down` (no -v),
+   change nothing, report to platform-planner.
+8. About 12 minutes in: checks 3 and 5 again, `docker stats --no-stream`, and the Grafana log check (8 below).
+9. At 15 minutes (never past 30): stop the sampler, `mem_summary.py` into `memory_summary.txt` (check 7),
+   `$DC down` without `-v`, scoped to project `platform`, stop the guard, `df` and `docker volume ls` into
+   `end_state.txt`. Remove the `docker/secrets` symlink; `$SECRETS` stays.
+10. Post-run image prune (Disk above), `df` into `end_state.txt`. Write the record, update the comments.
+
+### Checks (each labelled observed or validated in the record)
+1. Running image ids equal the seven pinned digests (plus the three unchanged ones).
+2. `redis_instance_info{redis_version="8.12.2"}` = 1 and `redis_up` = 1 (exporter v1.100.0 reads redis 8.12.2).
+3. ai_worker healthy (`sim_stream_consumer_up 1.0`), `XINFO GROUPS simulation:events` answers, `CONFIG GET appendonly`
+   is yes, and the redis log shows the AOF loaded with no error.
+4. All Prometheus targets up (alloy, grafana, loki, node-exporter, ntfy, prometheus, redis, rpg-backend, tempo,
+   ai_worker); the Prometheus log shows the WAL replay finished on the existing TSDB. Grafana rules load with health ok
+   and no `lastError`; the provisioned datasources and dashboards are all present (`/api/datasources`, `/api/search`).
+5. Loki accepts Alloy's pushes: `loki_write_request_duration_seconds_count` with status 204, `loki_write_sent_entries_total`
+   > 0, a Loki query for the last 10 minutes returns streams with the `level` and `component` labels; alloy's
+   `/-/ready` is 200 (its healthcheck passes).
+6. ntfy v2.38.4 deny-all still holds: anonymous publish 403, anonymous read 403, Grafana's new token publish 200.
+   Credentials over stdin (`curl -K -`); the topic is never printed.
+7. Memory, sampled every 10 s: anon and anon + active_file max against each limit, at least redis (256m),
+   redis-exporter (32m), ntfy (96m), grafana (1024m), loki (512m), alloy (384m), prometheus (512m), tempo.
+8. Grafana 13.4 start: no plugin-install error or download stall in the log (13.4.0 preinstalls the "Grafana Assistant
+   Onboarding" app plugin); time to healthy against the 120 s start_period.
+
+## Out of Scope
+- Merging or closing #1196, #1195 or #1200 (the owner merges).
+- Dependabot #1195 (node, docker/frontend.Dockerfile) and #1200 (Actions pins): reviewed on their own PRs.
+- redis-py or any `src/` change (rpg-planner).
+- Historical records under `docs/runbooks/records/`: they stay as written.
+- The owner's own ntfy subscription: the topic changes (step 6); the owner resubscribes to the new topic from
+  `$SECRETS/ntfy_topic` (named in the report, never printed).
+- A longer Alloy memory re-measure (handover queue): this run is 15-30 minutes.
+
+## Acceptance Criteria
+- `compose.yaml` has the seven new pins, each a verified multi-arch index digest; `docker compose --profile observability config -q` parses (validated).
+- No comment in compose.yaml names a replaced version as current (validated by grep).
+- Release notes for all seven recorded, with no unhandled breaking change (validated).
+- Checks 1-8 in the record with the stack_guard evidence and the `df` reads at start, after the prune, after pulls and
+  at the end (observed). Without the slot the ticket stays open with the code change ready.
+- Compose hygiene and platform-domain tests pass, as on 12-04.
+
+## Related Tickets
+- TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF (done; the precedent, replaced #1038).
+- TCK-20261111-COMPOSE-IMAGE-BUMPS-WITH-STACK-PROOF (done; replaced #878).
+- TCK-20261018-DEPS-REDIS-8 (why the redis pin moves deliberately).
+- TCK-20261111-LOKI-REJECTS-EVERY-PUSH-ON-WAL-DISK-THROTTLE (done; why disk comes first).
+
+## Related Docs
+docs/runbooks/records/2026-12-04-compose-image-bumps.md
+docs/runbooks/ntfy-topic-rotation.md
+docs/runbooks/log-shipping.md
+
+## Related Stored Artifacts
+agent-working/stored_artifacts/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/
+
+## Related Code Areas
+compose.yaml
+tools/loadtest/stack_guard.sh
+
+## Assumptions / Open Questions
+- Dependabot may refresh #1196 before this lands. The digests checked here win.
+- The secrets location `/data/vboxuser/platform-secrets` is new; it replaces the deleted `platform` worktree's copy.
+
+## Durable state, lifecycle and clocks
+No simulation state. The `platform_*` volumes are kept (down without -v). redis 8.12.2 opens the 8.12.0 AOF and
+Prometheus 3.17 replays the 3.16 WAL in place (checks 3 and 4). The ntfy ACL and token for user `grafana` and the Grafana
+admin password change (step 6); the new values live only in `$SECRETS`.
+
+## Problem
+#1196 changes seven image lines but none of the comments next to them, so compose.yaml would name replaced versions
+as current and cite a redis/exporter proof for the old pair. Nothing would have run the new versions together.
+
+## Approach
+Take the same seven pins by hand, fix the comments, and prove the new versions together in a short live run with
+the 12-04 kit, after freeing the disk the pulls need.
+
+## Revert Path
+Revert the PR's compose.yaml hunk. redis 8.12.2 -> 8.12.0 is a patch step within 8.12 with no persistence format
+change in the notes; if 8.12.0 cannot read the AOF, restore the volume from the run's pre-`up` copy (path in step 4a;
+sha256 in the record). Overwriting a volume is a delete: the planner notes it in the ticket first.
+
+## Implementation Notes
+### Release notes pre-read (platform-planner, 2026-12-24)
+Read by a research subagent; the redis and grafana digests and the grafana breaking section re-checked by the planner.
+- redis 8.12.1 (TLS handshake hang over 1024 connections; we use no TLS) and 8.12.2 (security: Lua `SCRIPT DEBUG`
+  use-after-free, Sentinel config injection, ACL revoked-user commands, Vector Sets crash). No RDB/AOF format change.
+- prometheus v3.17.0: security (Go 1.26.10, x/net, `/graph` open redirect). Changes touch k8s SD, `info()`,
+  `__type__` relabelling, the otlp-deltatocumulative flag. We use no rule_files, feature flags or k8s SD. No TSDB format change.
+- ntfy v2.38.4: security only (5 GHSAs: email headers, email rate limit, web-push auth). No config change.
+- redis_exporter v1.100.0: cluster-discovery panic fix, Sentinel, CONFIG GET metrics. `--redis.addr` unchanged.
+- grafana 13.4.0: one breaking change, the annotations `alertId` query parameter is dropped (`docker/grafana` has no
+  `alertId`). CVE-2026-88965 (no detail). Jaeger exporter deprecated (we set no `GF_TRACING`). Provisioning always
+  creates folder metadata. The Assistant Onboarding app plugin is preinstalled (check 8).
+- alloy v1.23.0: breaking changes only in otelcol HTTP receivers, fluentforward, `alloy convert`,
+  prometheus.remote_write metadata metrics, pyroscope.enrich, `--cluster.wait-for-size`; none used. `loki.source.docker`
+  keeps positions on reload; `loki.process` stage validation moved to load time (we use stage.json and stage.labels).
+- tempo 3.1.2: dependency CVEs and an overrides race fix. No config key change.
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
