@@ -85,7 +85,7 @@ def test_a_grouped_lodger_far_from_its_anchor_stays_in_bed_until_rested_and_is_c
 
 
 def _lodged(project_status=ProjectStatus.ACTIVE, objective_status=ObjectiveStatus.RESOLVED, current=True, functional=True):
-    subject = _with_project(hero(1, INN_AT, action=None, project=False), objective_status, project_status, current=current)
+    subject = _with_project(hero(1, INN_AT, project=False), objective_status, project_status, current=current)
     subject = replace(subject, navigation=replace(subject.navigation, lodged_in=INN_ID))
     k = kernel([subject], beds=2)
     if not functional:
@@ -119,6 +119,15 @@ def test_the_lodged_state_itself_keeps_the_objective_resolved():
     try:
         stays = place_leavers(k._state, StateUpdate(entity_updates={}))
         assert _written(stays.entity_updates.get(1) or EntityUpdate(entity_id=1)) == []
+    finally:
+        k.shutdown()
+
+
+def test_a_lodger_with_a_resolved_rest_objective_is_given_its_rest_again():
+    k = _lodged()
+    try:
+        step = pursue_objective(k._state, k._state.entities[1], [], _resolver)
+        assert step is not None and step.task.payload_set["action"] == "REST" and step.navigation is None
     finally:
         k.shutdown()
 
