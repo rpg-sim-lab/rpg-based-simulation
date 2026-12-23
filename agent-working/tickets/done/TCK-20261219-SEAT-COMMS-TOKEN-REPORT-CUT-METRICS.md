@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261219-SEAT-COMMS-TOKEN-REPORT-CUT-METRICS
-phase: inprogress
+phase: done
 date: 2026-12-19
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 token_report gains tokens per changed line, PRs per day, peer-triggered share and start-pack size, attributes headless runs, and freezes a baseline
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -107,5 +107,14 @@ real_token_usage.py). `changed_lines` on real git for 2026-12-07..13 gives 4446 
 numbers. The full report ran as q326 (see Implementation Notes).
 
 ## Files Changed
+tools/agent-monitoring/token_report.py, token_report_metrics.py (new), token_report_runs.py (new),
+token_cost_weights.json; tests/tools/test_token_report.py, test_token_report_cut_metrics.py (new),
+tests/tools/fixtures/token_report_headless_spike_s1.jsonl (new); docs/agent-monitoring/README.md; the two baseline
+reports under agent-working/agent-monitoring/reports/.
 
 ## Completion Summary
+The token report now shows the cut metrics with a before/after verdict on cost-weighted tokens (noise band 0.15),
+attributes headless sessions through their run records, and counts their openings as planner_dispatch. Both
+baselines are frozen. Carried to TCK-20261219-SEAT-COMMS-GO-LIVE (C5): C1's cut time and the after-report, which
+prints both baseline differences next to its verdict. No headless run record exists yet, so attribution is
+proven on the spike fixture only.
