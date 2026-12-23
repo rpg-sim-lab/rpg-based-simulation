@@ -12,14 +12,14 @@ from __future__ import annotations
 
 import dataclasses
 import os
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, Set
 
 import pytest
 
 MODES = ("base", "values", "shared", "content")
 _looked_up: Set[str] = set()
 _outcome: Dict[str, str] = {}
-_writes = {"rows": True}
+_writes = {"rows": True, "wrapped": False}
 
 
 def _table(mode: str, base: Dict[str, Any], content: Dict[str, Any]) -> Dict[str, Any]:
@@ -57,16 +57,21 @@ def wrap_snapshot(conftest: Any, mode: str) -> None:
     conftest._take_src_snapshot = take
 
 
+def pytest_plugin_registered(plugin: Any) -> None:
+    """Wrap the root conftest the moment it is registered: a conftest further down (tests/perf, ...) may import src while it loads."""
+    if hasattr(plugin, "_take_src_snapshot") and hasattr(plugin, "_SNAPSHOT"):
+        if plugin._SNAPSHOT is not None:
+            raise pytest.UsageError("src was imported before the plugin could wrap the snapshot")
+        wrap_snapshot(plugin, os.environ["ITEM_TABLE_MODE"])
+        _writes["wrapped"] = True
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_configure(config: Any) -> None:
-    owners: List[Any] = [p for p in config.pluginmanager.get_plugins() if hasattr(p, "_take_src_snapshot")]
-    if len(owners) != 1:
-        raise pytest.UsageError(f"expected the one root conftest, found {len(owners)}")
-    if owners[0]._SNAPSHOT is not None:
-        raise pytest.UsageError("src was imported before the plugin could wrap the snapshot")
     # under xdist the controller also gets every report but runs no test, so only the workers hold the lookups
     _writes["rows"] = hasattr(config, "workerinput") or not getattr(config.option, "numprocesses", None)
-    wrap_snapshot(owners[0], os.environ["ITEM_TABLE_MODE"])
+    if not _writes["wrapped"]:
+        raise pytest.UsageError("the root conftest was never wrapped, so the run would measure nothing")
 
 
 @pytest.hookimpl(tryfirst=True)
