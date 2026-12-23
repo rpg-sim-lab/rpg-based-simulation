@@ -103,6 +103,8 @@ Make the test table the content table, then fix the few tests that wanted the ol
 Revert the PR.
 
 ## Implementation Notes
+- 2026-12-23: 34baf8a7a4a5b065c1d363dd997d3bd0b939758e pushed to origin/rpg-ubuntu-test-item-prices (plain push, no PR) on the owner's yes in the seat window, so that testing-planner can read the plan. It holds no src or test change.
+- 2026-12-23: census run 1 paused for 8d after 9 of 79 directories; rows in evidence/run1.
 
 ## Test Summary
 
