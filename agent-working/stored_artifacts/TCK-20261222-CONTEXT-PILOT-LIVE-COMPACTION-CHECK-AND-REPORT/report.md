@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT
 artifact_type: investigation
-phase: inprogress
+phase: done
 date: 2026-12-23
 tags: [process-improvement]
 ---
@@ -21,7 +21,13 @@ tags: [process-improvement]
 - Both testing-implementer compactions happened in the middle of a ticket, and the work carried on.
 - testing-planner did not reread the rules page after its first 3 compactions.
 - No lost open item was found in any compaction, but testing-planner's summaries left out more of its note's ids each time (15 of 47, then 23 of 48). Rereading the note is what keeps them.
-- Changing the threshold, the seats or the hook is a new owner decision. This report changes nothing.
+- The owner has decided since: see "Owner decision" below.
+
+## Owner decision (2026-12-23, #1093 7982978801)
+
+- The 283k window stays on for testing-planner and testing-implementer only, with the same limits. They reread the handover note and the rules page after each compaction; at 275k without a compaction the normal reset rule returns.
+- The fix to the note check before a compaction is approved as its own ticket, TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION.
+- Correction to the comment's wording: the check does not look only at the note's time and rules version. `precompact_state` also checks for a NOW item, and compares the note's time with the seat's last commit and dispatch. The real defect is that it runs early (limit 5).
 
 ## Compactions
 

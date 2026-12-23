@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT
 artifact_type: investigation
-phase: inprogress
+phase: done
 date: 2026-12-22
 tags: [process-improvement]
 ---

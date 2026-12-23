@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT
-phase: inprogress
+phase: done
 date: 2026-12-22
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 Context pilot: check one live compaction and report on the pilot window
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -103,10 +103,16 @@ Report only; nothing to revert.
 - testing-implementer has one `precompact` row (15:10:26Z) for two compactions; none found for 13:27Z, cause not checked.
 `tools/agent-monitoring/context_pilot_report.py` (rerun it for the report; `--json` stores the numbers). Planner's plan changes are in plan.md sections 3, 4 and 5.3.
 Checks on real transcripts, 2026-12-22: pilot seats' compactions since 12-07, script against a direct count: 22 and 22, no difference in time or preTokens. `/clear` crossing function over the study's selection (sessions from 12-12 16h, next session a /clear before 12-17 12:00): 27 crossed, median 11 requests and 321,799 ITE, against the study's 11 and 0.32M. The cut-off hour is mine: the study folder records none; to 12-18 the figures are 28, 10.5 and 317,630. The 0.23M start-up figure is taken from the study and was not re-derived. The report keeps these three points.
-Still open: the live reread check, the pilot window and the report.
+The live reread check, the pilot window and the report followed (below).
 
 ### Report (2026-12-23)
-The pilot closed at its 10th compaction, 06:43:59Z. Report and numbers: `report.md` and `pilot_numbers.json` in this ticket's artifacts folder. Waiting: the planner's review, and the summary reaching the lead (AC2). testing-planner's lost-item answer for the later compactions is in the report (none found).
+The pilot closed at its 10th compaction, 06:43:59Z. Report and numbers: `report.md` and `pilot_numbers.json` in this ticket's artifacts folder. AC2 met: the summary reached the owner through the lead. testing-planner's lost-item answer for the later compactions is in the report (none found).
+
+### Owner decision (2026-12-23, #1093 7982978801)
+
+- The 283k window stays on for testing-planner and testing-implementer only, with the same limits. They reread the handover note and the rules page after each compaction; at 275k without a compaction the normal reset rule returns.
+- The fix to the note check before a compaction is approved as its own ticket, TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION.
+- Correction to the comment's wording: the check does not look only at the note's time and rules version. `precompact_state` also checks for a NOW item, and compares the note's time with the seat's last commit and dispatch. The real defect is that it runs early (limit 5).
 
 ## Test Summary
 `tests/tools/test_context_pilot_report.py`: 20 passed (rpg_light.sh). Code health ratchet on both files: rc 0.
@@ -114,6 +120,10 @@ The pilot closed at its 10th compaction, 06:43:59Z. Report and numbers: `report.
 ## Files Changed
 - tools/agent-monitoring/context_pilot_report.py (new)
 - tests/tools/test_context_pilot_report.py (new)
+- docs/guides/agent_session_reset_boundaries.md
+- docs/agent-monitoring/schema.md
+- agent-working/stored_artifacts/TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-AND-REPORT/ (report.md, pilot_numbers.json)
+- agent-working/tickets/todos/seat-communication/ (three tickets filed by the planner, carried here)
 
 ## Completion Summary
-(to be filled by the implementer)
+The reread after compaction was checked live and the pilot reported at its 10th compaction. The report went to the lead, and the owner kept the window on for the two testing seats (#1093 7982978801). No token saving is proven against a /clear typed right at 250k. Lost open items: none found.
