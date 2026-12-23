@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-TWO-RUNS-OF-ONE-SEED-CAN-END-IN-DIFFERENT-STATES-WITH-EQUAL-SCORES
-phase: inprogress
+phase: done
 date: 2026-12-22
 tags: [determinism]
 ---
@@ -15,7 +15,7 @@ tags: [determinism]
 Two runs of one seed can end in different states with equal scores
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -47,7 +47,7 @@ Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa
 - [x] The differing paths are named from an executed run (q279); the writer is named by reading.
 - [x] Both writers keep first-seen order and drop duplicates (no set in between), with no sort that hides the transaction order.
 - [x] Every other place in `src/` where a set of strings becomes a list or tuple that reaches state is listed in the ticket: fixed here if it is the same one-line shape, filed otherwise.
-- [ ] The engine fingerprint of the anchor runs is unchanged.
+- [x] The engine fingerprint of the anchor runs is unchanged.
 - [x] Runs of both keys under different PYTHONHASHSEED values end with one `end_state_hash`.
 - [x] A test fails on the old code and passes on the new.
 
@@ -60,6 +60,7 @@ Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa
 - docs/guidelines/intentional_divergences.md (2.141, an earlier hash-seed fix)
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261222-TWO-RUNS-OF-ONE-SEED-CAN-END-IN-DIFFERENT-STATES-WITH-EQUAL-SCORES/
 
 ## Related Code Areas
 - src/engine/checkpoint.py
@@ -78,7 +79,7 @@ Found by rpg-implementer on 2026-12-22 (spread run 51050927715, kit 6d40f35d58fa
 `AuthoritativeState.processed_transaction_ids`: append-only list, order must follow the order of the transactions. No new field.
 
 ## Problem
-Same seed and same inputs must give the same state. Here the scores repeat but the state does not, so the engine's own fingerprint would not show it.
+Same seed and same inputs must give the same state. Here the scores repeat but the state does not, so the engine's own fingerprint would not show it. The writers were `src/core/updates.py:537` and `src/engine/economy.py:59` (lines as fixed).
 
 ## Approach
 Diff the end states first, then fix the one writer.
@@ -111,7 +112,7 @@ All executed on head `fd70ab489` (host kit q291, output `/mnt/data2/rpg-measure/
 - `tests/unit/resource/test_processed_transaction_ids_keep_first_seen_order.py`: fails on the base `src/`, passes on head.
 - Tests: 3639 passed, 4 skipped. Code health gate rc 0. Mypy gate rc 0 with empty output, which is what it prints when there is no new error.
 - `urban_political` seed 42 at 1,000 and 2,000 ticks under `PYTHONHASHSEED` 1, 2, 3: one `end_state_hash` per key, equal to base at seed 1. Engine fingerprint unchanged.
-- Not run yet: the engine fingerprint of the 81 anchor runs on base and head. Only the two `urban_political` keys above were compared.
+- Anchor runs (CI run 51218453328, kit `f68cd8f60c3512b5e891a417402a9ec8d8eb8ee4`, base `c43df02e09b01b8f5550a2b6137c0558561d3403`, head `c5c783703ee8add136bd8e069f1ee1c9292f5b50`, `PYTHONHASHSEED=0`, `--audit-mode`): 81 of 81 keys run on each arm, 81 of 81 `fingerprint_hash` equal, 81 of 81 `end_state_hash` equal.
 - Limit: base at seed 1 gave the same state, so these state runs do not show the old defect. The q279 run and the unit test do.
 
 ## Files Changed
@@ -120,3 +121,5 @@ All executed on head `fd70ab489` (host kit q291, output `/mnt/data2/rpg-measure/
 - `docs/guidelines/intentional_divergences.md` (2.283), `docs/parity_ledger/substrate.yaml` (SUB-405)
 
 ## Completion Summary
+Both writers of `processed_transaction_ids` keep first-seen order, so the list no longer follows the hash seed. The 81 anchor runs are unchanged. PR not yet opened: rpg-planner holds it for the landing window.
+
