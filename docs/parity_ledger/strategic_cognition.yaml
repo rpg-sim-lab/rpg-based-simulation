@@ -3295,7 +3295,7 @@
     flag ENABLE_GUILD_QUEST_GENERATION (default ON since 2026-09-13, and the kernel copies
     the default into the run''s flags, so a kernel run has the visit ON unless its profile
     or state sets it OFF). The visit''s utility is `visit_utility` in data/content/strategy/guild_settings.yaml,
-    below the guild join''s `join_utility`, checked at load (divergence 2.NN; TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES).
+    below the guild join''s `join_utility`, checked when a catalog is installed (divergence 2.NN; TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES).
 
     Two deeper blockers found and resolved during investigation, both surfaced to
     and confirmed by the user before implementation: (1) TownScorer''s own target_id="town_center"

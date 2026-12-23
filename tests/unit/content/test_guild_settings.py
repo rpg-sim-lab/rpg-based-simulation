@@ -7,8 +7,12 @@ import pytest
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.guild_affinity import GuildSettingsError, guild_settings
 from src.content.schema import GuildSettingsDefinition
+from src.engine import behavior_consumers
 from src.engine.behavior_consumers import (
     configure_behavior_consumers,
+    get_catalog,
+    get_perception_gate,
+    get_pressure_resolver,
     reset_behavior_consumers,
 )
 
@@ -49,11 +53,50 @@ def test_a_join_that_is_not_above_the_visit_is_refused_naming_the_file_and_both_
 
 
 def test_the_check_runs_when_a_catalog_is_installed():
-    """Before the first tick, not at the first score: the kernel's content warmup installs its catalog through this call."""
+    """At the install, not at the first score. The kernel's content warmup installs its catalog through this call; the kernel logs a refusal and does not stop."""
     bad, good = _catalog_with(25.0, 25.0), _catalog_with(26.0, 25.0)
     try:
         with pytest.raises(GuildSettingsError, match="must be above visit_utility"):
             configure_behavior_consumers(bad)
         configure_behavior_consumers(good)
+    finally:
+        reset_behavior_consumers()
+
+
+def test_a_refused_catalog_leaves_the_installed_one_in_place():
+    good = _catalog_with(26.0, 25.0)
+    try:
+        configure_behavior_consumers(good)
+        gate, resolver = get_perception_gate(), get_pressure_resolver()
+        with pytest.raises(GuildSettingsError):
+            configure_behavior_consumers(_catalog_with(25.0, 25.0))
+        assert get_catalog() is good
+        assert get_perception_gate() is gate
+        assert get_pressure_resolver() is resolver
+    finally:
+        reset_behavior_consumers()
+
+
+def test_a_refused_catalog_is_not_installed_when_none_was():
+    bad = _catalog_with(25.0, 25.0)
+    reset_behavior_consumers()
+    try:
+        with pytest.raises(GuildSettingsError):
+            configure_behavior_consumers(bad)
+        assert (behavior_consumers._catalog, behavior_consumers._perception_gate, behavior_consumers._pressure_resolver) == (None, None, None)
+    finally:
+        reset_behavior_consumers()
+
+
+def test_a_refused_default_catalog_is_not_installed(monkeypatch):
+    """The lazy load takes the same path: a refusal there leaves nothing installed."""
+    bad = _catalog_with(25.0, 25.0)
+    bad.load_all = lambda: None
+    monkeypatch.setattr("src.content.repository.CatalogRepository", lambda root: bad)
+    reset_behavior_consumers()
+    try:
+        with pytest.raises(GuildSettingsError):
+            get_catalog()
+        assert behavior_consumers._catalog is None
     finally:
         reset_behavior_consumers()

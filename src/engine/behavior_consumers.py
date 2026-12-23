@@ -25,27 +25,29 @@ _catalog = None
 
 
 def configure_behavior_consumers(catalog: Any) -> None:
-    """Inject a pre-loaded catalog for tests or custom environments."""
+    """Install a pre-loaded catalog (the kernel's content warmup, tests, custom environments).
+
+    A catalog that fails a check raises and is not installed: the one installed before, or none, stays. The kernel logs that error and does not stop."""
     global _catalog, _perception_gate, _pressure_resolver
     from src.world.perception.gate import PerceptionGate
     from src.world.motivation.pressure_resolver import MotivationPressureResolver
-    _catalog = catalog
-    _perception_gate = PerceptionGate(catalog)
-    _pressure_resolver = MotivationPressureResolver(catalog)
+    gate = PerceptionGate(catalog)
+    resolver = MotivationPressureResolver(catalog)
     _validate_engagement_hold(catalog)
     _validate_guild_settings(catalog)
+    _catalog, _perception_gate, _pressure_resolver = catalog, gate, resolver
 
 
 def _validate_engagement_hold(catalog: Any) -> None:
-    """Load-time check of the engagement hold against the attack-interval constants (PERC-02b): a catalog that carries the record with a value that is too short is refused here, naming the
-    constants; `closing_recent_ticks` is read the same way, so a missing or sub-1 value refuses at load. A catalog with no engagement record (a test fixture catalog) is not refused here: the accessor refuses when the hold is read."""
+    """Check, when a catalog is installed, of the engagement hold against the attack-interval constants (PERC-02b): a catalog that carries the record with a value that is too short is refused here, naming the
+    constants; `closing_recent_ticks` is read the same way, so a missing or sub-1 value is refused here too. A catalog with no engagement record (a test fixture catalog) is not refused here: the accessor refuses when the hold is read."""
     if getattr(catalog, "engagement_settings", {}).get(ENGAGEMENT_SETTINGS_ID) is not None:
         engagement_hold_ticks(catalog)
         closing_recent_ticks(catalog)
 
 
 def _validate_guild_settings(catalog: Any) -> None:
-    """Load-time check that the guild join is above the guild visit: a catalog that carries the record with a bad pair is refused here. One with no guild record (a test fixture catalog) is not: the accessor refuses when a value is read."""
+    """Check, when a catalog is installed, that the guild join is above the guild visit: a catalog that carries the record with a bad pair is refused here. One with no guild record (a test fixture catalog) is not: the accessor refuses when a value is read."""
     if getattr(catalog, "guild_settings", {}).get(GUILD_SETTINGS_ID) is not None:
         guild_settings(catalog)
 
@@ -102,16 +104,10 @@ def get_role_definition(role_id: str):
 
 def _auto_init() -> None:
     """Load default catalog and initialise consumers."""
-    global _catalog, _perception_gate, _pressure_resolver
     from src.content.repository import CatalogRepository
-    from src.world.perception.gate import PerceptionGate
-    from src.world.motivation.pressure_resolver import MotivationPressureResolver
-    _catalog = CatalogRepository("data/content")
-    _catalog.load_all()
-    _perception_gate = PerceptionGate(_catalog)
-    _pressure_resolver = MotivationPressureResolver(_catalog)
-    _validate_engagement_hold(_catalog)
-    _validate_guild_settings(_catalog)
+    catalog = CatalogRepository("data/content")
+    catalog.load_all()
+    configure_behavior_consumers(catalog)
 
 
 def get_entity_signals(entity: Any, tick: Optional[int] = None) -> Dict[str, str]:

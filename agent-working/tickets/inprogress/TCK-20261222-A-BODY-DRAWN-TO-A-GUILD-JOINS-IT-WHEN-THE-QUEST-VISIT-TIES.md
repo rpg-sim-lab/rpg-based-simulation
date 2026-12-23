@@ -156,6 +156,16 @@ Yes, all of them. 24 worlds, seeds 42 to 46, no kernel run. 10 worlds have a gui
 - The load check in the accessor, not the schema, is confirmed by rpg-planner-ubuntu.
 - 2.NN is a placeholder in the divergence entry, 2.280, ch07 section 7, SOC-282 and STRAT-248: replace all five at merge.
 
+### Review notes (independent src review of b26e82664, triaged by rpg-planner-ubuntu, 2026-12-23)
+The core change is sound: 26 over 25 settles the tie.
+1. Fixed: a refused catalog stayed installed, because `configure_behavior_consumers` and `_auto_init` set `_catalog` before the checks. Both now check first, then set the three globals; `_auto_init` loads the default catalog and calls `configure_behavior_consumers`. Three tests in tests/unit/content/test_guild_settings.py. The texts now say what is true: the refusal comes when a catalog is installed, and a kernel logs it and does not stop.
+2. Fixed: the `GuildNeedScorer` docstring says a running visit is finished first, and a pending committed GUILD intention also goes first.
+3. Fixed: guild_settings.yaml says a mild need under 26 waits. No value changed.
+4. Follow-up: TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING (filed by the planner). Consequence of 1 until then, by reading: after a refusal at warmup the kernel goes on with the catalog installed before it in the same process, while the faction semantics service already holds the refused one; with none installed, the first read tries to load the default catalog again.
+5. Follow-up: TCK-20261223-A-BODY-WITH-NO-ROOM-FOR-A-PROJECT-DOES-NOT-CHOOSE-THE-GUILD-JOIN (filed by the planner; older than this fix). The kit reports how often guild_join wins and the capacity gate returns nothing, if that costs no extra run.
+6. Known, for the PR body in plain words: before this fix a hero whose hall cannot be reached still visited; now it does not (TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE).
+7. For the PR body: goals between 25 and 26 now lose to the join. By arithmetic from the code, not measured: an adventure route with raw 0.600 to 0.624, and a party member whose trust in the leader is under about 0.067, who now goes to join instead of following.
+
 ## Test Summary
 Not run: rpg-planner-ubuntu holds test, kit and simulation runs until the host is free. Done: ruff on the changed files (no new finding in src/), py_compile, import contracts, the tuning-literal scan.
 
