@@ -1,0 +1,98 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT
+phase: open
+date: 2026-12-23
+tags: [strategy]
+---
+
+# TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT
+
+## Title
+A body whose goal pass is due can miss it many times in a row, because the background sweep gives one slot and does not look at who is due
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Route
+R2
+
+## Estimate
+files 5; src 1-150; layers 1
+
+## Request Summary
+Found by the town-defence step A diagnosis (host job q302, 2026-12-23, output `/mnt/data2/rpg-measure/lib/host_runs/q302/console.log`). The integration case with a hungry blacksmith (body 13) gives it no hunger project on the step A head, and does on main.
+
+Measured: body 13's goal pass is due on ticks 7, 27, 47, 67, 87 and 107. On main c43df02e0 it was in the strategic work queue on 3 of those 6 ticks; on head 39f9389fc on 0 of 6. The queue held about 20 urgent bodies against a budget of 10, and the sweep gave exactly one slot on each due tick.
+
+So main has the weakness too, and which body is missed depends on who else is in the queue.
+
+## Scope
+- `StrategicWorkQueue.build` (`src/systems/strategic_systems/work_queue.py`), tier 7 only: a body whose goal pass is due this tick is served before one whose pass is not, and the rotation reaches every due body within a stated number of its own due ticks.
+- State that bound in the plan, in terms of the number of due bodies and the slots given, and test it.
+
+## Out of Scope
+- The urgent tiers 1 to 6b, their order and their thresholds (hunger over 80 included).
+- The budget values and the cadence values.
+- Any change to the test that is red on step A, or to its expectation.
+
+## Acceptance Criteria
+- [ ] A unit test builds a queue with more urgent bodies than the budget and several due bodies in the sweep: each due body is served within the stated bound, for sweep sizes that share a factor with the cadence. It fails on the old code.
+- [ ] With this change merged into the step A branch, the hungry-blacksmith integration case passes unedited. Run it before the long evidence.
+- [ ] Equal hash on two runs under two `PYTHONHASHSEED` values.
+- [ ] The PR body says how often a due body misses its goal pass, base against head, and gives the goal-pass count per tick (cost).
+- [ ] Bible chapter 04, parity STRAT-PERF-001 and a divergence row state the rule; the behaviour evidence for a risk-list PR is in the PR body.
+
+## Related Tickets
+- TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT (its step A waits for this)
+- TCK-20260518-STRATEGIC-WORK-QUEUE
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md
+- docs/parity_ledger/strategic_cognition.yaml
+- docs/world_rules/life-body/survival-needs.md
+
+## Related Stored Artifacts
+
+## Related Code Areas
+- src/systems/strategic_systems/work_queue.py
+- src/systems/strategic_systems/intelligence.py
+- src/engine/cadence.py
+
+## Assumptions / Open Questions
+- By reading, not run: the slot count is `max(budget, urgent)`, checked after an append, so the sweep gives one slot whenever the urgent tiers fill the budget. The start of the rotation is `tick % len(sweep)`. A body's due ticks are 20 apart under the profile used, so when the sweep size shares a factor with 20 the rotation can miss the same body every time.
+- A served body that is not due gets no goal choice, so its slot is wasted for this purpose. It can still have concern work due; the plan says what happens to that.
+- Which tiers hold the 20 urgent bodies was not measured. If one tier holds bodies that need no pass, that is a separate ticket.
+- It is on the trial's risk list (goal scoring every body uses): it needs its own 7,200-tick run and a landing window.
+
+## Durable state, lifecycle and clocks
+None wanted. A "last served" field would be durable state and needs a design-fit review; try a rule computed from the tick and the cadence first.
+
+## Problem
+A body can go without a goal choice for many of its due ticks while others take the slot. Hunger becomes urgent only over 80, so until then a hungry body may not start looking for food.
+
+## Approach
+Serve due bodies first and rotate them by their due pass, not by the raw tick.
+
+## Revert Path
+Revert the PR; no stored field changes.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

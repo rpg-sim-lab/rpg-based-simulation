@@ -90,6 +90,58 @@ the ledger. Lines live under the session state root, never in the repo.
 | owner_flag | the lead | its next stop | the lead turns it into an owner ask on the approvals log, or answers from existing rules |
 | urgent (blocked work, new defect, data loss or security, broken shared infra, deadline) | the named recipient, else the fallback seat | its next prompt | acts, or escalates to the lead |
 
+## Headless workers
+
+A planner can hand one bounded step to a disposable `claude -p` worker instead of messaging a long-lived implementer
+(C1; `tools/sessions/headless_cli.py`). Allowed for `agent-working-planner-u24` with `agent-working-implementer-u24`
+workers (#1093 7978657505), one at a time for now.
+
+```bash
+python3 -m tools.sessions.headless_cli start --ticket <TCK> --role agent-working-implementer-u24 --phase build \
+    --step "<one step>" --planner <your seat> --worktree <path> [--branch <topic>] [--rulings <file>]
+python3 -m tools.sessions.headless_cli wait <run_id>   # 0 ok, 1 ended otherwise, 2 no such run, 3 open but quiet
+python3 -m tools.sessions.headless_cli runs [--all]
+python3 -m tools.sessions.headless_cli stop <run_id>
+python3 -m tools.sessions.headless_cli end <ticket>   # removes the finished worker's worktree
+```
+
+- One worker per step, no resume. Run `wait` as a background command; after a /clear, `runs` shows what is open.
+- The run record, stream, report and start pack are in `<git common dir>/session-roles/_runs/<ticket>/<run_id>/`.
+- At the end the planner gets one status line; a refusal that is not the worker's own limit is `blocked`, and the
+  host lead gets the sentence the owner would type.
+- The worker commits locally and never pushes: it has no GitHub credentials. The planner pushes the exact sha.
+- Limits: timeouts and budgets in `registries/headless/limits.yaml`; permissions in
+  `registries/headless/<role>.json`, read from `origin/main` (never from the worker's tree). They stop mistakes, not a
+  hostile program: `python3` is allowed.
+- A `run.json` that cannot be read is skipped by every command, so it does not hold its slot, ticket or worktree.
+- The worktree must be one Claude Code already trusts: in an untrusted folder the project's allow rules are dropped, and
+  the run ends `failed` with that message.
+- A quiet worker (20 minutes without output) is `stalled` but still open; `stop` ends every process that carries its
+  `HEADLESS_RUN_ID`. A command that drops the environment escapes that marker.
+- A planner session's start shows each open run it started, with its `wait` command.
+- `start` refuses unless the caller's `SESSION_ROLE` has `start_headless_worker` on `origin/main` and is the
+  `--planner`. Limits come from `origin/main` too: `--timeout` and `--budget` can only lower them, and
+  `--settings-ref` can only be `origin/main`. These are checks of this command, not a sandbox.
+- Known limit: a permission probe can no longer use `start` in a remote-less throwaway repository. It needs one with
+  its own local `origin/main` that holds the grant (`tests/tools/test_session_headless_end.py` builds one). There is
+  no flag that skips the check.
+
+### Removing a finished worker's worktree
+
+`end <ticket>` takes the worktree of the ticket's newest run and runs `git worktree remove` without `--force`; the
+branch is kept. It refuses, names the check and changes nothing unless all of these hold:
+
+- the caller's `SESSION_ROLE` has `end_headless_worktree`, with an owner comment id as its source, in
+  `registries/session_authority.yaml` **on `origin/main`** (a grant on a branch does not count);
+- every run of the ticket and of that worktree is closed;
+- the worktree is not the main checkout, a shared worktree of the roster or the one you are in, is on the run's branch
+  and has no live writer lease;
+- `gh` shows that branch's PR merged at the worktree's HEAD, and no open PR;
+- `git status` shows nothing but monitoring shards, and every ignored file is a known cache or generated copy.
+
+Monitoring rows the worker did not commit are appended to **your** branch's shard and read back first; commit them.
+The entry in `session_authority.yaml` is the owner's: until it is on `main`, `start` and `end` refuse.
+
 ## Rules
 
 - **Route to the owner, not the nearest peer.** Briefs and dispatch go to the receiving role's

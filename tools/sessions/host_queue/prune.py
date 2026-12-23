@@ -58,7 +58,7 @@ def plan(root: Path, cfg: Config, ticket_closed: Callable[[str], bool], pr_cited
             skipped.append(Skip(job_id, "measure class, kept"))
         elif side["pruned_at"] != "-":
             continue
-        elif row[approve.STATUS_COL] not in {"ended", "stopped"}:
+        elif row[approve.STATUS_COL] not in ledger.CLOSED_STATUSES:
             skipped.append(Skip(job_id, f"status {row[approve.STATUS_COL]}, not closed"))
         elif (folder / "keep").exists():
             skipped.append(Skip(job_id, "keep mark"))
@@ -98,6 +98,7 @@ def apply(root: Path, cfg: Config, candidates: list[Candidate], now: datetime | 
             if side is None or side["class"] == "measure":
                 continue
             shutil.rmtree(folder)
+            ext.caps_table(root).delete(cand.job_id)
             table.upsert({**side, "pruned_at": stamp, "pruned_bytes": str(cand.bytes)})
             with open(root / LOG, "a", encoding="utf-8") as fh:
                 fh.write(f"{stamp}\t{cand.job_id}\t{cand.bytes}\n")

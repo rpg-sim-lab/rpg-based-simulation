@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6d761cdb2793b114917324260abe44e8350aaaa0",
+  "close_ts": "2026-12-22T14:03:41Z",
+  "closure_id": "TCK-20261221-SIMQ-ANCHOR-TOLERANCES-COME-FROM-THE-MEASURED-RUN-SPREAD-NOT-ONE-RUN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-SIMQ-ANCHOR-TOLERANCES-COME-FROM-THE-MEASURED-RUN-SPREAD-NOT-ONE-RUN",
+    "claude-TCK-20261221-SIMQ-ANCHOR-TOLERANCES-COME-FROM-THE-MEASURED-RUN-SPREAD-NOT-ONE-RUN-1797948217506"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "fdfbf211-d508-4705-86c5-5c146d362288": "rpg-implementer"
+  },
+  "session_ids": [
+    "fdfbf211-d508-4705-86c5-5c146d362288"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-SIMQ-ANCHOR-TOLERANCES-COME-FROM-THE-MEASURED-RUN-SPREAD-NOT-ONE-RUN",
+  "tier": "standard",
+  "writer": "hand"
+}

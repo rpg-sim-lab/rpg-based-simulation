@@ -102,6 +102,8 @@ Trace by body first, group by cause, then fix per cause.
 The trace stage changes no source.
 
 ## Implementation Notes
+- 2026-12-22 (rpg-planner), read from issue #1097 (scheduled run 50809376361, head d7e2567c0, before #1203): V9 fails in 12 of 15 cells, 56 bodies (89 in 14 cells on 2026-12-13). urban_political/43 is a cell outside the known entry (human 27, open since t3101, 1 searched cell remembered), so it is unowned and red. The known entry (tools/test_architecture/rpg_gate_known.yaml) is extended from 2026-12-27 to 2027-01-17 for the same 14 cells; urban_political/43 stays red and the trace waits for M1 to close (owner, #1093 7947128948).
+- 2026-12-22 (rpg-planner), read from the scheduled run 51061886588 (head 5558e3d30, after #1203): V9 fails in 14 of 15 cells, 60 bodies. urban_political/45 (human 16, open since t3101) and urban_political/46 (humans 23 and 5, open since t1901 and later) are new against the run before; both are inside the known entry. urban_political/43 stays the one unowned cell. The trace waits for M1 to close, as above.
 
 ## Test Summary
 

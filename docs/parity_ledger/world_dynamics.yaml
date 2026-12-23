@@ -358,9 +358,9 @@
     tests/unit/worldbuilding/test_world_compiler.py::test_urban_political_resolved_bandit_road_hazard_kind_matches_source
   divergence_note: null
   support_boundary: 'Inert in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES):
-    calamity_intensity has no producer (the ENV-06 producer is not built; apply_calamity_consequences
-    has no caller), so it is 0.0 in every region and this branch never triggers in
-    play.'
+    calamity_intensity has no producer (the ENV-06 producer is not built; the uncalled
+    hero-death method is deleted), so it is 0.0 in every region and this branch never
+    triggers in play.'
 - id: WORLD-060
   text: Regional hazards drain HP/Readiness based on intensity.
   status: verified
@@ -398,9 +398,9 @@
     tests/unit/worldbuilding/test_world_compiler.py::test_urban_political_resolved_bandit_road_hazard_kind_matches_source
   divergence_note: null
   support_boundary: 'Inert in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES):
-    calamity_intensity has no producer (the ENV-06 producer is not built; apply_calamity_consequences
-    has no caller), so it is 0.0 in every region and this branch never triggers in
-    play.'
+    calamity_intensity has no producer (the ENV-06 producer is not built; the uncalled
+    hero-death method is deleted), so it is 0.0 in every region and this branch never
+    triggers in play.'
 - id: WORLD-061
   text: Weather affects perception, evasion, and movement speed.
   status: missing
@@ -790,9 +790,9 @@
   test_path: tests/unit/world/test_calamity_intensity_scales_regional_drain.py
   divergence_note: null
   support_boundary: 'Inert in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES):
-    calamity_intensity has no producer (the ENV-06 producer is not built; apply_calamity_consequences
-    has no caller), so it is 0.0 in every region and this branch never triggers in
-    play.'
+    calamity_intensity has no producer (the ENV-06 producer is not built; the uncalled
+    hero-death method is deleted), so it is 0.0 in every region and this branch never
+    triggers in play.'
 - id: WORLD-064
   text: World seed controls world generation.
   status: verified
@@ -1041,14 +1041,12 @@
   legacy_evidence: null
   v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
   proof_type: parity
-  test_path: tests/unit/world/test_world_dynamics.py::test_calamity_boss_spawn, tests/architecture/test_calamity_intensity_producer_unwired.py
-  divergence_note: The calamity boss spawn and last_calamity_tick are applied authoritatively
-    (test_calamity_boss_spawn), but CalamityService.apply_calamity_consequences, which
-    raises regional calamity_intensity when significant entities die, has no caller
-    in src/ (pinned by tests/architecture/test_calamity_intensity_producer_unwired.py);
-    see TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES. The intended producer
-    is ENV-06's sustained-instability escalation (owner decision 10, 2026-10-05),
-    not this per-hero-death method; this method stays unwired by design.
+  test_path: tests/unit/world/test_world_dynamics.py::test_calamity_boss_spawn
+  divergence_note: 'The calamity boss spawn and last_calamity_tick are applied authoritatively
+    (test_calamity_boss_spawn). Nothing raises regional calamity_intensity: the uncalled
+    hero-death method is deleted (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED);
+    the intended producer is ENV-06''s sustained-instability escalation (owner decision
+    10), not built.'
   support_boundary: null
 - id: WORLD-085
   text: World boss spawn rule is deterministic.
@@ -1445,9 +1443,9 @@
 
     '
   support_boundary: 'Inert in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES):
-    calamity_intensity has no producer (the ENV-06 producer is not built; apply_calamity_consequences
-    has no caller), so it is 0.0 in every region and this branch never triggers in
-    play.'
+    calamity_intensity has no producer (the ENV-06 producer is not built; the uncalled
+    hero-death method is deleted), so it is 0.0 in every region and this branch never
+    triggers in play.'
 - id: WORLD-106
   text: 'Trauma region concern injection (E52F): when an active, alive entity has
     navigation.region_id pointing to a region with trauma_score > TRAUMA_CONCERN_THRESHOLD=0.5,
@@ -1475,7 +1473,7 @@
 - id: WORLD-107
   text: 'Sovereignty shift WorldEvent (E52G): when a region''s influence crosses +50
     (taken back by the region''s holder: TOWN_COUNCIL unless a town declares another, divergence
-    2.282) or -50 (MONSTER_HORDE takeover), a WorldEvent(category=SOVEREIGNTY_SHIFT,
+    2.286) or -50 (MONSTER_HORDE takeover), a WorldEvent(category=SOVEREIGNTY_SHIFT,
     severity=0.9) is emitted into StateUpdate.world_events_add. The event carries
     region_id, subject (new owner faction name), tick, and payload={"influence": <current>,
     "prev_owner": <prior>}. Events are flushed into recent_world_events via the authoritative
@@ -1962,9 +1960,9 @@
   divergence_note: null
   proof_type: parity
   support_boundary: 'Inert in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES):
-    calamity_intensity has no producer (the ENV-06 producer is not built; apply_calamity_consequences
-    has no caller), so it is 0.0 in every region and this branch never triggers in
-    play.'
+    calamity_intensity has no producer (the ENV-06 producer is not built; the uncalled
+    hero-death method is deleted), so it is 0.0 in every region and this branch never
+    triggers in play.'
 - id: WORLD-122
   text: 'Behind ENABLE_REPRODUCTION_HUMANOID_PATH (default OFF), WorldDynamicsSystem.resolve_dynamics()
     gains a new "3.10 Humanoid Reproduction" step nested inside the existing cadence.world_dynamics
@@ -1995,7 +1993,8 @@
     WorldUpdate.population_young_births_delta, additive-only, applied through the
     authoritative apply path (see WORLD-123) -- corrected from this entry''s prior
     claim that the aggregate population-pressure feedback loop closure was a separate,
-    later ticket; that ticket has now landed (TCK-20260902-REPRODUCTION-POPULATION-PRESSURE-CLOSURE).'
+    later ticket; that ticket has now landed (TCK-20260902-REPRODUCTION-POPULATION-PRESSURE-CLOSURE).
+    Note (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED, 2026-12-22): the parent_a_role/parent_b_role kwargs and the combat-lean bias named above are removed (divergence 2.285).'
   status: verified
   priority: P2
   v2_evidence: 'src/world/reproduction_humanoid.py -- HumanoidReproductionService.process_reproduction();
@@ -2011,9 +2010,9 @@
     Cross-references WORLD-123 (the population-pressure nudge mechanism this path
     participates in, via world_updates={region.id: WorldUpdate(region_id=region.id,
     population_young_births_delta=1)} on the pair_update StateUpdate).'
-  test_path: tests/unit/world/test_reproduction_humanoid_cadence.py::test_eligible_adult_alive_same_location_same_race_pair_produces_birth;
-    tests/integration/optimization/test_component_patch_apply_parity.py::test_humanoid_reproduction_commits_through_authoritative_apply_path;
-    tests/unit/world/test_reproduction_humanoid_cadence.py::test_humanoid_birth_nudges_young_cohort_by_one
+  test_path: tests/unit/world/test_births.py::test_a_fed_pair_in_range_conceives_and_bears_one_child_at_term_with_the_declared_shape;
+    tests/integration/optimization/test_component_patch_apply_parity.py::test_birth_commits_through_authoritative_apply_path;
+    tests/unit/world/test_births.py::test_a_birth_nudges_the_region_young_births_by_one_at_term_in_the_mothers_region
   divergence_note: null
   proof_type: parity
   legacy_evidence: null
@@ -2311,13 +2310,10 @@
   proof_type: parity
   test_path: tests/unit/world/test_displacement.py, tests/architecture/test_displacement_write_paths.py
   divergence_note: null
-  support_boundary: 'DISPLACEMENT_THRESHOLD (0.6) is a new, independent constant one
-    tier above CalamityService.apply_calamity_consequences()''s existing hazard_level
-    > 0.5 growth gate -- deliberately distinct events on the same underlying signal,
-    not a shared threshold. Inert in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES):
-    calamity_intensity has no producer (the ENV-06 producer is not built; apply_calamity_consequences
-    has no caller), so it is 0.0 in every region and this branch never triggers in
-    play.'
+  support_boundary: 'DISPLACEMENT_THRESHOLD (0.6) is an independent constant. Inert
+    in play (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES): calamity_intensity
+    has no producer (the ENV-06 producer is not built; the uncalled hero-death method
+    is deleted), so it is 0.0 in every region and this branch never triggers in play.'
 - id: WORLD-125
   text: 'All three world-boss spawn branches are inert unless ENABLE_WORLD_BOSS_SPAWN
     is explicitly ON in state.feature_flags (default OFF; owner decision 14): BossService.check_for_boss_spawn

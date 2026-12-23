@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b14ebe93e4ff0409b5f71fa2f36e717361fda9f6",
+  "close_ts": "2026-12-23T04:29:07Z",
+  "closure_id": "TCK-20261222-HEADLESS-RUN-END-WORKTREE-REMOVAL-AND-ROSTER-FIELDS#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-3767156aa2ad436a",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261222-HEADLESS-RUN-END-WORKTREE-REMOVAL-AND-ROSTER-FIELDS",
+    "claude-TCK-20261222-HEADLESS-RUN-END-WORKTREE-REMOVAL-AND-ROSTER-FIELDS-1798000145718"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "e1fe9d9a-eb62-4e13-b603-9faf45de12b5": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "e1fe9d9a-eb62-4e13-b603-9faf45de12b5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-HEADLESS-RUN-END-WORKTREE-REMOVAL-AND-ROSTER-FIELDS",
+  "tier": "standard",
+  "writer": "hand"
+}

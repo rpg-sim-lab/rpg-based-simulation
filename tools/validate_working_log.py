@@ -24,18 +24,22 @@ if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
 from working_log_parser import parse_working_log  # noqa: E402
+from working_log_writer import read_working_log_rows  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[1])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
-from tools.agent_working_paths import TICKETS  # noqa: E402
+from tools.agent_working_paths import AGENT_MONITORING, TICKETS  # noqa: E402
 
 
-def run_validation(log_path: Path, done_dir: Path) -> dict:
+def run_validation(log_path: Path, done_dir: Path, data_root: Path | None = None) -> dict:
     """Run the three pre-existing checks (duplicate ticket IDs, missing done/ entries,
     empty fields) against the tolerant parser's clean + recovered records, and surface
     the ambiguous/duplicate row counts as first-class signals. Check logic itself is
     unchanged from the prior bare-DictReader implementation — only the row source
-    changed."""
+    changed.
+
+    With `data_root`, a done ticket whose row is still pending in a shard counts as logged; the duplicate and
+    empty-field checks stay on the CSV alone."""
     errors = []
 
     parse_result = parse_working_log(log_path)
@@ -65,6 +69,9 @@ def run_validation(log_path: Path, done_dir: Path) -> dict:
 
     # 2. Done tickets missing log entries
     logged_ids = {id_ for id_ in ids if id_}
+    if data_root is not None:
+        view = read_working_log_rows(log_path, data_root)
+        logged_ids |= {(r.get("ticket_id") or "").strip() for r in view} - {""}
     done_tickets = {f.stem for f in done_dir.glob("*.md")}
     missing = done_tickets - logged_ids
     if missing:
@@ -108,7 +115,7 @@ def main():
         print(f"ERROR: {done_dir} not found", file=sys.stderr)
         sys.exit(1)
 
-    result = run_validation(log_path, done_dir)
+    result = run_validation(log_path, done_dir, AGENT_MONITORING / "data")
 
     if result["errors"]:
         for e in result["errors"]:

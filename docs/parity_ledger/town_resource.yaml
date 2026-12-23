@@ -2553,7 +2553,7 @@
   proof_type: parity
   test_path: tests/unit/resource/test_tax_and_upkeep.py
   divergence_note: 'Intentional divergence 2.108 (Intentional Gameplay Change).'
-  support_boundary: 'TOWN_COUNCIL holds every town in the shipped worlds (divergence 2.282); a region with no town has no holder until it is taken back. The account unit is the four-value legacy bucket.'
+  support_boundary: 'TOWN_COUNCIL holds every town in the shipped worlds (divergence 2.286); a region with no town has no holder until it is taken back. The account unit is the four-value legacy bucket.'
 - id: TOWN-207
   text: 'Each functional building meets its upkeep (its maintenance shifts times the 6-gold wage, 6 for an ordinary building and 18 for the town hall) from its own purse on the upkeep tick (nothing is paid out to a payee); the holder''s treasury tops up only a shortfall; a building neither can pay is disabled and reopens when it can; no building tax is minted.'
   status: verified

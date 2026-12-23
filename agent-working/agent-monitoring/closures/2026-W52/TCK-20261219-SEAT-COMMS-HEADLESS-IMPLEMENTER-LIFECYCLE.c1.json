@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "2fc58d3048cb688978b33c4c76e1271d4fe5b787",
+  "close_ts": "2026-12-23T04:56:11Z",
+  "closure_id": "TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE",
+    "claude-TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE-1798001770329"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "e1fe9d9a-eb62-4e13-b603-9faf45de12b5": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "e1fe9d9a-eb62-4e13-b603-9faf45de12b5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE",
+  "tier": "standard",
+  "writer": "hand"
+}
