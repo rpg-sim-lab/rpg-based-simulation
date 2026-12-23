@@ -76,10 +76,12 @@ Run each world twice per test session and assert properties of the rows, not a c
 Revert the PR: the fixture and its two tests return.
 
 ## Implementation Notes
-The two live runs of a world are two module fixtures, not one: a single fixture took 40 s of the 60 s per-test limit (tests/conftest.py). The comparison test pays only for the second run. The kernel scenario subprocess no longer inherits the four rollback-flag variables.
+One test per world starts its two subprocesses together and makes all four checks, so it takes about one run of wall time and depends on no shared fixture or xdist group. The kernel scenario subprocess no longer inherits the four rollback-flag variables.
 
 ## Test Summary
 Host job q306 at 3e330e95f: the characterization module, 19 passed; 9 one-line mutants (short run, non-LIGHT mode, hash-seed-dependent row, silent all_off_light, default flags differing, no body_died, repeated body_died, no lethal combat_damage, routine combat_damage in LIGHT) each turned its own test red; slowest setup 17.7 s. Kit and mutant script: host-local under rpg-measure/kernel-runs/.
+
+Host job q309 at 13b18467f, after the two live runs of a world moved into one test that starts both subprocesses together (xdist grouping has no effect under pytest 9.2.0 with pytest-xdist 3.8.0): the module with `-n 4 --dist loadgroup`, 13 passed; slowest kernel test 21.7 s; the five kernel mutants each turned the kernel test red on its own assertion message.
 
 ## Files Changed
 - `tests/unit/observability/test_event_extractor_characterization.py`
