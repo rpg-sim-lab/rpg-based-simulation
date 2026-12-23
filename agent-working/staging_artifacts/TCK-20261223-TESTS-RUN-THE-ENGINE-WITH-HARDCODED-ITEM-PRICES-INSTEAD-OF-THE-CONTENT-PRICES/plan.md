@@ -44,7 +44,40 @@ The list comes from a dispatched test.yml run on this branch, minus the reds of 
 - A real economy defect gets its own ticket.
 
 ### Tests whose result changes
-Filled from the GitHub run, then checked against the census (runs 1 and 2) when the planner says resume. So far 16, from the nine directories of run 1: evidence/run1/reds_so_far.txt.
+From test.yml run 51291517230 (42d750ba0) against main's run 51290818712 (1f2487adb, all green): 17 reds, and the same jobs ran in both. The two jobs skipped here (Scenario lane, Code health SARIF) are skipped on main too. Slow tests are not in that run. No red is caused by a price. Nothing below is changed until rpg-planner-ubuntu rules.
+
+Group A, restates an old weight (iron_ore 2.0 in the test, 1.0 in the game):
+| test | proposal |
+|---|---|
+| tests/unit/resource/test_inventory_hardening.py test_inventory_weight_preservation_delta | limit 5.0 -> 2.5: two ore fit, the third does not |
+| tests/unit/resource/test_inventory_serialization.py test_inventory_limits | weight limit 10.0 -> 5.0, still 5 of 10 ore; its slot part uses bread, see group B |
+| tests/unit/resource/test_item_inventory_contract.py test_inventory_capacity_limits | limit 10.0 -> 5.0: 1 wood and 4 ore; its slot part uses bread, see group B |
+| tests/unit/resource/test_loot_aborts_when_overweight.py test_a_ground_item_heavier_than_the_weight_limit_is_not_picked_up | limit 1.5 -> 0.5 |
+
+Group B, names an id the content does not have (nothing is wrong with the engine: an unknown item is refused):
+| test | id | proposal |
+|---|---|---|
+| tests/unit/core/test_hardening_e5.py test_cross_tick_idempotency, test_in_tick_idempotency | gold_coin | a content item |
+| tests/unit/core/test_migration_proof.py test_corpse_looting_parity | gold_coin | a content item that stacks to the quantity used |
+| tests/unit/core/test_interaction_recovery.py test_channeled_looting_one_shot | gold | a content item |
+| tests/mechanic_scenarios/test_natural_aging_old_age_dispatch.py (the succession test), tests/simulation_quality/test_heir_inventory_transfer_corpus.py | healing_potion | small_potion. The sword is lost too because an estate moves whole or not at all |
+| tests/unit/engine/test_known_places_gone_and_carcass_sign.py, tests/unit/observability/test_sleep_ledger.py, three of tests/unit/observability/test_starvation_death_record.py | bread | travel_ration: same weight 0.2, hunger 30 and class prepared |
+| tests/unit/domains/campaigns/test_campaign_orchestrator.py (survivor combat stats) | iron_plate | declared item (defence 15) |
+| tests/unit/core/test_rpg_math.py test_stat_recalculation | iron_plate, and the weight of iron_sword | declared item (defence 15, weight 12); see group C |
+
+Group C, the expected number needs a ruling:
+| test | question |
+|---|---|
+| tests/unit/core/test_rpg_math.py test_stat_recalculation | move cost 12.4 = 10 + 17/5 - 1 with the old sword weight 5.0. The formula stays; with the game's 3.0 it gives 12.0 |
+
+### Green tests that prove less than before
+A green test that names one of the ten ids can pass only because the item is unknown. Found by reading the 18 such greens in the nine directories of run 1; the other directories wait for the rest of the census.
+| test | why | proposal |
+|---|---|---|
+| tests/unit/resource/test_resource_conservation_regression.py test_corpse_conservation_full_inventory | gold_coin is refused as unknown, not because the slot is taken | a content item |
+| tests/unit/core/test_interaction_recovery.py test_weight_pressure_enforcement | ore is refused as unknown, not for its weight | iron_ore and a lower limit |
+| tests/unit/resource/test_equipment_chests_storage.py test_auto_equip_ranking | bread ranks 0 because it is unknown | travel_ration |
+| tests/unit/observability/test_starvation_death_record.py test_a_diet_restricted_kind_lists_only_its_ways (its wolf line) | bread is no food at all, so the diet is not tested | travel_ration |
 
 ## Step 4. Docs
 docs/core/items_and_inventory.md section 1 (what the hardcoded table is, and which table tests use); the list of changed expectations in the ticket.

@@ -113,6 +113,7 @@ Revert the PR.
 - Guard shown failing on the old conftest, 2026-12-23. This was NOT a pytest run: a plain Python process loaded the conftest file, installed its item table as the fixture does, and called the guard's function.
   - tests/conftest.py of bc4cc7ba2: `FAIL items the game does not have`, 50 items in the test table.
   - tests/conftest.py of 42d750ba0: `PASS`, 40 items.
+- test.yml run 51291517230 on 42d750ba0 against main's 51290818712: 17 reds, listed with causes in plan.md step 3. The guard: the core lane has 4,887 tests against main's 4,886, the same 3 skips, and the guard is not among its 6 reds. The log is quiet, so it does not print the guard's name.
 
 ## Files Changed
 
