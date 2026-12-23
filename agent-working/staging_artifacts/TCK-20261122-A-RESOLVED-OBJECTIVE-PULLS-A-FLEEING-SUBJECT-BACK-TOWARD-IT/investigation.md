@@ -149,3 +149,26 @@ Step A needs no edit to `tactical_flight_guard.py` in any option below. If it do
 4. Tests for A1-A6 as scenarios, mostly characterisation.
 
 **Is a behaviour change needed at all?** Yes, but probably not for the headline flip. A7 is certainly still needed (strict xfails, no code reads threat on a route), and A4 is visibly unmet in code. The RETREAT/REGROUP loop itself may need nothing further after #1151; only a run can say.
+
+## Probe readings, 2026-12-23 (head f8a8f1820; q330 `probe_v2.py`, q331 `probe_a1.py`; no src or test edit after)
+
+Labels: **measured** = in the probe output; **read** = from source, not run; **inferred** and **not verified** as said.
+
+### A4, the 10 red goblin cases: two causes
+
+**(A) 7 cases** (gap40 carried=0, seeds 42/43/49, first difference tick 20; gap6 carried=0, seeds 42/49, tick 23; gap6 carried=1, seed 42 tick 20 and seed 43 tick 19).
+- Measured: the held arm's finished p1 is marked COMPLETED by the strategic pass labelled tick 19, which adopts nothing; the twin adopts a project in that pass (STABILIZE, or HARVESTING for seed 43 gap6). The writer that differs is `intelligence.py:559` (twin only). The held prey then stands, or regroups (seed 43: `tactical.py:383`).
+- Inferred: in the gap6 cases p1 completed before the probe window; the difference shows once the flight move ends.
+- Read: the completing line is `intelligence.py:1183-1190` (`evaluate_strategic_intent`: a fatigue project completes when the body is rested), reached from the fused pass at `intelligence.py:505` under the cadence test at `:488`. It `return`s, so the adoption code further down is not reached in that call and the pass makes no second call. The completion block at `intelligence.py:415-437` does not fire here: it needs an ACTIVE objective.
+- Inferred: PROD_SMALL `strategic_intelligence=20` (`config/profiles.py:129`), so seed 42's prey (id 22) is due at `state.tick` 18 and next at 38.
+- Not a pull toward the finished target (measured: the held arm steps toward it no more often than the twin, equal once).
+
+**(B) 3 cases** (gap40 carried=1, seeds 42/43/49, first difference tick 1).
+- Measured: only the held prey is given the town walk, `intelligence.py:301` -> `regroup_to_town_update` (`destination_suppression.py:177`).
+- Read: **the twin is NOT a `StrategicWorkQueue` candidate on tick 1** (checked for seed 42, prey id 22). The held prey is urgent tier 3 because its current project's objective is RESOLVED (`work_queue.py:88-89`). The twin has no project, so it waits for the background sweep (`work_queue.py:118`): PROD_SMALL resolves to `LOW_MEMORY` (`optimization_profiles.py:272`, `:202`), sweep interval 5, and `(0 + 22) % 5 != 0`.
+- Inferred: the twin's first sweep is `state.tick` 3 (tick 4), which matches q305's first difference at tick 4 for these cases at base. So the change did not add a town walk the twin would not get; it moved it from the sweep to tick 1. Not verified: the twin's row at tick 4 (outside the probe window).
+
+### A1, goblin seed 43
+- Measured: project `stabilize_goblin_camp` adopted at tick 19 (`intelligence.py:559`), target (110, 37.5), past the wolf. WANDER, objective ACTIVE, no task reason. Distance 6 (t19), 5 (t20), 4 (t22), 3 (t23), 2 (t25). No reaction until the decision at tick 29, then KEEP_DISTANCE (`tactical_avoid.py:82`), movement mode RETREAT.
+- Read: KEEP_DISTANCE is not a flight (`avoid_what_can_eat_me` docstring).
+- So a change to the RETREAT predicate alone would not pass A1: its second assertion (distance >= 5) fails too.
