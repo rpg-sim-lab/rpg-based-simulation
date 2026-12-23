@@ -80,7 +80,9 @@ def test_existing_hook_writers_untouched():
     # purely-additive, last-appended PreToolUse[7] entry (matcher Bash|Edit|Write|MultiEdit|NotebookEdit).
     # 6 since TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING: the owner approved and applied the last-appended
     # seat_hook.py group (#1093 7687328886).
-    assert len(settings["hooks"]["PreToolUse"]) == 8
+    # 7 since TCK-20261220-HOOK-SEARCH-REMINDER-WIRE-NARROWED-HOOK (owner #1093 7884061139): the inline Agent-matcher
+    # search_docs reminder was removed and the Bash one became a call to tools/agent-monitoring/context_search_hook.py.
+    assert len(settings["hooks"]["PreToolUse"]) == 7
     assert len(settings["hooks"]["PostToolUse"]) == 6
     assert "permissions" in settings
     assert "allow" in settings["permissions"]
@@ -94,7 +96,7 @@ def test_edit_write_hook_reads_scoped_sidecar_via_env_var():
     # (INFRA-410); that function was removed by TCK-20260910-RETRIEVAL-CACHE-ACCESS-LOG-CHAIN-
     # REMOVAL, this hook's own independent behavior is unaffected.
     settings = _load_settings()
-    command = settings["hooks"]["PreToolUse"][3]["hooks"][0]["command"]
+    command = [e for e in settings["hooks"]["PreToolUse"] if e.get("matcher") == "Edit|Write"][0]["hooks"][0]["command"]
 
     assert "os.environ.get('CLAUDE_CODE_SESSION_ID','')" in command
     assert ".claude/current_run.'+sid" in command
@@ -114,7 +116,7 @@ def test_edit_write_hook_still_fail_open_and_advisory():
     # Regression guard (test_plan.md #2): the edit must not drop or relocate the fail-open
     # wrapper on either subshell, nor reword the advisory reminder text.
     settings = _load_settings()
-    command = settings["hooks"]["PreToolUse"][3]["hooks"][0]["command"]
+    command = [e for e in settings["hooks"]["PreToolUse"] if e.get("matcher") == "Edit|Write"][0]["hooks"][0]["command"]
 
     file_subshell = command.split("RUN_ID=$(", 1)[0]
     assert "FILE=$(python3 -c" in file_subshell
@@ -146,6 +148,16 @@ def test_edit_ratchet_hook_is_wired_advisory():
     assert ratchet["matcher"] == "Edit|Write|MultiEdit"
     assert [h["command"] for h in ratchet["hooks"]] == ["python3 -m codebase.hooks.edit_ratchet_hook 2>/dev/null || true"]
     assert sum("edit_ratchet_hook" in h["command"] for g in groups for h in g["hooks"]) == 1
+
+
+def test_precompact_runs_the_seat_hook_on_auto_compaction_only_and_fail_open() -> None:
+    """TCK-20261222-CONTEXT-PILOT-SWITCH-ON (owner, #1093 7944111649): it must never block a compaction."""
+    ((group,),) = [_load_settings()["hooks"]["PreCompact"]]
+    (entry,) = group["hooks"]
+    assert group["matcher"] == "auto" and entry["timeout"] == 5
+    command = entry["command"]
+    assert command.endswith("|| true")
+    assert command.index("test -f") < command.index('python3 "$R/tools/sessions/seat_hook.py"')
 
 
 def test_seat_hook_is_wired_once_per_event_and_fail_open() -> None:

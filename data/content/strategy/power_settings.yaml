@@ -9,3 +9,5 @@
   condition_fraction: 0.5         # a body under this fraction of its max hp counts one band lower
   company_radius_tiles: 4         # Manhattan distance from the other body
   company_min_bodies: 2           # this many companions count the other one band higher
+  outmatch_ratio: 1.5             # near hostiles outmatch a subject when their summed weights (band_step ^ band difference) reach this (was OUTMATCH_RATIO in tactical_threat.py)
+  avoid_ratio: 1.5                # a posture refusal reads AVOID when the other's scaled power exceeds the actor's own times this (strict; was the selector's 1.5)

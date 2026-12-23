@@ -66,6 +66,23 @@ None.
 - If any brainstorm document is cited by rpg-designer as live design input, ask rpg-designer before marking it historical.
 
 ## Implementation Notes
+The list (TCK-20261116-DOC-CLASSIFICATION-LIST AC2), sent by agent-working-implementer-u24 on 2026-12-17, read at main f5eabfcb3. These are the 14 files under `docs/brainstorm/` with no `status:` line:
+- codex/2026-08-27-brainstorm-plan-crosswalk-review.md
+- codex/2026-08-27-core-rpg-feature-review.md
+- codex/2026-08-27-core-rpg-new-idea-portfolio.md
+- codex/2026-08-27-core-rpg-plan-brainstorm-update-request.md
+- codex/2026-08-28-core-rpg-temporal-axis-proposal.md
+- codex/taxonomy/content-taxonomy.md
+- cross_domain_management_view.md (generated)
+- mechanism_priority_view.md (generated)
+- mechanism_registry_view.md (generated)
+- mechanism_system_rollup_view.md (generated)
+- mechanism_verification_view.md (generated)
+- render-and-art/visual-system-planning.md
+- taxonomy/content-taxonomy.md
+- territory_control_management_view.md (generated)
+
+The 6 `*_view.md` files appear to be generated, so their status probably belongs in the generator, not in a hand edit. Not picked up before M1 closes (#1093 7609112756).
 
 ## Test Summary
 

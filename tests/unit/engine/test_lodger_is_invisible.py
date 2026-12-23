@@ -3,6 +3,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.engine.power_judgement import judge_power
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction, ReasonCode
 from src.core.state import AuthoritativeState, BuildingState, RegionState
@@ -78,5 +79,5 @@ def test_a_lodger_is_not_a_witness_of_a_fight_outside(monkeypatch):
     st = _state(lodger, raider, victim, witness)
     monkeypatch.setattr(engagement, "_real_combat_this_tick", lambda tick_update: [(3, 2)])
     updates = {}
-    engagement._apply_witnessed_combat(st, None, updates)
+    engagement._apply_witnessed_combat(st, None, updates, judge_power)
     assert 4 in updates and 1 not in updates      # the outside witness gets an observation, the lodger does not

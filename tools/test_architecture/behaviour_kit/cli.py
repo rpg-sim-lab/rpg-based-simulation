@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
-from tools.test_architecture.behaviour_kit import cleanup, config as config_mod, preflight, rerun, report, runner
+from tools.test_architecture.behaviour_kit import cleanup, config as config_mod, job, preflight, rerun, report, resume, runner
 from tools.test_architecture.behaviour_kit.model import EXIT_STOP, NOT_RUN, STOP, StageResult, exit_code
 from tools.test_architecture.behaviour_kit.stages import registry
 from tools.test_architecture.behaviour_kit.static_stage import Context
@@ -45,7 +45,7 @@ def _parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="run base against head and write report.md and report.json")
     run.add_argument("--base", required=True, help="40-hex sha of the base")
     run.add_argument("--head", required=True, help="40-hex sha of the head")
-    run.add_argument("--out", required=True, type=Path, help="output directory (new or empty)")
+    run.add_argument("--out", required=True, type=Path, help="output directory: new, empty, or an earlier attempt of the same job (its passed cells are resumed)")
     run.add_argument("--work-root", required=True, type=Path, help="where base and head are checked out as detached worktrees; not under /tmp, not on the root filesystem")
     run.add_argument("--config", type=Path, default=config_mod.DEFAULT_CONFIG)
     run.add_argument("--host-gate", default=os.environ.get(ENV_HOST_GATE), help=f"busy_gate script to source (or ${ENV_HOST_GATE}); host paths never live in tracked files")
@@ -53,6 +53,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--repo", type=Path, default=None, help="the git checkout to take base and head from (default: the current one)")
     run.add_argument("--python", default=sys.executable, help="the interpreter that runs ruff, mypy and code health (default: this one)")
     run.add_argument("--previous-report", type=Path, default=None, help="report.json of the last kitted head; adds a report-only rerun verdict")
+    job.add_arguments(sub.add_parser("job", help="render a host job script (kit.sh) and params.json from the one reviewed template, or --check a rendered job"))
     return ap
 
 
@@ -64,6 +65,8 @@ def _fail(message: str) -> int:
 def main(argv: Optional[Sequence[str]] = None, deps: Optional[Deps] = None) -> int:
     args = _parser().parse_args(argv)
     deps = deps or Deps()
+    if args.command == "job":
+        return job.main(args)
     try:
         return run_kit(args, deps)
     except (preflight.UsageError, config_mod.ConfigError) as exc:
@@ -79,9 +82,7 @@ def run_kit(args: argparse.Namespace, deps: Deps) -> int:
         raise preflight.UsageError(f"--host-gate (or ${ENV_HOST_GATE}) is required: the kit runs inside a host slot")
     cfg = config_mod.load(args.config)
     out: Path = preflight.check_out_dir(args.out, deps.forbidden_roots)
-    if out.exists() and any(out.iterdir()):
-        raise preflight.UsageError(f"--out: {out} is not empty")
-    out.mkdir(parents=True, exist_ok=True)
+    attempt = resume.open_out_dir(out, resume.identity(base, head, cfg.sha256, deps.capture))
     if args.repo:
         repo = args.repo
     else:
@@ -98,7 +99,7 @@ def run_kit(args: argparse.Namespace, deps: Deps) -> int:
 
     run_id = f"kit-{deps.now().strftime('%Y%m%dT%H%M%SZ')}-{head[:8]}"
     pre = preflight.Preflight()
-    header: Dict[str, object] = {"base": base, "head": head, "run_id": run_id, "config_sha256": cfg.sha256, "host_slot_id": args.host_slot_id, "tool_versions": {}, "helper_shas": {}}
+    header: Dict[str, object] = {"base": base, "head": head, "run_id": run_id, "config_sha256": cfg.sha256, "host_slot_id": args.host_slot_id, "attempt": attempt, "tool_versions": {}, "helper_shas": {}}
     stages: List[StageResult] = []
     removed: Dict[str, List[str]] = {"data_runs": [], "worktrees": [], "caches": []}
     trees: Dict[str, Path] = {}

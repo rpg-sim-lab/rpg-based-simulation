@@ -69,6 +69,18 @@
     ]
   },
   "hooks": {
+    "PreCompact": [
+      {
+        "matcher": "auto",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"
+          }
+        ]
+      }
+    ],
     "ConfigChange": [
       {
         "hooks": [
@@ -94,16 +106,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "CMD=$(python3 -c \"import json,sys; d=json.load(sys.stdin); print(d.get('tool_input',d).get('command',''))\" 2>/dev/null || true); case \"$CMD\" in *grep*|*rg\\ *|*ripgrep*|*find\\ *|*fd\\ *|*ack\\ *|*ag\\ *) if [ -f graphify-out/graph.json ]; then echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"context-search: Have you called search_docs (mcp__knowledge-search__search_docs) for this topic yet? CLAUDE.md requires search_docs first, then graphify query, before grep/raw file reads. graphify-out/GRAPH_REPORT.md also has god-node/community structure for this.\"}}'; else echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"context-search: Have you called search_docs (mcp__knowledge-search__search_docs) for this topic yet? CLAUDE.md requires it before grep/raw file reads.\"}}'; fi ;; esac"
-          }
-        ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "DESC=$(python3 -c \"import json,sys; d=json.load(sys.stdin); i=d.get('tool_input',{}); print(i.get('description','') + ' ' + i.get('prompt',''))\" 2>/dev/null || true); case \"$DESC\" in *invest*|*search*|*find*|*explor*|*locat*|*grep*|*where*|*ticket*|*scope*) echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"additionalContext\":\"context-search: Before spawning this agent, have you called search_docs (mcp__knowledge-search__search_docs) and graphify query for this topic? These are REQUIRED before grep/find per CLAUDE.md Hard Rules.\"}}' ;; esac"
+            "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/agent-monitoring/context_search_hook.py\" || exit 0; python3 \"$R/tools/agent-monitoring/context_search_hook.py\""
           }
         ]
       },

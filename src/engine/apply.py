@@ -33,10 +33,11 @@ from src.core.state import (
     RegionState, ResourceNodeState, BuildingState, CampState, GroupRecord,
     GroundItemState, ChestState, LocalScarState, IntentResult, AttributeComponent,
     IdentityComponent, AptitudeComponent, EquipmentComponent, SocialComponent, ReadOnlyDict,
-    FactionState, ClanState, FactionSentiment
+    FactionState, FactionSentiment
 )
 from src.core.quests import QuestState, QuestStatus
 from src.core.models.quests import QuestOpportunity, QuestOpportunityStatus
+from src.engine.guild_clan_apply import apply_clan_updates, apply_guild_updates
 from src.engine.biological_needs import hunger_after_accrual, need_rates
 from src.engine.cadence import SystemCadence, should_run
 from src.engine.candidate_selector import MovementCandidateSelector
@@ -482,24 +483,9 @@ class ApplyPath:
                 pairwise_tension=new_pairwise_tension,
             )
 
-        # Idea 40/M4: Apply clan updates to durable clans dict
-        new_clans = dict(getattr(prior_state, "clans", {}))
-        for cu in update.clan_updates:
-            if cu.is_noop():
-                continue
-            existing = new_clans.get(cu.clan_id)
-            if existing is None:
-                existing = ClanState(clan_id=cu.clan_id)
-            new_members = (set(existing.member_entity_ids) | set(cu.member_entity_ids_add)) - set(cu.member_entity_ids_remove)
-            new_leader = cu.leader_entity_id_set if cu.leader_entity_id_set is not None else existing.leader_entity_id
-            new_dissolved = cu.dissolved_tick_set if cu.dissolved_tick_set is not None else existing.dissolved_tick
-            new_reputation = max(0.0, min(2.0, existing.clan_reputation + cu.clan_reputation_delta))
-            new_clans[cu.clan_id] = replace(existing,
-                member_entity_ids=tuple(sorted(new_members)),
-                leader_entity_id=new_leader,
-                dissolved_tick=new_dissolved,
-                clan_reputation=new_reputation,
-            )
+        # Idea 40/M4 clans and item 8 stage 8b/JOIN (ORG-05) guilds: ApplyPath is the only writer of both records.
+        new_clans = apply_clan_updates(getattr(prior_state, "clans", {}), update.clan_updates)
+        new_guilds = apply_guild_updates(getattr(prior_state, "guilds", {}), update.guild_updates)
 
         # Wire information_providers into the tick-boundary apply path (previously omitted --
         # every StateUpdate.information_providers_update write, including LeadContradictionSystem's
@@ -562,6 +548,7 @@ class ApplyPath:
             quest_registry=new_quest_registry,
             factions=new_factions,
             clans=new_clans,
+            guilds=new_guilds,
             information_providers=new_information_providers,
             # TCK-20260908-HOTFIX-STATE-PLACES-APPLY-CARRYFORWARD-GAP: places (idea 66's compiled
             # world topology -- CITY/CAMP/NEST/LAIR/RUIN/DUNGEON/LANDMARK) was never carried

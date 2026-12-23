@@ -76,6 +76,26 @@ class SimulationEvent(BaseModel):
     causal_id: Optional[str] = None
     created_at: float = Field(default_factory=time.time)
 
+def governor_transition_event(status: Any, prior_tick: int, tick: int) -> Optional[SimulationEvent]:
+    """The GovernorModeChanged event of this tick, or None when the governor made no transition."""
+    if getattr(status, "last_transition_tick", -1) != prior_tick:
+        return None
+    prev_mode = getattr(status, "previous_mode", "NORMAL")
+    return SimulationEvent(
+        event_type="GovernorModeChanged",
+        event_category="infrastructure",
+        tick=tick,
+        severity="WARNING" if status.current_mode.name != "NORMAL" else "INFO",
+        source_system="resource_governor",
+        message=f"Governor operational mode transitioned from {prev_mode} to {status.current_mode.name}",
+        payload={
+            "previous_mode": prev_mode,
+            "current_mode": status.current_mode.name,
+            "mode_dwell_ticks": status.mode_dwell_ticks
+        }
+    )
+
+
 class CombatDamageEvent(SimulationEvent):
     """Emitted when an entity takes damage in combat."""
     attacker_id: Optional[int] = None

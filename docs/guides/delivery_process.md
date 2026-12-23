@@ -118,7 +118,9 @@ computed route is heavier).
 (`route_consistent`, advisory) and follows the declared route for staging artifacts (R0/R1 none, R2 plan and test plan, R3
 all three; without `## Route` the tier rule applies). Blocking is a later owner call.
 
-**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent, and a host slot is still asked for before any run. The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+**Short path (R0, R1).** One dispatch message, no separate plan review and no step reports, one ready message with the head sha, then PR review. Merges follow "Who merges" below. A blocker or finding is still sent. **On u24:** every local pytest, and every script that imports `src`, goes through the host queue (or `rpg_light.sh` for tests under `tests/tools` and `tests/static`): the seat files the ask with `host_ask.sh`, its planner approves a plain non-measure job of its own seats with `python3 -m tools.sessions.host_queue.cli approve <qNN>` (a kit that runs measure, sim or probe steps, a behaviour kit with a cells stage, or any rpg-lane kit goes to `rpg-planner`), and the seat waits with `host_wait.sh` or `cli wait --max-wait`. On `waiting_host` the seat stops the phase and reports the qNN. No test run starts outside the queue; never run pytest outside it. **On ubuntu** (no queue, runner or approver): scoped pytest runs directly with `--basetemp` on /data (ubuntu /tmp is a small RAM tmpfs); ask the ubuntu lead for the host slot before any measurement, long or behaviour kit, then run it detached under a `systemd-run` scope with `taskset` and `MemoryMax`, one at a time, with a /data free-space floor and cleanup by run id (#715 7189519258 S11, #1045 7412804725 S12). The declared `## Route` picks the path; if the computed route is heavier, the ready message says so. R2 and R3 are unchanged.
+
+**Refused or owner-only actions.** When the classifier or a permission prompt refuses an action, or the action needs the owner's approval, the seat at once sends its planner and its host lead one line: the action, the refusal, and the exact sentence the owner can type in the seat's window. Then it stops and never routes around the refusal (owner #1093 7933612626).
 
 ### Evidence tiers: SMALL, BEHAVIOUR, DESIGN
 
@@ -130,7 +132,7 @@ still picks the pipeline, and `## Route` still picks the messages.
 |---|---|---|
 | SMALL | A bug fix or narrow change that adds no durable record or field and no shared mechanism. A no-code PR is SMALL. | CI green, one review recorded, a revert path in the ticket. Any measurement runs after the merge. |
 | BEHAVIOUR | The change alters what the simulation does. | SMALL's three, plus ONE standard kit run with one report: state hashes, multi-day hunger rows, predation by pair, SimQ k0, and the `@slow` tests of every test domain the PR touches (#1093 7709730784). Not a chain of runs. |
-| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit. |
+| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit; a step that changes no behaviour shows equal state hashes instead of the kit ("PR Lifecycle"). |
 
 - **SimQ is measured nightly on main**, not re-pinned per PR (item 2). When the nightly score moves, the day's merges
   are bisected and the owning planner gets a finding.
@@ -169,6 +171,17 @@ rationale carries the decision's ISO date, and a `src/` or `tests/` `file:line` 
 because code shows behaviour, not who decided it. Naming who decided stays a reviewer's judgement. A
 decision-only ticket's `## Files Changed` reads `none — decision-only`. A valid Disposition also makes
 the precheck's `staging_artifacts_complete` NA, in step with `migration_complete`.
+
+### Where a ticket's artifacts live
+
+`agent-working/stored_artifacts/<ticket-id>/` is the one stable folder for `plan.md`, `investigation.md` and
+`test_plan.md`: an artifact written there never moves. `agent-working/staging_artifacts/<ticket-id>/` is still accepted
+while it exists (the parallel period): the done checker and the architecture gate read it first, and it is moved to
+`stored_artifacts/` at close as before. A ticket split across both folders fails, because the checks read one folder.
+The stored folder keeps the files of an earlier closure, so for a reopened ticket (a `tickets/done/` copy or closure
+record on the merge base with `origin/main`) at least one required file must differ from that merge base, else
+`staging_artifacts_complete` says so (report-only, like a missing file). It also says so when git cannot answer.
+To roll back, move an open ticket's folder to `staging_artifacts/` and revert the change.
 
 ### Running `done_checker_static.py` by hand
 
@@ -222,7 +235,8 @@ under `done/` at the head and was not under `done/` at the merge base) it report
   `recorded (N files)` when a ticket has more than one; report-only);
 - the test-scope floor twice: from the CI lanes that ran, and from the closer's own Test Summary (self-reported);
 - whether an architecture verdict is recorded for each closing ticket that changes `src/`;
-- whether another open PR closes the same ticket (OD-12).
+- whether another open PR closes the same ticket (OD-12);
+- whether another no-code PR on the same track merged in the last 24 h (batching, report-only; `Standalone: <reason>` in the PR body opts out).
 
 Each line reads pass, flag, missing, recorded, skipped (with a reason), NA (with a reason) or unknown (with a
 reason). A read that fails is always unknown, never a pass.
@@ -428,10 +442,18 @@ over-45-days-old line is a finding in the project sync's dry run, never a block.
 ## Revert path       (how to undo it)
 ## Governing paths touched   (only when the diff touches a governing path)
 ## Tickets           (table: ticket, tier, title)
+## Filed tickets     (only when the branch adds tickets under todos/ or inprogress/)
 ## Review notes      (the only hand-written section)
 
 Closes: TCK-…, TCK-…
 ```
+
+`## Filed tickets` (owner rule #1093 7887341564) lists each ticket the branch files, one row each: id, title, why (the first
+sentence of its `## Request Summary`) and status with its folder, e.g. `OPEN (todos/seat-communication)`. `pr_render.py` finds
+them as ticket files the branch adds under `agent-working/tickets/todos/` (any subfolder) or `inprogress/`
+(`git diff --diff-filter=A` against the base), not from commit subjects. A modified ticket, or one moved to `done/`, is not
+listed (the moved one shows in `## Tickets`), and the section is dropped when the branch files nothing. Filed tickets stay
+out of `Closes:`; `pr_body_lint.py` does not check the section.
 
 The template file `tools/delivery/templates/pr_body.md` is the only source of section order, headings, fillers and per-ticket
 line caps (`{{filler|lines=N}}`; a `?` drops a section that renders empty). Reorder or rename sections, or change a cap, in the
@@ -524,7 +546,14 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 **At most one standalone no-code PR per track per day** (lead, 12-18, a speed-up under #1093 7836193209). This covers
 ticket filings, wording and small `tests/architecture` hotfixes. A second one the same day rides the track's next PR,
 unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
-post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK). It never blocks.
+post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK): the close-check job reports a no-code PR when another no-code PR on its track merged in the last 24 h (the track is the branch prefix, else the one owning domain). It never blocks.
+
+**A step that changes no behaviour is its own PR** (owner, #1093 7951759750). When a plan has a step that leaves the
+simulation's results unchanged (a move, a rename, a new seam that gives the old answers), that step gets its own ticket
+and its own PR, merged before the step that changes behaviour. Its proof is equal state hashes at base and head, not a
+behaviour kit; a new seam or shared mechanism still gets the design-fit review. This is the default: the planner names
+the split at plan review, and a PR that keeps both steps together gives the reason in its Review notes. Such a PR
+changes `src/`, so the ride-along rule does not apply to it.
 
 **Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
 review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)
@@ -642,7 +671,8 @@ before closing: run `python3 tools/gate_checks/docs_search.py --changed-file <co
 ticket's real diff (code paths only, not `docs/` or `agent-working/`), then
 - update each `required` doc that states the changed fact, and each `candidate` that restates it, or note the ones you skipped
   and why in the ticket's Implementation Notes;
-- leave `excluded` docs alone (archive, audits, REGISTRY, historical or superseded plans, review and report records);
+- leave `excluded` docs alone (archive, audits, REGISTRY, historical or superseded plans, review and report records); a closed plan is
+  `status: historical` with a `Landed:` line and is never edited for drift (`docs/guidelines/frontmatter_schema.md`, "Closed plans");
 - read `comment_hits`: a comment or docstring that states the changed invariant, lifecycle, concurrency or recovery behaviour
   changes with the code;
 - or spawn doc-updater with the same command, which is what the pipeline does.

@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
@@ -7,6 +7,8 @@ tags: [testing, architecture, planning]
 ---
 
 # Plan — Test Architecture (core RPG as first application)
+
+Landed: superseded by `docs/plans/test_architecture/roadmap.md` and the four epic tickets in `agent-working/tickets/done/test-architecture/`; home: the roadmap; marked historical on the OK of testing-planner (relayed by agent-working-planner-u24, 2026-12-21).
 
 > **NON-BINDING REFERENCE (2026-09-29).** This document is investigation and design material kept
 > for the detail planner and implementer agents. The **binding** plan is

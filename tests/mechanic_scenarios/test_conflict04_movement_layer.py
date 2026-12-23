@@ -8,7 +8,7 @@ Invariant (pinned run): no entity with an engaged adjacent hostile takes a movem
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, Dict, List
+from typing import TYPE_CHECKING, Any, Dict, List
 
 from src.config.profiles import PROD_SMALL
 from src.core.movement_modes import MovementMode
@@ -22,11 +22,15 @@ from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world, empty_inventories
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.judgement import clock
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 W, H = 2, 1  # W the walker (the strong orc), H the hostile
 W_POS, ADJ, FAR = (1.0, 1.0), (1.0, 2.0), (3.0, 3.0)
 STORED = (3.0, 1.0)  # a stored target away from the hostile (so the first step leaves adjacency)
+
+if TYPE_CHECKING:
+    from src.engine.judgement_context import JudgementContext
 
 
 def _stage(state: AuthoritativeState, *, h_pos) -> AuthoritativeState:
@@ -79,7 +83,7 @@ def is_step_without_a_decision(entity, decided_this_tick, entities, when=(False,
     A decided flight steps and pays the opportunity attack (CONFLICT-04, divergence 2.89): the same predicate the rule uses. ``when`` is (is_night, tick), the clock the rule reads
     (PERC-02b, divergence 2.211: a hit the entity felt inside the window engages the pair; the default clock has no tick, so only the closing half of the engaged test reads)."""
     return (not decided_this_tick and not MovementCandidateSelector.is_decided_flight(entity)
-            and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, None, when))
+            and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, context=clock(*when)))
 
 
 def test_the_invariant_predicate_exempts_a_held_decided_flight_and_counts_every_other_undecided_step():
@@ -181,8 +185,8 @@ def test_invariant_no_entity_stays_blocked_by_the_rule_for_more_than_one_brain_c
     orig_brain = StrategicIntelligenceSystem.evaluate_strategic_intent
     kernel_ref: Dict[str, Kernel] = {}
 
-    def spy(entity, entities, index=None, when=(False, None)):
-        r = orig(entity, entities, index, when)
+    def spy(entity, entities, index=None, *, context: "JudgementContext"):
+        r = orig(entity, entities, index, context=context)
         if r:
             ticks = blocked.setdefault(entity.id, [])
             t = kernel_ref["k"].state.tick

@@ -8,7 +8,32 @@ Frozen, immutable dataclasses.
 from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, Optional, Tuple, Mapping
+from typing import Any, Dict, Optional, Tuple
+
+
+class PowerBasis(str, Enum):
+    """What the other body's band was read from."""
+
+    OBSERVED = "observed"
+    FOUGHT = "fought"
+    KIND_BELIEF = "kind_belief"
+
+
+@dataclass(frozen=True, slots=True)
+class PowerJudgement:
+    """One "can I win?" judgement: the two bands, the verdict, and the inputs they were computed from."""
+
+    perceived_band: int
+    own_band: int
+    can_overcome: bool
+    basis: PowerBasis
+    confidence: float
+    base_band: int = 0
+    condition_delta: int = 0
+    company_count: int = 0  # counted only up to the data's company_min_bodies
+    own_base_band: int = 0
+    own_condition_delta: int = 0
+    own_power: float = 0.0  # the observer's own true power, the one scale a posture reads its opponent on
 
 
 class CombatPosture(str, Enum):
@@ -56,9 +81,7 @@ class SelfCombatEstimate:
     Derived subjective actor combat capability estimate.
     """
     actor_id: int
-    estimated_power: float
     confidence: float
-    condition_modifiers: Mapping[str, float] = field(default_factory=dict)
     constraints: Tuple[str, ...] = field(default_factory=tuple)
 
 

@@ -123,7 +123,9 @@ def _ci_check(run: CommandRunner, number: str, head: str) -> Check:
     verdict, sha = status.get("verdict"), status.get("head_sha")
     good = verdict == "GREEN" and sha == head
     note = "" if sha == head else f" (checked {sha}, not the PR head)"
-    return Check("ci", PASS if good else FAIL, f"{verdict}{note}: {status.get('reason')}")
+    skipped = [n for n in status.get("context_notes") or [] if n.startswith("superseded, skipped:")]
+    tail = "".join(f"; {n}" for n in skipped)
+    return Check("ci", PASS if good else FAIL, f"{verdict}{note}: {status.get('reason')}{tail}")
 
 
 def _merge_tree_check(run: CommandRunner, head: str) -> Check:

@@ -32,7 +32,7 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.28
+      "score": 0.3248730964467005
     },
     "PROGRESSION": {
       "status": "no-data",
@@ -41,7 +41,7 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 6.875
+      "score": 33.145
     },
     "INFORMATION": {
       "status": "no-data",
@@ -53,8 +53,8 @@
       "score": 0.09
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 0.6701030927835051
+      "grade": "B",
+      "score": 0.43010752688172044
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -95,7 +95,7 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 16.46
+      "score": 41.715
     },
     "INFORMATION": {
       "status": "no-data",
@@ -107,8 +107,8 @@
       "score": 0.09
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 0.6578947368421053
+      "grade": "B",
+      "score": 0.37267080745341613
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -149,7 +149,7 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 7.345549738219895
+      "score": 32.915
     },
     "INFORMATION": {
       "status": "no-data",
@@ -162,7 +162,7 @@
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.32608695652173914
+      "score": 0.3225806451612903
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -233,11 +233,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.07865168539325842
+      "score": 0.05084745762711865
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.2824858757062147
+      "score": 0.2650352924885486
     },
     "FACTION": {
       "status": "no-data",
@@ -246,27 +246,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.18285714285714286
+      "score": 0.07848529333734236
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.375
+      "score": 1.3408108522758204
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 38.455
+      "score": 29.03875
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.869346733668342
+      "score": 3.327889447236181
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.2
+      "score": 0.18
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 1.8944723618090453
+      "grade": "S",
+      "score": 2.0552763819095476
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -282,11 +282,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.0700280112044818
+      "score": 0.06818181818181818
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.12686567164179105
+      "score": 0.14151303457911124
     },
     "FACTION": {
       "status": "no-data",
@@ -295,19 +295,19 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.36363636363636365
+      "score": 0.3580083682008368
     },
     "PROGRESSION": {
       "grade": "C",
-      "score": -0.1492842535787321
+      "score": -0.16173078499692561
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 24.278
+      "score": 10.74
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 4.0831643002028395
+      "score": 4.106951002299297
     },
     "WORLD": {
       "grade": "B",
@@ -315,7 +315,7 @@
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.6989898989898989
+      "score": 0.6733167082294265
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -391,27 +391,26 @@
     "COMBAT": {
       "status": "at_the_line",
       "grade": "C",
-      "score": -0.006910367175403438,
+      "score": -0.006705335200697619,
       "min_events": 3,
       "events_min": 0,
       "events_max": 8
     },
     "FACTION": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "grade": "C",
+      "score": -0.03610832497492478
     },
     "ECONOMY": {
       "grade": "A",
-      "score": 0.988706149088392
+      "score": 0.805500264793852
     },
     "PROGRESSION": {
-      "grade": "D",
-      "score": -0.6595744680851063
+      "grade": "C",
+      "score": -0.15376884422110554
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 11.837
+      "score": 31.796125
     },
     "INFORMATION": {
       "status": "no-data",
@@ -420,15 +419,15 @@
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.0935
+      "score": 0.095
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.13645038388079966
+      "score": 0.1791131688848573
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.02786732271838042
+      "score": 0.02589285714285714
     }
   },
   "simq_routing_test_seed123_500t": {
@@ -438,13 +437,12 @@
       "min_events": 3
     },
     "AGENCY": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "grade": "B",
+      "score": 0.02434633185962973
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.11842105263157894
+      "score": 0.12975244066509864
     },
     "FACTION": {
       "status": "no-data",
@@ -453,27 +451,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.13389121338912133
+      "score": 0.1321595299095847
     },
     "PROGRESSION": {
       "grade": "C",
-      "score": -0.12946428571428573
+      "score": -0.10320571771828711
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 15.268
+      "score": 15.40775
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 5.150943396226415
+      "score": 4.808296779870416
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.26
+      "score": 0.1575
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.8048048048048048
+      "score": 0.6083538653583496
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -489,11 +487,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.030405405405405407
+      "score": 0.056
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.17913832199546487
+      "score": 0.17486338797814208
     },
     "FACTION": {
       "status": "no-data",
@@ -502,27 +500,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.1282565130260521
+      "score": 0.072
     },
     "PROGRESSION": {
-      "grade": "B",
-      "score": 0.034
+      "grade": "C",
+      "score": -0.2128099173553719
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 47.619749999999996
+      "score": 23.603340292275576
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 3.189252336448598
+      "score": 4.609813084112149
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.1523046092184369
+      "score": 0.15
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.9544468546637744
+      "score": 0.8515901060070671
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -700,43 +698,43 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.07865168539325842
+      "score": 0.032640949554896145
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.2436624723179329
+      "score": 0.1786340939860028
     },
     "FACTION": {
       "status": "at_the_line",
       "grade": "C",
-      "score": -0.07076765851630475,
+      "score": -0.08384297503074874,
       "min_events": 3,
       "events_min": 1,
-      "events_max": 6
+      "events_max": 4
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.48484848484848486
+      "score": 0.37886251987303265
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.1688034188034189
+      "score": 0.5516445760108263
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 49.36025
+      "score": 25.9335
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 3.217183770883055
+      "score": 4.476459366664594
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.20980361596009975
+      "score": 0.16383302973279507
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 1.6985546851278315
+      "score": 1.5492751217921554
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -756,7 +754,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.18032210228519716
+      "score": 0.2562814070351759
     },
     "FACTION": {
       "status": "at_the_line",
@@ -768,27 +766,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.13793103448275862
+      "score": 0.1320929265061692
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 0.5774647887323944
+      "score": 0.5439033983637508
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 48.07621247113164
+      "score": 47.81375
     },
     "INFORMATION": {
-      "grade": "S",
-      "score": 4.014583333333333
+      "grade": "A",
+      "score": 1.8532966649061642
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.1825
+      "score": 0.15
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 1.8343015927704296
+      "score": 1.1647453405066286
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -809,35 +807,35 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.1725760614353128
+      "score": 0.19753086419753085
     },
     "FACTION": {
       "grade": "C",
-      "score": -0.08323673218531276
+      "score": -0.0851063829787234
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.06763203463203463
+      "score": 0.10047677104085238
     },
     "PROGRESSION": {
-      "grade": "B",
-      "score": 0.31462925851703405
+      "grade": "A",
+      "score": 0.9734693877551021
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 44.42975
+      "score": 24.97225
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 3.983293556085919
+      "score": 3.4059855277286126
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.15
+      "score": 0.15683675789630436
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 1.0977727448478765
+      "score": 0.9303909192690074
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -955,64 +953,70 @@
   },
   "urban_political_seed42_1000t": {
     "COGNITION": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "status": "at_the_line",
+      "grade": "B",
+      "score": 0.0010526315789473684,
+      "min_events": 3,
+      "events_min": 2,
+      "events_max": 3
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.056
+      "score": 0.032640949554896145
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.2436624723179329
+      "score": 0.12272175524074003
     },
     "FACTION": {
       "grade": "C",
-      "score": -0.0456991518848306
+      "score": -0.05137022975412303
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.4299014238773275
+      "score": 0.3848917563313458
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 0.7947930819656097
+      "score": 0.7633744855967078
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 26.401198886639676
+      "score": 29.905
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.0559641271586835
+      "score": 2.399505446115189
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.156
+      "score": 0.1585
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.9597998845324412
+      "score": 1.0730636603952362
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.01248159438841575
+      "score": 0.00476454104238639
     }
   },
   "urban_political_seed123_1000t": {
     "COGNITION": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "status": "at_the_line",
+      "grade": "C",
+      "score": -0.0011261261261261261,
+      "min_events": 3,
+      "events_min": 2,
+      "events_max": 4
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.010133232282059635
+      "score": 0.016727250728630697
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.27626459143968873
+      "score": 0.204
     },
     "FACTION": {
       "status": "at_the_line",
@@ -1024,31 +1028,31 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.11642411642411643
+      "score": 0.11455598239645096
     },
     "PROGRESSION": {
-      "grade": "A",
-      "score": 0.6855941114616193
+      "grade": "B",
+      "score": 0.47305389221556887
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 48.07621247113164
+      "score": 31.52025
     },
     "INFORMATION": {
-      "grade": "S",
-      "score": 2.427521008403361
+      "grade": "A",
+      "score": 1.101809645199256
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.1455
+      "score": 0.132
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 0.9930458970792768
+      "grade": "B",
+      "score": 0.45790554414784396
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.009962843819455641
+      "score": 0.008364315180114629
     }
   },
   "urban_political_seed456_1000t": {
@@ -1064,39 +1068,40 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.07170599983842103
+      "score": 0.22289156626506024
     },
     "FACTION": {
       "grade": "C",
-      "score": -0.057859196081710085
+      "score": -0.052381001798195055
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.08384925923958976
+      "score": 0.11699670659769754
     },
     "PROGRESSION": {
-      "grade": "B",
-      "score": 0.29032576739907556
+      "grade": "A",
+      "score": 1.407
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 35.8655
+      "score": 30.483999999999998
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.347459536007499
+      "score": 2.2921449529151006
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.14
+      "score": 0.1575
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.6226655438536648
+      "score": 0.9102367767698485
     },
     "SURVIVAL": {
-      "grade": "B",
-      "score": 0.008569968229616332
+      "status": "no-data",
+      "reason": "below_min_events",
+      "min_events": 3
     }
   },
   "dungeon_crawl_seed42_2000t": {
@@ -1268,23 +1273,23 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.009676310003592052
+      "score": 0.018153599640139347
     },
     "FACTION": {
       "grade": "C",
-      "score": -0.02059166407012005
+      "score": -0.02075992189885587
     },
     "ECONOMY": {
       "grade": "A",
-      "score": 0.6076142131979695
+      "score": 0.6162811869169544
     },
     "PROGRESSION": {
       "grade": "B",
-      "score": 0.2239876986160943
+      "score": 0.312339712911713
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 14.505
+      "score": 38.6915625
     },
     "INFORMATION": {
       "status": "no-data",
@@ -1293,15 +1298,15 @@
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.09525
+      "score": 0.0965
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.15898992835137016
+      "score": 0.16076620900869762
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.028701299242196887
+      "score": 0.02958423844005279
     }
   },
   "frontier_extended_seed42_200t": {
@@ -1317,7 +1322,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.28160919540229884
+      "score": 0.3414441344493158
     },
     "FACTION": {
       "status": "no-data",
@@ -1325,28 +1330,28 @@
       "min_events": 3
     },
     "ECONOMY": {
-      "grade": "B",
-      "score": 0.2931937172774869
+      "grade": "A",
+      "score": 0.5603015075376885
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.625
+      "score": 1.4535524316109423
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 77.52437499999999
+      "score": 85.30562499999999
     },
     "INFORMATION": {
       "grade": "A",
-      "score": 1.256281407035176
+      "score": 1.0613275613275615
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.49
+      "score": 0.485
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 2.020100502512563
+      "score": 2.9766350048710457
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -1367,7 +1372,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.26411045386256493
+      "score": 0.21963149595502537
     },
     "FACTION": {
       "status": "no-data",
@@ -1376,31 +1381,31 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.2527958993476235
+      "score": 0.21121736178267936
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.5403973265450057
+      "score": 1.5196940946466564
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 61.43125
+      "score": 87.090625
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.6091370558375635
+      "score": 2.5820354560836796
     },
     "WORLD": {
       "grade": "A",
-      "score": 0.5375000000000001
+      "score": 0.56
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 1.966598990932482
+      "grade": "S",
+      "score": 2.2503302253302255
     },
     "SURVIVAL": {
       "grade": "C",
-      "score": -0.3305785123966942
+      "score": -0.18793630017452007
     }
   },
   "frontier_extended_seed456_200t": {
@@ -1416,7 +1421,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.3350253807106599
+      "score": 0.31057118050987925
     },
     "FACTION": {
       "status": "no-data",
@@ -1425,31 +1430,31 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.2233502538071066
+      "score": 0.42
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.5505050505050506
+      "score": 1.8262681207082534
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 67.793125
+      "score": 77.894375
     },
     "INFORMATION": {
-      "grade": "A",
-      "score": 1.702020202020202
+      "grade": "S",
+      "score": 2.1228381756498225
     },
     "WORLD": {
       "grade": "A",
-      "score": 0.64
+      "score": 0.67
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 2.639896373056995
+      "score": 2.3937817258883247
     },
     "SURVIVAL": {
       "grade": "C",
-      "score": -0.3333333333333333
+      "score": -0.16
     }
   },
   "frontier_living_world_seed42_200t": {
@@ -1465,7 +1470,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.3125
+      "score": 0.2362474146993624
     },
     "FACTION": {
       "status": "no-data",
@@ -1474,32 +1479,31 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.2997802197802198
+      "score": 0.19642016251758693
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.8147611317254175
+      "score": 1.2120918718823985
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 69.1575
+      "score": 88.1575
     },
     "INFORMATION": {
-      "grade": "S",
-      "score": 2.492462311557789
+      "grade": "A",
+      "score": 1.7512755102040816
     },
     "WORLD": {
       "grade": "A",
-      "score": 0.505
+      "score": 0.61
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 2.94625
+      "score": 2.503109881029496
     },
     "SURVIVAL": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "grade": "C",
+      "score": -0.14201183431952663
     }
   },
   "frontier_living_world_seed123_200t": {
@@ -1515,7 +1519,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.337393850465313
+      "score": 0.26756662256289976
     },
     "FACTION": {
       "status": "no-data",
@@ -1524,31 +1528,31 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.27972027972027974
+      "score": 0.21818181818181817
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 0.96
+      "score": 1.2262228016823289
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 54.13875
+      "score": 88.61875
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.182741116751269
+      "score": 3.40213567839196
     },
     "WORLD": {
-      "grade": "B",
-      "score": 0.49
+      "grade": "A",
+      "score": 0.51875
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 2.391062160143483
+      "score": 2.454219713344803
     },
     "SURVIVAL": {
       "grade": "C",
-      "score": -0.33802040112857307
+      "score": -0.28444610344676713
     }
   },
   "frontier_living_world_seed456_200t": {
@@ -1564,7 +1568,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.3749566531571314
+      "score": 0.27225580235321734
     },
     "FACTION": {
       "status": "no-data",
@@ -1573,27 +1577,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.3111111111111111
+      "score": 0.2238863287250384
     },
     "PROGRESSION": {
-      "grade": "S",
-      "score": 2.572062117365985
+      "grade": "A",
+      "score": 1.644489247311828
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 65.838125
+      "score": 51.0075
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.6
+      "score": 2.8730964467005076
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.445
+      "score": 0.45
     },
     "NARRATIVE": {
-      "grade": "S",
-      "score": 2.4058760683760685
+      "grade": "A",
+      "score": 1.9143401015228425
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -1624,7 +1628,7 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.4186046511627907
+      "score": 0.3769633507853403
     },
     "PROGRESSION": {
       "status": "no-data",
@@ -1632,8 +1636,8 @@
       "min_events": 3
     },
     "SOCIAL": {
-      "grade": "A",
-      "score": 0.7466666666666667
+      "grade": "S",
+      "score": 11.29
     },
     "INFORMATION": {
       "status": "no-data",
@@ -1687,8 +1691,8 @@
       "min_events": 3
     },
     "SOCIAL": {
-      "grade": "A",
-      "score": 1.12
+      "grade": "S",
+      "score": 14.78
     },
     "INFORMATION": {
       "status": "no-data",
@@ -1742,8 +1746,8 @@
       "min_events": 3
     },
     "SOCIAL": {
-      "grade": "A",
-      "score": 1.7076923076923076
+      "grade": "S",
+      "score": 8.107692307692307
     },
     "INFORMATION": {
       "status": "no-data",
@@ -1925,9 +1929,8 @@
   },
   "swamp_border_world_seed42_200t": {
     "COGNITION": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "grade": "B",
+      "score": 0.00510204081632653
     },
     "AGENCY": {
       "status": "no-data",
@@ -1946,7 +1949,7 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.2094240837696335
+      "score": 0.0963855421686747
     },
     "PROGRESSION": {
       "status": "no-data",
@@ -1955,11 +1958,11 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 39.045
+      "score": 53.83
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 4.180904522613066
+      "score": 3.4824120603015074
     },
     "WORLD": {
       "grade": "B",
@@ -1967,7 +1970,7 @@
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.3532608695652174
+      "score": 0.3142857142857143
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2008,11 +2011,11 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 32.38
+      "score": 50.36
     },
     "INFORMATION": {
-      "grade": "A",
-      "score": 1.7989949748743719
+      "grade": "S",
+      "score": 2.627551020408163
     },
     "WORLD": {
       "grade": "B",
@@ -2020,7 +2023,7 @@
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.2857142857142857
+      "score": 0.371900826446281
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2061,11 +2064,11 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 13.155
+      "score": 60.38
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.5157894736842104
+      "score": 2.6142131979695433
     },
     "WORLD": {
       "grade": "B",
@@ -2073,7 +2076,7 @@
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.35135135135135137
+      "score": 0.2830188679245283
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2104,7 +2107,7 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.28
+      "score": 0.3248730964467005
     },
     "PROGRESSION": {
       "status": "no-data",
@@ -2113,7 +2116,7 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 6.875
+      "score": 33.145
     },
     "INFORMATION": {
       "status": "no-data",
@@ -2125,8 +2128,8 @@
       "score": 0.09
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 0.6701030927835051
+      "grade": "B",
+      "score": 0.43010752688172044
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2167,7 +2170,7 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 24.405
+      "score": 38.385
     },
     "INFORMATION": {
       "status": "no-data",
@@ -2180,7 +2183,7 @@
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.26515151515151514
+      "score": 0.23316062176165803
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2221,7 +2224,7 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 6.207792207792208
+      "score": 29.495
     },
     "INFORMATION": {
       "status": "no-data",
@@ -2233,8 +2236,8 @@
       "score": 0.09
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 0.7272727272727273
+      "grade": "B",
+      "score": 0.43956043956043955
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2343,7 +2346,7 @@
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.746268656716418
+      "score": 0.7547169811320755
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2505,7 +2508,7 @@
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.36082474226804123
+      "score": 0.20833333333333334
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2520,7 +2523,7 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.15060240963855423
+      "score": 0.42
     },
     "COMBAT": {
       "status": "no-data",
@@ -2570,15 +2573,15 @@
   "urban_political_selfmodel_probe_seed42_200t": {
     "COGNITION": {
       "grade": "S",
-      "score": 28.15
+      "score": 28.016875
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.11797752808988764
+      "score": 0.24561403508771928
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.2824858757062147
+      "score": 0.25643582306018853
     },
     "FACTION": {
       "status": "no-data",
@@ -2587,27 +2590,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.06857142857142857
+      "score": 0.19207340882467785
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.375
+      "score": 1.3360861353683624
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 29.4225
+      "score": 28.61625
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 12.205
+      "score": 12.4225
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.2
+      "score": 0.18
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 1.8944723618090453
+      "grade": "S",
+      "score": 2.0048338137387445
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2623,11 +2626,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.07304785894206549
+      "score": 0.08644149137087165
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.13008130081300814
+      "score": 0.1312494571134725
     },
     "FACTION": {
       "status": "no-data",
@@ -2636,27 +2639,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.26778242677824265
+      "score": 0.2716558894383162
     },
     "PROGRESSION": {
       "grade": "C",
-      "score": -0.05010893246187364
+      "score": -0.1640980313651509
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 12.360591900311526
+      "score": 14.497652582159624
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 3.5665236051502145
+      "score": 3.5099750329468
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.2
+      "score": 0.19375
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.7259615384615384
+      "score": 0.5475990515652384
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2671,13 +2674,12 @@
       "min_events": 3
     },
     "AGENCY": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "grade": "B",
+      "score": 0.02434633185962973
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.11440677966101695
+      "score": 0.13626207988396102
     },
     "FACTION": {
       "status": "no-data",
@@ -2686,27 +2688,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.09523809523809523
+      "score": 0.12674916548704002
     },
     "PROGRESSION": {
       "grade": "C",
-      "score": -0.2601010101010101
+      "score": -0.17872965498406362
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 31.232
+      "score": 18.884
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 5.220125786163522
+      "score": 4.8578996560427745
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.18
+      "score": 0.1875
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.5989974937343359
+      "score": 0.5605947436276575
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2722,11 +2724,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.04154302670623145
+      "score": 0.056
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.20162932790224034
+      "score": 0.1743486973947896
     },
     "FACTION": {
       "status": "no-data",
@@ -2735,27 +2737,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.11059907834101383
+      "score": 0.06685236768802229
     },
     "PROGRESSION": {
-      "grade": "B",
-      "score": 0.20773930753564154
+      "grade": "C",
+      "score": -0.04842105263157895
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 45.724
+      "score": 29.12
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 4.142259414225942
+      "score": 4.7474541751527495
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.2157303370786517
+      "score": 0.18526315789473685
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.9437751004016064
+      "score": 0.8772635814889336
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2776,7 +2778,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.41237113402061853
+      "score": 0.2857142857142857
     },
     "FACTION": {
       "status": "no-data",
@@ -2785,27 +2787,27 @@
     },
     "ECONOMY": {
       "grade": "A",
-      "score": 0.7216494845360825
+      "score": 0.5925925925925926
     },
     "PROGRESSION": {
-      "grade": "S",
-      "score": 3.0358974358974358
+      "grade": "A",
+      "score": 1.6772486772486772
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 52.288125
+      "score": 52.615
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 3.2198952879581153
+      "score": 2.9849246231155777
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.33
+      "score": 0.23
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 3.003846153846154
+      "score": 2.585
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2826,7 +2828,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.46109925106013966
+      "score": 0.3646597307943293
     },
     "FACTION": {
       "status": "no-data",
@@ -2835,27 +2837,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.33949049488185945
+      "score": 0.3193394606612876
     },
     "PROGRESSION": {
       "grade": "S",
-      "score": 2.6704061784897024
+      "score": 2.3956190468968646
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 54.60125
+      "score": 48.1775
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 4.899746192893401
+      "score": 2.582293736122473
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.31
+      "score": 0.32
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 2.670212851868943
+      "score": 2.6808780745834433
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2871,11 +2873,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.1
+      "score": 0.14
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.45108695652173914
+      "score": 0.4418834463970942
     },
     "FACTION": {
       "status": "no-data",
@@ -2884,27 +2886,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.1839080459770115
+      "score": 0.34644827009861273
     },
     "PROGRESSION": {
       "grade": "S",
-      "score": 3.1780104712041886
+      "score": 2.4587628865979383
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 52.02875
+      "score": 37.707499999999996
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 3.945
+      "score": 4.2475000000000005
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.33
+      "score": 0.36
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 3.1262626262626263
+      "score": 2.875097125097125
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -2945,11 +2947,11 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 3.225
+      "score": 2.32
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 3.0452261306532664
+      "score": 3.1256281407035176
     },
     "WORLD": {
       "grade": "B",
@@ -2998,11 +3000,11 @@
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 18.235
+      "score": 17.56
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.173469387755102
+      "score": 2.371859296482412
     },
     "WORLD": {
       "grade": "B",
@@ -3010,7 +3012,7 @@
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.3230769230769231
+      "score": 0.2893401015228426
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -3055,7 +3057,7 @@
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 3.3807106598984773
+      "score": 3.472081218274112
     },
     "WORLD": {
       "grade": "B",
@@ -3083,8 +3085,8 @@
       "min_events": 3
     },
     "COMBAT": {
-      "grade": "A",
-      "score": 0.5095458809380308
+      "grade": "B",
+      "score": 0.4825755891507337
     },
     "FACTION": {
       "status": "no-data",
@@ -3093,31 +3095,31 @@
     },
     "ECONOMY": {
       "grade": "A",
-      "score": 0.5282051282051282
+      "score": 0.5338276181649676
     },
     "PROGRESSION": {
       "grade": "S",
-      "score": 2.7396268694778048
+      "score": 2.603162299355193
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 98.355
+      "score": 98.51625
     },
     "INFORMATION": {
-      "grade": "A",
-      "score": 1.9270833333333333
+      "grade": "S",
+      "score": 2.8468586387434556
     },
     "WORLD": {
       "grade": "A",
-      "score": 0.53625
+      "score": 0.635
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 3.3726665683844796
+      "score": 3.5275
     },
     "SURVIVAL": {
       "grade": "C",
-      "score": -0.14906832298136646
+      "score": -0.17582417582417584
     }
   },
   "frontier_marches_seed123_200t": {
@@ -3133,7 +3135,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.43620096453866086
+      "score": 0.48920672134540677
     },
     "FACTION": {
       "status": "no-data",
@@ -3142,31 +3144,31 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.49023892773892774
+      "score": 0.43854326002909977
     },
     "PROGRESSION": {
-      "grade": "S",
-      "score": 3.144578313253012
+      "grade": "A",
+      "score": 1.6256410256410256
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 70.96125
+      "score": 80.281875
     },
     "INFORMATION": {
-      "grade": "S",
-      "score": 2.967145371527689
+      "grade": "A",
+      "score": 1.8181818181818181
     },
     "WORLD": {
       "grade": "A",
-      "score": 0.6924999999999999
+      "score": 0.5825
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 2.9716716600015785
+      "score": 4.33477364614953
     },
     "SURVIVAL": {
       "grade": "C",
-      "score": -0.367948717948718
+      "score": -0.37037037037037035
     }
   },
   "frontier_marches_seed456_200t": {
@@ -3177,11 +3179,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.1
+      "score": 0.05384615384615385
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.30808080808080807
+      "score": 0.2602040816326531
     },
     "FACTION": {
       "status": "no-data",
@@ -3190,27 +3192,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.2
+      "score": 0.26993865030674846
     },
     "PROGRESSION": {
-      "grade": "S",
-      "score": 2.4343434343434343
+      "grade": "A",
+      "score": 1.566326530612245
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 82.055625
+      "score": 63.5
     },
     "INFORMATION": {
-      "grade": "S",
-      "score": 3.142857142857143
+      "grade": "A",
+      "score": 1.0689655172413792
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.44
+      "score": 0.5
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 2.3838383838383836
+      "score": 2.1020408163265305
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -3272,18 +3274,18 @@
     "COGNITION": {
       "status": "at_the_line",
       "grade": "C",
-      "score": -0.006276150627615063,
+      "score": -0.009780039422780695,
       "min_events": 3,
       "events_min": 2,
-      "events_max": 3
+      "events_max": 6
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.07304785894206549
+      "score": 0.02880521508704385
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.128
+      "score": 0.12066855656918749
     },
     "FACTION": {
       "status": "no-data",
@@ -3291,32 +3293,32 @@
       "min_events": 3
     },
     "ECONOMY": {
-      "grade": "B",
-      "score": 0.4435146443514644
+      "grade": "A",
+      "score": 0.5012086754502171
     },
     "PROGRESSION": {
       "grade": "C",
-      "score": -0.05010893246187364
+      "score": -0.17036510760152726
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 5.92826354679803
+      "score": 5.231036269619655
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.373
+      "score": 2.315397854954035
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.171
+      "score": 0.1685
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.37552301255230125
+      "score": 0.3015209986015561
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.017316017316017316
+      "score": 0.02108527501909855
     }
   },
   "simq_routing_test_seed42_1000t": {
@@ -3327,11 +3329,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.0700280112044818
+      "score": 0.03277873568715981
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.12686567164179105
+      "score": 0.117
     },
     "FACTION": {
       "status": "no-data",
@@ -3339,20 +3341,20 @@
       "min_events": 3
     },
     "ECONOMY": {
-      "grade": "B",
-      "score": 0.44037656903765693
+      "grade": "A",
+      "score": 0.5067896730327979
     },
     "PROGRESSION": {
       "grade": "C",
-      "score": -0.14586994727592267
+      "score": -0.17455136078012992
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 24.531
+      "score": 7.367375661375662
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.73582995951417
+      "score": 2.305004884099902
     },
     "WORLD": {
       "grade": "B",
@@ -3360,11 +3362,11 @@
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.39330543933054396
+      "score": 0.31006310034408435
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.011904761904761904
+      "score": 0.01948051948051948
     }
   },
   "unit_faction_tension_seed42_1000t": {
@@ -3381,27 +3383,26 @@
     "COMBAT": {
       "status": "at_the_line",
       "grade": "C",
-      "score": -0.006910367175403438,
+      "score": -0.006705335200697619,
       "min_events": 3,
       "events_min": 0,
       "events_max": 8
     },
     "FACTION": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "grade": "C",
+      "score": -0.03610832497492478
     },
     "ECONOMY": {
       "grade": "A",
-      "score": 0.988706149088392
+      "score": 0.805500264793852
     },
     "PROGRESSION": {
-      "grade": "D",
-      "score": -0.6595744680851063
+      "grade": "C",
+      "score": -0.15376884422110554
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 11.837
+      "score": 31.796125
     },
     "INFORMATION": {
       "status": "no-data",
@@ -3410,15 +3411,15 @@
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.0935
+      "score": 0.095
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.13645038388079966
+      "score": 0.1791131688848573
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.02786732271838042
+      "score": 0.02589285714285714
     }
   },
   "unit_faction_tension_seed42_2000t": {
@@ -3434,23 +3435,23 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.009676310003592052
+      "score": 0.018153599640139347
     },
     "FACTION": {
       "grade": "C",
-      "score": -0.02059166407012005
+      "score": -0.02075992189885587
     },
     "ECONOMY": {
       "grade": "A",
-      "score": 0.6076142131979695
+      "score": 0.6162811869169544
     },
     "PROGRESSION": {
       "grade": "B",
-      "score": 0.2239876986160943
+      "score": 0.312339712911713
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 14.505
+      "score": 38.6915625
     },
     "INFORMATION": {
       "status": "no-data",
@@ -3459,62 +3460,61 @@
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.09525
+      "score": 0.0965
     },
     "NARRATIVE": {
       "grade": "B",
-      "score": 0.15898992835137016
+      "score": 0.16076620900869762
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.028701299242196887
+      "score": 0.02958423844005279
     }
   },
   "urban_political_seed42_2000t": {
     "COGNITION": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "grade": "B",
+      "score": 0.0010526315789473684
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.028
+      "score": 0.02067298937784522
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.193
+      "score": 0.11703427099068835
     },
     "FACTION": {
       "grade": "C",
-      "score": -0.03837286609269663
+      "score": -0.047417200089256366
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.3049773020085018
+      "score": 0.3016695227355219
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 0.7947930819656097
+      "score": 0.8097459823742872
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 21.324651001840373
+      "score": 26.1905
     },
     "INFORMATION": {
-      "grade": "S",
-      "score": 2.0400222345747636
+      "grade": "A",
+      "score": 1.7742252597505106
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.138
+      "score": 0.14300000000000002
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.603372891942536
+      "score": 0.7522375223544643
     },
     "SURVIVAL": {
       "grade": "B",
-      "score": 0.012863861456081802
+      "score": 0.009975822015108611
     }
   },
   "generated_frontier_3_42_seed42_200t": {
@@ -3529,7 +3529,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.4352040155440414
+      "score": 0.3992614061331339
     },
     "FACTION": {
       "status": "no-data",
@@ -3537,28 +3537,28 @@
       "min_events": 3
     },
     "ECONOMY": {
-      "grade": "A",
-      "score": 0.7046632124352331
+      "grade": "B",
+      "score": 0.42997382198952877
     },
     "PROGRESSION": {
       "grade": "S",
-      "score": 2.8181039325842696
+      "score": 2.2746731070773647
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 53.1525
+      "score": 57.765625
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.8241206030150754
+      "score": 2.8844221105527637
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.445
+      "score": 0.3625
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 3.12375
+      "score": 2.718274111675127
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -3579,7 +3579,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.37224264705882354
+      "score": 0.3968525966902731
     },
     "FACTION": {
       "status": "no-data",
@@ -3588,27 +3588,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.2892328550446277
+      "score": 0.3054612760121235
     },
     "PROGRESSION": {
-      "grade": "A",
-      "score": 1.9697430203045685
+      "grade": "S",
+      "score": 2.675524158868714
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 54.089375000000004
+      "score": 50.829375
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 5.448600806976442
+      "score": 6.2325
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.38375
+      "score": 0.355
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 2.353364898989899
+      "score": 2.817850722248391
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -3623,12 +3623,13 @@
       "min_events": 3
     },
     "AGENCY": {
-      "grade": "B",
-      "score": 0.07777777777777778
+      "status": "no-data",
+      "reason": "below_min_events",
+      "min_events": 3
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.37948717948717947
+      "score": 0.4398329279898488
     },
     "FACTION": {
       "status": "no-data",
@@ -3637,27 +3638,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.17391304347826086
+      "score": 0.31880630630630635
     },
     "PROGRESSION": {
       "grade": "S",
-      "score": 3.317948717948718
+      "score": 2.6384101445323154
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 53.433749999999996
+      "score": 44.0
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.33
+      "score": 2.2699427892918824
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.32
+      "score": 0.38
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 3.41
+      "score": 2.71
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -3667,9 +3668,12 @@
   },
   "generated_frontier_3_42_seed42_1000t": {
     "COGNITION": {
-      "status": "no-data",
-      "reason": "below_min_events",
-      "min_events": 3
+      "status": "at_the_line",
+      "grade": "B",
+      "score": 0.0010638297872340426,
+      "min_events": 3,
+      "events_min": 2,
+      "events_max": 3
     },
     "AGENCY": {
       "grade": "B",
@@ -3677,39 +3681,39 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.1827309236947791
+      "score": 0.1944109334349246
     },
     "FACTION": {
       "grade": "C",
-      "score": -0.049698975106131776
+      "score": -0.07576116395327308
     },
     "ECONOMY": {
       "grade": "A",
-      "score": 0.518266395572259
+      "score": 0.5876957419623224
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.115346038114343
+      "score": 0.8532976077895695
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 31.496
+      "score": 23.459583333333335
     },
     "INFORMATION": {
       "grade": "A",
-      "score": 1.8065948759167942
+      "score": 1.9051108870967743
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.326
+      "score": 0.28150000000000003
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 1.1716867469879517
+      "score": 1.0504443583006704
     },
     "SURVIVAL": {
-      "grade": "C",
-      "score": -0.0061921694201288015
+      "grade": "B",
+      "score": 0.001037870959554758
     }
   },
   "unit_information_density_seed42_200t": {
@@ -3809,7 +3813,7 @@
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.746268656716418
+      "score": 0.7547169811320755
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -3873,15 +3877,15 @@
   "urban_political_selfmodel_execution_probe_seed42_200t": {
     "COGNITION": {
       "grade": "S",
-      "score": 28.15
+      "score": 28.016875
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.11797752808988764
+      "score": 0.24561403508771928
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.2824858757062147
+      "score": 0.25643582306018853
     },
     "FACTION": {
       "status": "no-data",
@@ -3890,27 +3894,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.06857142857142857
+      "score": 0.19207340882467785
     },
     "PROGRESSION": {
       "grade": "A",
-      "score": 1.375
+      "score": 1.3360861353683624
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 38.84
+      "score": 28.61625
     },
     "INFORMATION": {
       "grade": "S",
-      "score": 2.3762886597938144
+      "score": 2.535175879396985
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.2
+      "score": 0.18
     },
     "NARRATIVE": {
-      "grade": "A",
-      "score": 1.8944723618090453
+      "grade": "S",
+      "score": 2.0048338137387445
     },
     "SURVIVAL": {
       "status": "no-data",
@@ -4097,7 +4101,7 @@
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.4079070675517376
+      "score": 0.37875000000000003
     },
     "FACTION": {
       "status": "no-data",
@@ -4106,31 +4110,31 @@
     },
     "ECONOMY": {
       "grade": "A",
-      "score": 0.7272727272727273
+      "score": 0.7621694330237043
     },
     "PROGRESSION": {
-      "grade": "S",
-      "score": 2.440188172043011
+      "grade": "A",
+      "score": 1.7087951932041854
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 67.50687500000001
+      "score": 75.046875
     },
     "INFORMATION": {
       "grade": "A",
-      "score": 1.125
+      "score": 1.8005927071253705
     },
     "WORLD": {
       "grade": "A",
-      "score": 0.95
+      "score": 0.92125
     },
     "NARRATIVE": {
       "grade": "S",
-      "score": 3.006313131313131
+      "score": 3.106875
     },
     "SURVIVAL": {
       "grade": "C",
-      "score": -0.40404040404040403
+      "score": -0.37373737373737376
     }
   },
   "lifecycle_full_coverage_world_seed42_200t": {
@@ -4141,11 +4145,11 @@
     },
     "AGENCY": {
       "grade": "B",
-      "score": 0.2692307692307692
+      "score": 0.12690355329949238
     },
     "COMBAT": {
       "grade": "B",
-      "score": 0.07179487179487179
+      "score": 0.06818181818181818
     },
     "FACTION": {
       "status": "no-data",
@@ -4154,27 +4158,27 @@
     },
     "ECONOMY": {
       "grade": "B",
-      "score": 0.041025641025641026
+      "score": 0.45454545454545453
     },
     "PROGRESSION": {
       "grade": "B",
-      "score": 0.2653061224489796
+      "score": 0.23728813559322035
     },
     "SOCIAL": {
       "grade": "S",
-      "score": 23.365
+      "score": 62.434999999999995
     },
     "INFORMATION": {
       "grade": "A",
-      "score": 2.0
+      "score": 1.9095477386934674
     },
     "WORLD": {
       "grade": "B",
-      "score": 0.31
+      "score": 0.29
     },
     "NARRATIVE": {
       "grade": "A",
-      "score": 0.5076142131979695
+      "score": 0.705
     },
     "SURVIVAL": {
       "status": "no-data",

@@ -23,6 +23,7 @@ from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world, empty_inventories
+from tests.helpers.judgement import clock
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 F, H = 2, 1
@@ -43,7 +44,7 @@ def assert_the_target_is_hostile_and_a_target(state):
     night = is_night(state.world_time)
     f, h = state.entities[F], state.entities[H]
     assert faction_hostile(f, h, night=night, tick=state.tick), "the swapped body must stay faction-hostile to F"
-    assert relation(f, h, night=night, tick=state.tick) in ATTACK_RELATIONS, "F must treat the swapped body as a target"
+    assert relation(f, h, state=clock(night, state.tick)) in ATTACK_RELATIONS, "F must treat the swapped body as a target"
 
 
 def _staged() -> AuthoritativeState:

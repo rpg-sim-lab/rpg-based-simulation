@@ -167,6 +167,35 @@ def _biome_cover_issues(repo: CatalogRepository) -> List[ValidationIssue]:
     return issues
 
 
+def guild_affinity_issues(repo: CatalogRepository) -> List[ValidationIssue]:
+    """CAT-REL-020 (item 8 JOIN): a role's ``guild_affinity`` must name a building that hosts a guild."""
+    issues: List[ValidationIssue] = []
+    for role_id, role in repo.roles.items():
+        hall = repo.get_building(role.guild_affinity) if role.guild_affinity else None
+        if role.guild_affinity and (hall is None or not hall.hosts_guild):
+            issues.append(ValidationIssue(
+                severity="ERROR", rule_id="CAT-REL-020", target_id=role_id, filename="social/roles.yaml",
+                message=f"Role '{role_id}' declares guild_affinity '{role.guild_affinity}', which is not a building that hosts a guild",
+            ))
+    return issues
+
+
+def open_job_issues(repo: CatalogRepository) -> List[ValidationIssue]:
+    """CAT-REL-021 (item 8 stage 8a): at most one role per ``legacy_engine_role`` may be an ``open_job``, so a job change has one occupation to write."""
+    open_ids: Dict[str, List[str]] = {}
+    for role_id, role in repo.roles.items():
+        if role.open_job:
+            open_ids.setdefault(role.legacy_engine_role, []).append(role_id)
+    return [
+        ValidationIssue(
+            severity="ERROR", rule_id="CAT-REL-021", target_id=role_id, filename="social/roles.yaml",
+            message=f"Role '{role_id}' is an open_job for legacy role '{legacy_role}', and so are others: {sorted(ids)}",
+        )
+        for legacy_role, ids in open_ids.items() if len(ids) > 1
+        for role_id in ids
+    ]
+
+
 def _ecology_grazers(repo: CatalogRepository, eco: Any) -> List[str]:
     """The species ids of the grazing bodies (diet includes the food class ``graze``) the ecology's populations place."""
     archetypes = (repo.entity_archetypes.get(a) for pop_id in eco.populations for a in (getattr(repo.get_population_recipe(pop_id), "members", None) or {}))
@@ -241,7 +270,7 @@ class CatalogValidator:
         self._validate_recipe_relations(issues)
         self._validate_region_relations(issues)
         self._validate_species_relations(issues)
-        issues.extend(need_profile_gap_issues(self.repo) + kind_property_gap_issues(self.repo) + cover_gap_issues(self.repo))
+        issues.extend(need_profile_gap_issues(self.repo) + kind_property_gap_issues(self.repo) + cover_gap_issues(self.repo) + guild_affinity_issues(self.repo) + open_job_issues(self.repo))
         self._validate_biome_relations(issues)
         self._validate_ecology_relations(issues)
         self._validate_defaults(issues)

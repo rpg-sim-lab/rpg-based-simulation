@@ -86,6 +86,20 @@ def test_build_command_forms():
     assert ln.build_command(second)[1] == {"SESSION_ROLE": f"{ROLE}-2"} and ln.build_command(second)[0][2] == f"{ROLE}-2"
 
 
+@pytest.mark.parametrize("resume", [None, "abc-123"])
+def test_only_the_two_pilot_instances_get_the_compaction_window(resume):
+    """TCK-20261222-CONTEXT-PILOT-SWITCH-ON (owner, #1093 7944111649)."""
+    pilot = []
+    for role in ROSTER.roles:
+        for instance in ln.instance_ids(role.role, role.max_sessions):
+            cmd, env = ln.build_command(ln.resolve_target(instance, ROSTER), resume, REAL_ROOT)
+            assert ("--autocompact" in cmd) == ("SEAT_AUTOCOMPACT_WINDOW" in env)
+            if "--autocompact" in cmd:
+                pilot.append(instance)
+                assert cmd[cmd.index("--autocompact") + 1] == env["SEAT_AUTOCOMPACT_WINDOW"] == "283000"
+    assert sorted(pilot) == ["testing-implementer", "testing-planner"]
+
+
 def test_every_roster_role_has_the_generated_agent_file_the_launcher_names():
     for r in ROSTER.roles:
         assert ln.agent_file_exists(r, REAL_ROOT), r.role

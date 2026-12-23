@@ -79,7 +79,7 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
 - **Why:** decision 46 (roles from properties). Today "hostile" is a faction verdict
   (`src/engine/hostility.py:41-66`, `is_hostile_compat`; `src/ai/goals/scorers_support.py:18`).
   A hare could flee a wolf only if their factions were declared enemies, and a wolf could not
-  hunt a hare of its own wild faction (this Rule's same-faction refusal; since item 6 stage R2 that refusal is the declared `own_faction` taboo of a people faction).
+  hunt a hare of its own wild faction (this Rule's same-faction refusal; since item 6 stage R2 that refusal is the declared `own_faction` taboo of a people faction; a people faction also declares `any_people` and hunts no person, 2.278).
 - **Shape (Lane A, relayed by rpg-planner):** a relation between two creatures adds PREDATION (a
   is hungry, a's diet can eat b's body, a judges it can overcome b, a perceives b) and DANGER (b
   could eat and overcome a, and a perceives b; the response scales with what b is doing). The
@@ -102,9 +102,9 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
   - Monster factions keep faction hostility until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands. The accepted rule (CONFLICT-05, owner 2026-11-19, #715 6985558474) regards a monster kind by its declared reason to fight; faction hostility remains a reason to fight only between people-kinds.
   - **Still CONFLICTING for people after hunting (rpg-planner's read of `origin/main`,
     2026-10-09):** pursuit and intercept start from membership in the hostile list alone
-    (`src/engine/tactical.py`: faction hostility, plus PREDATION once hunting lands). The KNOW-04
-    capability estimate (`combat_capability_against`, `:375`) is read only to order targets,
-    never to decide whether to engage. The only thing that pre-empts a pursuit is the AGENCY-07
+    (`src/engine/tactical.py`: faction hostility, plus PREDATION once hunting lands). Since PR2 of M1
+    item 2 the one power judgement (`judge_power`) orders the targets; the 2026-10-09 read stands for
+    whether a pursuit starts. The only thing that pre-empts a pursuit is the AGENCY-07
     safety retreat (`:231`). So an unarmed worker charges a scout, and in `urban_political`, seed
     43, a merchant's intercept started the loop that ran six people off the map. "On top of the
     appraisal, not instead of it" needs a pursuit to start from appraisal (can I overcome it,
@@ -402,7 +402,7 @@ a stalemate; a two-tile control still trips the breaker). Both are kernel-level 
 - **People regard a declared aggressor as hostile.** A people-kind regards a body as an aggressor when THAT body's declared reason names it, so a guard
   still answers an undead sentinel with no faction label.
 - **Permission is symmetric (extends CONFLICT-03).** An attack is permitted in both directions whenever either side's declared reason names the other.
-- **Whom a body will not eat is declared data** (`food_taboos`): a species defaults to `own_species` and a faction adds its own (the people factions declare `own_faction`). A body in the taboo is never prey, and never wary or threatening for the same reason (the diet gate). There is no people branch and no trait read. This replaces "a faction does not hunt its own" and "the same species is never a target" (divergence 2.277, owner #1093 7835337051).
+- **Whom a body will not eat is declared data** (`food_taboos`): a species defaults to `own_species` and a faction adds its own (the people factions declare `own_faction` and `any_people`). A body in the taboo is never prey, and never wary or threatening for the same reason (the diet gate). There is no people branch: `any_people` is one declared taboo that reads one body fact, filled from the declared `person` trait (2.278). This replaces "a faction does not hunt its own" and "the same species is never a target" (divergence 2.277, owner #1093 7835337051).
 - **No declared reason: the kind starts no fight by itself;** what it does when attacked is its declared way of fighting (AGENCY-07). Every non-people kind states the field, as a list that may be empty: an empty list is a visible choice (a plant-eater, the slime), a missing field is a content error. The check refuses a value outside the closed set. (Owner 2026-12-02, #1045 7332882672, E A: the load check requires the field, not a reason in it, for every kind, archetype or not.)
 - **One source of hostility for a monster pair (species relations).** For any pair where either side is a non-people kind, the declared reason is the
   only hostility source. `species_relations` keeps people-people pairs only; a load-time check refuses an entry naming a non-people kind; the existing

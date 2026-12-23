@@ -28,6 +28,7 @@ All 114 mechanisms, one row each, sorted by priority (`layer weight × transitiv
 | `quest_generation_sourcing` | entity | orphan | runtime | contradicted | 5 | 1 |
 | `race_archetype` | entity | done | static | observed | 5 | 1 |
 | `world_composition_assembly` | world | done | runtime | observed | 5 | 5 |
+| `guilds` | group | partial | static | observed | 4 | 1 |
 | `inventory_trade_conservation` | world | partial | static | observed | 4 | 4 |
 | `campaigns` | world | done | static | observed | 3 | 3 |
 | `diplomacy` | faction | done | static | observed | 3 | 1 |
@@ -77,7 +78,7 @@ All 114 mechanisms, one row each, sorted by priority (`layer weight × transitiv
 | `genetics_aptitude` | entity | partial | static | observed | 0 | 0 |
 | `gods_pantheon_blessings` | world | gap | unverified | unverified | 0 | 0 |
 | `group_coordination` | group | partial | static | observed | 0 | 0 |
-| `guilds` | group | partial | static | observed | 0 | 0 |
+| `guild_membership` | group | done | static | observed | 0 | 0 |
 | `information_trust_deception` | entity | orphan | runtime | observed | 0 | 0 |
 | `intent_requirement_gating` | entity | done | runtime | inconclusive | 0 | 0 |
 | `interaction_channeling` | entity | done | static | observed | 0 | 0 |
@@ -99,7 +100,6 @@ All 114 mechanisms, one row each, sorted by priority (`layer weight × transitiv
 | `readiness_speed_scaling` | entity | partial | runtime | contradicted | 0 | 0 |
 | `refugee_displacement` | region | partial | runtime | observed | 0 | 0 |
 | `regional_hazard_drain` | region | done | runtime | observed | 0 | 0 |
-| `regional_levy_and_conquest_debuffs` | region | orphan | static | observed | 0 | 0 |
 | `regional_transformation` | region | done | runtime | observed | 0 | 0 |
 | `reputation` | faction | done | static | observed | 0 | 0 |
 | `resource_ecology_regrowth` | world | done | runtime | observed | 0 | 0 |

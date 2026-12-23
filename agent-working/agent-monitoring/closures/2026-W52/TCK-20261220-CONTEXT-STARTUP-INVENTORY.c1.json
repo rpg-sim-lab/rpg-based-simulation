@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d0cbc87ded9c72f8353764f046057be41b5bbae6",
+  "close_ts": "2026-12-22T06:05:34Z",
+  "closure_id": "TCK-20261220-CONTEXT-STARTUP-INVENTORY#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-CONTEXT-STARTUP-INVENTORY",
+    "claude-TCK-20261220-CONTEXT-STARTUP-INVENTORY-1797919532806"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4cf895f7-71a6-4fd5-8a77-31a158ee1589": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "4cf895f7-71a6-4fd5-8a77-31a158ee1589"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-CONTEXT-STARTUP-INVENTORY",
+  "tier": "standard",
+  "writer": "hand"
+}
