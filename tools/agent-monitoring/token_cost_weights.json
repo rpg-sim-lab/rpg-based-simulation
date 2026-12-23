@@ -1,6 +1,7 @@
 {
   "label": "modelled",
   "note": "Relative price per token class, input = 1. There is no billing source: the cost line built from these weights is a model, never a bill.",
+  "noise_band": 0.1,
   "weights": {
     "fresh_input": 1.0,
     "cache_write_5m": 1.25,
