@@ -74,6 +74,7 @@ FIELD_TO_TARGET = {
     "source_faction": "faction",
     "target_faction": "faction",
     "controlling_faction": "faction",
+    "default_town_owner": "faction",
     "traits": "trait",
     "natural_traits": "trait",
     "compatible_traits": "trait",

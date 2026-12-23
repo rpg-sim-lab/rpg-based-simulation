@@ -57,7 +57,7 @@ from pathlib import Path
 _HERE = Path(__file__).resolve().parent
 if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
-from monitoring_shard_paths import shard_paths  # noqa: E402
+from monitoring_shard_paths import read_paths  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -96,7 +96,7 @@ def changed_test_files(base_ref: str, run=subprocess.run) -> list[str]:
 
 
 def _rows(data_root: Path, kind: str):
-    for path in shard_paths(data_root, kind):
+    for path in read_paths(data_root, kind):
         with path.open(encoding="utf-8") as fh:
             for line in fh:
                 try:

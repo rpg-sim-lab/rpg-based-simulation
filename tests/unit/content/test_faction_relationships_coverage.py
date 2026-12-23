@@ -16,16 +16,21 @@ from src.core.builder import V2EntityBuilder
 from src.engine.legality import LegalityServiceV2
 from src.content_semantics.faction import reset_faction_semantics_service
 
-# The 12 factions with a live module-population path today (see investigation.md's
-# populated-vs-catalog cross-reference). moon_cult, dwarven_mine_clan, dragon_cult, and neutral
-# are deliberately excluded from the populated-only denominator (zero module path to population).
+# 11 factions with a live module-population path (see investigation.md's populated-vs-catalog
+# cross-reference). moon_cult, dwarven_mine_clan, dragon_cult, and neutral are deliberately excluded
+# from the populated-only denominator (zero module path to population). hero_guild left the list with
+# M1 item 8 stage 8d: its three heroes are of the town council, so the guild has no population any
+# more; stage 8e removes the faction.
+# The list is NOT complete: wild_fauna is populated (wolf_den_near_forest) and has no row with a
+# listed faction. With it the count is 31 of 66 (47.0%). Open question:
+# TCK-20261223-ANIMALS-ARE-A-POPULATED-FACTION-THE-RELATIONS-COVERAGE-TEST-DOES-NOT-COUNT
 POPULATED_FACTIONS = frozenset({
     "town_council", "merchant_league", "wild_beast_pack", "goblin_warband",
     "bandit_company", "forest_wardens", "spirit_court", "orc_clan",
-    "undead_remnants", "arcane_circle", "swamp_tribe", "hero_guild",
+    "undead_remnants", "arcane_circle", "swamp_tribe",
 })
 
-POPULATED_PAIR_COUNT = len(list(itertools.combinations(sorted(POPULATED_FACTIONS), 2)))  # C(12,2) = 66
+POPULATED_PAIR_COUNT = len(list(itertools.combinations(sorted(POPULATED_FACTIONS), 2)))  # C(11,2) = 55
 
 
 @pytest.fixture(scope="module")
@@ -49,16 +54,16 @@ def _undirected_pairs(repo: CatalogRepository) -> set[frozenset[str]]:
 
 
 def test_faction_relationships_coverage_meets_threshold(repo):
-    """AC#1, graded against the populated-only 66-pair basis per this ticket's resolved UQ-1."""
+    """AC#1, graded against the populated-only 55-pair basis (66 until the hero guild left the list) per this ticket's resolved UQ-1."""
     all_pairs = _undirected_pairs(repo)
 
     populated_pairs = {
         pair for pair in all_pairs
         if pair <= POPULATED_FACTIONS
     }
-    assert len(populated_pairs) >= 33, (
+    assert len(populated_pairs) >= 28, (
         f"Populated-only coverage regressed: {len(populated_pairs)}/{POPULATED_PAIR_COUNT} "
-        f"({len(populated_pairs) / POPULATED_PAIR_COUNT:.1%}), need >= 33/66 (50%+)"
+        f"({len(populated_pairs) / POPULATED_PAIR_COUNT:.1%}), need >= 28/55 (50%+)"
     )
 
     # Raw 120-pair basis reported for visibility only (not gated, per UQ-1 resolution).
@@ -111,7 +116,7 @@ def test_new_relationship_entries_reference_valid_axes_and_factions(repo):
 
 
 def test_new_populated_faction_pairs_prioritized(repo):
-    """AC#2 — a majority of all authored pairs involve only the 12-populated set, not the three
+    """AC#2 — a majority of all authored pairs involve only the listed populated factions, not the three
     zero-population factions (moon_cult, dwarven_mine_clan, dragon_cult)."""
     all_pairs = _undirected_pairs(repo)
     populated_only = [pair for pair in all_pairs if pair <= POPULATED_FACTIONS]

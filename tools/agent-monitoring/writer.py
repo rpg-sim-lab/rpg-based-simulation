@@ -168,12 +168,16 @@ def _write(target_path: Path, lines: list[str]) -> bool:
     if _store is None:
         return _append_locked(target_path, lines)
     primary, mirror = _store.targets(target_path)
-    if primary != target_path:  # `store` mode: the writer made the git directory, not this one
+    if primary != target_path:  # `store` mode: one place only, and the git shard whenever the store cannot take it
         try:
             primary.parent.mkdir(parents=True, exist_ok=True)
         except OSError as e:
             _write_diagnostic(target_path, "store_write", e)
-            return False
+        else:
+            if _append_locked(primary, lines):
+                return True
+            _write_diagnostic(target_path, "store_write", OSError("store append failed; row written to git"))
+        return _append_locked(target_path, lines)
     written = _append_locked(primary, lines)
     if mirror is not None:
         try:

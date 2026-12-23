@@ -18,6 +18,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import time
 import types
 from pathlib import Path
 
@@ -546,6 +547,134 @@ class TestGitignore:
             cwd=str(_REPO_ROOT),
         )
         assert result.returncode == 0, "agent-working/.index/agent-monitoring-index/monitoring.db is not git-ignored"
+
+
+# ---------------------------------------------------------------------------
+# Parallel builds and readers (TCK-20261223-MONITORING-INDEX-BUILD-RACE-LEAVES-AN-EMPTY-INDEX)
+# ---------------------------------------------------------------------------
+
+_CORPUS_ROWS = 2000
+
+# One reader process: waits for the shared start time, then loads repeatedly through generate_retro
+# and prints [[run count, event count, fell back], ...].
+_READER = """
+import contextlib, io, json, sys, time
+from pathlib import Path
+repo, corpus, start = Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3])
+sys.path[:0] = [str(repo / "tools" / "agent-monitoring"), str(repo)]
+import generate_retro as g
+g.RUNS_FILE, g.EVENTS_FILE, g.DEFAULT_TOOLS_FILE = (corpus / n for n in ("runs.jsonl", "events.jsonl", "tools.jsonl"))
+g.DEFAULT_DB_PATH = corpus / "index" / "monitoring.db"
+time.sleep(max(0.0, start - time.time()))
+seen = []
+for _ in range(5):
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+        runs, events = g._load_runs_and_events()
+    seen.append([len(runs), len(events), "index unavailable" in err.getvalue()])
+    time.sleep(0.02)
+print(json.dumps(seen))
+"""
+
+
+def _big_corpus(tmp_path: Path) -> dict:
+    return _make_corpus(
+        tmp_path,
+        runs=[dict(_BASE_RUN, run_id=f"TCK-{i}") for i in range(_CORPUS_ROWS)],
+        events=[{"run_id": f"TCK-{i}", "seq": 1, "phase": "Implement", "agent": "a"} for i in range(_CORPUS_ROWS)],
+    )
+
+
+def _row_count(db_path: Path, table: str) -> int:
+    conn = sqlite3.connect(str(db_path))
+    try:
+        return conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+    finally:
+        conn.close()
+
+
+class TestParallelBuild:
+
+    def test_reader_during_a_build_sees_every_row(self, tmp_path, monkeypatch):
+        """A second reader arriving while a build is between schema and commit."""
+        import build_index
+        import generate_retro
+
+        paths = _big_corpus(tmp_path)
+        monkeypatch.setattr(generate_retro, "RUNS_FILE", paths["runs_path"])
+        monkeypatch.setattr(generate_retro, "EVENTS_FILE", paths["events_path"])
+        monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", paths["tools_path"])
+        monkeypatch.setattr(generate_retro, "DEFAULT_DB_PATH", paths["db_path"])
+
+        real_ingest = build_index._ingest_runs
+        nested: list = []
+
+        def ingest_with_a_second_reader(conn, records):
+            monkeypatch.setattr(build_index, "_ingest_runs", real_ingest)
+            runs, events = generate_retro._load_runs_and_events()
+            nested.append((len(runs), len(events)))
+            return real_ingest(conn, records)
+
+        monkeypatch.setattr(build_index, "_ingest_runs", ingest_with_a_second_reader)
+        runs, events = generate_retro._load_runs_and_events()
+
+        assert nested == [(_CORPUS_ROWS, _CORPUS_ROWS)]
+        assert (len(runs), len(events)) == (_CORPUS_ROWS, _CORPUS_ROWS)
+
+    def test_processes_started_together_see_every_row(self, tmp_path):
+        paths = _big_corpus(tmp_path)
+        for _ in range(3):
+            paths["db_path"].unlink(missing_ok=True)
+            start = str(time.time() + 1.5)
+            readers = [
+                subprocess.Popen(
+                    [sys.executable, "-c", _READER, str(_REPO_ROOT), str(tmp_path), start],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                for _ in range(3)
+            ]
+            for reader in readers:
+                out, err = reader.communicate(timeout=120)
+                assert reader.returncode == 0, err
+                assert json.loads(out) == [[_CORPUS_ROWS, _CORPUS_ROWS, False]] * 5
+            assert _row_count(paths["db_path"], "runs") == _CORPUS_ROWS
+            assert _row_count(paths["db_path"], "events") == _CORPUS_ROWS
+
+    def test_failed_build_keeps_the_old_index_and_leaves_no_temporary_file(self, tmp_path, monkeypatch):
+        paths = _make_corpus(tmp_path, runs=[dict(_BASE_RUN)])
+        _bi.build(_args(paths))
+        before = paths["db_path"].read_bytes()
+
+        def boom(conn, records):
+            raise RuntimeError("boom")
+
+        monkeypatch.setattr(_bi, "_ingest_events", boom)
+        with pytest.raises(RuntimeError, match="boom"):
+            _bi.build(_args(paths))
+
+        assert paths["db_path"].read_bytes() == before
+        assert list(paths["db_path"].parent.iterdir()) == [paths["db_path"]]
+
+    def test_row_added_during_a_build_leaves_the_index_stale(self, tmp_path, monkeypatch):
+        import generate_retro
+
+        paths = _make_corpus(tmp_path, runs=[dict(_BASE_RUN)])
+        real_ingest = _bi._ingest_runs
+
+        def ingest_then_append(conn, records):
+            count = real_ingest(conn, records)
+            time.sleep(0.05)  # past the file system's coarse clock step
+            with paths["runs_path"].open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(dict(_BASE_RUN, run_id="TCK-LATE")) + "\n")
+            return count
+
+        monkeypatch.setattr(_bi, "_ingest_runs", ingest_then_append)
+        monkeypatch.setattr(generate_retro, "RUNS_FILE", paths["runs_path"])
+        monkeypatch.setattr(generate_retro, "EVENTS_FILE", paths["events_path"])
+        monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", paths["tools_path"])
+        _bi.build(_args(paths))
+
+        assert generate_retro._index_is_stale(paths["db_path"])
 
 
 # ---------------------------------------------------------------------------
