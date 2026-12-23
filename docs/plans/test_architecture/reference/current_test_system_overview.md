@@ -327,10 +327,13 @@ Two separate stages, with different result types [O]:
   `test_grade_regression.py`, which includes non-anchor tests. The CI comment quotes
   measurement A's 61/81. No current measurement exists; the per-key split between staleness and
   non-determinism was not triaged.
-- **Drift lane:** `simq-grade-drift` runs `make simq-full-audit-full` on `main`, nightly, and on
-  manual dispatch. It is `continue-on-error` (informational) by design, so the historical drift
-  backlog does not block. **Its job conclusion reads `success` even when drift is found** (e.g. run
-  `36401320085`, 2026-09-28), so the job status is not a drift signal; its log is [O].
+- **Drift lane:** `.github/workflows/simq-nightly.yml` (rpg-owned, #1187, 2026-12-21) replaced
+  test.yml's informational `simq-grade-drift` job. Every anchored key runs at k0 on `main` each
+  night (schedule + dispatch only, 4 shards). Each (key, pillar) is judged against its pins and
+  against the previous scheduled night: a NEW move, a status flip or a run failure (including a
+  failed baseline lookup) makes the run red; KNOWN drift stays green and listed. A red night can
+  still be the next baseline. Scheduled runs on main keep one rolling issue (label `simq-nightly`).
+  Detail: `docs/simulation_quality/audit_workflow.md`.
 - **Known blind spots:** slow (≥1000t) anchors once showed invariant grades for
   AGENCY/COMBAT/PROGRESSION/WORLD (`TCK-20260707-SIMQ-LONGRUN-HOTPILLAR-ANCHORS`, since closed;
   current state not re-measured). Effects too small to show at corpus scale are invisible, which is
