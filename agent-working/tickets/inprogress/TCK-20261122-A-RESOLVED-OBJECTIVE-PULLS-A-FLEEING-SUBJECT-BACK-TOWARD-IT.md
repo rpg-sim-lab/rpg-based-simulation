@@ -57,7 +57,7 @@ rpg-designer's ruling on motive stage 2 (#715 7076126573; read notes at /mnt/dat
 1. A1, A2, A4, A5 and A6 hold in all 6 cases, and each fails on its control (rpg-planner 2026-12-23: split. A3 (flight holds) and AC 2's re-trace moved to TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS; this ticket's evidence is the standard behaviour evidence. Was: A1-A6.) CHANGED 2026-12-22 (rpg-planner; rpg-designer ruling F2): A7 and its two strict xfails moved to TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE (was: A1-A7).
 2. Moved (rpg-planner 2026-12-23: split): the re-trace is AC 4 of TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS.
 3. Docs, divergence and parity updated in the same change; hash change disclosed.
-4. Any changed existing test expectation is an owner ask.
+4. Any changed existing test expectation is my ruling (rpg-planner, #1045 7580614369); a loosening of a gate goes to the owner through the lead.
 
 ## Related Tickets
 - TCK-20261121-MEAT-EATERS-IN-FRONTIER-LIVING-WORLD-ATTACK-PEOPLE-FORTY-TIMES-MORE-AFTER-THE-NIGHT-AND-SLOT-FIXES (the bug candidate)

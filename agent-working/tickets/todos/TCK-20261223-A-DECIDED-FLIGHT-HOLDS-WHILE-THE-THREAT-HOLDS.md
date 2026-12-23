@@ -51,7 +51,7 @@ The finished-objective rule (TCK-20261122, change 1). Fighting back. Kind-specif
 2. Each mechanism fails on its control.
 3. small_plant_eater seed 45, tick 42 (19-tick gap, decision due after 9) has a named cause.
 4. The re-trace passes R7 and R6.
-5. Docs, divergence and parity updated; hash change disclosed. Any changed existing test expectation is an owner ask.
+5. Docs, divergence and parity updated; hash change disclosed. Any changed existing test expectation is my ruling (rpg-planner, #1045 7580614369); a loosening of a gate goes to the owner through the lead.
 
 ## Related Tickets
 TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT
