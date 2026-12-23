@@ -144,6 +144,8 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
 - For the PR body, refused owner: a town declared for a faction stored as an invader (`orc_clan`, `swamp_tribe` too) fails to build. A storage limit until M2's typed owner; no shipped world declares one.
 - For the PR body, default owner: a town region with no declared owner, or not in the region catalog, goes to `default_town_owner` (`town_council`). Today that is `trading_hometown`, in frontier_extended, frontier_living_world, swamp_border_world and urban_political.
 - `hero_guild` is back in the `wild_beast_pack` and `swamp_tribe` lists of `perspectives.yaml` until 8e (rpg-planner, 2026-12-22, option A): no row covers those pairs, and the campaign and scenario runners, certification and perf still build HERO_GUILD bodies. It departs from spec section 8. A test pins both directions; `scoped` must also show it failing with the two words removed.
+- For the PR body, relations coverage test: the guild has no population any more, so `hero_guild` leaves the test's list of populated factions. On the same 11 factions: 30 of 55 pairs before, 31 of 55 after (at least 28 asked, the same 50% rule). The list is not complete: `wild_fauna` is populated and has no row with a listed faction, and with it the count is 31 of 66 (47.0%). That gap is on main since #536 and 8d does not change it (TCK-20261223-ANIMALS-ARE-A-POPULATED-FACTION-THE-RELATIONS-COVERAGE-TEST-DOES-NOT-COUNT, filed, not closed by this PR).
+- For the PR body (rpg-planner-ubuntu, 2026-12-23): risk list yes (fighting); what 8d is expected to move; first strikes from its own kit or scenario. The 7,200-tick run goes to GitHub, against a main batch taken after R3b.
 - **STEP, at the final merge of main (after 8a and R3b), before the final kit** (rpg-planner-ubuntu, 2026-12-22): regenerate all 24 worlds once and compare with the committed files.
   - Why then: the perspectives change left the catalog fingerprint stale in all 24 worlds and the stored perspectives in 6 (frontier_extended, frontier_living_world, frontier_marches, highland_traverse, resource_dense_basin, swamp_border_world), and 8a changes `data/content` again.
   - Allowed to move: `catalog_fingerprint`, `content_fingerprint`, `manifest_id`, the perspective text in `compile_context.json`, and fields that 8a, R3b or #1203 explain, each named.
@@ -171,6 +173,16 @@ Stage `first` of the test plan, 2026-12-22, BASE a166462ad. `scoped` and `slow` 
 | 20:11 | f4f458a09 | 1 failed, 20 passed on head: the townsperson struck by a lizardfolk did not strike back, because the posture gate on main withholds the blow at bravery 0.0. Restaged with compiled workers in 4f68bfb12. BASE failed as expected; diversity, registry and committed towns 127 passed. |
 | 21:28 | 4f68bfb12 | Head 23 passed, then the script stopped (exit 72) before any BASE test: the 20:11 BASE run had left `data/runs` in the scratch BASE export, and the check that BASE is unmodified refused it. `src` and `data` were otherwise identical. The folder was moved aside, not deleted; the script was not changed. |
 | 21:29 | 4f68bfb12 | Whole stage again. Head 23 passed. BASE red proof: scenario 7 failed and 1 passed (the nobody-holds control), relations 7 failed and 2 passed (a lizardfolk at 11 tiles). Diversity, registry and committed towns 127 passed. Every test matches the expected line. |
+
+Fast tests on GitHub, 2026-12-23: test.yml run 51241304486 at 5ed69a450 (owner yes for the push and this run), 4 reds, all from 8d; main is green at a166462ad. rpg-planner-ubuntu ruled each one the same day.
+
+| red | got | change |
+|---|---|---|
+| `test_gate_worlds_t0_identity_unchanged`, urban_political and crowded_frontier | (HERO, TOWN_COUNCIL) 3, pinned (HERO, HERO_GUILD) 3 | re-pinned: the three heroes are of the town council |
+| `test_faction_relationships_coverage_meets_threshold` | 31 of 66, asked 33 | `hero_guild` out of the list, 28 of 55 asked |
+| code health, `resolve_dynamics` | 271 lines, ceiling 270 | `_new_holder_on_liberation` split out, no behaviour change, ceiling unchanged |
+
+"Import contracts" and "Package registry" were skipped in that run because the code health step before them failed. These changes have not been run yet. Still for the host: the words-removed red proof, `slow`, the final kit.
 
 ## Files Changed
 

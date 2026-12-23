@@ -119,7 +119,9 @@ Every dependency read below is **reading (drafter)**. rpg-planner rules on each.
 - **Files:** `src/core/enums.py`, `src/entities/identity_resolver.py:15, :24`, `src/content_semantics/faction.py:112-134`, `src/worldbuilding/compiler.py:57-58, :82-83`, `src/content/schema.py:297`, `data/content/social/factions.yaml`, `perspectives.yaml`, perf and certification fixtures.
 - **Remove with the faction** (from stage 8d, 2026-12-22):
   - `hero_guild` in the `wild_beast_pack` and `swamp_tribe` lists of `perspectives.yaml`, and `test_a_body_still_built_as_hero_guild_and_a_wolf_or_a_lizardfolk_are_enemies_both_ways` (`tests/unit/world/test_council_people_and_their_relations.py`);
-  - the `hero_guild: 0.4` tension override in `data/worlds/lifecycle_full_coverage_world/world.yaml`, where the faction has no members left: the resolver refuses an override for an unknown faction.
+  - the `hero_guild: 0.4` tension override in `data/worlds/lifecycle_full_coverage_world/world.yaml`, where the faction has no members left: the resolver refuses an override for an unknown faction;
+  - the five files that build bodies as `Faction.HERO_GUILD` in code, on no module path: `src/perf/scenarios.py`, `src/observability/readiness/harness.py`, `src/certification/scenarios.py`, `src/domains/campaigns/runner.py`, `src/testing/scenario_runner.py`;
+  - the `adventurer_hero` archetype's `faction: "hero_guild"` in `data/content/entities/entity_archetypes.yaml`.
 - **Item 7:** indirect. The legacy faction bucket (`faction.py`) retires in R2, and R2's MONSTER family moves to declared data in step with item 7. So 8e comes after item 7 through R2.
 - **R2/R3:** depends on both. `EntityRole.HERO` itself is R3's to delete (legality, occupancy, combat_rewards, builder, biological_needs readers).
 - **Off-limits files:** yes if it deletes enum members that `legality.py`, `occupancy_snapshot.py` or `combat_rewards.py` read. Those are R3's anyway. 8e stays out of them and waits for the re-anchor if R3 has not removed those reads.

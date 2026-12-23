@@ -16,6 +16,8 @@ from src.engine.region_trauma import HAZARD_GROWTH_TRAUMA_THRESHOLD
 from src.world.births import BirthService
 
 if TYPE_CHECKING:
+    from src.content_semantics.faction import FactionSemanticsService
+    from src.core.enums import Faction
     from src.core.state import AuthoritativeState, RegionState, EntityState
     from src.core.updates import StateUpdate
     from src.systems.world_systems.generator import EntityGenerator
@@ -63,6 +65,13 @@ def _node_cooldown_updates(state: "AuthoritativeState", node_updates: dict) -> d
         else:
             refined[n_id] = replace(upd, cooldown_set=0, charges_delta=node.max_charges)
     return refined
+
+
+def _new_holder_on_liberation(semantics: "FactionSemanticsService", region_id: str, region: "RegionState") -> "Faction | None":
+    """The owner a liberated region changes to, or None when its own holder already has it: a neutral holder (a merchant-held town) is no
+    protector, so the ownership law reaches it at high influence, and it is not re-taken."""
+    holder = semantics.region_holder_bucket(region_id, is_town=region.kind == "TOWN")
+    return None if region.owner_faction_id == holder else holder
 
 
 class WorldDynamicsSystem:
@@ -152,9 +161,8 @@ class WorldDynamicsSystem:
             # -- see TCK-20260924-REGIONAL-SOVEREIGNTY-THRESHOLD-DISAGREEMENT
             new_owner = None
             if current_influence >= FactionInfluenceService.LIBERATION_THRESHOLD and (owner_fid is None or not _sem.is_protector(owner_fid)):
-                # A region its own holder already has is not re-taken: a neutral holder (a merchant-held town) is no protector.
-                holder = _sem.region_holder_bucket(r_id, is_town=region.kind == "TOWN")
-                if region.owner_faction_id != holder:
+                holder = _new_holder_on_liberation(_sem, r_id, region)
+                if holder is not None:
                     world_upd = replace(world_upd, owner_faction_id_set=holder)
                     new_owner = holder.name
                     changed = True
