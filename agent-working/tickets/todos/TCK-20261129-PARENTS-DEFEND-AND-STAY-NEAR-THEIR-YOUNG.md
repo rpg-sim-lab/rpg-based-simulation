@@ -42,6 +42,7 @@ Evidence (inspected, lane C, /mnt/data2/rpg-measure/m1close/newborn_deaths_calib
 ## Scope
 - Design first (rpg-designer, with the cognition plan): which kinds declare parental care, and what it means: stay within a radius of dependent young, put itself between the young and a perceived acting hostile, defend, and flee together with the young. The data shape goes in content.
 - Wire it through the cognition/strategy layer as an enduring direction (Strategic/Tactical rule: strategy owns the enduring "care for my young", tactics execute guarding). Don't stack tactical scoring.
+- Feeding (added 2026-12-22, designer ruling on whether a child may work a shift): a kind that declares parental care also gives food to its dependent young. The food is the giver's own and moves as a typed transfer (SURV-06 "Receive: help from kin"); nothing is created. It applies to every kind that declares care, wolves as well as people. It adds a way to eat and closes none: an orphan, or a child whose parents have nothing, still forages or works a paid shift. The design goes to the owner through the lead, because players will see it.
 - Tests: a caring parent with a dependent young and an acting hostile nearby moves to defend or guard; a non-caring kind doesn't; when the young comes of age, the care ends.
 
 ## Out of Scope
