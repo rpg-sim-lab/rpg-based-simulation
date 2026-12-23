@@ -4,7 +4,16 @@ from dataclasses import replace
 import pytest
 
 from src.core.group_record import GroupRecord
-from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus, gives_direction
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectState,
+    ProjectStatus,
+    gives_direction,
+)
 from src.core.updates import EntityUpdate, StateUpdate, StrategicUpdate, TaskUpdate
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.domains.adventure.schema import RouteFamily
