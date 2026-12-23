@@ -1,0 +1,203 @@
+ticks 500 500 first differing tick 57
+ body 24 
+  base {'kind': 'guild', 'pos': [24, 27], 'alive': True, 'occupation': 'hero', 'hp': 100, 'needs': {'hunger': 2.8, 'sleep_debt': 2.8, 'rest_pressure': 0.0}, 'goal': {'winner': 'guild', 'top': [['guild', 5.0], ['guild_join', 5.0], ['z_adventure_route', 3.52], ['fatigue', 2.8], ['hunger', 2.8]], 'guild': {'guild': 5.0, 'guild_join': 5.0}}} 
+  head {'kind': 'guild_join', 'pos': [24, 27], 'alive': True, 'occupation': 'hero', 'hp': 100, 'needs': {'hunger': 2.8, 'sleep_debt': 2.8, 'rest_pressure': 0.0}, 'goal': {'winner': 'guild_join', 'top': [['guild_join', 5.2], ['guild', 5.0], ['z_adventure_route', 3.52], ['fatigue', 2.8], ['hunger', 2.8]], 'guild': {'guild_join': 5.2, 'guild': 5.0}}}
+== join projects on head: start tick, body, needs and ranked goals then
+  57 24 hero hp 100 {'hunger': 2.8, 'sleep_debt': 2.8, 'rest_pressure': 0.0} {'winner': 'guild_join', 'top': [['guild_join', 5.2], ['guild', 5.0], ['z_adventure_route', 3.52], ['fatigue', 2.8], ['hunger', 2.8]], 'guild': {'guild_join': 5.2, 'guild': 5.0}}
+  138 23 hero hp 100 {'hunger': 6.9, 'sleep_debt': 6.9, 'rest_pressure': 0.0} {'winner': 'guild_join', 'top': [['fatigue', 6.85], ['hunger', 6.85], ['guild_join', 5.2], ['guild', 5.0], ['z_adventure_route', 4.26]], 'guild': {'guild_join': 5.2, 'guild': 5.0}}
+== memberships at the end [] [23, 24]
+== event counts that differ (base, head)
+  belief_stale 7 10
+  blocker_removed 3 1
+  body_died 4 8
+  capability_growth_stalled 25 23
+  combat_damage 4 8
+  combat_engagement_ended 20 27
+  combat_engagement_started 11 15
+  combat_initiated 11 15
+  combat_resolved 6 10
+  commitment_abandoned 54 46
+  contract_completed 243 197
+  contract_expired_offer 81 111
+  contract_milestone_completed 736 588
+  contract_offer_accepted 249 214
+  contract_offer_created 331 328
+  cooperation_event 5755 5581
+  decision_diverged_by_belief 32 64
+  decision_divergence_detected 1 0
+  diplomatic_transition 1 2
+  entity_killed 4 8
+  faction_trajectory_stagnant 0 2
+  gold_transaction 8 10
+  group_expelled 60 63
+  group_joined 64 69
+  level_up 0 1
+  near_death_survival 7 13
+  quest_event 9 14
+  region_trauma_delta 10 15
+  resource_harvested 3 0
+  sleep_started 7 4
+  world_emergence_event 66 109
+  xp_granted 21 23
+== base: 300 fight, progression, cognition and faction events (first 80)
+  1 None death_ledger_live {"starving_line": 95.0}
+  1 22 self_model_updated {}
+  1 22 belief_assimilated {"subject": "bandit_road_danger"}
+  1 22 belief_updated {"subject": "bandit_road_danger"}
+  18 16 combat_initiated {"attacker_id": 21}
+  18 16 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp"
+  18 16 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp"
+  25 21 combat_initiated {"attacker_id": 16}
+  25 21 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 58, "level": 1, "max_hp": 70, "role": 
+  28 18 contract_expired_offer {"contract_id": "cnt_recruit_18_20_17"}
+  32 20 combat_initiated {"attacker_id": 15}
+  32 20 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  32 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  34 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp": 70, "role": 
+  34 19 combat_initiated {"attacker_id": 17}
+  34 19 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  38 19 contract_expired_offer {"contract_id": "cnt_recruit_19_20_27"}
+  39 15 combat_initiated {"attacker_id": 21}
+  39 15 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 78, "level": 1, "max_hp":
+  39 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 78, "level": 1, "max_hp":
+  39 15 contract_expired_offer {"contract_id": "cnt_recruit_15_17_28"}
+  40 21 contract_expired_offer {"contract_id": "cnt_recruit_21_20_29"}
+  40 16 contract_expired_offer {"contract_id": "cnt_recruit_16_17_29"}
+  41 17 contract_expired_offer {"contract_id": "cnt_recruit_17_15_30"}
+  47 18 combat_initiated {"attacker_id": 14}
+  47 18 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  50 16 contract_expired_offer {"contract_id": "cnt_recruit_16_15_39"}
+  50 29 contract_expired_offer {"contract_id": "cnt_recruit_29_7_39"}
+  50 14 contract_expired_offer {"contract_id": "cnt_recruit_14_17_39"}
+  51 5 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 20 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 21 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 10 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 30 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 7 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 9 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 13 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 14 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 15 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 16 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 17 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 18 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 19 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 29 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 4 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 22 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  52 14 combat_initiated {"attacker_id": 9}
+  52 14 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 12, "bravery": 0.38892438212628705, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp
+  52 9 decision_diverged_by_belief {"project_kind": "combat_engage"}
+  52 24 progression_plateau_detected {"ticks_since_xp": 52, "type": "xp_rate_zero"}
+  52 12 progression_plateau_detected {"ticks_since_xp": 52, "type": "xp_rate_zero"}
+  52 5 contract_expired_offer {"contract_id": "cnt_recruit_5_13_41"}
+  53 13 combat_initiated {"attacker_id": 14}
+  53 13 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 62, "level": 1, "max_hp
+  53 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 62, "level": 1, "max_hp
+  53 3 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 8 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 28 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 18 contract_expired_offer {"contract_id": "cnt_recruit_18_9_42"}
+  54 2 progression_plateau_detected {"ticks_since_xp": 54, "type": "xp_rate_zero"}
+  54 27 progression_plateau_detected {"ticks_since_xp": 54, "type": "xp_rate_zero"}
+  55 1 progression_plateau_detected {"ticks_since_xp": 55, "type": "xp_rate_zero"}
+  56 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 38, "level": 1, "max_hp": 70, "role": 
+  56 25 progression_plateau_detected {"ticks_since_xp": 56, "type": "xp_rate_zero"}
+  59 13 contract_expired_offer {"contract_id": "cnt_recruit_13_9_48"}
+  61 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 55, "level": 1, "max_hp":
+  65 21 contract_expired_offer {"contract_id": "cnt_recruit_21_19_54"}
+  67 9 combat_initiated {"attacker_id": 14}
+  67 9 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp
+  68 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21163707944665583, "def_stat": 4, "faction_id": "town_council", "hp": 85, "level": 1, "max_hp"
+  72 19 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  72 19 near_death_survival {"hp": 5, "max_hp": 80}
+  73 19 contract_expired_offer {"contract_id": "cnt_recruit_19_13_62"}
+  73 20 contract_expired_offer {"contract_id": "cnt_recruit_20_13_62"}
+  75 16 contract_expired_offer {"contract_id": "cnt_recruit_16_15_64"}
+  75 14 contract_expired_offer {"contract_id": "cnt_recruit_14_15_64"}
+  77 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 42, "level": 1, "max_hp
+  77 4 decision_diverged_by_belief {"project_kind": "guild"}
+  78 18 contract_expired_offer {"contract_id": "cnt_recruit_18_9_67"}
+  81 17 combat_initiated {"attacker_id": 21}
+== head: 405 fight, progression, cognition and faction events (first 80)
+  1 None death_ledger_live {"starving_line": 95.0}
+  1 22 self_model_updated {}
+  1 22 belief_assimilated {"subject": "bandit_road_danger"}
+  1 22 belief_updated {"subject": "bandit_road_danger"}
+  18 16 combat_initiated {"attacker_id": 21}
+  18 16 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp"
+  18 16 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp"
+  25 21 combat_initiated {"attacker_id": 16}
+  25 21 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 58, "level": 1, "max_hp": 70, "role": 
+  28 18 contract_expired_offer {"contract_id": "cnt_recruit_18_20_17"}
+  32 20 combat_initiated {"attacker_id": 15}
+  32 20 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  32 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  34 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp": 70, "role": 
+  34 19 combat_initiated {"attacker_id": 17}
+  34 19 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  38 19 contract_expired_offer {"contract_id": "cnt_recruit_19_20_27"}
+  39 15 combat_initiated {"attacker_id": 21}
+  39 15 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 78, "level": 1, "max_hp":
+  39 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 78, "level": 1, "max_hp":
+  39 15 contract_expired_offer {"contract_id": "cnt_recruit_15_17_28"}
+  40 21 contract_expired_offer {"contract_id": "cnt_recruit_21_20_29"}
+  40 16 contract_expired_offer {"contract_id": "cnt_recruit_16_17_29"}
+  41 17 contract_expired_offer {"contract_id": "cnt_recruit_17_15_30"}
+  47 18 combat_initiated {"attacker_id": 14}
+  47 18 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  50 16 contract_expired_offer {"contract_id": "cnt_recruit_16_15_39"}
+  50 29 contract_expired_offer {"contract_id": "cnt_recruit_29_7_39"}
+  50 14 contract_expired_offer {"contract_id": "cnt_recruit_14_17_39"}
+  51 5 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 20 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 21 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 10 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 30 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 7 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 9 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 13 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 14 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 15 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 16 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 17 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 18 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 19 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 29 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 4 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 22 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  52 14 combat_initiated {"attacker_id": 9}
+  52 14 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 12, "bravery": 0.38892438212628705, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp
+  52 9 decision_diverged_by_belief {"project_kind": "combat_engage"}
+  52 24 progression_plateau_detected {"ticks_since_xp": 52, "type": "xp_rate_zero"}
+  52 12 progression_plateau_detected {"ticks_since_xp": 52, "type": "xp_rate_zero"}
+  52 5 contract_expired_offer {"contract_id": "cnt_recruit_5_13_41"}
+  53 13 combat_initiated {"attacker_id": 14}
+  53 13 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 62, "level": 1, "max_hp
+  53 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 62, "level": 1, "max_hp
+  53 3 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 8 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 28 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 18 contract_expired_offer {"contract_id": "cnt_recruit_18_9_42"}
+  54 2 progression_plateau_detected {"ticks_since_xp": 54, "type": "xp_rate_zero"}
+  54 27 progression_plateau_detected {"ticks_since_xp": 54, "type": "xp_rate_zero"}
+  55 1 progression_plateau_detected {"ticks_since_xp": 55, "type": "xp_rate_zero"}
+  56 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 38, "level": 1, "max_hp": 70, "role": 
+  56 25 progression_plateau_detected {"ticks_since_xp": 56, "type": "xp_rate_zero"}
+  59 13 contract_expired_offer {"contract_id": "cnt_recruit_13_9_48"}
+  61 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 55, "level": 1, "max_hp":
+  65 21 contract_expired_offer {"contract_id": "cnt_recruit_21_19_54"}
+  67 9 combat_initiated {"attacker_id": 14}
+  67 9 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp
+  68 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21163707944665583, "def_stat": 4, "faction_id": "town_council", "hp": 85, "level": 1, "max_hp"
+  72 19 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp
+  72 19 near_death_survival {"hp": 5, "max_hp": 80}
+  73 19 contract_expired_offer {"contract_id": "cnt_recruit_19_13_62"}
+  73 20 contract_expired_offer {"contract_id": "cnt_recruit_20_13_62"}
+  75 16 contract_expired_offer {"contract_id": "cnt_recruit_16_15_64"}
+  75 14 contract_expired_offer {"contract_id": "cnt_recruit_14_15_64"}
+  77 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 42, "level": 1, "max_hp
+  78 18 contract_expired_offer {"contract_id": "cnt_recruit_18_9_67"}
+  81 17 combat_initiated {"attacker_id": 21}
+  81 17 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 31, "level": 1, "max_hp":

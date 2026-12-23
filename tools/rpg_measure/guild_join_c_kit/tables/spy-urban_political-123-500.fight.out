@@ -1,0 +1,403 @@
+== spy-urban_political-123-500-base
+  18 16 combat_initiated {"attacker_id": 21}
+  18 16 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  18 16 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  19 22 route_selected {"family": "form_party"}
+  25 21 combat_initiated {"attacker_id": 16}
+  25 21 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 58, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.34
+  32 20 combat_initiated {"attacker_id": 15}
+  32 20 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, 
+  32 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, 
+  34 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21
+  34 19 combat_initiated {"attacker_id": 17}
+  34 19 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 4, "
+  37 9 quest_event {"status": "started"}
+  39 15 combat_initiated {"attacker_id": 21}
+  39 15 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 78, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, "
+  39 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 78, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, "
+  47 18 combat_initiated {"attacker_id": 14}
+  47 18 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 4, "
+  52 14 combat_initiated {"attacker_id": 9}
+  52 14 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 12, "bravery": 0.38892438212628705, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18,
+  53 13 combat_initiated {"attacker_id": 14}
+  53 13 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 62, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  53 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 62, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  56 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 38, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21
+  59 7 quest_event {"status": "started"}
+  61 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 55, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, "
+  67 9 combat_initiated {"attacker_id": 14}
+  67 9 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 12, 
+  68 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21163707944665583, "def_stat": 4, "faction_id": "town_council", "hp": 85, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  70 4 quest_event {"status": "started"}
+  72 19 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 4, "
+  72 19 near_death_survival {"hp": 5, "max_hp": 80}
+  77 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 42, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  78 4 quest_event {"status": "started"}
+  80 24 quest_event {"status": "started"}
+  81 17 combat_initiated {"attacker_id": 21}
+  81 17 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 31, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 18, "
+  81 17 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 31, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 18, "
+  83 21 near_death_survival {"hp": 13, "max_hp": 120}
+  84 16 gold_transaction {}
+  84 21 gold_transaction {}
+  84 21 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 17}
+  84 21 combat_damage {"attacker_id": 17, "damage": 18, "is_lethal": true, "tactical_modifier": "FLANKING"}
+  84 21 entity_killed {"killer_id": 17}
+  84 21 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 64, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, 
+  84 21 combat_resolved {"outcome": "KILL"}
+  84 17 xp_granted {"amount": 8}
+  84 None region_trauma_delta {"delta": 1.0, "region_id": "bandit_road"}
+  87 18 xp_granted {"amount": 40}
+  99 14 near_death_survival {"hp": 11, "max_hp": 70}
+  101 None region_trauma_delta {"delta": -0.01, "region_id": "bandit_road"}
+  107 9 gold_transaction {}
+  107 14 gold_transaction {}
+  107 14 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 9}
+  107 14 combat_damage {"attacker_id": 9, "damage": 17, "is_lethal": true, "tactical_modifier": "FLANKING"}
+  107 14 entity_killed {"killer_id": 9}
+  107 14 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 12, "bravery": 0.38892438212628705, "def_stat": 4, "faction_id": "town_council", "hp": 97, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  107 14 combat_resolved {"outcome": "KILL"}
+  107 9 xp_granted {"amount": 8}
+  108 13 xp_granted {"amount": 40}
+  108 18 xp_granted {"amount": 40}
+  108 9 xp_granted {"amount": 40}
+  108 5 xp_granted {"amount": 40}
+  112 19 xp_granted {"amount": 40}
+  122 17 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 10, "bravery": 0.16907659390586077, "def_stat": 0, "faction_id": "town_council", "hp": 100, "level": 1, "max_hp": 100, "role": "WORKER", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 18
+  123 15 xp_granted {"amount": 60}
+  141 20 near_death_survival {"hp": 14, "max_hp": 120}
+  143 15 near_death_survival {"hp": 13, "max_hp": 70}
+  151 20 combat_engagement_ended {"actor_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21163707944665583, "def_stat": 4, "faction_id": "town_council", "hp": 14, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "evaded_ids": [16], "outcome": "ESCAPED"}
+  151 20 combat_resolved {"outcome": "ESCAPED"}
+  152 17 gold_transaction {}
+  152 15 gold_transaction {}
+  152 15 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 8}
+  152 1 combat_initiated {"attacker_id": 17}
+  152 1 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 63, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 10, 
+  152 15 combat_damage {"attacker_id": 8, "damage": 7, "is_lethal": true, "tactical_modifier": "FLANKING"}
+  152 15 entity_killed {"killer_id": 8}
+  152 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 10, "bravery": 0.16907659390586077, "def_stat": 0, "faction_id": "town_council", "hp": 100, "level": 1, "max_hp": 100, "role": "WORKER", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18
+  152 15 combat_resolved {"outcome": "KILL"}
+  152 8 xp_granted {"amount": 8}
+  152 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  153 13 xp_granted {"amount": 40}
+  153 3 xp_granted {"amount": 40}
+  153 9 xp_granted {"amount": 40}
+  162 19 xp_granted {"amount": 40}
+  181 20 combat_engagement_ended {"actor_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21163707944665583, "def_stat": 4, "faction_id": "town_council", "hp": 2, "level": 1, "max_hp": 125, "role": "GUARD", "species_id": "human"}, "evaded_ids": [16], "outcome": "ESCAPED"}
+  181 20 combat_resolved {"outcome": "ESCAPED"}
+  182 26 quest_event {"status": "started"}
+  184 7 combat_engagement_ended {"actor_snapshot": {"action_style": 1, "atk": 10, "bravery": 0.7332197448398309, "def_stat": 0, "faction_id": "town_council", "hp": 100, "level": 1, "max_hp": 100, "role": "WORKER", "species_id": "human"}, "outcome": "PURSUIT_ABANDONED", "reason": "STALEMATE_B
+  188 17 near_death_survival {"hp": 10, "max_hp": 70}
+  192 8 xp_granted {"amount": 60}
+  196 1 near_death_survival {"hp": 19, "max_hp": 100}
+  199 17 gold_transaction {}
+  199 16 gold_transaction {}
+  199 17 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 11}
+  199 2 combat_engagement_ended {"actor_snapshot": {"action_style": 2, "atk": 10, "bravery": 0.2554180666873929, "def_stat": 0, "faction_id": "town_council", "hp": 100, "level": 1, "max_hp": 100, "role": "WORKER", "species_id": "human"}, "outcome": "PURSUIT_ABANDONED", "reason": "STALEMATE_B
+  199 17 combat_damage {"attacker_id": 11, "damage": 10, "is_lethal": true, "tactical_modifier": "FLANKING"}
+  199 17 entity_killed {"killer_id": 11}
+  199 17 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 12, "bravery": 0.769425490887023, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 18, "
+  199 17 combat_resolved {"outcome": "KILL"}
+  199 11 xp_granted {"amount": 8}
+  199 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  200 1 xp_granted {"amount": 40}
+  200 11 xp_granted {"amount": 40}
+  200 4 xp_granted {"amount": 40}
+  201 None region_trauma_delta {"delta": -0.01, "region_id": "hometown"}
+  201 None region_trauma_delta {"delta": -0.01, "region_id": "bandit_road"}
+  208 13 decision_divergence_detected {"concern_id": "danger_hostile_15", "concern_kind": "danger", "concern_urgency": 0.8, "project_kind": "harvesting"}
+  215 20 xp_granted {"amount": 60}
+  215 16 xp_granted {"amount": 60}
+  250 12 quest_event {"status": "started"}
+  301 None region_trauma_delta {"delta": -0.01, "region_id": "hometown"}
+  301 None region_trauma_delta {"delta": -0.01, "region_id": "bandit_road"}
+  372 2 quest_event {"status": "started"}
+  380 2 quest_event {"status": "started"}
+  401 None region_trauma_delta {"delta": -0.01, "region_id": "hometown"}
+  401 None region_trauma_delta {"delta": -0.01, "region_id": "bandit_road"}
+ -- body 23
+    1 (None, True, False) ('hero', [18, 23], 100, {'hunger': 0.1, 'sleep_debt': 0.1, 'rest_pressure': 0.0}, None)
+    158 ('guild', True, False) ('hero', [18, 23], 100, {'hunger': 7.9, 'sleep_debt': 7.9, 'rest_pressure': 0.0}, [['fatigue', 7.85], ['hunger', 7.85], ['guild', 5.0], ['guild_join', 5.0]])
+    198 ('resolve_blocker', True, False) ('hero', [27, 40], 100, {'hunger': 9.9, 'sleep_debt': 9.9, 'rest_pressure': 0.0}, [['resolve_blocker', 18.79], ['recover', 16.4], ['fatigue', 9.85], ['hunger', 9.85]])
+    258 (None, True, False) ('hero', [23, 24], 100, {'hunger': 12.9, 'sleep_debt': 12.9, 'rest_pressure': 0.0}, None)
+    278 ('guild', True, False) ('hero', [23, 24], 100, {'hunger': 13.9, 'sleep_debt': 13.9, 'rest_pressure': 0.0}, [['fatigue', 13.85], ['hunger', 13.85], ['guild', 5.0], ['guild_join', 5.0]])
+    358 ('resolve_blocker', True, False) ('hero', [31, 38], 100, {'hunger': 17.9, 'sleep_debt': 17.9, 'rest_pressure': 0.0}, [['resolve_blocker', 18.79], ['fatigue', 17.85], ['hunger', 17.85], ['recover', 15.6]])
+    398 ('recover', True, False) ('hero', [24, 27], 100, {'hunger': 19.9, 'sleep_debt': 19.9, 'rest_pressure': 0.0}, [['recover', 31.6], ['fatigue', 19.85], ['hunger', 19.85], ['resolve_blocker', 18.79]])
+    end ([24, 26], 100, {'hunger': 25.0, 'sleep_debt': 25.0, 'rest_pressure': 0.0})
+ -- body 24
+    1 (None, True, False) ('hero', [24, 27], 100, {'hunger': 0.1, 'sleep_debt': 0.1, 'rest_pressure': 0.0}, None)
+    57 ('guild', True, False) ('hero', [24, 27], 100, {'hunger': 2.8, 'sleep_debt': 2.8, 'rest_pressure': 0.0}, [['guild', 5.0], ['guild_join', 5.0], ['z_adventure_route', 3.52], ['fatigue', 2.8]])
+    80 (None, True, False) ('hero', [29, 40], 100, {'hunger': 4.0, 'sleep_debt': 4.0, 'rest_pressure': 0.0}, None)
+    137 ('combat_engage', True, False) ('hero', [30, 40], 100, {'hunger': 6.8, 'sleep_debt': 6.8, 'rest_pressure': 0.0}, [['combat_engage', 92.39], ['fatigue', 6.8], ['hunger', 6.8], ['guild', 5.0]])
+    157 (None, True, False) ('hero', [31, 30], 100, {'hunger': 7.8, 'sleep_debt': 7.8, 'rest_pressure': 0.0}, None)
+    177 ('combat_engage', True, False) ('hero', [30, 27], 100, {'hunger': 8.8, 'sleep_debt': 8.8, 'rest_pressure': 0.0}, [['combat_engage', 82.98], ['resolve_blocker', 19.73], ['recover', 15.6], ['fatigue', 8.8]])
+    187 (None, True, False) ('hero', [30, 26], 100, {'hunger': 9.3, 'sleep_debt': 9.3, 'rest_pressure': 0.0}, None)
+    197 ('combat_engage', True, False) ('hero', [29, 26], 100, {'hunger': 9.9, 'sleep_debt': 9.9, 'rest_pressure': 0.0}, [['combat_engage', 80.32], ['recover', 20.0], ['resolve_blocker', 19.73], ['fatigue', 9.8]])
+    217 (None, True, False) ('hero', [29, 26], 100, {'hunger': 10.9, 'sleep_debt': 10.9, 'rest_pressure': 0.0}, None)
+    237 ('resolve_blocker', True, False) ('hero', [29, 26], 100, {'hunger': 11.9, 'sleep_debt': 11.9, 'rest_pressure': 0.0}, [['resolve_blocker', 19.73], ['fatigue', 11.8], ['hunger', 11.8], ['guild', 5.0]])
+    297 (None, True, False) ('hero', [24, 26], 100, {'hunger': 14.9, 'sleep_debt': 14.9, 'rest_pressure': 0.0}, None)
+    317 ('guild', True, False) ('hero', [24, 26], 100, {'hunger': 15.9, 'sleep_debt': 15.9, 'rest_pressure': 0.0}, [['fatigue', 15.8], ['hunger', 15.8], ['guild', 5.0], ['guild_join', 5.0]])
+    397 ('resolve_blocker', True, False) ('hero', [28, 38], 100, {'hunger': 19.9, 'sleep_debt': 19.9, 'rest_pressure': 0.0}, [['fatigue', 19.8], ['hunger', 19.8], ['resolve_blocker', 19.73], ['recover', 10.8]])
+    457 (None, True, False) ('hero', [23, 25], 100, {'hunger': 22.9, 'sleep_debt': 22.9, 'rest_pressure': 0.0}, None)
+    477 ('fatigue', True, False) ('hero', [23, 26], 100, {'hunger': 23.9, 'sleep_debt': 23.9, 'rest_pressure': 0.0}, [['fatigue', 23.8], ['hunger', 23.8], ['recover', 6.8], ['guild', 5.0]])
+    end ([23, 26], 100, {'hunger': 25.0, 'sleep_debt': 23.1, 'rest_pressure': -420.0})
+ -- body 13
+    1 (None, True, False) ('blacksmith', [39, 15], 90, {'hunger': 0.1, 'sleep_debt': 0.1, 'rest_pressure': 0.0}, None)
+    8 ('guild', True, False) ('blacksmith', [39, 15], 90, {'hunger': 0.4, 'sleep_debt': 0.4, 'rest_pressure': 0.0}, [['guild', 5.0], ['harvesting', 4.24], ['social', 2.16], ['town_return', 1.57]])
+    38 (None, True, False) ('blacksmith', [33, 37], 90, {'hunger': 1.9, 'sleep_debt': 1.9, 'rest_pressure': 0.0}, None)
+    48 ('combat_engage', True, False) ('blacksmith', [35, 43], 90, {'hunger': 2.4, 'sleep_debt': 2.4, 'rest_pressure': 0.0}, [['combat_engage', 108.54], ['recover', 16.4], ['guild', 5.0], ['harvesting', 4.78]])
+    52 (None, True, False) ('blacksmith', [35, 42], 90, {'hunger': 2.6, 'sleep_debt': 2.6, 'rest_pressure': 0.0}, None)
+    68 ('combat_engage', True, False) ('blacksmith', [36, 41], 75, {'hunger': 3.4, 'sleep_debt': 3.4, 'rest_pressure': 0.0}, [['combat_engage', 116.12], ['recover', 18.53], ['guild', 5.0], ['harvesting', 4.88]])
+    76 (None, True, False) ('blacksmith', [36, 41], 75, {'hunger': 3.8, 'sleep_debt': 3.8, 'rest_pressure': 0.0}, None)
+    88 ('combat_engage', True, False) ('blacksmith', [36, 41], 60, {'hunger': 4.4, 'sleep_debt': 4.4, 'rest_pressure': 0.0}, [['combat_engage', 119.64], ['recover', 26.67], ['guild', 5.0], ['harvesting', 4.88]])
+    108 (None, True, False) ('blacksmith', [36, 41], 61, {'hunger': 5.4, 'sleep_debt': 5.4, 'rest_pressure': 0.0}, None)
+    128 ('combat_engage', True, False) ('blacksmith', [36, 31], 63, {'hunger': 6.4, 'sleep_debt': 6.4, 'rest_pressure': 0.0}, [['combat_engage', 117.2], ['recover', 27.6], ['fatigue', 6.35], ['hunger', 6.35]])
+    130 (None, True, False) ('blacksmith', [36, 31], 63, {'hunger': 6.5, 'sleep_debt': 6.5, 'rest_pressure': 0.0}, None)
+    148 ('combat_engage', True, False) ('blacksmith', [36, 31], 64, {'hunger': 7.4, 'sleep_debt': 7.4, 'rest_pressure': 0.0}, [['combat_engage', 119.64], ['recover', 23.11], ['fatigue', 7.35], ['hunger', 7.35]])
+    168 (None, True, False) ('blacksmith', [36, 31], 65, {'hunger': 8.4, 'sleep_debt': 8.4, 'rest_pressure': 0.0}, None)
+    188 ('recover', True, False) ('blacksmith', [36, 31], 66, {'hunger': 9.4, 'sleep_debt': 9.4, 'rest_pressure': 0.0}, [['recover', 21.33], ['fatigue', 9.35], ['hunger', 9.35], ['harvesting', 5.41]])
+    198 (None, True, False) ('blacksmith', [31, 26], 67, {'hunger': 9.9, 'sleep_debt': 9.9, 'rest_pressure': 0.0}, None)
+    208 ('harvesting', True, False) ('blacksmith', [30, 26], 69, {'hunger': 10.4, 'sleep_debt': 10.4, 'rest_pressure': 0.0}, [['recover', 18.67], ['fatigue', 10.35], ['hunger', 10.35], ['harvesting', 5.32]])
+    end ([40, 23], 86, {'hunger': 25.0, 'sleep_debt': 25.0, 'rest_pressure': 0.0})
+== spy-urban_political-123-500-head
+  18 16 combat_initiated {"attacker_id": 21}
+  18 16 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  18 16 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  19 22 route_selected {"family": "form_party"}
+  25 21 combat_initiated {"attacker_id": 16}
+  25 21 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 58, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.34
+  32 20 combat_initiated {"attacker_id": 15}
+  32 20 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, 
+  32 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, 
+  34 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21
+  34 19 combat_initiated {"attacker_id": 17}
+  34 19 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 4, "
+  37 9 quest_event {"status": "started"}
+  39 15 combat_initiated {"attacker_id": 21}
+  39 15 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 78, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, "
+  39 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 78, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, "
+  47 18 combat_initiated {"attacker_id": 14}
+  47 18 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 4, "
+  52 14 combat_initiated {"attacker_id": 9}
+  52 14 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 12, "bravery": 0.38892438212628705, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18,
+  53 13 combat_initiated {"attacker_id": 14}
+  53 13 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 62, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  53 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 62, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  56 20 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 1.0, "def_stat": 5, "faction_id": "bandit_company", "hp": 38, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21
+  59 7 quest_event {"status": "started"}
+  61 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 55, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, "
+  67 9 combat_initiated {"attacker_id": 14}
+  67 9 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 12, 
+  68 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21163707944665583, "def_stat": 4, "faction_id": "town_council", "hp": 85, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  70 4 quest_event {"status": "started"}
+  72 19 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 70, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 4, "
+  72 19 near_death_survival {"hp": 5, "max_hp": 80}
+  77 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 42, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  81 17 combat_initiated {"attacker_id": 21}
+  81 17 combat_engagement_started {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 31, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 18, "
+  81 17 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.3404526531596805, "def_stat": 4, "faction_id": "town_council", "hp": 31, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 18, "
+  83 21 near_death_survival {"hp": 13, "max_hp": 120}
+  84 16 gold_transaction {}
+  84 21 gold_transaction {}
+  84 21 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 17}
+  84 21 combat_damage {"attacker_id": 17, "damage": 18, "is_lethal": true, "tactical_modifier": "FLANKING"}
+  84 21 entity_killed {"killer_id": 17}
+  84 21 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 64, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 12, 
+  84 21 combat_resolved {"outcome": "KILL"}
+  84 17 xp_granted {"amount": 8}
+  84 None region_trauma_delta {"delta": 1.0, "region_id": "bandit_road"}
+  87 18 xp_granted {"amount": 40}
+  87 2 quest_event {"status": "started"}
+  95 7 quest_event {"status": "started"}
+  101 None region_trauma_delta {"delta": -0.01, "region_id": "bandit_road"}
+  110 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 22, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  112 14 near_death_survival {"hp": 12, "max_hp": 70}
+  112 19 xp_granted {"amount": 40}
+  113 12 quest_event {"status": "started"}
+  118 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.9617659271773582, "def_stat": 5, "faction_id": "bandit_company", "hp": 12, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  123 9 gold_transaction {}
+  123 14 gold_transaction {}
+  123 14 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 10}
+  123 14 combat_damage {"attacker_id": 10, "damage": 10, "is_lethal": true, "tactical_modifier": "FLANKING"}
+  123 14 entity_killed {"killer_id": 10}
+  123 14 combat_engagement_ended {"attacker_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.25972853342346286, "def_stat": 4, "faction_id": "town_council", "hp": 120, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18,
+  123 14 combat_resolved {"outcome": "KILL"}
+  123 10 xp_granted {"amount": 8}
+  123 15 xp_granted {"amount": 60}
+  123 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  124 8 combat_initiated {"attacker_id": 17}
+  124 8 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 66, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 10, 
+  124 9 xp_granted {"amount": 40}
+  124 2 xp_granted {"amount": 40}
+  124 13 xp_granted {"amount": 40}
+  124 18 xp_granted {"amount": 40}
+  124 10 xp_granted {"amount": 40}
+  130 12 quest_event {"status": "started"}
+  134 3 combat_initiated {"attacker_id": 15}
+  134 3 combat_engagement_started {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 50, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 10, 
+  141 20 near_death_survival {"hp": 14, "max_hp": 120}
+  151 20 combat_engagement_ended {"actor_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21163707944665583, "def_stat": 4, "faction_id": "town_council", "hp": 14, "level": 1, "max_hp": 120, "role": "GUARD", "species_id": "human"}, "evaded_ids": [16], "outcome": "ESCAPED"}
+  151 20 combat_resolved {"outcome": "ESCAPED"}
+  152 30 quest_event {"status": "started"}
+  153 29 quest_event {"status": "started"}
+  159 10 quest_event {"status": "started"}
+  168 8 near_death_survival {"hp": 17, "max_hp": 100}
+  170 28 combat_initiated {"attacker_id": 17}
+  170 28 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 4, "
+  170 28 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 52, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 4, "
+  173 27 quest_event {"status": "started"}
+  175 10 quest_event {"status": "started"}
+  179 8 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 17}
+  179 8 combat_damage {"attacker_id": 17, "damage": 17, "is_lethal": true}
+  179 8 entity_killed {"killer_id": 17}
+  179 8 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 47, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 10, 
+  179 8 combat_resolved {"outcome": "KILL"}
+  179 17 xp_granted {"amount": 8}
+  179 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  181 20 combat_engagement_ended {"actor_snapshot": {"action_style": 2, "atk": 12, "bravery": 0.21163707944665583, "def_stat": 4, "faction_id": "town_council", "hp": 2, "level": 1, "max_hp": 125, "role": "GUARD", "species_id": "human"}, "evaded_ids": [16], "outcome": "ESCAPED"}
+  181 20 combat_resolved {"outcome": "ESCAPED"}
+  183 13 near_death_survival {"hp": 7, "max_hp": 90}
+  194 9 gold_transaction {}
+  194 13 gold_transaction {}
+  194 13 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 15}
+  194 13 combat_damage {"attacker_id": 15, "damage": 15, "is_lethal": true}
+  194 13 entity_killed {"killer_id": 15}
+  194 13 combat_engagement_ended {"attacker_snapshot": {"action_style": 1, "atk": 18, "bravery": 0.6663282606545177, "def_stat": 5, "faction_id": "bandit_company", "hp": 25, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 5, "
+  194 13 combat_resolved {"outcome": "KILL"}
+  194 15 xp_granted {"amount": 8}
+  194 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  201 None region_trauma_delta {"delta": -0.01, "region_id": "hometown"}
+  201 None region_trauma_delta {"delta": -0.01, "region_id": "bandit_road"}
+  215 20 xp_granted {"amount": 60}
+  215 16 xp_granted {"amount": 60}
+  216 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 10, "bravery": 0.5957790665703497, "def_stat": 0, "faction_id": "town_council", "hp": 54, "level": 1, "max_hp": 100, "role": "WORKER", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  216 15 near_death_survival {"hp": 3, "max_hp": 70}
+  223 28 near_death_survival {"hp": 10, "max_hp": 80}
+  227 15 gold_transaction {}
+  227 16 gold_transaction {}
+  227 15 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 3}
+  227 15 combat_damage {"attacker_id": 3, "damage": 5, "is_lethal": true, "tactical_modifier": "FLANKING"}
+  227 15 entity_killed {"killer_id": 3}
+  227 15 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 10, "bravery": 0.5957790665703497, "def_stat": 0, "faction_id": "town_council", "hp": 55, "level": 1, "max_hp": 100, "role": "WORKER", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 18, 
+  227 15 combat_resolved {"outcome": "KILL"}
+  227 3 xp_granted {"amount": 8}
+  227 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  228 3 xp_granted {"amount": 40}
+  234 28 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 17}
+  234 28 combat_damage {"attacker_id": 17, "damage": 15, "is_lethal": true}
+  234 28 entity_killed {"killer_id": 17}
+  234 28 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 45, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 4, "
+  234 28 combat_resolved {"outcome": "KILL"}
+  234 17 xp_granted {"amount": 8}
+  234 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  267 3 near_death_survival {"hp": 6, "max_hp": 100}
+  276 26 quest_event {"status": "started"}
+  278 3 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 17}
+  278 3 combat_damage {"attacker_id": 17, "damage": 17, "is_lethal": true}
+  278 3 entity_killed {"killer_id": 17}
+  278 3 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 44, "level": 1, "max_hp": 70, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 10, 
+  278 3 combat_resolved {"outcome": "KILL"}
+  278 17 xp_granted {"amount": 8}
+  278 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  301 None region_trauma_delta {"delta": -0.01, "region_id": "hometown"}
+  301 None region_trauma_delta {"delta": -0.01, "region_id": "bandit_road"}
+  312 30 quest_event {"status": "started"}
+  318 17 xp_granted {"amount": 60}
+  375 18 near_death_survival {"hp": 10, "max_hp": 80}
+  378 17 near_death_survival {"hp": 7, "max_hp": 70}
+  386 2 gold_transaction {}
+  386 18 gold_transaction {}
+  386 18 body_died {"cause": "COMBAT", "hazard_kind": null, "kind": "human", "kind_group": "meat+plant+prepared", "last_attacker_id": 17}
+  386 18 combat_damage {"attacker_id": 17, "damage": 15, "is_lethal": true}
+  386 18 entity_killed {"killer_id": 17}
+  386 18 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 18, "bravery": 0.4174773614630951, "def_stat": 5, "faction_id": "bandit_company", "hp": 7, "level": 1, "max_hp": 80, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 4, "b
+  386 18 combat_resolved {"outcome": "KILL"}
+  386 17 level_up {"new_level": 2}
+  386 None region_trauma_delta {"delta": 1.0, "region_id": "hometown"}
+  390 11 combat_initiated {"attacker_id": 17}
+  390 11 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 21, "bravery": 0.4174773614630951, "def_stat": 7, "faction_id": "bandit_company", "hp": 91, "level": 2, "max_hp": 91, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 12, 
+  390 11 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 21, "bravery": 0.4174773614630951, "def_stat": 7, "faction_id": "bandit_company", "hp": 91, "level": 2, "max_hp": 91, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 1, "atk": 12, 
+  397 19 near_death_survival {"hp": 7, "max_hp": 85}
+  401 None region_trauma_delta {"delta": -0.01, "region_id": "hometown"}
+  401 None region_trauma_delta {"delta": -0.01, "region_id": "bandit_road"}
+  406 5 xp_granted {"amount": 40}
+  418 4 xp_granted {"amount": 40}
+  430 11 xp_granted {"amount": 60}
+  437 19 xp_granted {"amount": 40}
+  480 9 near_death_survival {"hp": 22, "max_hp": 120}
+  482 9 combat_engagement_ended {"attacker_snapshot": {"action_style": 0, "atk": 21, "bravery": 0.4174773614630951, "def_stat": 7, "faction_id": "bandit_company", "hp": 91, "level": 2, "max_hp": 91, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 0, "atk": 12, 
+  497 1 combat_initiated {"attacker_id": 17}
+  497 1 combat_engagement_started {"attacker_snapshot": {"action_style": 0, "atk": 21, "bravery": 0.4174773614630951, "def_stat": 7, "faction_id": "bandit_company", "hp": 91, "level": 2, "max_hp": 91, "role": "GUARD", "species_id": "human"}, "defender_snapshot": {"action_style": 2, "atk": 10, 
+ -- body 23
+    1 (None, True, False) ('hero', [18, 23], 100, {'hunger': 0.1, 'sleep_debt': 0.1, 'rest_pressure': 0.0}, None)
+    138 ('guild_join', True, False) ('hero', [18, 23], 100, {'hunger': 6.9, 'sleep_debt': 6.9, 'rest_pressure': 0.0}, [['fatigue', 6.85], ['hunger', 6.85], ['guild_join', 5.2], ['guild', 5.0]])
+    155 (None, True, True) ('hero', [25, 32], 100, {'hunger': 7.7, 'sleep_debt': 7.7, 'rest_pressure': 0.0}, None)
+    158 ('guild', True, True) ('hero', [25, 32], 100, {'hunger': 7.9, 'sleep_debt': 7.9, 'rest_pressure': 0.0}, [['fatigue', 7.85], ['hunger', 7.85], ['guild', 5.0], ['recover', 4.8]])
+    178 ('resolve_blocker', True, True) ('hero', [27, 38], 100, {'hunger': 8.9, 'sleep_debt': 8.9, 'rest_pressure': 0.0}, [['resolve_blocker', 18.79], ['recover', 11.6], ['fatigue', 8.85], ['hunger', 8.85]])
+    238 (None, True, True) ('hero', [25, 26], 100, {'hunger': 11.9, 'sleep_debt': 11.9, 'rest_pressure': 0.0}, None)
+    258 ('guild', True, True) ('hero', [25, 26], 100, {'hunger': 12.9, 'sleep_debt': 12.9, 'rest_pressure': 0.0}, [['fatigue', 12.85], ['hunger', 12.85], ['guild', 5.0], ['z_adventure_route', 4.26]])
+    338 ('resolve_blocker', True, True) ('hero', [28, 38], 100, {'hunger': 16.9, 'sleep_debt': 16.9, 'rest_pressure': 0.0}, [['resolve_blocker', 18.79], ['fatigue', 16.85], ['hunger', 16.85], ['recover', 16.0]])
+    348 (None, True, True) ('hero', [27, 29], 100, {'hunger': 17.4, 'sleep_debt': 17.4, 'rest_pressure': 0.0}, None)
+    358 ('combat_engage', True, True) ('hero', [31, 25], 100, {'hunger': 17.9, 'sleep_debt': 17.9, 'rest_pressure': 0.0}, [['combat_engage', 82.74], ['recover', 24.0], ['resolve_blocker', 18.79], ['fatigue', 17.85]])
+    368 (None, True, True) ('hero', [33, 23], 100, {'hunger': 18.4, 'sleep_debt': 18.4, 'rest_pressure': 0.0}, None)
+    378 ('combat_engage', True, True) ('hero', [32, 22], 100, {'hunger': 18.9, 'sleep_debt': 18.9, 'rest_pressure': 0.0}, [['combat_engage', 77.8], ['recover', 32.0], ['fatigue', 18.85], ['hunger', 18.85]])
+    388 (None, True, True) ('hero', [32, 22], 100, {'hunger': 19.4, 'sleep_debt': 19.4, 'rest_pressure': 0.0}, None)
+    398 ('combat_engage', True, True) ('hero', [32, 23], 100, {'hunger': 19.9, 'sleep_debt': 19.9, 'rest_pressure': 0.0}, [['combat_engage', 87.69], ['fatigue', 19.85], ['hunger', 19.85], ['resolve_blocker', 18.79]])
+    400 (None, True, True) ('hero', [32, 23], 100, {'hunger': 20.0, 'sleep_debt': 20.0, 'rest_pressure': 0.0}, None)
+    418 ('combat_engage', True, True) ('hero', [32, 23], 100, {'hunger': 20.9, 'sleep_debt': 20.9, 'rest_pressure': 0.0}, [['combat_engage', 97.58], ['fatigue', 20.85], ['hunger', 20.85], ['resolve_blocker', 18.79]])
+    420 (None, True, True) ('hero', [32, 23], 100, {'hunger': 21.0, 'sleep_debt': 21.0, 'rest_pressure': 0.0}, None)
+    438 ('combat_engage', True, True) ('hero', [32, 23], 100, {'hunger': 21.9, 'sleep_debt': 21.9, 'rest_pressure': 0.0}, [['combat_engage', 97.58], ['fatigue', 21.85], ['hunger', 21.85], ['resolve_blocker', 18.79]])
+    440 (None, True, True) ('hero', [32, 23], 100, {'hunger': 22.0, 'sleep_debt': 22.0, 'rest_pressure': 0.0}, None)
+    458 ('combat_engage', True, True) ('hero', [32, 23], 100, {'hunger': 22.9, 'sleep_debt': 22.9, 'rest_pressure': 0.0}, [['combat_engage', 97.58], ['fatigue', 22.85], ['hunger', 22.85], ['resolve_blocker', 18.79]])
+    460 (None, True, True) ('hero', [32, 23], 100, {'hunger': 23.0, 'sleep_debt': 23.0, 'rest_pressure': 0.0}, None)
+    478 ('combat_engage', True, True) ('hero', [32, 23], 100, {'hunger': 23.9, 'sleep_debt': 23.9, 'rest_pressure': 0.0}, [['combat_engage', 97.58], ['fatigue', 23.85], ['hunger', 23.85], ['resolve_blocker', 18.79]])
+    480 (None, True, True) ('hero', [32, 23], 100, {'hunger': 24.0, 'sleep_debt': 24.0, 'rest_pressure': 0.0}, None)
+    498 ('combat_engage', True, True) ('hero', [32, 23], 100, {'hunger': 24.9, 'sleep_debt': 24.9, 'rest_pressure': 0.0}, [['combat_engage', 97.58], ['fatigue', 24.85], ['hunger', 24.85], ['resolve_blocker', 18.79]])
+    500 (None, True, True) ('hero', [32, 23], 100, {'hunger': 25.0, 'sleep_debt': 25.0, 'rest_pressure': 0.0}, None)
+    end ([32, 23], 100, {'hunger': 25.0, 'sleep_debt': 25.0, 'rest_pressure': 0.0})
+ -- body 24
+    1 (None, True, False) ('hero', [24, 27], 100, {'hunger': 0.1, 'sleep_debt': 0.1, 'rest_pressure': 0.0}, None)
+    57 ('guild_join', True, False) ('hero', [24, 27], 100, {'hunger': 2.8, 'sleep_debt': 2.8, 'rest_pressure': 0.0}, [['guild_join', 5.2], ['guild', 5.0], ['z_adventure_route', 3.52], ['fatigue', 2.8]])
+    64 (None, True, True) ('hero', [25, 32], 100, {'hunger': 3.2, 'sleep_debt': 3.2, 'rest_pressure': 0.0}, None)
+    77 ('guild', True, True) ('hero', [25, 32], 100, {'hunger': 3.8, 'sleep_debt': 3.8, 'rest_pressure': 0.0}, [['guild', 5.0], ['fatigue', 3.8], ['hunger', 3.8], ['z_adventure_route', 3.52]])
+    97 ('combat_engage', True, True) ('hero', [27, 40], 100, {'hunger': 4.8, 'sleep_debt': 4.8, 'rest_pressure': 0.0}, [['combat_engage', 87.32], ['resolve_blocker', 19.73], ['recover', 8.4], ['guild', 5.0]])
+    117 (None, True, True) ('hero', [33, 42], 100, {'hunger': 5.8, 'sleep_debt': 5.8, 'rest_pressure': 0.0}, [['combat_engage', 83.94], ['defeat_enemy', 32.5], ['resolve_blocker', 19.73], ['recover', 14.0]])
+    137 ('resolve_blocker', True, True) ('hero', [35, 42], 100, {'hunger': 6.8, 'sleep_debt': 6.8, 'rest_pressure': 0.0}, [['resolve_blocker', 19.73], ['fatigue', 6.8], ['hunger', 6.8], ['recover', 6.4]])
+    197 (None, True, True) ('hero', [26, 26], 100, {'hunger': 9.9, 'sleep_debt': 9.9, 'rest_pressure': 0.0}, None)
+    217 ('guild', True, True) ('hero', [26, 26], 100, {'hunger': 10.9, 'sleep_debt': 10.9, 'rest_pressure': 0.0}, [['fatigue', 10.8], ['hunger', 10.8], ['guild', 5.0], ['z_adventure_route', 3.54]])
+    237 ('reach_location', True, True) ('hero', [26, 26], 100, {'hunger': 11.9, 'sleep_debt': 11.9, 'rest_pressure': 0.0}, [['reach_location', 32.5], ['fatigue', 11.8], ['hunger', 11.8], ['guild', 5.0]])
+    347 (None, True, True) ('hero', [32, 38], 100, {'hunger': 17.4, 'sleep_debt': 17.4, 'rest_pressure': 0.0}, None)
+    357 ('combat_engage', True, True) ('hero', [32, 28], 100, {'hunger': 17.9, 'sleep_debt': 17.9, 'rest_pressure': 0.0}, [['combat_engage', 86.36], ['resolve_blocker', 19.73], ['fatigue', 17.8], ['hunger', 17.8]])
+    367 (None, True, True) ('hero', [32, 24], 100, {'hunger': 18.4, 'sleep_debt': 18.4, 'rest_pressure': 0.0}, None)
+    377 ('combat_engage', True, True) ('hero', [32, 24], 100, {'hunger': 18.9, 'sleep_debt': 18.9, 'rest_pressure': 0.0}, [['combat_engage', 82.98], ['resolve_blocker', 19.73], ['fatigue', 18.8], ['hunger', 18.8]])
+    387 (None, True, True) ('hero', [33, 23], 100, {'hunger': 19.4, 'sleep_debt': 19.4, 'rest_pressure': 0.0}, None)
+    397 ('combat_engage', True, True) ('hero', [33, 23], 100, {'hunger': 19.9, 'sleep_debt': 19.9, 'rest_pressure': 0.0}, [['combat_engage', 82.49], ['fatigue', 19.8], ['hunger', 19.8], ['resolve_blocker', 19.73]])
+    407 (None, True, True) ('hero', [32, 22], 100, {'hunger': 20.4, 'sleep_debt': 20.4, 'rest_pressure': 0.0}, None)
+    417 ('combat_engage', True, True) ('hero', [32, 22], 100, {'hunger': 20.9, 'sleep_debt': 20.9, 'rest_pressure': 0.0}, [['combat_engage', 79.11], ['recover', 22.0], ['fatigue', 20.8], ['hunger', 20.8]])
+    427 (None, True, True) ('hero', [32, 22], 100, {'hunger': 21.4, 'sleep_debt': 21.4, 'rest_pressure': 0.0}, None)
+    437 ('combat_engage', True, True) ('hero', [33, 22], 100, {'hunger': 21.9, 'sleep_debt': 21.9, 'rest_pressure': 0.0}, [['combat_engage', 77.91], ['recover', 24.0], ['fatigue', 21.8], ['hunger', 21.8]])
+    447 (None, True, True) ('hero', [33, 22], 100, {'hunger': 22.4, 'sleep_debt': 22.4, 'rest_pressure': 0.0}, None)
+    457 ('combat_engage', True, True) ('hero', [32, 22], 100, {'hunger': 22.9, 'sleep_debt': 22.9, 'rest_pressure': 0.0}, [['combat_engage', 76.7], ['recover', 26.0], ['fatigue', 22.8], ['hunger', 22.8]])
+    467 (None, True, True) ('hero', [32, 22], 100, {'hunger': 23.4, 'sleep_debt': 23.4, 'rest_pressure': 0.0}, None)
+    477 ('combat_engage', True, True) ('hero', [33, 22], 100, {'hunger': 23.9, 'sleep_debt': 23.9, 'rest_pressure': 0.0}, [['combat_engage', 75.49], ['recover', 28.0], ['fatigue', 23.8], ['hunger', 23.8]])
+    487 (None, True, True) ('hero', [33, 22], 100, {'hunger': 24.4, 'sleep_debt': 24.4, 'rest_pressure': 0.0}, None)
+    497 ('combat_engage', True, True) ('hero', [32, 22], 100, {'hunger': 24.9, 'sleep_debt': 24.9, 'rest_pressure': 0.0}, [['combat_engage', 74.29], ['recover', 30.0], ['fatigue', 24.8], ['hunger', 24.8]])
+    end ([32, 21], 100, {'hunger': 25.0, 'sleep_debt': 25.0, 'rest_pressure': 0.0})
+ -- body 13
+    1 (None, True, False) ('blacksmith', [39, 15], 90, {'hunger': 0.1, 'sleep_debt': 0.1, 'rest_pressure': 0.0}, None)
+    8 ('guild', True, False) ('blacksmith', [39, 15], 90, {'hunger': 0.4, 'sleep_debt': 0.4, 'rest_pressure': 0.0}, [['guild', 5.0], ['harvesting', 4.24], ['social', 2.16], ['town_return', 1.57]])
+    38 (None, True, False) ('blacksmith', [33, 37], 90, {'hunger': 1.9, 'sleep_debt': 1.9, 'rest_pressure': 0.0}, None)
+    48 ('combat_engage', True, False) ('blacksmith', [35, 43], 90, {'hunger': 2.4, 'sleep_debt': 2.4, 'rest_pressure': 0.0}, [['combat_engage', 108.54], ['recover', 16.4], ['guild', 5.0], ['harvesting', 4.78]])
+    52 (None, True, False) ('blacksmith', [35, 42], 90, {'hunger': 2.6, 'sleep_debt': 2.6, 'rest_pressure': 0.0}, None)
+    68 ('combat_engage', True, False) ('blacksmith', [36, 41], 75, {'hunger': 3.4, 'sleep_debt': 3.4, 'rest_pressure': 0.0}, [['combat_engage', 116.12], ['recover', 18.53], ['guild', 5.0], ['harvesting', 4.88]])
+    76 (None, True, False) ('blacksmith', [36, 41], 75, {'hunger': 3.8, 'sleep_debt': 3.8, 'rest_pressure': 0.0}, None)
+    88 ('combat_engage', True, False) ('blacksmith', [36, 41], 60, {'hunger': 4.4, 'sleep_debt': 4.4, 'rest_pressure': 0.0}, [['combat_engage', 119.64], ['recover', 26.67], ['guild', 5.0], ['harvesting', 4.88]])
+    128 (None, True, False) ('blacksmith', [36, 40], 33, {'hunger': 6.4, 'sleep_debt': 6.4, 'rest_pressure': 0.0}, None)
+    148 ('recover', True, False) ('blacksmith', [36, 40], 34, {'hunger': 7.4, 'sleep_debt': 7.4, 'rest_pressure': 0.0}, [['recover', 49.78], ['resolve_blocker', 17.6], ['town_return', 10.44], ['fatigue', 7.35]])
+    158 (None, True, False) ('blacksmith', [36, 32], 35, {'hunger': 7.9, 'sleep_debt': 7.9, 'rest_pressure': 0.0}, None)
+    168 ('combat_engage', True, False) ('blacksmith', [38, 30], 36, {'hunger': 8.4, 'sleep_debt': 8.4, 'rest_pressure': 0.0}, [['combat_engage', 113.95], ['recover', 56.4], ['combat_retreat', 18.34], ['resolve_blocker', 17.6]])
+    170 (None, True, False) ('blacksmith', [38, 30], 36, {'hunger': 8.5, 'sleep_debt': 8.5, 'rest_pressure': 0.0}, None)
+    188 ('combat_engage', True, False) ('blacksmith', [38, 30], 7, {'hunger': 9.4, 'sleep_debt': 9.4, 'rest_pressure': 0.0}, [['combat_engage', 119.64], ['combat_retreat', 104.18], ['recover', 74.11], ['resolve_blocker', 17.6]])
+    194 (None, False, False) ('blacksmith', [38, 30], 0, {'hunger': 9.7, 'sleep_debt': 9.7, 'rest_pressure': 0.0}, None)
+    end ([38, 30], 0, {'hunger': 25.0, 'sleep_debt': 25.0, 'rest_pressure': 0.0})

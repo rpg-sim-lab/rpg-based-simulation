@@ -1,0 +1,84 @@
+== 17's hp losses and fights
+base 81:70->64 122:67->61 161:63->60 166:60->50 172:50->43 177:43->33 180:33->26 183:27->20 188:20->10 194:10->3 199:3->0
+  events [(34, 'initiated', 19, 17), (81, 'initiated', 17, 21), (81, 'engagement_started', 17, None), (81, 'engagement_ended', 17, 'CAUGHT_FLEEING'), (84, 'damage', 21, 17), (122, 'engagement_ended', 17, 'CAUGHT_FLEEING'), (152, 'initiated', 1, 17), (199, 'damage', 17, 11), (199, 'engagement_ended', 17, 'KILL'), (199, 'resolved', 17, 'KILL')]
+head 81:70->64 133:66->62 144:63->59 155:59->55 166:56->52 173:52->51 177:51->47 184:48->47 195:47->46 206:47->46 217:46->45 228:46->45 238:45->41 366:50->33 367:33->26 372:26->25 373:25->24 377:24->14 378:14->7 383:8->7
+  events [(34, 'initiated', 19, 17), (81, 'initiated', 17, 21), (81, 'engagement_started', 17, None), (81, 'engagement_ended', 17, 'CAUGHT_FLEEING'), (84, 'damage', 21, 17), (124, 'initiated', 8, 17), (170, 'initiated', 28, 17), (179, 'damage', 8, 17), (234, 'damage', 28, 17), (278, 'damage', 3, 17), (386, 'damage', 18, 17), (390, 'initiated', 11, 17), (497, 'initiated', 1, 17)]
+== base around 17's death; the same bodies and ticks on head
+140 17 base 17:scout combat_engage@28,33 hp62 | head 17:scout None@39,28 hp62
+      1:worker combat_engage@27,34 hp100 | head 1:worker guild@24,26 hp100
+      2:worker combat_engage@32,38 hp100 | head 2:worker resolve_blocker@35,38 hp100
+      4:worker combat_engage@28,35 hp100 | head 4:worker None@33,41 hp100
+      7:worker None@30,39 hp100 | head 7:worker None@33,40 hp100
+      10:guard combat_engage@34,31 hp120 | head 10:guard None@34,40 hp120
+      12:mercha reach_location@28,39 hp80 | head 12:mercha None@28,39 hp80
+      29:mercha reach_location@29,38 hp80 | head 29:mercha reach_location@29,38 hp80
+      30:mercha None@30,38 hp80 | head 30:mercha None@30,39 hp80
+152 17 base 17:scout None@27,26 hp63 | head 17:scout combat_engage@39,28 hp59
+      1:worker None@28,26 hp83 | head 1:worker guild@26,36 hp100
+      2:worker None@30,28 hp100 | head 2:worker resolve_blocker@31,30 hp100
+      4:worker None@28,27 hp100 | head 4:worker None@33,41 hp100
+      7:worker None@31,31 hp100 | head 7:worker None@33,40 hp100
+      19:mercha combat_retreat@23,25 hp11 | head 19:mercha combat_retreat@26,25 hp11
+165 17 base 17:scout combat_engage@27,26 hp60 | head 17:scout combat_engage@39,28 hp56
+      1:worker combat_engage@28,26 hp67 | head 1:worker resolve_blocker@27,36 hp100
+      2:worker combat_engage@29,26 hp100 | head 2:worker resolve_blocker@25,26 hp100
+      4:worker None@27,27 hp100 | head 4:worker resolve_blocker@33,33 hp100
+      5:worker resolve_blocker@29,29 hp100 | head 5:worker resolve_blocker@34,34 hp100
+      7:worker None@28,27 hp100 | head 7:worker resolve_blocker@31,31 hp100
+      11:guard None@26,26 hp120 | head 11:guard guild@30,37 hp120
+      18:mercha combat_engage@30,26 hp72 | head 18:mercha recover@34,37 hp26
+      24:hero None@29,28 hp100 | head 24:hero resolve_blocker@27,26 hp100
+      30:mercha resolve_blocker@26,28 hp80 | head 30:mercha None@30,39 hp80
+180 17 base 17:scout combat_engage@27,26 hp26 | head 17:scout combat_engage@39,28 hp47
+      1:worker combat_engage@28,26 hp50 | head 1:worker resolve_blocker@26,28 hp100
+      2:worker combat_engage@29,27 hp100 | head 2:worker resolve_blocker@25,26 hp100
+      4:worker combat_engage@27,27 hp100 | head 4:worker reach_location@27,26 hp100
+      5:worker combat_engage@27,28 hp100 | head 5:worker resolve_blocker@28,27 hp100
+      7:worker combat_engage@28,27 hp100 | head 7:worker resolve_blocker@25,24 hp100
+      8:worker resolve_blocker@31,31 hp100 | head 8:worker None@38,28 hp0 DEAD
+      11:guard combat_engage@26,26 hp120 | head 11:guard resolve_blocker@31,31 hp120
+      18:mercha combat_engage@29,26 hp73 | head 18:mercha recover@30,27 hp27
+      19:mercha combat_retreat@24,25 hp13 | head 19:mercha combat_retreat@26,25 hp12
+      24:hero combat_engage@30,26 hp100 | head 24:hero resolve_blocker@26,26 hp100
+      30:mercha None@26,27 hp80 | head 30:mercha None@30,39 hp80
+190 17 base 17:scout combat_engage@27,26 hp10 | head 17:scout None@39,28 hp47
+      1:worker combat_engage@28,26 hp34 | head 1:worker resolve_blocker@25,27 hp100
+      2:worker None@29,27 hp100 | head 2:worker resolve_blocker@25,26 hp100
+      4:worker combat_engage@27,27 hp100 | head 4:worker reach_location@27,26 hp100
+      5:worker None@28,28 hp100 | head 5:worker resolve_blocker@28,27 hp100
+      7:worker None@28,27 hp100 | head 7:worker resolve_blocker@25,24 hp100
+      8:worker resolve_blocker@29,29 hp100 | head 8:worker None@38,28 hp0 DEAD
+      11:guard combat_engage@26,26 hp120 | head 11:guard resolve_blocker@26,28 hp120
+      18:mercha None@29,24 hp74 | head 18:mercha recover@28,26 hp28
+      24:hero None@31,26 hp100 | head 24:hero resolve_blocker@26,26 hp100
+      30:mercha None@25,27 hp80 | head 30:mercha None@30,39 hp80
+198 17 base 17:scout combat_engage@27,26 hp3 | head 17:scout None@39,28 hp46
+      1:worker combat_engage@28,26 hp19 | head 1:worker resolve_blocker@26,27 hp100
+      2:worker None@29,27 hp100 | head 2:worker resolve_blocker@25,26 hp100
+      4:worker combat_engage@27,27 hp100 | head 4:worker reach_location@27,26 hp100
+      5:worker combat_engage@27,28 hp100 | head 5:worker resolve_blocker@28,27 hp100
+      7:worker combat_engage@28,27 hp100 | head 7:worker resolve_blocker@25,24 hp100
+      8:worker combat_engage@26,28 hp100 | head 8:worker None@38,28 hp0 DEAD
+      9:guard recover@32,29 hp66 | head 9:guard recover@29,25 hp101
+      10:guard resolve_blocker@29,29 hp120 | head 10:guard guild@31,38 hp120
+      11:guard combat_engage@26,26 hp120 | head 11:guard resolve_blocker@24,27 hp120
+      13:blacks None@31,26 hp67 | head 13:blacks None@38,30 hp0 DEAD
+      18:mercha None@29,24 hp75 | head 18:mercha recover@28,26 hp28
+      24:hero combat_engage@29,26 hp100 | head 24:hero None@26,26 hp100
+      30:mercha None@25,27 hp80 | head 30:mercha None@30,39 hp80
+== head: each extra death, near bodies, and 23 and 24 on both arms
+179 8:worker combat_retreat@38,28 hp17 | base 8:worker resolve_blocker@32,32 hp100
+    near on head ['3:worker combat_engage@37,29 hp51', '13:blacks None@38,30 hp21', '15:scout None@38,29 hp31', '17:scout combat_engage@39,28 hp47', '28:mercha combat_engage@39,29 hp66']
+    joiners head 23:hero resolve_blocker@27,38 hp100 24:hero resolve_blocker@26,26 hp100 | base 23:hero guild@25,36 hp100 24:hero combat_engage@31,27 hp100
+194 13:blacks combat_engage@38,30 hp8 | base 13:blacks recover@33,29 hp67
+    near on head ['3:worker combat_engage@37,29 hp53', '15:scout combat_engage@38,29 hp25', '17:scout None@39,28 hp47', '28:mercha combat_engage@39,29 hp52']
+    joiners head 23:hero resolve_blocker@28,28 hp100 24:hero resolve_blocker@26,26 hp100 | base 23:hero guild@27,39 hp100 24:hero None@30,26 hp100
+234 28:mercha None@39,29 hp10 | base 28:mercha reach_location@29,40 hp80
+    near on head ['3:worker combat_engage@38,28 hp55', '17:scout combat_engage@39,28 hp45']
+    joiners head 23:hero resolve_blocker@25,26 hp100 24:hero guild@26,26 hp100 | base 23:hero resolve_blocker@23,26 hp100 24:hero None@29,26 hp100
+278 3:worker combat_engage@38,28 hp7 | base 3:worker None@26,29 hp100
+    near on head ['17:scout combat_engage@39,28 hp44']
+    joiners head 23:hero guild@27,37 hp100 24:hero reach_location@30,37 hp100 | base 23:hero None@23,24 hp100 24:hero resolve_blocker@24,27 hp100
+386 18:mercha combat_engage@32,23 hp11 | base 18:mercha reach_location@32,38 hp80
+    near on head ['1:worker combat_engage@29,23 hp100', '4:worker None@31,24 hp100', '5:worker None@30,24 hp100', '6:worker None@30,22 hp100', '9:guard None@31,22 hp114', '11:guard None@32,24 hp120', '17:scout combat_retreat@31,23 hp7', '19:mercha combat_engage@30,23 hp25', '23:hero combat_engage@33,22 hp100', '24:hero combat_engage@33,23 hp100', '25:mercha None@26,25 hp80']
+    joiners head 23:hero combat_engage@33,22 hp100 24:hero combat_engage@33,23 hp100 | base 23:hero resolve_blocker@27,27 hp100 24:hero guild@30,38 hp100

@@ -1,0 +1,7 @@
+spy-lifecycle_full_coverage_world-42-200-head callers Counter({'fused_strategic_pass': 200}) passes 200 budget/sweep Counter({(10, 5): 200}) full scans 0
+urgent min/mean/max 2 25.6 36 | tier7 size mean 4.1 | served of tier7 [(1, 196), (2, 1), (4, 1), (5, 1), (8, 1)]
+   301 competed
+   157 tier7 cut by slot limit
+     6 admitted, returned at line [1147]
+     6 admitted, returned at line [1231]
+spy-lifecycle_full_coverage_world-42-200-head (longest run, N) -> bodies {(1, 2): [29, 37, 38], (1, 3): [4, 23, 45, 46, 47], (2, 3): [7, 22, 44], (3, 2): [9, 13, 32, 34], (3, 3): [2, 5, 25, 41], (4, 2): [12, 31, 36], (5, 2): [33], (5, 3): [27, 43], (6, 2): [15, 39], (6, 3): [26], (7, 2): [11], (7, 3): [6], (8, 3): [3], (9, 2): [35], (10, 2): [8, 10], (10, 3): [1]} | never cut 12 | OVER N-1: {39: (6, 2), 36: (4, 2), 35: (9, 2), 34: (3, 2), 13: (3, 2), 33: (5, 2), 12: (4, 2), 32: (3, 2), 11: (7, 2), 31: (4, 2), 10: (10, 2), 9: (3, 2), 8: (10, 2), 27: (5, 3), 6: (7, 3), 25: (3, 3), 3: (8, 3), 43: (5, 3), 2: (3, 3), 1: (10, 3), 41: (3, 3), 5: (3, 3), 26: (6, 3), 15: (6, 2)}

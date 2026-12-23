@@ -1,0 +1,198 @@
+ticks 200 200 first differing tick 17
+ body 24 
+  base {'kind': 'social', 'pos': [11, 10], 'alive': True, 'occupation': 'hero', 'hp': 100, 'needs': {'hunger': 0.9, 'sleep_debt': 0.9, 'rest_pressure': 0.0}, 'goal': {'winner': 'z_adventure_route', 'top': [['z_adventure_route', 5.03], ['guild', 5.0], ['guild_join', 5.0], ['social', 2.54], ['fatigue', 0.8]], 'guild': {'guild': 5.0, 'guild_join': 5.0}}} 
+  head {'kind': 'guild_join', 'pos': [11, 10], 'alive': True, 'occupation': 'hero', 'hp': 100, 'needs': {'hunger': 0.9, 'sleep_debt': 0.9, 'rest_pressure': 0.0}, 'goal': {'winner': 'guild_join', 'top': [['guild_join', 5.2], ['z_adventure_route', 5.03], ['guild', 5.0], ['social', 2.54], ['fatigue', 0.8]], 'guild': {'guild_join': 5.2, 'guild': 5.0}}}
+== join projects on head: start tick, body, needs and ranked goals then
+  17 24 hero hp 100 {'hunger': 0.9, 'sleep_debt': 0.9, 'rest_pressure': 0.0} {'winner': 'guild_join', 'top': [['guild_join', 5.2], ['z_adventure_route', 5.03], ['guild', 5.0], ['social', 2.54], ['fatigue', 0.8]], 'guild': {'guild_join': 5.2, 'guild': 5.0}}
+  18 23 hero hp 100 {'hunger': 0.9, 'sleep_debt': 0.9, 'rest_pressure': 0.0} {'winner': 'guild_join', 'top': [['guild_join', 5.2], ['z_adventure_route', 5.06], ['guild', 5.0], ['social', 2.53], ['fatigue', 0.85]], 'guild': {'guild_join': 5.2, 'guild': 5.0}}
+== memberships at the end [] [23, 24]
+== event counts that differ (base, head)
+  action_executed 5 3
+  belief_stale 10 6
+  body_died 1 0
+  combat_damage 1 0
+  combat_engagement_ended 1 0
+  combat_engagement_started 4 0
+  combat_initiated 4 0
+  combat_resolved 1 0
+  commitment_abandoned 15 12
+  contract_completed 77 85
+  contract_expired_offer 84 85
+  contract_milestone_completed 299 335
+  contract_offer_accepted 126 129
+  contract_offer_created 212 220
+  cooperation_event 2845 3154
+  decision_diverged_by_belief 12 8
+  decision_divergence_detected 1 0
+  entity_killed 1 0
+  gold_transaction 2 0
+  group_expelled 25 26
+  group_joined 39 43
+  near_death_survival 1 0
+  quest_event 8 6
+  region_trauma_delta 1 0
+  route_selected 5 3
+  world_emergence_event 16 0
+  xp_granted 4 0
+== base: 198 fight, progression, cognition and faction events (first 80)
+  1 None death_ledger_live {"starving_line": 95.0}
+  31 16 group_expelled {"prior_group_id": "10000"}
+  31 14 group_expelled {"prior_group_id": "10000"}
+  40 19 contract_expired_offer {"contract_id": "cnt_recruit_19_22_29"}
+  40 20 contract_expired_offer {"contract_id": "cnt_recruit_20_22_29"}
+  41 18 contract_expired_offer {"contract_id": "cnt_recruit_18_22_30"}
+  42 17 contract_expired_offer {"contract_id": "cnt_recruit_17_22_31"}
+  43 16 contract_expired_offer {"contract_id": "cnt_recruit_16_37_32"}
+  47 14 group_expelled {"prior_group_id": "10003"}
+  47 38 group_expelled {"prior_group_id": "10003"}
+  48 21 contract_expired_offer {"contract_id": "cnt_recruit_21_22_37"}
+  50 19 contract_expired_offer {"contract_id": "cnt_recruit_19_22_39"}
+  50 20 contract_expired_offer {"contract_id": "cnt_recruit_20_22_39"}
+  51 16 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 17 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 18 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 19 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 20 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 22 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 30 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 37 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 42 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 5 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 9 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 13 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 15 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 46 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 11 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 14 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 21 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 41 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 47 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 4 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 23 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 24 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 26 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 27 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 28 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 29 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 33 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 38 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 40 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 45 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 18 contract_expired_offer {"contract_id": "cnt_recruit_18_37_40"}
+  52 6 progression_plateau_detected {"ticks_since_xp": 52, "type": "xp_rate_zero"}
+  52 17 contract_expired_offer {"contract_id": "cnt_recruit_17_37_41"}
+  53 3 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 43 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 16 contract_expired_offer {"contract_id": "cnt_recruit_16_37_42"}
+  54 7 progression_plateau_detected {"ticks_since_xp": 54, "type": "xp_rate_zero"}
+  55 1 progression_plateau_detected {"ticks_since_xp": 55, "type": "xp_rate_zero"}
+  55 44 progression_plateau_detected {"ticks_since_xp": 55, "type": "xp_rate_zero"}
+  58 14 contract_expired_offer {"contract_id": "cnt_recruit_14_41_47"}
+  58 21 contract_expired_offer {"contract_id": "cnt_recruit_21_37_47"}
+  65 47 contract_expired_offer {"contract_id": "cnt_recruit_47_42_54"}
+  66 42 contract_expired_offer {"contract_id": "cnt_recruit_42_47_55"}
+  68 14 contract_expired_offer {"contract_id": "cnt_recruit_14_41_57"}
+  69 32 progression_plateau_detected {"ticks_since_xp": 69, "type": "xp_rate_zero"}
+  75 10 progression_plateau_detected {"ticks_since_xp": 75, "type": "xp_rate_zero"}
+  75 47 contract_expired_offer {"contract_id": "cnt_recruit_47_42_64"}
+  76 25 progression_plateau_detected {"ticks_since_xp": 76, "type": "xp_rate_zero"}
+  79 2 progression_plateau_detected {"ticks_since_xp": 79, "type": "xp_rate_zero"}
+  79 18 contract_expired_offer {"contract_id": "cnt_recruit_18_17_68"}
+  79 19 contract_expired_offer {"contract_id": "cnt_recruit_19_17_68"}
+  79 20 contract_expired_offer {"contract_id": "cnt_recruit_20_17_68"}
+  80 17 contract_expired_offer {"contract_id": "cnt_recruit_17_19_69"}
+  86 21 contract_expired_offer {"contract_id": "cnt_recruit_21_22_75"}
+  86 45 contract_expired_offer {"contract_id": "cnt_recruit_45_10_75"}
+  87 16 contract_expired_offer {"contract_id": "cnt_recruit_16_38_76"}
+  89 12 progression_plateau_detected {"ticks_since_xp": 89, "type": "xp_rate_zero"}
+  89 18 contract_expired_offer {"contract_id": "cnt_recruit_18_37_78"}
+  89 20 contract_expired_offer {"contract_id": "cnt_recruit_20_37_78"}
+  89 19 contract_expired_offer {"contract_id": "cnt_recruit_19_22_78"}
+  90 17 contract_expired_offer {"contract_id": "cnt_recruit_17_37_79"}
+  93 8 progression_plateau_detected {"ticks_since_xp": 93, "type": "xp_rate_zero"}
+  96 45 contract_expired_offer {"contract_id": "cnt_recruit_45_10_85"}
+  96 21 contract_expired_offer {"contract_id": "cnt_recruit_21_22_85"}
+  97 14 group_expelled {"prior_group_id": "10005"}
+  97 16 contract_expired_offer {"contract_id": "cnt_recruit_16_22_86"}
+  97 41 group_expelled {"prior_group_id": "10005"}
+== head: 174 fight, progression, cognition and faction events (first 80)
+  1 None death_ledger_live {"starving_line": 95.0}
+  31 16 group_expelled {"prior_group_id": "10000"}
+  31 14 group_expelled {"prior_group_id": "10000"}
+  40 19 contract_expired_offer {"contract_id": "cnt_recruit_19_22_29"}
+  40 20 contract_expired_offer {"contract_id": "cnt_recruit_20_22_29"}
+  41 18 contract_expired_offer {"contract_id": "cnt_recruit_18_22_30"}
+  42 17 contract_expired_offer {"contract_id": "cnt_recruit_17_22_31"}
+  43 16 contract_expired_offer {"contract_id": "cnt_recruit_16_37_32"}
+  47 14 group_expelled {"prior_group_id": "10003"}
+  47 38 group_expelled {"prior_group_id": "10003"}
+  48 21 contract_expired_offer {"contract_id": "cnt_recruit_21_22_37"}
+  50 19 contract_expired_offer {"contract_id": "cnt_recruit_19_22_39"}
+  50 20 contract_expired_offer {"contract_id": "cnt_recruit_20_22_39"}
+  51 16 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 17 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 18 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 19 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 20 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 22 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 30 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 37 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 42 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 5 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 9 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 13 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 15 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 23 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 46 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 11 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 14 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 21 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 41 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 47 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 4 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 24 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 26 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 27 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 28 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 29 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 38 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 40 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 45 progression_plateau_detected {"ticks_since_xp": 51, "type": "xp_rate_zero"}
+  51 18 contract_expired_offer {"contract_id": "cnt_recruit_18_37_40"}
+  52 17 contract_expired_offer {"contract_id": "cnt_recruit_17_37_41"}
+  53 3 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 43 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 6 progression_plateau_detected {"ticks_since_xp": 53, "type": "xp_rate_zero"}
+  53 16 contract_expired_offer {"contract_id": "cnt_recruit_16_37_42"}
+  54 7 progression_plateau_detected {"ticks_since_xp": 54, "type": "xp_rate_zero"}
+  55 1 progression_plateau_detected {"ticks_since_xp": 55, "type": "xp_rate_zero"}
+  55 44 progression_plateau_detected {"ticks_since_xp": 55, "type": "xp_rate_zero"}
+  58 14 contract_expired_offer {"contract_id": "cnt_recruit_14_41_47"}
+  58 21 contract_expired_offer {"contract_id": "cnt_recruit_21_37_47"}
+  65 47 contract_expired_offer {"contract_id": "cnt_recruit_47_42_54"}
+  66 42 contract_expired_offer {"contract_id": "cnt_recruit_42_47_55"}
+  67 34 progression_plateau_detected {"ticks_since_xp": 67, "type": "xp_rate_zero"}
+  68 14 contract_expired_offer {"contract_id": "cnt_recruit_14_41_57"}
+  69 32 progression_plateau_detected {"ticks_since_xp": 69, "type": "xp_rate_zero"}
+  72 36 progression_plateau_detected {"ticks_since_xp": 72, "type": "xp_rate_zero"}
+  75 10 progression_plateau_detected {"ticks_since_xp": 75, "type": "xp_rate_zero"}
+  75 47 contract_expired_offer {"contract_id": "cnt_recruit_47_42_64"}
+  76 25 progression_plateau_detected {"ticks_since_xp": 76, "type": "xp_rate_zero"}
+  76 42 contract_expired_offer {"contract_id": "cnt_recruit_42_47_65"}
+  79 2 progression_plateau_detected {"ticks_since_xp": 79, "type": "xp_rate_zero"}
+  79 18 contract_expired_offer {"contract_id": "cnt_recruit_18_17_68"}
+  79 19 contract_expired_offer {"contract_id": "cnt_recruit_19_17_68"}
+  79 20 contract_expired_offer {"contract_id": "cnt_recruit_20_17_68"}
+  80 17 contract_expired_offer {"contract_id": "cnt_recruit_17_19_69"}
+  83 34 contract_expired_offer {"contract_id": "cnt_recruit_34_36_72"}
+  84 31 progression_plateau_detected {"ticks_since_xp": 84, "type": "xp_rate_zero"}
+  86 21 contract_expired_offer {"contract_id": "cnt_recruit_21_22_75"}
+  86 45 contract_expired_offer {"contract_id": "cnt_recruit_45_10_75"}
+  87 16 contract_expired_offer {"contract_id": "cnt_recruit_16_38_76"}
+  89 12 progression_plateau_detected {"ticks_since_xp": 89, "type": "xp_rate_zero"}
+  89 18 contract_expired_offer {"contract_id": "cnt_recruit_18_37_78"}
+  89 20 contract_expired_offer {"contract_id": "cnt_recruit_20_37_78"}
+  89 19 contract_expired_offer {"contract_id": "cnt_recruit_19_22_78"}
+  90 17 contract_expired_offer {"contract_id": "cnt_recruit_17_37_79"}
+  96 45 contract_expired_offer {"contract_id": "cnt_recruit_45_10_85"}
+  96 21 contract_expired_offer {"contract_id": "cnt_recruit_21_22_85"}

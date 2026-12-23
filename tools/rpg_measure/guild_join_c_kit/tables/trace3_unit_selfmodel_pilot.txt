@@ -1,0 +1,5 @@
+ticks 200 ranked competitions 135 memberships at end []
+flags of the run: see stdout.log
+body 14: join scored 9, won 0, winners when scored {'z_adventure_route': 4, 'resolve_blocker': 2, 'recover': 3}, project held per tick {'None': 26, 'harvesting': 74, 'resolve_blocker': 60, 'recover': 40}
+body 15: join scored 9, won 0, winners when scored {'z_adventure_route': 2, 'harvesting': 1, 'resolve_blocker': 6}, project held per tick {'None': 25, 'harvesting': 60, 'resolve_blocker': 115}
+body 16: join scored 7, won 0, winners when scored {'z_adventure_route': 1, 'harvesting': 1, 'resolve_blocker': 5}, project held per tick {'None': 4, 'harvesting': 196}

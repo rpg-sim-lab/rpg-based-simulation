@@ -1,0 +1,14 @@
+guild_join spies are kit-only files (never in the repo)
+ReplayManager: budget warn for replay_chunk — size=10.53 MB reason=replay_chunk estimated 10.53 MB exceeds max 10.0 MB (warn-only)
+cell_probe: ok world=crowded_frontier seed=42 ticks=200 final_hash=42e1f6782674e55e82e1fbe2d36064f0612b1f7760dcefd41614a90201a543da blind=0
+ReplayManager: budget warn for replay_chunk — size=10.53 MB reason=replay_chunk estimated 10.53 MB exceeds max 10.0 MB (warn-only)
+cell_probe: ok world=crowded_frontier seed=42 ticks=200 final_hash=42e1f6782674e55e82e1fbe2d36064f0612b1f7760dcefd41614a90201a543da blind=0
+twin equal errors 0 [] blind [] calls {'src.systems.strategic_systems.blocker_lifecycle.navigation_experience_update': 277, 'src.systems.strategic_systems.intelligence.has_project_capacity': 189, 'src.systems.strategic_systems.intelligence.route_live_record': 301, 'src.town.guild.GuildAction.visit': 24}
+ReplayManager: budget warn for replay_chunk — size=9.80 MB reason=replay_chunk estimated 9.80 MB exceeds soft limit 8.0 MB
+cell_probe: ok world=crowded_frontier seed=42 ticks=200 final_hash=d1a25b1b6461a7d373d039c66d570c077c761212ea1b3f37e474d3cb003b3094 blind=0
+ReplayManager: budget warn for replay_chunk — size=9.80 MB reason=replay_chunk estimated 9.80 MB exceeds soft limit 8.0 MB
+cell_probe: ok world=crowded_frontier seed=42 ticks=200 final_hash=d1a25b1b6461a7d373d039c66d570c077c761212ea1b3f37e474d3cb003b3094 blind=0
+twin equal errors 0 [] blind [] calls {'src.systems.strategic_systems.blocker_lifecycle.navigation_experience_update': 154, 'src.systems.strategic_systems.intelligence.has_project_capacity': 182, 'src.systems.strategic_systems.intelligence.route_live_record': 292, 'src.town.guild.GuildAction.visit': 20}
+smoke rc 0
+
+[exited with code 0]
