@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES
-phase: inprogress
+phase: done
 date: 2026-12-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Tests run the engine with hardcoded item prices instead of the content prices
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -30,7 +30,7 @@ P1
 R1
 
 ## Estimate
-files 6; src S; layers 2
+files 6; src 0; layers 2
 
 ## Request Summary
 Two runs of one commit and one seed ended differently (urban_political 42, 1000 ticks, commit 3b57a3401: SOCIAL 14.018 in the pytest guard, 13.776 in the measured k0 cell). The cause is the test setup, not the engine.
@@ -109,6 +109,7 @@ Revert the PR.
 - 2026-12-23, rulings of rpg-planner-ubuntu on the red list (plan.md step 3): A, B and D as proposed. A: each lowered limit sits between "fits" and "does not fit" by one unit. The two plate tests declare the item in a function-scoped fixture. C: 12.0 (docs/mechanics/01_entity_anatomy.md:47, 10 + 15/5 - 1); cite the line, correct the comments, keep the exact assertion. All tests that name an unknown item are read; the same kind is fixed here: evidence/unknown_item_id_verdicts.md. A and D tests name or assert the refusal reason.
 - 2026-12-23: test corrections made. The 17 reds: groups A, B and C of plan.md step 3, as ruled. Every other test that named an unknown item has its verdict in evidence/unknown_item_id_verdicts.md. Invented item: tests/helpers/invented_items.py (iron_plate, defence 15, weight 12), declared in a function-scoped fixture by two tests. Two tests proved nothing on main either, and are fixed as the same kind: test_broken_weapon_reverts_range (its item exists in no table) and test_mutation_boundary_strips_unauthorized_intents.
 - 2026-12-23: the guard run by name on the host (new and old conftest) is on hold until rpg-planner-ubuntu's word, after 8d's kit.
+- 2026-12-24: host results read and accepted by rpg-planner-ubuntu (6b-f included). Filed TCK-20261224-A-LONG-RUN-THAT-RAISES-LEAVES-ITS-DRAIN-WORKERS-RUNNING. Folded in rpg-ubuntu-test-price-filing (de95188c5) and rpg-ubuntu-town-council-monitoring-rows (4b3e1f248) on its word; neither touches src, tests, data or config.
 
 ## Test Summary
 - Guard shown failing on the old conftest, 2026-12-23. This was NOT a pytest run: a plain Python process loaded the conftest file, installed its item table as the fixture does, and called the guard's function.
@@ -124,7 +125,9 @@ Revert the PR.
   - Census, 79 of 79 directories: 458 green tests look up an item whose value or weight changed. 4 reds, none looks up a changed item: 3 in tests/simulation_quality/test_traceability_path.py (xdist workers share the fixed run id simq-traceability-test; CI runs that directory serially) and test_benchmark_record.py [hardware_class] (it sets class_c and the host is class_c; serial rerun: 70 passed, only this red).
   - Slow lane: 101 passed, 5 failed, 1 error, none from the item table. Executor equivalence frontier_living_world s44: the 600 s limit under load; alone and with no limit it passes in 441 s. The 3 tests of test_cert_long_run_stability.py: the 600 s limit, on the old conftest too. The error (QueueDrainWorker leak, 6 threads, at the teardown of a diet test): each timed-out certification test leaves 2 drain threads (src/perf/long_run_harness.py shuts its kernel down without a finally); the diet tests alone pass with 0 threads. Filed: TCK-20261224-A-LONG-RUN-THAT-RAISES-LEAVES-ITS-DRAIN-WORKERS-RUNNING.
   - tests/regression/test_behavioral_5k.py: already red on main (alive_avg 21.32 against 18.34 on every table; quest_active_count 15.52 against 6.16). Its baseline is not edited. Content prices move quest_active_count 15.52 -> 16.02. Traced on four tables: the old table as it was gives main's 15.52; the old table with content values, with content values and weights, and the corrected conftest are hash-identical on all 5000 ticks; the first tick that differs from the old table is 1188, where body 3 sells 10 herbs. That is the sell law (docs/mechanics/03_economic_laws.md, "Selling to Shops"): old max(1, 1 x 0.8) = 1 x 10 less 10% tax = 9 gold; new int(3 x 0.8) = 2 x 10 less tax = 18 gold.
-- After main 16a5ac86d (8d) was merged in: test.yml on the pushed head and the 32 slow test_corpus_diversity.py tests once more on the host (below).
+- After main 16a5ac86d (stage 8d) was merged in, on 18a724c14:
+  - test.yml run 51422925569: success, 19 jobs passed and 2 skipped, the same jobs and results as 51322038060.
+  - The 32 slow test_corpus_diversity.py tests, one process each, on the ubuntu host 2026-12-24 (/data/vboxuser/item-census/after8d): 29 green, the same 3 reds as before 8d and on main, with the same numbers: urban_political_seed123_500t COGNITION gained data (anchor no-data); urban_political_seed42_1000t SOCIAL 13.7756 against 29.905; frontier_living_world_seed123_200t COMBAT 0.345 against 0.268. 66 non-slow green.
 
 ## Files Changed
 - tests/conftest.py, tests/tools/test_root_conftest_lazy_src.py
@@ -133,3 +136,7 @@ Revert the PR.
 - docs/core/items_and_inventory.md
 
 ## Completion Summary
+- Done. The tests now run on the content item table, the table a command-line run loads; a guard fails on any id or field that differs. All three acceptance criteria are met: equal per-tick hashes for urban_political 42 and unit_selfmodel_pilot 42 over 1000 ticks; the guard; every changed expectation listed (plan.md step 3, evidence/unknown_item_id_verdicts.md).
+- No red comes from the corrected table (census 79 of 79, slow lane, corpus before and after 8d, test.yml). The reds that remain are red on main or have a cause outside the item table, each listed in the Test Summary.
+- tests/regression/test_behavioral_5k.py was red on main and stays red; its baseline is not edited. Content prices move quest_active_count 15.52 -> 16.02 through one herb sale at tick 1188 under the sell law.
+- Left open, filed: TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES, TCK-20261223-THE-INN-STOCKS-BREAD-THAT-IS-NOT-A-CONTENT-ITEM, TCK-20261223-A-MEAL-FROM-FOOD-HELD-IN-TWO-STACKS-IS-RECORDED-WITH-NO-SOURCE, TCK-20261224-A-LONG-RUN-THAT-RAISES-LEAVES-ITS-DRAIN-WORKERS-RUNNING.
