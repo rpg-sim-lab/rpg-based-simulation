@@ -168,6 +168,14 @@ print("## Summary\n")
 print(f"Human deaths, {W[0]}: not clearly up. The per-seed differences average {statistics.mean(diff):+.1f} with a spread of "
       f"about {statistics.stdev(diff):.1f} over 8 seeds (by seed 42-49: {', '.join(f'{d:+d}' for d in diff)}).\n")
 
+persons = ("human/", "goblin/", "orc/")
+new_pairs = [(w, k, total("head", w, "pairs")[k]) for w in W for k in sorted(total("head", w, "pairs"))
+             if not total("base", w, "pairs")[k] and all(n.startswith(persons) for n in k)]
+assert [(w, k) for w, k, _ in new_pairs] == [(W[0], ("orc/orc_clan", "human/trio"))], new_pairs
+print(f"**NEW people-on-people pair, the only one: orc/orc_clan > human/trio** ({W[0]}, base 0 kills, head {new_pairs[0][2]}).\n")
+print("Where orcs first strike heroes (in or beside the town, or far from it): not measured. "
+      "The records hold no positions for attacks or bodies.\n")
+
 print("## Alarms and hard checks\n")
 s = json.load(open(f"{ROOT}/nightly/nightly-batch-other/summary.json"))
 md = open(f"{ROOT}/nightly/nightly-batch-other/report.md").read()

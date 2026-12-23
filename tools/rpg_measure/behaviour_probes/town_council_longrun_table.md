@@ -7,6 +7,10 @@ Every cell's death count and alive-at-end per species match its metrics doc.
 
 Human deaths, crowded_frontier: not clearly up. The per-seed differences average +1.9 with a spread of about 4.4 over 8 seeds (by seed 42-49: +4, +0, +0, -1, +9, -4, +0, +7).
 
+**NEW people-on-people pair, the only one: orc/orc_clan > human/trio** (crowded_frontier, base 0 kills, head 8).
+
+Where orcs first strike heroes (in or beside the town, or far from it): not measured. The records hold no positions for attacks or bodies.
+
 ## Alarms and hard checks
 
 Head run's own judge against the base run (summary.json and report.md): alarm=False, compared=True; report has an Alarms section: False, a Not measured section: False. The docs files hold no alarm field, only the checks below.
