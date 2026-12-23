@@ -14,8 +14,12 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 _MONITORING_TOOLS_DIR = _REPO_ROOT / "tools" / "agent-monitoring"
 if str(_MONITORING_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_MONITORING_TOOLS_DIR))
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 import context_pilot_report as cpr  # noqa: E402
+
+from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
 SENTINEL = "zzsentinelzz"
 NOTE = "/repo/.claude/handover/testing-planner.md"
@@ -159,7 +163,7 @@ def test_window_seat_match_run_record_and_tenth_compaction(tmp_path):
 def test_monitoring_rows_are_read_once_across_worktrees(tmp_path):
     row = json.dumps({"ts": _at(0), "seat": "testing-planner", "state": "stale", "reasons": ["old"]})
     for root in (tmp_path, tmp_path / ".claude" / "worktrees" / "w"):
-        shard = root / "agent-working" / "agent-monitoring" / "data" / "2026-W52" / "b.precompact.jsonl"
+        shard = root / AGENT_MONITORING / "data" / "2026-W52" / "b.precompact.jsonl"
         shard.parent.mkdir(parents=True)
         shard.write_text(row + "\nnot json\n", encoding="utf-8")
     rows = cpr.monitoring_rows(tmp_path, "precompact")

@@ -25,8 +25,11 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator, Optional, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from real_token_usage import DEFAULT_TRANSCRIPT_ROOT, iter_transcript_files  # noqa: E402
+
+from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
 PILOT_SEATS = ("testing-planner", "testing-implementer")
 CONTEXT_SEATS = ("testing-implementer-2",)  # shown beside the pilot seats, not a control
@@ -276,7 +279,7 @@ def monitoring_rows(main: Path, name: str) -> list[dict]:
     roots = [main, *sorted((main / ".claude" / "worktrees").glob("*"))]
     lines: dict[str, None] = {}
     for root in roots:
-        for shard in sorted((root / "agent-working" / "agent-monitoring" / "data").glob(f"*/*{name}.jsonl")):
+        for shard in sorted((root / AGENT_MONITORING / "data").glob(f"*/*{name}.jsonl")):
             lines.update(dict.fromkeys(shard.read_text(encoding="utf-8", errors="replace").splitlines()))
     rows = []
     for line in lines:
