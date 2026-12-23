@@ -90,6 +90,34 @@ the ledger. Lines live under the session state root, never in the repo.
 | owner_flag | the lead | its next stop | the lead turns it into an owner ask on the approvals log, or answers from existing rules |
 | urgent (blocked work, new defect, data loss or security, broken shared infra, deadline) | the named recipient, else the fallback seat | its next prompt | acts, or escalates to the lead |
 
+## Headless workers
+
+A planner can hand one bounded step to a disposable `claude -p` worker instead of messaging a long-lived implementer
+(C1; `tools/sessions/headless_cli.py`). Allowed for `agent-working-planner-u24` with `agent-working-implementer-u24`
+workers (#1093 7978657505), one at a time for now.
+
+```bash
+python3 -m tools.sessions.headless_cli start --ticket <TCK> --role agent-working-implementer-u24 --phase build \
+    --step "<one step>" --planner <your seat> --worktree <path> [--branch <topic>] [--rulings <file>]
+python3 -m tools.sessions.headless_cli wait <run_id>   # 0 ok, 1 ended otherwise, 2 no such run, 3 open but quiet
+python3 -m tools.sessions.headless_cli runs [--all]
+python3 -m tools.sessions.headless_cli stop <run_id>
+```
+
+- One worker per step, no resume. Run `wait` as a background command; after a /clear, `runs` shows what is open.
+- The run record, stream, report and start pack are in `<git common dir>/session-roles/_runs/<ticket>/<run_id>/`.
+- At the end the planner gets one status line; a refusal that is not the worker's own limit is `blocked`, and the
+  host lead gets the sentence the owner would type.
+- The worker commits locally and never pushes: it has no GitHub credentials. The planner pushes the exact sha.
+- Limits: timeouts and budgets in `registries/headless/limits.yaml`; permissions in
+  `registries/headless/<role>.json`, read from `origin/main` (never from the worker's tree). They stop mistakes, not a
+  hostile program: `python3` is allowed.
+- A `run.json` that cannot be read is skipped by every command, so it does not hold its slot, ticket or worktree.
+- The worktree must be one Claude Code already trusts: in an untrusted folder the project's allow rules are dropped, and
+  the run ends `failed` with that message.
+- A quiet worker (20 minutes without output) is `stalled` but still open; `stop` ends every process that carries its
+  `HEADLESS_RUN_ID`. A command that drops the environment escapes that marker.
+
 ## Rules
 
 - **Route to the owner, not the nearest peer.** Briefs and dispatch go to the receiving role's
