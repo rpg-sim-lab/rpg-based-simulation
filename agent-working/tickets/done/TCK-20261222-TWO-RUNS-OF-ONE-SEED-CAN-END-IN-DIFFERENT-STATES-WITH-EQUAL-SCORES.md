@@ -121,5 +121,5 @@ All executed on head `fd70ab489` (host kit q291, output `/mnt/data2/rpg-measure/
 - `docs/guidelines/intentional_divergences.md` (2.283), `docs/parity_ledger/substrate.yaml` (SUB-405)
 
 ## Completion Summary
-Both writers of `processed_transaction_ids` keep first-seen order, so the list no longer follows the hash seed. The 81 anchor runs are unchanged. PR not yet opened: rpg-planner holds it for the landing window.
+Both writers of `processed_transaction_ids` keep first-seen order, so the list no longer follows the hash seed. The 81 anchor runs are unchanged. PR opened as a draft; it is offered for merge after the other host's landing window.
 
