@@ -81,6 +81,7 @@ Revert the commit.
 - It runs `validate_file` and `check_ticket_location_consistency` on the done/ file (flat or one folder deep), and returns NA when there is none. Reason classes: `frontmatter_location_mismatch`, `frontmatter_invalid`.
 - `docs/agent-monitoring/schema.md` (`sub_reasons` row) lists the new condition and its classes.
 - Two test fixtures wrote a done/ ticket with active/open frontmatter (`_scaffold_finalize_repo`, `_write_disposition_ticket`); both are now historical/done. No assertion about another condition was weakened.
+- After PR #1246's first CI run (2026-12-23), two test-only fixes. (1) `test_post_native_run_check.py`: the backstop fixture writes a done/ ticket with no frontmatter, so it now stubs `check_done_frontmatter_valid` as PASS beside the other stubbed finalize checks. (2) A flake from #1243, not from this change: the headless tests used fixed run ids and `marked_processes` scans the whole host for the id, so a parallel test's marked process kept a run looking alive; the ids in `test_session_headless_runs.py` and `test_session_headless_worker.py` are now unique per test.
 
 ## Test Summary
 Run with `rpg_light.sh`:
@@ -89,8 +90,13 @@ Run with `rpg_light.sh`:
 - After merging main (35be93cec), 2026-12-23: these files plus `test_close_ticket.py`, 317 passed.
 - ruff: the tools file has no new finding against main; the test file has 22 new ones (missing annotations and docstrings, kinds it already carries). Not a blocking gate for tools/ or tests/.
 - mypy (`--explicit-package-bases`) on both files: 26 errors, the same as on main.
+- Flake reproduced before the fix with a `sleep` carrying `HEADLESS_RUN_ID=r1`: 3 failed (one `'running' == 'ok'`). After: 56 passed with the sleep alive through the run.
+- 24 files under `tests/tools` (every one naming `done_checker_static` or `run_finalize_selfcheck`, plus the two headless files): 762 passed (rpg_light.sh). Three more files name the done checker outside `tests/tools` (two in `agent_orchestration_claude_adapter`, one in `simulation_quality`); not rerun here, their CI jobs passed on cf011922a.
 
 ## Files Changed
+- tests/tools/test_post_native_run_check.py
+- tests/tools/test_session_headless_runs.py
+- tests/tools/test_session_headless_worker.py
 - tools/gate_checks/done_checker_static.py
 - tests/tools/test_done_checker_static.py
 - docs/agent-monitoring/schema.md

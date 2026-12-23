@@ -23,6 +23,7 @@ sys.path.append({repo!r})
 from gate_checks import done_checker_static as d
 d.check_ticket_finalized = lambda *a, **k: ("PASS", "stub")
 d.check_migration_complete = lambda *a, **k: ("PASS", "stub")
+d.check_done_frontmatter_valid = lambda *a, **k: ("PASS", "stub")
 d.check_registry_entry_regenerated = lambda *a, **k: ({registry!r}, "stub registry")
 d.run_advisory_checks = lambda *a, **k: []
 sys.exit(d.main(["--ticket-id", {ticket!r}, "--tier", "hotfix", "--part", "finalize", "--no-record"]))
@@ -31,7 +32,7 @@ sys.exit(d.main(["--ticket-id", {ticket!r}, "--tier", "hotfix", "--part", "final
 
 def _run_backstop_with_no_working_log_row(tmp_path, monkeypatch, registry):
     """The real backstop over the real CLI and the real working_log check, in a scratch repo with a done ticket and
-    no working_log row; the other three finalize checks are stubbed."""
+    no working_log row; the other four finalize checks are stubbed."""
     ticket_id = "TCK-99990101-BACKSTOP-FIXTURE"
     ticket = tmp_path / TICKETS / "done" / f"{ticket_id}.md"
     ticket.parent.mkdir(parents=True)

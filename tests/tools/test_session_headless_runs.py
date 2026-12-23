@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -30,10 +31,21 @@ from tools.sessions import status_lines as sl  # noqa: E402
 
 ROLE = "agent-working-implementer-u24"
 PLANNER = "agent-working-planner-u24"
+_TAG = ""
+
+
+@pytest.fixture(autouse=True)
+def _own_run_ids(monkeypatch):
+    """Run ids no other test can have: ``marked_processes`` scans the whole host for the id, and CI runs tests in parallel."""
+    monkeypatch.setattr(sys.modules[__name__], "_TAG", uuid.uuid4().hex[:8])
+
+
+def _rid(n: int = 1) -> str:
+    return f"r{n}-{_TAG}"
 
 
 def _request(n: int = 1, **kw) -> hr.RunRequest:
-    values = dict(run_id=f"r{n}", ticket_id=f"TCK-{n}", role=ROLE, phase="build", step="do it", planner=PLANNER,
+    values = dict(run_id=_rid(n), ticket_id=f"TCK-{n}", role=ROLE, phase="build", step="do it", planner=PLANNER,
                   session_id=f"s{n}", worktree=f"/wt/{n}", branch="b", base_sha="0" * 40, timeout_s=600,
                   max_budget_usd=1.0)
     values.update(kw)
@@ -256,44 +268,44 @@ def test_reconcile_closes_a_run_nobody_supervises_from_its_files(tmp_path, event
     _stream(tmp_path, record, *events)
     _report(tmp_path, record, **report)
     hr.reconcile(tmp_path)
-    done = hr.find_run(tmp_path, "r1")
+    done = hr.find_run(tmp_path, _rid())
     assert (done.status, done.rc) == (expected, None) and done.ended_at
 
 
 def test_reconcile_leaves_a_claimed_run_whose_supervisor_lives(tmp_path):
     _claim(tmp_path)
     hr.reconcile(tmp_path)
-    assert hr.find_run(tmp_path, "r1").ended_at is None
+    assert hr.find_run(tmp_path, _rid()).ended_at is None
 
 
 def test_an_orphaned_worker_keeps_the_run_open_and_quiet_is_stalled_and_back(tmp_path, marked):
     record = _claim(tmp_path, supervisor=_dead())
     stream = _stream(tmp_path, record, INIT)
-    marked("r1")
+    marked(_rid())
     hr.reconcile(tmp_path)
-    assert hr.is_orphaned(hr.find_run(tmp_path, "r1"))
+    assert hr.is_orphaned(hr.find_run(tmp_path, _rid()))
     old = time.time() - hr.QUIET_AFTER_S - 60
     os.utime(stream, (old, old))
     hr.reconcile(tmp_path)
-    assert (hr.find_run(tmp_path, "r1").status, hr.find_run(tmp_path, "r1").ended_at) == ("stalled", None)
+    assert (hr.find_run(tmp_path, _rid()).status, hr.find_run(tmp_path, _rid()).ended_at) == ("stalled", None)
     os.utime(stream)
     hr.reconcile(tmp_path)
-    assert hr.find_run(tmp_path, "r1").status == "running"
+    assert hr.find_run(tmp_path, _rid()).status == "running"
 
 
 def test_stop_signals_only_processes_that_carry_the_run_marker(tmp_path, marked):
     record = _claim(tmp_path, supervisor=_dead())
     _stream(tmp_path, record, INIT)
-    mine, other = marked("r1"), marked("another-run")
-    done = hr.request_stop(tmp_path, "r1", grace_s=2)
+    mine, other = marked(_rid()), marked(f"another-run-{_TAG}")
+    done = hr.request_stop(tmp_path, _rid(), grace_s=2)
     assert done.status == "stopped" and mine.wait(timeout=5) is not None and other.poll() is None
 
 
 def test_a_write_changes_only_its_own_fields(tmp_path):
     _claim(tmp_path)
-    hr.update(tmp_path, "r1", stop_requested=True)
-    hr.update(tmp_path, "r1", child={"pid": 1, "start": "1", "cmdline": "c"})
-    assert hr.find_run(tmp_path, "r1").stop_requested
+    hr.update(tmp_path, _rid(), stop_requested=True)
+    hr.update(tmp_path, _rid(), child={"pid": 1, "start": "1", "cmdline": "c"})
+    assert hr.find_run(tmp_path, _rid()).stop_requested
 
 
 # ---- status lines and seat view -------------------------------------------------------------------
@@ -310,7 +322,7 @@ def _closed_with_denial(tmp_path: Path, command: str) -> hr.RunRecord:
                                                "tool_input": {"command": command}}]})
     _report(tmp_path, record, status="ok")
     hr.reconcile(tmp_path)
-    return hr.find_run(tmp_path, "r1")
+    return hr.find_run(tmp_path, _rid())
 
 
 def test_a_hit_on_our_own_limit_keeps_the_workers_status_and_tells_only_the_planner(tmp_path):
@@ -333,10 +345,10 @@ def test_a_crash_before_the_status_line_is_made_good_by_the_next_reconcile(tmp_p
     _seat(tmp_path, PLANNER)
     record = _claim(tmp_path, supervisor=_dead())
     _stream(tmp_path, record, INIT, RESULT)
-    hr.close(tmp_path, "r1", 0)  # closed, never notified
+    hr.close(tmp_path, _rid(), 0)  # closed, never notified
     hr.reconcile(tmp_path)
     hr.reconcile(tmp_path)
-    assert len(sl.read(PLANNER, peek=True, root=tmp_path).lines) == 1 and hr.find_run(tmp_path, "r1").notified_at
+    assert len(sl.read(PLANNER, peek=True, root=tmp_path).lines) == 1 and hr.find_run(tmp_path, _rid()).notified_at
 
 
 def test_a_refused_action_line_that_cannot_be_posted_is_retried_without_repeating_the_planners(tmp_path, monkeypatch):
