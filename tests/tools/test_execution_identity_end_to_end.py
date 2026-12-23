@@ -29,7 +29,10 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+import pytest
 from tools.agent_working_paths import AGENT_MONITORING
+
+pytestmark = pytest.mark.usefixtures("git_shard_rows")
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 _MONITORING_TOOLS_DIR = _REPO_ROOT / "tools" / "agent-monitoring"

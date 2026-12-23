@@ -23,6 +23,8 @@ from pathlib import Path
 import pytest
 from tools.agent_working_paths import AGENT_MONITORING
 
+pytestmark = pytest.mark.usefixtures("git_shard_rows")
+
 _REPO_ROOT = Path(__file__).parent.parent.parent
 _MONITORING_TOOLS_DIR = _REPO_ROOT / "tools" / "agent-monitoring"
 _HOOK_PATH = _MONITORING_TOOLS_DIR / "post_tool_hook.py"
