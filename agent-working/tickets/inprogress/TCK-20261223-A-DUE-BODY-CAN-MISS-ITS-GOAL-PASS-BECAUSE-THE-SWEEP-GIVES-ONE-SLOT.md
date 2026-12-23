@@ -93,6 +93,11 @@ Revert the PR; no stored field changes.
 **Note:** the request summary's ticks stand: the pass runs on the profile cadence 20. A first re-read of the diagnosis rows took the probe's `policy.system_cadence` (10) for it; withdrawn.
 
 ## Test Summary
+Kit `/mnt/data2/rpg-measure/goal-sweep/test_kit_v1.sh` (executed through the host queue).
+- q313, head 6e2180bf7: one failure, `tests/architecture/test_phase18_import_boundaries.py::test_systems_do_not_import_engine_outside_pinned_exceptions` (C step 1505 passed, 1 failed). Fixed in fc4432d30: the queue computes due ticks itself.
+- q316, head fc4432d30: green. Queue tests 34 passed; importers, mechanic scenarios and parity gate 1506 passed; the hungry-blacksmith case passed merged with c0ae1285a, unedited; mypy and code health steps passed. Outputs `goal-sweep/out_test2`.
+- Control (q316, new tests on main b14ebe93e's queue file): 25 failed, 9 passed, so the bound tests fail on the old code.
+- Not run yet: the sweep probe (miss rate, goal passes per tick, two hash seeds) and the 7,200-tick risk-list run.
 
 ## Files Changed
 - src/systems/strategic_systems/work_queue.py, src/systems/strategic_systems/intelligence.py (one argument)
