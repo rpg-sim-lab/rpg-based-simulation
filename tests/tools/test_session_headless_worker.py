@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -75,7 +76,7 @@ def world(tmp_path, monkeypatch):
 
 def _request(wt: Path, **kw) -> hr.RunRequest:
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=wt, capture_output=True, text=True).stdout.strip()
-    values = dict(run_id=f"r-{wt.parent.name}", ticket_id="TCK-1", role=ROLE, phase="build", step="do it",
+    values = dict(run_id=f"r-{wt.parent.name}-{uuid.uuid4().hex[:8]}", ticket_id="TCK-1", role=ROLE, phase="build", step="do it",
                   planner="agent-working-planner-u24", session_id="00000000-0000-0000-0000-000000000000",
                   worktree=str(wt), branch="topic", base_sha=head, timeout_s=20, max_budget_usd=1.0)
     values.update(kw)
