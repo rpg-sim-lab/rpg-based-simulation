@@ -134,6 +134,8 @@ Layering moves, 2026-12-22 (test run q262 found a circular import and two broken
 
 Re-record, 2026-12-23 (rpg-planner approval): `tests/unit/kernel/golden/live_signals_v1.json` and `tests/fixtures/event_extractor_characterization/kernel_runs.jsonl`, no other fixture. Cause, read in q293 (`/mnt/data2/rpg-measure/town-defence/first_diff/out_run1/report.txt`): the golden moves only in the new phase's counters (`phase_runs` +1, `run_danger_reports` 1); the lifecycle scenario moves from tick 154, where bodies write reports of an attack on goblin 15, and report holders then take their next strategic turn early (the same goals the base takes later). `extract()` scans only updated bodies, so holders also show extra `belief_stale` and `progression_plateau_detected` events. The wake stays as planned (rpg-planner ruling): a hearer re-decides early even when it does not answer.
 
+Scenario attacker, 2026-12-23 (rpg-planner ruling: setup error, not a src defect): the guard scenario uses a compiled orc_brute, not a bandit, because a fresh compiled bandit normally declines this fight. Assert conditions are unchanged; the scenario also asserts first that the attacker judges it can beat the shopkeeper.
+
 ## Test Summary
 
 Result: not run (0 tests executed; no host slot). Written and parsed only: `tests/unit/engine/test_danger_reports.py`, `tests/unit/content/test_danger_settings.py`, `tests/architecture/test_danger_reports_have_one_reader.py`, `tests/mechanic_scenarios/test_town_answers_an_attack.py`. Static only: ruff on changed src files adds no new finding; the faction-verdict scan finds one new row.

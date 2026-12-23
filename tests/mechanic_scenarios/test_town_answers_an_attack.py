@@ -1,4 +1,4 @@
-"""A bandit hits a shopkeeper in town and the guards in earshot come, through the real kernel
+"""An orc brute hits a shopkeeper in town and the guards in earshot come, through the real kernel
 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, step A).
 
 Nothing forces a guard: it hears or sees, holds a report, and its own scoring decides."""
@@ -7,23 +7,26 @@ import pytest
 from src.config.profiles import PROD_SMALL
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from src.engine.power_judgement import judge_power
 from src.platform.rng import DeterministicRNG
 from tests.helpers.entities import make_entity, make_state
 
 SEED = 42
-BANDIT, SHOPKEEPER, NEAR, MID, FAR = 1, 2, 3, 4, 5
-START = {BANDIT: 0, SHOPKEEPER: 1, NEAR: 13, MID: 16, FAR: 40}
+ATTACKER, SHOPKEEPER, NEAR, MID, FAR = 1, 2, 3, 4, 5
+START = {ATTACKER: 0, SHOPKEEPER: 1, NEAR: 13, MID: 16, FAR: 40}
 
 
-def _body(i, faction, archetype, **extra):
-    return make_entity(i, kind="human", pos=(float(START[i]), 0.0), properties={"faction_id": faction, "archetype_id": archetype}, **extra)
+def _body(i, kind, faction, archetype, hp, atk, def_stat):
+    return make_entity(i, kind=kind, pos=(float(START[i]), 0.0), hp=hp, max_hp=hp, atk=atk, def_stat=def_stat, readiness=100, attack_range=1,
+                       properties={"faction_id": faction, "archetype_id": archetype})
 
 
 def _world():
+    """Each body carries its archetype's compiled numbers."""
     entities = [
-        _body(BANDIT, "bandit_company", "bandit_cutpurse"),
-        _body(SHOPKEEPER, "town_council", "village_worker", hp=100, max_hp=100, atk=10, def_stat=0),  # the archetype's own hp and power, so the bandit judges it can win
-        *(_body(i, "town_council", "frontier_guard") for i in (NEAR, MID, FAR)),
+        _body(ATTACKER, "orc", "orc_clan", "orc_brute", 150, 18, 5),
+        _body(SHOPKEEPER, "human", "town_council", "village_worker", 100, 10, 0),
+        *(_body(i, "human", "town_council", "frontier_guard", 120, 12, 4) for i in (NEAR, MID, FAR)),
     ]
     return make_state(entities=entities, tick=1, seed=SEED, world_time=1200)
 
@@ -47,13 +50,16 @@ def _run(ticks: int = 40):
 
 
 def test_guards_in_earshot_hold_a_report_and_walk_towards_it_and_a_far_one_does_not():
+    state = _world()
+    assert judge_power(state.entities[ATTACKER], state.entities[SHOPKEEPER], state).can_overcome, "the attacker must judge it can beat the shopkeeper, or it never starts the fight"
+
     first, closest, reported, (alive, hp, last_attacker) = _run()
 
-    assert alive and hp < 100 and last_attacker == BANDIT, "the bandit must really hit the shopkeeper, or this scenario shows nothing"
+    assert alive and hp < 100 and last_attacker == ATTACKER, "the attacker must really hit the shopkeeper, or this scenario shows nothing"
     assert {NEAR, MID} <= set(first), "the guards within earshot must learn of the attack"
     assert SHOPKEEPER in reported[NEAR] and SHOPKEEPER in reported[MID], "the report must be about the shopkeeper being attacked"
     assert FAR not in first
-    assert BANDIT not in first and SHOPKEEPER not in first
+    assert ATTACKER not in first and SHOPKEEPER not in first
     assert closest[NEAR] < START[NEAR] and closest[MID] < START[MID]
 
 
