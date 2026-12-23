@@ -48,15 +48,30 @@ def run_corpus(hash_seed: str = _HASH_SEED) -> list[dict[str, Any]]:
         return load_rows(out)
 
 
-def run_kernel_scenario(world: str, seed: int, ticks: int, hash_seed: str = _HASH_SEED) -> list[dict[str, Any]]:
+def run_kernel_scenario_at_seeds(world: str, seed: int, ticks: int, hash_seeds: tuple[str, ...] = (_HASH_SEED, ALT_HASH_SEED)) -> list[list[dict[str, Any]]]:
+    """The rows of one scenario at each hash seed, in the order given. The runs go side by side, so the call takes about as long as one run.
+
+    A run that does not finish fails here with its stderr, and no run is left behind.
+    """
     env = {k: v for k, v in os.environ.items() if k not in FLAGS}  # a rollback flag left in the caller's environment must not reach the run
-    env.update(PYTHONPATH=str(_REPO_ROOT), PYTHONHASHSEED=hash_seed)
-    proc = subprocess.run(
-        [sys.executable, "-m", "tests.unit.observability.extractor_characterization.kernel_scenario", world, str(seed), str(ticks)],
-        cwd=_REPO_ROOT, env=env, capture_output=True, text=True, timeout=300,
-    )
-    assert proc.returncode == 0, proc.stderr[-2000:]
-    return [json.loads(line) for line in proc.stdout.splitlines() if line.startswith("{")]
+    env["PYTHONPATH"] = str(_REPO_ROOT)
+    command = [sys.executable, "-m", "tests.unit.observability.extractor_characterization.kernel_scenario", world, str(seed), str(ticks)]
+    with tempfile.TemporaryDirectory() as tmp:
+        outputs = [(Path(tmp) / f"{h}.out", Path(tmp) / f"{h}.err") for h in hash_seeds]
+        procs: list[subprocess.Popen[bytes]] = []
+        try:
+            for hash_seed, (out, err) in zip(hash_seeds, outputs):
+                with out.open("wb") as stdout, err.open("wb") as stderr:  # files, not pipes: a full pipe would stall the run that is not being read
+                    procs.append(subprocess.Popen(command, cwd=_REPO_ROOT, env={**env, "PYTHONHASHSEED": hash_seed}, stdout=stdout, stderr=stderr))
+            for proc, (_, err) in zip(procs, outputs):
+                proc.wait(timeout=300)
+                assert proc.returncode == 0, err.read_text(encoding="utf-8", errors="replace")[-2000:]
+        finally:
+            for proc in procs:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+        return [[json.loads(line) for line in out.read_text(encoding="utf-8").splitlines() if line.startswith("{")] for out, _ in outputs]
 
 
 def load_rows(path: Path) -> list[dict[str, Any]]:

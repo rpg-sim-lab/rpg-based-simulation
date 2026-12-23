@@ -32,7 +32,6 @@ Regenerating the corpus fixture (only for an intentional change of extract()'s o
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any
 
 import pytest
 
@@ -121,53 +120,24 @@ def test_corpus_recording_is_identical_under_a_second_hash_seed():
 
 # -- the two live kernel runs --
 
-KernelRun = tuple[tuple[str, int, int], list[dict[str, Any]]]  # ((world, seed, ticks), rows at the pinned hash seed)
-
 # Rollback-path and both-modes configs: the ones that emit on most ticks of a real run. The others emit a handful of events in 200 ticks, so no count is asserted for them.
 _CONFIGS_WITH_CONTENT = ("all_off_normal", "all_off_light", "off_ENABLE_PUSH_EVENT_SHAPERS_PHASE2")
 _MIN_EMITTING_TICKS = 50
 
 
-# The two runs are separate fixtures, and each world is one xdist group so that its tests share a worker and the fixtures: no single test then
-# pays for both runs inside the per-test time limit (tests/conftest.py), which covers fixture setup too.
-_KERNEL_PARAMS = [pytest.param(s, id=s[0], marks=pytest.mark.xdist_group(f"kernel_run_{s[0]}")) for s in corpus.KERNEL_SCENARIOS]
-
-
-@pytest.fixture(scope="module", params=_KERNEL_PARAMS)
-def kernel_run(request: pytest.FixtureRequest) -> KernelRun:
-    """One world run at the pinned hash seed. A run that does not finish fails here."""
-    return request.param, corpus.run_kernel_scenario(*request.param)
-
-
-@pytest.fixture(scope="module")
-def other_seed_rows(kernel_run: KernelRun) -> list[dict[str, Any]]:
-    """The same world run again at the other hash seed."""
-    return corpus.run_kernel_scenario(*kernel_run[0], corpus.ALT_HASH_SEED)
-
-
-def test_kernel_run_covers_every_tick_in_light_mode(kernel_run: KernelRun) -> None:
-    """One row per tick, all in LIGHT mode."""
-    (_, _, ticks), rows = kernel_run
-    assert len(rows) == ticks
-    assert {r["mode"] for r in rows} == {ObservabilityMode.LIGHT.value}
-
-
-def test_kernel_run_is_the_same_under_a_second_hash_seed(kernel_run: KernelRun, other_seed_rows: list[dict[str, Any]]) -> None:
-    """The same rows at both hash seeds."""
-    assert other_seed_rows == kernel_run[1]
-
-
-def test_kernel_run_configs_with_real_content_still_emit(kernel_run: KernelRun) -> None:
-    """An extractor path that goes silent in a real run fails here; no totals or digests are pinned."""
-    _, rows = kernel_run
+# One test per world holds every check on its runs: each test then needs no fixture another test shares, so the split of tests over
+# parallel workers cannot make a run happen twice, and the two runs of a world go side by side inside the per-test time limit (tests/conftest.py).
+@pytest.mark.parametrize("world,seed,ticks", corpus.KERNEL_SCENARIOS, ids=[s[0] for s in corpus.KERNEL_SCENARIOS])
+def test_kernel_run(world: str, seed: int, ticks: int) -> None:
+    """Both runs finish with one LIGHT row per tick, two hash seeds agree, the configs with real content emit, and built-in flags equal the default flags."""
+    rows, other_seed_rows = corpus.run_kernel_scenario_at_seeds(world, seed, ticks)
+    assert len(rows) == ticks, f"not one row per tick: {len(rows)} rows for {ticks} ticks"
+    assert {r["mode"] for r in rows} == {ObservabilityMode.LIGHT.value}, "a row in a mode other than LIGHT"
+    assert other_seed_rows == rows, "rows differ between the two hash seeds"
     emitting = {config: sum(r["results"][config][0] > 0 for r in rows) for config in _CONFIGS_WITH_CONTENT}
-    assert all(n >= _MIN_EMITTING_TICKS for n in emitting.values()), emitting
-
-
-def test_kernel_run_built_in_flags_equal_the_default_flags(kernel_run: KernelRun) -> None:
-    """The state a kernel builds emits what an empty flag override emits, on every tick."""
-    _, rows = kernel_run
-    assert [r["call"] for r in rows if r["results"]["as_built"] != r["results"]["default_flags"]] == []
+    assert all(n >= _MIN_EMITTING_TICKS for n in emitting.values()), f"a config with real content went quiet: {emitting}"
+    differing = [r["call"] for r in rows if r["results"]["as_built"] != r["results"]["default_flags"]]
+    assert differing == [], "built-in flags differ from the default flags"
 
 
 # -- emitting blocks that neither the unit corpus nor the kernel scenarios reach (found by the coverage run in this ticket's test_plan.md) --
