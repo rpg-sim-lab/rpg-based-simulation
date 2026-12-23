@@ -76,7 +76,8 @@ R3b's row file, committed with its PR.
 ## Assumptions / Open Questions
 - The owner's yes #1093 7950957676 covered only the re-pin of #1230. This one needs its own.
 - Landing R3b with the three slow tests red is a separate owner yes, asked together with R3b's merge.
-- testing-planner's answer on the known-red entries is open.
+- testing-planner agreed on 2026-12-23: known-red entries for the three tests only after an owner yes, expiry 2027-01-31, removed by the re-pin PR.
+- urban_political 123 500t COGNITION sits at `min_events` (3). If its 9 readings hold both a score and no data, it belongs in `at_the_line_cells.json`.
 
 ## Durable state, lifecycle and clocks
 No durable state.
