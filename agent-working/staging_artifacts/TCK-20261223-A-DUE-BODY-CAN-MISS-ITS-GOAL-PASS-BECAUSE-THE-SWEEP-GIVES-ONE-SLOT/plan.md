@@ -25,7 +25,10 @@ Why: k rises by one on each of its due passes, so its position `(i - k) % N` fal
 Ranking over all of D, not over the sweep list, is what keeps the bound when bodies move in and out of the urgent tiers.
 Holds while D, the cadence and s do not fall: a birth, death or stun shifts ranks once; a mode change (new cadence) restarts the count.
 
+In ticks, for bodies sharing a due tick, the wait is at most (N - s + 1) x cadence: with one slot, 10N at cadence 10, 20N constrained, 50N degraded, 100N survival (N is about living bodies / cadence).
+
 ## What changes besides the order
+- Accepted by rpg-planner: each not-due body that loses a slot becomes due itself within one cadence.
 - Under a sweep interval that does not divide the cadence, due bodies now enter tier 7 on every due pass (step 2). Candidates stay within the same slot count.
 - A not-due sweep body gets a slot only when due ones leave one. It has no goal or concern pass that tick, but it loses some of the pass's other work (route retarget, regroup to town,
   lead checks). Blocked bodies and pending give-ups are urgent tiers and are unaffected.
@@ -34,7 +37,8 @@ Holds while D, the cadence and s do not fall: a birth, death or stun shifts rank
 
 ## Steps
 1. Unit test (red on main), then the queue change and the one caller.
-2. Bible ch04 (the rule and the bound), a new STRAT parity entry (no STRAT-PERF-001 entry exists in the ledger; the number is fixed at merge time), a divergence row (number at merge time).
+2. Bible ch04 (the rule and the bound), a new STRAT parity entry (no STRAT-PERF-001 entry exists in the ledger; the number is fixed at merge time), a divergence row (number at merge time). The divergence and
+   `docs/engine/performance_contract.md` section 7 say the sweep interval now thins only bodies that are not due and the slot cap still holds.
 3. Proof in the order of test_plan.md.
 
 ## Not done

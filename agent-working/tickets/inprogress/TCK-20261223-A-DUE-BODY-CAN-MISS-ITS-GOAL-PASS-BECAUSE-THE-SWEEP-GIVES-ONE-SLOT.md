@@ -90,6 +90,8 @@ Serve due bodies first and rotate them by their due pass, not by the raw tick.
 Revert the PR; no stored field changes.
 
 ## Implementation Notes
+**Correction (rpg-planner accepted):** body 13 is due every 10 ticks, not 20. On its 12 due ticks up to 117 it was in the queue 7 times on base and 4 on the step A head (the six ticks above: 3 and 0).
+So step A does make it worse for this body (7 to 4), by adding urgent bodies.
 
 ## Test Summary
 
