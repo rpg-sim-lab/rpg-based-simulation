@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES
-phase: open
+phase: inprogress
 date: 2026-12-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Tests run the engine with hardcoded item prices instead of the content prices
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
