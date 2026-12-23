@@ -116,7 +116,11 @@ Revert the PR.
   - tests/conftest.py of 42d750ba0: `PASS`, 40 items.
 - test.yml run 51291517230 on 42d750ba0 against main's 51290818712: 17 reds, listed with causes in plan.md step 3. The guard: the core lane has 4,887 tests against main's 4,886, the same 3 skips, and the guard is not among its 6 reds. The log is quiet, so it does not print the guard's name.
 - test.yml run 51322038060 on 480c10e48 against main's 51290818712 (1f2487adb): 0 failures, the same jobs ran, the same skips in every lane. The core lane has 4,884 passed against 4,883: the one added test is the guard. Slow tests are not in this run.
-- Not done yet, waiting for rpg-planner-ubuntu's "resume" after 8d's kit: the guard by name on the host, the slow tests, the census, and the equal state hashes of the first acceptance criterion.
+- Not done yet, waiting for rpg-planner-ubuntu's "resume" after 8d's kit, in its order of 2026-12-23: (1) the guard by name on the host with the new and the old conftest, (2) the equal state hashes of the first acceptance criterion, (3) the slow tests, all of test_corpus_diversity.py included, (4) the rest of census run 1, then run 2.
+- If the PR goes before the census is complete:
+  - Resting on nine of 79 directories only: the count of green tests that look up an item whose value or weight changed (470 so far). In the other 70 directories such a test can be green and nobody has looked at whether it still proves what its name says.
+  - Not measured at all before run 2: the cause of each census red by table (value, weight or missing id). The causes of the 17 GitHub reds in plan.md step 3 come from reading.
+  - Not resting on the census: which non-slow tests go red (test.yml covers the lanes it runs), and the tests that name an unknown item (static scan of the test files, evidence/unknown_item_id_verdicts.md).
 
 ## Files Changed
 - tests/conftest.py, tests/tools/test_root_conftest_lazy_src.py
