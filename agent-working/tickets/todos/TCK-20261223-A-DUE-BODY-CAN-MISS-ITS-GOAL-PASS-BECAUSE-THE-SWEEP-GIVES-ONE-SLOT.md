@@ -52,7 +52,7 @@ So main has the weakness too, and which body is missed depends on who else is in
 - [ ] A unit test builds a queue with more urgent bodies than the budget and several due bodies in the sweep: each due body is served within the stated bound, for sweep sizes that share a factor with the cadence. It fails on the old code.
 - [ ] With this change merged into the step A branch, the hungry-blacksmith integration case passes unedited. Run it before the long evidence.
 - [ ] Equal hash on two runs under two `PYTHONHASHSEED` values.
-- [ ] Goal-pass count per tick, base against head, is reported (cost).
+- [ ] The PR body says how often a due body misses its goal pass, base against head, and gives the goal-pass count per tick (cost).
 - [ ] Bible chapter 04, parity STRAT-PERF-001 and a divergence row state the rule; the behaviour evidence for a risk-list PR is in the PR body.
 
 ## Related Tickets
