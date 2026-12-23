@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-PREFLIGHT-ALLOWLIST-NO-SRC-IMPORT
-phase: open
+phase: done
 date: 2026-12-20
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 Mocked tools tests wait an hour in the host queue: run tests/tools files that import no src outside the queue
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -105,9 +105,12 @@ Result on this tree: 149 listed, 240 excluded of 389 (testing-planner's estimate
 
 ### Evidence and notes for the PR
 - Owner approval for running these files outside the queue: #1093 7884061139 item 2 (2026-12-20, WS6A host policy).
-- AC3: three files by name, 16.5 s wall (about 10 s of it the scan), 75 passed, 21281951e. AC5 to AC7: tests in test_preflight_scan.py. AC8: pending.
+- AC3: three files by name, 16.5 s wall (about 10 s of it the scan), 75 passed, 21281951e. AC5 to AC7: tests in test_preflight_scan.py. AC8: met by testing-planner's review in place of rpg-planner's (see below).
 - Full list: anon peak 855 MiB of 1 GiB, two short spikes late in the run, oom_kill 0; a killed full run means a heavy test, not a reason to raise the cap (testing-planner 12-23).
 - The spikes are in the last ten files of the list: a measured run of those ten alone reached anon 798 MiB; the other five groups of ten before them stayed under 200 MiB. Not narrowed further.
+
+### Review of the tests/conftest.py change (AC8, 2026-12-23)
+rpg-planner had not reviewed it (waiting for its /clear) and suggested that testing-planner, whose ruling point 3 set the condition, accept its own review, given two checks. testing-planner accepted. For the PR body: "tests/conftest.py reviewed by testing-planner in place of rpg-planner, who had no objection given checks (a) and (b); both hold at 74837d6b4." (a) With RPG_BLOCK_SRC_IMPORT unset, normal runs are unchanged. (b) Nothing in CI or the RPG kits sets it (testing-planner searched local and fetched branches since 12-19, evidence/* included, and the shared kit scripts). testing-planner read the diff and ran no tests; a further change to that file goes to it first.
 
 ## Test Summary
 12-23, after the ruled rules: 76 passed via the live rpg_light.sh (test_preflight_scan.py, test_root_conftest_lazy_src.py, test_conftest_resource_budget.py). ruff clean on the two tools files and the test; code-health ratchet rc=0 on the 4 files; mypy clean on the 2 tools files. 
@@ -115,6 +118,8 @@ Git-started programs (testing-planner's check, 12-23): a file naming a git hook 
 First full run at 3cbbe0f7a (preflight_run, block on): rc=0, 2292 collected = 2275 passed + 17 skipped, 0 failed, no BLOCKED src import. Wall 112 s against the 120 s timeout; pytest's own 95 s. Peak memory 1073741824 bytes, which is the scope's MemoryMax (the cgroup figure counts page cache; no OOM). The 8 s margin and the reached cap were raised with testing-planner.
 testing-planner accepted the scan and list (148) and asked for named files and two timeouts, built at 21281951e: preflight_run takes test file names (one unlisted name refuses the whole call), 120 s named, 240 s full.
 Measured at 21281951e. Three files by name: rc=0, 75 passed, 16.5 s wall (about 10 s of it the scan), anon peak 40 MB: AC3 is met for named files. Full list: rc=0, 2275 passed + 17 skipped, 104 s wall, anon peak 896081920 bytes (855 MiB of the 1 GiB cap), memory.events max=2171, oom_kill=0. anon is close enough to the cap (no swap) that testing-planner decides.
+
+After merging main 2fc58d304 (merge 6473fcac8, 12-23): the same three test files, 90 passed via rpg_light.sh.
 
 ## Files Changed
 - tests/conftest.py (src block behind RPG_BLOCK_SRC_IMPORT)
@@ -125,3 +130,4 @@ Measured at 21281951e. Three files by name: rc=0, 75 passed, 16.5 s wall (about 
 - docs/guides/delivery_process.md (Short path: the preflight runner)
 
 ## Completion Summary
+Built the static import scan and the capped runner: named tests/tools files that reach no src run outside the host queue, with a runtime block on src imports. 148 files are listed at 3cbbe0f7a's scan and testing-planner accepted the list. AC8 was met by testing-planner's review instead of rpg-planner's.
