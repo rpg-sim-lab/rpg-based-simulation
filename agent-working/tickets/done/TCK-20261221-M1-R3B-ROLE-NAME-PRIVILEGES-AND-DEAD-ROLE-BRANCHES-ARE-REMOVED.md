@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED
-phase: implement
+phase: done
 date: 2026-12-21
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 R3b: role-name privileges and dead role branches are removed (item 6 stage R3b, the rows that do not wait on item 8)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -105,8 +105,24 @@ Revert the PR; no data or schema change.
 - Dead parity test citations (placed per rpg-planner, 2026-12-22): PROG-124 drops its two natural-creature citations (function retired, no replacement); WORLD-122 now cites the three matching births tests. WORLD-122's `v2_evidence` still names the retired `reproduction_humanoid.py`: not changed.
 - Two reds seen once in a batch run at ec83272d0 (executor_equivalence_long frontier s44, pillars_table) pass run alone on the head and on base 8a9d9dec8. The cause, per-test time limits under load, is inferred: the tracebacks were dropped.
 
+- rpg-planner ruling (2026-12-23): no SimQ anchor is edited; one re-pin on main after the landing chain (TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN). This replaces the acceptance criterion "SimQ moves are re-pinned in this PR".
+- #1240 removed tests/fixtures/event_extractor_characterization/kernel_runs.jsonl; the merge keeps the delete, so this branch's 178-row re-pin (863feb055) is gone.
+
 ## Test Summary
+Result: BEHAVIOUR kit on base d4b3f3b4c, head 3b57a3401: paired gates B and C PASS; kit tests control 33 passed 18 skipped, treatment 30 passed 18 skipped 3 failed; GitHub run 51226724297 on 3b57a3401 green.
+- Known gap: 3 slow grade guards in test_corpus_diversity.py FAIL on head and pass on base (urban_political 123 500t COGNITION, urban_political 42 1000t SOCIAL, frontier_living_world 123 200t COMBAT and NARRATIVE); accepted by rpg-planner, known-red entries wait for the owner.
+- Known gap: 57 of 891 SimQ rows leave their pins on head, 0 on base; no anchor is edited.
+- Known gap: test_benchmark_record hardware_class FAILS on head and on control.
+- Frontier living world s44 executor equivalence at 1500 ticks: passed, 443.8 s, on de5ef3c33. The 2000-tick case passed on 863feb055 in 679.4 s.
+- @slow tests of the touched domains (#1093 7709730784), on de5ef3c33: 17 passed, 1 xfailed (the guild join scenario with the quest visit on, on main under its own ticket), 1710 s: tests/mechanic_scenarios 6, tests/unit/engine 5, tests/integration/kernel 7 (frontier s44 at 1500: 417.85 s here).
+- tests/unit/observability/test_event_extractor_characterization.py on the merged tree: 13 passed, 60 s.
 
 ## Files Changed
+- src/: cooperation providers and evaluators, adventure scoring and service, adventure_scorer, routine, builder, genetics, archetype_factory, environment, movement, calamity, displacement, vacancy, perception filter, content_semantics/role.
+- docs/parity_ledger/: INFRA-246, INFRA-258, PROG-124, SOC-260, SOC-283, STRAT-118, STRAT-228, FACTION-DIR-001, WORLD-029, WORLD-060, WORLD-063, WORLD-084, WORLD-105, WORLD-121, WORLD-122, WORLD-DISPLACE-001.
+- docs/guidelines/intentional_divergences.md 2.285; docs/mechanics ch01, ch04, ch05, ch07, adventure_routing_contract; three docs/world contracts; environment.md; registries/mechanisms.yaml and its views.
+- tests/: per-row tests; the architecture deletions testing-planner agreed; executor_equivalence_long frontier s44 2000 -> 1500 (test id ...-s44-2000t -> ...-s44-1500t).
 
 ## Completion Summary
+The role-name and dead role branches of R3b are removed: occupation and kind names no longer give a partner, hire cost, quest, routine or birth privilege.
+The one live cause of behaviour change traced is the removed 20-coin hire cost and 0.4 poor penalty for role 1.

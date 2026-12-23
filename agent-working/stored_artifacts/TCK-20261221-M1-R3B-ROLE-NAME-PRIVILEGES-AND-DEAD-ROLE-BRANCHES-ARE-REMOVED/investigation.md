@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED
-phase: implement
+phase: done
+artifact_type: investigation
 date: 2026-12-22
 tags: []
 ---
@@ -29,3 +30,7 @@ Read at eb4b2da30 (main 8a9d9dec8 merged).
 
 ## Docs naming the branches
 01_entity_anatomy.md ~250; 04_strategic_cognition.md ~728, ~927; adventure_routing_contract.md:95; 05_world_evolution.md:94-95; parity social_narrative ~3845, strategic_cognition ~2700 and ~2833.
+
+## After the kit (2026-12-23)
+- Findings from the dumps and the saved data: `evidence/dump_findings.txt` and `evidence/item_answers.txt`. No R3b defect found; every first difference traced is the removed role-1 hire cost.
+- SimQ rows (all 891, pin, base, head): `evidence/r3b_simq_rows.jsonl`. Kit test results of both arms and the three failing logs: `evidence/kit_*`.

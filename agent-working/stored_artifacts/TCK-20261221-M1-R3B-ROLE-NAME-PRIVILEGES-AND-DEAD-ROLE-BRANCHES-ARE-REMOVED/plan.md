@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED
-phase: implement
+phase: done
+artifact_type: plan
 date: 2026-12-22
 tags: []
 ---
