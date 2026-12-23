@@ -226,6 +226,12 @@ against — verified via direct grep — so there is no stale-registry-verdict s
 **2026-12-22, function-length ceilings (accepted by rpg-planner):** two statements' lines were joined so a function stays under its baseline ceiling:
 the return of `KnowledgeModelService.assimilate`, and the `fight_blows`/`learned_set` fields in `TrustBoundaryPhase.strip`. No baseline row was edited.
 
+**2026-12-23, test notes (executed on the host queue):**
+- Two tests went red only under load and passed alone on 565bf11ff: `test_live_health_api` (connection refused under `-n 4`; 4.63s alone) and the orphan-check real-corpus
+  test (8.30s alone against 80.7s in the full run).
+- XPASS seen: `test_quest_starts_in_urban_political`, `test_a_kill_leads_to_the_meal...`.
+- For testing-planner: `tests/tools/test_delivery_pr_render.py` and `tests/agent_replay/test_no_mutation_snapshot.py` collide on a probe file when run together; the PR-render file passes alone.
+
 ## Test Summary
 _(pending — classification only this pass; no test authored or run beyond the `_ENEMY_DANGER`
 code-path confirmation above, which is a direct code read, not a test)_
