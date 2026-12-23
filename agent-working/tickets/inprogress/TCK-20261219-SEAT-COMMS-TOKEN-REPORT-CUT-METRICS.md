@@ -86,6 +86,13 @@ context. The C4 AC3 fixture is the spike's s1 transcript with all text and tool 
 transcript, not `stream.jsonl`, because that is what the report reads).
 Cut times for the C5 run: C3 2026-12-21T18:51:14Z. C2 2026-12-22T08:43:11Z, the first status line in
 `<git-common-dir>/session-roles/_status` on u24 (#1218 merged 08:22:44Z). C1: not yet known.
+Planner ruling 2026-12-23: this PR closes the ticket. C1's cut time and the after-report move to the C5 ticket
+(TCK-20261219-SEAT-COMMS-GO-LIVE).
+Noise band basis, written 2026-12-23 before any after-numbers: 0.10 is a chosen round value, not derived from data;
+the plan names none. The two baseline windows themselves differ by more than it on the judged figures (RPG seats,
+from the q191 numbers): modelled cost per src PR 19,864,878 to 22,506,916 (+13.3%), per changed src+data line
+80,425 to 92,166 (+14.6%). So a move somewhat over 10% is within ordinary variation between two windows. The band
+is left at 0.10 and the figure is reported to the planner.
 
 ## Test Summary
 Host job q191 (head 7180f38c4, rc 0): tests/tools/test_token_report.py 36 passed (7 new: classes and dedupe, modelled cost, weights table, label, peer share by kind, JSON and printed report); the baseline windows re-ran with raw totals equal to the 12-19 report and no-split 0 of 29,957 messages. ruff clean on both files.
