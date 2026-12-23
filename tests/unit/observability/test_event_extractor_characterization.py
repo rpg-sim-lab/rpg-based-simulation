@@ -15,8 +15,11 @@ Two sources of calls:
   (TCK-20261223-THE-KERNEL-RUNS-FIXTURE-IS-REPLACED-BY-LIVE-CHECKS). They check that a run finishes, that two hash seeds give the same rows,
   that the configs with real content still emit, and that the built-in flags equal the default flags.
 
-So a change of event output that shows only in real runs is NOT caught here. A refactor of the extractor proves itself by recording full event
-lines at base and at head with ``EXTRACTOR_RECORD_FULL=<path>`` (see recorder_plugin.py) and diffing them.
+So a change of event output that shows only in real runs is NOT caught here. A refactor of the extractor compares the real runs by hand: at base
+and at head, for both worlds, with ``PYTHONHASHSEED=0`` and the four rollback flags unset, run
+    python -m tests.unit.observability.extractor_characterization.kernel_scenario <world> 42 200
+and diff the outputs. A differing row names the tick and the config, not the event. For the unit corpus only, ``EXTRACTOR_RECORD_FULL=<path>``
+records full event lines (the pytest plugin in recorder_plugin.py reads it; the kernel scenario does not).
 
 Hash seed: set-listing events used to follow the process hash seed; the emit-order fix (#790) sorts them.
 
@@ -125,8 +128,12 @@ _CONFIGS_WITH_CONTENT = ("all_off_normal", "all_off_light", "off_ENABLE_PUSH_EVE
 _MIN_EMITTING_TICKS = 50
 
 
-# The two runs are separate fixtures so that no single test pays for both inside the per-test time limit (tests/conftest.py).
-@pytest.fixture(scope="module", params=corpus.KERNEL_SCENARIOS, ids=[s[0] for s in corpus.KERNEL_SCENARIOS])
+# The two runs are separate fixtures, and each world is one xdist group so that its tests share a worker and the fixtures: no single test then
+# pays for both runs inside the per-test time limit (tests/conftest.py), which covers fixture setup too.
+_KERNEL_PARAMS = [pytest.param(s, id=s[0], marks=pytest.mark.xdist_group(f"kernel_run_{s[0]}")) for s in corpus.KERNEL_SCENARIOS]
+
+
+@pytest.fixture(scope="module", params=_KERNEL_PARAMS)
 def kernel_run(request: pytest.FixtureRequest) -> KernelRun:
     """One world run at the pinned hash seed. A run that does not finish fails here."""
     return request.param, corpus.run_kernel_scenario(*request.param)
