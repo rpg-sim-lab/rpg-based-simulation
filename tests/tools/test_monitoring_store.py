@@ -250,3 +250,19 @@ def test_a_row_held_twice_in_the_store_and_once_on_a_ref_leaves_one_store_only(c
         handle.write(_row(1) + "\n")
     tools = _table(main, worktree)["tools"]
     assert (tools["store"], tools["git"], tools["store_only"]) == (2, 1, 1)
+
+
+def test_a_checked_out_row_is_not_counted_again_from_its_ref(clone, monkeypatch):
+    main, worktree = clone
+    target = _shard(worktree, "wt.tools.jsonl")
+    writer.write_line(target, _row(1))
+    with _store_file(main, target.name).open("a") as handle:
+        handle.write(_row(1) + "\n")
+    monkeypatch.setattr(compare_cmd, "_REPO_ROOT", worktree)
+    for commit in (False, True):
+        if commit:
+            _git(worktree, "add", "-A")
+            _git(worktree, "commit", "-q", "-m", "rows")
+        tools = _table(main, worktree)["tools"]
+        assert (tools["git"], tools["store_only"]) == (1, 1), commit
+        assert compare_cmd.main(["--since", SINCE]) == 1

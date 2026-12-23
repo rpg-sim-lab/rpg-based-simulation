@@ -7,8 +7,8 @@ For each moved kind it counts the rows at or after `--since` (the time the dual 
 store and in git, and matches them line by line, duplicates counted. Git rows live in several checkouts at once, so
 the git side of one file is the union, over every worktree of this clone, of that file and of the week's folded
 `<kind>.jsonl`. A store row that no checkout has is then looked for in the same two files on every branch and
-remote-tracking ref (a worktree that switched branch takes its committed rows with it); a row found there counts as
-present in git and is listed apart with a ref that holds it. A git file the store has no file for is another host's (or older code's): it is listed apart and
+remote-tracking ref (a worktree that switched branch takes its committed rows with it); a row found there counts
+as present in git and is listed apart with a ref that holds it. A git file the store has no file for is another host's (or older code's): it is listed apart and
 fails only when its branch is checked out in a worktree of this clone. Exit 1 when a row is on one side only; each
 such file is printed. Weeks that end before `--since` are not read. Run it before a week is closed: after the fold,
 a row the store lost cannot be told from another host's. With `--week` it also renders that week's retro from each
@@ -146,12 +146,13 @@ def _blob_texts(root: Path, blobs: list[str]) -> dict[str, str]:
     return texts
 
 
-def rows_on_refs(root: Path, missing: dict[tuple[str, str, str], Counter],
+def rows_on_refs(root: Path, missing: dict[tuple[str, str, str], tuple[Counter, Counter]],
                  since: str) -> tuple[dict[tuple[str, str, str], Counter], list[tuple[str, str, int, str]]]:
-    """Of the store rows no checkout has, those some ref holds: (rows per key, [(week, file, count, ref)]).
+    """Of the store rows the checkouts fall short of, what the refs add: (rows per key, [(week, file, count, ref)]).
 
-    `missing` is keyed by (kind, week, file name). A ref's copy of the file and of the week's `<kind>.jsonl` are read;
-    a row counts as often as one copy holds it, so a row the store has more often than any copy stays missing.
+    `missing` is {(kind, week, file name): (store rows, checkout rows)}. A ref's copy of the file and of the week's
+    `<kind>.jsonl` are read. The checkouts are one more copy: git holds a row as often as the copy that holds it
+    most, never the sum, so the same committed row read from a checkout and from its ref counts once.
     """
     if not missing:
         return {}, []
@@ -161,10 +162,11 @@ def rows_on_refs(root: Path, missing: dict[tuple[str, str, str], Counter],
     texts = _blob_texts(root, sorted({blob for blobs in on_refs.values() for blob in blobs}))
     held: dict = {}
     listed: list[tuple[str, str, int, str]] = []
-    for key, rows in missing.items():
+    for key, (rows, checked_out) in missing.items():
         copies = [(ref, _rows_in(texts[blob], since) & rows)
                   for path in wanted[key] for blob, ref in on_refs.get(path, {}).items()]
-        found: Counter = Counter()
+        found = checked_out & rows
+        added: Counter = Counter()
         # the copy with the most of what is still unaccounted for first, so as few refs as possible are named
         while copies:
             ref, best = max(copies, key=lambda copy: sum((copy[1] - found).values()))
@@ -173,8 +175,9 @@ def rows_on_refs(root: Path, missing: dict[tuple[str, str, str], Counter],
                 break
             listed.append((key[1], key[2], sum(new.values()), ref))
             found |= best
-        if found:
-            held[key] = found
+            added += new
+        if added:
+            held[key] = added
     return held, listed
 
 
@@ -195,7 +198,7 @@ def compare(store_data: Path, roots: list[Path], since: str) -> dict:
     for kind in store.MOVED_KINDS:
         ours, theirs, elsewhere = collect(store_files, git_files, kind, since, local)
         out["rows"][kind] = (ours, theirs)
-        missing.update({(kind, *key): ours[key] - theirs[key] for key in ours if ours[key] - theirs[key]})
+        missing.update({(kind, *key): (ours[key], theirs[key]) for key in ours if ours[key] - theirs[key]})
         out["folded"] += sorted((week, kind) for week, name in git_files if name == f"{kind}.jsonl")
         out["elsewhere"] += [(week, name, sum(rows.values())) for (week, name), rows in elsewhere.items()]
     held, out["on_refs"] = rows_on_refs(roots[0], missing, since)

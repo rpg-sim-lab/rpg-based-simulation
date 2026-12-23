@@ -83,9 +83,11 @@ Revert the commit. The readings then need a hand check against the branches.
 `rows_on_refs` runs only for store rows still missing: `for-each-ref`, one `cat-file --batch-check` and one `cat-file --batch` over `refs/heads` and `refs/remotes`, for the file and the week's `<kind>.jsonl`. Found rows are added to the git side and listed per file and ref.
 
 ## Test Summary
-`rpg_light.sh` on `test_monitoring_store.py`, `test_monitoring_store_only.py` and the paths guard: 60 passed. The first is the only test file naming `monitoring_store_compare`.
+`rpg_light.sh` on `test_monitoring_store.py`, `test_monitoring_store_only.py` and the paths guard: 61 passed. The first is the only test file naming `monitoring_store_compare`.
 
-Real run on u24, `--since 2026-12-22T14:57:00Z`, wall 2.8 s, exit 1: store_only 0 in every kind; 50 rows listed as "in git only on a ref" (tools 45, manual_actions 2, context_over 1, reset_boundary 2, all `refs/heads/rpg-planner-filings-after-1225`). The exit 1 is from git_only rows (tools 2164, manual_actions 12, context_over 12, precompact 7, reset_boundary 37, role_boundary 1, governing_edits 12), which are out of scope and were not analysed here.
+Planner review of 741b17434 found a double count: a row committed on a checked-out branch was read from the checkout and again from its ref. Fixed (the checkouts count as one copy among the refs) with a test that keeps `store_only` at 1 before and after the commit.
+
+Real run on u24 after the fix, `--since 2026-12-22T14:57:00Z`, wall 19.7 s on a loaded host (load 9) and 1.6 s on the next run, exit 1: store_only 0 in every kind; 50 rows listed as "in git only on a ref" (tools 45, manual_actions 2, context_over 1, reset_boundary 2, all `refs/heads/rpg-planner-filings-after-1225`). The exit 1 is from git_only rows (tools 2164, manual_actions 12, context_over 12, precompact 7, reset_boundary 37, role_boundary 1, governing_edits 12), which are out of scope and were not analysed here.
 
 ## Files Changed
 tools/agent-monitoring/monitoring_store_compare.py, tests/tools/test_monitoring_store.py, docs/agent-monitoring/README.md, docs/guides/cross_session_messages.md, the flip ticket, this ticket.
