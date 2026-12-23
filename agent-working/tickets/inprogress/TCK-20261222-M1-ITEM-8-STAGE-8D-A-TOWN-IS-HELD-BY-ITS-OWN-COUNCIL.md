@@ -165,6 +165,15 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
   - a hero_guild tension override with no members left in lifecycle_full_coverage_world: listed for stage 8e;
   - the HERO_GUILD aura branch in src/world/environment.py: deleted by R3b;
   - an old checkpoint changing purses: not reachable, nothing in src loads a saved state from a file."
+- Long run on GitHub, head cd5fac2f3 (run 51291042786) against base 1e60394da (run 51284656186), 3 worlds, seeds 42 to 49, 7,200 ticks, read by rpg-implementer-ubuntu. Table: branch evidence/8d-town-council-kit-longrun at ddaacac834fdfa428a91ca18244c6d43d3966b8f. rpg-planner: no stop, no change to 8d. For the PR body, verbatim:
+  1. "In the crowded village, heroes die twice as often: 9 of 24 before, 18 of 24 after. All three are dead at the end in 6 of 8 runs, before in 2 of 8. Orcs now kill 8 of them, before 0." (the one NEW people-on-people pair)
+  2. "The orcs die out in 2 of 8 runs, before in none; the other two worlds do not change in deaths."
+  3. "The owner's yes to the orc enmity (#1093 7942190282) was given without these numbers, so the owner can still say no."
+  4. "Not known: why orcs and heroes meet earlier."
+  5. "New pair: orcs now kill heroes (0 before, 8 after). This is the enmity you accepted on 7942190282." (also in the merge line)
+  Also: human deaths 142 to 157 in crowded_frontier, +1.9 per seed with a spread of about 4.4: not clearly up. Lizardfolk and diplomacy: not measured in the long run.
+- After lines 3 and 4 were written, the owner heard the hero and orc figures and said to continue to the final kit (#1093 7992329773, relayed by rpg-planner-ubuntu). That is not a yes to the merge. Line 4 is checked again with the kit: orc and trio fights in crowded_frontier 42 and 123, base against head (first striker, tick, strike distance, target distance).
+- Final kit started 2026-12-23 19:31: kit 4f97857e0712604af30f3044b08d04889e5b9a0c, 14 cells, BASE 1e60394da, HEAD cd5fac2f3.
 - For 8e, listed in the kernel spec's 8e section: those two entries and their test, and the `hero_guild` tension override in `data/worlds/lifecycle_full_coverage_world/world.yaml:46`.
 - For 8e: the archetype `adventurer_hero` still names `hero_guild`; only its species is read.
 - Steps 1, 2, 3 and 5: `region_holder` / `region_holder_bucket` in `src/content_semantics/faction.py`, `default_town_owner` in `defaults.yaml`, build, liberation, the two buckets, `treasury.py` docstring, the two perf files.
@@ -191,7 +200,16 @@ The xpass is on main too: main's run 51284517392 at 1e60394da has 1 xpassed in t
 
 The final CI of cd5fac2f3 is green: test.yml run 51288607636, 0 failed jobs, the same job list and results as main's 51284517392 at 1e60394da.
 
-`slow` on cd5fac2f3, 2026-12-23, 15:38 to 17:21, all groups ended. Engine group: 9 passed, 3 failed, 1 teardown error; `test_long_run_pure_stability`, `test_long_run_runtime_stability` and `test_long_run_determinism_parity` (tests/certification/test_cert_long_run_stability.py) hit the test time limit, and `test_multi_hero_500_tick_run` (tests/unit/social) reports 6 leaked QueueDrainWorker threads at teardown. Cause not established, not in the known-red list. behavioral_5k failed (known red: alive_avg 21.32 against 18.34, quest_active_count 15.52 against 6.16). Integration kernel 7 passed; campaigns 12 passed, 1 xfailed; scenarios 31 passed, 1 skipped, 1 xfailed; arena 7 passed; simq cohort 1 passed. First two groups: slow-scenarios 5 passed, 1 xfailed; slow-world 35 passed, 3 failed. The 3 are R3b's known reds in `tests/unit/worldassembly/test_corpus_diversity.py` (urban_political 123 500t cognition, urban_political 42 1000t social, frontier_living_world 123 200t combat and narrative); their SimQ rows are the same on 1e60394da and cd5fac2f3. Open difference: SOCIAL reads 13.776 in SimQ and 14.018 in the slow test, cause not traced.
+`slow` on cd5fac2f3, 2026-12-23, 15:38 to 17:21, all groups ended. Engine group: 9 passed, 3 failed, 1 teardown error; `test_long_run_pure_stability`, `test_long_run_runtime_stability` and `test_long_run_determinism_parity` (tests/certification/test_cert_long_run_stability.py) hit the test time limit, and `test_multi_hero_500_tick_run` (tests/unit/social) reports 6 leaked QueueDrainWorker threads at teardown. See the control runs below. behavioral_5k failed (known red, TCK-20261007-BEHAVIORAL-5K-REBASELINE-AFTER-THE-STARVATION-CHAIN-LANDS: alive_avg 21.32 against 18.34, quest_active_count 15.52 against 6.16). Integration kernel 7 passed; campaigns 12 passed, 1 xfailed; scenarios 31 passed, 1 skipped, 1 xfailed; arena 7 passed; simq cohort 1 passed. First two groups: slow-scenarios 5 passed, 1 xfailed; slow-world 35 passed, 3 failed. The 3 are R3b's known reds in `tests/unit/worldassembly/test_corpus_diversity.py` (urban_political 123 500t cognition, urban_political 42 1000t social, frontier_living_world 123 200t combat and narrative); their SimQ rows are the same on 1e60394da and cd5fac2f3. Open difference: SOCIAL reads 13.776 in SimQ and 14.018 in the slow test, cause not traced.
+
+Control runs for the engine group, 2026-12-23, 19:20 to 19:31, one at a time:
+
+| run | result |
+|---|---|
+| BASE 1e60394da, `test_long_run_pure_stability` alone | fails on the same 600 s limit; last logged tick 734 of 5,000 (cd5fac2f3 in the `slow` run: 769). The QueueDrainWorker teardown error appears here too |
+| cd5fac2f3, `tests/unit/social/test_multi_hero.py` alone, slow included | 3 passed in 4.85 s, no teardown error |
+
+So the pure-stability timeout is on main too. The thread check runs once at the end of a session and is charged to its last test; the error does not come from `test_multi_hero.py`, and the timed-out tests are the likely source (not traced). `test_long_run_runtime_stability` and `test_long_run_determinism_parity` were not run on BASE. CI skips all three (`CI=true`), so main's own runs say nothing about them.
 
 SimQ, all 81 anchored keys, 2026-12-23: base run 51288944931 at 1e60394da against head run 51288951441 at cd5fac2f3, compared with `compare_pillar` (base row as anchor, no pin). 2 of 891 rows moved, no pillar lost its data.
 
