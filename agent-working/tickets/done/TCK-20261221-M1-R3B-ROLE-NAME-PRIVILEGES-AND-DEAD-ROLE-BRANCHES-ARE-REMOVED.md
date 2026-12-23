@@ -107,6 +107,7 @@ Revert the PR; no data or schema change.
 
 - rpg-planner ruling (2026-12-23): no SimQ anchor is edited; one re-pin on main after the landing chain (TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN). This replaces the acceptance criterion "SimQ moves are re-pinned in this PR".
 - #1240 removed tests/fixtures/event_extractor_characterization/kernel_runs.jsonl; the merge keeps the delete, so this branch's 178-row re-pin (863feb055) is gone.
+- Push and PR of 2026-12-23: decided by rpg-planner-ubuntu (its RULING 4), under owner rule #1045 7580614369 (planners decide pushes and PRs).
 
 ## Test Summary
 Result: BEHAVIOUR kit on base d4b3f3b4c, head 3b57a3401: paired gates B and C PASS; kit tests control 33 passed 18 skipped, treatment 30 passed 18 skipped 3 failed; GitHub run 51226724297 on 3b57a3401 green.
