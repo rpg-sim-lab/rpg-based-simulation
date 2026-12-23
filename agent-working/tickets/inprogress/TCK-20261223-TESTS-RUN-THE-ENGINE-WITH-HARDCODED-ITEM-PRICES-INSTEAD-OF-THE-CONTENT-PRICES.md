@@ -90,15 +90,13 @@ agent-working/staging_artifacts/TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED
 None.
 
 ## Problem
-A guard compares a run at test prices with a pin measured at game prices.
+tests/conftest.py gave every test an item table in which the defaults hardcoded in src/core/items.py won over the content. An iron sword was worth 1 in a test and 80 in the game, and weights differed too. So one commit and one seed ran differently in a test and on the command line, while a guard compared the test run with a pin measured at game prices.
 
 ## Approach
-Order asked by rpg-planner, 2026-12-23 (seat: rpg-implementer-ubuntu-2, after R3b is merged):
-1. A list first: every test that runs the engine in-process, run at content prices, each red with its cause. Look for a test that needs the hardcoded table on purpose.
-2. Then rule red by red: a wrong expectation is corrected with evidence, a real economy defect gets its own ticket. No re-pin in one sweep.
-3. testing-planner reads the plan before code. It names test_behavioral_5k as a probable further case (code read only).
-
-Make the test table the content table, then fix the few tests that wanted the old numbers.
+- The test table is now the content table, as a command-line run loads it. A new guard compares the two, every id and every field.
+- 17 tests that restated an old weight, or named an item the content does not have, use content items or declare the item they invent (tests/helpers/invented_items.py). No skip, no looser assertion, no pin edited.
+- Tests that passed only because their item is unknown are corrected too. Two of them proved nothing on main either: test_broken_weapon_reverts_range (its bow exists in no table, so an `if` skipped every assertion) and test_mutation_boundary_strips_unauthorized_intents (it could not see a missing strip).
+- No change under src, data or config: the game's prices stay as they are.
 
 ## Revert Path
 Revert the PR.
@@ -117,7 +115,13 @@ Revert the PR.
   - tests/conftest.py of bc4cc7ba2: `FAIL items the game does not have`, 50 items in the test table.
   - tests/conftest.py of 42d750ba0: `PASS`, 40 items.
 - test.yml run 51291517230 on 42d750ba0 against main's 51290818712: 17 reds, listed with causes in plan.md step 3. The guard: the core lane has 4,887 tests against main's 4,886, the same 3 skips, and the guard is not among its 6 reds. The log is quiet, so it does not print the guard's name.
+- test.yml run 51322038060 on 480c10e48 against main's 51290818712 (1f2487adb): 0 failures, the same jobs ran, the same skips in every lane. The core lane has 4,884 passed against 4,883: the one added test is the guard. Slow tests are not in this run.
+- Not done yet, waiting for rpg-planner-ubuntu's "resume" after 8d's kit: the guard by name on the host, the slow tests, the census, and the equal state hashes of the first acceptance criterion.
 
 ## Files Changed
+- tests/conftest.py, tests/tools/test_root_conftest_lazy_src.py
+- new: tests/unit/core/test_item_table_is_the_content_table.py, tests/helpers/invented_items.py
+- 25 test files with corrected items or limits, listed with reasons in plan.md step 3 and evidence/unknown_item_id_verdicts.md
+- docs/core/items_and_inventory.md
 
 ## Completion Summary
