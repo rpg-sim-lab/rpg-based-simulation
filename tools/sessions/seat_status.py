@@ -34,7 +34,7 @@ UNREADABLE = "queue not read: cannot read"
 
 
 def _run_tickets(root: Path) -> dict[str, list[str]]:
-    """seat -> ticket ids from run records, when `_runs/` exists. An unreadable record is skipped."""
+    """seat -> ticket ids of open runs, when `_runs/` exists. An unreadable record is skipped."""
     found: dict[str, list[str]] = {}
     base = root / RUNS_DIR
     for path in sorted(base.rglob("*.json")) if base.is_dir() else ():
@@ -42,6 +42,8 @@ def _run_tickets(root: Path) -> dict[str, list[str]]:
             record = json.loads(path.read_text(encoding="utf-8"))
             seat, ticket = record.get("seat") or record.get("role"), record["ticket_id"]
         except (OSError, ValueError, KeyError, AttributeError):
+            continue
+        if record.get("ended_at"):  # only open runs hold a seat
             continue
         if seat and ticket not in found.setdefault(str(seat), []):
             found[str(seat)].append(str(ticket))

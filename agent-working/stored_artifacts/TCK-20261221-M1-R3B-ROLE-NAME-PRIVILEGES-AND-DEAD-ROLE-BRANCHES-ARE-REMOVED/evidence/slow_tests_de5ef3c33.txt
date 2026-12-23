@@ -1,0 +1,67 @@
+/data/vboxuser/Work/rpg-based-simulation/.venv/lib/python3.13/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.13.7, pytest-9.2.0, pluggy-1.6.0 -- /data/vboxuser/Work/rpg-based-simulation/.venv/bin/python
+hypothesis profile 'default'
+rootdir: /data/vboxuser/Work/rpg-based-simulation/.claude/worktrees/rpg-ubuntu
+configfile: pyproject.toml
+plugins: anyio-4.14.2, hypothesis-6.170.17, xdist-3.8.0, asyncio-1.5.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6727 items / 6709 deselected / 18 selected
+
+tests/mechanic_scenarios/test_entity_death_authority_boundary.py::test_defeat_deaths_are_recorded_in_unscripted_corpus_play PASSED [  5%]
+tests/mechanic_scenarios/test_guild_join_through_kernel.py::test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record[OFF] PASSED [ 11%]
+tests/mechanic_scenarios/test_guild_join_through_kernel.py::test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record[ON] XFAIL [ 16%]
+tests/mechanic_scenarios/test_guild_join_through_kernel.py::test_control_the_same_hero_with_no_hall_takes_no_join_project PASSED [ 22%]
+tests/mechanic_scenarios/test_region_lead_is_walked_and_searched_through_kernel.py::test_a_region_with_a_vein_is_walked_to_and_the_vein_is_found PASSED [ 27%]
+tests/mechanic_scenarios/test_region_lead_is_walked_and_searched_through_kernel.py::test_a_region_without_a_vein_is_walked_to_searched_and_marked PASSED [ 33%]
+tests/unit/engine/test_health_never_exceeds_max_hp.py::test_no_living_body_ends_a_kernel_run_above_max_hp PASSED [ 38%]
+tests/unit/engine/test_restored_body_senses.py::test_restore_under_content_b_is_refused_before_any_tick_and_under_unchanged_content_succeeds PASSED [ 44%]
+tests/unit/engine/test_scenario_checkpointer.py::test_save_restore_round_trip_tick PASSED [ 50%]
+tests/unit/engine/test_scenario_checkpointer.py::test_checkpoint_header_contains_rng_checkpoint PASSED [ 55%]
+tests/unit/engine/test_scenario_checkpointer.py::test_rng_checkpoint_populated_after_tick PASSED [ 61%]
+tests/integration/kernel/test_executor_equivalence_long.py::test_the_sequential_and_the_concurrent_executor_give_the_same_world[crowded_frontier-s45-2000t] PASSED [ 66%]
+tests/integration/kernel/test_executor_equivalence_long.py::test_the_sequential_and_the_concurrent_executor_give_the_same_world[crowded_frontier-s43-2000t] PASSED [ 72%]
+tests/integration/kernel/test_executor_equivalence_long.py::test_the_sequential_and_the_concurrent_executor_give_the_same_world[urban_political-s42-2000t] PASSED [ 77%]
+tests/integration/kernel/test_executor_equivalence_long.py::test_the_sequential_and_the_concurrent_executor_give_the_same_world[frontier_living_world-s44-1500t] PASSED [ 83%]
+tests/integration/kernel/test_executor_equivalence_long.py::test_the_concurrent_executor_repeats_itself PASSED [ 88%]
+tests/integration/kernel/test_long_run_determinism.py::test_1000_tick_determinism PASSED [ 94%]
+tests/integration/kernel/test_milestone_b_closure.py::test_milestone_b_memory_survival_gate PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../.venv/lib/python3.13/site-packages/anyio/pytest_plugin.py:14
+  /data/vboxuser/Work/rpg-based-simulation/.venv/lib/python3.13/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================== slowest durations ===============================
+417.85s call     tests/integration/kernel/test_executor_equivalence_long.py::test_the_sequential_and_the_concurrent_executor_give_the_same_world[frontier_living_world-s44-1500t]
+251.18s call     tests/integration/kernel/test_executor_equivalence_long.py::test_the_sequential_and_the_concurrent_executor_give_the_same_world[crowded_frontier-s45-2000t]
+241.66s call     tests/integration/kernel/test_long_run_determinism.py::test_1000_tick_determinism
+234.09s call     tests/integration/kernel/test_executor_equivalence_long.py::test_the_sequential_and_the_concurrent_executor_give_the_same_world[crowded_frontier-s43-2000t]
+231.88s call     tests/integration/kernel/test_executor_equivalence_long.py::test_the_concurrent_executor_repeats_itself
+191.44s call     tests/integration/kernel/test_executor_equivalence_long.py::test_the_sequential_and_the_concurrent_executor_give_the_same_world[urban_political-s42-2000t]
+102.82s call     tests/unit/engine/test_health_never_exceeds_max_hp.py::test_no_living_body_ends_a_kernel_run_above_max_hp
+13.41s call     tests/mechanic_scenarios/test_entity_death_authority_boundary.py::test_defeat_deaths_are_recorded_in_unscripted_corpus_play
+4.83s call     tests/mechanic_scenarios/test_region_lead_is_walked_and_searched_through_kernel.py::test_a_region_without_a_vein_is_walked_to_searched_and_marked
+2.93s call     tests/unit/engine/test_scenario_checkpointer.py::test_save_restore_round_trip_tick
+2.17s call     tests/mechanic_scenarios/test_guild_join_through_kernel.py::test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record[ON]
+2.13s call     tests/mechanic_scenarios/test_guild_join_through_kernel.py::test_control_the_same_hero_with_no_hall_takes_no_join_project
+1.51s call     tests/unit/engine/test_scenario_checkpointer.py::test_checkpoint_header_contains_rng_checkpoint
+1.46s call     tests/unit/engine/test_restored_body_senses.py::test_restore_under_content_b_is_refused_before_any_tick_and_under_unchanged_content_succeeds
+0.93s call     tests/mechanic_scenarios/test_region_lead_is_walked_and_searched_through_kernel.py::test_a_region_with_a_vein_is_walked_to_and_the_vein_is_found
+0.68s call     tests/mechanic_scenarios/test_guild_join_through_kernel.py::test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record[OFF]
+0.65s call     tests/unit/engine/test_scenario_checkpointer.py::test_rng_checkpoint_populated_after_tick
+0.54s call     tests/integration/kernel/test_milestone_b_closure.py::test_milestone_b_memory_survival_gate
+0.28s setup    tests/unit/engine/test_restored_body_senses.py::test_restore_under_content_b_is_refused_before_any_tick_and_under_unchanged_content_succeeds
+0.01s setup    tests/mechanic_scenarios/test_entity_death_authority_boundary.py::test_defeat_deaths_are_recorded_in_unscripted_corpus_play
+
+(34 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ============================
+XFAIL tests/mechanic_scenarios/test_guild_join_through_kernel.py::test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record[ON] - TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES: with the quest visit on (the kernel default) no join project is ever held
+==== 17 passed, 6709 deselected, 1 xfailed, 1 warning in 1710.56s (0:28:30) ====

@@ -17,6 +17,7 @@
   default_cognition_profile: "practical_humanoid"
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "WORKER"
+  open_job: true
 
 # STATE: EXISTING-LOGIC
 - id: "citizen"
@@ -35,6 +36,7 @@
   default_cognition_profile: "disciplined_guard"
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "GUARD"
+  open_job: true
 
 # STATE: EXISTING-LOGIC
 - id: "shopkeeper"
@@ -44,6 +46,7 @@
   default_cognition_profile: "trade_pragmatist"
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "SHOPKEEPER"
+  open_job: true
 
 # STATE: REDESIGNED-CORE
 - id: "predator_hunter"

@@ -54,3 +54,10 @@
 {"ts":"2026-12-17T09:42:08.929618Z","event":"governing_edit_attempt","seat":"lead-planner-u24","path":".claude/settings.json","basis":"mention","attempt":true}
 {"ts":"2026-12-18T10:55:47.934137Z","event":"governing_edit_attempt","seat":"lead-planner-u24","path":".github/workflows/test.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-19T05:30:35.108198Z","event":"governing_edit_attempt","seat":"lead-planner-u24","path":"CLAUDE.md","basis":"mention","attempt":true}
+{"ts":"2026-12-14T02:26:31.346672Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/rpg-gate-report.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-14T03:35:31.750826Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-14T04:54:02.486979Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-14T04:54:02.486979Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/slow-regression","basis":"mention","attempt":true}
+{"ts":"2026-12-14T04:54:02.486979Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/rpg-gate-report.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-14T04:54:02.486979Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/paired-arms.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-14T14:58:55.848711Z","event":"governing_edit_attempt","seat":"testing-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}

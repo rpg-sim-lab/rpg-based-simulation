@@ -366,13 +366,12 @@ class MovementSystem:
 
     @staticmethod
     def _move_speed_mult(entity: EntityState, mode: MovementMode, state_or_context: Any) -> float:
-        """Weather and aura speed factors at the entity's region, times the movement mode's factor (Logic ID: COMB-011)."""
+        """Weather speed factor at the entity's region, times the movement mode's factor (Logic ID: COMB-011)."""
         region = LegalityServiceV2.get_region_for_position(entity.navigation.position, state_or_context)
         move_speed_mult = 1.0
         if region:
             w_mults = EnvironmentService.get_weather_multipliers(region)
-            a_mults = EnvironmentService.get_aura_multipliers(state_or_context, entity)
-            move_speed_mult = w_mults.get("move_speed", 1.0) * a_mults.get("move_speed", 1.0)
+            move_speed_mult = w_mults.get("move_speed", 1.0)
         mode_mults = {
             MovementMode.PURSUE: 1.2, MovementMode.RETREAT: 1.5, MovementMode.WANDER: 0.5,
             MovementMode.REPOSITION: 1.1, MovementMode.REGROUP: 1.0, MovementMode.GUARD: 1.0,

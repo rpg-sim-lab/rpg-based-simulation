@@ -168,7 +168,6 @@ class AdventureGoalScorer(GoalScorer):
             tick=state.tick,
             resource_nodes=known_nodes_view(state, entity),  # M1 item 4 S2a: the nodes this subject knows, never the world's map
             faction_directives=None,
-            factions=state.factions,
             culture_state=culture_state,
             legend_fact=legend_fact,
             belief_institutions=belief_institutions,

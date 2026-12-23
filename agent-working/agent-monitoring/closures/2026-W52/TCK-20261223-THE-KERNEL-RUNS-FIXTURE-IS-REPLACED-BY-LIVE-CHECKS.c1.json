@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a6c29a27b22db3559f387499989e7e20b87885e1",
+  "close_ts": "2026-12-23T01:39:04Z",
+  "closure_id": "TCK-20261223-THE-KERNEL-RUNS-FIXTURE-IS-REPLACED-BY-LIVE-CHECKS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-THE-KERNEL-RUNS-FIXTURE-IS-REPLACED-BY-LIVE-CHECKS",
+    "claude-TCK-20261223-THE-KERNEL-RUNS-FIXTURE-IS-REPLACED-BY-LIVE-CHECKS-1797989938079"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "c53754df-54c7-460a-ae12-3c3a6a6fede5": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "c53754df-54c7-460a-ae12-3c3a6a6fede5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-THE-KERNEL-RUNS-FIXTURE-IS-REPLACED-BY-LIVE-CHECKS",
+  "tier": "standard",
+  "writer": "hand"
+}

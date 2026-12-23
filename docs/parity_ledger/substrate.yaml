@@ -5302,3 +5302,14 @@
   test_path: tests/unit/world/test_a_body_enters_the_world_on_a_standable_tile.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.252.
   support_boundary: 'Executed 2026-11-30: tests/unit/world/test_a_body_enters_the_world_on_a_standable_tile.py (16 passed, red on main with (69, 8) OUT_OF_BOUNDS), including the real-Kernel edge-row birth with no living body outside the world. Limits: bodies already outside are not moved; spawn_hero and the flag-gated magical-demonic spawn place at the raw position.'
+- id: SUB-405
+  text: 'The order of AuthoritativeState.processed_transaction_ids does not depend on PYTHONHASHSEED. The world update merge and resource transaction resolution keep the ids in first-seen order and drop duplicates.'
+  status: verified
+  priority: P0
+  legacy_evidence: null
+  v2_evidence: 'src/core/updates.py (StateUpdate.merge_many), src/engine/economy.py (ResourceTransactionSystem.resolve_all) (TCK-20261222-TWO-RUNS-OF-ONE-SEED-CAN-END-IN-DIFFERENT-STATES-WITH-EQUAL-SCORES)'
+  proof_type: regression
+  test_path: tests/unit/resource/test_processed_transaction_ids_keep_first_seen_order.py
+  divergence_note: intentional_divergences.md 2.283 (Bug Fix)
+  support_boundary: 'The unit test fails on the old code and passes on the new. Full-state equality across PYTHONHASHSEED values was run on urban_political seed 42 at 1,000 and 2,000 ticks only.'
+

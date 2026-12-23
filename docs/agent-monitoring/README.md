@@ -256,6 +256,17 @@ except the file `--json` names.
   named; other sessions are one `(other sessions)` row.
 - `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
   `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
+- Tokens by class and a cost line. The cost is **modelled** from the weights in
+  `tools/agent-monitoring/token_cost_weights.json`; there is no billing source.
+- Headless workers are named from their run records (`<git-common-dir>/session-roles/_runs`, `--runs-dir` to
+  override): a "Headless runs" table gives role, slot, ticket and phase, and a turn the planner started counts as
+  `planner_dispatch`, shown beside the peer share. A headless session with no record counts as before.
+- "Cut metrics": changed lines on `origin/main`, PRs merged per day, tokens and cost per src PR and per changed
+  line, peer share and start context (a session's first message, so base prompt plus start pack). With
+  `--compare-at` it shows before, after and change, and one sentence says whether the RPG seats' cost per src PR
+  and per changed src+data line moved by more than the noise band (`noise_band` in the weights file). "After"
+  runs from the cut to `--until`, so the two windows can differ in length; compare the per-day, per-PR and
+  per-line rows, not the totals.
 
 ## Seat context size
 
@@ -389,6 +400,17 @@ its own line and never as a block. The runs that ended in a non-DONE status foll
 label. "No gate failures" prints only when the ledger has no FAIL row and no run ended in a gate failure. A window with
 no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
 so the per-part counts can add up to more than the blocking total.
+
+## Closing a ticket by hand in one command
+
+Move the ticket to `agent-working/tickets/done/`, then run
+`python3 tools/gate_checks/close_ticket.py --ticket-id <TCK-ID> [--review-ref <PR#>#<comment id>]` followed by any
+`record_hand_orchestrated_closure.py` arguments (`--tier`, `--title`, `--log-summary`, `--events`, `--path-reason`).
+It records the closure (skipped when already recorded), records the review, and runs done-checker, the mechanism-registry
+changed-code check and the docs search. It also validates the frontmatter of the ticket and its artifacts folder, and
+checks that the ticket's status and phase match its folder (done-checker skips this for a ticket in `done/`); a failure
+there exits 1. It also exits 1 when a record or done-checker fails, or a tool crashes; report-only findings are `WARN`. Each tool still runs on its own. Limit: any earlier hand-close run for the ticket id counts as
+already recorded, so record the second closure of a reopened ticket with `record_hand_orchestrated_closure.py` itself.
 
 ## Host store for hook-written rows (parallel run)
 
