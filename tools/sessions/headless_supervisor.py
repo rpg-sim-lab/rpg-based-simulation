@@ -36,7 +36,7 @@ def _card_root(target: Target, worktree: Path) -> Path:
 def claim_and_prepare(state_root: Path, request: hr.RunRequest, settings_ref: str,
                       rulings: Path | None) -> tuple[hr.RunRecord, Target]:
     """Everything that can refuse happens before the record is written; the files follow the claim."""
-    limits = hw.load_limits(_REPO_ROOT)
+    limits = hw.load_limits(_REPO_ROOT, settings_ref)
     roster = load_roster(_REPO_ROOT)
     role = roster.role(request.role)
     if role is None:
@@ -87,11 +87,12 @@ def _watch(state_root: Path, record: hr.RunRecord, child: subprocess.Popen, fold
     return child.wait()
 
 
-def supervise(state_root: Path, record: hr.RunRecord, target: Target, timeout_s: int) -> None:
+def supervise(state_root: Path, record: hr.RunRecord, target: Target, timeout_s: int,
+              limits_ref: str | None = None) -> None:
     """Start the worker unless the run was stopped meanwhile, watch it, close the record."""
     folder = hr.run_dir(state_root, record.ticket_id, record.run_id)
     worktree = Path(record.worktree)
-    env = hw.worker_env(os.environ, record.seat, record.run_id, folder, hw.load_limits(_REPO_ROOT).worker_env)
+    env = hw.worker_env(os.environ, record.seat, record.run_id, folder, hw.load_limits(_REPO_ROOT, limits_ref).worker_env)
     argv = hw.worker_argv(target, record, folder, _card_root(target, worktree), timeout_s)
 
     def spawn() -> subprocess.Popen:
@@ -129,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
     os.dup2(log, sys.stdout.fileno())
     os.dup2(log, sys.stderr.fileno())
     try:
-        supervise(state_root, record, target, request.timeout_s)
+        supervise(state_root, record, target, request.timeout_s, a.settings_ref)
     finally:
         hr.notify_ended(state_root)
     return 0

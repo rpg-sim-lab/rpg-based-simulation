@@ -376,7 +376,7 @@ def test_the_shared_search_server_is_started_without_the_workers_identity(tmp_pa
 
 
 def test_the_worker_env_carries_the_light_test_settings_of_limits_yaml(tmp_path):
-    env = hw.worker_env({}, f"{ROLE}-3", "r1", tmp_path, hw.load_limits(_REPO_ROOT).worker_env)
+    env = hw.worker_env({}, f"{ROLE}-3", "r1", tmp_path, hw.load_limits(_REPO_ROOT, "HEAD").worker_env)
     assert env["PY"].endswith("/python") and "rpg-measure" in env["RPG_LIGHT_CACHE_DIR"]
 
 

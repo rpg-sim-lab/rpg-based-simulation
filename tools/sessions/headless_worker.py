@@ -19,6 +19,7 @@ from tools.sessions.launch import Target, build_command
 HEADLESS_DIR = Path("registries/headless")
 LIMITS_FILE = HEADLESS_DIR / "limits.yaml"
 KILL_AFTER_S = 30
+LIMITS_REF = "origin/main"  # limits and settings are read here, never from a working tree
 CHARS_PER_TOKEN = 4
 REMOVED_PREFIXES = ("CLAUDE",)
 REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK",
@@ -52,8 +53,8 @@ class Limits:
     worker_env: Mapping[str, str]  # extra variables of the worker
 
 
-def load_limits(root: Path) -> Limits:
-    raw = yaml.safe_load((root / LIMITS_FILE).read_text(encoding="utf-8"))
+def load_limits(root: Path, ref: str | None = None) -> Limits:
+    raw = yaml.safe_load(git_show(root, ref or LIMITS_REF, LIMITS_FILE.as_posix()))
     phases = {name: (int(p["timeout_min"]) * 60, float(p["budget_usd"])) for name, p in raw["phases"].items()}
     return Limits(int(raw["max_open_runs_per_host"]), int(raw["pack_cap_tokens"]), phases,
                   {str(k): str(v) for k, v in raw.get("worker_env", {}).items()})

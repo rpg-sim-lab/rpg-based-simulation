@@ -119,6 +119,9 @@ python3 -m tools.sessions.headless_cli end <ticket>   # removes the finished wor
 - A quiet worker (20 minutes without output) is `stalled` but still open; `stop` ends every process that carries its
   `HEADLESS_RUN_ID`. A command that drops the environment escapes that marker.
 - A planner session's start shows each open run it started, with its `wait` command.
+- `start` refuses unless the caller's `SESSION_ROLE` has `start_headless_worker` on `origin/main` and is the
+  `--planner`. Limits come from `origin/main` too: `--timeout` and `--budget` can only lower them, and
+  `--settings-ref` can only be `origin/main`. These are checks of this command, not a sandbox.
 
 ### Removing a finished worker's worktree
 
@@ -134,7 +137,7 @@ branch is kept. It refuses, names the check and changes nothing unless all of th
 - `git status` shows nothing but monitoring shards, and every ignored file is a known cache or generated copy.
 
 Monitoring rows the worker did not commit are appended to **your** branch's shard and read back first; commit them.
-The entry in `session_authority.yaml` is the owner's: until it is on `main`, `end` refuses.
+The entry in `session_authority.yaml` is the owner's: until it is on `main`, `start` and `end` refuse.
 
 ## Rules
 

@@ -16,8 +16,10 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
+from tools.sessions import headless_cli as hc  # noqa: E402
 from tools.sessions import headless_end as he  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
+from tools.sessions import headless_worker as hw  # noqa: E402
 from tools.sessions import session_start_hook as hook  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
 from tools.sessions.roster import AUTHORITY_REL_PATH, load_roster  # noqa: E402
@@ -32,7 +34,7 @@ FAKE_GH = '#!/bin/sh\nprintf "%s" "$GH_JSON"\nexit "${GH_RC:-0}"\n'
 GRANT = f"""authority:
   {PLANNER}:
     grants:
-      - action: [end_headless_worktree]
+      - action: [start_headless_worker, end_headless_worktree]
         scope: s
         date: 2026-12-23
         quote: q
@@ -65,6 +67,7 @@ class World:
         shutil.copy(_REPO_ROOT / ROLES_FILE, self.main / ROLES_FILE)
         _write(self.main, AUTHORITY_REL_PATH, grant)
         _write(self.main, SHARD, '{"row": 1}\n')
+        _write(self.main, hw.LIMITS_FILE, (_REPO_ROOT / hw.LIMITS_FILE).read_text(encoding="utf-8"))
         _commit(self.main, "init")
         _git(self.main, "remote", "add", "origin", str(origin))
         _git(self.main, "push", "-q", "origin", "main")
@@ -221,3 +224,65 @@ def test_the_planner_alone_is_told_of_its_open_runs(make, monkeypatch):
     assert hook.open_run_lines(roster.role(ROLE), ROLE, world.state) == []
     hr.update(world.state, "r1", ended_at="2026-12-23T01:00:00Z")
     assert hook.open_run_lines(roster.role(PLANNER), PLANNER, world.state) == []
+
+
+# ---- start --------------------------------------------------------------------------------------
+
+def _start(world: World, monkeypatch, *extra: str, environ: str = PLANNER, planner: str = PLANNER) -> None:
+    """`_granted_limits` as `start` runs it, in the scratch repository."""
+    monkeypatch.setattr(hc, "_REPO_ROOT", world.main)
+    monkeypatch.setenv("SESSION_ROLE", environ)
+    monkeypatch.delenv(hr.MARKER, raising=False)
+    args = hc._parser().parse_args(["start", "--ticket", "TCK-9", "--role", ROLE, "--phase", "build", "--step", "s",
+                                    "--planner", planner, "--worktree", str(world.wt), *extra])
+    return hc._granted_limits(args)
+
+
+def test_a_granted_planner_starts_with_the_limits_of_origin_main(make, monkeypatch):
+    world = make()
+    assert _start(world, monkeypatch) == (90 * 60, 15.0)
+    assert _start(world, monkeypatch, "--timeout", "10", "--budget", "1") == (600, 1.0)
+
+
+def test_limits_raised_only_in_the_callers_tree_have_no_effect(make, monkeypatch):
+    world = make()
+    raised = (world.main / hw.LIMITS_FILE).read_text().replace("budget_usd: 15", "budget_usd: 500")
+    (world.main / hw.LIMITS_FILE).write_text(raised)
+    _commit(world.main, "raised here only")
+    assert _start(world, monkeypatch)[1] == 15.0
+
+
+@pytest.mark.parametrize("extra,who,match", [
+    ((), {"environ": ROLE}, "^authority: "),
+    ((), {"planner": "agent-working-designer-u24"}, "is not you"),
+    (("--budget", "16"), {}, "--budget"),
+    (("--timeout", "91"), {}, "--timeout"),
+    (("--settings-ref", "HEAD"), {}, "--settings-ref"),
+])
+def test_each_start_refusal(make, monkeypatch, extra, who, match):
+    world = make()
+    with pytest.raises(hr.RunRefused, match=match):
+        _start(world, monkeypatch, *extra, **who)
+    assert hr.all_runs(world.state) == []
+
+
+def test_a_start_grant_only_on_the_callers_branch_is_refused(make, monkeypatch):
+    world = make(grant="authority: {}\n")
+    _write(world.main, AUTHORITY_REL_PATH, GRANT)
+    _commit(world.main, "grant here only")
+    with pytest.raises(hr.RunRefused, match="^authority: "):
+        _start(world, monkeypatch)
+
+
+def test_a_fourth_open_run_is_refused(make):
+    world = make()
+    limit = hw.load_limits(world.main).max_open_runs_per_host
+    for n in range(limit + 1):
+        request = hr.RunRequest(run_id=f"r{n}", ticket_id=f"TCK-{n}", role=ROLE, phase="build", step="s",
+                                planner=PLANNER, session_id="s", worktree=f"/w{n}", branch="b", base_sha="0",
+                                timeout_s=60, max_budget_usd=1.0)
+        if n < limit:
+            hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit)
+        else:
+            with pytest.raises(hr.RunRefused, match="limit is 3"):
+                hr.claim(world.state, request, st.process_identity(os.getpid()), 9, limit)

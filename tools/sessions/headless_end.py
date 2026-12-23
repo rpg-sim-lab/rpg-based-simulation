@@ -29,7 +29,8 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(_REPO_ROOT / "tools" / "agent-monitoring"))
 from monitoring_batch_identifier import resolve_batch_identifier  # noqa: E402
 
-ACTION = "end_headless_worktree"
+END_ACTION = "end_headless_worktree"
+START_ACTION = "start_headless_worker"
 AUTHORITY_REF = "origin/main"
 _OWNER_COMMENT = re.compile(r"#\d+ \d{6,}")
 SHARDS = (AGENT_MONITORING / "data").as_posix() + "/"
@@ -65,19 +66,19 @@ def _git(tree: Path, *args: str) -> str:
 
 # ---- the checks ----------------------------------------------------------------------------------
 
-def _check_authority(repo: Path, environ: Mapping[str, str]) -> None:
-    """The caller's grant, read from origin/main only: a grant on the caller's own branch does not count."""
+def check_authority(repo: Path, action: str, environ: Mapping[str, str]) -> str:
+    """The caller's seat, when origin/main grants it `action`: a grant on the caller's own branch does not count."""
     if environ.get(hr.MARKER):
-        raise _refuse("authority", "a headless worker may not end runs")
+        raise _refuse("authority", "a headless worker may not start or end runs")
     caller = environ.get("SESSION_ROLE", "")
     _git(repo, "fetch", "-q", "origin", "main")
     raw = yaml.safe_load(_git(repo, "show", f"{AUTHORITY_REF}:{AUTHORITY_REL_PATH.as_posix()}")) or {}
     for grant in ((raw.get("authority") or {}).get(caller) or {}).get("grants") or []:
         actions = grant.get("action")
         actions = [actions] if isinstance(actions, str) else actions or []
-        if ACTION in actions and _OWNER_COMMENT.search(str(grant.get("source", ""))):
-            return
-    raise _refuse("authority", f"{AUTHORITY_REF}:{AUTHORITY_REL_PATH.as_posix()} grants no {ACTION} "
+        if action in actions and _OWNER_COMMENT.search(str(grant.get("source", ""))):
+            return caller
+    raise _refuse("authority", f"{AUTHORITY_REF}:{AUTHORITY_REL_PATH.as_posix()} grants no {action} "
                   f"with an owner comment id to {caller or 'a session with no SESSION_ROLE'}")
 
 
@@ -238,7 +239,7 @@ def _restore(wt: Path, shard: _Shard) -> None:
 def end(repo: Path, state_root: Path, ticket_id: str, cwd: Path,
         environ: Mapping[str, str] = os.environ) -> Ended:
     """Run every check, save the unsaved rows, then `git worktree remove` without force."""
-    _check_authority(repo, environ)
+    check_authority(repo, END_ACTION, environ)
     run = _ticket_run(state_root, ticket_id)
     wt = Path(run.worktree).resolve()
     caller_tree = Path(_git(cwd, "rev-parse", "--show-toplevel").strip()).resolve()
