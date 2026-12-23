@@ -77,6 +77,7 @@ Not a gap: generated_frontier_3_42, simq_scale_stress_seed42 and swamp_border_wo
 - TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE (diagnosis, done)
 - TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP (parent)
 - TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE (the unreachable hall)
+- TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT (lands first)
 
 ## Related Docs
 - docs/mechanics/07_social_political_dynamics.md
@@ -166,6 +167,35 @@ The core change is sound: 26 over 25 settles the tie.
 6. Known, for the PR body in plain words: before this fix a hero whose hall cannot be reached still visited; now it does not (TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE).
 7. For the PR body: goals between 25 and 26 now lose to the join. Measured in lifecycle_full_coverage_world (seed 42, 200 ticks): body 24, a hero, at tick 17 takes the join over a route to form a party (25.16), and body 23, a hero, at tick 18 over a harvesting route (25.31). They join at ticks 66 and 47 and go back to routes; neither had a visit in the 200 ticks. More events change after that (combat_initiated 4 to 0, one goblin alive instead of dead): one seed and 200 ticks, no balance claim. In general an adventure route with raw 0.600 to 0.624 is in the band. By arithmetic from the code, not measured: a party member whose trust in the leader is under about 0.067, who now goes to join instead of following.
 
+### SimQ cells that moved: traces, 2026-12-24 (rpg-implementer-ubuntu, on rpg-planner-ubuntu's rulings)
+SimQ head run 51371949153 against base run 51375724299 (282d72a37): 891 cells, 182 rows differ, 61 fail the pillar compare, all in worlds with a guild hall. No key moved in a world without one. Not every cell is explained yet; see Open below.
+Traced pairs: base 282d72a37 against head a8961edb6, per tick, read only. Every 200 and 500 tick arm equals the GitHub rows on all 11 pillars; the 1,000-tick pair has no GitHub row, and its first 200 ticks equal the 200-tick arms. Readers and tables: branch evidence/guild-join-c-trace-kit (d1055a805).
+
+**Missed goal turns are a defect of main, not of this change.** With 10 places in the goal queue and the urgent tiers full, the background sweep serves one body (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT).
+
+| World, seed, ticks | Due turns cut by the queue, base / head | Other cause |
+|---|---|---|
+| lifecycle_full_coverage_world, 42, 200 | 138 / 157 | none |
+| urban_political, 123, 500 | 85 / 73 | none |
+| lifecycle_full_coverage_world, 42, 200, with the queue fix (c25326c88) on both arms | 37 / 39 | none |
+
+Normal early returns of the goal pass and dead bodies are not counted as cut. With the fix no body is cut more than N - 1 turns in a row (N = living bodies with the same due tick; only N = 2 and 3 occur in that world).
+
+**lifecycle_full_coverage_world, 42.** Heroes 24 and 23 join at tick 17 and 18 in a quiet hour (hp 100, hunger 0.9). The fight missing on head at 200 ticks (worker 7 against goblin 15) is delayed, not lost: 15 misses its goal turn at tick 126 on head; at 1,000 ticks it dies on both arms (tick 176 / 348). Combat kills at 1,000 ticks 6 / 5, deaths 7 / 6. With the queue fix on both arms the COMBAT gap falls from 7 / 0 events to 7 / 5.
+
+**urban_political, 123, 500 ticks.** Heroes 24 and 23 join at tick 57 and 138 (hp 100, hunger 2.8 and 6.9), are members by 64 and 155, and are alive at the end. They go on visiting: 40 and 100 ticks on the visit goal as members (103 and 120 on base).
+- The missing COGNITION event is `decision_divergence_detected`: body 13 writes it at tick 208 on base and is dead since 194 on head.
+- Deaths rise from 4 to 8, all in combat. Head loses two workers, the blacksmith and two merchants; base loses none of them. Scout 17, a bandit, dies at 199 on base, ringed by town bodies. On head it lives and makes four of those five kills. That the join is why 17 turned another way at tick 106 is not shown. Bandits kill workers and merchants on main too (run 51291042786), so the pair is not new.
+- At the five deaths nobody held a join goal. A member held a visit goal at two of them, 9 or more tiles away.
+
+**unit_selfmodel_pilot, 42, 200 ticks, head only (limit).** The three heroes score the join 25 times and never choose it. It scores 5.2; an adventure route wins the quiet turns with 8.2 to 12.1, and later resolve_blocker, recover or harvesting wins. One profile, one seed, 200 ticks. It fits the hall worlds that did not move, which are the ones with ENABLE_SELF_MODEL_COGNITION on.
+
+Open:
+- Whether deaths really rise. Early long run 51402597749 (this change plus the queue fix, evidence/guild-join-c-with-sweep-fix, b1750f2ce) against 51399336349 (the queue fix alone): 3 worlds, seeds 42-49, 7,200 ticks. The rules and the reader were fixed before either was opened.
+- Two stop rules that those records cannot answer, left to the final kit cells: a body that keeps choosing a join and never arrives; visits falling to zero in a world that had them.
+- FACTION in simq_routing_test 456, 500 ticks (3 to 1 events): not explained.
+- The queue fix lands first. Then main is merged here, and SimQ base and head, the long run, the kit cells and the slow tests are taken again. The PR accounts for every cell still moved.
+
 ## Test Summary
 GitHub, b26e82664, test.yml run 51241976223: every job green except two tests of tests/unit/observability/test_event_extractor_characterization.py [lifecycle_full_coverage_world], which compare with the recorded event rows that PR #1240 removes. No fixture was regenerated.
 
@@ -178,7 +208,7 @@ Ruling, rpg-planner-ubuntu, 2026-12-23: the two reds are class (a), the disclose
 
 The remaining slow tests of planned steps 1 and 4 (same src, data and tests as 77ec4d010, 2026-12-23): 8 passed, 0 failed, in 5 files: test_scenario_checkpointer.py 3, test_restored_body_senses.py 1, test_entity_death_authority_boundary.py 1, test_region_lead_is_walked_and_searched_through_kernel.py 2, test_health_never_exceeds_max_hp.py 1. An early signal: the head after the merge of main gets its own run.
 
-Not run: the grade regression, the behaviour kit, and a full crowded_frontier run.
+Not run at that time: the grade regression, the behaviour kit, and a full crowded_frontier run (for the first see the 2026-12-24 traces).
 
 Run data: 2805 run_* folders of this seat's own sessions (2026-11-19 to 2026-12-23) removed from this worktree's data/runs by id under S12 (#1045 7412804725), 1321 MB. Id list: /data/vboxuser/rpg-ubuntu-2-run-cleanup-20261223/run_ids.txt, sha256 4e71c42d9b4412206bb446fa4fa5e8fd8ea740385d831ff5c22f71ace81f6488.
 
@@ -188,6 +218,8 @@ After the merge of main 282d72a37 (8d), rpg-implementer-ubuntu, 2026-12-23, this
 - Import contracts 17 kept, 0 broken; code-health exit 0.
 - 8d (heroes are town_council): no difference found by reading. The join scorer, join phase, affinity, guild state and its apply read no faction.
 - No src, data or config line was edited by hand in the merge.
+
+Kit smoke, 2026-12-24, this host: crowded_frontier 42, 200 ticks, spied and plain twin equal on base and head, 0 spy errors.
 
 ## Files Changed
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.

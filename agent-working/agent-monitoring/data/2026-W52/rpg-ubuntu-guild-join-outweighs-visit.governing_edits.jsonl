@@ -1,3 +1,4 @@
 {"ts":"2026-12-23T15:40:05.212436Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/slow-regression.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-23T15:40:09.224373Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/slow-regression.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-23T15:59:30.815697Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T17:58:11.318994Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/nightly-batch.yml","basis":"mention","attempt":true}
