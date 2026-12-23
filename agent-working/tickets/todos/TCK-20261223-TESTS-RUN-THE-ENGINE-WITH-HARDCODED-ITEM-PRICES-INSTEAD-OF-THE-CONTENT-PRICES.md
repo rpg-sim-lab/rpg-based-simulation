@@ -1,0 +1,104 @@
+---
+status: active
+layer: testing
+authority: P1
+audience: agent
+ticket_id: TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES
+phase: open
+date: 2026-12-23
+tags: []
+---
+
+# TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES
+
+## Title
+Tests run the engine with hardcoded item prices instead of the content prices
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P1
+
+## Route
+R1
+
+## Estimate
+files 6; src S; layers 2
+
+## Request Summary
+Two runs of one commit and one seed ended differently (urban_political 42, 1000 ticks, commit 3b57a3401: SOCIAL 14.018 in the pytest guard, 13.776 in the measured k0 cell). The cause is the test setup, not the engine.
+
+The autouse fixture `_reset_item_registry` in tests/conftest.py installs an item table in which the hardcoded defaults of src/core/items.py win over the content catalog. A default without a value is worth 1. A command-line run uses the catalog. So any test that runs the engine in-process sees other prices than the game:
+
+| item | content value | value in tests |
+|---|---|---|
+| herb | 3 | 1 |
+| iron_ore | 12 | 1 |
+| iron_sword | 80 | 1 |
+| steel_sword | 144 | 1 |
+| leather_armor | 25 | 1 |
+| wooden_staff | 10 | 1 |
+
+The first sale of the run then pays another sum and the runs drift apart. Of the 15 runs that the guards share with the kit, per arm, 13 match their cell on every tick once each is paired with its own cell. The two that split do so at their first sale: urban_political 42 1000t (tick 689 on 3b57a3401, 859 on d4b3f3b4c) and unit_selfmodel_pilot 42 1000t (tick 687 on both).
+
+Traced from saved kit data by rpg-planner-ubuntu, 2026-12-23. It is not the bug that PR #1241 fixes.
+
+## Scope
+1. Tests that run the engine (at least the corpus guards that compare with the SimQ pins) use the content values.
+2. Decide what the hardcoded table is for: the content is the only price source by EXCH-01, so the better end state is that src/core/items.py holds no second set of values.
+3. List the tests that rely on the hardcoded values, and correct them by reading, not by re-pinning blindly.
+
+## Out of Scope
+- The SimQ re-pin (TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN). It must know whether this has landed: the pins come from command-line runs.
+
+## Acceptance Criteria
+- urban_political 42 1000t and unit_selfmodel_pilot 42 1000t give the same per-tick state hashes in the pytest guard and in the command-line run at one commit.
+- A test fails if an item's value in the test table differs from the content value.
+- Every changed expectation is listed with its reason.
+
+## Related Tickets
+- TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
+- TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST (possibly the same cause; not checked)
+- TCK-20260929-CATALOG-REGISTRY-TEST-LEAK (done)
+
+## Related Docs
+- docs/mechanics/03_economic_laws.md section 4
+
+## Related Stored Artifacts
+None. Trace: /data/vboxuser/r3b-trace/repeat/findings.md on the ubuntu host.
+
+## Related Code Areas
+- tests/conftest.py
+- src/core/items.py
+- src/systems/economy_systems/market.py
+
+## Assumptions / Open Questions
+- tests/conftest.py is shared: testing-planner reads the plan before the code.
+- Not dispatched.
+
+## Durable state, lifecycle and clocks
+None.
+
+## Problem
+A guard compares a run at test prices with a pin measured at game prices.
+
+## Approach
+Make the test table the content table, then fix the few tests that wanted the old numbers.
+
+## Revert Path
+Revert the PR.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
