@@ -98,9 +98,10 @@ Built 2026-12-21 on branch agent-working-root-conftest-lazy-src (dispatch from a
 - rpg-planner's AC5 read of fae5e356b was NEEDS_CHANGES, in its words: "A test file that imports src only in its bodies now fails when run alone if its first test imports src.engine.kernel. Executed: tests/cli/test_infra_isolation.py alone passes on main c43df02e0 and errors on the head." By reading, the same held for two files in `tests/unit/worldassembly/` (`test_hero_guild_routing_population_stability.py`, `test_throttled_kernel_smoke.py`). The cause was the known limit of the first build: the fixture failed the test instead of redirecting. Fixed at c3d537c37 (see Implementation Notes).
 - 2026-12-23 light run of `tests/tools/test_root_conftest_lazy_src.py` at the fix: 10 passed.
 - q294 (head c3d537c37): the first test of each of the 54 files that import no src at collection, each alone in its own process: 54 green, 0 red, 0 not run.
+- PR #1238 review: no CI lane ran the AC3 file (the unit lanes in `test.yml` list paths one by one and `tests/unit/` itself is not listed), so it moved to `tests/unit/core/`, which the core/world lane runs; no assertion or workflow change. It also turned `tests/tools/test_ci_workflow_test_coverage.py` red at 3cedc0485 (`ci_test_dir_covered:tests/unit`); after the move that file and the lazy tests: 42 passed (light run).
 
 ## Files Changed
-`tests/conftest.py`, `tests/tools/test_root_conftest_lazy_src.py`, `tests/unit/test_root_conftest_registry_isolation.py`.
+`tests/conftest.py`, `tests/tools/test_root_conftest_lazy_src.py`, `tests/unit/core/test_root_conftest_registry_isolation.py`.
 
 ## Completion Summary
 The root conftest imports `src` only when a test does; the canonical registry snapshots are taken at the first `src` import. AC5: rpg-planner APPROVED the `tests/` part at c3d537c37f24021e78f6e4b917c9e80415e225bd (2026-12-23). For the approval it read the diff fae5e356b..c3d537c37 under `tests/` and the q294 result; it ran no test itself and did not review the part of the branch outside `tests/`. A later commit under `tests/` needs a new read.

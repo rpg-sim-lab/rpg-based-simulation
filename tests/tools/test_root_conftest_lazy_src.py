@@ -1,7 +1,7 @@
 """TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT: the root tests/conftest.py imports src only when something imports it.
 
 Every test runs a child process, so this file imports no src itself and runs in the light lane. The registry fixtures'
-own behaviour in a src-using run is `tests/unit/test_root_conftest_registry_isolation.py`.
+own behaviour in a src-using run is `tests/unit/core/test_root_conftest_registry_isolation.py`.
 """
 from __future__ import annotations
 
