@@ -21,7 +21,8 @@ LIMITS_FILE = HEADLESS_DIR / "limits.yaml"
 KILL_AFTER_S = 30
 CHARS_PER_TOKEN = 4
 REMOVED_PREFIXES = ("CLAUDE",)
-REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK")
+REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK",
+                "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")  # workers use the subscription sign-in: a key would bill money
 
 WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.

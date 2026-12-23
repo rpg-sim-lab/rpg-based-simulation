@@ -230,6 +230,24 @@ def test_every_script_and_report_flag_the_worker_rules_name_is_one_the_worker_ma
         hc._parser().parse_args(["report", "--status", "ok", flag, value])
 
 
+@pytest.mark.parametrize("command,refused", [
+    ("pytest tests/tools", True), ("pytest --version", True), ("python3 -m pytest --version", True),
+    ("python -m pytest -q", True), (".venv/bin/python3 -m pytest -q", True), ("cd /tmp && pytest -q", True),
+    ("python3 -m tools.sessions.headless_cli end TCK-NONE", True), ("python3 tools/sessions/headless_cli.py end T", True),
+    ("python3 tools/sessions/headless_cli.py start --help", True), ("python3 tools/sessions/headless_cli.py stop r", True),
+    ("/mnt/data2/rpg-measure/lib/rpg_light.sh /w tests/tools/test_x.py", False),
+    ('python3 -m tools.sessions.headless_cli report --status ok --command "pytest: 3 passed" '
+     '--evidence "the end of the run"', False),
+])
+def test_direct_pytest_and_end_are_refused_and_the_light_script_and_report_are_not(command, refused):
+    assert any(hs.rule_matches(r, "Bash", command) for r in _settings_deny()) is refused
+
+
+def test_an_inherited_api_key_never_reaches_the_worker(tmp_path):
+    env = hw.worker_env({"ANTHROPIC_API_KEY": "k", "ANTHROPIC_AUTH_TOKEN": "t", "HOME": "/h"}, "seat", "r1", tmp_path)
+    assert env["HOME"] == "/h" and not {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"} & set(env)
+
+
 # ---- reconcile ------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("events,report,expected", [((INIT, RESULT), {"status": "ok"}, "ok"), ((INIT,), {}, "died")])

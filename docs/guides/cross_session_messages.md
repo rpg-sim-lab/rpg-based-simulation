@@ -93,7 +93,8 @@ the ledger. Lines live under the session state root, never in the repo.
 ## Headless workers
 
 A planner can hand one bounded step to a disposable `claude -p` worker instead of messaging a long-lived implementer
-(C1; `tools/sessions/headless_cli.py`). Not used for real work until the owner has answered on the worker's limits.
+(C1; `tools/sessions/headless_cli.py`). Allowed for `agent-working-planner-u24` with `agent-working-implementer-u24`
+workers (#1093 7978657505), one at a time for now.
 
 ```bash
 python3 -m tools.sessions.headless_cli start --ticket <TCK> --role agent-working-implementer-u24 --phase build \
