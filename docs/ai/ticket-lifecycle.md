@@ -598,12 +598,12 @@ pre-check, `tools/gate_checks/mechanics_auditor_static.py::verify_entry_test_pat
    TCK-20260708-DATA-RUNS-CLEANUP-TIMING; this step now typically finds nothing to remove).
 6. **Self-verification** (`bash()`, orchestrator-level — not the finalize agent's own prose report):
    runs `tools/gate_checks/done_checker_static.py::run_finalize_selfcheck(ticket_id, tier)` to
-   confirm steps 2-4 above actually landed, aggregating 4 checks (as of
-   `TCK-20260709-REGISTRY-REGEN-ON-CLOSE`, up from 3): `agent-working/stored_artifacts/` complete,
-   `agent-working/staging_artifacts/` gone, ticket in `agent-working/tickets/done/`, exactly one `working_log.csv` row, and
+   confirm steps 2-4 above actually landed, aggregating 5 checks: `agent-working/stored_artifacts/` complete,
+   `agent-working/staging_artifacts/` gone, ticket in `agent-working/tickets/done/`, that ticket's frontmatter valid for `done/`
+   (`done_frontmatter_valid`), exactly one `working_log.csv` row, and
    the closing ticket's entry present in a freshly generated registry (temp copy; `docs/REGISTRY.yaml` is an untracked local file). The stored-artifacts,
    staging-gone and working-log conditions are report-only (`WARN`, recorded in the gate ledger); a
-   `FAIL` of the other two (or unparseable script output) returns `FINALIZE_INCOMPLETE` with `failing_items` instead of
+   `FAIL` of the other three (or unparseable script output) returns `FINALIZE_INCOMPLETE` with `failing_items` instead of
    falling through to `DONE`.
 7. **Write agent monitoring records** (`writeMonitoring`): appends one run entry to `agent-working/agent-monitoring/data/YYYY-Www/runs.jsonl` and one event per phase to `agent-working/agent-monitoring/data/YYYY-Www/events.jsonl` — status is `DONE` if the self-check passed, `FINALIZE_INCOMPLETE` otherwise. This step is non-fatal — if the write fails, it logs a WARNING and the workflow still returns its computed status.
 8. **Refresh the knowledge-search index** (added by `TCK-20260802-DOC-UPDATE-DISCIPLINE`, runs

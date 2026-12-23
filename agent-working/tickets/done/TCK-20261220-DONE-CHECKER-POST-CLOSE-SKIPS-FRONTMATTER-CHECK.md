@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-DONE-CHECKER-POST-CLOSE-SKIPS-FRONTMATTER-CHECK
-phase: inprogress
+phase: done
 date: 2026-12-20
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,7 @@ tags: [ai, governance, delivery]
 done_checker_static passes a closed ticket whose frontmatter still says phase: open, because a post-close run skips precheck and finalize never checks frontmatter
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -68,7 +68,7 @@ tools/gate_checks/done_checker_static.py (`run_finalize_selfcheck`), tools/valid
 N/A: no src change.
 
 ## Problem
-A hand-closed ticket with wrong frontmatter passes the close checker and fails CI instead.
+A hand-closed ticket with wrong frontmatter passes the close checker and fails CI instead. Cause: tools/gate_checks/done_checker_static.py:1756 (`main`) runs only finalize for a ticket already in done/, and finalize had no frontmatter check.
 
 ## Approach
 Run the location-aware frontmatter check in finalize too.
@@ -86,8 +86,15 @@ Revert the commit.
 Run with `rpg_light.sh`:
 - `tests/tools/test_done_checker_static.py`: first run 1 failed, 191 passed (`test_disposition_closure_passes_full_finalize_selfcheck`, non-canonical fixture); after the fixture fix, 192 passed.
 - `test_done_checker_report_only.py`, `test_gate_verdicts.py`, `test_finalize_knowledge_index_refresh.py`, `test_proof_plan_advisory.py`, `test_cited_evidence_advisory.py`, `test_close_sequence_repairs.py` (all in `tests/tools/`): 91 passed.
-- ruff: not run.
+- After merging main (35be93cec), 2026-12-23: these files plus `test_close_ticket.py`, 317 passed.
+- ruff: the tools file has no new finding against main; the test file has 22 new ones (missing annotations and docstrings, kinds it already carries). Not a blocking gate for tools/ or tests/.
+- mypy (`--explicit-package-bases`) on both files: 26 errors, the same as on main.
 
 ## Files Changed
+- tools/gate_checks/done_checker_static.py
+- tests/tools/test_done_checker_static.py
+- docs/agent-monitoring/schema.md
+- docs/ai/ticket-lifecycle.md
 
 ## Completion Summary
+A post-close done-checker run now fails a done/ ticket whose frontmatter is invalid or does not say historical/done (`done_frontmatter_valid`, blocking).
