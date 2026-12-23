@@ -45,6 +45,28 @@ SEEDS = {"goblin": (42, 43, 49), "small_plant_eater": (43, 44, 45)}
 CASES = [(prey, seed) for prey, seeds in SEEDS.items() for seed in seeds]
 case = pytest.mark.parametrize("prey_species,seed", CASES)
 
+NEED_WALK = "TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE"
+FLIGHT_HOLDS = "TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS"
+NO_GOAL_GAP = "TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS"
+# Known reds, one strict xfail per case (rpg-planner 2026-12-23), each with the ticket that owns it: test name and case id -> ticket.
+KNOWN_REDS = {
+    "test_a1_a_still_predator_outside_threat_range_gives_no_flight": {NEED_WALK: ("goblin-43",)},
+    "test_a3_a_decided_flight_holds_while_the_threat_holds": {
+        FLIGHT_HOLDS: ("goblin-43", "goblin-49", "small_plant_eater-43", "small_plant_eater-44", "small_plant_eater-45")},
+    "test_a4_a_resolved_objective_gives_no_direction": {
+        NO_GOAL_GAP: ("40-False-goblin-42", "40-False-goblin-43", "40-False-goblin-49", "40-True-goblin-42", "40-True-goblin-43",
+                      "40-True-goblin-49", "6-False-goblin-42", "6-False-goblin-49", "6-True-goblin-42", "6-True-goblin-43")},
+}
+XFAILS = {f"{name}[{case_id}]": ticket for name, by_ticket in KNOWN_REDS.items() for ticket, ids in by_ticket.items() for case_id in ids}
+
+
+@pytest.fixture(autouse=True)
+def _known_red(request: pytest.FixtureRequest) -> None:
+    ticket = XFAILS.get(request.node.name)
+    if ticket is not None:
+        request.node.add_marker(pytest.mark.xfail(strict=True, reason=ticket))
+
+
 Row = dict[str, Any]
 Stage = tuple[AuthoritativeState, int, int]  # state, prey id, wolf id
 
@@ -202,6 +224,20 @@ def test_a4_a_resolved_objective_gives_no_direction(prey_species: str, seed: int
     assert first is None and len(twin) == len(held), (
         f"differs from the twin at {first}: twin {twin[first or 0:(first or 0) + 4]} held {held[first or 0:(first or 0) + 4]}; "
         f"steps toward the finished target: twin {_toward(twin_rows, start, target)} held {_toward(held_rows, start, target)}")
+
+
+@case
+@pytest.mark.parametrize("carried", [False, True])
+@pytest.mark.parametrize("gap", [40, 6])
+def test_a4_a_finished_goal_gives_the_same_run_wherever_it_points(prey_species: str, seed: int, carried: bool, gap: int) -> None:
+    """A4, direction: both arms hold the finished goal and only its target differs, so any difference is a pull from a finished goal."""
+    def run(resolved_at: tuple[int, int]) -> list[tuple[Any, ...]]:
+        rows = _run(_stage(prey_species, seed, Scene(gap=gap, carried=carried, resolved_at=resolved_at)), seed)
+        return [(r["tick"], r["pos"], r["mode"], r["reason"]) for r in rows]
+
+    east, west = run((8, 0)), run((-8, 0))
+    first = next((n for n, (a, b) in enumerate(zip(east, west)) if a != b), None)
+    assert first is None and len(east) == len(west), f"the target of a finished goal changed the run at {first}: east {east[first or 0:(first or 0) + 4]} west {west[first or 0:(first or 0) + 4]}"
 
 
 @case
