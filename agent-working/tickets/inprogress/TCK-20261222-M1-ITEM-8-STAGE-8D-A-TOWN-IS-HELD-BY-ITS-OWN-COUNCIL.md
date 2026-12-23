@@ -136,7 +136,7 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
   That alarm is step A (bodies that see or hear a hit may come) of `TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT`, in work on u24. Step A only answers attackers the town's holder is hostile to, so this row is what will let guards answer lizardfolk there too.
 - Whichever of the two PRs (this one, or the one for `TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT`) lands second reruns the other's scenario tests.
 - For the PR body, orcs: today the heroes may already choose to fight an orc they perceive within 10 tiles. New: orcs are hostile to the heroes too, the heroes are hostile to orcs at any distance, and towns stop serving and hiring orcs. With #1203's company count, an orc judges a trio member or a townsperson one band stronger when at least two such companions stand within 4 tiles of it; before, trio and townspeople did not count for each other.
-- For the PR body, regenerated files: 21 `compile_context.json` files (the `person` trait) and 8 `world_compile_report.json` hashes also carry drift that was already on main, not from 8d.
+- For the PR body, regenerated files (one line, rpg-planner-ubuntu 2026-12-23): already stale on main, not from 8d: the `person` trait (21 compile contexts), `state_hash` (8 compile reports), `canonical_state_hash` (12) and the order of three terrain warnings (10 worlds).
 - The frontier_marches kit cell also counts who strikes first, townsperson or lizardfolk. Townspeople starting most of those fights, or their deaths rising clearly against BASE, is a stop: report it.
 - Filed, not built: `TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT`.
 - Divergence number: 2.286 (taken at the final merge of main, 1e60394da; 2.284 stays free for u24). Renumbered from 2.282 in: divergence record, ch03, ch07, `regional_sovereignty.md`, the runtime contract, `politics-authority.md`, TOWN-206, WORLD-107.
@@ -167,6 +167,23 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
 - The committed `resolved/` files still name the old owner until step 7.
 
 ## Test Summary
+
+After the final merge of main (2026-12-23, 15:23 to 15:37, head 4e4bda20a, BASE for the kit 1e60394da), without the slow marks: 2,341 passed, 0 failed.
+
+| directory or file | passed | not run (slow) | other |
+|---|---|---|---|
+| tests/unit/world | 783 | 0 | |
+| tests/unit/worldassembly | 183 | 34 | |
+| tests/unit/worldbuilding | 438 | 1 | |
+| tests/unit/content | 430 | 0 | |
+| tests/unit/content_semantics | 28 | 0 | |
+| tests/integration/world | 24 | 3 | |
+| tests/integration/worldassembly | 177 | 0 | |
+| tests/mechanic_scenarios | 253 | 6 | 2 xfailed, 1 xpassed |
+| tests/tools/test_corpus_registry.py | 12 | 0 | |
+| tests/unit/observability/test_event_extractor_characterization.py | 13 | 0 | |
+
+Stage `early` (2026-12-23, head 2d0491ddc): the words-removed red proof failed in its 2 cases as expected; the 3 @slow tests of `tests/mechanic_scenarios` passed. Those 3 cover recorded deaths and a region search, so they show no breakage, not that 8d's own behaviour works.
 
 Stage `first` of the test plan, 2026-12-22, BASE a166462ad. `scoped` and `slow` have not run.
 
