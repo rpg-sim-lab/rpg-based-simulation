@@ -197,6 +197,28 @@ def test_module_loaded_from_a_file_location_disqualifies(tmp_path: Path) -> None
     assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        "HOOK = '.git/hooks/post-commit'\n",
+        "HOOK = 'Pre-Push'\n",
+        "ARGS = ['-c', 'core.hooksPath=x']\n",
+        "ARGS = ['config', 'merge.mine.driver', 'sh']\n",
+        "ARGS = ['-c', 'filter.x.smudge=sh']\n",
+    ],
+)
+def test_git_started_programs_disqualify(tmp_path: Path, body: str) -> None:
+    """Git started programs disqualify."""
+    _plant(tmp_path, {**BASE, "tests/tools/test_a.py": body})
+    assert "tests/tools/test_a.py" in _excluded(_scan(tmp_path))
+
+
+def test_hook_name_in_a_docstring_is_prose(tmp_path: Path) -> None:
+    """Hook name in a docstring is prose."""
+    _plant(tmp_path, {**BASE, "tests/tools/test_a.py": "def test_a():\n    \"\"\"post-commit\"\"\"\n"})
+    assert _scan(tmp_path)["allowlisted"] == ["tests/tools/test_a.py"]
+
+
 LAZY_SRC = "def load():\n    import src.x\n"
 
 
@@ -232,13 +254,13 @@ def test_load_time_import_in_root_conftest_excludes_all(tmp_path: Path, body: st
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _run_under_real_root_conftest(root: Path, body: str) -> subprocess.CompletedProcess[str]:
+def _run_under_real_root_conftest(root: Path, body: str, *options: str) -> subprocess.CompletedProcess[str]:
     """Run one planted test with a copy of the repository's root conftest and the src block on."""
     probe = "def count_drain_workers():\n    return 0\n"
     _plant(root, {**BASE, "pytest.ini": "[pytest]\n", "tests/__init__.py": "", "tests/tools/memory_probe.py": probe, "tests/tools/test_x.py": body})
     shutil.copy(REPO_ROOT / "tests" / "conftest.py", root / "tests" / "conftest.py")
     return subprocess.run(
-        [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/tools/test_x.py"],
+        [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", *options, "tests/tools/test_x.py"],
         cwd=root, env={**os.environ, "RPG_BLOCK_SRC_IMPORT": "1"}, capture_output=True, text=True, check=False,
     )
 
@@ -257,6 +279,14 @@ def test_src_block_fails_the_session(tmp_path: Path, body: str) -> None:
     result = _run_under_real_root_conftest(tmp_path, body)
     assert result.returncode != 0, result.stdout
     assert "BLOCKED src import: src during tests/tools/test_x.py::test_x" in result.stdout
+
+
+def test_src_block_fails_at_once_when_src_is_already_loaded(tmp_path: Path) -> None:
+    """Src block fails at once when src is already loaded."""
+    _plant(tmp_path, {"early.py": "import src.x\n"})
+    result = _run_under_real_root_conftest(tmp_path, "def test_x():\n    pass\n", "-p", "early")
+    assert result.returncode != 0
+    assert "already imported" in result.stdout + result.stderr
 
 
 def test_src_block_lets_a_src_free_test_pass(tmp_path: Path) -> None:
@@ -317,7 +347,7 @@ def test_runner_command_is_capped_and_lists_only_allowlisted(tmp_path: Path, cap
     _plant(tmp_path, {**BASE, "tests/tools/test_a.py": "import json\n", "tests/tools/test_b.py": "import src.x\n"})
     assert preflight_run.main(["--root", str(tmp_path), "--dry-run", "--timeout", "30"]) == 0
     command = capsys.readouterr().out
-    assert command.startswith("timeout 30 nice -n 19 env PY=")
+    assert command.startswith("timeout -k 10 30 nice -n 19 env PY=")
     assert "RPG_BLOCK_SRC_IMPORT=1" in command
     assert "RPG_LIGHT_CACHE_DIR=" in command
     assert "rpg_light.sh" in command

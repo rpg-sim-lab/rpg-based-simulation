@@ -33,7 +33,7 @@ def build_command(root: Path, files: list[str], timeout_seconds: int, python: Pa
     """The capped command: wall-clock timeout, lowest CPU priority, memory-capped scope, -B pytest, no cache writes in repo."""
     env = [f"PY={python}", "RPG_BLOCK_SRC_IMPORT=1", f"RPG_LIGHT_CACHE_DIR={LIGHT_CACHE_DIR}"]
     launcher = ["env", *env, str(lib_dir / "rpg_light.sh"), str(root), "-q", *files]
-    return ["timeout", str(timeout_seconds), "nice", "-n", "19", *launcher]
+    return ["timeout", "-k", "10", str(timeout_seconds), "nice", "-n", "19", *launcher]
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import re
 import sys
 from collections import deque
 from collections.abc import Iterator
@@ -36,6 +37,17 @@ SHELL_CALLS = frozenset({"getoutput", "getstatusoutput"})
 OS_LAUNCH_PREFIXES = ("system", "popen", "exec", "spawn", "posix_spawn")
 ASYNC_LAUNCHES = frozenset({"create_subprocess_exec", "create_subprocess_shell", "subprocess_exec", "subprocess_shell"})
 ALLOWED_PROGRAMS = frozenset({"git", "du", "df", "tar", "sleep"})
+GIT_HOOK_NAMES = frozenset(
+    """applypatch-msg pre-applypatch post-applypatch pre-commit pre-merge-commit prepare-commit-msg commit-msg
+    post-commit pre-rebase post-checkout post-merge pre-push pre-receive update proc-receive post-receive post-update
+    reference-transaction push-to-checkout pre-auto-gc post-rewrite sendemail-validate fsmonitor-watchman
+    post-index-change""".split()
+)
+# Git settings that make git start a program; compared without case, as git does.
+GIT_RUNS_A_PROGRAM = re.compile(
+    r"core\.hookspath|core\.fsmonitor|core\.sshcommand|ext::|\balias\."
+    r"|\bmerge\.[^\s=]+\.driver\b|\bdiff\.[^\s=]+\.(?:command|textconv)\b|\bfilter\.[^\s=]+\.(?:clean|smudge|process)\b"
+)
 ROOT_CONFTEST = Path("tests") / "conftest.py"
 DEFAULT_TEST_DIR = Path("tests") / "tools"
 
@@ -158,6 +170,22 @@ def _launch_unknowns(tree: ast.AST, aliases: dict[str, str]) -> list[str]:
     return unknowns
 
 
+def _git_program_starts(tree: ast.AST) -> list[str]:
+    """String constants naming a git hook or a setting through which git starts a program; docstrings are skipped."""
+    prose = {id(node.value) for node in ast.walk(tree) if isinstance(node, ast.Expr)}
+    found: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in prose:
+            text = node.value.casefold()
+            name = text.rsplit("/", 1)[-1]
+            setting = GIT_RUNS_A_PROGRAM.search(text)
+            if name in GIT_HOOK_NAMES:
+                found.append(f"git may start a program (hook name {name})")
+            elif setting:
+                found.append(f"git may start a program (setting {setting.group(0)})")
+    return found
+
+
 def parse_module(path: Path, package: str, load_time_only: bool = False) -> ModuleInfo:
     """Collect dotted import targets and unknown constructs of ``path`` without executing it.
 
@@ -187,6 +215,7 @@ def parse_module(path: Path, package: str, load_time_only: bool = False) -> Modu
         ):
             info.unknowns.append("pytest_plugins")
     info.unknowns.extend(_launch_unknowns(tree, aliases))
+    info.unknowns.extend(_git_program_starts(tree))
     return info
 
 
