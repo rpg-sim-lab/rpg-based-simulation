@@ -97,7 +97,9 @@ a bare name imported after a sys.path insert (tools/, tests/, codebase/) is now 
 Result on this tree: 149 listed, 240 excluded of 389 (testing-planner's estimate was 234 listed). The scan now takes about 10 s (was 1.4 s).
 
 ## Test Summary
-12-23, after the ruled rules: 76 passed via the live rpg_light.sh (test_preflight_scan.py, test_root_conftest_lazy_src.py, test_conftest_resource_budget.py). ruff clean on the two tools files and the test; code-health ratchet rc=0 on the 4 files; mypy clean on the 2 tools files. The full allowlist has NOT been run: first use waits for testing-planner's check.
+12-23, after the ruled rules: 76 passed via the live rpg_light.sh (test_preflight_scan.py, test_root_conftest_lazy_src.py, test_conftest_resource_budget.py). ruff clean on the two tools files and the test; code-health ratchet rc=0 on the 4 files; mypy clean on the 2 tools files. 
+Git-started programs (testing-planner's check, 12-23): a file naming a git hook or a setting that makes git run a program is excluded; the bare word "update" passes, `hooks/update` does not. 149 to 148, removing only test_post_commit_reindex_opt_in.py.
+First full run at 3cbbe0f7a (preflight_run, block on): rc=0, 2292 collected = 2275 passed + 17 skipped, 0 failed, no BLOCKED src import. Wall 112 s against the 120 s timeout; pytest's own 95 s. Peak memory 1073741824 bytes, which is the scope's MemoryMax (the cgroup figure counts page cache; no OOM). The 8 s margin and the reached cap are open for testing-planner.
 
 ## Files Changed
 - tests/conftest.py (src block behind RPG_BLOCK_SRC_IMPORT)
