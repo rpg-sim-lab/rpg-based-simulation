@@ -26,8 +26,10 @@ REMOVED_VARS = ("AI_AGENT", "SESSION_ROLE", "SEAT", "GH_TOKEN", "GITHUB_TOKEN", 
 WORKER_RULES = """## Worker rules
 - Do the one step above, then report and stop. Do not /clear and do not restate the ticket.
 - A refused call means: report `blocked`. Never work around it.
-- Tests run only through rpg_light.sh or a queued job (host_ask.sh, then host_wait.sh in rounds of 540 s); if the job
+- Tests run only through rpg_light.sh or a queued job (host_ask.sh, then host_wait.sh in rounds of 540 s). PY and
+  RPG_LIGHT_CACHE_DIR are already set: call rpg_light.sh with no `VAR=` prefix, which would be refused. If the job
   is still waiting, report `waiting_host` with its id.
+- Run git in your own directory: `git -C` and `git -c` are refused.
 - Commit locally. Never push or open a PR: the planner does both. You have no GitHub credentials; do not fetch.
 - Last action: `python3 -m tools.sessions.headless_cli report --status <ok|question|waiting_host|blocked|failed> ...`
 """
@@ -38,12 +40,14 @@ class Limits:
     max_open_runs_per_host: int
     pack_cap_tokens: int
     phases: Mapping[str, tuple[int, float]]  # phase -> (timeout seconds, budget USD)
+    worker_env: Mapping[str, str]  # extra variables of the worker
 
 
 def load_limits(root: Path) -> Limits:
     raw = yaml.safe_load((root / LIMITS_FILE).read_text(encoding="utf-8"))
     phases = {name: (int(p["timeout_min"]) * 60, float(p["budget_usd"])) for name, p in raw["phases"].items()}
-    return Limits(int(raw["max_open_runs_per_host"]), int(raw["pack_cap_tokens"]), phases)
+    return Limits(int(raw["max_open_runs_per_host"]), int(raw["pack_cap_tokens"]), phases,
+                  {str(k): str(v) for k, v in raw.get("worker_env", {}).items()})
 
 
 def git_show(root: Path, ref: str, path: str) -> str:
@@ -79,9 +83,11 @@ def write_run_files(folder: Path, files: RefFiles, pack: str) -> None:
     (folder / "mcp.json").write_text(files.mcp, encoding="utf-8")
 
 
-def worker_env(base: Mapping[str, str], seat: str, run_id: str, folder: Path) -> dict[str, str]:
+def worker_env(base: Mapping[str, str], seat: str, run_id: str, folder: Path,
+               extra: Mapping[str, str] | None = None) -> dict[str, str]:
     """The planner's environment without its identity and credentials, plus the worker's own."""
     env = {k: v for k, v in base.items() if not k.startswith(REMOVED_PREFIXES) and k not in REMOVED_VARS}
+    env.update(extra or {})
     env.update({
         "SESSION_ROLE": seat, "SEAT": seat, hr.MARKER: run_id, "GH_CONFIG_DIR": str(folder / "gh"),
         "GIT_SSH_COMMAND": "/bin/false", "GIT_TERMINAL_PROMPT": "0",

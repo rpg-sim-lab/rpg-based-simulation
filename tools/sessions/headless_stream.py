@@ -94,6 +94,18 @@ def parse_stream(path: Path) -> StreamSummary:
                          float(cost) if cost is not None else None, peak, tuple(denied.values()))
 
 
+UNTRUSTED_TEXT = "this workspace has not been trusted"
+
+
+def untrusted_workspace(err_path: Path) -> str | None:
+    """The line of claude's stderr that says it dropped the project's allow rules for an untrusted folder."""
+    try:
+        text = err_path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    return next((line.strip() for line in text.splitlines() if UNTRUSTED_TEXT in line), None)
+
+
 def extra_tools(tools: Sequence[str] | None) -> list[str]:
     """Tools in the init event that a worker must not have."""
     return sorted(t for t in tools or () if t not in ALLOWED_TOOLS and not t.startswith(ALLOWED_TOOL_PREFIX))

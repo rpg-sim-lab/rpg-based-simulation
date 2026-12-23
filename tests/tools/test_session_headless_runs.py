@@ -212,7 +212,7 @@ def test_a_hook_refusal_is_not_ours():
 def test_the_settings_file_keeps_the_four_edit_guards_and_the_three_queue_allows():
     settings = json.loads((_REPO_ROOT / hw.HEADLESS_DIR / f"{ROLE}.json").read_text(encoding="utf-8"))["permissions"]
     assert {"Edit(**/CLAUDE.md)", "Write(**/CLAUDE.md)", "Bash(gh *)", "Bash(git push *)",
-            "Bash(python3 *headless_cli stop*)"} <= set(settings["deny"])
+            "Bash(git -C *)", "Bash(git -c *)", "Bash(python3 *headless_cli stop*)"} <= set(settings["deny"])
     assert [a.split("/")[-1] for a in settings["allow"]] == ["rpg_light.sh *)", "host_ask.sh *)", "host_wait.sh *)"]
 
 
@@ -341,6 +341,11 @@ def test_the_shared_search_server_is_started_without_the_workers_identity(tmp_pa
     monkeypatch.setattr(search_shared.subprocess, "Popen", popen)
     search_shared._spawn(tmp_path, tmp_path / "knowledge.db")
     assert seen["PATH"] and not set(seen) & {hr.MARKER, "SEAT", "SESSION_ROLE", "GH_CONFIG_DIR", "GIT_SSH_COMMAND"}
+
+
+def test_the_worker_env_carries_the_light_test_settings_of_limits_yaml(tmp_path):
+    env = hw.worker_env({}, f"{ROLE}-3", "r1", tmp_path, hw.load_limits(_REPO_ROOT).worker_env)
+    assert env["PY"].endswith("/python") and "rpg-measure" in env["RPG_LIGHT_CACHE_DIR"]
 
 
 def test_seat_status_shows_open_runs_only(tmp_path):

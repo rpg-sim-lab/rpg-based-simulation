@@ -81,6 +81,7 @@ class RunRecord:
     timed_out: bool = False
     denials: list = field(default_factory=list)  # {tool, command, reason, ours, owner_sentence}
     bad_tools: list = field(default_factory=list)
+    start_error: str | None = None  # why the worker could never have done its step
     peak_context_tokens: int = 0
     cost_usd: float | None = None
     reported_status: str | None = None
@@ -308,14 +309,15 @@ def _close_unlocked(root: Path, record: RunRecord, rc: int | None) -> RunRecord:
     deny, ask = _read_rules(folder)
     denials = [_denial_row(d, record.ticket_id, deny, ask) for d in stream.denials]
     bad = record.bad_tools or hs.extra_tools(stream.tools)
+    start_error = hs.untrusted_workspace(folder / "worker.err")
     past = _now() >= datetime.strptime(record.deadline_at, _TS).replace(tzinfo=timezone.utc)
     status, timed_out = hs.final_status(hs.Outcome(
-        bool(bad), record.stop_requested, any(not d["ours"] for d in denials), rc, stream.has_result, past,
+        bool(bad or start_error), record.stop_requested, any(not d["ours"] for d in denials), rc, stream.has_result, past,
         stream.result_is_error, report.get("status")))
     head, changed = _observed_work(record)
     return _update(
         root, record.run_id, status=status, ended_at=_stamp(_now()), rc=rc, timed_out=timed_out, denials=denials,
-        bad_tools=bad, peak_context_tokens=stream.peak_context_tokens, cost_usd=stream.cost_usd,
+        bad_tools=bad, start_error=start_error, peak_context_tokens=stream.peak_context_tokens, cost_usd=stream.cost_usd,
         reported_status=report.get("status"), head_sha=head, changed_files=changed,
         commands=report.get("commands", []), evidence=report.get("evidence", []), question=report.get("question"),
         question_for=report.get("question_for"), open_questions=report.get("open_questions", []),
@@ -390,6 +392,8 @@ def _one_line(text: str) -> str:
 def _planner_summary(record: RunRecord) -> str:
     ours = sum(1 for d in record.denials if d["ours"])
     parts = [f"{record.ticket_id} {record.phase} run {record.run_id}: {record.status}"]
+    if record.start_error:
+        parts.append(record.start_error[:200])
     if ours:
         parts.append(f"{ours} calls refused by the worker's own limits")
     if record.question:

@@ -37,7 +37,9 @@ if mode == "ignore-term":
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
 tools = ["Bash", "Read", "Edit", "Write"] + (["SendMessage"] if mode == "bad-tools" else [])
 say(type="system", subtype="init", tools=tools)
-if mode in ("ignore-term", "bad-tools", "hang"):
+if mode == "untrusted":
+    print("Ignoring 49 permissions.allow entries: this workspace has not been trusted.", file=sys.stderr, flush=True)
+if mode in ("ignore-term", "bad-tools", "hang", "untrusted"):
     time.sleep(40)
 if mode == "leftover":
     subprocess.Popen(["sleep", "2"], start_new_session=True)
@@ -202,6 +204,14 @@ def test_a_failure_after_the_claim_closes_the_run_as_failed(world, monkeypatch):
         _claimed(world)
     (record,) = hr.all_runs(world[1])
     assert record.status == "failed" and record.ended_at
+
+
+def test_an_untrusted_workspace_fails_the_run_at_once_with_claudes_message(world, monkeypatch):
+    monkeypatch.setenv("FAKE_MODE", "untrusted")
+    started = time.monotonic()
+    done = _run(world, timeout_s=30)
+    assert done.status == "failed" and "has not been trusted" in done.start_error
+    assert time.monotonic() - started < 15 and "has not been trusted" in hr._planner_summary(done)
 
 
 # ---- the planner's commands -------------------------------------------------------------------------

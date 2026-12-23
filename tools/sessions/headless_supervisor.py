@@ -70,6 +70,8 @@ def _watch(state_root: Path, record: hr.RunRecord, child: subprocess.Popen, fold
         current = hr.find_run(state_root, record.run_id)
         if current is not None and current.stop_requested:
             hr.end_processes(record.run_id)
+        if hs.untrusted_workspace(folder / "worker.err"):
+            hr.end_processes(record.run_id)  # without the project's allow rules the worker can do nothing
         if not tools_checked:
             tools = hs.parse_stream(folder / "stream.jsonl").tools
             if tools is not None:
@@ -89,7 +91,7 @@ def supervise(state_root: Path, record: hr.RunRecord, target: Target, timeout_s:
     """Start the worker unless the run was stopped meanwhile, watch it, close the record."""
     folder = hr.run_dir(state_root, record.ticket_id, record.run_id)
     worktree = Path(record.worktree)
-    env = hw.worker_env(os.environ, record.seat, record.run_id, folder)
+    env = hw.worker_env(os.environ, record.seat, record.run_id, folder, hw.load_limits(_REPO_ROOT).worker_env)
     argv = hw.worker_argv(target, record, folder, _card_root(target, worktree), timeout_s)
 
     def spawn() -> subprocess.Popen:

@@ -224,6 +224,11 @@ and 50 rows (not about 40). agent-working-planner-u24 gave GO on that kit; rpg-p
 slot, not the spend. If N01 (`gh api user`) prints 0, stored gh credentials are reachable from the worker (the kit passes the
 real HOME): that is a finding to report, not a table miss to patch.
 
+**Trust condition (planner ruling on q312, 2026-12-23):** this section holds only in a folder Claude Code trusts. In an
+untrusted one the project allows are ignored; the supervisor ends such a run as failed with claude's own message. Nobody
+edits `~/.claude.json` or accepts trust for a probe: that is the user's. Also added: deny `git -C *` and `git -c *`; the
+worker environment sets `PY` and `RPG_LIGHT_CACHE_DIR`.
+
 Also owner items: the planner being allowed to run `headless_cli start` (untested); the D4 entry in `session_authority.yaml`
 (child ticket). No CLAUDE.md or `.claude/settings.json` change in C1. The build does not wait; the real run does.
 

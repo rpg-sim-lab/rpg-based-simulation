@@ -7,3 +7,8 @@ phases:
   build: {timeout_min: 90, budget_usd: 15}
   fix: {timeout_min: 45, budget_usd: 8}
   measure-read: {timeout_min: 20, budget_usd: 3}
+# Set in the worker's environment, so it calls rpg_light.sh with no `VAR=` prefix (no allow rule matches that form).
+# Paths of this host (u24); a second host needs its own values.
+worker_env:
+  PY: /mnt/data/venv-sync2/bin/python
+  RPG_LIGHT_CACHE_DIR: /mnt/data2/rpg-measure/pytest_cache_headless

@@ -8,6 +8,8 @@
     "deny": [
       "Bash(gh *)",
       "Bash(git push *)",
+      "Bash(git -C *)",
+      "Bash(git -c *)",
       "Bash(git branch -D *)",
       "Bash(git branch -d *)",
       "Bash(git update-ref *)",
