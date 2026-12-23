@@ -40,7 +40,7 @@ Maintained only by the lead seat. One row per standing owner rule, with the owne
 | #1093 7607385666 | Fresh-eyes review for src PRs | 2026-12-11 | IN FORCE |
 | #1093 7608097334 | SimQ is maintained as integration and end-to-end testing | 2026-12-11 | IN FORCE |
 | #1093 7608108357 | SimQ checks scores and event data | 2026-12-11 | IN FORCE |
-| #1093 7609112756 | No todo pickups until M1 closes | 2026-12-11 | IN FORCE |
+| #1093 7609112756 | No todo pickups until M1 closes (exception: #1093 7921032607 A, one code-only M1 item on ubuntu beside 8b; #1093 7946991212 A, the SimQ anchor-tolerance ticket; #1093 8004243369, domains other than rpg) | 2026-12-11 | IN FORCE |
 | #1093 7647520657 | The delivery-route epic finishes alongside M1 (exception to 7609112756, route items only) | 2026-12-12 | IN FORCE |
 | #1093 7651336050 | Action selection weighs needs and goals; no detailed per-case conditions in the entity | 2026-12-12 | IN FORCE |
 | #1093 7651419538 | No narrow exceptions to world rules: never bend a foundation rule (e.g. night sight) for one case; only natural traits differ | 2026-12-12 | IN FORCE |
@@ -51,3 +51,10 @@ Maintained only by the lead seat. One row per standing owner rule, with the owne
 | #1093 7671021402 | After a start, /clear or compaction, a seat rereads its handover note and the rules page before its next step | 2026-12-13 | IN FORCE |
 | #1093 7673971988 | A local-only commit whose branch and sha are in the seat's note does not block a reset; role cards stay at 456 tokens | 2026-12-13 | IN FORCE |
 | #1093 7709730784 | A behaviour PR's test kit runs the @slow tests in every test domain it touches (at least tests/mechanic_scenarios for sim behaviour) and lists them in the PR body | 2026-12-15 | IN FORCE |
+| #1093 7921032607 | A: ubuntu takes a second code-only M1 item picked by rpg-planner (u24). B: rpg-planner-ubuntu and rpg-planner (u24) message directly on PR review details (pins, overlaps, registry, evidence); leads keep slots, owner asks, merges, dispatch and rules | 2026-12-22 | IN FORCE |
+| #1093 7935995145 | Ubuntu seats, until 2026-12-29: one asker per owner-approved push (the seat that runs it); a seat that gets the approval in another window tells the other seats at once and again after the push | 2026-12-22 | IN FORCE |
+| #1093 7946991212 | Landing window, both hosts: once a behaviour PR's final kit starts, no other behaviour PR is offered for merge until that PR merges or drops out; the leads agree what needs rerunning if main moves anyway | 2026-12-22 | IN FORCE |
+| #1093 7951759750 | A planned step that changes no behaviour lands as its own PR, proven by equal state hashes; when it does not, the PR body gives the written reason | 2026-12-22 | IN FORCE |
+| #1093 7952409049 | One-week trial of shared long runs, both hosts (text: #634 7952322902; 16-seed baseline and hand-read blind spots: 7954786229; a new people-on-people kill pair is listed, not a stop: 7958564976). For that week the landing window (7946991212) covers risk-list PRs only and the per-PR kit of 7836193209 is suspended for the others | 2026-12-22 | IN FORCE 2026-12-23 01:30Z to 2026-12-30 01:30Z (#1093 7974917959) |
+| #1093 7977457999 | Trial week: a risk-list PR may use one nightly-batch.yml run on its head (3 worlds, 7,200 ticks, seeds 42-49) instead of its own run on seeds 42 and 123; src, data and config equal the final head, the reference is the PR's own base, an alarm goes to 8 fresh seeds before a merge ask | 2026-12-23 | IN FORCE until the trial ends (2026-12-30 01:30Z) |
+| #1093 8004243369 | Domains other than rpg may pick up todo tickets before M1 closes, and the lead may launch new seats; by the lead's reading the hold stays for rpg tickets and for any change to src/, data/ or config/ | 2026-12-24 | IN FORCE |
