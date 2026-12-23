@@ -138,6 +138,10 @@ Scenario attacker, 2026-12-23 (rpg-planner ruling: setup error, not a src defect
 
 ## Test Summary
 
+q335, 2026-12-23, head 6051ebc42 (accepted by rpg-planner): green. The two scenario tests passed; mutant 1 (the report writer returns the update unchanged) failed on the "learn of the attack" assert; mutant 2 (reports kept, not answered) failed on the walk assert. Trace: shopkeeper alive after 40 ticks.
+Observation, not asserted and not diagnosed: the guards close by about tick 19, then step between x=1 and x=2 while the attacker stays at x=0 and hits again at tick 40. The trace had no attacker hp, so it does not show whether a guard ever hits it. A further trace is planned before the PR.
+The older "not run" text below is superseded for the scenario only.
+
 Result: not run (0 tests executed; no host slot). Written and parsed only: `tests/unit/engine/test_danger_reports.py`, `tests/unit/content/test_danger_settings.py`, `tests/architecture/test_danger_reports_have_one_reader.py`, `tests/mechanic_scenarios/test_town_answers_an_attack.py`. Static only: ruff on changed src files adds no new finding; the faction-verdict scan finds one new row.
 
 ## Files Changed
