@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
@@ -25,7 +25,7 @@ Evidence and tables: `investigation.md` in this folder. Approved with changes by
 
 1. **The t0 number.** The gate worlds' town purse is 1,000 at BASE, not 3,000 (investigation section 1). Recommended: keep the rule "head owner purse = BASE owner purse, world by world" and replace "3,000 / 4,000" in the ticket with the t0 table. The compiled check confirms the table before any edit.
 2. **Orcs.** Two effects follow from the existing row `orc_clan_to_town` (hostility high):
-   - towns stop serving and hiring orcs;
+   - towns stop serving and hiring orcs; (Correction 2026-12-23: only the sale to a shop and the paid shift ask `serves()`; meals, beds and repairs do not, TCK-20261109-M1-WHO-A-PLACE-REFUSES.)
    - orcs and the trio become hostile at any distance.
    - **(A, recommended)** accept both as what "the trio belongs to the council" means: orcs already treat the town's people this way. Disclose them, and have the kit count orc-trio pairs as expected.
    - (B) soften the orc-town rows. This changes how orcs treat every townsperson, so it is a gameplay change.

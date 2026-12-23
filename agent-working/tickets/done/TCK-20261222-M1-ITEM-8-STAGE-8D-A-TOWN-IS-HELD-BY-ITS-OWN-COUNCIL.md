@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL
-phase: open
+phase: done
 date: 2026-12-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Item 8 stage 8d: a town is held by its own council, and its treasury moves to the council's key
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ feature
 P1
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 14; src 1-150; layers 4
@@ -54,18 +54,18 @@ rpg-planner (u24) said OK to start on 2026-12-22, by message, on two conditions:
 - Files of #1203, 8a (3e8e9aec3) and R3b (31b046c03).
 
 ## Acceptance Criteria
-- [ ] No town region is owned by `Faction.HERO_GUILD` at build or after a liberation, in any world.
-- [ ] G4 at t0: total coin equals BASE's, and the town owner's purse equals the town owner's purse in BASE (1,000 in the gate worlds; every world: the t0 table in investigation.md section 1).
-- [ ] G4 on every tick, in each arm: change in total coin = declared mints - declared sinks, residual 0.
-- [ ] At head, `faction_hero_guild_gold` has no credit and no debit after t0. It may hold coin.
-- [ ] The plan has a t0 table for every world, not only the gate worlds: town owner's purse and total coin, BASE and head. A world whose declared factions make the ruling impossible is listed for rpg-planner to rule.
-- [ ] A before/after table of `serves()` for every faction in factions.yaml against the town owner (old: hero_guild, new: town_council). It is computed statically. Each changed cell is explained in the PR.
-- [ ] A checkpoint or campaign carry-over that holds `faction_hero_guild_gold` loses no coin, or the plan shows that none can be loaded across this change.
-- [ ] New numbers live in `data/`. The tuning-literal gate (#1211) passes; only rpg-planner writes law/move/not_tuning.
-- [ ] Changed fixtures are only those that assert the town's owner or the treasury key.
-- [ ] Behaviour kit in its own host slot, after R3b's kit, on a base that contains #1203: 7,200 ticks, 3 gate worlds at seed 42; deaths and pairs on seeds 42 and 123; hunger rows mandatory.
-- [ ] A SimQ pillar outside tolerance, or a new people-on-people fighting pair: stop and report to rpg-planner. No re-pin.
-- [ ] The PR body lists the @slow tests run and the tickets filed. It stops at "ready" until #1203 is merged.
+- [x] No town region is owned by `Faction.HERO_GUILD` at build or after a liberation, in any world. (Unit tests for both; every committed world by an integration test. The kit saw no liberation.)
+- [x] G4 at t0: total coin equals BASE's, and the town owner's purse equals the town owner's purse in BASE (1,000 in the gate worlds; every world: the t0 table in investigation.md section 1). (Kit: 14 cells equal.)
+- [x] G4 on every tick, in each arm: change in total coin = declared mints - declared sinks, residual 0. (Kit.)
+- [x] At head, `faction_hero_guild_gold` has no credit and no debit after t0. It may hold coin. (Kit: no movement in 7 head cells.)
+- [x] The plan has a t0 table for every world, not only the gate worlds: town owner's purse and total coin, BASE and head. A world whose declared factions make the ruling impossible is listed for rpg-planner to rule.
+- [x] A before/after table of `serves()` for every faction in factions.yaml against the town owner (old: hero_guild, new: town_council). It is computed statically. Each changed cell is explained in the PR. (One cell: orc_clan. It decides sales and shifts only, see the correction above.)
+- [x] A checkpoint or campaign carry-over that holds `faction_hero_guild_gold` loses no coin, or the plan shows that none can be loaded across this change.
+- [x] New numbers live in `data/`. The tuning-literal gate (#1211) passes; only rpg-planner writes law/move/not_tuning.
+- [x] Changed fixtures are only those that assert the town's owner or the treasury key.
+- [x] Behaviour kit in its own host slot, after R3b's kit, on a base that contains #1203: 7,200 ticks, 3 gate worlds at seed 42; deaths and pairs on seeds 42 and 123; hunger rows mandatory.
+- [x] A SimQ pillar outside tolerance, or a new people-on-people fighting pair: stop and report to rpg-planner. No re-pin. (SimQ: 2 FACTION rows moved, reported. New pairs: orc and trio, townsperson and lizardfolk; both reported and accepted.)
+- [x] The PR body lists the @slow tests run and the tickets filed. It stops at "ready" until #1203 is merged.
 
 ## Related Tickets
 - TCK-20261109-M1-THE-HERO-IS-WORK-AND-THE-GUILD-IS-MEMBERSHIP (parent)
@@ -97,7 +97,7 @@ Read by rpg-planner-ubuntu on main 5f9962387 by grep and reading; nothing was ru
 
 **Correction, ruled by rpg-planner on 2026-12-22:** the gate worlds' purse is 1,000, not 3,000, and all treasuries hold 17,000. The unpopulated wardens' and dwarves' coin sits in the NEUTRAL bucket. The t0 table in investigation.md section 1 replaces the amounts above; the rule is unchanged.
 
-**Orcs: accepted by the owner on 2026-12-22 (#1093 comment 7942190282).** Towns stop serving and hiring orcs, and orcs and the trio become enemies on sight. The PR body discloses both, and that orcs lose a food source (TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH is open).
+**Orcs: accepted by the owner on 2026-12-22 (#1093 comment 7942190282).** *Correction, 2026-12-23: "you were told towns would stop trade, meals, beds and paid work for orcs. In fact only selling to the town and paid work stop." The sentences below are as first written.* Towns stop serving and hiring orcs, and orcs and the trio become enemies on sight. The PR body discloses both, and that orcs lose a food source (TCK-20261220-ORCS-HAVE-NO-NON-PEOPLE-FOOD-THEY-KNOW-OF-OR-CAN-REACH is open).
 
 **The plan answers each of these before any src change:**
 1. How does the wardens' and the dwarves' coin reach the council's purse? Changing their `legacy_engine_bucket` to TOWN_COUNCIL in factions.yaml is the plain way, but it also changes the bucket of their bodies. List every reader of the bucket, with the effect. If one changes a decision, bring rpg-planner the alternative.
@@ -128,14 +128,14 @@ Read the owner from declared data with `town_council` as the default, move the c
 Revert the PR. A checkpoint written after it holds the council key, so older checkpoints and newer ones do not mix (plan question 4).
 
 ## Implementation Notes
-- Steps 1 to 6 are coded and step 9's docs are written, nothing run. Step 8 needs no change (three static scans clean). Open: step 0, step 7, all test runs, the SUB-384 parity note (after the compiled check), the `mechanisms.yaml:2464` note for rpg-planner, step 10.
+- Steps 1 to 6 are coded and step 9's docs are written, nothing run. Step 8 needs no change (three static scans clean). Open at that time: step 0, step 7, all test runs, the SUB-384 parity note (after the compiled check; added 2026-12-23), the `mechanisms.yaml:2464` note for rpg-planner, step 10.
 - A town cannot be declared for a faction a region stores as `MONSTER_HORDE` (`orc_clan`, `swamp_tribe`): the build refuses it. This is a storage limit until M2's typed owner, not a world rule (ruled 2026-12-22).
 - For the PR body, lizardfolk: in frontier_marches, simq_scale_stress_seed42 and swamp_border_world a lizardfolk is now an enemy to a townsperson. A struck townsperson strikes back only when the existing posture gate accepts the risk (bravery and relative power); a timid one stands and neither strikes nor flees, and by the same formula so does a weaker one (`TCK-20261122-AN-ATTACKED-SUBJECT-CHOOSES-TO-FIGHT-BACK-WHEN-FLIGHT-FAILS-OR-IT-CAN-WIN`). A townsperson may also choose to go and fight a lizardfolk it perceives up to 10 tiles away, before any hit. Not self-defence only (rpg-planner, 2026-12-22). A test pins the range.
 - Stage `first` ran 2026-12-22 at f4f458a09: BASE as expected; on head the struck-townsperson kernel test failed. A probe showed why: at bravery 0.0 (the test body's default) the posture is `watch` and `ActionRouter._posture_withholds` withholds the ATTACK in the tick it is chosen; at 0.5, all else equal, it lands. The gate is on main and 8d does not touch it. The test now uses compiled workers of `swamp_border_world`: the first (0.767), the least brave (0.102) and the first at 0.0. The restaged tests have not been run. Never write "townspeople now defend themselves".
 - For the PR body, guards (wording accepted by rpg-planner-ubuntu): Fixes a defect rpg-designer found on main: town_council has no relation row toward swamp_tribe, so a town guard (or any townsperson) never counts a lizardfolk as an enemy and does not choose to engage one that attacks the town. The new row town_to_swamp_tribe fixes that. It is wider than self-defence: a council body may also choose to go and fight a lizardfolk it perceives up to 10 tiles away, before any hit (tactics: 5 tiles, or once in a fight). There is no alarm: a guard is not called to an attack elsewhere in town.
   That alarm is step A (bodies that see or hear a hit may come) of `TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT`, in work on u24. Step A only answers attackers the town's holder is hostile to, so this row is what will let guards answer lizardfolk there too.
 - Whichever of the two PRs (this one, or the one for `TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT`) lands second reruns the other's scenario tests.
-- For the PR body, orcs: today the heroes may already choose to fight an orc they perceive within 10 tiles. New: orcs are hostile to the heroes too, the heroes are hostile to orcs at any distance, and towns stop serving and hiring orcs. With #1203's company count, an orc judges a trio member or a townsperson one band stronger when at least two such companions stand within 4 tiles of it; before, trio and townspeople did not count for each other.
+- For the PR body, orcs: today the heroes may already choose to fight an orc they perceive within 10 tiles. New: orcs are hostile to the heroes too, the heroes are hostile to orcs at any distance, and towns stop buying from orcs and stop hiring them. Meals, beds and repairs are still sold to an orc that can pay: those check only the coin trait (TCK-20261109-M1-WHO-A-PLACE-REFUSES). Orcs lose their ways to earn coin in town. With #1203's company count, an orc judges a trio member or a townsperson one band stronger when at least two such companions stand within 4 tiles of it; before, trio and townspeople did not count for each other.
 - For the PR body, regenerated files (one line, rpg-planner-ubuntu 2026-12-23): already stale on main, not from 8d: the `person` trait (21 compile contexts), `state_hash` (8 compile reports), `canonical_state_hash` (12) and the order of three terrain warnings (10 worlds).
 - The frontier_marches kit cell also counts who strikes first, townsperson or lizardfolk. Townspeople starting most of those fights, or their deaths rising clearly against BASE, is a stop: report it.
 - Filed, not built: `TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT`.
@@ -178,16 +178,24 @@ Revert the PR. A checkpoint written after it holds the council key, so older che
   2. frontier_marches seed 42: orcs strike first in every orc-hero fight (7 to 6); first meeting tick 900 to 568; heroes killed by orcs 0 to 2; hero deaths 3 to 3, town deaths 14 to 14.
   3. "The kit does not explain why orcs and heroes meet earlier. No long chase is seen where the distance was recorded, but 9 of the 15 distances after the change, and all before it, were not recorded."
   4. Lizardfolk: one fight with a townsperson (base none), at tick 430; the lizardfolk struck first and the townsperson killed it; no town or hero death by lizardfolk. It is a new people-on-people pair, accepted by rpg-planner-ubuntu. One fight is too few to say who usually starts them.
+     For the PR body: "New pair in frontier_marches: one fight between a townsperson and a lizardfolk (0 before); the lizardfolk struck first and the townsperson killed it. Accepted by rpg-planner-ubuntu."
   5. frontier_living_world and urban_political: no orc fights, hero and town death totals unchanged.
   6. Coin (G4), every cell: total equal at t0 in both arms, the towns' purse 1,000 in both, residual 0 on every tick, nothing minted. `faction_hero_guild_gold` does not move on head.
   7. No region changed owner in any cell, so liberation to the council is not measured by the kit.
   8. A "fight" is strikes with no quiet gap of 20 ticks. On base an orc hits a hero about every 22 ticks without an answer, so one long exchange counts as many fights; strikes are the steadier number: crowded_frontier orc on trio 18 (0 kills) to 20 (4 kills), trio on orc 5 to 11.
+  9. Starving (hunger 95 or more), share of samples, base to head; one run per seed, no trend claimed. Orcs: marches 2.8% to 10.4%, crowded 42 43.6% to 46.1%, crowded 123 63.8% to 61.5%. Townspeople: crowded 42 0% to 12.6%, crowded 123 13.3% to 6.2%, marches 0% to 0%.
+  10. Orc service: accepted TOWN_SERVICE results marches 32 to 27, crowded 42 3 to 3; SHOP_SELL 5 to 0 and WAGE 6 to 0 (marches). `building_services.service_building` asks `serves()` for a sale only and `work_shift` for a shift. Which service the 27 were, and at which building, is not in the records.
 - For 8e, listed in the kernel spec's 8e section: those two entries and their test, and the `hero_guild` tension override in `data/worlds/lifecycle_full_coverage_world/world.yaml:46`.
 - For 8e: the archetype `adventurer_hero` still names `hero_guild`; only its species is read.
 - Steps 1, 2, 3 and 5: `region_holder` / `region_holder_bucket` in `src/content_semantics/faction.py`, `default_town_owner` in `defaults.yaml`, build, liberation, the two buckets, `treasury.py` docstring, the two perf files.
 - The committed `resolved/` files still name the old owner until step 7.
 
 ## Test Summary
+- Result: final kit 14 of 14 cells ran, coin residual 0 on every tick, accepted by rpg-planner-ubuntu; test.yml run 51288607636 on cd5fac2f3 green; 2,341 passed and 0 failed on the host after the merge of main; SimQ 2 of 891 rows moved.
+- Known gap: 3 slow long-run certification tests FAIL on the 600 s limit; the pure-stability one also fails on BASE, the other two were not run on BASE.
+- Known gap: 4 slow tests FAIL on known reds: 3 grade guards in test_corpus_diversity.py (R3b) and behavioral_5k.
+- Known gap: why orcs and heroes meet earlier is not explained; a liberated region going to the council was not seen in the kit.
+
 
 After the final merge of main (2026-12-23, 15:23 to 15:37, head 4e4bda20a, BASE for the kit 1e60394da), without the slow marks: 2,341 passed, 0 failed.
 
@@ -208,7 +216,7 @@ The xpass is on main too: main's run 51284517392 at 1e60394da has 1 xpassed in t
 
 The final CI of cd5fac2f3 is green: test.yml run 51288607636, 0 failed jobs, the same job list and results as main's 51284517392 at 1e60394da.
 
-`slow` on cd5fac2f3, 2026-12-23, 15:38 to 17:21, all groups ended. Engine group: 9 passed, 3 failed, 1 teardown error; `test_long_run_pure_stability`, `test_long_run_runtime_stability` and `test_long_run_determinism_parity` (tests/certification/test_cert_long_run_stability.py) hit the test time limit, and `test_multi_hero_500_tick_run` (tests/unit/social) reports 6 leaked QueueDrainWorker threads at teardown. See the control runs below. behavioral_5k failed (known red, TCK-20261007-BEHAVIORAL-5K-REBASELINE-AFTER-THE-STARVATION-CHAIN-LANDS: alive_avg 21.32 against 18.34, quest_active_count 15.52 against 6.16). Integration kernel 7 passed; campaigns 12 passed, 1 xfailed; scenarios 31 passed, 1 skipped, 1 xfailed; arena 7 passed; simq cohort 1 passed. First two groups: slow-scenarios 5 passed, 1 xfailed; slow-world 35 passed, 3 failed. The 3 are R3b's known reds in `tests/unit/worldassembly/test_corpus_diversity.py` (urban_political 123 500t cognition, urban_political 42 1000t social, frontier_living_world 123 200t combat and narrative); their SimQ rows are the same on 1e60394da and cd5fac2f3. Open difference: SOCIAL reads 13.776 in SimQ and 14.018 in the slow test, cause not traced.
+`slow` on cd5fac2f3, 2026-12-23, 15:38 to 17:21, all groups ended. Engine group: 9 passed, 3 failed, 1 teardown error; `test_long_run_pure_stability`, `test_long_run_runtime_stability` and `test_long_run_determinism_parity` (tests/certification/test_cert_long_run_stability.py) hit the test time limit, and `test_multi_hero_500_tick_run` (tests/unit/social) reports 6 leaked QueueDrainWorker threads at teardown. See the control runs below. behavioral_5k failed (known red, TCK-20261007-BEHAVIORAL-5K-REBASELINE-AFTER-THE-STARVATION-CHAIN-LANDS: alive_avg 21.32 against 18.34, quest_active_count 15.52 against 6.16). Integration kernel 7 passed; campaigns 12 passed, 1 xfailed; scenarios 31 passed, 1 skipped, 1 xfailed; arena 7 passed; simq cohort 1 passed. First two groups: slow-scenarios 5 passed, 1 xfailed; slow-world 35 passed, 3 failed. The 3 are R3b's known reds in `tests/unit/worldassembly/test_corpus_diversity.py` (urban_political 123 500t cognition, urban_political 42 1000t social, frontier_living_world 123 200t combat and narrative); their SimQ rows are the same on 1e60394da and cd5fac2f3. SOCIAL reads 13.776 in SimQ and 14.018 in the slow test, the same two figures as R3b's: tests run with hardcoded item prices (TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES).
 
 Control runs for the engine group, 2026-12-23, 19:20 to 19:31, one at a time:
 
@@ -232,7 +240,7 @@ Cause in urban_political, traced by replaying both shas: bandit_company and town
 
 Stage `early` (2026-12-23, head 2d0491ddc): the words-removed red proof failed in its 2 cases as expected; the 3 @slow tests of `tests/mechanic_scenarios` passed. Those 3 cover recorded deaths and a region search, so they show no breakage, not that 8d's own behaviour works.
 
-Stage `first` of the test plan, 2026-12-22, BASE a166462ad. `scoped` and `slow` have not run.
+Stage `first` of the test plan, 2026-12-22, BASE a166462ad, before `scoped` and `slow`.
 
 | start | head | result |
 |---|---|---|
@@ -248,8 +256,13 @@ Fast tests on GitHub, 2026-12-23: test.yml run 51241304486 at 5ed69a450 (owner y
 | `test_faction_relationships_coverage_meets_threshold` | 31 of 66, asked 33 | `hero_guild` out of the list, 28 of 55 asked |
 | code health, `resolve_dynamics` | 271 lines, ceiling 270 | `_new_holder_on_liberation` split out, no behaviour change, ceiling unchanged |
 
-"Import contracts" and "Package registry" were skipped in that run because the code health step before them failed. The second run, 51244414328 at 2e8df0011 (owner yes for the push and this run), is green: every lane, 0 failed, and "Import contracts" and "Package registry" ran. It does not replace the CI of the final head. Still for the host: the words-removed red proof, `slow`, the final kit.
+"Import contracts" and "Package registry" were skipped in that run because the code health step before them failed. The second run, 51244414328 at 2e8df0011 (owner yes for the push and this run), is green: every lane, 0 failed, and "Import contracts" and "Package registry" ran. It does not replace the CI of the final head.
 
 ## Files Changed
+- src: `content_semantics/faction.py`, `content_semantics/defaults.py`, `content/schema.py`, `content/reference_graph.py`, `core/treasury.py`, `engine/world_dynamics.py`, `worldbuilding/compiler.py`, `worldassembly/resolver.py`, `systems/world_systems/generator.py`, `perf/scenarios.py`, `perf/governance_scenarios.py`.
+- data: `defaults.yaml`, `social/factions.yaml`, `social/faction_relationships.yaml`, `social/perspectives.yaml`, `world_modules/hero_adventurers.yaml`, the resolved files of all worlds; `config/simulation_quality/corpus_registry.yaml`.
+- docs: ch03, ch07, `regional_sovereignty.md`, the runtime contract, `politics-authority.md`, divergence 2.286, parity TOWN-206, WORLD-107 and SUB-384, the item 8 spec, a dated comment in `registries/mechanisms.yaml`.
+- tests: four new files and six changed ones.
 
 ## Completion Summary
+A town is held by the council its content declares, at build and after a liberation; the coin moved to the council's key with nothing minted or lost; the three heroes are council people. Orcs and heroes are now enemies, which kills more heroes in crowded_frontier (9 of 24 to 18 of 24). Towns stop buying from orcs and hiring them; meals, beds and repairs are still sold to them.

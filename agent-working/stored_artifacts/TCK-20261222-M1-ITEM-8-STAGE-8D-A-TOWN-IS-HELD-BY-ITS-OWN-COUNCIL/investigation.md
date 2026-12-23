@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
@@ -80,6 +80,8 @@ Subject against the town owner (no context, as `serves()` calls it). Only bodies
 | arcane_circle | served | served | no |
 | swamp_tribe | served | served | no |
 | dragon_cult | refused | refused | no |
+
+(Correction 2026-12-23: only the sale to a shop and the paid shift ask `serves()`; meals, beds and repairs do not, TCK-20261109-M1-WHO-A-PLACE-REFUSES.)
 | spirit_court | not hostile (keeps no coin) | not hostile (keeps no coin) | no |
 | wild_fauna | not hostile (keeps no coin) | not hostile (keeps no coin) | no |
 
