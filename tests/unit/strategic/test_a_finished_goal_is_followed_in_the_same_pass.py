@@ -215,6 +215,37 @@ def test_the_fused_pass_chooses_when_its_own_first_half_ended_the_goal(monkeypat
     assert after.projects[after.current_project_id].kind == GoalKind.FATIGUE
 
 
+def _collected(kind):
+    """A body whose collect step holds its item, so the first half of the fused pass closes the project."""
+    hero = _hero(_project(kind, objective_kind="collect", target="iron_ore"))
+    return replace(hero, inventory=replace(hero.inventory, items=[ItemStack("iron_ore", 1)]))
+
+
+def _fused(hero):
+    update = StrategicIntelligenceSystem.fused_strategic_pass(_state(hero), StateUpdate(), SystemCadence(strategic_intelligence=1))
+    return ApplyPath.apply_partial(_state(hero), update).entities[hero.id].strategic
+
+
+def test_the_fused_pass_reads_a_state_in_which_the_ended_goal_is_ended_too(monkeypatch):
+    """The contract holder is its own source: with the stored body in the state it takes up the objective the first half just closed."""
+    hero = _under_contract(_collected(ProjectKind.CRAFTING), _recruitment(1, 2))
+    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
+
+    after = _fused(hero)
+
+    assert after.projects["p1"].status == ProjectStatus.COMPLETED
+    assert after.current_project_id in (None, "")
+
+
+def test_the_fused_pass_does_not_take_up_again_what_its_first_half_ended(monkeypatch):
+    _winner(monkeypatch, GoalScore(kind=GoalKind.FATIGUE, utility=60.0, target_id="iron_ore"))
+
+    after = _fused(_collected(GoalKind.FATIGUE))
+
+    assert after.projects["p1"].status == ProjectStatus.COMPLETED
+    assert after.current_project_id in (None, "")
+
+
 def test_the_fused_passes_view_drops_a_goal_the_give_up_limit_ended():
     hero = _hero(_project(GoalKind.HUNGER))
     ended = end_record(hero.strategic.projects["p1"], ProjectStatus.ABANDONED, ProjectEnd.DESTINATION_GIVEN_UP, T0)

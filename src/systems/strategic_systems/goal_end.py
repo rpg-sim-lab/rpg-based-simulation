@@ -76,6 +76,28 @@ def _repeats(ended: ProjectState, chosen: ProjectState) -> bool:
     return chosen.kind == ended.kind and project_target_matches(ended, target, target_entity)
 
 
+def goal_pass_input(state: AuthoritativeState, entity: EntityState, staged: StrategicUpdate) -> tuple[AuthoritativeState, EntityState]:
+    """The state and the subject that pass reads. When ``staged`` ended the current project the state holds the view, as for a second choice."""
+    view = goal_pass_view(entity, staged)
+    if _ended_record(entity, staged) is None:
+        return state, view
+    return replace(state, entities={**state.entities, view.id: view}), view
+
+
+def _chosen_repeats(ended: ProjectState, view: EntityState, update: StrategicUpdate) -> bool:
+    chosen_id = update.current_project_id_set
+    if not chosen_id:
+        return False
+    chosen = next((p for p in reversed(update.projects_add_or_update) if p.id == chosen_id), None) or view.strategic.projects.get(chosen_id)
+    return chosen is not None and _repeats(ended, chosen)
+
+
+def without_repeat(entity: EntityState, staged: StrategicUpdate, view: EntityState, intent: StrategicUpdate) -> StrategicUpdate:
+    """``intent``, the goal pass that followed ``staged``, or nothing when it would take up again what ``staged`` ended."""
+    ended = _ended_record(entity, staged)
+    return StrategicUpdate() if ended is not None and _chosen_repeats(ended, view, intent) else intent
+
+
 def choose_after_end(entity: EntityState, first: StrategicUpdate, state: AuthoritativeState,
                      evaluate: Callable[[AuthoritativeState, EntityState], StrategicUpdate]) -> StrategicUpdate:
     """``first``, followed by the choice ``evaluate`` makes on the subject without its just-ended project. ``first`` alone when it ended
@@ -86,9 +108,4 @@ def choose_after_end(entity: EntityState, first: StrategicUpdate, state: Authori
     view = _staged_view(entity, first)
     # A copy through the constructor: it drops the caches that hold entity objects and keeps those keyed on places. `state` is not written.
     second = evaluate(replace(state, entities={**state.entities, view.id: view}), view)
-    chosen_id = second.current_project_id_set
-    if chosen_id:
-        chosen = next((p for p in reversed(second.projects_add_or_update) if p.id == chosen_id), None) or view.strategic.projects.get(chosen_id)
-        if chosen is not None and _repeats(ended, chosen):
-            return first
-    return first.merge(second)
+    return first if _chosen_repeats(ended, view, second) else first.merge(second)
