@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT
-phase: open
+phase: done
 date: 2026-11-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Step A of the goblin-30 fix: a RESOLVED objective keeps pulling a subject, so a decided flight is pulled back toward the finished goal again and again; flight must hold while its threat holds
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -83,6 +83,15 @@ Objective status, an existing typed field, is read before an objective gives dir
 
 2026-12-23, rpg-planner ruling: A RESOLVED or FAILED objective gives no direction. Its project advances or completes in the same pass, except a fatigue project whose body is lodged: it stays ACTIVE until the rest ends, and leaving unrested makes the objective ACTIVE again (or ends the project if the bed is gone). No new field.
 
+## Problem
+A RESOLVED or FAILED objective kept giving direction, so a decided flight was pulled back toward the finished goal.
+
+## Approach
+A finished objective gives no direction; its project advances or completes in the same pass (a lodged fatigue project stays until the rest ends). No new field.
+
+## Revert Path
+Revert the squash commit. No stored data or content changes shape.
+
 ## Implementation Notes
 - Note for the cognition milestone: COMBAT_RETREAT reads faction hostility only, so a predator never starts it (`src/ai/goals/scorers.py`, `scorers_support.py`; read, not executed). A1 therefore asserts on movement mode and flight reasons, not on a retreat project (rpg-planner, 2026-12-23).
 - A3 counts a cycle only for a stop made while the predator is within THREAT_RANGE or closing; a stop beyond that ends the flight (rpg-planner, 2026-12-23).
@@ -91,6 +100,12 @@ Objective status, an existing typed field, is read before an objective gives dir
 
 q359 (change 2's run, base = this branch's head) showed `test_lodged_in_stays_in_the_apply_path` red on this change: `_continue_lodged_rest` read `lodged_in` into a local of the same name, which the guard matches by text (it is about writes; the guard is unchanged). Fixed by renaming the local. q342 and q346 did not show it because their test scope was the files naming a changed module, and this guard names none. The final kit on this change runs all of `tests/unit` and `tests/integration`.
 
+No final kit ran: the rules changed on 2026-12-24 (#1093 8024911069). PR check q394 at 4c2182c1a (default flags, real kernel): scenario file 68 passed, 16 strict xfails; control `test_a4_control_an_active_goal_does_pull` 6 of 6; `test_a4_a_finished_goal_gives_the_same_run_wherever_it_points` 24 of 24; 67 unit files and the two starving-subject integration files 961 passed, 2 skipped, 2 xfailed. The `@slow`-marked tests in `tests/mechanic_scenarios` were not run beyond that one file. The goblin gap-6 direction cases also pass on the base and prove nothing.
+
 ## Files Changed
+- src/core/strategic.py, src/engine/lodging.py, src/engine/tactical_objective.py, src/engine/tactical_rest.py, src/systems/strategic_systems/intelligence.py
+- tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py, tests/unit (finished-objective tests, one allowlist, one characterisation), two integration files
+- docs/mechanics/04_strategic_cognition.md, docs/guidelines/intentional_divergences.md, docs/parity_ledger/strategic_cognition.yaml
 
 ## Completion Summary
+Finished goals no longer pull a fleeing subject. The flight hold itself is not in this change: the owner put it in the scored brain's first slice (#1093 8025134361); its two tickets stay in todos.

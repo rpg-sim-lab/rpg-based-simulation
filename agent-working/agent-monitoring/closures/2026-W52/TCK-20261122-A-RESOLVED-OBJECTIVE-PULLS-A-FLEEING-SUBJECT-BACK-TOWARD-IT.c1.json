@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "99249d9f919e4bb32d3db60d79201b18819f8248",
+  "close_ts": "2026-12-24T07:48:24Z",
+  "closure_id": "TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-1b19e91c945e49c5",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT",
+    "claude-TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT-1798098500135"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8e5f64df-4ce2-441f-9678-0e20318feffe": "rpg-implementer"
+  },
+  "session_ids": [
+    "8e5f64df-4ce2-441f-9678-0e20318feffe"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT",
+  "tier": "standard",
+  "writer": "hand"
+}
