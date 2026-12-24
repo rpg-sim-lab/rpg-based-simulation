@@ -284,6 +284,25 @@ def test_the_r3b_entries_own_no_neighbouring_guard(guard):
     assert srr.owner_of(f"{CORPUS}{guard}_grade_stability", srr.load_known_reds(REAL_KNOWN_REDS)) is None
 
 
+@pytest.mark.parametrize("test_id", [
+    "tests.perf.test_perf_movement::test_perf_movement[5000]",
+    "tests.perf.test_perf_passive_scaling::test_perf_passive_scaling[5000]",
+    "tests.perf.test_perf_strategic::test_perf_strategic[1000]",
+])
+def test_real_file_still_owns_each_parked_perf_test_that_fails(test_id):
+    owner = srr.owner_of(test_id, srr.load_known_reds(REAL_KNOWN_REDS))
+    assert owner is not None and owner["ticket"] == "TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE"
+
+
+@pytest.mark.parametrize("test_id", [
+    "tests.perf.test_perf_movement::test_perf_movement[1000]",
+    "tests.perf.test_perf_combat::test_perf_combat[500]",
+    "tests.arena.test_arena_stress::test_arena_stress_50v50",
+])
+def test_real_file_no_longer_owns_the_parked_perf_tests_that_pass(test_id):
+    assert srr.owner_of(test_id, srr.load_known_reds(REAL_KNOWN_REDS)) is None
+
+
 @pytest.mark.parametrize("guard", ["generated_frontier_3_42_seed123_200t_combat_narrative", "frontier_extended_seed42_200t_narrative", "frontier_marches_seed42_200t_narrative"])
 def test_real_file_owns_the_guards_moved_by_the_due_goal_pass_fix_only_by_their_exact_owner_approved_entry(guard):
     # Owner #1093 8017110746 (2026-12-24): broken-kind entries until the one SimQ re-pin on main.

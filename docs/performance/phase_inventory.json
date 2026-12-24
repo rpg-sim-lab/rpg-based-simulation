@@ -12,7 +12,7 @@
         "name": "trust_boundary",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 141,
+        "line": 145,
         "feature_flag": null,
         "dispatch": "AuthoritativeApplyPipeline._strip_untrusted_world_effects",
         "conditional_or_loop": false,
@@ -23,7 +23,7 @@
         "name": "actor_validity",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 142,
+        "line": 146,
         "feature_flag": null,
         "dispatch": "AuthoritativeApplyPipeline._resolve_actor_validity",
         "conditional_or_loop": false,
@@ -34,7 +34,7 @@
         "name": "memory_update",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 160,
+        "line": 164,
         "feature_flag": "ENABLE_MEMORY_UPDATE",
         "dispatch": "MemoryUpdatePhase.apply",
         "conditional_or_loop": false,
@@ -45,7 +45,7 @@
         "name": "known_places",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 169,
+        "line": 173,
         "feature_flag": null,
         "dispatch": "KnownPlacesPhase.apply",
         "conditional_or_loop": false,
@@ -56,7 +56,7 @@
         "name": "habit_bias_action_style",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 180,
+        "line": 184,
         "feature_flag": "ENABLE_HABIT_BIAS_ACTION_STYLE",
         "dispatch": "HabitBiasUpdatePhase.apply",
         "conditional_or_loop": false,
@@ -67,7 +67,7 @@
         "name": "role_model_selection",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 193,
+        "line": 197,
         "feature_flag": "ENABLE_ROLE_MODEL_IMITATION",
         "dispatch": "RoleModelSelectionPhase.apply",
         "conditional_or_loop": false,
@@ -78,7 +78,7 @@
         "name": "self_model",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 203,
+        "line": 207,
         "feature_flag": "ENABLE_SELF_MODEL_COGNITION",
         "dispatch": "SelfModelUpdatePhase.apply",
         "conditional_or_loop": false,
@@ -89,7 +89,7 @@
         "name": "information_belief",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 212,
+        "line": 216,
         "feature_flag": "ENABLE_BELIEF_ASSIMILATION",
         "dispatch": "InformationBeliefPhase.apply",
         "conditional_or_loop": false,
@@ -100,7 +100,7 @@
         "name": "information_intent_execution",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 218,
+        "line": 222,
         "feature_flag": "ENABLE_INFORMATION_INTENT_EXECUTION",
         "dispatch": "InformationIntentExecutionPhase.execute",
         "conditional_or_loop": false,
@@ -111,7 +111,7 @@
         "name": "cooperation",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 228,
+        "line": 232,
         "feature_flag": "ENABLE_SOCIAL_COOPERATION",
         "dispatch": "CooperationPhase.execute",
         "conditional_or_loop": false,
@@ -122,7 +122,7 @@
         "name": "contracts",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 233,
+        "line": 237,
         "feature_flag": null,
         "dispatch": "AuthoritativeApplyPipeline._resolve_contract_expirations",
         "conditional_or_loop": false,
@@ -133,7 +133,7 @@
         "name": "blacksmith",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 234,
+        "line": 238,
         "feature_flag": null,
         "dispatch": "BlacksmithSystem.enforce",
         "conditional_or_loop": false,
@@ -144,7 +144,7 @@
         "name": "faction_awareness",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 249,
+        "line": 253,
         "feature_flag": null,
         "dispatch": "_SU_fa",
         "conditional_or_loop": false,
@@ -155,7 +155,7 @@
         "name": "information_propagation",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 259,
+        "line": 263,
         "feature_flag": "ENABLE_INFORMATION_HUB_ACCUMULATION",
         "dispatch": "_SU_ip",
         "conditional_or_loop": false,
@@ -166,7 +166,7 @@
         "name": "diplomatic_transitions",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 290,
+        "line": 294,
         "feature_flag": null,
         "dispatch": "_SU_dt",
         "conditional_or_loop": false,
@@ -177,7 +177,7 @@
         "name": "military_conflict",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 300,
+        "line": 304,
         "feature_flag": null,
         "dispatch": "MilitaryConflictPhase.execute",
         "conditional_or_loop": false,
@@ -188,7 +188,7 @@
         "name": "action_routing",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 308,
+        "line": 312,
         "feature_flag": null,
         "dispatch": "AuthoritativeApplyPipeline._route_action_intent",
         "conditional_or_loop": false,
@@ -199,7 +199,7 @@
         "name": "position_swaps",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 309,
+        "line": 313,
         "feature_flag": null,
         "dispatch": "AuthoritativeApplyPipeline._resolve_position_swaps",
         "conditional_or_loop": false,
@@ -210,7 +210,7 @@
         "name": "movement_routing",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 310,
+        "line": 314,
         "feature_flag": null,
         "dispatch": "AuthoritativeApplyPipeline._route_movement_intent",
         "conditional_or_loop": false,
@@ -221,7 +221,7 @@
         "name": "combat_engagement",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 331,
+        "line": 334,
         "feature_flag": "ENABLE_COMBAT_ENGAGEMENT",
         "dispatch": "CombatEngagementPhase.apply",
         "conditional_or_loop": false,
@@ -229,105 +229,116 @@
       },
       {
         "ordinal": 21,
+        "name": "danger_reports",
+        "name_dynamic": false,
+        "name_expression": null,
+        "line": 336,
+        "feature_flag": null,
+        "dispatch": "DangerReportPhase.apply",
+        "conditional_or_loop": false,
+        "context": []
+      },
+      {
+        "ordinal": 22,
         "name": "interaction_routing",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 343,
+        "line": 347,
         "feature_flag": null,
         "dispatch": "AuthoritativeApplyPipeline._route_interaction_intent",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 22,
+        "ordinal": 23,
         "name": "interaction_enforcement",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 344,
+        "line": 348,
         "feature_flag": null,
         "dispatch": "InteractionSystem.enforce",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 23,
+        "ordinal": 24,
         "name": "building_sabotage",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 345,
+        "line": 349,
         "feature_flag": null,
         "dispatch": "BuildingSabotageSystem.resolve",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 24,
+        "ordinal": 25,
         "name": "town_resolution",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 350,
+        "line": 354,
         "feature_flag": null,
         "dispatch": "TownResolutionSystem.resolve",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 25,
+        "ordinal": 26,
         "name": "world_dynamics",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 353,
+        "line": 357,
         "feature_flag": null,
         "dispatch": "WorldDynamicsSystem.resolve_dynamics",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 26,
+        "ordinal": 27,
         "name": "world_emergence",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 360,
+        "line": 364,
         "feature_flag": "ENABLE_WORLD_EMERGENCE",
         "dispatch": "WorldEmergencePhase.execute",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 27,
+        "ordinal": 28,
         "name": "quest_rewards",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 368,
+        "line": 372,
         "feature_flag": null,
         "dispatch": "AuthoritativeApplyPipeline._resolve_quest_rewards",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 28,
+        "ordinal": 29,
         "name": "guild_visit",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 374,
+        "line": 377,
         "feature_flag": "ENABLE_GUILD_QUEST_GENERATION",
         "dispatch": "GuildVisitPhase.resolve",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 29,
+        "ordinal": 30,
         "name": "guild_join",
         "name_dynamic": false,
         "name_expression": null,
-        "line": 378,
+        "line": 379,
         "feature_flag": null,
         "dispatch": "GuildJoinPhase.resolve",
         "conditional_or_loop": false,
         "context": []
       },
       {
-        "ordinal": 30,
+        "ordinal": 31,
         "name": "shop",
         "name_dynamic": false,
         "name_expression": null,
@@ -338,7 +349,7 @@
         "context": []
       },
       {
-        "ordinal": 31,
+        "ordinal": 32,
         "name": "paid_information",
         "name_dynamic": false,
         "name_expression": null,
@@ -349,7 +360,7 @@
         "context": []
       },
       {
-        "ordinal": 32,
+        "ordinal": 33,
         "name": "fight_record",
         "name_dynamic": false,
         "name_expression": null,
@@ -360,7 +371,7 @@
         "context": []
       },
       {
-        "ordinal": 33,
+        "ordinal": 34,
         "name": "resource_transactions",
         "name_dynamic": false,
         "name_expression": null,
@@ -371,7 +382,7 @@
         "context": []
       },
       {
-        "ordinal": 34,
+        "ordinal": 35,
         "name": "evolution",
         "name_dynamic": false,
         "name_expression": null,
@@ -382,7 +393,7 @@
         "context": []
       },
       {
-        "ordinal": 35,
+        "ordinal": 36,
         "name": "progression_conversion",
         "name_dynamic": false,
         "name_expression": null,
@@ -393,7 +404,7 @@
         "context": []
       },
       {
-        "ordinal": 36,
+        "ordinal": 37,
         "name": "strategic_intelligence",
         "name_dynamic": false,
         "name_expression": null,
@@ -404,7 +415,7 @@
         "context": []
       },
       {
-        "ordinal": 37,
+        "ordinal": 38,
         "name": "belief_staleness_decay",
         "name_dynamic": false,
         "name_expression": null,
@@ -415,7 +426,7 @@
         "context": []
       },
       {
-        "ordinal": 38,
+        "ordinal": 39,
         "name": "lead_contradiction",
         "name_dynamic": false,
         "name_expression": null,
@@ -426,7 +437,7 @@
         "context": []
       },
       {
-        "ordinal": 39,
+        "ordinal": 40,
         "name": "near_death_hardening",
         "name_dynamic": false,
         "name_expression": null,
@@ -437,7 +448,7 @@
         "context": []
       },
       {
-        "ordinal": 40,
+        "ordinal": 41,
         "name": "occupancy_resolution",
         "name_dynamic": false,
         "name_expression": null,
@@ -448,7 +459,7 @@
         "context": []
       },
       {
-        "ordinal": 41,
+        "ordinal": 42,
         "name": "lifecycle",
         "name_dynamic": false,
         "name_expression": null,
@@ -459,7 +470,7 @@
         "context": []
       },
       {
-        "ordinal": 42,
+        "ordinal": 43,
         "name": "groups",
         "name_dynamic": false,
         "name_expression": null,
@@ -470,7 +481,7 @@
         "context": []
       },
       {
-        "ordinal": 43,
+        "ordinal": 44,
         "name": "clan_lifecycle",
         "name_dynamic": false,
         "name_expression": null,
@@ -481,7 +492,7 @@
         "context": []
       },
       {
-        "ordinal": 44,
+        "ordinal": 45,
         "name": "expired_offers",
         "name_dynamic": false,
         "name_expression": null,
@@ -492,7 +503,7 @@
         "context": []
       },
       {
-        "ordinal": 45,
+        "ordinal": 46,
         "name": "capacity_enforcement",
         "name_dynamic": false,
         "name_expression": null,
@@ -503,7 +514,7 @@
         "context": []
       },
       {
-        "ordinal": 46,
+        "ordinal": 47,
         "name": "faction_sentiment",
         "name_dynamic": false,
         "name_expression": null,
@@ -517,27 +528,27 @@
     "direct_operations": [
       {
         "ordinal": 1,
-        "line": 55,
+        "line": 59,
         "statement": "assign",
         "operation": "replace",
         "conditional_or_loop": true,
         "context": [
-          "if@L54"
+          "if@L58"
         ]
       },
       {
         "ordinal": 2,
-        "line": 57,
+        "line": 61,
         "statement": "assign",
         "operation": "replace",
         "conditional_or_loop": true,
         "context": [
-          "if@L56"
+          "if@L60"
         ]
       },
       {
         "ordinal": 3,
-        "line": 106,
+        "line": 110,
         "statement": "assign",
         "operation": "replace",
         "conditional_or_loop": false,
@@ -545,7 +556,7 @@
       },
       {
         "ordinal": 4,
-        "line": 339,
+        "line": 343,
         "statement": "assign",
         "operation": "update.replace",
         "conditional_or_loop": false,
@@ -553,7 +564,7 @@
       },
       {
         "ordinal": 5,
-        "line": 367,
+        "line": 371,
         "statement": "assign",
         "operation": "update.replace",
         "conditional_or_loop": false,
@@ -597,30 +608,30 @@
     "direct_calls": [
       {
         "ordinal": 1,
-        "line": 70,
+        "line": 74,
         "call": "OccupancySnapshot.from_state",
         "conditional_or_loop": true,
         "context": [
-          "if@L69"
+          "if@L73"
         ]
       },
       {
         "ordinal": 2,
-        "line": 102,
+        "line": 106,
         "call": "StateUpdateCompactor.compact_with_metrics",
         "conditional_or_loop": false,
         "context": []
       },
       {
         "ordinal": 3,
-        "line": 241,
+        "line": 245,
         "call": "FactionDecisionPhase.execute",
         "conditional_or_loop": false,
         "context": []
       },
       {
         "ordinal": 4,
-        "line": 352,
+        "line": 356,
         "call": "EntityGenerator.for_state",
         "conditional_or_loop": false,
         "context": []
@@ -641,8 +652,8 @@
       }
     ],
     "summary": {
-      "run_phase_calls": 46,
-      "distinct_literal_names": 46,
+      "run_phase_calls": 47,
+      "distinct_literal_names": 47,
       "duplicate_names": [],
       "dynamic_name_calls": 0,
       "conditional_or_loop_calls": 0,
@@ -665,6 +676,7 @@
         "habit_bias_action_style",
         "role_model_selection",
         "information_propagation",
+        "danger_reports",
         "fight_record",
         "belief_staleness_decay",
         "clan_lifecycle",
@@ -691,6 +703,7 @@
         "role_model_selection",
         "information_intent_execution",
         "information_propagation",
+        "danger_reports",
         "guild_visit",
         "guild_join",
         "fight_record",
@@ -740,6 +753,7 @@
         "information_propagation",
         "diplomatic_transitions",
         "military_conflict",
+        "danger_reports",
         "guild_visit",
         "guild_join",
         "paid_information",

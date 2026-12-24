@@ -41,7 +41,7 @@ def test_render_block_orders_layers_and_lists_each_package_once() -> None:
     assert block.startswith(ic.BEGIN_MARKER) and block.endswith(ic.END_MARKER + "\n")
     layer_lines = [line.split('"')[1] for line in block.splitlines() if line.startswith('    "src.') and "->" not in line]
     assert layer_lines == ["src.a : src.b", "src.s", "src.e", "src.d", "src.c", "src.f"]
-    assert '    "src.f -> src.e",' in block and 'unmatched_ignore_imports_alerting = "warn"' in block
+    assert '    "src.f -> src.e",' in block and 'unmatched_ignored_imports_alerting = "warn"' in block
 
 
 def test_render_block_rejects_a_layer_the_order_does_not_know() -> None:
@@ -107,7 +107,7 @@ def test_check_mode_fails_on_a_stale_block_and_the_rewrite_fixes_it(tmp_path: Pa
         (tmp_path / rel).write_text((_REPO_ROOT / rel).read_text())
     assert ic.main(["--root", str(tmp_path), "--check"]) == 0
     config = tmp_path / ic.CONFIG_REL_PATH
-    config.write_text(config.read_text().replace("ignore_imports = [", "ignore_imports = [\n    \"src.a -> src.b\",", 1))
+    config.write_text(config.read_text().replace("ignored_imports = [", "ignored_imports = [\n    \"src.a -> src.b\",", 1))
     assert ic.main(["--root", str(tmp_path), "--check"]) == 1
     assert ic.main(["--root", str(tmp_path)]) == 0
     assert ic.main(["--root", str(tmp_path), "--check"]) == 0
@@ -153,7 +153,7 @@ def test_contract_ids_are_unique_and_every_forbidden_contract_allows_indirect_im
     ids = [c["id"] for c in contracts]
     assert len(ids) == len(set(ids)) and "layers" in ids
     assert all(c.get("allow_indirect_imports") is True for c in contracts if c["type"] == "forbidden")
-    assert all(c.get("unmatched_ignore_imports_alerting") == "warn" for c in contracts)
+    assert all(c.get("unmatched_ignored_imports_alerting") == "warn" for c in contracts)
 
 
 def _fake_lint_imports(tmp_path: Path, stdout: str, exit_code: int) -> str:
@@ -190,7 +190,7 @@ def test_advisory_is_quiet_when_every_contract_is_kept(tmp_path: Path, capsys: p
 
 
 def test_advisory_counts_stale_ignored_imports_as_a_warning(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """A fixed import (an `ignore_imports` entry that no longer matches) is surfaced, not hidden."""
+    """A fixed import (an `ignored_imports` entry that no longer matches) is surfaced, not hidden."""
     out = "Warnings\n- No matches for ignored import src.a -> src.b\nContracts: 17 kept, 0 broken.\n"
     ic.main(["--root", str(_scratch_repo(tmp_path)), "advisory", "--lint-imports", _fake_lint_imports(tmp_path, out, 0), "--annotate"])
     printed = capsys.readouterr().out
@@ -212,7 +212,7 @@ def test_advisory_flags_a_stale_generated_block(tmp_path: Path, capsys: pytest.C
     """The step also reports a `layers` block that no longer matches the registry."""
     root = _scratch_repo(tmp_path)
     config = root / ic.CONFIG_REL_PATH
-    config.write_text(config.read_text().replace("ignore_imports = [", 'ignore_imports = [\n    "src.a -> src.b",', 1))
+    config.write_text(config.read_text().replace("ignored_imports = [", 'ignored_imports = [\n    "src.a -> src.b",', 1))
     ic.main(["--root", str(root), "advisory", "--lint-imports", _fake_lint_imports(tmp_path, "Contracts: 17 kept, 0 broken.", 0), "--annotate"])
     printed = capsys.readouterr().out
     assert "out of date" in printed and printed.count("::warning::") == 1
@@ -259,7 +259,7 @@ def test_ci_exits_1_on_a_broken_contract_and_names_every_pair_in_the_summary_and
 
 
 def test_ci_exits_1_on_a_stale_ignored_import(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """A fixed import leaves an `ignore_imports` entry that matches nothing: that fails the step too."""
+    """A fixed import leaves an `ignored_imports` entry that matches nothing: that fails the step too."""
     out = "Warnings\n- No matches for ignored import src.a -> src.b\nContracts: 17 kept, 0 broken.\n"
     code = _run_ci(tmp_path, out, 0)
     printed = capsys.readouterr().out
@@ -270,7 +270,7 @@ def test_ci_exits_1_on_a_stale_generated_block(tmp_path: Path, capsys: pytest.Ca
     """A `layers` block that no longer matches the registry fails the step."""
     root = _scratch_repo(tmp_path)
     config = root / ic.CONFIG_REL_PATH
-    config.write_text(config.read_text().replace("ignore_imports = [", 'ignore_imports = [\n    "src.a -> src.b",', 1))
+    config.write_text(config.read_text().replace("ignored_imports = [", 'ignored_imports = [\n    "src.a -> src.b",', 1))
     code = _run_ci(tmp_path, "Contracts: 17 kept, 0 broken.", 0, root=root)
     printed = capsys.readouterr().out
     assert code == 1 and "out of date" in printed and printed.count("::error::") == 1
@@ -392,7 +392,7 @@ def test_locate_stale_names_the_baseline_line_for_a_baseline_pair_and_the_config
     """A baseline pair is found in the baseline file (it also sits in the generated block); a hand-written ignore only in the config."""
     (tmp_path / "codebase/structure").mkdir(parents=True)
     (tmp_path / ic.BASELINE_REL_PATH).write_text("# header\nsrc.a -> src.b\nsrc.c -> src.d\n")
-    (tmp_path / ic.CONFIG_REL_PATH).write_text('ignore_imports = [\n    "src.c -> src.d",\n    "src.x -> src.y",\n]\n')
+    (tmp_path / ic.CONFIG_REL_PATH).write_text('ignored_imports = [\n    "src.c -> src.d",\n    "src.x -> src.y",\n]\n')
     assert ic.locate_stale(tmp_path, "src.c -> src.d") == "import_layers_baseline.txt l.3"
     assert ic.locate_stale(tmp_path, "src.x -> src.y") == "importlinter.toml l.3"
     assert ic.locate_stale(tmp_path, "src.no -> src.where") == "not found in the baseline or the config"

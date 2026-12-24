@@ -15,11 +15,13 @@ from typing import TYPE_CHECKING, NamedTuple, Optional
 
 from src.ai.goals.perceived_view import held_target_perceived
 from src.ai.goals.present_threat import present_threat_to
+from src.ai.goals.report_answer import report_outcome
 from src.core.combat_constants import (
     CLEAR_TICKS,
     ENTITY_TARGET_PERCEPTION_RADIUS,
     RETREAT_ARRIVAL_RADIUS,
 )
+from src.core.danger_report_objective import is_report_objective
 from src.core.strategic import (
     ContractStatus,
     GoalKind,
@@ -132,9 +134,12 @@ def objective_outcome(
     hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState"
 ) -> Optional[ObjectiveOutcome]:
     """The one predicate for "has this project's active objective ended": a retreat by its threat, entity-targeted objectives by their target, contract projects
-    by their contract. Shared by the evaluator and the work queue."""
+    by their contract, a reported answer by its report. Shared by the evaluator and the work queue."""
     if project.kind == GoalKind.COMBAT_RETREAT:
         return retreat_outcome(hero, state, project, objective)
+    if is_report_objective(project, objective):
+        reported = report_outcome(hero, state, objective)
+        return None if reported is None else ObjectiveOutcome(*reported)
     outcome = entity_target_outcome(hero, state, objective) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
     return None if outcome is None else ObjectiveOutcome(*outcome)
 
