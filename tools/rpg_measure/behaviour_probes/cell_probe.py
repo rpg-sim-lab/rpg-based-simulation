@@ -10,6 +10,7 @@ record is reported in ``cause_record.error``, never read as zero rows. Exit 0 me
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import contextlib
 import functools
 import importlib
@@ -137,16 +138,33 @@ def _load_reader():
     return module
 
 
+def _kind(side: Dict[str, Any]) -> str:
+    return f"{side['species']}/{side['culture']}"
+
+
+def death_tally(deaths: Dict[str, Any]) -> Dict[str, Any]:
+    """The reader's four numbers, and its death rows grouped by cause, victim and killer kind (no second count of anything)."""
+    joint: Counter = Counter()
+    for row in deaths["deaths"]:
+        killer = row["killer"]
+        name = "none" if killer is None else "unknown" if killer["species"] is None else _kind(killer)
+        joint[(row["cause"], _kind(row), name)] += 1
+    return {**{k: deaths[k] for k in ("total", "by_cause", "by_victim", "by_killer")}, "rows": [[*key, n] for key, n in sorted(joint.items())]}
+
+
 def read_cause_record(directory: Path):
     """``(facts for the cell json, file, record)``; the reader refuses an incomplete record, and no file is an error, never an empty record."""
+    tree = {"tree_has_record": Path("src/observability/cause_record.py").is_file()}  # the probe runs inside the tree it measures
     files = sorted(directory.glob("cause_record_*.jsonl"))
     if len(files) != 1:
         why = "no record file was written (a tree older than the cause record writes none)" if not files else f"{len(files)} record files in one cell's directory"
-        return {"error": why}, None, None
-    facts: Dict[str, Any] = {"file": files[0].name, "bytes": files[0].stat().st_size}
+        return {**tree, "error": why}, None, None
+    facts: Dict[str, Any] = {**tree, "file": files[0].name, "bytes": files[0].stat().st_size}
     try:
-        record = _load_reader().load(str(files[0]))
-    except (OSError, ValueError) as exc:
+        reader = _load_reader()
+        record = reader.load(str(files[0]))
+        facts["deaths"] = death_tally(reader.deaths(record))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         return {**facts, "error": str(exc)}, None, None
     return facts, files[0], record
 

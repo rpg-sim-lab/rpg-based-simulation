@@ -285,6 +285,10 @@ The compaction-window seats (`COMPACTION_PILOT_SEATS`, from
 225k and, on `PreCompact`, a note check that steers the compaction summary and writes a `precompact` row; the rules are in
 `docs/guides/agent_session_reset_boundaries.md`, "Over 250k context".
 
+After a compaction (`SessionStart`, matcher `compact`) it prints the owner rules in force, for any session, with or without a
+role: [handover notes](../guidelines/session_roles/handover_notes.md), "The rules page". Two entries, because Claude Code
+limits each hook output to 10,000 characters: the second runs `seat_hook.py --rules-part 2`.
+
 The same hook also prints the number of unread status lines on `UserPromptSubmit`, once per change, and on `Stop`
 tells a long-lived non-lead seat that ended with a question to the user to raise an `owner_flag` line instead
 ([cross-session messages](../guides/cross_session_messages.md), "Status lines"). The `Stop` entry in

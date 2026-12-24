@@ -8,6 +8,7 @@ cells:
   ticks: 7200          # hashes, hunger rows and predation pairs
   spies: []            # spy plugins (tools/rpg_measure/behaviour_probes/spies/<name>.py); state_hash is always on
   hash_every: 100      # a state hash every N ticks
+  cause_record: on     # every base and head cell writes a cause record, for the deaths-by-killer table; twins run without it
   timing:              # tick-time medians, as q94 does
     seeds: [42]
     ticks: 1000

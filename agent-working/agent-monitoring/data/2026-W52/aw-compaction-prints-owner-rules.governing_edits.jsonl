@@ -1,0 +1,5 @@
+{"ts":"2026-12-24T04:20:39.894387Z","event":"governing_edit_attempt","seat":"agent-working-planner","path":".claude/settings.json","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:27:07.061890Z","event":"governing_edit_attempt","seat":"agent-working-planner","path":".claude/settings.json","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:30:35.837552Z","event":"governing_edit_attempt","seat":"agent-working-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:45:19.603277Z","event":"governing_edit_attempt","seat":"agent-working-planner","path":"tools/sessions/guard.py","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:45:28.836772Z","event":"governing_edit_attempt","seat":"agent-working-planner","path":"tools/sessions/guard.py","basis":"mention","attempt":true}
