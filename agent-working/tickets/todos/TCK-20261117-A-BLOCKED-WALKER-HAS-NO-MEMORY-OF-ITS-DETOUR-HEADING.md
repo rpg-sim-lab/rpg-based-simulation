@@ -59,6 +59,7 @@ Filed by rpg-planner during M1 Phase 1 (owner #715 6936893143: deeper issues fou
 - Line numbers are from the M1 Phase 1 branches on 2026-11-17; re-check before acting.
 
 ## Implementation Notes
+- Possible case, cause not proved in the walking code (2026-12-24, trace for TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES, head b1750f2ce, frontier_marches seed 42, town hall at 15,31): on ticks 370 to 389 body 31 steps back and forth around 17,32 while the tile 15,30 beside the town hall is free and body 33 stands on 16,30. Guard 9 in the same run spends 301 of its 350 visit ticks 2 or 3 tiles from the town hall with a tile beside it free. Seen on base too: hero_guild_routing seed 42, c25326c88, merchant 12, 118 of 180 visit ticks, 0 at the town hall.
 - Binding M1 rule: species reads via species_of(), label reads via occupation_of(); never read `kind`.
 
 ## Test Summary
