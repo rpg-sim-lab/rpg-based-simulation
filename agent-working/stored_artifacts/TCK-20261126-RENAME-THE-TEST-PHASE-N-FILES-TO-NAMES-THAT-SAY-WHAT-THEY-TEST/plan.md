@@ -20,7 +20,7 @@ Written by agent-working-implementer-u24-2, 2026-12-24, on loan to testing-plann
 ## 2. References outside history
 
 - **src/ (stays out):** `tests/architecture/test_phase18_import_boundaries.py`, named in comments of src/core/social_constants.py, src/domains/campaigns/orchestrator.py, src/domains/combat_engagement/phase.py, src/observability/extraction/combat.py. data/ and config/: none.
-- **Owner merge (docs/parity_ledger, docs/engine):** 32 files, batches 7 and 8. docs/mechanics: none.
+- **Owner merge (docs/parity_ledger, docs/engine):** 33 files, batches 7 and 8. docs/mechanics: none.
 - **Store-flip branch (13711cc85):** none of the 199 is in its 21 files or named inside them.
 - **Globs, not caught by name:** `tests/certification/test_phase*.py` in tools/gate_checks/test_scope_coverage_static.py:159 (comment) and .claude/agents/test-scoper.md:97; both need new wording with the certification renames.
 - **Real list of paths in code:** codebase/reports/code_health_impact.py (4 names). tools/test_architecture/slow_known_reds.yaml, .github/, Makefile, pyproject.toml: none.
@@ -215,14 +215,14 @@ Every referencing file (lines, files named):
 
 | batch | files | ref lines | what |
 |---|---|---|---|
-| 1 | 29 | 7 | zero and low reference dirs |
+| 1 | 28 | 7 | zero and low reference dirs |
 | 2 | 28 | 24 | tests/unit/observability/**, unit/domains/{commitment,time} |
 | 3 | 28 | 28 | tests/unit/domains/{combat_engagement,cooperation,information} |
 | 4 | 28 | 41 | tests/unit/domains/{progression,world_emergence,adventure,perception}, unit/cognition |
 | 5 | 27 | 38 | tests/integration/{observability,scenarios,campaigns} |
 | 6 | 25 | 72 | the rest: api, architecture, certification, perf, other integration and unit dirs, simq, visual_assets |
 | 7 (owner merge) | 16 | 99 | named in docs/parity_ledger or docs/engine, part 1 |
-| 8 (owner merge) | 16 | 48 | same, part 2 |
+| 8 (owner merge) | 17 | 48 | same, part 2 |
 | 9 | 1 | 1 | role_fit_evaluator: mechanisms.yaml line, after the RPG branches land |
 
 Total 198 + 1 left out (named in src/) = 199.
@@ -231,7 +231,6 @@ Total 198 + 1 left out (named in src/) = 199.
 
 | old | new | other edits |
 |---|---|---|
-| tests/integration/domains/information/test_phase5_information_belief_phase.py | test_information_belief_phase.py |  |
 | tests/integration/domains/memory/test_phase13_memory_update_phase.py | test_memory_update_phase.py |  |
 | tests/unit/combat/test_phase5_combat_legality.py | test_combat_target_legality.py |  |
 | tests/unit/domains/campaigns/test_phase9_behavior_change_proof_detector.py | test_behavior_change_proof_detector.py |  |
@@ -442,6 +441,7 @@ Total 198 + 1 left out (named in src/) = 199.
 - tests/unit/domains/cooperation/test_phase7_cooperation_decision_service.py
 - tests/unit/domains/information/test_phase5_belief_contradiction.py
 - tests/unit/domains/information/test_phase5_information_belief_phase.py
+- tests/integration/domains/information/test_phase5_information_belief_phase.py
 - tests/unit/domains/information/test_phase5_information_intent_resolver.py
 - tests/unit/domains/progression/test_phase6_growth_gap_evaluator.py
 - tests/unit/domains/progression/test_phase6_possession_understanding_service.py
@@ -457,6 +457,10 @@ Total 198 + 1 left out (named in src/) = 199.
 ## 4. Overlap with batch 1
 
 Open PRs 1268, 1259, 1257, 1201, 1197, 1196: none touches a batch 1 file or a file batch 1 edits. Worktrees: none changes a batch 1 file. Seven RPG worktrees change registries/mechanisms.yaml (rpg-3, rpg-planner, cause-record, kind-experience-kit, power-bands, power-bands-callers, town-defence), so role_fit_evaluator moved to batch 9.
+
+## Correction (testing-planner review of 431101f88, 2026-12-24)
+
+`tests/integration/domains/information/test_phase5_information_belief_phase.py` moved from batch 1 to batch 8: docs/parity_ledger/infrastructure.yaml cites it, so it is an owner merge. Its reference lines were lost because the scan keyed references by file stem, and the unit file of the same base name overwrote its entry. Match on the full path. In batch 8 the two files need different new names (for example the integration one ends `_through_the_pipeline`).
 
 ## Approval and grouping (testing-planner, 2026-12-24)
 

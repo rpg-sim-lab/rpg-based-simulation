@@ -33,7 +33,7 @@ R2
 files 50; src 0; layers 1
 
 ## Request Summary
-Third of three PRs of TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST: batches 7 and 8 of its plan (32 files). Filed on testing-planner's instruction, 2026-12-24.
+Third of three PRs of TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST: batches 7 and 8 of its plan (33 files). Filed on testing-planner's instruction, 2026-12-24.
 
 ## Scope
 Batches 7-8, with the matching lines of docs/parity_ledger and docs/engine. Those paths make the PR an owner merge.
@@ -60,7 +60,7 @@ None.
 tests/, tests/tools/test_file_names_carry_meaning.py
 
 ## Assumptions / Open Questions
-None.
+The two `test_phase5_information_belief_phase.py` files (unit and integration/domains/information) need different new names; match references on the full path.
 
 ## Durable state, lifecycle and clocks
 N/A: no src change.

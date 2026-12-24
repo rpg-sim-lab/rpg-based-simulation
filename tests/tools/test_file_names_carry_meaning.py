@@ -40,6 +40,7 @@ KNOWN_OFFENDERS = (
     "tests/integration/domains/combat_engagement/test_phase4_combat_engagement_phase.py",
     "tests/integration/domains/cooperation/test_phase7_cooperation_phase.py",
     "tests/integration/domains/information/test_phase5_branch_b_realworld.py",
+    "tests/integration/domains/information/test_phase5_information_belief_phase.py",
     "tests/integration/domains/perception/test_phase12_perception_phase.py",
     "tests/integration/domains/progression/test_phase6_progression_conversion_phase.py",
     "tests/integration/domains/world_emergence/test_phase8_world_emergence_phase.py",
