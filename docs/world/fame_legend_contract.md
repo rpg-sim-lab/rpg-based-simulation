@@ -151,7 +151,7 @@ integration point idea 56/57's own Culture Drift signal already uses.
   catch-all `perceived_opportunities` branch), not through a real per-tick perception pipeline call.
 - No live call site exists for `MotivationBiasService.compute_bias_multiplier()` (unchanged,
   zero call sites outside its own module) — confirmed-dead, not revived (§2.53).
-- `src/ai/coming_of_age.py`'s `_CANDIDATE_ROLES` is unchanged — no `ADVENTURER`/`HERO` bias exists.
+- Coming of age chooses only among the open jobs (shopkeeper, worker, guard) — no `ADVENTURER`/`HERO` bias exists.
 - The bridge only populates for entities with an alive `EntityCarryForward` (episode N>0
   carry-forward path) — a fresh episode-0 `_build_initial_state()` early-return still yields a bare
   `AuthoritativeState()` with empty `entity_legend_facts`, matching `region_culture_states`'s own
