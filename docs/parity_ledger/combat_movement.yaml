@@ -3016,7 +3016,7 @@
     \ (TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE)."
   proof_type: null
   test_path: tests/unit/combat/test_kill_xp_sites.py::test_resolve_attack_pays_kill_xp_and_records_the_blow; tests/unit/combat/test_kill_xp_sites.py::test_resolve_skill_usage_pays_kill_xp; tests/unit/combat/test_kill_xp_sites.py::test_a_multi_attack_kill_pays_the_first_attacker_and_records_one_blow_per_attacker; tests/unit/combat/test_kill_xp_sites.py::test_an_aoe_kill_pays_kill_xp_and_no_coin
-  divergence_note: 'The reward class of a kill (MONSTER_KILL / HERO_KILL / HOSTILE_CREATURE) no longer exists; the behaviour this row states, the reward itself, is unchanged by its removal.'
+  divergence_note: 'The reward class of a kill (MONSTER_KILL / HERO_KILL / HOSTILE_CREATURE) no longer exists; the reward itself is unchanged by its removal. Separately, an area-attack kill no longer creates coin (owner #1093 8025134361, item 3); its XP is unchanged.'
   support_boundary: null
 - id: COMB-281
   text: Combat result can trigger social/narrative consequence when applicable.
