@@ -48,6 +48,8 @@ FIRST_AT, SECOND_AT = (10.0, 10.0), (10.0 + DISTANCE, 10.0)  # a clear row of pl
 N_FLOOR = 9  # pursuit ticks per side: owner chose 9 (#715 6974976880), the measured minimum, below the designer's pre-data floor 10; trips on any lawful change to the closing phase
 # Navigation steps one axis at a time, so a live target is allowed to lag the opponent by one step.
 MAX_LAG = 2
+# An opponent this many tiles (Manhattan) from where it stood when a target was set has moved clearly.
+CLEAR_MOVE = 2
 
 
 def _arena():
@@ -133,11 +135,30 @@ def test_navigation_target_tracks_the_opponents_live_position(caplog):
     _no_hard_law_violation(caplog)
 
 
+def _longest_move_under_one_target(samples, eid):
+    """The furthest the opponent gets from where it stood when entity ``eid``'s target was set, over CONSECUTIVE pursuit ticks that keep that
+    same target. A gap in the pursuit ticks or a new target starts again: a body may lawfully return to an old target later."""
+    longest, anchor, last_tick = 0.0, None, None
+    for tick, who, target, foe_pos in samples:
+        if who != eid:
+            continue
+        if anchor is None or tick != last_tick + 1 or target != anchor[0]:
+            anchor = (target, foe_pos)
+        longest = max(longest, abs(foe_pos[0] - anchor[1][0]) + abs(foe_pos[1] - anchor[1][1]))
+        last_tick = tick
+    return longest
+
+
 def test_navigation_target_is_not_frozen_while_the_opponent_moves(caplog):
-    _, targets_seen, _ = _run()
+    samples, targets_seen, _ = _run()
 
     assert all(targets_seen[eid] for eid in (FIRST, SECOND))
     assert any(len(seen) >= 2 for seen in targets_seen.values()), "targets never changed: a frozen point"
+    for eid in (FIRST, SECOND):
+        positions = [s[3] for s in samples if s[1] == eid]
+        assert any(abs(x - positions[0][0]) + abs(y - positions[0][1]) >= CLEAR_MOVE for x, y in positions), f"the opponent of {eid} never moved clearly"
+        longest = _longest_move_under_one_target(samples, eid)
+        assert longest < CLEAR_MOVE, f"entity {eid} kept one target while its opponent moved {longest} tiles"
     _no_hard_law_violation(caplog)
 
 
