@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: guidelines
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-DOCS-FOLLOW-THE-NEW-GAME-LOGIC-CHECKING-RULES
-phase: open
+phase: done
 date: 2026-12-24
 tags: [process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement]
 The delivery guide, CLAUDE.md and the done-checker follow the owner's new game-logic checking rules
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -78,7 +78,7 @@ Replace the old rules with the new ones where they stand.
 Revert the commit.
 
 ## Implementation Notes
-Drafts for the owner's yes:
+Texts the owner approved (#1093 8025220638), applied as written:
 
 CLAUDE.md, "Parity" bullet:
 > - **Parity**: Documentation and source code must remain in semantic parity. If logic changes, update the corresponding doc in the same session. The parity ledger (`docs/parity_ledger/`) and divergence notes are updated once per milestone (#1093 8024911069).
@@ -90,7 +90,12 @@ CLAUDE.md, "Parity Ledger", the "When a behavior changes" line:
 > - Do not require `docs/parity_ledger/` rows: they are updated once per milestone.
 
 ## Test Summary
+`tests/docs` and every test file in `tests/tools` that names CLAUDE.md, the delivery guide or the done-checker: 1858 passed, 2 skipped, 1 expected failure.
 
 ## Files Changed
+- `docs/guides/delivery_process.md`
+- `CLAUDE.md`
+- `.claude/agents/done-checker.md`
 
 ## Completion Summary
+The three files state the owner's new checking rules and are about 960 bytes shorter together. Known gap: the Parity phase of `implement-ticket.js` still asks for ledger rows per ticket (Out of Scope); TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS covers that file's future.

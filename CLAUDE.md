@@ -264,7 +264,7 @@ A task is not done unless all are true:
 The **Mechanics Bible** (`docs/mechanics/`) and the **Engine Contracts** (`docs/engine/`) are the definitive sources for simulation laws, formulas, and pipeline behavior.
 
 - **Consistency**: All logic changes MUST be consistent with the laws defined in the Mechanics Bible.
-- **Parity**: Documentation and source code must remain in 100% semantic parity. If logic changes, update the corresponding doc AND the parity ledger entry (`docs/parity_ledger/`) in the same session.
+- **Parity**: Documentation and source code must remain in semantic parity. If logic changes, update the corresponding doc in the same session. The parity ledger (`docs/parity_ledger/`) and divergence notes are updated once per milestone (#1093 8024911069).
 - **Reference**: When explaining or implementing mechanics, cite the specific chapter in `docs/mechanics/` or the contract ID in `docs/engine/`.
 - **Divergence**: Any intentional behavior change that differs from the Mechanics Bible MUST be recorded in `docs/guidelines/intentional_divergences.md` with a rationale class (`Hardened` / `Enforced` / `Unified` / `Stabilized` / `Bounded` / `Bug Fix` / `Intentional Gameplay Change`) and a `Verification` test path.
 - **Precedence**: In case of ambiguity between legacy behavior and the V2 Mechanics Bible, the Mechanics Bible takes precedence.
@@ -293,7 +293,7 @@ Machine-readable parity tracking. One YAML file per subsystem, schema in `schema
 
 Each entry has: `id`, `text`, `status` (`verified` / `divergent` / `missing` / `unsupported` / `legacy_verified`), `priority` (`P0`/`P1`/`P2`), `v2_evidence`, `test_path`, `divergence_note`.
 
-**When a behavior changes:** find the relevant parity ledger entry and update `status` and `v2_evidence`. If no entry exists, add one. `P0` entries require a passing `test_path`.
+**At each milestone:** update `status` and `v2_evidence` for the behavior that changed; add missing entries. `P0` entries require a passing `test_path`.
 
 | File | Subsystem |
 |---|---|
