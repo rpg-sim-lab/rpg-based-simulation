@@ -146,13 +146,18 @@ def test_other_actions_are_decided_exactly_as_before(tmp_path, governing_sink):
     assert _rows(governing_sink) == []
 
 
+@pytest.mark.usefixtures("git_shard_rows")  # a row that escaped the sink lands in the git shard read here
 def test_a_guard_row_made_in_a_test_never_reaches_the_live_week_shard(tmp_path):
     week = datetime.now(timezone.utc).strftime("%G-W%V")
-    live = Path(AGENT_MONITORING) / "data" / week / FAMILY
-    before = live.read_bytes() if live.exists() else None
+    folder = Path(AGENT_MONITORING) / "data" / week
+
+    def live() -> dict:
+        return {path.name: path.read_bytes() for path in folder.glob(f"*{FAMILY}")}
+
+    before = live()
     repo = _repo(tmp_path)
     _run({"tool_name": "Edit", "cwd": str(repo), "tool_input": {"file_path": str(repo / "CLAUDE.md")}})
-    assert (live.read_bytes() if live.exists() else None) == before
+    assert live() == before
 
 
 def test_known_limits_of_bash_rows_are_pinned_not_fixed():
