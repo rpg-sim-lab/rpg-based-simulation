@@ -42,7 +42,11 @@ A lodged body woken by a hunger past the SURV-07 onset, with a way to food open,
 The flight hold and the scored brain.
 
 ## Acceptance Criteria
-1. Through the real kernel, the case below leaves the bed, eats and returns; the rest project completes once. Control: rested before it leaves, it does not return.
+1. Through the real kernel, a lodged body with a pressing hunger and an open way to food gets up, walks to the food and eats, at an inn and at a home, for at least two kinds. Control: below the hunger onset it stays in bed. Control: with no known food and no gold it stays in bed.
+
+Cut 2026-12-25 (rpg-planner): "and returns; the rest project completes once" was removed. Going back to the rest is decided by how the next goal is chosen, not by getting up (rows in the filed ticket): TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST. A body that gets up to eat may lose the rest of its paid night.
+
+Only lodged bodies were affected: a human resting rough already got up on the unfixed code.
 
 ## Related Tickets
 - TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT
