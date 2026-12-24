@@ -15,7 +15,7 @@ tags: [observability, reporting]
 A run writes where every body is, each tick, to one small file (the review record)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
