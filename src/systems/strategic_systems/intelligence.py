@@ -505,7 +505,7 @@ class StrategicIntelligenceSystem:
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
-                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence)
+                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence, policy=update.current_policy_set)
                 strat_up = strat_up.merge(intent_up)
 
             # --- 4. Capacity Enforcement (every slow-path evaluation; a fast-path hit skips this block) ---
@@ -962,7 +962,7 @@ class StrategicIntelligenceSystem:
         state: AuthoritativeState,
         entity: EntityState,
         force: bool = False,
-        cadence: SystemCadence | None = None
+        cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None
     ) -> StrategicUpdate:
         """
         `evaluate_strategic_intent` after the suspension expiry pass: the one entry every production caller uses (a static test pins it).
@@ -977,7 +977,7 @@ class StrategicIntelligenceSystem:
             return StrategicUpdate()
         expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
         if expiry is None:
-            return StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence)
+            return StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence, policy=policy)
         ended = {p.id: p for p in expiry.projects_add_or_update}
         strat = entity.strategic
         view_strat = replace(
@@ -987,7 +987,7 @@ class StrategicIntelligenceSystem:
             current_project_id=None if expiry.current_project_id_set == "" else strat.current_project_id,
             current_objective_id=None if expiry.current_objective_id_set == "" else strat.current_objective_id,
         )
-        body = StrategicIntelligenceSystem.evaluate_strategic_intent(state, replace(entity, strategic=view_strat), force=force, cadence=cadence)
+        body = StrategicIntelligenceSystem.evaluate_strategic_intent(state, replace(entity, strategic=view_strat), force=force, cadence=cadence, policy=policy)
         return expiry.merge(body)
 
     @staticmethod
@@ -1011,7 +1011,7 @@ class StrategicIntelligenceSystem:
         state: AuthoritativeState,
         entity: EntityState,
         force: bool = False,
-        cadence: SystemCadence | None = None
+        cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None
     ) -> StrategicUpdate:
         """
         Produce a collection of strategic intent updates for the next tick.
@@ -1144,7 +1144,7 @@ class StrategicIntelligenceSystem:
 
                 # Entity-targeted objective (typed target_entity_id): ends when its target dies, is
                 # gone, or leaves perception, instead of holding the project slot forever.
-                _closed_project = close_entity_target_project(entity, state, project)
+                _closed_project = close_entity_target_project(entity, state, project, policy)
                 if _closed_project is not None:
                     return StrategicUpdate(
                         projects_add_or_update=[_closed_project],

@@ -119,7 +119,7 @@ class StrategicWorkQueue:
                         if obj is None or obj.status in (ObjectiveStatus.RESOLVED, ObjectiveStatus.FAILED):
                             tier3.append(e_id)
                             added = True
-                        elif project_transition_pending(entity, state, proj, obj):
+                        elif project_transition_pending(entity, state, proj, obj, update.current_policy_set):
                             # An objective that has ended (its entity target died, vanished or left perception, or its
                             # contract is no longer ACTIVE): a transition, evaluated now rather than at the next sweep.
                             tier3.append(e_id)

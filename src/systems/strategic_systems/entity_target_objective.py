@@ -14,7 +14,11 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
 from src.ai.goals.perceived_view import held_target_perceived
-from src.ai.goals.present_threat import present_threat_to, still_beats_keeping_away
+from src.ai.goals.present_threat import (
+    engagement_end_is_asked,
+    present_threat_to,
+    still_beats_keeping_away,
+)
 from src.ai.goals.report_answer import report_outcome
 from src.core.combat_constants import (
     CLEAR_TICKS,
@@ -36,6 +40,7 @@ from src.core.strategic import (
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.strategic import ObjectiveState, ProjectState
+    from src.engine.policy import GovernorPolicy
 
 
 
@@ -132,7 +137,7 @@ def retreat_window_update(hero: "EntityState", state: "AuthoritativeState", proj
 
 
 def objective_outcome(
-    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState"
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState", policy: Optional["GovernorPolicy"] = None
 ) -> Optional[ObjectiveOutcome]:
     """The one predicate for "has this project's active objective ended": a retreat by its threat, entity-targeted objectives by their target, contract projects
     by their contract, a reported answer by its report. Shared by the evaluator and the work queue."""
@@ -142,25 +147,32 @@ def objective_outcome(
         reported = report_outcome(hero, state, objective)
         return None if reported is None else ObjectiveOutcome(*reported)
     outcome = entity_target_outcome(hero, state, objective) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
-    if outcome is None and _engagement_not_worth_it(hero, state, project, objective):
+    if outcome is None and _engagement_not_worth_it(hero, state, project, objective, policy):
         outcome = ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     return None if outcome is None else ObjectiveOutcome(*outcome)
 
 
-def _engagement_not_worth_it(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState") -> bool:
-    """True when an engagement the subject chose has a target that no longer passes ``still_beats_keeping_away``."""
+def _engagement_not_worth_it(
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState", policy: Optional["GovernorPolicy"]
+) -> bool:
+    """True when an engagement the subject chose has a target that no longer passes ``still_beats_keeping_away``, asked only on the ticks of
+    ``engagement_end_is_asked``."""
     if objective.target_entity_id is None or not same_kind(project, GoalKind.COMBAT_ENGAGE):
+        return False
+    if not engagement_end_is_asked(hero, state.tick, policy):
         return False
     return not still_beats_keeping_away(hero, state.entities[objective.target_entity_id], state)
 
 
-def project_transition_pending(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState") -> bool:
+def project_transition_pending(
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState", policy: Optional["GovernorPolicy"] = None
+) -> bool:
     """True when `close_entity_target_project` would return a record this tick: the objective has ended, or a retreat's clear window moves. The work queue's schedule for it."""
-    return objective_outcome(hero, state, project, objective) is not None or retreat_window_update(hero, state, project) is not None
+    return objective_outcome(hero, state, project, objective, policy) is not None or retreat_window_update(hero, state, project) is not None
 
 
 def close_entity_target_project(
-    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState"
+    hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", policy: Optional["GovernorPolicy"] = None
 ) -> Optional["ProjectState"]:
     """The project with its active objective closed (entity-targeted, or serving a contract), or None while it holds.
 
@@ -172,7 +184,7 @@ def close_entity_target_project(
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
     if objective is None:
         return None
-    outcome = objective_outcome(hero, state, project, objective)
+    outcome = objective_outcome(hero, state, project, objective, policy)
     if outcome is None:
         return retreat_window_update(hero, state, project)
     closed = replace(objective, status=outcome.objective)

@@ -26,7 +26,7 @@ from src.engine.decision.strike_candidates import chosen_target
 from src.engine.policy import GovernorPolicy
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.work_wake import held_work_is_threatened
-from src.systems.strategic_systems.entity_target_objective import objective_outcome
+from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, objective_outcome
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
 from tests.unit.engine.decision.helpers import DAY, FOE, ME, fighter, scene, struck
@@ -94,6 +94,9 @@ def test_only_an_engaged_or_closing_threat_ends_a_shift(world, templates, monkey
     assert held_work_is_threatened(me, scene(world, me, fighter(templates, FOE, 11))) is threatened
 
 
+TURN = DAY + 10 + (-(DAY + ME)) % 10  # an ordinary brain turn of ME, too late for a hit at DAY to be "the tick after"
+
+
 def _fighting(me, quarry):
     """``me`` with a live engagement it chose against ``quarry``, and the objective and project records of it."""
     objective = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(quarry), target_entity_id=quarry, status=ObjectiveStatus.ACTIVE)
@@ -113,9 +116,22 @@ def test_a_chosen_target_that_lands_a_blow_ends_the_fight_only_by_comparison(wor
     me = _me(templates)
     me, project, objective = _fighting(_bitten_by_foe(replace(me, combat=replace(me.combat, hp=hp))), FOE)
     foe = fighter(templates, FOE, 11, band=foe_band)
-    state = scene(world, me, foe)
+    state = replace(scene(world, me, foe), tick=TURN)
     assert still_worth_engaging(me, foe, state) is goes_on
     assert (objective_outcome(me, state, project, objective) is None) is goes_on
+
+
+@pytest.mark.parametrize("tick, hit_tick, ends", [(TURN + 5, DAY, False), (TURN, DAY, True), (TURN - 1, DAY, True), (TURN + 5, TURN + 4, True)],
+                         ids=["a_skipped_tick", "the_turn_tick", "the_tick_before", "the_tick_after_a_hit"])
+def test_a_losing_fight_is_weighed_on_the_brain_turn_and_after_a_hit_only(world, templates, monkeypatch, tick, hit_tick, ends):
+    _listed(monkeypatch)
+    me = _me(templates)
+    me = _bitten_by_foe(replace(me, combat=replace(me.combat, hp=1)))
+    me, project, objective = _fighting(replace(me, combat=replace(me.combat, last_hit_tick=hit_tick)), FOE)
+    state = replace(scene(world, me, fighter(templates, FOE, 11, band=3)), tick=tick)
+    closed = close_entity_target_project(me, state, project)
+    assert (objective_outcome(me, state, project, objective) is not None) is ends
+    assert (closed is not None and closed.status is ProjectStatus.ABANDONED) is ends
 
 
 def test_a_bitten_body_that_chose_nothing_starts_no_engagement(world, templates, monkeypatch):

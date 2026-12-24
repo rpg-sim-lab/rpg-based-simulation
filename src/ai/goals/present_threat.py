@@ -79,12 +79,23 @@ def nearest_worth_engaging(entity: "EntityState", hostiles: Iterable["EntityStat
     return None
 
 
+def _brain_cadence(policy: Optional["GovernorPolicy"]) -> int:
+    """The cadence the scheduler gives brain turns on under ``policy`` (the tick's ``current_policy_set``)."""
+    return NEED_WAKE_CADENCE if policy is None else policy.system_cadence.strategic_intelligence
+
+
+def engagement_end_is_asked(entity: "EntityState", tick: int, policy: Optional["GovernorPolicy"] = None) -> bool:
+    """True on the ticks a running engagement is weighed again: the body's ordinary brain turn, the tick before it, and the tick after a hit it
+    took (``combat.last_hit_tick``). Stateless."""
+    cadence = _brain_cadence(policy)
+    return should_run(tick, entity.id, cadence) or should_run(tick + 1, entity.id, cadence) or entity.combat.last_hit_tick == tick - 1
+
+
 def sights_a_fight(entity: "EntityState", state: "AuthoritativeState", policy: Optional["GovernorPolicy"] = None) -> bool:
     """True when the strategic pass must weigh ``entity``'s goals off its cadence: the body's ordinary brain turn is the next tick, no fight or flight is
     under way, and it perceives a living body it may start a fight with. What the pass writes now, that turn reads. ``policy`` is the tick's
     ``current_policy_set``, whose cadence the scheduler gives brain turns on. Stateless."""
-    cadence = NEED_WAKE_CADENCE if policy is None else policy.system_cadence.strategic_intelligence
-    if not should_run(state.tick + 1, entity.id, cadence) or chosen_target(entity) is not None:
+    if not should_run(state.tick + 1, entity.id, _brain_cadence(policy)) or chosen_target(entity) is not None:
         return False
     if any(same_kind(p, GoalKind.COMBAT_ENGAGE) or same_kind(p, GoalKind.COMBAT_RETREAT) for p in live_projects(entity.strategic.projects).values()):
         return False
