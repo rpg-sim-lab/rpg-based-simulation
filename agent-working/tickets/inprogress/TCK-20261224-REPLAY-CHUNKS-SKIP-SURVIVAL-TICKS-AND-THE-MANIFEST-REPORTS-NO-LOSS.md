@@ -15,7 +15,7 @@ tags: [observability, engine]
 Replay chunks skip every tick the governor spends in SURVIVAL, and the manifest reports no loss
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
