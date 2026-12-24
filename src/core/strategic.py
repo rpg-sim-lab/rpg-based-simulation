@@ -4,7 +4,7 @@
 from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
-from typing import Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING, TypeGuard
+from typing import Callable, Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING, TypeGuard
 from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
 
@@ -670,6 +670,18 @@ def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) ->
     if live is None or live == current.score:
         return None
     return current.id, live
+
+
+def with_project_scores(projects: Mapping[str, ProjectState], scores: Mapping[str, float], replace: Callable[..., ProjectState]) -> Mapping[str, ProjectState]:
+    """`projects` with the score set on each named one that is still there and still live; an ended project stays as it ended."""
+    if not scores:
+        return projects
+    res = dict(projects)
+    for project_id, score in scores.items():
+        project = res.get(project_id)
+        if project is not None and is_live_project(project):
+            res[project_id] = replace(project, score=score)
+    return res
 
 
 def with_live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) -> EntityState:
