@@ -393,6 +393,7 @@ mechanisms:
       - src/engine/route_search.py::route_next_step
       - src/content/terrain_cost.py::terrain_cost
       - src/core/standable_tile.py::static_obstruction
+      - src/engine/closing_step.py::quarry_of
     verified:
       instrument: code_trace
       verdict: observed
