@@ -50,6 +50,7 @@ from src.core.calendar import TICKS_PER_DAY
 from src.core.death_cause import DeathCause
 from src.core.spawn_source import SpawnKind
 from src.observability.run_ledger import (
+    COIN_EPSILON,
     LEDGER_LIVE_EVENT,
     LEDGER_TALLY_EVENT,
     UNSOURCED,
@@ -64,7 +65,6 @@ from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository, WorldRepositoryError
 
 MAX_EXAMPLES = 5
-COIN_EPSILON = 1e-6
 PEOPLE_CLASS = "prepared"  # the diet class of the inn's free meal (D44): the V4 diet gate. Personhood is NOT this: it is the trade trait (D43), carried as a 0/1 flag
 MEAT_CLASS = "meat"
 FOOD_NODE_SOURCE, INN_SOURCE, BODY_SOURCE = "NODE", "TOWN_SERVICE", "CORPSE_FOOD"
@@ -115,7 +115,7 @@ ORACLES: Dict[str, str] = {
     "V3": "SURV-06/07, gate H6, memo rows 54/56: no starvation death with a way the subject judged open and never attempted",
     "V4": "D43, D44, gate H4: a kind whose diet lacks a food class never eats it (the inn's meal needs prepared, checked by the transfer it was served through; every other meal is a consumption of an item, counted when its class is outside the eater's diet). Picking up or carrying a non-diet item is not a V4 breach",
     "V5": "LAW-POSITION-IN-WORLD, Bible 06 topology: a moved, alive entity stays inside the world extent",
-    "V6": "EXCH-02, D38, gate H7: total coin changes only by declared world creation (an added entity's starting purse), so the net change beyond it is exactly 0",
+    "V6": "EXCH-02, D38, gate H7: total coin changes only by declared world creation (an added entity's starting purse), so the change beyond it is exactly 0 on every tick; a violation is a tick that leaked",
     "V7": "SURV-06, D44/D48, gate H5: a declared way is used at least once in a world where it can be (the hunt instance: every feeding kill is eaten from somewhere)",
     "V8": "D67/D70: every mid-run entity add carries a declared, well-formed spawn source",
     "V9": "SURV-02 staged starvation, owner #1093 7608108357: no living body stays at or above the starving line for more than K consecutive ticks without a meal (K in config/simulation_quality/starvation_watch.yaml)",
@@ -337,7 +337,10 @@ def _check_diet_gates(ledger: Mapping[str, Any]) -> Tuple[int, List[Any]]:
 
 
 def _check_minted_coin(ledger: Mapping[str, Any]) -> Tuple[int, List[Any]]:
-    """Coin created beyond declared world creation (an added entity's starting purse)."""
+    """Coin created or destroyed beyond declared world creation (an added entity's starting purse): the ticks that leaked, named by the first few, so two leaks that cancel out
+    still count. A tally written before the per-tick record existed is judged by the run's two ends."""
+    if ledger.get("coin_leak_ticks"):
+        return int(ledger["coin_leak_ticks"]), list(ledger["coin_leaks"])
     delta = float(ledger["coin_last"]) - float(ledger["coin_first"]) - float(ledger["declared_coin"])
     if abs(delta) <= COIN_EPSILON:
         return 0, []

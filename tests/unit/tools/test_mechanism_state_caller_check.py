@@ -249,7 +249,8 @@ def test_real_registry_findings_pinned():
     report = build_report(data)
     finding_keys = {(f.mechanism_id, f.check) for f in report.findings}
     assert finding_keys == {
-        ("knowledge_model", "gated_without_flag_context"),
+        # 2026-12-24 (TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER, rpg-planner): no `knowledge_model` row. The entry moved `gated` -> `partial`
+        # (the learned-danger half runs by default), so the gated-state check no longer reads it.
         ("opportunity_rumor_seeds", "gated_without_flag_context"),
         ("temporal_pressure", "gated_without_flag_context"),
         # 2026-10-05 (TCK-20261005-REGIONAL-TRAUMA-IS-PRODUCED-BY-A-BOSS-RESPAWN-AND-HAZARD-DEATH-LOOP-

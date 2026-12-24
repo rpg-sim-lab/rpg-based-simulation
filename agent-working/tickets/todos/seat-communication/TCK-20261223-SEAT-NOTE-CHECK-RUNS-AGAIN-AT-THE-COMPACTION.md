@@ -63,6 +63,7 @@ The pilot report, stored with TCK-20261222-CONTEXT-PILOT-LIVE-COMPACTION-CHECK-A
 tools/sessions/seat_notes.py (`precompact_state`, `last_activity`), tools/sessions/session_start_hook.py (`compact_reconcile_line`), tests/tools/
 
 ## Assumptions / Open Questions
+Seen 2026-12-23 about 07:45Z (testing-planner's own report): after a compaction it reread its note and the rules page only after four messages, a note update and a refused job approval. Nothing was lost.
 - The owner was told the check looks only at the note's time and rules version. The code also checks for a NOW item and compares the note's time with the seat's last commit and dispatch. The defect the owner approved fixing, the early run, is unchanged by this.
 - `compact_reconcile_line` already runs after a compaction but reports only the rules-page flag; extend it rather than add a second line.
 - The transcript tail read by `last_activity` still holds the dispatches made before the compaction. Confirm this on a real transcript.

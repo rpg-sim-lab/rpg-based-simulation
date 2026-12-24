@@ -112,6 +112,30 @@ A small standard-library reader over the review record.
 Revert the PR; nothing else reads it.
 
 ## Implementation Notes
+- 2026-12-24, rpg-planner-ubuntu (rpg-planner's decision): this ticket waits. It becomes the text timeline over the run review tool's recorder file (owner #1093 8028699356), and its chunk reader is dropped. No reader code was written.
+- 2026-12-24, read-only trace of missing replay ticks (rpg-implementer-ubuntu-2): replay chunks skip every tick the governor spends in SURVIVAL, and nothing counts it.
+  - Coverage, counted as distinct ticks with a KERNEL/REFINED_UPDATE row over every chunk in each manifest (TICK_END gives the same gaps shifted by +1):
+    - run_1798105464_5169_1821804_29e149ce (rpg-ubuntu): 303 of 500; gaps 101-112, 202-359, 404-430.
+    - run_1798100407_5169_1704850_f2606968 (rpg-ubuntu-2): 3,663 of 3,826; 14 gaps, twelve of 11 ticks (404-414, 507-517, 1618-1628).
+    - run_1798104165_5169_1781492_7da94d87 (rpg-ubuntu-3): 3,731 of 5,000; 53 gaps.
+    - frontier_marches_42_200_1244567_dcde8b97 (rpg-ubuntu-2): 136 of 200; gaps 51-61, 93-127, 159-176.
+  - Match: every SURVIVAL period in the run's GovernorModeChanged events, from entry to the tick before exit, equals one gap (3/3, 14/14, 53/53, 3/3), with no gap and no SURVIVAL period left over. The +1 is the event's tick label (governor_transition_event(status, prior_state.tick, tick)).
+  - Mechanism:
+    - GovernorPolicy.from_mode(SURVIVAL) sets replay_allowed=False (src/engine/policy.py);
+    - the kernel skips emit, and ReplayManager.emit returns early (src/engine/replay_manager.py);
+    - SURVIVAL starts when one tick's cost is at least 1.5x max_tick_budget_ms, at once (ResourceGovernor._get_indicated_mode).
+  - Gap length: recovery needs dwell_time_ticks (default 10), then goes one level up to DEGRADED, which keeps KERNEL rows, so the shortest gap is 11 ticks. Long gaps (202-359) are the same cause held longer: the rolling average stayed above the recovery threshold (sustained overload).
+  - Chunk boundaries (inferred, not measured, since per-tick compute times are not saved): many gaps start just after a chunk rotation (3/3, 7/14, 21/53). The background persistence serialises a 4-7 MB chunk twice in pure Python (persist_chunk, then again for its size average), which likely slows the next tick past the budget. Gaps away from boundaries have other spikes, not identified (host stalls possible).
+  - Why the manifest shows 0: metrics.dropped_events is ReplayBuffer's drop counter, which only record() raises, and only under TRUNCATE_NEWEST. The governor skip, the kernel skip, EVICT_OLDEST eviction, a failed persist_chunk and a skipped final rotation never raise it.
+  - Ruled out:
+    - buffer eviction (capacity about 65k items, the largest chunk 202 events);
+    - backpressure flush skips (rotation only warns);
+    - finalize skips (every manifest COMPLETED, last chunk present).
+  - Side findings:
+    - the last chunk's manifest entry has end_tick == start_tick (finalize passes _chunk_start_tick);
+    - manifest tick ranges are one off against REFINED_UPDATE ticks.
+  - No fix here; rpg-planner-ubuntu files the ticket.
+Chunk-shape leads, to CONFIRM at investigation. They are from agent-working-designer's local check, relayed by the leads, and NOT verified by either lead:
 
 ## Test Summary
 

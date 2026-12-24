@@ -115,13 +115,14 @@ Live `rm` check, 2026-12-24 09:57Z to 09:58Z, after #1293 (b45612115), in the ag
 Built 2026-12-23 and 24:
 - `MODE = "store"` in `monitoring_store.py`; the tests that pinned `both`, or read hook rows from git shards, follow the rows or say they test the git path.
 - `simq-audit.js` Step 2 counts tool calls through the readers, and the file parses again.
-- Criterion 10: the seven named guard files run the code under test with `CLAUDE_CODE_REMOTE=true`. They check the git path, not a stray write into the store. Three also check the store by provider or run id; four do not (`test_no_mutation_snapshot` and the conftests of `agent_codex_pilot_executor`, `agent_codex_realrepo_pilot_harness`, `agent_codex_posttool_adapter`). Follow-up: TCK-20261224-FOUR-TEST-GUARDS-CANNOT-SEE-A-STRAY-WRITE-INTO-THE-MONITORING-STORE.
+- Criterion 10: of the seven named guard files, the six that run code that writes set `CLAUDE_CODE_REMOTE=true` for it; `test_monitoring_provenance.py` only reads and does not set it. They check the git path, not a stray write into the store. Three also check the store by provider or run id; four do not (`test_no_mutation_snapshot` and the conftests of `agent_codex_pilot_executor`, `agent_codex_realrepo_pilot_harness`, `agent_codex_posttool_adapter`). Follow-up: TCK-20261224-FOUR-TEST-GUARDS-CANNOT-SEE-A-STRAY-WRITE-INTO-THE-MONITORING-STORE.
 - The two `test_duckdb_view.py` asserts show the captured stderr of `main()`; no fix of the failure itself.
 - Owner-approved patch 2 applied to `CLAUDE.md`, changed lines unchanged (sha256 c1f28cab).
 
 ## Test Summary
 Host job q420 on b85b2d0b6 (197 test files, 18 pytest processes, 2G each): 4188 passed, 45 skipped, 0 failed. The files are those of the flip build, the changed test files and those naming CLAUDE.md, monitoring_store or simq-audit.
 Criterion 10 (a), host job q373 on 13711cc85: all six planted stray tool rows turned their guards red. Its one failure with no planted row was a test asserting "tmp" is not in the path, because the clone was under a tmp folder.
+The test that pins `simq-audit.js` as parsing was skipped in q420 (no `frontend/node_modules/acorn` in that tree), and CI does not install acorn for tests/tools either; agent-working-planner-u24 parsed all 11 workflow files at this head with the runtime's options and all pass.
 
 ## Files Changed
 - tools/agent-monitoring/monitoring_store.py

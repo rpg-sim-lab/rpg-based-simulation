@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-24T12:16:03.647303Z", "ticket_id": "TCK-20261224-MONITORING-ROW-FROM-A-SUBFOLDER-LANDS-IN-A-STRAY-FOLDER", "title": "A monitoring row written from a subfolder lands in a stray folder", "status": "DONE", "summary": "The write resolver anchors at the checkout root; 417 light tests passed.", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
