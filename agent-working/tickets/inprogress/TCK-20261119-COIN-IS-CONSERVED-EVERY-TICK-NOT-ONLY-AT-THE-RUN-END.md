@@ -4,7 +4,7 @@ layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261119-COIN-IS-CONSERVED-EVERY-TICK-NOT-ONLY-AT-THE-RUN-END
-phase: open
+phase: inprogress
 date: 2026-11-19
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A per-tick coin-conservation Hard Law check: total_coin(after) - total_coin(before) - declared == 0 every tick, so any phase's coin leak is caught when it happens (V6 moved from the run's end to every tick)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ feature
 
 ## Priority
 P1
+
+## Route
+R1
+
+## Estimate
+files 9; src small; layers 1
 
 ## Request Summary
 rpg-designer's ruling (2026-11-19), while reviewing the P0 coin fix TCK-20261118-A-SERVICE-PAYMENT-WITH-NO-PAYEE-DESTROYS-COIN:
@@ -67,10 +73,35 @@ No durable state. The invariant reads state at tick end, and observability only 
 ## Assumptions / Open Questions
 - Lands after the P0, so the invariant starts green on the gate worlds.
 
+## Problem
+The run's coin check (V6) compared only the run's first and last totals. Two leaks that cancel out passed, and a leak that was seen had no tick.
+
+## Approach
+- The run ledger compares the world's coin with the tick before, on every tick, minus the purses of bodies that tick added.
+- It keeps the number of leaking ticks, and the tick and amount of the first five. V6 fails on them.
+- Tallies written before this change are still judged by the run's two ends.
+
+## Revert Path
+Revert the commit. Nothing durable is written, and no other code reads the new tally fields.
+
 ## Implementation Notes
+- Built in the run ledger, not in the hard-law monitor (planner's decision). The ledger already added up the coin once a tick, so the cost does not change: 7 to 8 microseconds a tick, measured on two worlds with 30 and 55 bodies.
+- Scope 2, can a coin writer outside the resolver cut a resolved payment? No. The resolver reads the purse after such a debit and refuses what is left over. A test pins it with a purse that pays both and a purse that pays one.
+- That test shows a real loss: with `ENABLE_INFORMATION_INTENT_EXECUTION` on (off by default), a priced question takes 5 gold that nobody receives. Added to TCK-20261130-A-PAID-INFORMATION-PURCHASE-CHARGES-NOBODY-BECAUSE-ITS-SOURCE-IS-A-BODY-NOT-A-BUILDING, not fixed here.
+- The gate-world runs in the acceptance criteria were not made (planner's decision, #1093 8024911069: full-world runs happen on main). Two short runs instead: `urban_political` 400 ticks and `frontier_living_world` 200 ticks, seed 42, no leaking tick.
+- The new per-tick record also helps TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED: the next run that loses coin names its tick.
 
 ## Test Summary
+- Unit, run ledger: two leaks that cancel out are both counted; an added body's purse is not a leak; a leak is named on its own tick; only the first five are kept.
+- Unit, metrics: V6 fails on leaking ticks even when the run ends where it began; an old tally keeps the old check.
+- Real kernel: coin added on tick 3 and removed on tick 5 by a phase outside the resolver; V6 names both ticks and amounts. Control: no leak, no violation.
+- Real pipeline: a priced question and a meal on one tick.
+- 930 passed in the resource, observability and architecture folders; the one failure (a constant in the wrong package) is fixed and rerun.
 
 ## Files Changed
+- src/observability/run_ledger.py, src/observability/rpg_gate_metrics.py
+- tests/unit/observability/test_run_ledger.py, tests/unit/observability/test_rpg_gate_metrics.py, tests/unit/resource/test_direct_debit_never_cuts_a_resolved_payment.py, tests/integration/observability/test_gate_validity_checks_fire_through_the_real_kernel.py
+- docs/mechanics/03_economic_laws.md, docs/engine/known_limitations.md
 
 ## Completion Summary
+The coin check now runs on every tick. It names the tick and the amount of a leak, and two leaks that cancel out no longer pass.

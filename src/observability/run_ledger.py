@@ -27,7 +27,7 @@ from src.core.need_lines import STARVING_LINE
 from src.core.region_resolution import is_inside_world
 from src.core.spawn_source import SpawnKind
 from src.core.state import AuthoritativeState
-from src.core.treasury import COIN_EPSILON, total_coin
+from src.core.treasury import total_coin
 from src.observability.events import SimulationEvent
 from src.observability.lifecycle_payloads import death_cause_name
 from src.observability.starvation_watch import EAT_SOURCES, WatchSettings, is_meal
@@ -43,6 +43,7 @@ _RAW_MEAT = "raw_meat"  # engine.carcass.RAW_MEAT_ITEM (observability may not im
 PERCEPTION_SAMPLE_EVERY = 10  # ticks between perception samples (perceived_hostiles scans neighbours per entity); the sample count is in the tally
 FLEE_MODES = frozenset({MovementMode.RETREAT})
 PURSUIT_MODES = frozenset({MovementMode.PURSUE, MovementMode.INTERCEPT})
+COIN_EPSILON = 1e-6  # treasuries hold fractions of a coin: a difference this small is rounding, not coin
 MAX_EXAMPLES = 5
 
 

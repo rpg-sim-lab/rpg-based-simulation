@@ -49,8 +49,8 @@ from src.ai.goals.kind_group import (
 from src.core.calendar import TICKS_PER_DAY
 from src.core.death_cause import DeathCause
 from src.core.spawn_source import SpawnKind
-from src.core.treasury import COIN_EPSILON
 from src.observability.run_ledger import (
+    COIN_EPSILON,
     LEDGER_LIVE_EVENT,
     LEDGER_TALLY_EVENT,
     UNSOURCED,
@@ -115,7 +115,7 @@ ORACLES: Dict[str, str] = {
     "V3": "SURV-06/07, gate H6, memo rows 54/56: no starvation death with a way the subject judged open and never attempted",
     "V4": "D43, D44, gate H4: a kind whose diet lacks a food class never eats it (the inn's meal needs prepared, checked by the transfer it was served through; every other meal is a consumption of an item, counted when its class is outside the eater's diet). Picking up or carrying a non-diet item is not a V4 breach",
     "V5": "LAW-POSITION-IN-WORLD, Bible 06 topology: a moved, alive entity stays inside the world extent",
-    "V6": "EXCH-02, D38, gate H7: total coin changes only by declared world creation (an added entity's starting purse), so the net change beyond it is exactly 0",
+    "V6": "EXCH-02, D38, gate H7: total coin changes only by declared world creation (an added entity's starting purse), so the change beyond it is exactly 0 on every tick; a violation is a tick that leaked",
     "V7": "SURV-06, D44/D48, gate H5: a declared way is used at least once in a world where it can be (the hunt instance: every feeding kill is eaten from somewhere)",
     "V8": "D67/D70: every mid-run entity add carries a declared, well-formed spawn source",
     "V9": "SURV-02 staged starvation, owner #1093 7608108357: no living body stays at or above the starving line for more than K consecutive ticks without a meal (K in config/simulation_quality/starvation_watch.yaml)",
