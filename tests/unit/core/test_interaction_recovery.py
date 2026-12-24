@@ -2,7 +2,7 @@ import pytest
 from dataclasses import replace
 from src.core.state import AuthoritativeState, EntityState, InventoryComponent, InteractionComponent, ResourceNodeState, ItemStack, BuildingState
 from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate, InventoryUpdate
-from src.engine.interaction import InteractionSystem
+from src.engine.interaction import InteractionSystem, UNKNOWN_ITEM_REJECTION_KEY
 from src.engine.town_resolution import TownResolutionSystem
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.core.builder import V2EntityBuilder
@@ -17,18 +17,18 @@ def test_weight_pressure_enforcement():
               .combat(readiness=100.0)
               .build())
     
-    # max_weight=5.0 override (Default is 50)
-    entity = replace(entity, inventory=replace(entity.inventory, max_weight=5.0))
+    # max_weight=2.5 override (Default is 50)
+    entity = replace(entity, inventory=replace(entity.inventory, max_weight=2.5))
     
     state = AuthoritativeState(
         tick=1,
         seed=42,
         entities={1: entity},
-        resource_nodes={10: ResourceNodeState(id=10, kind="ORE", position=(0,0), yields_item="ore", remaining_charges=1, max_charges=1, required_ticks=1)}
+        resource_nodes={10: ResourceNodeState(id=10, kind="ORE", position=(0,0), yields_item="iron_ore", remaining_charges=1, max_charges=1, required_ticks=1)}
     )
     
-    # Interaction: Finish harvest of ORE (Weight 5.0)
-    # Total weight would be 4.0 + 5.0 = 9.0 > 5.0
+    # Interaction: Finish harvest of iron ore (Weight 1.0)
+    # Total weight would be 2.0 (two wood) + 1.0 = 3.0 > 2.5
     upd = StateUpdate(
         entity_updates={1: EntityUpdate(entity_id=1, interaction=InteractionUpdate(progress_delta=1.0, target_node_id=10))}
     )
@@ -39,6 +39,7 @@ def test_weight_pressure_enforcement():
     # Should have been reset due to weight pressure
     assert ent_upd.interaction.reset is True
     assert ent_upd.inventory is None
+    assert UNKNOWN_ITEM_REJECTION_KEY not in refined.rejections_delta
 
 def test_channeled_looting_one_shot():
     # Setup state: LOOT node
@@ -55,7 +56,7 @@ def test_channeled_looting_one_shot():
         tick=1,
         seed=42,
         entities={1: entity},
-        resource_nodes={10: ResourceNodeState(id=10, kind="LOOT", position=(0,0), yields_item="gold", remaining_charges=10, max_charges=10, required_ticks=10)}
+        resource_nodes={10: ResourceNodeState(id=10, kind="LOOT", position=(0,0), yields_item="iron_ore", remaining_charges=10, max_charges=10, required_ticks=10)}
     )
     
     # Interaction: Finish looting
@@ -71,7 +72,7 @@ def test_channeled_looting_one_shot():
     
     # Entity should get the item
     actual_added = [i.item_id if hasattr(i, "item_id") else i for i in refined.entity_updates[1].inventory.items_add]
-    assert "gold" in actual_added
+    assert "iron_ore" in actual_added
 
 def stack(item_id: str, quantity: int = 1) -> ItemStack:
     return ItemStack(item_id=item_id, quantity=quantity)

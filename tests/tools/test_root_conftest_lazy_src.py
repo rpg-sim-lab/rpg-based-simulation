@@ -37,11 +37,11 @@ def test_a_run_of_src_free_tests_imports_no_src() -> None:
     assert result["src"] == [], "the root conftest or an autouse fixture imported src for a test that does not need it"
 
 
-def test_the_snapshot_equals_the_old_module_level_computation() -> None:
-    """AC2: the canonical registry state, taken at the first src import, is the state the old module-level code built.
+def test_the_snapshot_is_the_state_a_plain_import_of_the_content_leaves() -> None:
+    """AC2: the canonical registry state, taken at the first src import, is what importing the registries leaves.
 
-    OLD is that code, copied here as it ran before this ticket; NEW imports the conftest first, then src, as a test
-    module does. Both print a hash of every canonical dict (key and repr of each value)."""
+    PLAIN imports src without the conftest; SNAPSHOT imports the conftest first, then src, as a test module does. Both
+    print a hash of every canonical dict (key and repr of each value)."""
     hashing = (
         "import hashlib\n"
         "def digest(*dicts):\n"
@@ -52,16 +52,14 @@ def test_the_snapshot_equals_the_old_module_level_computation() -> None:
         "        h.update(b'|')\n"
         "    return h.hexdigest()\n"
     )
-    old = hashing + (
-        "from src.core.items import ItemRegistry\n"
-        "pre, pre_backup = dict(ItemRegistry._items), dict(ItemRegistry._backup_items)\n"
+    plain = hashing + (
         "import src.core.registries\n"
-        "post, post_backup = dict(ItemRegistry._items), dict(ItemRegistry._backup_items)\n"
+        "from src.core.items import ItemRegistry\n"
         "from src.core.registries import ResourceRegistry, ItemRegistry as R, EnemyRegistry, RecipeRegistry, RegionRegistry, ServiceRegistry\n"
         "state = [dict(getattr(c, a)) for c, a in ((EnemyRegistry, '_enemies'), (RecipeRegistry, '_recipes'), (ServiceRegistry, '_services'), (RegionRegistry, '_regions'))]\n"
-        "print('DIGEST', digest({**post, **pre}, {**post_backup, **pre_backup}, dict(ResourceRegistry._resources), dict(R._items), *state))\n"
+        "print('DIGEST', digest(dict(ItemRegistry._items), dict(ItemRegistry._backup_items), dict(ResourceRegistry._resources), dict(R._items), *state))\n"
     )
-    new = hashing + (
+    snapshot = hashing + (
         "import sys\n"
         "import tests.conftest as c\n"
         "assert c._SNAPSHOT is None and not any(m == 'src' or m.startswith('src.') for m in sys.modules)\n"
@@ -70,10 +68,10 @@ def test_the_snapshot_equals_the_old_module_level_computation() -> None:
         "assert s is not None\n"
         "print('DIGEST', digest(s.items, s.backup, s.resources, s.registries_items, *[d for _, _, d in s.catalog]))\n"
     )
-    old_out, new_out = _child(old), _child(new)
-    assert "DIGEST" in old_out.stdout, old_out.stderr[-2000:]
-    assert "DIGEST" in new_out.stdout, new_out.stderr[-2000:]
-    assert new_out.stdout.split("DIGEST")[1] == old_out.stdout.split("DIGEST")[1]
+    plain_out, snapshot_out = _child(plain), _child(snapshot)
+    assert "DIGEST" in plain_out.stdout, plain_out.stderr[-2000:]
+    assert "DIGEST" in snapshot_out.stdout, snapshot_out.stderr[-2000:]
+    assert snapshot_out.stdout.split("DIGEST")[1] == plain_out.stdout.split("DIGEST")[1]
 
 
 @pytest.mark.parametrize("first_import", ["src", "src.core.items", "src.engine.kernel"])

@@ -1,19 +1,29 @@
 import hashlib
-import pytest
+import os
+import socket
 import subprocess
 import sys
-import time
-import os
+
+import pytest
 import requests
+
+from tests.api.server_readiness import wait_for_server_ready
 
 _TEST_CLIENT_ID = "live-health-api-test-client"
 _TEST_RAW_KEY = "live-health-api-test-key"
 _TEST_KEY_HASH = hashlib.sha256(_TEST_RAW_KEY.encode("utf-8")).hexdigest()
+_LOG_TAIL_LINES = 40
+
+
+def _free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
 
 @pytest.mark.anyio
-async def test_live_health_api_suite():
+async def test_live_health_api_suite(tmp_path):
     """Exhaustively verify Live Health, Observatory UI, and redirection endpoints."""
-    port = 8021
+    port = _free_port()
     env = os.environ.copy()
     env["SIM_OBS_MODE"] = "DEBUG"
     env["RPG_API_KEY_HASHES"] = f"{_TEST_CLIENT_ID}:{_TEST_KEY_HASH}"
@@ -25,14 +35,17 @@ async def test_live_health_api_suite():
     env["SIM_STREAM_BACKEND"] = "null"
     headers = {"X-API-Key": _TEST_RAW_KEY}
 
-    log_file = open("uvicorn_health_obs.log", "w")
+    env["PYTHONUNBUFFERED"] = "1"  # so the log holds the server's startup lines when the test fails
+    log_path = tmp_path / "uvicorn_health_obs.log"
+    log_file = log_path.open("w")
 
     # Start the V2 API server uvicorn subprocess
     cmd = [sys.executable, "-m", "src", "serve", "--port", str(port), "--log-level", "INFO"]
     server = subprocess.Popen(cmd, env=env, stdout=log_file, stderr=log_file)
-    time.sleep(4.0)  # Wait for uvicorn server to initialize completely
 
     try:
+        wait_for_server_ready(server, port)
+
         # 1. Test GET /api/v1/observability/live/health default response
         url_health = f"http://127.0.0.1:{port}/api/v1/observability/live/health"
         resp = requests.get(url_health, headers=headers)
@@ -99,10 +112,11 @@ async def test_live_health_api_suite():
         assert health_data["health_state"] == "CRITICAL"
         assert "Critical hard law violation" in "".join(health_data["reasons"])
 
+    except BaseException as exc:
+        tail = "\n".join(log_path.read_text(errors="replace").splitlines()[-_LOG_TAIL_LINES:])
+        exc.add_note(f"server log tail ({log_path}):\n{tail}")
+        raise
     finally:
         server.kill()
         server.wait()
         log_file.close()
-        # Clean up uvicorn log
-        if os.path.exists("uvicorn_health_obs.log"):
-            os.remove("uvicorn_health_obs.log")

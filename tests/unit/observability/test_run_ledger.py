@@ -51,7 +51,7 @@ def _fed(state, hunger):
 
 
 def _tally(prior=None, current=None, update=None):
-    prior = prior or _at_tick(_world(carry=["bread"]), 10)
+    prior = prior or _at_tick(_world(carry=["travel_ration"]), 10)
     RunLedger.observe(prior, current or prior, update or _update())
     return RunLedger.tally_event().payload
 
@@ -80,7 +80,7 @@ def test_a_profile_with_no_observability_budget_leaves_the_ledger_silent():
 
 
 def test_accepted_and_rejected_transfers_are_counted_by_group_and_source():
-    state = _at_tick(_world(carry=["bread"]), 10)
+    state = _at_tick(_world(carry=["travel_ration"]), 10)
     group = kind_group(state.entities[WHO])
     payload = _tally(state, update=_update([_result("CARRIED_FOOD"), _result("TOWN_SERVICE", accepted=False)]))
     assert payload["transfers"] == {f"{group}|CARRIED_FOOD|accepted": 1, f"{group}|TOWN_SERVICE|rejected": 1}
@@ -123,9 +123,9 @@ def test_a_refused_try_an_in_diet_meal_and_a_body_with_nothing_missing_are_not_b
 
 
 def test_a_hunger_drop_is_counted_with_or_without_an_accepted_transfer():
-    state = _at_tick(_world(carry=["bread"], hunger=80.0), 10)
+    state = _at_tick(_world(carry=["travel_ration"], hunger=80.0), 10)
     group = kind_group(state.entities[WHO])
-    eaten = _fed(state, 60.0)  # the bread is consumed: the inventory moved
+    eaten = _fed(state, 60.0)  # the ration is consumed: the inventory moved
     ent = eaten.entities[WHO]
     object.__setattr__(eaten, "entities", {WHO: replace(ent, inventory=replace(ent.inventory, items=[]))})
     RunLedger.observe(state, eaten, _update([_result("CARRIED_FOOD")]))
@@ -249,7 +249,7 @@ def test_the_tally_is_deterministic_across_two_runs():
     for _ in range(2):
         RunLedger.reset_run_state()
         RunLedger.configure(True)
-        state = _at_tick(_world(carry=["bread"]), 10)
+        state = _at_tick(_world(carry=["travel_ration"]), 10)
         RunLedger.observe(state, _fed(state, 5.0), _update([_result("CARRIED_FOOD")]))
         payloads.append(RunLedger.tally_event().payload)
     assert payloads[0] == payloads[1]

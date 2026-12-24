@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from typing import Any, Dict, List
 
 import pytest
@@ -14,8 +15,8 @@ from tools.rpg_measure.behaviour_probes import cell_probe
 from tools.rpg_measure.behaviour_probes import spies as spy_lib
 from tools.test_architecture.behaviour_kit import config as config_mod
 from tools.test_architecture.behaviour_kit import spy_pins
-from tools.test_architecture.behaviour_kit.cells_stage import CellsStage, params_sha
-from tools.test_architecture.behaviour_kit.model import PASS, STOP
+from tools.test_architecture.behaviour_kit.cells_stage import CellsStage, first_diff, params_sha
+from tools.test_architecture.behaviour_kit.model import FINDINGS, PASS, STOP
 from tools.test_architecture.behaviour_kit.static_stage import Context
 
 REPO = Path(__file__).resolve().parents[2]
@@ -93,8 +94,8 @@ def test_available_lists_spies_not_summaries(spy_dir):
     assert "state_hash" in spy_lib.available(spy_dir) and "good_patch_summary" not in spy_lib.available(spy_dir)
 
 
-def test_the_built_in_state_hash_spy_loads_and_the_real_directory_lists_it():
-    assert spy_lib.load("state_hash").kind == "reader" and spy_lib.available() == ["state_hash"]
+def test_the_built_in_state_hash_spy_loads_and_the_real_directory_lists_every_spy():
+    assert spy_lib.load("state_hash").kind == "reader" and spy_lib.available() == ["hunger", "predation", "state_hash"]
 
 
 @pytest.mark.parametrize("body, message", [
@@ -270,6 +271,14 @@ def test_a_well_formed_pin_for_state_hash_is_accepted():
     assert config_mod.parse(cfg_with(pins={"state_hash": {"spy_file": "a", "modules": {}}})).pins["state_hash"]["spy_file"] == "a"
 
 
+def write_record(directory: Path, footer: bool = True) -> None:
+    """A minimal whole cause record, as the kernel leaves it after shutdown."""
+    rows = [{"type": "header", "tick": 0, "schema_version": 1}, {"type": "death", "tick": 1, "eid": 1}]
+    if footer:
+        rows.append({"type": "footer", "tick": 1, "rows_enqueued": 2, "rows_written": 2})
+    (directory / "cause_record_x.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
 # ----------------------------------------------------------------------------------------------------------------------------- the stage
 class FakeProbe:
     """Stands in for ``run_process``: runs the real ``run_cell`` on a fake kernel and writes the json and the ``.out`` the probe would."""
@@ -278,6 +287,9 @@ class FakeProbe:
         self.spy_dir, self.fail_on, self.pool = spy_dir, fail_on, pool
         self.calls: List[List[str]] = []
 
+    def writes_record(self, path: str) -> bool:
+        return True
+
     def __call__(self, argv, cwd, env, out, stdin=None, timeout=0) -> int:
         argv = list(argv)
         self.calls.append(argv)
@@ -285,25 +297,28 @@ class FakeProbe:
         world, seed, ticks, path = argv[3], int(argv[4]), int(argv[5]), argv[6]
         names = argv[argv.index("--spies") + 1].split(",") if "--spies" in argv else []
         every, psha = int(argv[argv.index("--hash-every") + 1]), argv[argv.index("--params-sha") + 1]
+        cause_dir = Path(argv[argv.index("--cause-record") + 1]) if "--cause-record" in argv else None
         if self.fail_on and self.fail_on in path:
             out.write_text("Traceback\n", encoding="utf-8")
             return 1
-        doc = cell_probe.run_cell(FakeKernel(pool=self.pool), [spy_lib.load(n, self.spy_dir) for n in ("state_hash", *names)], world, seed, ticks, hasher, every, None, fake_resolve)
+        kernel = FakeKernel(pool=self.pool)
+        close = (lambda: write_record(cause_dir)) if cause_dir is not None and self.writes_record(path) else None
+        doc = cell_probe.run_cell(kernel, [spy_lib.load(n, self.spy_dir) for n in ("state_hash", *names)], world, seed, ticks, hasher, every, None, fake_resolve, close=close, cause_dir=cause_dir)
         doc["params_sha"], doc["runner"] = psha, "PINNED"
         Path(path).write_text(json.dumps(doc), encoding="utf-8")
         out.write_text(f"cell_probe: ok world={world} seed={seed} ticks={ticks} final_hash={doc['final_hash']} blind={len(doc['blind'])}\n", encoding="utf-8")
         return 0
 
 
-def make_ctx(tmp_path: Path, process, spies=(), worlds=("w1", "w2"), seeds=(42, 7), pins="auto", gate=lambda: 0, ticks=6, hash_every=2) -> Context:
+def make_ctx(tmp_path: Path, process, spies=(), worlds=("w1", "w2"), seeds=(42, 7), pins="auto", gate=lambda: 0, ticks=6, hash_every=2, **settings: Any) -> Context:
     trees = {}
     for side in ("base", "head"):
         trees[side] = make_tree(tmp_path / side)
     if pins == "auto":  # what `behaviour_kit job` renders: a pin for state_hash and each listed spy
         spy_dir = tmp_path / "spies"
-        pins = {n: spy_pins.pin_for(trees["head"], spy_dir / f"{n}.py", spy_lib.load(n, spy_dir).patch_targets) for n in ("state_hash", *spies) if (spy_dir / f"{n}.py").is_file()}
+        pins = {n: spy_pins.pin_for(trees["head"], d.path, d.patch_targets, spy_lib.pinned_extras(d)) for n in ("state_hash", *spies) if (spy_dir / f"{n}.py").is_file() for d in [spy_lib.load(n, spy_dir)]}
     base_cfg = config_mod.load()
-    cfg = type(base_cfg)(**{**base_cfg.__dict__, "worlds": worlds, "seeds": seeds, "ticks": ticks, "spies": tuple(spies), "hash_every": hash_every, "pins": pins or {}})
+    cfg = type(base_cfg)(**{**base_cfg.__dict__, "worlds": worlds, "seeds": seeds, "ticks": ticks, "spies": tuple(spies), "hash_every": hash_every, "pins": pins or {}, **settings})
     out = tmp_path / "out"
     out.mkdir(exist_ok=True)
     return Context(REPO, "/venv/bin/python", "b" * 40, "h" * 40, trees, out, cfg, process, lambda argv: "", gate)
@@ -442,6 +457,16 @@ def test_resume_skips_a_cell_with_the_same_params_sha_and_lists_it(tmp_path, spy
     assert again.calls == [] and any(n.startswith("resumed cells") and "cells_head_w1_s42" in n for n in res.notes)
 
 
+def test_a_restart_over_cells_with_a_summary_stop_ends_in_stop_again(tmp_path, spy_dir):
+    (spy_dir / "good_patch_summary.py").write_text("def summarise(cells):\n    return {'stops': ['rows do not add up: ' + ', '.join(sorted(cells))]}\n", encoding="utf-8")
+    ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["good_patch"], seeds=(42,), worlds=("w1",))
+    first = stage(spy_dir).run(ctx)
+    again = FakeProbe(spy_dir)
+    second = stage(spy_dir).run(Context(**{**ctx.__dict__, "process": again}))
+    assert again.calls == [] and first.status == second.status == STOP
+    assert first.stops == second.stops and any("good_patch: rows do not add up" in s for s in second.stops)
+
+
 def test_a_different_params_sha_reruns_the_cell(tmp_path, spy_dir):
     ctx = make_ctx(tmp_path, FakeProbe(spy_dir), spies=["good_patch"], seeds=(42,), worlds=("w1",))
     stage(spy_dir).run(ctx)
@@ -467,3 +492,211 @@ def test_the_registry_wires_the_cells_stage():
     from tools.test_architecture.behaviour_kit.stages import registry
 
     assert isinstance(registry()["cells"], CellsStage)
+
+
+# --------------------------------------------------------------------------------------------------------------- summaries that decide verdicts
+def table_spy(spy_dir: Path, body: str, name: str = "table", extra: str = "") -> None:
+    (spy_dir / f"{name}.py").write_text(f'NAME="{name}"\nKIND="reader"\n{extra}class H:\n    def on_tick(self,c,t): pass\n    def on_call(self,*a): pass\n    def on_end(self,c): return [1]\n    def records(self): return {{"x": 1}}\ndef make_hooks(): return H()\n', encoding="utf-8")
+    (spy_dir / f"{name}_summary.py").write_text(body, encoding="utf-8")
+
+
+def one_cell(tmp_path: Path, spy_dir: Path, process=None, **kw: Any):
+    ctx = make_ctx(tmp_path, process or FakeProbe(spy_dir), spies=["table"], worlds=("w1",), seeds=(42,), **kw)
+    return stage(spy_dir).run(ctx)
+
+
+def test_a_summary_finding_makes_the_stage_findings_and_a_plain_list_stays_notes(tmp_path, spy_dir):
+    table_spy(spy_dir, 'def summarise(cells):\n    return {"notes": ["row"], "findings": ["new starver"]}\n')
+    res = one_cell(tmp_path, spy_dir)
+    assert res.status == FINDINGS and res.findings == ["table: new starver"] and "table: row" in res.notes and res.stops == []
+    table_spy(spy_dir, 'def summarise(cells):\n    return ["new starver"]\n')
+    (tmp_path / "b").mkdir()
+    again = one_cell(tmp_path / "b", spy_dir)
+    assert again.status == PASS and again.findings == [] and "table: new starver" in again.notes
+
+
+def test_a_summary_stop_is_a_stage_stop(tmp_path, spy_dir):
+    table_spy(spy_dir, 'def summarise(cells):\n    return {"stops": ["goblins extinct on head"]}\n')
+    res = one_cell(tmp_path, spy_dir)
+    assert res.status == STOP and res.stops == ["cells: table: goblins extinct on head"]
+
+
+@pytest.mark.parametrize("body", [
+    'def summarise(cells):\n    raise KeyError("day")\n',
+    'def summarise(cells):\n    return None\n',
+    'def summarise(cells):\n    return {"finding": ["typo"]}\n',
+    'def summarise(cells):\n    return {"findings": "not a list"}\n',
+])
+def test_a_summary_that_raises_or_returns_another_shape_is_a_stop_naming_the_spy(tmp_path, spy_dir, body):
+    table_spy(spy_dir, body)
+    res = one_cell(tmp_path, spy_dir)
+    assert res.status == STOP and "summary of spy table raised" in res.stops[0]
+
+
+def test_a_summary_that_does_not_load_stops_before_the_first_cell(tmp_path, spy_dir):
+    table_spy(spy_dir, "def summarise(:\n")
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, spies=["table"], pins={}))
+    assert res.status == STOP and probe.calls == [] and "SyntaxError" in res.stops[0]
+
+
+def test_an_incomplete_matrix_gets_no_tables_and_no_findings(tmp_path, spy_dir):
+    table_spy(spy_dir, 'def summarise(cells):\n    return {"findings": ["extinct"]}\n')
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir, fail_on="cells_head_w2_s42"), spies=["table"]))
+    assert res.status == STOP and res.findings == [] and any(n.startswith("tables skipped") for n in res.notes)
+
+
+def test_each_pair_gets_its_first_differing_tick(tmp_path, spy_dir):
+    res = stage(spy_dir).run(make_ctx(tmp_path, FakeProbe(spy_dir), worlds=("w1",), seeds=(42,)))
+    assert "first tick where base and head state hashes differ: None (w1_s42, hashed every 2 ticks)" in res.notes
+    doc = lambda rows: {"spies": {"state_hash": {"records": {"hashes": rows}}}}
+    assert first_diff(doc([[2, "a"], [4, "b"]]), doc([[2, "a"], [4, "c"]])) == 4
+    assert first_diff(doc([[2, "a"]]), doc([[2, "a"], [4, "c"]])) == 4
+
+
+# ------------------------------------------------------------------------------------------------------------------------------- pins of extras
+@pytest.mark.parametrize("changed", ["table_summary.py", "bars.json"])
+def test_a_changed_summary_or_data_file_stops_before_any_cell(tmp_path, spy_dir, changed):
+    (spy_dir / "bars.json").write_text("{}", encoding="utf-8")
+    table_spy(spy_dir, "def summarise(cells):\n    return []\n", extra='DATA_FILES=("bars.json",)\n')
+    probe = FakeProbe(spy_dir)
+    ctx = make_ctx(tmp_path, probe, spies=["table"])
+    (spy_dir / changed).write_text((spy_dir / changed).read_text(encoding="utf-8") + " ", encoding="utf-8")
+    res = stage(spy_dir).run(ctx)
+    assert res.status == STOP and probe.calls == [] and f"file {changed} differs" in res.stops[0]
+
+
+def test_a_data_file_that_is_missing_or_outside_the_directory_is_refused(tmp_path, spy_dir):
+    for entry in ("gone.json", "../bars.json"):
+        table_spy(spy_dir, "def summarise(cells):\n    return []\n", extra=f'DATA_FILES=("{entry}",)\n')
+        with pytest.raises(spy_lib.SpyError, match="DATA_FILES"):
+            spy_lib.load("table", spy_dir)
+
+
+# ------------------------------------------------------------------------------------------------------------------------------- the settings
+@pytest.mark.parametrize("cells, field, value", [
+    ({"recording": "off"}, "recording", False),
+    ({"recording": True}, "recording", True),
+    ({"cause_record": "on"}, "cause_record", True),
+    ({"twin_all": True}, "twin_all", True),
+])
+def test_the_switches_parse_in_both_spellings(cells, field, value):
+    assert getattr(config_mod.parse(cfg_with(**cells)), field) is value
+
+
+def test_a_bad_switch_is_refused():
+    with pytest.raises(config_mod.ConfigError, match="on or off"):
+        config_mod.parse(cfg_with(recording="maybe"))
+
+
+def test_twin_all_twins_every_head_cell(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, twin_all=True))
+    assert res.status == PASS and len(probe.calls) == 8 + 4
+
+
+def test_recording_off_reaches_every_cell_and_the_default_adds_no_argument(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    stage(spy_dir).run(make_ctx(tmp_path, probe, recording=False))
+    assert probe.calls and all(c[c.index("--recording") + 1] == "off" for c in probe.calls)
+    plain = FakeProbe(spy_dir)
+    (tmp_path / "b").mkdir()
+    stage(spy_dir).run(make_ctx(tmp_path / "b", plain))
+    assert plain.calls and not any("--recording" in c or "--cause-record" in c for c in plain.calls)
+
+
+def test_every_cell_and_twin_gets_its_own_cause_record_directory(tmp_path, spy_dir):
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, cause_record=True))
+    dirs = [c[c.index("--cause-record") + 1] for c in probe.calls]
+    assert res.status == PASS and len(dirs) == 10 == len(set(dirs))
+
+
+@pytest.mark.parametrize("record", ["none", "no_footer"])
+def test_a_missing_or_incomplete_record_is_a_stop_naming_side_and_cell_and_a_rerun_uses_a_fresh_directory(tmp_path, spy_dir, record):
+    class Old(FakeProbe):
+        def writes_record(self, path):
+            if record == "no_footer":
+                argv = self.calls[-1]
+                write_record(Path(argv[argv.index("--cause-record") + 1]), footer=False)
+            return False
+
+    ctx = make_ctx(tmp_path, Old(spy_dir), cause_record=True)
+    res = stage(spy_dir).run(ctx)
+    assert res.status == STOP and len(ctx.process.calls) == 1 and "cells_base_w1_s42: no usable cause record on the base side" in res.stops[0]
+    again = FakeProbe(spy_dir)
+    second = stage(spy_dir).run(Context(**{**ctx.__dict__, "process": again}))
+    assert second.status == PASS and again.calls[0][again.calls[0].index("--cause-record") + 1].endswith("cells_base_w1_s42.1")
+
+
+def test_a_spy_that_needs_the_record_with_it_off_stops_before_the_first_cell(tmp_path, spy_dir):
+    table_spy(spy_dir, "def summarise(cells):\n    return []\n", extra="NEEDS_CAUSE_RECORD=True\n")
+    probe = FakeProbe(spy_dir)
+    res = stage(spy_dir).run(make_ctx(tmp_path, probe, spies=["table"]))
+    assert res.status == STOP and probe.calls == [] and "needs the cause record" in res.stops[0]
+
+
+def test_a_spy_that_needs_the_record_reads_it_after_the_kernel_closed(tmp_path, spy_dir):
+    (spy_dir / "reader_of_record.py").write_text('NAME="reader_of_record"\nKIND="reader"\nNEEDS_CAUSE_RECORD=True\nclass H:\n    n=None\n    def on_tick(self,c,t): pass\n    def on_call(self,*a): pass\n    def on_end(self,c):\n        self.n=len(c.cause_rows.of("death")); return [self.n]\n    def records(self): return {"deaths": self.n}\ndef make_hooks(): return H()\n', encoding="utf-8")
+    directory = tmp_path / "rec"
+    directory.mkdir()
+    decls = [spy_lib.load(n, spy_dir) for n in ("state_hash", "reader_of_record")]
+    doc = cell_probe.run_cell(FakeKernel(), decls, "w1", 42, 4, hasher, 2, None, fake_resolve, close=lambda: write_record(directory), cause_dir=directory)
+    assert doc["spies"]["reader_of_record"]["records"] == {"deaths": 1} and doc["blind"] == [] and doc["cause_record"]["bytes"] > 0
+    empty = tmp_path / "none"
+    empty.mkdir()
+    bad = cell_probe.run_cell(FakeKernel(), decls, "w1", 42, 4, hasher, 2, None, fake_resolve, cause_dir=empty)
+    assert "older than the cause record" in bad["cause_record"]["error"] and bad["blind"][0]["spy"] == "reader_of_record"
+
+
+# ------------------------------------------------------------------------------------------------------------------------- by-name importers (N7)
+def fake_module(monkeypatch, name: str, **globals_: Any) -> ModuleType:
+    module = ModuleType(name)
+    module.__dict__.update(globals_)
+    monkeypatch.setitem(sys.modules, name, module)
+    return module
+
+
+def patched(monkeypatch, spy_dir: Path, importer: str, exempt: str = "") -> Dict[str, Any]:
+    def func() -> int:
+        return 1
+
+    owner = fake_module(monkeypatch, "src._kit_owner", func=func)
+    if importer:
+        fake_module(monkeypatch, importer, renamed=func)
+    body = SPY_FILES["good_patch"].replace("good_patch", "named").replace("fake.mod.Thing.act", "src._kit_owner.func") + exempt
+    (spy_dir / "named.py").write_text(body, encoding="utf-8")
+
+    class Calls(FakeKernel):
+        def tick_once(self) -> None:
+            self.state.n += 1
+            owner.func()
+
+    doc = cell_probe.run_cell(Calls(), [spy_lib.load("named", spy_dir)], "w1", 42, 3, hasher, 1, None, lambda dotted: (owner, "func"))
+    assert owner.func is func
+    return doc
+
+
+def test_a_module_that_imported_the_target_by_name_makes_the_spy_blind_even_in_an_exempt_world(tmp_path, spy_dir, monkeypatch):
+    doc = patched(monkeypatch, spy_dir, "src._kit_importer", 'EXEMPT_WORLDS={"w1": "quiet"}\n')
+    assert doc["exempt"] == [] and "src._kit_importer.renamed" in doc["blind"][0]["reason"]
+    assert sys.modules["src._kit_importer"].renamed() == 1 and doc["spies"]["named"]["calls"] == {"src._kit_owner.func": 3}  # never rebound
+
+
+def test_an_owner_only_function_and_a_holder_outside_src_pass(tmp_path, spy_dir, monkeypatch):
+    assert patched(monkeypatch, spy_dir, "")["blind"] == []
+    assert patched(monkeypatch, spy_dir, "srcfoo_kit")["blind"] == []
+
+
+def test_a_class_method_target_is_not_scanned():
+    assert cell_probe.by_name_importers(Thing, Thing.act) == []
+
+
+# ------------------------------------------------------------------------------------------------------------------------------- probe set-up
+def test_the_cell_environment_drops_an_inherited_record_directory_and_sets_off(monkeypatch, tmp_path):
+    for key in (*cell_probe.CAUSE_ENV, *cell_probe.OFF_ENV):
+        monkeypatch.setenv(key, "inherited")
+    cell_probe.apply_settings(True, None)
+    assert not any(k in os.environ for k in cell_probe.CAUSE_ENV) and os.environ["SIM_OBS_MODE"] == "inherited"
+    cell_probe.apply_settings(False, tmp_path)
+    assert os.environ["OBS_CAUSE_RECORD_DIR"] == str(tmp_path) and os.environ["SIM_OBS_MODE"] == os.environ["RPG_OBS_MODE"] == "OFF"

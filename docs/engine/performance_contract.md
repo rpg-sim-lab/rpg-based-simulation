@@ -118,7 +118,7 @@ Under system pressure, the engine must not rely solely on macro concurrency limi
 - `movement_budget`: Caps the number of spatial pathfinding operations per tick.
 - `strategic_budget`: Caps the number of high-cost cognition cycles per tick.
 - `scan_policy`: Governs candidate evaluation rigor (`FULL`, `THROTTLED`, `EXACT_DIRTY`). Under heavy pressure, systems bypass O(N) full scans and evaluate ONLY entities marked in the authoritative `DirtySet`.
-- `background_sweep_interval`: Modulates the cadence of background entity sweeps (e.g., from every tick up to every 10 ticks under `SURVIVAL` mode).
+- `background_sweep_interval`: Modulates the cadence of background entity sweeps (e.g., from every tick up to every 10 ticks under `SURVIVAL` mode). A goal pass is due every `cadence x ceil(background_sweep_interval / cadence)` ticks and a due body enters the sweep on that tick even where the interval does not divide the cadence, so the interval never makes a due body run more often than itself. Due bodies are served first within the unchanged slot count (`max(1, strategic_budget - urgent)`); see `docs/mechanics/04_strategic_cognition.md` section 1 (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT).
 - `compaction_level`: Modulates state update compaction (`NORMAL` vs `AGGRESSIVE`) to aggressively prune redundant or no-op updates before authoritative application.
 
 ## 8. Derived Entity Indexes

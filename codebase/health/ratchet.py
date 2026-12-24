@@ -21,6 +21,7 @@ TCK-20261003-CODE-HEALTH-GATES-FLIP-BLOCKING). Two sets below are the policy, in
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from typing import Collection, Iterable, Sequence
 
@@ -73,10 +74,11 @@ class RatchetResult:
 
 @dataclass(frozen=True)
 class LikelyMove:
-    """A gone row and a new finding that look like one definition moved to another file.
+    """A gone row and a new finding that look like one definition moved to another file, or was renamed.
 
     A label only: the pair never changes `RatchetResult`, so `check` still fails the new finding. `ambiguous` is true
-    when the row has more than one candidate finding, or the finding more than one candidate row.
+    when the row has more than one candidate finding, or the finding more than one candidate row. `rename` is true when
+    the symbols differ (see `is_rename_pair`); such a pair is a guess, shown as "rename?".
     """
 
     row: Row
@@ -84,38 +86,70 @@ class LikelyMove:
     ambiguous: bool
 
     @property
+    def rename(self) -> bool:
+        """True if the finding's symbol is not the row's: the pair is a suggested rename, not a plain move."""
+        return self.finding.symbol != self.row.symbol
+
+    @property
     def command(self) -> str:
         """The `move` command that re-keys this row, naming the symbol so nothing else of the file moves."""
-        return f"python3 -m codebase.health move {self.row.file} {self.finding.file} --symbol {self.row.symbol}"
+        rename = f" --as {self.finding.symbol}" if self.rename else ""
+        return f"python3 -m codebase.health move {self.row.file} {self.finding.file} --symbol {self.row.symbol}{rename}"
+
+
+def _split_symbol(symbol: str) -> tuple[str, str]:
+    """`(prefix, last dotted component)`; the prefix is "" for a bare name."""
+    prefix, _, last = symbol.rpartition(".")
+    return prefix, last
+
+
+def is_rename_pair(old: str, new: str) -> bool:
+    """True if `new` differs from `old` only in its last dotted component under the same non-empty prefix
+    (`C.f` -> `C.g`), or only in its class prefix (`C.f` -> `f`, `f` -> `C.f`, `C.f` -> `D.f`).
+
+    Two bare names (`f` -> `g`) are never a pair: with no shared part, any two functions would match.
+    """
+    if old == new:
+        return False
+    old_prefix, old_last = _split_symbol(old)
+    new_prefix, new_last = _split_symbol(new)
+    return (old_prefix == new_prefix and old_prefix != "") or old_last == new_last
+
+
+def _candidate(row: Row, finding: Finding) -> bool:
+    """True if `finding` could be `row`'s definition after a move or a rename, at or under its ceiling."""
+    if (finding.tool, finding.rule) != (row.tool, row.rule) or finding.value > row.ceiling:
+        return False
+    if finding.symbol == row.symbol:
+        return finding.file != row.file
+    return is_rename_pair(row.symbol or "", finding.symbol or "")
 
 
 def likely_moves(result: RatchetResult) -> tuple[LikelyMove, ...]:
-    """Pair each gone row with each new finding of the same (symbol, tool, rule) in another file, at or under its ceiling.
+    """Pair each gone row with each new finding that could be the same definition, moved or renamed, at or under its ceiling.
 
-    Only a named definition can have moved: a file-level row (symbol `None`), ast-grep's `<module>` and a jscpd file pair
-    are never paired, and a finding above the row's ceiling is not a move. Sorted by old file, symbol, then new file.
+    A move keeps the symbol and changes the file; a rename (`is_rename_pair`) may keep the file. Only a named definition
+    can have moved: a file-level row (symbol `None`), ast-grep's `<module>` and a jscpd file pair are never paired.
+    Ambiguity counts every candidate of either kind. Sorted by old file, symbol, new file, then new symbol.
     """
-    by_identity: dict[tuple, list[Finding]] = {}
+    by_rule: dict[tuple[str, str], list[Finding]] = {}
     for finding in result.new:
         if movable_symbol(finding.symbol, finding.tool):
-            by_identity.setdefault((finding.symbol, finding.tool, finding.rule), []).append(finding)
+            by_rule.setdefault((finding.tool, finding.rule), []).append(finding)
     pairs = [
         (row, finding)
         for row in result.gone
         if movable_symbol(row.symbol, row.tool)
-        for finding in by_identity.get((row.symbol, row.tool, row.rule), ())
-        if finding.file != row.file and finding.value <= row.ceiling
+        for finding in by_rule.get((row.tool, row.rule), ())
+        if _candidate(row, finding)
     ]
-    rows_per_finding = {pair[1].key: 0 for pair in pairs}
-    findings_per_row = {pair[0].key: 0 for pair in pairs}
-    for row, finding in pairs:
-        rows_per_finding[finding.key] += 1
-        findings_per_row[row.key] += 1
+    rows_per_finding = Counter(finding.key for _, finding in pairs)
+    findings_per_row = Counter(row.key for row, _ in pairs)
     moves = [
         LikelyMove(row, finding, findings_per_row[row.key] > 1 or rows_per_finding[finding.key] > 1)
         for row, finding in pairs
     ]
-    return tuple(sorted(moves, key=lambda m: (m.row.file, m.row.symbol or "", m.finding.file)))
+    return tuple(sorted(moves, key=lambda m: (m.row.file, m.row.symbol or "", m.finding.file, m.finding.symbol or "")))
 
 
 def compare(findings: Iterable[Finding], rows: Sequence[Row]) -> RatchetResult:
@@ -161,9 +195,13 @@ def _section(title: str, lines: list[str], limit: int) -> list[str]:
 def _move_line(move: LikelyMove) -> str:
     tag = " (ambiguous: other candidates listed)" if move.ambiguous else ""
     return (
-        f"  {move.row.file} -> {move.finding.file} {move.row.symbol} [{move.row.tool} {move.row.rule}] "
+        f"  {move.row.file} -> {move.finding.file} {_move_symbols(move)} [{move.row.tool} {move.row.rule}] "
         f"value={move.finding.value} ceiling={move.row.ceiling}{tag}\n    {move.command}"
     )
+
+
+def _move_symbols(move: LikelyMove) -> str:
+    return f"{move.row.symbol} -> {move.finding.symbol} (rename?)" if move.rename else f"{move.row.symbol}"
 
 
 MOVE_TITLE = "likely move (still a failure above; if the code moved unchanged, the command re-keys the row)"
@@ -239,7 +277,7 @@ def format_summary(
     else:
         out = [f"**Code health:** OK, no new or worse blocking violations ({counts})."]
     if moves:
-        out += ["", *_section(MOVE_TITLE, [f"- `{m.row.file}` -> `{m.finding.file}` {m.row.symbol} [{m.row.tool} {m.row.rule}]"
+        out += ["", *_section(MOVE_TITLE, [f"- `{m.row.file}` -> `{m.finding.file}` {_move_symbols(m)} [{m.row.tool} {m.row.rule}]"
                                            f"{' (ambiguous)' if m.ambiguous else ''}: `{m.command}`" for m in moves], limit)]
     if result.report_only:
         out += ["", *block(f"Report-only findings {REPORT_ONLY_LABEL}, they do not fail the PR", list(result.report_only))]
