@@ -220,8 +220,7 @@ class StatePresenter:
                     _lead_dto(l)
                     for l in entity.strategic.leads.values()
                 ],
-                **_area_searches_field(entity),
-                **_held_intent_field(entity),
+                **_area_searches_field(entity), **_held_intent_field(entity),
                 "contracts": [
                     {"id": c.id, "kind": c.kind.value if hasattr(c.kind, 'value') else c.kind, "status": c.status.value if hasattr(c.status, 'value') else c.status, "target_id": c.target_id}
                     for c in detail_contracts

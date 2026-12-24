@@ -66,8 +66,6 @@ class ReadOnlyDict(dict):
 
 
 
-
-
 @dataclass(frozen=True, slots=True)
 class StaminaComponent:
     """Stamina resource for actions — drains on attack/move/harvest/skill use."""
