@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-CLAUDE-MD-RETIRE-WORDING
-phase: open
+phase: done
 date: 2026-12-20
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 One owner diff of CLAUDE.md (and cards) for the approved retire rows R4, R7-R11 (R12 later)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -76,11 +76,21 @@ One reviewed diff after the replacements are proven.
 Revert the diff.
 
 ## Implementation Notes
+- Patch 1 (sha256 c1667aad) is its own commit, its changed lines identical to the file. Owner approval #1093 8027069404.
+- Path change only in the agent cards and workflow prompts. Left out: the `implement-ticket.js` Finalize move step and its bookkeeping check (TCK-20261224-IMPLEMENT-TICKET-FINALIZE-STOPS-MOVING-ARTIFACTS-THAT-ARE-ALREADY-STORED).
+- Acceptance criterion 4: no check named "role-rule discovery check" was found; the session card and citation tests ran in the q407 set.
 
 Planner, 2026-12-24, the two R11 conditions: both are met. rpg-planner added the paragraph on drafts to section 6 of the context packet contract on 2026-12-23 (#1241): a draft is told from a closed record by its ticket's phase and carries no mark of its own. Two workflow lines that are more than a path change are filed as TCK-20261224-IMPLEMENT-TICKET-FINALIZE-STOPS-MOVING-ARTIFACTS-THAT-ARE-ALREADY-STORED.
 
 ## Test Summary
+Queue job q407, head b2409a876, step tools1: collected 1479, 1465 passed, 2 failed, 12 skipped. Failed: `tests/tools/test_duckdb_view.py::test_views_and_queries_never_write_to_the_data_root` and `::test_query_refuses_anything_but_one_read_statement[ATTACH 'x.db']`. The file alone on the same head: 15 passed. Likely cause, not confirmed: TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP. CI decides.
+Queue job q408, head b2409a876: step tools2 collected 1631, 1628 passed, 2 skipped, 1 xfailed; step other collected 149, 149 passed.
 
 ## Files Changed
+- CLAUDE.md, .claude/settings.json
+- .claude/agents/{architecture-reviewer,implementer,investigator,planner}.md
+- .claude/workflows/{implement-ticket,simq-audit}.js
+- docs/agent-monitoring/README.md, docs/guides/{agent_session_reset_boundaries,ticket_reporting}.md
 
 ## Completion Summary
+The owner's patch 1 is applied, writers use `stored_artifacts/`, and the docs that repeated the old wording are updated. Nine follow-up tickets are filed in the todo folder.

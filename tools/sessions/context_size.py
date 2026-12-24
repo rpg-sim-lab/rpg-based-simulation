@@ -38,11 +38,11 @@ MARKER_DIR = "context_over"  # under the session state root; the underscore keep
 ROWS_FILE = "context_over.jsonl"
 _NAME_ROWS = ("agent-name", "custom-title")
 NOTE_WARNING_AT = 225_000
-# Exact instances, never a role: an instance that is not listed is not in (#1093 7982978801, 7999264225, 8025884441, 8027212283).
+# Exact instances, never a role: an instance that is not listed is not in (#1093 7982978801, 7999264225, 8025884441, 8027212283, 8027965051).
 COMPACTION_PILOT_SEATS = ("testing-planner", "testing-implementer",
                           "rpg-implementer-ubuntu", "rpg-implementer-ubuntu-2", "rpg-implementer-ubuntu-3",
                           "rpg-implementer", "rpg-implementer-2", "rpg-implementer-3", "testing-implementer-2",
-                          "rpg-planner")
+                          "rpg-planner", "rpg-planner-ubuntu")
 PILOT_AUTOCOMPACT_WINDOW = 283_000
 PILOT_FALLBACK_AT = 275_000  # no compaction by here: the reset line returns
 PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py together with the flag
