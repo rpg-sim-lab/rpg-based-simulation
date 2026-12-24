@@ -17,9 +17,10 @@ from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.skills import SKILL_REGISTRY, SkillDefinition
 from src.engine.rpg_depth import WoundService
 from src.engine.power_judgement import judge_power
+from src.engine.decision.threat_reading import read_threats
 from src.engine.tactical_destinations import retreat_destination, wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
-from src.engine.tactical_threat import CAUTIOUS_SAFETY_PRESSURE, attacked_me_recently, hostile_acts_on, need_yields, perceived_threats, present_threats, safety_retreat_warranted
+from src.engine.tactical_threat import CAUTIOUS_SAFETY_PRESSURE, attacked_me_recently, hostile_acts_on, need_yields, perceived_threats, safety_retreat_warranted
 from src.engine.need_pull import HUNGER_LINE, SLEEP_LINE, entity_hunger_is_pressing, entity_need_is_pressing
 from src.engine.tactical_rest import in_place_survival_update
 from src.engine.sleep_debt import COLLAPSE_LINE, collapse_update, must_collapse
@@ -270,7 +271,8 @@ class TacticalDecisionSystem:
             social_context=entity.social
         )
         
-        threats = present_threats(entity, perceived_threats(entity, neighbors), state)  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
+        seen = perceived_threats(entity, neighbors)
+        threats = seen if read_threats(entity, seen, state).is_present else []  # a flight needs a PRESENT threat (AGENCY-07 terms), the test the retreat goal begins and ends on (divergence 2.156)
         purpose = purpose_of(entity, None, MovementMode.RETREAT)
         panic_destination = retreat_destination(state, entity, threats, purpose) if (emotion.is_fleeing and threats) else None
         # A flight with no destination is not flight (designer ruling, V3): a panic that resolves to the subject's own tile is not taken, and the tick
@@ -545,7 +547,7 @@ class TacticalDecisionSystem:
                          )
                      ))
              
-             # Pure retreat if hp is very low and engaged. Below 15% hp the WOUNDED term of `present_threat_terms` always holds, so every perceived hostile is a present
+             # Pure retreat if hp is very low and engaged. Below 15% hp the WOUNDED term of `read_threats` always holds, so every perceived hostile is a present
              # threat here and the flight stands as before; the pressing-need rows never reach this line (`need_first` returned above, law P). With nowhere to go the
              # retreat is not taken as a move: no PANIC_RETREAT task, and the tick does not become a fight either.
              if hp_percent < 0.15:

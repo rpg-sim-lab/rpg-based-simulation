@@ -2,6 +2,7 @@
 rough rest recovers sleep debt; the meal place is the inn."""
 from dataclasses import replace
 
+from types import SimpleNamespace
 import pytest
 
 from src.core.builder import V2EntityBuilder
@@ -236,7 +237,7 @@ def test_a_hungry_subject_carrying_food_eats_it_with_no_building():
 
 def test_a_present_threat_outranks_eating_carried_food(monkeypatch):
     import src.engine.tactical_rest as tactical_rest
-    monkeypatch.setattr(tactical_rest, "present_threat_terms", lambda entity, hostiles, tick=None: ["threat"])
+    monkeypatch.setattr(tactical_rest, "read_threats", lambda entity, hostiles, state: SimpleNamespace(is_present=True))
     assert tactical_rest.eat_carried_update(_forager(90.0, berries=1), [object()], clock()) is None
 
 
