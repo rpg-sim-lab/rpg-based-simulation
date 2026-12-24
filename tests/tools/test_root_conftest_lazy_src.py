@@ -57,7 +57,7 @@ def test_the_snapshot_is_the_state_a_plain_import_of_the_content_leaves() -> Non
         "from src.core.items import ItemRegistry\n"
         "from src.core.registries import ResourceRegistry, ItemRegistry as R, EnemyRegistry, RecipeRegistry, RegionRegistry, ServiceRegistry\n"
         "state = [dict(getattr(c, a)) for c, a in ((EnemyRegistry, '_enemies'), (RecipeRegistry, '_recipes'), (ServiceRegistry, '_services'), (RegionRegistry, '_regions'))]\n"
-        "print('DIGEST', digest(dict(ItemRegistry._items), dict(ItemRegistry._backup_items), dict(ResourceRegistry._resources), dict(R._items), *state))\n"
+        "print('DIGEST', digest(dict(ItemRegistry._items), dict(ResourceRegistry._resources), dict(R._items), *state))\n"
     )
     snapshot = hashing + (
         "import sys\n"
@@ -66,7 +66,7 @@ def test_the_snapshot_is_the_state_a_plain_import_of_the_content_leaves() -> Non
         "import src.engine.kernel\n"
         "s = c._SNAPSHOT\n"
         "assert s is not None\n"
-        "print('DIGEST', digest(s.items, s.backup, s.resources, s.registries_items, *[d for _, _, d in s.catalog]))\n"
+        "print('DIGEST', digest(s.items, s.resources, s.registries_items, *[d for _, _, d in s.catalog]))\n"
     )
     plain_out, snapshot_out = _child(plain), _child(snapshot)
     assert "DIGEST" in plain_out.stdout, plain_out.stderr[-2000:]

@@ -2,6 +2,7 @@
 sourced from docs/mechanics/02_combat_laws.md and
 docs/simulation/domains/combat_engagement_contract.md.
 """
+import re
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).parent.parent.parent
@@ -71,3 +72,10 @@ def test_agents_mirror_body_matches_claude_source():
     source_body = _SKILL_MD.read_text(encoding="utf-8").split("---", 2)[2]
     mirror_body = _MIRROR_MD.read_text(encoding="utf-8").split("---", 2)[2]
     assert mirror_body == source_body
+
+
+def test_every_test_file_the_skill_names_exists():
+    names = set(re.findall(r"\btest_\w+\.py", _SKILL_MD.read_text(encoding="utf-8")))
+    assert names
+    combat_tests = _REPO_ROOT / "tests" / "unit" / "combat"
+    assert [n for n in sorted(names) if not (combat_tests / n).is_file()] == []

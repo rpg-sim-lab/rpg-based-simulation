@@ -94,14 +94,6 @@ rows:
   pair: true
   reason: 'disclosed per #1093 7836541049: an area attack skips non-hostile bystanders (R2)'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
-- file: src/engine/combat_rewards.py
-  symbol: CombatRewardClassificationService.classify_defeated_target
-  callee: is_hostile_compat
-  kind: call
-  count: 1
-  pair: true
-  reason: 'disclosed per #1093 7836541049: the reward class of a kill; not a fight decision, but a faction read on the pair'
-  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/danger_reports.py
   symbol: _relation
   callee: are_entities_hostile
