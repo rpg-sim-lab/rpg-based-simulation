@@ -3,16 +3,21 @@
 Runs against the REAL repository tree, mirroring tests/agent_replay/test_no_mutation_snapshot.py's
 own precedent (a tmp_path copy would make the assertion vacuously true).
 """
+import json
 import sys
 from pathlib import Path
+
+import pytest
 
 _REPO_ROOT = Path(__file__).parent.parent.parent
 _TOOLS_DIR = _REPO_ROOT / "tools"
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
+sys.path.append(str(_TOOLS_DIR / "agent-monitoring"))
 
 from agent_replay.fixture_envelope import load_fixture  # noqa: E402
 from agent_replay.pilot_isolation import (  # noqa: E402
+    PILOT_RUN_ID,
     IsolationSnapshot,
     _UNSCOPED_SIDECAR_RELPATH,
     assert_isolation_held,
@@ -20,6 +25,7 @@ from agent_replay.pilot_isolation import (  # noqa: E402
     run_pilot_isolated,
 )
 from agent_replay_codex.errors import ContainmentViolationError  # noqa: E402
+from monitoring_shard_paths import read_paths  # noqa: E402
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
 _REAL_FIXTURE_PATH = (
@@ -27,10 +33,29 @@ _REAL_FIXTURE_PATH = (
 )
 
 
+@pytest.fixture(autouse=True)
+def _monitoring_rows_stay_in_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guard here reads git shards, so the code under test writes there, as in a cloud clone, not to the host store."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+
+def _pilot_tool_rows() -> int:
+    """Tool rows carrying the pilot's run_id, git shards and host store; other sessions' rows do not count."""
+    return sum(
+        1
+        for path in read_paths(_REPO_ROOT / AGENT_MONITORING / "data", "tools")
+        for line in path.read_text().splitlines()
+        if PILOT_RUN_ID in line and json.loads(line).get("run_id") == PILOT_RUN_ID
+    )
+
+
 def test_isolation_produces_zero_diff_across_agent_monitoring_shards():
     fixture = load_fixture(_REAL_FIXTURE_PATH)
+    rows_before = _pilot_tool_rows()
 
     run1_outcomes, run2_outcomes, timing, evidence = run_pilot_isolated([fixture], _REPO_ROOT)
+
+    assert _pilot_tool_rows() == rows_before
 
     assert len(run1_outcomes) == 1
     assert len(run2_outcomes) == 1

@@ -23,7 +23,7 @@ from src.engine.worker_manager import WorkerManager
 from src.platform.rng import DeterministicRNG
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
-from tests.helpers.scenario import ControlledRun, run_with_control
+from tests.helpers.scenario import Arm, ControlledRun, run_with_control
 
 pytestmark = [pytest.mark.domain("cognition"), pytest.mark.level("scenario")]
 
@@ -64,10 +64,23 @@ def _seen(state: AuthoritativeState) -> Tuple[Optional[str], Tuple[int, ...], Tu
     return answering, tuple(r.affected_id for r in dangers), tuple(report_target_id(r) for r in dangers if r.affected_id == FIRST)
 
 
+def _check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+    holder = state.entities[HOLDER]
+    assert holder.combat.alive and holder.navigation.position == (0.0, 0.0), "the holder"
+    first = state.entities[FIRST]
+    assert first.combat.alive and first.combat.hp == 5, "the first victim"
+    victims = [i for i in range(FIRST, FIRST + len(PLACES)) if i in state.entities]
+    assert len(victims) == (len(PLACES) if arm == "treatment" else FEW), "the number of cries"
+    for i in victims:
+        x, y = state.entities[i].navigation.position
+        assert state.entities[i + 10].navigation.position == (x + 1.0, y), "each victim has its bandit one tile away"
+    return True
+
+
 @pytest.fixture(scope="module", params=HOLDERS)
 def runs(request: pytest.FixtureRequest) -> ControlledRun:
     return run_with_control(lambda: _night_raid(request.param), ticks=TICKS, observe=lambda s: None, trace=_seen, profile=PROFILE,
-                            stage_treatment=lambda s: s, stage_control=_few_cries)
+                            stage_treatment=lambda s: s, stage_control=_few_cries, check_setup=_check_setup)
 
 
 def _answers_from_the_first(trace: Tuple) -> Tuple:
