@@ -104,7 +104,8 @@ A wild creature on either side drops the faction verdict (`src/engine/hostility.
 Revert the pull request. Nothing new is stored, so no saved state needs repair.
 
 ## Implementation Notes
-- The report about the body being fought is kept while the "defeat" step is on (agreed with rpg-planner-ubuntu).
+- The report about the body being fought is kept while the "defeat" step is on or the current task is a blow or a chase (agreed with rpg-planner-ubuntu).
+- Limit: an archer's step back or sideways between shots, with no open project, protects no report; it matters only if four newer reports arrive during that step.
 - `Relation.SIDE_ATTACKER` counts as HOSTILE in the person attack summary.
 - Limits: no target when the body cannot win; the reason ends after 300 ticks even in a winning fight; a body with a target stops avoiding a second animal; a kind's way of fighting is not read.
 - Not in this change: divergence 2.288 and the parity ledger wait for the milestone.
