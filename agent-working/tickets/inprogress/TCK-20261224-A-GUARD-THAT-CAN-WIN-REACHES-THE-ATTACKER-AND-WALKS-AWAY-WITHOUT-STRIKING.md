@@ -27,10 +27,10 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
-files 3; src 0-50; layers 1
+files 16; src 50-200; layers 1
 
 ## Request Summary
 Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and repeated by rpg-planner-ubuntu (relayed by lead-planner-u24, 2026-12-24): a guard with 300 hp answers an attack by a 45 hp wolf, reaches it, never hits it and walks away. It is not caused by #1289. Traced the same day: the rule on wild creatures leaves the guard and the wolf without any relation. An orc attacker is struck.
@@ -56,9 +56,9 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 
 ## Acceptance Criteria
 - [x] The trace is in this ticket, and names the path that stops the strike with its control.
-- [ ] The scene is on main as a strict xfail that cites this ticket, until the fix removes the mark.
-- [ ] A real-kernel scenario with default flags: the guard strikes the wolf it can clearly win against. The scenario stages at least two attacker kinds (a wolf and an orc) and a defender that is not a person (a pack defending its own), and checks the strike itself, not only the approach (#1093 8030177117); it uses the shared scenario runner where that fits. Controls: a wolf that attacks nobody is left alone, and people-on-people pairs keep today's answer. It lands with the change that fixes the path.
-- [ ] The limit line in the Bible that cites this ticket is removed by that change.
+- [x] The strict xfail scene was written first (e9a78423d) and is replaced here by the scenes that pass.
+- [x] A real-kernel scenario with default flags: the guard strikes the wolf it can clearly win against. The scenario stages at least two attacker kinds (a wolf and an orc) and a defender that is not a person (a pack defending its own), and checks the strike itself, not only the approach (#1093 8030177117); it uses the shared scenario runner where that fits. Controls: a wolf that attacks nobody is left alone, and people-on-people pairs keep today's answer. It lands with the change that fixes the path.
+- [x] The limit line in the Bible that cites this ticket is removed by that change.
 
 ## Related Tickets
 - TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN
@@ -92,21 +92,27 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 - The scored brain's first slice does not fix this: it compares strike with flight only for a target tactics already lists.
 
 ## Durable state, lifecycle and clocks
-None expected.
+None new. The reason is worked out from the held `DangerReport` records each time; one more of them is protected from eviction, the newest that names the body being fought.
 
 ## Problem
-Guards come to a wolf attack and watch, even when the wolf is far weaker, so the town has no defence against animals.
+A wild creature on either side drops the faction verdict (`src/engine/hostility.py:55`, `relation`) and nothing gave the pair another reason to fight. Guards come to a wolf attack and watch, even when the wolf is far weaker, so the town has no defence against animals.
 
 ## Approach
-The rule text first; then one shared answer for both gates.
+`src/engine/side_defence.py` answers one question, from the reports a body holds: did the other attack a body on my side, and is one of us a wild creature? The relation, the permission, the goal and the end of a report all ask it. The relation also needs sight and a judged win; permission needs sight only.
 
 ## Revert Path
-The trace changes nothing. A later fix reverts with its PR.
+Revert the pull request. Nothing new is stored, so no saved state needs repair.
 
 ## Implementation Notes
+- The report about the body being fought is kept while the "defeat" step is on (agreed with rpg-planner-ubuntu).
+- `Relation.SIDE_ATTACKER` counts as HOSTILE in the person attack summary.
+- Limits: no target when the body cannot win; the reason ends after 300 ticks even in a winning fight; a body with a target stops avoiding a second animal; a kind's way of fighting is not read.
+- Not in this change: divergence 2.288 and the parity ledger wait for the milestone.
+- TCK-20261224-ANOTHER-BODYS-HIT-IN-THE-SAME-TICK-ENDS-A-FIGHTERS-RIGHT-TO-STRIKE-BACK (not on main yet) is covered only where one of the two fights for its own side against a wild creature.
 
 ## Test Summary
 
 ## Files Changed
+src/engine/side_defence.py (new), hostility.py, appraisal.py, danger_reports.py, tactical_avoid.py, engagement_candidates.py; src/core/cognition.py; tools/rpg_measure/person_attack_summary.py; registries/mechanisms.yaml; the two test files of the test plan and one scenario file; docs/mechanics chapters 02 and 04; docs/world_rules/capability-progression/conflict-combat.md.
 
 ## Completion Summary

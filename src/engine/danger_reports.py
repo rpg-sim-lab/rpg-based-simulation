@@ -125,7 +125,6 @@ def _attackers(victim_id: int, combat: "CombatUpdate", attacker_id: int) -> Tupl
 
 def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tuple[DangerReport, ...], attacks: Sequence[_Attack], ends: Dict[str, int]) -> Tuple[DangerReport, ...]:
     settings = danger_settings()
-    step = _current_step(holder)
     reports: List[DangerReport] = []
     for report in held:
         cause = _end_cause(state, holder, report, settings)
@@ -136,7 +135,7 @@ def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tup
     for attack in attacks:
         incoming = _learnt(state, holder, attack)
         if incoming is not None:
-            _merge(reports, incoming, settings, ends, None if step is None else step[1])
+            _merge(reports, incoming, settings, ends, holder)
     return tuple(reports)
 
 
@@ -155,13 +154,16 @@ def _answering_step(holder: "EntityState") -> Optional["ObjectiveState"]:
     return step[1] if step is not None and is_report_objective(*step) else None
 
 
-def _acted_on(reports: Sequence[DangerReport], step: Optional["ObjectiveState"]) -> Optional[DangerReport]:
-    """The one report the holder's ``step`` acts on: the one it walks to answer, else the newest that names the body it is out to defeat. One at most, so another can always be dropped."""
-    if step is None:
-        return None
-    acted_on = [r for r in reports if report_target_id(r) == step.target]
-    if not acted_on and step.kind == ObjectiveKind.DEFEAT_ENEMY and step.target_entity_id is not None:
-        acted_on = [r for r in reports if r.source_id == step.target_entity_id]
+def _acted_on(reports: Sequence[DangerReport], holder: "EntityState") -> Optional[DangerReport]:
+    """The one report ``holder`` acts on: the one it walks to answer, else the newest that names the body it is fighting (its step to defeat, else its task's target, because a fight often
+    runs without a project). One at most, so another can always be dropped."""
+    current = _current_step(holder)
+    step = None if current is None else current[1]
+    acted_on = [] if step is None else [r for r in reports if report_target_id(r) == step.target]
+    if not acted_on:
+        fought = step.target_entity_id if step is not None and step.kind == ObjectiveKind.DEFEAT_ENEMY else None
+        fought = holder.task.payload.get("target_id") if fought is None else fought
+        acted_on = [] if fought is None else [r for r in reports if r.source_id == fought]
     return max(acted_on, key=_age_key, default=None)
 
 
@@ -241,8 +243,8 @@ def _match(reports: Sequence[DangerReport], incoming: DangerReport, radius: int)
     return None
 
 
-def _merge(reports: List[DangerReport], incoming: DangerReport, settings: DangerSettings, ends: Dict[str, int], step: Optional["ObjectiveState"]) -> None:
-    """Fold ``incoming`` into ``reports`` (in place), evicting the oldest ``last_tick`` over the bound, never the report the holder's ``step`` acts on."""
+def _merge(reports: List[DangerReport], incoming: DangerReport, settings: DangerSettings, ends: Dict[str, int], holder: "EntityState") -> None:
+    """Fold ``incoming`` into ``reports`` (in place), evicting the oldest ``last_tick`` over the bound, never the report ``holder`` acts on."""
     index = _match(reports, incoming, settings.report_merge_radius_tiles)
     if index is None:
         reports.append(incoming)
@@ -252,7 +254,7 @@ def _merge(reports: List[DangerReport], incoming: DangerReport, settings: Danger
         source_id = held.source_id if incoming.source_id is None else incoming.source_id
         reports[index] = replace(held, place=incoming.place, last_tick=incoming.last_tick, sense=sense, source_id=source_id)
     while len(reports) > settings.danger_reports_max:
-        kept = _acted_on(reports, step)
+        kept = _acted_on(reports, holder)
         reports.remove(min((r for r in reports if r is not kept), key=_age_key))
         ends["evicted"] = ends.get("evicted", 0) + 1
 

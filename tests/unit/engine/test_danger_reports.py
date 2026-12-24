@@ -157,13 +157,15 @@ def _held(sources):
 @pytest.mark.parametrize("attacker", [_body(OTHER_ATTACKER, "bandit_company", 7, "bandit_cutpurse"),
                                       make_entity(OTHER_ATTACKER, kind="wolf", pos=(7.0, 0.0), properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})], ids=["person", "wolf_attacker"])
 @pytest.mark.parametrize("holder", [_guard(3, 5), make_entity(3, kind="wolf", pos=(5.0, 0.0), properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})], ids=["guard", "wolf"])
-def test_the_report_that_names_the_body_being_fought_outlives_newer_reports(holder, attacker):
+@pytest.mark.parametrize("fighting", [lambda b, target: _fighting(b, target), lambda b, target: dataclasses.replace(b, task=dataclasses.replace(b.task, payload={"target_id": target}))],
+                         ids=["by_its_step", "by_its_task"])
+def test_the_report_that_names_the_body_being_fought_outlives_newer_reports(holder, attacker, fighting):
     others = [None] * (danger_settings().danger_reports_max - 1)
     held = _held([OTHER_ATTACKER, *others])
-    kept = _after_one_more_hit(_fighting(_with(holder, *held), OTHER_ATTACKER), attacker)
+    kept = _after_one_more_hit(fighting(_with(holder, *held), OTHER_ATTACKER), attacker)
     assert (100, OTHER_ATTACKER) in kept and (101, None) not in kept and (VICTIM, BANDIT) in kept
-    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(_with(holder, *held), attacker)  # control: on no step it is the oldest and goes
-    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(_fighting(_with(holder, *held), OTHER_ATTACKER + 1), attacker)  # or when the step is on another body
+    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(_with(holder, *held), attacker)  # control: in no fight it is the oldest and goes
+    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(fighting(_with(holder, *held), OTHER_ATTACKER + 1), attacker)  # or when it fights another body
 
 
 def test_when_every_report_names_the_body_being_fought_only_the_oldest_goes():
@@ -173,9 +175,9 @@ def test_when_every_report_names_the_body_being_fought_only_the_oldest_goes():
 
 
 def test_two_equally_new_reports_about_the_body_being_fought_keep_the_same_one_in_any_order():
-    step = _fighting(_guard(3, 5), BANDIT).strategic.projects["p"].objectives[0]
+    guard = _fighting(_guard(3, 5), BANDIT)
     pair = [_report(affected=i, source=BANDIT, tick=50) for i in (100, 101)]
-    assert dr._acted_on(pair, step) is dr._acted_on(pair[::-1], step) is pair[1]
+    assert dr._acted_on(pair, guard) is dr._acted_on(pair[::-1], guard) is pair[1]
 
 
 def _two_hits(state, first, last):
