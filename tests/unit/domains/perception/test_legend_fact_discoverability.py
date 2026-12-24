@@ -2,7 +2,7 @@
 PerceptionFilterService.filter() -- without wiring PerceptionUpdatePhase into
 any live pipeline phase.
 
-Kept separate from test_phase12_perception_filter_service.py so
+Kept separate from test_perception_filter_service.py so
 tests/architecture/test_fame_legend_fact_distinctness.py's guard #4 stays a
 clean scan of src/, not test files.
 """

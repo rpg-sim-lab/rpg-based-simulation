@@ -85,7 +85,7 @@ def test_pilot_lines(repo: Path, monkeypatch: pytest.MonkeyPatch, window: bool, 
     assert [_kind(_say(repo, context)) for context in reads] == expected
 
 
-@pytest.mark.parametrize("seat", [None, "testing-implementer-2", "rpg-planner"])
+@pytest.mark.parametrize("seat", [None, "rpg-implementer-4", "lead-planner"])
 def test_other_seats_are_unchanged(repo: Path, monkeypatch: pytest.MonkeyPatch, seat: str | None) -> None:
     _seated(monkeypatch, seat)
     monkeypatch.setenv(cs.PILOT_WINDOW_ENV, "283000")
@@ -213,19 +213,32 @@ def test_a_failed_row_write_is_ignored(repo: Path, monkeypatch: pytest.MonkeyPat
 
 
 def test_other_seats_and_subagents_are_silent(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _seated(monkeypatch, "testing-implementer-2")
+    _seated(monkeypatch, "rpg-implementer-4")
     assert seat_hook.run(_precompact(repo)) is None
     _seated(monkeypatch, PILOT)
     assert seat_hook.run({**_precompact(repo), "agent_id": "a"}) is None
     assert _rows(repo) == []
 
 
-@pytest.mark.parametrize("seat", [PILOT, "rpg-implementer-ubuntu-2"])
-def test_the_hook_process_steers_a_bound_seat(repo: Path, seat: str) -> None:
-    """The real script, the real binding lookup: a numbered instance gets its own note path and one row."""
+def _bind(repo: Path, seat: str) -> None:
     st.append_binding(st.state_root(str(repo)), st.Binding(
         session_id="s-1", role=seat, source="startup", worktree=str(repo), branch="b", transcript_path="",
         process=None, manifest_digest="d", ts="2026-12-23T00:00:00Z"))
+
+
+@pytest.mark.parametrize(("seat", "expected"), [
+    ("testing-implementer-2", ["note", None]), ("rpg-implementer-2", ["note", None]), ("rpg-implementer-4", [None, None]),
+    ("rpg-planner", ["note", None]), ("rpg-planner-ubuntu", ["note", None]), ("lead-planner", [None, None])])
+def test_a_bound_numbered_seat_gets_the_note_line_once(repo: Path, seat: str, expected: list[str | None]) -> None:
+    """The real binding lookup: only a listed instance is told to bring its note up to date."""
+    _bind(repo, seat)
+    assert [_kind(_say(repo, context)) for context in (225_000, 230_000)] == expected
+
+
+@pytest.mark.parametrize("seat", [PILOT, "rpg-implementer-ubuntu-2", "testing-implementer-2", "rpg-implementer-2", "rpg-planner", "rpg-planner-ubuntu"])
+def test_the_hook_process_steers_a_bound_seat(repo: Path, seat: str) -> None:
+    """The real script, the real binding lookup: a numbered instance gets its own note path and one row."""
+    _bind(repo, seat)
     result = subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "sessions" / "seat_hook.py")],
                             input=json.dumps(_precompact(repo)), cwd=repo, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr

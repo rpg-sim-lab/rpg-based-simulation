@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c5a1ed39c26a73b43d01d0aa21a6bfec11b30d60",
+  "close_ts": "2026-12-24T08:28:58Z",
+  "closure_id": "TCK-20261224-COMPACTION-WINDOW-FOR-FOUR-MORE-U24-IMPLEMENTER-SEATS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-COMPACTION-WINDOW-FOR-FOUR-MORE-U24-IMPLEMENTER-SEATS",
+    "claude-TCK-20261224-COMPACTION-WINDOW-FOR-FOUR-MORE-U24-IMPLEMENTER-SEATS-1798100935725"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "862c98d2-2af4-4add-ac42-9ab60dad6eb7": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "862c98d2-2af4-4add-ac42-9ab60dad6eb7"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-COMPACTION-WINDOW-FOR-FOUR-MORE-U24-IMPLEMENTER-SEATS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

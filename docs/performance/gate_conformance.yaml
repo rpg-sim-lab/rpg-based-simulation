@@ -129,19 +129,19 @@ sites:
   - site: tests/perf/test_phase3_adventure_decision_budget.py::test_phase3_adventure_decision_perf_budget#1
     clause: none
     note: "per-feature-phase wall-time budget at 100 entities; no clause sets a per-phase budget"
-  - site: tests/perf/test_phase4_combat_engagement_budget.py::test_performance_budget_100_entities#1
+  - site: tests/perf/test_combat_engagement_budget.py::test_performance_budget_100_entities#1
     clause: none
     note: "per-feature-phase wall-time budget at 100 entities; no clause sets a per-phase budget"
-  - site: tests/perf/test_phase5_information_belief_budget.py::test_performance_budget_100_entities#1
+  - site: tests/perf/test_information_belief_budget.py::test_performance_budget_100_entities#1
     clause: none
     note: "per-feature-phase wall-time budget at 100 entities; no clause sets a per-phase budget"
-  - site: tests/perf/test_phase6_progression_conversion_budget.py::test_phase6_progression_conversion_performance_budget#1
+  - site: tests/perf/test_progression_conversion_budget.py::test_phase6_progression_conversion_performance_budget#1
     clause: none
     note: "per-feature-phase wall-time budget at 100 entities; no clause sets a per-phase budget"
-  - site: tests/perf/test_phase7_social_cooperation_budget.py::test_cooperation_phase_performance_budget_100_entities#1
+  - site: tests/perf/test_social_cooperation_budget.py::test_cooperation_phase_performance_budget_100_entities#1
     clause: none
     note: "per-feature-phase wall-time budget at 100 entities; no clause sets a per-phase budget"
-  - site: tests/perf/test_phase8_world_emergence_budget.py::test_phase8_performance_budget#1
+  - site: tests/perf/test_world_emergence_budget.py::test_phase8_performance_budget#1
     clause: none
     note: "per-feature-phase wall-time budget at 100 entities; no clause sets a per-phase budget"
   - site: tests/perf/test_phase9_campaign_semantic_budget.py::test_campaign_semantic_budget_overhead#1

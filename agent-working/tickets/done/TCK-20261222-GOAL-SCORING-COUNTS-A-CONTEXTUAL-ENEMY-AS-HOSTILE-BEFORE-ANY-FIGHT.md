@@ -120,7 +120,7 @@ What was built, 2026-12-24:
 ## Files Changed
 - `src/ai/goals/scorers.py`; a comment in `data/content/social/faction_relationships.yaml` (no data value).
 - Tests: `test_council_people_and_their_relations.py`, `test_a_border_dispute_starts_no_fight_from_a_distance.py` (new), `test_hungry_wolf_meets_a_wounded_person.py`, `test_hungry_wolf_hunts_prey_it_out_bands.py`.
-- Docs: Bible ch04, divergences (2.288 new), STRAT-274 and STRAT-378, `conflict-combat.md`, `survival-needs.md`.
+- Docs: Bible ch04, divergences (2.293 new), STRAT-274 and STRAT-381, `conflict-combat.md`, `survival-needs.md`.
 
 ## Completion Summary
 Nobody walks over to start a fight with a contextual enemy any more: the fight goal reads whether a fight is really on, as tactics do. Known side effect: a badly hurt person near a hungry wolf rests instead of holding a fight goal it never acted on, and was hit sooner in one staged scene (tick 30, before 46).

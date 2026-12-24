@@ -27,7 +27,7 @@ R2
 files 6; src medium; layers 2
 ## Request Summary
 Some peoples' perspectives call others intruders (`contextual_intruder_groups`). `is_hostile_compat` counts an intruder as an enemy when `intruding` is true or a fight is on. A fight is on when one targets or has hit the other, or when the other is coming for it (a step closer, within 4 tiles). Nothing ever sets `intruding`, so a trespasser that stands or walks past is left alone at any distance. The clearest case is the swamp tribe toward the town: its row says hostility `high`, its perspective says intruder, and the perspective wins.
-Until divergence 2.288 the fight goal hid this, because it asked as if a fight were always on.
+Until divergence 2.293 the fight goal hid this, because it asked as if a fight were always on.
 
 **Not dispatched.** It starts new fights, so it needs a design ruling, and it waits until after milestone 1 (rpg-planner, 2026-12-24).
 ## Scope
@@ -39,12 +39,12 @@ Until divergence 2.288 the fight goal hid this, because it asked as if a fight w
 ## Acceptance Criteria
 1. A ruling says whose ground counts and who must see the trespasser.
 2. In the real kernel, a body on ground it may not enter is treated as an enemy by the people who hold it and see it; the same body outside is not.
-3. The limits line in ch04 and in divergence 2.288 is updated.
+3. The limits line in ch04 and in divergence 2.293 is updated.
 ## Related Tickets
 - TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT
 ## Related Docs
 - `docs/mechanics/04_strategic_cognition.md`, "Whom a body goes to fight, and what it only watches"
-- `docs/guidelines/intentional_divergences.md`, section 2.288
+- `docs/guidelines/intentional_divergences.md`, section 2.293
 ## Related Stored Artifacts
 - `agent-working/stored_artifacts/TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT/`
 ## Related Code Areas
