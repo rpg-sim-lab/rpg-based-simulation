@@ -15,8 +15,15 @@ _TRIPWIRE = _STEPS["Perf tripwire (paired, report-only)"]
 
 
 def test_the_job_has_a_timeout_sized_from_its_p95() -> None:
-    assert _JOB["timeout-minutes"] == 10
+    assert _JOB["timeout-minutes"] == 15
     assert "p95" in _WORKFLOW.read_text(encoding="utf-8")
+
+
+def test_only_the_mechanic_scenarios_run_in_parallel_and_they_run_even_when_the_serial_step_fails() -> None:
+    serial, scenarios = _STEPS["Run: perf, certification, arena"], _STEPS["Run: tests/mechanic_scenarios"]
+    assert " -n " not in serial["run"] and "tests/mechanic_scenarios" not in serial["run"]  # parallel load would change the timings
+    assert "-n auto --dist loadgroup" in scenarios["run"] and scenarios["if"] == "always()"
+    assert _STEPS["Merge JUnit XML"]["if"] == "always()"
 
 
 def test_the_job_keeps_its_path_filter() -> None:

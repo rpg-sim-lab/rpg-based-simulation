@@ -1537,8 +1537,8 @@
     wholesale-learn step populates known_recipes from, and the same registry src/engine/intent/action_intent.py''s
     live REQUEST_CRAFT execution path reads)'
   test_path: tests/unit/domains/progression/test_material_possession_predicate.py,
-    tests/unit/domains/progression/test_phase6_possession_understanding_service.py,
-    tests/unit/domains/progression/test_phase6_growth_gap_evaluator.py, tests/integration/domains/progression/test_recipe_reachability_under_real_kernel_tick.py
+    tests/unit/domains/progression/test_possession_understanding_service.py,
+    tests/unit/domains/progression/test_growth_gap_evaluator.py, tests/integration/domains/progression/test_recipe_reachability_under_real_kernel_tick.py
   divergence_note: 'TCK-20260904-RECIPE-CATALOG-NAMESPACE-BRIDGE closed the namespace
     mismatch this entry previously disclosed: the predicate now reads the same registry
     (src/core/registries.py) that both known_recipes population (blacksmith.py) and

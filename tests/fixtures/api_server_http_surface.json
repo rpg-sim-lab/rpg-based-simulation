@@ -36,6 +36,255 @@
       "title": "CheckpointRequest",
       "type": "object"
      },
+     "ChronicleDayHeader": {
+      "description": "What a day holds and what the store can say about its coverage.",
+      "properties": {
+       "covers_from_tick": {
+        "title": "Covers From Tick",
+        "type": "integer"
+       },
+       "day": {
+        "title": "Day",
+        "type": "integer"
+       },
+       "listener_errors": {
+        "title": "Listener Errors",
+        "type": "integer"
+       },
+       "row_counts": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Row Counts",
+        "type": "object"
+       },
+       "rows_dropped": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Rows Dropped",
+        "type": "object"
+       },
+       "source": {
+        "enum": [
+         "on",
+         "off"
+        ],
+        "title": "Source",
+        "type": "string"
+       }
+      },
+      "required": [
+       "day",
+       "covers_from_tick",
+       "source",
+       "row_counts",
+       "rows_dropped",
+       "listener_errors"
+      ],
+      "title": "ChronicleDayHeader",
+      "type": "object"
+     },
+     "ChronicleDayPage": {
+      "description": "One page of a day's rows.",
+      "properties": {
+       "covers_from_tick": {
+        "title": "Covers From Tick",
+        "type": "integer"
+       },
+       "day": {
+        "title": "Day",
+        "type": "integer"
+       },
+       "limit": {
+        "title": "Limit",
+        "type": "integer"
+       },
+       "listener_errors": {
+        "title": "Listener Errors",
+        "type": "integer"
+       },
+       "offset": {
+        "title": "Offset",
+        "type": "integer"
+       },
+       "row_counts": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Row Counts",
+        "type": "object"
+       },
+       "rows": {
+        "items": {
+         "$ref": "#/components/schemas/ChronicleRowModel"
+        },
+        "title": "Rows",
+        "type": "array"
+       },
+       "rows_dropped": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Rows Dropped",
+        "type": "object"
+       },
+       "source": {
+        "enum": [
+         "on",
+         "off"
+        ],
+        "title": "Source",
+        "type": "string"
+       },
+       "total": {
+        "title": "Total",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "day",
+       "covers_from_tick",
+       "source",
+       "row_counts",
+       "rows_dropped",
+       "listener_errors",
+       "offset",
+       "limit",
+       "total",
+       "rows"
+      ],
+      "title": "ChronicleDayPage",
+      "type": "object"
+     },
+     "ChronicleDaysResponse": {
+      "description": "The held days, oldest first.",
+      "properties": {
+       "days": {
+        "items": {
+         "$ref": "#/components/schemas/ChronicleDayHeader"
+        },
+        "title": "Days",
+        "type": "array"
+       },
+       "days_dropped": {
+        "title": "Days Dropped",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "days",
+       "days_dropped"
+      ],
+      "title": "ChronicleDaysResponse",
+      "type": "object"
+     },
+     "ChronicleRowModel": {
+      "description": "One death, birth or trade.",
+      "properties": {
+       "body_id": {
+        "title": "Body Id",
+        "type": "integer"
+       },
+       "cause": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Cause"
+       },
+       "hazard_kind": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Hazard Kind"
+       },
+       "key": {
+        "title": "Key",
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "death",
+         "birth",
+         "trade"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "other_body_id": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Other Body Id"
+       },
+       "parent_ids": {
+        "default": [],
+        "items": {
+         "type": "integer"
+        },
+        "title": "Parent Ids",
+        "type": "array"
+       },
+       "seq": {
+        "title": "Seq",
+        "type": "integer"
+       },
+       "side": {
+        "anyOf": [
+         {
+          "enum": [
+           "bought",
+           "sold"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Side"
+       },
+       "source": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Source"
+       },
+       "tick": {
+        "title": "Tick",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "key",
+       "tick",
+       "seq",
+       "kind",
+       "body_id"
+      ],
+      "title": "ChronicleRowModel",
+      "type": "object"
+     },
      "ErrorResponse": {
       "properties": {
        "detail": {
@@ -3814,6 +4063,138 @@
       "summary": "Publish Test Event"
      }
     },
+    "/api/v1/world-chronicle/days": {
+     "get": {
+      "description": "The held days, oldest first, each with its header; the current day is listed even with no rows.",
+      "operationId": "get_chronicle_days_api_v1_world_chronicle_days_get",
+      "parameters": [
+       {
+        "in": "header",
+        "name": "X-API-Key",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "X-Api-Key"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ChronicleDaysResponse"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "422": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/HTTPValidationError"
+          }
+         }
+        },
+        "description": "Validation Error"
+       }
+      },
+      "summary": "Days held by the chronicle",
+      "tags": [
+       "World chronicle"
+      ]
+     }
+    },
+    "/api/v1/world-chronicle/days/{day}": {
+     "get": {
+      "description": "One page of a held day's rows in (tick, seq) order; 404 when the day is not held.",
+      "operationId": "get_chronicle_day_api_v1_world_chronicle_days__day__get",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "day",
+        "required": true,
+        "schema": {
+         "title": "Day",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "query",
+        "name": "offset",
+        "required": false,
+        "schema": {
+         "default": 0,
+         "minimum": 0,
+         "title": "Offset",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 100,
+         "maximum": 500,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "header",
+        "name": "X-API-Key",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "X-Api-Key"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ChronicleDayPage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "422": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/HTTPValidationError"
+          }
+         }
+        },
+        "description": "Validation Error"
+       }
+      },
+      "summary": "One day's chronicle rows",
+      "tags": [
+       "World chronicle"
+      ]
+     }
+    },
     "/health": {
      "get": {
       "operationId": "health_check_health_get",
@@ -4580,6 +4961,38 @@
      "src.api.admission_control.require_admission",
      "src.api.auth.require_api_key"
     ],
+    "endpoint": "get_chronicle_days",
+    "include_in_schema": true,
+    "kind": "http",
+    "methods": [
+     "GET"
+    ],
+    "name": "get_chronicle_days",
+    "path": "/api/v1/world-chronicle/days",
+    "response_class": "starlette.responses.JSONResponse",
+    "response_model": "<class 'src.api.routes.world_chronicle.ChronicleDaysResponse'>"
+   },
+   {
+    "dependencies": [
+     "src.api.admission_control.require_admission",
+     "src.api.auth.require_api_key"
+    ],
+    "endpoint": "get_chronicle_day",
+    "include_in_schema": true,
+    "kind": "http",
+    "methods": [
+     "GET"
+    ],
+    "name": "get_chronicle_day",
+    "path": "/api/v1/world-chronicle/days/{day}",
+    "response_class": "starlette.responses.JSONResponse",
+    "response_model": "<class 'src.api.routes.world_chronicle.ChronicleDayPage'>"
+   },
+   {
+    "dependencies": [
+     "src.api.admission_control.require_admission",
+     "src.api.auth.require_api_key"
+    ],
     "endpoint": "get_quality_status",
     "include_in_schema": true,
     "kind": "http",
@@ -5018,6 +5431,149 @@
       "title": "CheckpointRequest",
       "type": "object"
      },
+     "ChronicleDayHeader": {
+      "description": "What a day holds and what the store can say about its coverage.",
+      "properties": {
+       "covers_from_tick": {
+        "title": "Covers From Tick",
+        "type": "integer"
+       },
+       "day": {
+        "title": "Day",
+        "type": "integer"
+       },
+       "listener_errors": {
+        "title": "Listener Errors",
+        "type": "integer"
+       },
+       "row_counts": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Row Counts",
+        "type": "object"
+       },
+       "rows_dropped": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Rows Dropped",
+        "type": "object"
+       },
+       "source": {
+        "enum": [
+         "on",
+         "off"
+        ],
+        "title": "Source",
+        "type": "string"
+       }
+      },
+      "required": [
+       "day",
+       "covers_from_tick",
+       "source",
+       "row_counts",
+       "rows_dropped",
+       "listener_errors"
+      ],
+      "title": "ChronicleDayHeader",
+      "type": "object"
+     },
+     "ChronicleDayPage": {
+      "description": "One page of a day's rows.",
+      "properties": {
+       "covers_from_tick": {
+        "title": "Covers From Tick",
+        "type": "integer"
+       },
+       "day": {
+        "title": "Day",
+        "type": "integer"
+       },
+       "limit": {
+        "title": "Limit",
+        "type": "integer"
+       },
+       "listener_errors": {
+        "title": "Listener Errors",
+        "type": "integer"
+       },
+       "offset": {
+        "title": "Offset",
+        "type": "integer"
+       },
+       "row_counts": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Row Counts",
+        "type": "object"
+       },
+       "rows": {
+        "items": {
+         "$ref": "#/components/schemas/ChronicleRowModel"
+        },
+        "title": "Rows",
+        "type": "array"
+       },
+       "rows_dropped": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Rows Dropped",
+        "type": "object"
+       },
+       "source": {
+        "enum": [
+         "on",
+         "off"
+        ],
+        "title": "Source",
+        "type": "string"
+       },
+       "total": {
+        "title": "Total",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "day",
+       "covers_from_tick",
+       "source",
+       "row_counts",
+       "rows_dropped",
+       "listener_errors",
+       "offset",
+       "limit",
+       "total",
+       "rows"
+      ],
+      "title": "ChronicleDayPage",
+      "type": "object"
+     },
+     "ChronicleDaysResponse": {
+      "description": "The held days, oldest first.",
+      "properties": {
+       "days": {
+        "items": {
+         "$ref": "#/components/schemas/ChronicleDayHeader"
+        },
+        "title": "Days",
+        "type": "array"
+       },
+       "days_dropped": {
+        "title": "Days Dropped",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "days",
+       "days_dropped"
+      ],
+      "title": "ChronicleDaysResponse",
+      "type": "object"
+     },
      "ChronicleEpisodePresenter": {
       "description": "Shaped read model for a single episode entry in chronicle.json.",
       "properties": {
@@ -5162,6 +5718,112 @@
        "named_milestones"
       ],
       "title": "ChronicleResponse",
+      "type": "object"
+     },
+     "ChronicleRowModel": {
+      "description": "One death, birth or trade.",
+      "properties": {
+       "body_id": {
+        "title": "Body Id",
+        "type": "integer"
+       },
+       "cause": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Cause"
+       },
+       "hazard_kind": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Hazard Kind"
+       },
+       "key": {
+        "title": "Key",
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "death",
+         "birth",
+         "trade"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "other_body_id": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Other Body Id"
+       },
+       "parent_ids": {
+        "default": [],
+        "items": {
+         "type": "integer"
+        },
+        "title": "Parent Ids",
+        "type": "array"
+       },
+       "seq": {
+        "title": "Seq",
+        "type": "integer"
+       },
+       "side": {
+        "anyOf": [
+         {
+          "enum": [
+           "bought",
+           "sold"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Side"
+       },
+       "source": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Source"
+       },
+       "tick": {
+        "title": "Tick",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "key",
+       "tick",
+       "seq",
+       "kind",
+       "body_id"
+      ],
+      "title": "ChronicleRowModel",
       "type": "object"
      },
      "ErasSummaryResponse": {
@@ -10117,6 +10779,138 @@
       "summary": "Publish Test Event"
      }
     },
+    "/api/v1/world-chronicle/days": {
+     "get": {
+      "description": "The held days, oldest first, each with its header; the current day is listed even with no rows.",
+      "operationId": "get_chronicle_days_api_v1_world_chronicle_days_get",
+      "parameters": [
+       {
+        "in": "header",
+        "name": "X-API-Key",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "X-Api-Key"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ChronicleDaysResponse"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "422": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/HTTPValidationError"
+          }
+         }
+        },
+        "description": "Validation Error"
+       }
+      },
+      "summary": "Days held by the chronicle",
+      "tags": [
+       "World chronicle"
+      ]
+     }
+    },
+    "/api/v1/world-chronicle/days/{day}": {
+     "get": {
+      "description": "One page of a held day's rows in (tick, seq) order; 404 when the day is not held.",
+      "operationId": "get_chronicle_day_api_v1_world_chronicle_days__day__get",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "day",
+        "required": true,
+        "schema": {
+         "title": "Day",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "query",
+        "name": "offset",
+        "required": false,
+        "schema": {
+         "default": 0,
+         "minimum": 0,
+         "title": "Offset",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 100,
+         "maximum": 500,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       },
+       {
+        "in": "header",
+        "name": "X-API-Key",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "X-Api-Key"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ChronicleDayPage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "422": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/HTTPValidationError"
+          }
+         }
+        },
+        "description": "Validation Error"
+       }
+      },
+      "summary": "One day's chronicle rows",
+      "tags": [
+       "World chronicle"
+      ]
+     }
+    },
     "/health": {
      "get": {
       "operationId": "health_check_health_get",
@@ -11053,6 +11847,38 @@
     "path": "/api/v1/stats",
     "response_class": "starlette.responses.JSONResponse",
     "response_model": "typing.Dict[str, typing.Any]"
+   },
+   {
+    "dependencies": [
+     "src.api.admission_control.require_admission",
+     "src.api.auth.require_api_key"
+    ],
+    "endpoint": "get_chronicle_days",
+    "include_in_schema": true,
+    "kind": "http",
+    "methods": [
+     "GET"
+    ],
+    "name": "get_chronicle_days",
+    "path": "/api/v1/world-chronicle/days",
+    "response_class": "starlette.responses.JSONResponse",
+    "response_model": "<class 'src.api.routes.world_chronicle.ChronicleDaysResponse'>"
+   },
+   {
+    "dependencies": [
+     "src.api.admission_control.require_admission",
+     "src.api.auth.require_api_key"
+    ],
+    "endpoint": "get_chronicle_day",
+    "include_in_schema": true,
+    "kind": "http",
+    "methods": [
+     "GET"
+    ],
+    "name": "get_chronicle_day",
+    "path": "/api/v1/world-chronicle/days/{day}",
+    "response_class": "starlette.responses.JSONResponse",
+    "response_model": "<class 'src.api.routes.world_chronicle.ChronicleDayPage'>"
    },
    {
     "dependencies": [

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1b94509f2bad54f3283bbf7f611606469ec1153f",
+  "close_ts": "2026-12-24T14:21:52Z",
+  "closure_id": "TCK-20261224-THE-PERF-CERT-ARENA-JOB-REACHES-ITS-TIME-CAP-BECAUSE-OF-THE-SCENARIOS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THE-PERF-CERT-ARENA-JOB-REACHES-ITS-TIME-CAP-BECAUSE-OF-THE-SCENARIOS",
+    "claude-TCK-20261224-THE-PERF-CERT-ARENA-JOB-REACHES-ITS-TIME-CAP-BECAUSE-OF-THE-SCENARIOS-1798122111044"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "57015d8c-8517-4633-8675-b4b1602ef50a": "testing-implementer-2"
+  },
+  "session_ids": [
+    "57015d8c-8517-4633-8675-b4b1602ef50a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-PERF-CERT-ARENA-JOB-REACHES-ITS-TIME-CAP-BECAUSE-OF-THE-SCENARIOS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

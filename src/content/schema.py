@@ -833,6 +833,8 @@ class PowerSettingsDefinition(CatalogBaseDefinition):
     outmatch_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="Summed weight of the near hostiles (band_step to the band difference each) at which the subject counts itself outmatched")
     avoid_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="A refused fight reads AVOID when the other's scaled power exceeds the actor's own times this")
 
+    decisive_hp_fraction: float = Field(..., gt=0.0, le=1.0, description="Damage above this fraction of a max hp is decisive: taken from a species (a loss), or dealt to a body that dies (a kill)")
+
     @field_validator("band_cuts")
     @classmethod
     def validate_cuts(cls, v: List[float]) -> List[float]:
