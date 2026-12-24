@@ -380,10 +380,10 @@ within reach" holds only on paper.
 - **Endurance is unchanged:** a faction that declares endurance for a hazard kind still takes no
   drain anywhere (ENV-02). This Rule is about the people who do not.
 - **"Costs something" need not be health** (owner, 2026-10-08, on Lane B's derivation). The near
-  edge's cost may be the walk, the finite charges and the competition for them alone. Drain is
-  whole HP per tick, so the mildest nonzero level (1 HP per tick) kills a broke worker on a
-  two-gather visit (103 ticks, starting HP as low as 31), which breaks "does not kill them on it".
-  `near_forest` is therefore set to 0.
+  edge's cost may be the walk, the finite charges and the competition for them alone. When
+  this was decided the drain was whole HP per tick, so the mildest nonzero level killed a broke
+  worker on a two-gather visit, and `near_forest` was set to 0. Since divergence 2.291 the drain is
+  a share of health over hours; the value 0 was not reopened.
 - **Settled land includes a camp where people shelter** (`survivor_outpost`, module
   `survivor_camp_shelter`). Settled means where people live and stay, not a town's legal status.
 - **Engineering and content, not this Rule:** the hazard values themselves; what counts as "near"

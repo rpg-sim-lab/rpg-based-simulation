@@ -585,6 +585,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
   road is the same shape of case (this sentence first said "slow attrition ... over a long campaign"; that was wrong, see **Correction** below). No content or code change is made;
   `data/content/social/factions.yaml` and `docs/parity_ledger/world_dynamics.yaml` (`WORLD-029`,
   `WORLD-060`) are left unchanged by this ruling.
+- **Pointer 2026-12-24**: the size of the drain is set in 2.291 (a share of `max_hp`, lethal over hours); the ruling on who takes it is unchanged.
 - **Rationale**: **Intentional Gameplay Change**. Endurance under this mechanism is strictly a
   faction-declared, native-habitat property (`TCK-20260701-HAZARD-NATIVE-IMMUNITY`'s design,
   reaffirmed by this ruling) — `town_council` was never native to `bandit_road`, so extending it
@@ -3114,6 +3115,7 @@ The following legacy behaviors have been intentionally omitted or retired.
 - **Measured**: the batch headline in 2.91 (5000 ticks, free meals on) is the combined result; the effect of this change alone was measured only with the free-meal removal on (HAZARD deaths in `frontier_living_world` 12.2 (2.6) to 7.2 (2.5) per run at 1500 ticks, `town_council` charges gathered 8, which were an inheritance, to 30), which is parked evidence. `tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py` shows the land itself.
 - **Rationale**: **Intentional Gameplay Change** (owner decision 30, ENV-08).
 - **Verification**: `tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py` (SPC-S16 on `frontier_extended`: a full-HP `town_council` worker on a forced route crosses `trading_hometown`, gathers in `near_forest`, walks home at full HP on every tick; the control into `deep_forest` dies of HAZARD inside it; and no region of kind TOWN or SETTLEMENT, nor `survivor_outpost`, carries a standing hazard in any resolved world).
+- **Note 2026-12-24** (2.291): the drain is now a share of `max_hp` over 1200 ticks at level 1.0, so the sentences above about 1 HP per tick at level 0.1 and the cut to 0 below it no longer hold. The authored values are not reopened: `near_forest` stays 0.0.
 
 ### 2.93 Light Balance Pass: a Person's Hunger Builds at Half the Base Rate (owner decision 33, row 1) (TCK-20261008-LIGHT-BALANCE-PASS-HUMAN-HUNGER-IS-LOW-DECISION-33)
 
@@ -4267,6 +4269,15 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (owner point 1, #715 7076062275).
 - **Verification**: `tests/unit/engine/test_a_finished_objective_gives_no_direction.py`, `tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py` (A4).
 - **Limits**: those of chapter 04 section 1. Flight holding (A3) is NOT fixed by this change (TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS), nor is a need step's route past a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).
+
+### 2.291 Hazardous Land Takes A Share Of A Body's Health And Kills Over Hours (ch05 Hazard Impacts; ENV-02; ENV-08; WORLD-029; WORLD-060; TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN)
+- **Legacy Behavior**: `int(level * (1 + calamity) * 10)` HP per tick (times 1.5 under MIASMA before the cut), whatever the body's size. A level 2.0 region killed a 120-HP body in 6 ticks, level 3.0 in 4; a level under 0.1 cost nothing.
+- **New Behavior**: a share of `max_hp`: a level 1.0 region takes the whole of it in 1200 ticks (12 hours), one value in `data/content/world/hazard_settings.yaml`; a record whose value is not above 0 is refused at load, which stops the kernel from being built (2.292). Whole HP come from the difference of two floors, indexed by world tick + entity id; no new state. Natural healing keeps running. Time to death from full health, awake: 1371, 640, 417 and 310 ticks at levels 1.0 to 4.0. Endurance, calamity, MIASMA and every authored level are unchanged.
+- **Losses that share a tick**: the land or a surviving hit could leave a starving body 1 HP and write it alive, and hunger then took that point: 0 HP, alive, no cause. The old drain ended it on the next tick; the new one may not come for many. Now hunger that takes the last point ends the body on that tick and records `STARVATION`.
+- **Behaviour change**: deep land kills by staying in it, not on contact. Some deaths move from HAZARD to combat or hunger, and townspeople can gather in deep land. Levels up to 0.125 are out-healed by an awake, unweakened body.
+- **Rationale**: **Intentional Gameplay Change** (rpg-designer ruling 2026-12-24, copied into the ticket; permission: owner #1093 8016021588).
+- **Verification**: `tests/unit/world/test_hazardous_land_kills_by_staying_in_it.py`, `tests/unit/content/test_hazard_settings.py`, `tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py`, `tests/mechanic_scenarios/test_losses_sharing_a_tick_end_in_one_death.py`.
+- **Limits**: the total is exact while the hazard level is constant; while it changes (trauma above 50 raises it 0.01 per tick) the time to die can be off by about a third for a body of 60 max health (182 to 330 ticks against 275, probed from level 3.0) and by about 13% at 120. No tick takes more than the rate rounded up. Below about 40 HP the rounding to whole points alone can move the time to death by about 5%. A body whose heal falls on its fatal tick is dead with the healed health left: 1 HP from a natural heal, a few from a paid bed, up to full from a level-up (the class B of 2.256; the same on main; `TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT`).
 
 ### 2.292 A Refused Catalog Stops The Kernel (docs/engine/kernel.md, Content Hot-Path Guard; INFRA-202; TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING)
 - **Legacy Behavior**: `Kernel.__init__` logged a failed content warmup as non-fatal and went on. A run then used a catalog installed earlier in the process, or died in its first tick with an error that did not name the file. A record its schema rejected was dropped with no message at all.

@@ -5,9 +5,9 @@ lethal ambient danger belongs to deep or cursed land), ENV-02 (endurance unchang
 land outside settlements).
 
 A `town_council` worker (it endures no NATURAL_TERRAIN hazard) at full HP walks a FORCED route (a staged move task, then a staged
-move home), so the scenario measures the land and not the decision. No hostiles, calamity 0. The arms differ only in the destination:
+move home), so the scenario measures the land and not the decision. No hostiles, calamity 0. The arms differ only in the route:
 the MAIN arm goes to the wild-food node in `near_forest`, across the second town (`trading_hometown`), and home; the CONTROL arm goes
-into `deep_forest`. The world is `frontier_extended`, which compiles the home town, the second town, `near_forest` with a thicket,
+into `deep_forest` and stays; the VISIT arm goes to the same tile and straight home. Deep land kills by staying in it, not on contact. The world is `frontier_extended`, which compiles the home town, the second town, `near_forest` with a thicket,
 and `deep_forest`. Everything is read from authoritative state, per tick, through the real kernel.
 The test keeps ordering this walk; a move with no arrival rule is no longer held for ever (divergence 2.274): the move is
 reissued after each tick where the arm's goal is unmet.
@@ -27,9 +27,11 @@ from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.kernel import Kernel
 from src.engine.legality import LegalityServiceV2
+from src.engine.natural_healing import HEALING
 from src.platform.rng import DeterministicRNG
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
+from src.world.environment import hazard_full_health_ticks
 
 pytestmark = [pytest.mark.domain("environment"), pytest.mark.level("scenario")]
 
@@ -37,7 +39,7 @@ WORLD = "frontier_extended"
 SEED = 42
 HOME = (35.0, 25.0)  # inside hometown
 DEEP_FOREST_TILE = (2.0, 71.0)  # inside deep_forest, outside every other region's box
-WINDOW = 400
+WINDOW = 1000
 STAGED_HUNGER = 40.0  # low enough that starvation does not act inside the window
 FOOD_KIND = "berry_thicket"
 
@@ -49,6 +51,7 @@ class Walk:
     death_reason: str | None = None
     reached_node: bool = False
     returned_home: bool = False
+    level: float = 0.0  # deep_forest's hazard level
 
 
 def _region_id(state: AuthoritativeState, position) -> str | None:
@@ -65,7 +68,7 @@ def _move_to(entity, destination):
                    task=TaskComponent(work_kind="ENTITY_MOVE", payload={"reason": "KEEP_WALKING", "target_position": destination}))  # ends on the exact point only
 
 
-def _walk(destination_kind: str) -> Walk:
+def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
     state = compile_world(WORLD, SEED)
     node = next(n for n in state.resource_nodes.values()
                 if n.kind == FOOD_KIND and _region_id(state, n.position) == "near_forest")
@@ -79,7 +82,7 @@ def _walk(destination_kind: str) -> Walk:
     worker = _move_to(worker, destination)
     staged = replace(state, entities={worker.id: worker},
                      regions={i: replace(r, calamity_intensity=0.0) for i, r in state.regions.items()})
-    walk = Walk()
+    walk = Walk(level=staged.regions["deep_forest"].hazard_level)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=staged, rng=DeterministicRNG(SEED),
                     flags={"no_frame_pacing": True})
     try:
@@ -95,6 +98,12 @@ def _walk(destination_kind: str) -> Walk:
             if destination_kind == "near_forest":
                 if not walk.reached_node and _carried(entity) >= 1:
                     walk.reached_node = True  # it gathered at the node: turn it round
+                elif walk.reached_node and entity.navigation.position == HOME:
+                    walk.returned_home = True
+                    break
+            elif turn_round:
+                if entity.navigation.position == DEEP_FOREST_TILE:
+                    walk.reached_node = True  # it stood on the tile: turn it round
                 elif walk.reached_node and entity.navigation.position == HOME:
                     walk.returned_home = True
                     break
@@ -116,6 +125,11 @@ def control_arm() -> Walk:
     return _walk("deep_forest")
 
 
+@pytest.fixture(scope="module")
+def visit_arm() -> Walk:
+    return _walk("deep_forest", turn_round=True)
+
+
 def test_main_arm_the_worker_crosses_the_second_town_gathers_in_the_near_forest_and_walks_home_alive(main_arm):
     regions = {row[2] for row in main_arm.ticks}
     assert {"hometown", "trading_hometown", "near_forest"} <= regions  # the route really crossed the second town into the near forest
@@ -128,11 +142,19 @@ def test_main_arm_no_health_is_lost_to_the_land_on_any_tick(main_arm):
     assert hps[0] == hps[-1] == max(hps)  # full HP throughout: hazard_damage is 0 in the towns and in the near forest
 
 
-def test_control_arm_the_same_walk_into_the_deep_forest_kills_the_worker_inside_it(control_arm):
+def test_control_arm_the_worker_that_stays_in_the_deep_forest_dies_of_it_within_the_computed_time(control_arm):
     assert control_arm.died_in == "deep_forest" and control_arm.death_reason == "HAZARD"
     assert control_arm.ticks[-1][1] == 0
     inside_before = [row[1] for row in control_arm.ticks if row[2] != "deep_forest"]
     assert inside_before and all(hp == inside_before[0] for hp in inside_before)  # the loss starts only inside deep_forest
+    inside = sum(1 for row in control_arm.ticks if row[2] == "deep_forest")
+    computed = 1.0 / (control_arm.level / hazard_full_health_ticks() - 1.0 / HEALING.awake_ticks)
+    assert inside == pytest.approx(computed, rel=0.05)
+
+
+def test_visit_arm_a_there_and_back_visit_costs_health_and_does_not_kill(visit_arm):
+    assert visit_arm.reached_node and visit_arm.returned_home and visit_arm.died_in is None
+    assert 0 < min(row[1] for row in visit_arm.ticks) < visit_arm.ticks[0][1]
 
 
 def test_no_settled_region_carries_a_standing_ambient_hazard_at_compile():
