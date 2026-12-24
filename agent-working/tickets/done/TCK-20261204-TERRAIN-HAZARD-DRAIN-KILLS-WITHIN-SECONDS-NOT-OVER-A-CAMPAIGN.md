@@ -85,7 +85,7 @@ Revert the PR; no stored state changes shape.
 - Red first: the shared-tick test fails 4 of 8 on the old code with `(0 HP, alive)`, and passes 8 of 8 with the fix.
 - Time to death within 5% of the design at levels 1.0 to 4.0, max_hp 60 and 900, awake and resting. Below about 40 HP rounding alone can move it by about 5%.
 - Domains around the change on the merged code (engine, observability, movement, scenarios, integration world/pipeline/kernel/content, systems, world, content, architecture), not slow: 6,483 passed, 2 failed. The 2 are the simulation-mining tests, out of memory on this host while the group ran; alone they pass (12 of 12).
-- Two real-kernel scenarios with a control on main 9fabe2a8c (seed 42, 2400 ticks, default flags, pinned governor), on the merged code. One seed each, not claimed as typical. Bodies at 0 HP alive on any tick: 0 in all four runs.
+- Two real-kernel scenarios with a control on main 0818fa933 (seed 42, 2400 ticks, default flags, pinned governor), on the merged code. One seed each, not claimed as typical. Bodies at 0 HP alive on any tick: 0 in all four runs.
 
 | main -> branch | frontier_living_world | highland_traverse |
 |---|---|---|
