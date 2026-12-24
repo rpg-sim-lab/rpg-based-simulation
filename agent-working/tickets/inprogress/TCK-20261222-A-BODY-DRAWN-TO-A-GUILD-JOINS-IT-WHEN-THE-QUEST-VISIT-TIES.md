@@ -194,12 +194,12 @@ Normal early returns of the goal pass and dead bodies are not counted as cut. Wi
 
 | World and count | Difference per seed, 42 to 49 | Total | Mean, sd | Smallest mean rise the test could catch |
 |---|---|---|---|---|
-| urban_political, workers, blacksmith, merchants | -5, 0, -13, +12, +11, +1, 0, +2 | 56 to 64 | +1.00, 8.07 | 6.85 |
-| urban_political, the same without merchants | -3, 0, -5, +6, +6, +1, 0, +2 | 22 to 29 | +0.88, 3.87 | 3.28 |
-| crowded_frontier, workers, blacksmith, merchants | -6, +5, 0, +2, -5, +1, -4, 0 | 74 to 67 | -0.88, 3.80 | 3.22 |
-| crowded_frontier, the same without merchants | -6, +5, 0, +2, -5, +1, -4, 0 | 57 to 50 | -0.88, 3.80 | 3.22 |
+| urban_political, workers, blacksmith, merchants | -5, 0, -13, +12, +11, +1, 0, +2 | 56 to 64 (+14%) | +1.00, 8.07 | 6.85 |
+| urban_political, the same without merchants | -3, 0, -5, +6, +6, +1, 0, +2 | 22 to 29 (+32%) | +0.88, 3.87 | 3.28 |
+| crowded_frontier, workers, blacksmith, merchants | -6, +5, 0, +2, -5, +1, -4, 0 | 74 to 67 (-9%) | -0.88, 3.80 | 3.22 |
+| crowded_frontier, the same without merchants | -6, +5, 0, +2, -5, +1, -4, 0 | 57 to 50 (-12%) | -0.88, 3.80 | 3.22 |
 
-The last column is 2.4 x sd / sqrt 8; with 7 of 8 seeds up, a total rise of 25% would have been enough. So a rise of a few deaths per seed in urban_political is not shown and cannot be excluded. All deaths: urban_political 118 and 118, crowded_frontier 266 and 249. frontier_living_world has no hall town: records equal 8 of 8. No new people-on-people killing pair, nobody ate a person, no hard-law break.
+The last column is 2.4 x sd / sqrt 8; with 7 of 8 seeds up, a total rise of 25% would have been enough. So a rise of a few deaths per seed in urban_political is not shown and cannot be excluded. All deaths: urban_political 118 and 118, crowded_frontier 266 and 249. frontier_living_world has no hall town: records equal 8 of 8. No new people-on-people killing pair, nobody ate a person, no hard-law break. This run counts as the final long run only if src, data and config of the final head equal b1750f2ce; otherwise one new run, same reader and rules.
 
 Open:
 - Two stop rules that those records cannot answer, left to the final kit cells: a body that keeps choosing a join and never arrives; visits falling to zero in a world that had them.
