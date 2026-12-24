@@ -15,7 +15,7 @@ tags: []
 A long run that raises leaves its drain workers running
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -69,7 +69,7 @@ Measured 2026-12-24 on the ubuntu host (/data/vboxuser/item-census/resume/follow
 No durable state. Thread lifecycle only.
 
 ## Problem
-A long run that raises leaves its drain threads running, and the leak is reported against whichever test runs last.
+A long run that raises (`src/perf/long_run_harness.py:273`, `:404`, `:411` on main shut down only on the normal path) leaves its drain threads running, and the leak is reported against whichever test runs last.
 
 ## Approach
 Shut each kernel down in a `finally`, and add the test.
@@ -78,9 +78,16 @@ Shut each kernel down in a `finally`, and add the test.
 Revert the one commit.
 
 ## Implementation Notes
+- Dispatched by codebase-planner as an RPG loan ticket; review by rpg-planner-ubuntu, whose terms are followed: fix only src/perf/long_run_harness.py, normal path unchanged, list the same mistake elsewhere.
+- `_shut_down_on_raise(kernel)`, a context manager in the harness, shuts the kernel down when its block raises and re-raises the original error; a shutdown that also fails is logged (`logger.exception`) and does not replace it. The normal path keeps its own single `kernel.shutdown()` after the block, so results and final hashes are computed as before.
+- `execute_run`'s warmup and sampling stages moved, unchanged, into `_warm_up` and `_sample` so the block does not add nesting: `execute_run` complexity 33 -> 23, length 171 -> 113 lines, PLR0915 gone; the new helpers pass (complexity 1 and 9, `_sample` 57 lines). The ceilings are not tightened in this PR.
+- A `Kernel(...)` constructor that raises leaves no kernel to shut down; not in scope.
+- Same mistake found elsewhere (listed, not fixed, per the review terms): a kernel built and never shut down: `src/perf/profile_governance.py` (`profile_governance`), `tools/balance_measure.py` (`run_measurement`), `tools/release/generate_release_proof.py` (`run_scenario`); shut down only on the normal path: `tools/personality_audit.py`, `tools/calibrate_simq.py`, `tools/entity_lifecycle_score.py`. Checked and fine (shutdown in a `finally`): `src/perf/bench_harness.py`, `tools/execution_census.py`, `tools/perf/_profiling_common.py`, `tools/perf/profile_sweep.py`, `tools/perf/profile_engine.py`, `tools/test_architecture/rpg_gate_run.py`; `tools/perf/live_map_ws_payload_measure.py` and `tools/rpg_measure/gate_rerun_spy.py` build no kernel of their own.
 
 ## Test Summary
 
 ## Files Changed
+- src/perf/long_run_harness.py
+- tests/unit/perf/test_long_run_harness_shuts_down_on_raise.py (new)
 
 ## Completion Summary
