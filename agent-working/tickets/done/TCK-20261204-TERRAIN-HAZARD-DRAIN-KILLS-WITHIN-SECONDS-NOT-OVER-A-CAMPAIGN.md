@@ -98,6 +98,8 @@ Revert the PR; no stored state changes shape.
 - HAZARD deaths whose last task was REST or SLEEP: 1 of 21 on main (a REST), 0 of 6 on the branch. The probe names most of the others only as an entity action, so this may undercount; the sample is small.
 - Independent review, two passes; the second read the final `apply.py`. The formula matches the ruling, and no probed combination of losses and heals ends at 0 HP alive (18 cases of the same grid did with main's apply step). Its other findings are handled above or stated in the Limits of 2.291.
 
+Two kinds, real kernel with control (`run_with_control`, owner rule #1093 8030177117): a human (100 max health) and a wolf (45), each alone in level 4.0 land, die of it after 308 and 304 ticks (computed 310) with cause HAZARD; on the same land at level 0 both end at full health. `tests/mechanic_scenarios/test_deep_land_kills_two_kinds_in_the_same_time.py`.
+
 ## Files Changed
 
 - data/content/world/hazard_settings.yaml
@@ -249,6 +251,7 @@ Revert the PR; no stored state changes shape.
 - tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
 - tests/mechanic_scenarios/test_forage_loop_wild_food.py
 - tests/mechanic_scenarios/test_hazard_same_tick_death_attribution.py
+- tests/mechanic_scenarios/test_deep_land_kills_two_kinds_in_the_same_time.py
 - tests/mechanic_scenarios/test_losses_sharing_a_tick_end_in_one_death.py
 - tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py
 - tests/mechanic_scenarios/test_passive_death_cause_and_rebirth_defeat_lifecycle.py
