@@ -86,7 +86,7 @@ Adds no durable state; changes only the written replay copy.
 Replay bytes depend on the interpreter's hash seed: `ReplaySink._clean_for_json` (src/engine/replay_sink.py:51 on main) wrote a set in iteration order, which for strings follows PYTHONHASHSEED.
 
 ## Approach
-Sort at the point of writing; see Scope.
+`ReplaySink._clean_for_json` writes a set or frozenset as a sorted list: numbers by value first, then other members (NaN included) by their compact JSON text. Nothing in the simulation is sorted; `replay_form` and `processed_transaction_ids` are unchanged.
 
 ## Revert Path
 Revert the commit; only replay bytes change.
