@@ -144,9 +144,12 @@ def test_compute_tick_delta_body_dead_in_place_is_removed_exactly_once(sample_st
     assert first["changed"] == []
 
     # The dead body's record still changes later (loot, decay): it is not sent again anywhere.
-    later = cache.compute_tick_delta(state, DirtySet(movement_entities={e2.id}), force_full_scan=False, tick=2)
-    assert later is not None
-    assert later["removed"] == [] and later["changed"] == []
+    # With nothing else to send, that tick is quiet: no message at all.
+    assert cache.compute_tick_delta(state, DirtySet(movement_entities={e2.id}), force_full_scan=False, tick=2) is None
+    # On a heartbeat tick the message goes out, without the dead body.
+    beat = cache.compute_tick_delta(state, DirtySet(movement_entities={e2.id}), force_full_scan=False, tick=20)
+    assert beat is not None
+    assert beat["removed"] == [] and beat["changed"] == []
 
     # A full scan (force_full_scan) does not send it again either.
     full = cache.compute_tick_delta(state, None, force_full_scan=True, tick=3)
