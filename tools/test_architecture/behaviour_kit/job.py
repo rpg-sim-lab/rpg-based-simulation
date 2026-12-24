@@ -226,7 +226,7 @@ def add_arguments(ap: Any) -> None:
     ap.add_argument("--hash-every", type=int, default=None, help="override cells.hash_every")
     ap.add_argument("--twin-all", action="store_true", default=None, help="a state_hash-only twin of every head cell (a new probe version)")
     ap.add_argument("--recording", choices=("on", "off"), default=None, help="override cells.recording, on every cell")
-    ap.add_argument("--cause-record", choices=("on", "off"), default=None, help="override cells.cause_record: each cell writes its own cause record")
+    ap.add_argument("--cause-record", choices=("on", "off"), default=None, help="override cells.cause_record (on in default.yaml): each base and head cell writes its own cause record, twins never do")
     ap.add_argument("--out-dir", type=Path, help="where kit.sh and params.json are written")
     ap.add_argument("--job-dir", default=None, help="the host folder the job writes its outputs to (default: --out-dir, absolute)")
     ap.add_argument("--repo", default=os.environ.get(ENV["repo"]), help=f"the git checkout the kit worktree is added to (or ${ENV['repo']})")
