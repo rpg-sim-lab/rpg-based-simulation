@@ -440,3 +440,12 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - Never tune the numbers to pass the scenario; a number that fails goes back to rpg-designer.
 - No branch on role, kind or name.
 - Stop and report if a body stands beside an attacker with no bid that explains it, or changes action more than once in 10 ticks under an unchanged threat. The short wait at hunger under 20 (2.3) is not such a case.
+
+## Deviations (PR 2, the uncalled parts)
+
+- `read_danger` is in `engine/decision/danger_reading.py`, not `threat_reading.py`: the two threat lists it reads come from modules that import `threat_reading`, and a deferred import needs a new code-health row.
+- `pair_permitted` is in `strike_candidates.py` and reads the reason code of `verify_attack_legality`; `legality.py` is unchanged, so its pinned verdict row stays.
+- Caution reads a new `MotivationPressureResolver.caution_safety` (the average); `resolve_pressures` keeps the larger value for `tactical.py`.
+- Q7: the reading judges each threat once. For a pair where one body can eat the other, `relation` -> `appraise` still judges inside classification.
+- The flight hold is not written. `with_held_intent` writes the held intent only, with no idle task, and staleness is checked for body subjects only.
+- `carry_on_proposal` is in `decide.py`, for the caller to build its bid with.
