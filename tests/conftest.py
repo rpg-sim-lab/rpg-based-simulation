@@ -26,32 +26,17 @@ _SNAPSHOT_ERROR: Optional[BaseException] = None
 
 
 def _take_src_snapshot() -> None:
-    """Import src and capture the canonical registry state, in the order the module-level code always had.
+    """Import src and capture the canonical registry state: what loading data/content leaves in each registry.
 
     Until TCK-20261221-ROOT-CONFTEST-LAZY-SRC-IMPORT this ran when the conftest was imported, so every test run imported
     src. It now runs at the first import of ``src`` (see `_SnapshotBeforeFirstSrcImport`), which is still before any
     test module's own src code runs; a run that never imports src never imports it here.
     """
     global _SNAPSHOT
-    from src.core.items import ItemRegistry
-
-    # Step 1: Capture hardcoded defaults BEFORE bootstrap.
-    pre_items = dict(ItemRegistry._items)
-    pre_backup = dict(ItemRegistry._backup_items)
-
-    # Step 2: Trigger bootstrap so catalog items (small_potion, etc.) are loaded.
+    # Importing src.core.registries loads data/content into every registry, as a command-line run does. The item table is
+    # taken as that load left it: the content's prices and weights, and no item the content does not have.
     import src.core.registries  # noqa: F401
-
-    # Step 3: Capture post-bootstrap registry (full catalog).
-    post_items = dict(ItemRegistry._items)
-    post_backup = dict(ItemRegistry._backup_items)
-
-    # Step 4: Build canonical test state = full catalog PLUS pre-bootstrap weights/values
-    # for items that exist in both. This ensures catalog-only items (small_potion) are
-    # always present, while hardcoded items (iron_ore) retain their original properties
-    # (e.g. weight=2.0) that many tests depend on.
-    canonical_items = {**post_items, **pre_items}
-    canonical_backup = {**post_backup, **pre_backup}
+    from src.core.items import ItemRegistry
 
     # ResourceRegistry has the identical real-code hazard as ItemRegistry above:
     # src/runtime/bootstrap.py calls ResourceRegistry.bootstrap({}) (an empty dict) on the real
@@ -95,8 +80,8 @@ def _take_src_snapshot() -> None:
     )
     _SNAPSHOT = _SrcSnapshot(
         item_registry=ItemRegistry,
-        items=canonical_items,
-        backup=canonical_backup,
+        items=dict(ItemRegistry._items),
+        backup=dict(ItemRegistry._backup_items),
         resource_registry=ResourceRegistry,
         resources=dict(ResourceRegistry._resources),
         registries_item_registry=RegistriesItemRegistry,
@@ -328,14 +313,11 @@ def _restore_canonical_registry() -> None:
 
 @pytest.fixture(autouse=True)
 def _reset_item_registry():
-    """Restore ItemRegistry to canonical test state before and after each test.
+    """Restore ItemRegistry to the game's item table (data/content) before and after each test.
 
-    AuthoritativeApplyPipeline.refine() calls ItemRegistry.bootstrap(catalog)
-    on every run, which overwrites pre-bootstrap weights/values (e.g. iron_ore
-    weight 2.0→1.0, value 1→12). The canonical state is the full catalog with
-    pre-bootstrap values applied for items that exist in both, so:
-    - catalog-only items (small_potion, wolf_pelt, ...) are always present
-    - hardcoded items (iron_ore, wood, ...) keep their original properties
+    A test that needs an item the content does not have declares it itself, in a function-scoped fixture.
+    `ItemRegistry.bootstrap({})` still brings back the 19 items hardcoded in src/core/items.py, in a test as in the game,
+    until TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES lands; this fixture undoes that after the test.
     """
     _restore_canonical_registry()
     yield

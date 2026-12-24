@@ -37,6 +37,9 @@ constraints).
 | `make dashboard-dev` | Backend (`uvicorn src.api.agent_ops_dashboard.main:app --reload`) and the Vite dev server, concurrently | Backend `8471`, Vite dev server `5174` |
 | `make dashboard-serve` | Depends on `dashboard-build`; single foreground process serving API + built SPA together | `8420` |
 
+CI runs the dashboard's tests and build in the `Agent ops dashboard frontend` job of the Tests workflow, on pull requests
+that change `dashboard-frontend/` or the workflow file, and on every other event.
+
 For disambiguation only (this guide does not cover these): the main
 simulation API's own `make serve` runs on `8000`, and Docusaurus's
 `make docs-serve` runs on `3000`. The main game-UI app's unrelated `make dev`

@@ -7,7 +7,7 @@ from src.core.state import (
     StrategicComponent
 )
 from src.core.updates import StateUpdate, EntityUpdate, InteractionUpdate
-from src.engine.interaction import InteractionSystem
+from src.engine.interaction import InteractionSystem, UNKNOWN_ITEM_REJECTION_KEY
 from src.engine.pipeline import AuthoritativeApplyPipeline
 
 def make_actor(eid: int, pos=(1.0, 1.0), interaction=None, inventory=None):
@@ -156,7 +156,7 @@ def test_corpse_conservation_full_inventory():
     )
     corpse = CorpseState(
         id=700, original_entity_id=99, position=(1.0, 1.0), 
-        items=[ItemStack("gold_coin", 10)], decay_tick=100
+        items=[ItemStack("iron_ore", 10)], decay_tick=100
     )
     state = AuthoritativeState(tick=1, seed=42, entities={1: actor}, corpses={700: corpse})
     
@@ -170,6 +170,7 @@ def test_corpse_conservation_full_inventory():
     
     assert refined.entity_updates[1].interaction.reset == True
     assert 700 not in refined.corpses_remove # MUST NOT BE REMOVED
+    assert UNKNOWN_ITEM_REJECTION_KEY not in refined.rejections_delta  # refused for the taken slot
 
 def test_explicit_intent_resolution():
     """Verify that explicit ResourceTransferIntent is correctly resolved."""

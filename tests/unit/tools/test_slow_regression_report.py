@@ -199,13 +199,12 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
 @pytest.mark.parametrize(
     "anchor",
     [
-        "frontier_marches_seed42_200t_narrative",
         "urban_political_seed123_1000t_social_economy",
         # urban_political_seed123_1000t_social_economy: known-red entry removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES,
         # owner #1045 7551489695 / 7554399831): no yaml entry may quietly re-own it; a new red is triaged to a ticket and any entry needs its own owner exemption.
-        "frontier_extended_seed42_200t_narrative",
-        "urban_political_seed42_1000t_social",
-        # The two above: known-red entries retired 2026-12-12 (rpg-planner's ruling; both passed every nightly that ran them
+        # frontier_marches_seed42_200t_narrative and frontier_extended_seed42_200t_narrative: moved by the due-goal-pass fix, owned by owner decision #1093 8017110746 (pinned below).
+        # urban_political_seed42_1000t_social: owned again by owner decision #1093 7984251615 (R3b, pinned below).
+        # The two entries formerly listed here: known-red entries retired 2026-12-12 (rpg-planner's ruling; both passed every nightly that ran them
         # from db574c48b to 6eea61b4c). A new red is triaged to a ticket, like any other.
     ],
 )
@@ -222,10 +221,10 @@ def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanch
 RETIRED_AT_THE_COMBINED_REANCHOR = (
     "hero_guild_routing_seed42_1000t_cognition",
     "urban_political_selfmodel_probe_seed42_200t_social_world",
-    "generated_frontier_3_42_seed123_200t_combat_narrative",
+    # generated_frontier_3_42_seed123_200t_combat_narrative: moved by the due-goal-pass fix, owned by owner decision #1093 8017110746 (pinned below).
     "frontier_extended_seed123_200t_combat_progression_narrative",
     # simq_routing_test_seed42_500t_cognition and _1000t_cognition: red again on main, owned by owner exemption #1093 7897963334 (pinned below).
-    "urban_political_seed123_500t_cognition",
+    # urban_political_seed123_500t_cognition: moved by R3b, owned by owner decision #1093 7984251615 (pinned below).
     "unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative",
 )
 
@@ -268,6 +267,37 @@ def test_real_file_owns_the_routing_cognition_guards_only_by_their_owner_exempti
     assert owner is not None and owner["kind"] == "broken" and "7897963334" in owner["note"]
     assert owner["ticket"] == "TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED"
     assert srr.owner_of(f"{CORPUS}simq_routing_test_seed123_{ticks}_cognition_grade_stability", known) is None
+
+
+@pytest.mark.parametrize("guard", ["urban_political_seed123_500t_cognition", "urban_political_seed42_1000t_social", "frontier_living_world_seed123_200t_combat_narrative"])
+def test_real_file_owns_the_guards_moved_by_r3b_only_by_their_exact_owner_approved_entry(guard):
+    # Owner #1093 7984251615 (2026-12-23): broken-kind entries until the one SimQ re-pin on main.
+    known = srr.load_known_reds(REAL_KNOWN_REDS)
+    test_id = f"{CORPUS}{guard}_grade_stability"
+    owner = srr.owner_of(test_id, known)
+    assert owner is not None and owner["match"] == test_id and owner["kind"] == "broken" and "7984251615" in owner["note"]
+    assert owner["ticket"] == "TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN"
+
+
+@pytest.mark.parametrize("guard", ["urban_political_seed123_1000t_social_economy", "urban_political_seed123_500t_social", "frontier_living_world_seed42_200t_combat_narrative"])
+def test_the_r3b_entries_own_no_neighbouring_guard(guard):
+    assert srr.owner_of(f"{CORPUS}{guard}_grade_stability", srr.load_known_reds(REAL_KNOWN_REDS)) is None
+
+
+@pytest.mark.parametrize("guard", ["generated_frontier_3_42_seed123_200t_combat_narrative", "frontier_extended_seed42_200t_narrative", "frontier_marches_seed42_200t_narrative"])
+def test_real_file_owns_the_guards_moved_by_the_due_goal_pass_fix_only_by_their_exact_owner_approved_entry(guard):
+    # Owner #1093 8017110746 (2026-12-24): broken-kind entries until the one SimQ re-pin on main.
+    known = srr.load_known_reds(REAL_KNOWN_REDS)
+    test_id = f"{CORPUS}{guard}_grade_stability"
+    owner = srr.owner_of(test_id, known)
+    assert owner is not None and owner["match"] == test_id and owner["kind"] == "broken" and "8017110746" in owner["note"]
+    assert owner["ticket"] == "TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN"
+
+
+@pytest.mark.parametrize("name", ["frontier_extended_seed123_200t_combat_progression_narrative_grade_stability", "frontier_living_world_seed42_200t_social_grade_stability",
+                                  "generated_frontier_3_42_extended_population_stability"])
+def test_the_due_goal_pass_entries_own_no_neighbouring_guard(name):
+    assert srr.owner_of(f"{CORPUS}{name}", srr.load_known_reds(REAL_KNOWN_REDS)) is None
 
 
 def test_real_file_has_no_corpus_catch_all_any_more():

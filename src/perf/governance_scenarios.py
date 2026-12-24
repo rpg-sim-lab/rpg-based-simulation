@@ -3,6 +3,7 @@ from typing import Dict, List
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, RegionState, BuildingState
+from src.core.treasury import treasury_key
 from src.perf.scenarios import build_idle_state
 
 def build_governance_state(
@@ -31,7 +32,7 @@ def build_governance_state(
             id=r_id,
             name=f"Territory {i}",
             bounds=(float(x), float(y), float(x + 100), float(y + 100)),
-            owner_faction_id=Faction.HERO_GUILD if i % 2 == 0 else Faction.MONSTER_HORDE
+            owner_faction_id=Faction.TOWN_COUNCIL if i % 2 == 0 else Faction.MONSTER_HORDE
         )
         
     # 3. Build Buildings
@@ -51,7 +52,7 @@ def build_governance_state(
             
     # 4. Prepare Global Resources (Vaults)
     global_resources = {
-        "faction_hero_guild_gold": 1000000.0,
+        treasury_key(Faction.TOWN_COUNCIL): 1000000.0,
         "faction_monster_horde_gold": 1000000.0
     }
     

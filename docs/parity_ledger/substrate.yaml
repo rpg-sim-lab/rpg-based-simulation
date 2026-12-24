@@ -4787,6 +4787,10 @@
     support_boundary): `urban_political`''s own COMBAT pillar SimQ score moved from
     grade C (norm ~-0.002, 5 events) to grade A (norm ~+1.03, 196 events) -- reproduced
     twice, consistent both runs.
+    Since 2026-12-23 (divergence 2.286,
+    TCK-20261222-M1-ITEM-8-STAGE-8D-A-TOWN-IS-HELD-BY-ITS-OWN-COUNCIL)
+    the three heroes are council bodies, so `urban_political_seed42` compiles to
+    `{TOWN_COUNCIL: 17, NEUTRAL: 9, MONSTER_HORDE: 4}`; the need for the context is unchanged.
 
     '
   proof_type: regression

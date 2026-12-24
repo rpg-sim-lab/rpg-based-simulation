@@ -39,6 +39,13 @@ Several behaviour PRs land after it within days and move the same rows. Re-pinni
 
 Chain, in no fixed order here: R3b; stage 8d; the guild fix; the due-body sweep fix; town defence step A; KindExperience. rpg-planner adds the u24 PR numbers.
 
+Rows moved by each PR of the chain, against its own base:
+
+| PR | row | base | head | cause |
+|---|---|---|---|---|
+| stage 8d (1e60394da to cd5fac2f3) | urban_political_seed42_500t FACTION | no data (1 event) | C -0.0868 (4 events) | the trio's fights with bandits count for the council, so the pair turns hostile at tick 357, not 865 |
+| stage 8d | urban_political_seed42_1000t FACTION | C -0.0358 | C -0.0868 | the same |
+
 ## Scope
 1. After the last PR of the chain is on main: run every key at offset 0 (a pair) and offsets 1 to 8 with `simq_reanchor --combined`, on one main sha.
 2. One owner ask through the lead: the table of moved rows with old value, new value, spread and the PR that moved them.

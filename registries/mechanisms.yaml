@@ -2454,6 +2454,8 @@ mechanisms:
     depends_on: [world_compilation]  # was world_generation, split 2026-10-05
     state: done
     implemented_by: [src/engine/world_dynamics.py::WorldDynamicsSystem, src/world/influence.py::FactionInfluenceService]
+    # 2026-12-23: since item 8 stage 8d (divergence 2.286) a liberated region goes to its holder, TOWN_COUNCIL by default,
+    # not HERO_GUILD. The 2026-10-03 observation below stands as recorded.
     verified:
       instrument: corpus_run
       verdict: observed

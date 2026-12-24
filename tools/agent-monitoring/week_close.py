@@ -41,7 +41,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import hand_closure_time as hct  # noqa: E402
-from monitoring_consolidation import DEFAULT_DATA_DIR, JSONL_KINDS, _default_csv_path_for  # noqa: E402
+from monitoring_consolidation import (  # noqa: E402
+    DEFAULT_DATA_DIR,
+    JSONL_KINDS,
+    _default_csv_path_for,
+)
+
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
 #: The append-only kinds that are not runs, events or tools: written per branch like those
@@ -52,7 +57,13 @@ APPEND_ONLY_KINDS = ("manual_actions", "reset_boundary", "governing_edits", "rol
 #: leaves no per-batch shard of any family that has them (TCK-20261015-WEEK-CLOSE-ALL-SHARD-KINDS-AND-VOID-ROW).
 CLOSE_KINDS = (*JSONL_KINDS, "gate_verdicts", *APPEND_ONLY_KINDS)
 import closure_integration  # noqa: E402
-from monitoring_shard_paths import per_identifier_shard_paths  # noqa: E402
+import monitoring_store_export as store_export  # noqa: E402
+from monitoring_shard_paths import (  # noqa: E402
+    per_identifier_shard_paths,
+    read_week_paths,
+    store_checkout,
+)
+from monitoring_store import is_store_export  # noqa: E402
 from working_log_writer import consolidate_pending_rows  # noqa: E402
 
 try:  # the weekly doc drift report is advisory: a missing module only drops the report, never the close
@@ -101,7 +112,7 @@ def _fold_kind(week_dir: Path, kind: str) -> dict:
     lines are exact-line de-duplicated (against the canonical file and each other) and appended,
     ordered by (ts, seq)."""
     canonical = week_dir / f"{kind}.jsonl"
-    shards = per_identifier_shard_paths(week_dir, kind)
+    shards = [p for p in per_identifier_shard_paths(week_dir, kind) if not is_store_export(p)]
     if not shards:
         return {"shard_files": 0, "lines_in": 0, "lines_out": 0, "duplicates_dropped": 0, "rewrote_canonical": False}
     existing_text = canonical.read_text(encoding="utf-8") if canonical.exists() else ""
@@ -267,9 +278,8 @@ def _previous_week(week: str) -> str:
     return f"{iso[0]}-W{iso[1]:02d}"
 
 
-def _week_rows(data_dir: Path, week: str, suffix: str) -> list[dict]:
-    folder = Path(data_dir) / week
-    return [r for path in sorted(folder.glob(f"*{suffix}")) for r in hct._read_jsonl(path)] if folder.is_dir() else []
+def _week_rows(data_dir: Path, week: str, kind: str) -> list[dict]:
+    return [r for path in read_week_paths(Path(data_dir) / week, kind) for r in hct._read_jsonl(path)]
 
 
 def rederive_week_durations(week: str, week_dir: Path) -> dict:
@@ -300,8 +310,8 @@ def rederive_week_durations(week: str, week_dir: Path) -> dict:
                 rec = None
             parsed.append(rec if isinstance(rec, dict) else None)
         rederived_ids = {(r.get("run_id"), r.get("execution_id")) for r in parsed if r and r.get("duration_rederived")}
-        tool_rows = [r for w in (_previous_week(week), week) for r in _week_rows(data_dir, w, "tools.jsonl")]
-        all_hand_runs = [r for w in (_previous_week(week), week) for r in _week_rows(data_dir, w, "runs.jsonl")
+        tool_rows = [r for w in (_previous_week(week), week) for r in _week_rows(data_dir, w, "tools")]
+        all_hand_runs = [r for w in (_previous_week(week), week) for r in _week_rows(data_dir, w, "runs")
                          if r.get("execution_mode") == "hand" and r.get("session_id")]
         by_session: dict[str, list[dict]] = {}
         for r in tool_rows:
@@ -374,9 +384,14 @@ def close_week(week: str, data_dir: Path = DEFAULT_DATA_DIR, today: date | None 
             f"{today.isoformat()} (only a finished ISO week can be closed)"
         )
     week_dir = Path(data_dir) / week
+    # this host's `store`-mode rows of the week go into git first, so a week only the store holds can be closed
+    checkout = store_checkout(Path(data_dir))
+    exported = store_export.export(checkout, [week]) if checkout else {"written": [], "refused": [], "errors": []}
     if not week_dir.is_dir():
         raise WeekCloseError(f"no such week directory: {week_dir}")
-    result = {kind: _fold_kind(week_dir, kind) for kind in CLOSE_KINDS}
+    result: dict = {kind: _fold_kind(week_dir, kind) for kind in CLOSE_KINDS}
+    result["store_export"] = store_export.report(exported)
+    result["store_export_failed"] = bool(exported["refused"] or exported["errors"])
     result["main_checkout_tools"] = sweep_main_checkout_tools(week, week_dir, main_checkout)
     result["main_checkout_append_only"] = sweep_main_checkout_append_only(week, week_dir, main_checkout)
     result["durations"] = rederive_week_durations(week, week_dir)
@@ -441,6 +456,8 @@ def main(argv=None) -> int:
             r = result[kind]
             print(f"{args.week} {kind}: {r['shard_files']} shard(s), {r['lines_in']} line(s) in, "
                   f"{r['lines_out']} out, {r['duplicates_dropped']} exact duplicate(s) dropped")
+        for line in result.get("store_export", []):
+            print(f"{args.week} {line}")
         sw = result["main_checkout_tools"]
         print(f"{args.week} main-checkout tools rows: swept {sw['swept']} ({sw['duplicates_dropped']} duplicate(s) dropped)"
               + (f"; {sw['skipped']}" if sw["skipped"] else ""))
@@ -459,7 +476,8 @@ def main(argv=None) -> int:
                   f"{ig['pending']} not yet merged or read" + (f"; {ig['error']}" if ig["error"] else ""))
         if not args.data_dir:
             print("\n".join(doc_drift_summary()))
-    return 0
+    # the rest of the close is done either way; rows left in the store must not read as a clean close
+    return 1 if result.get("store_export_failed") else 0
 
 
 if __name__ == "__main__":

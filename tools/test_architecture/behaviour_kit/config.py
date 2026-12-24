@@ -59,7 +59,10 @@ class Config:
     tests: TestsConfig = EMPTY_TESTS
     spies: Tuple[str, ...] = ()  # cells stage: spy plugin names beyond the always-on state_hash
     hash_every: int = 1  # cells stage: a state hash every N ticks
-    pins: Mapping[str, Any] = field(default_factory=dict)  # cells stage: spy -> {spy_file, modules} sha pins rendered into a reviewed job
+    pins: Mapping[str, Any] = field(default_factory=dict)  # cells stage: spy -> {spy_file, modules[, extras]} sha pins rendered into a reviewed job
+    twin_all: bool = False  # cells stage: a state_hash-only twin of every head cell, not one per world
+    recording: bool = True  # cells stage: off = observability OFF and no_replay, on every cell
+    cause_record: bool = False  # cells stage: every cell writes its own cause record
 
 
 def _ints(value: Any, key: str) -> Tuple[int, ...]:
@@ -74,6 +77,15 @@ def _positive(value: Any, key: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ConfigError(f"{key}: must be a positive integer")
     return value
+
+
+def _switch(value: Any, key: str) -> bool:
+    """``on``/``off``; YAML reads the bare words as booleans, so both forms are accepted."""
+    if value is True or value == "on":
+        return True
+    if value is False or value == "off":
+        return False
+    raise ConfigError(f"{key}: must be on or off")
 
 
 def _strings(value: Any, key: str, allow_empty: bool = False) -> Tuple[str, ...]:
@@ -138,7 +150,7 @@ def parse(text: str) -> Config:
     cells = raw.get("cells")
     if not isinstance(cells, dict):
         raise ConfigError("cells: must be a mapping")
-    extra = sorted(set(cells) - {"worlds", "seeds", "ticks", "timing", "spies", "hash_every", "pins"})
+    extra = sorted(set(cells) - {"worlds", "seeds", "ticks", "timing", "spies", "hash_every", "pins", "twin_all", "recording", "cause_record"})
     if extra:
         raise ConfigError(f"cells: unknown key(s): {', '.join(extra)}")
     timing = cells.get("timing")
@@ -155,8 +167,8 @@ def parse(text: str) -> Config:
     if not isinstance(pins, dict):
         raise ConfigError("cells.pins: must be a mapping of spy name to its pins")
     for pname, pin in pins.items():
-        if pname not in ("state_hash", *spies) or not isinstance(pin, dict) or set(pin) != {"spy_file", "modules"} or not isinstance(pin["spy_file"], str) or not isinstance(pin["modules"], dict) \
-                or any(not isinstance(k, str) or not isinstance(v, str) for k, v in pin["modules"].items()):
+        if pname not in ("state_hash", *spies) or not isinstance(pin, dict) or set(pin) - {"extras"} != {"spy_file", "modules"} or not isinstance(pin["spy_file"], str) \
+                or any(not isinstance(part, dict) or any(not isinstance(k, str) or not isinstance(v, str) for k, v in part.items()) for part in (pin["modules"], pin.get("extras", {}))):
             raise ConfigError(f"cells.pins.{pname}: must pin a listed spy (or state_hash) as {{spy_file: sha, modules: {{path: sha}}}}")
     return Config(
         stages=stages,
@@ -170,6 +182,9 @@ def parse(text: str) -> Config:
         spies=spies,
         hash_every=_positive(cells.get("hash_every", 1), "cells.hash_every"),
         pins=pins,
+        twin_all=_switch(cells.get("twin_all", False), "cells.twin_all"),
+        recording=_switch(cells.get("recording", True), "cells.recording"),
+        cause_record=_switch(cells.get("cause_record", False), "cells.cause_record"),
     )
 
 
