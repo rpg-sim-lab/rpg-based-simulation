@@ -19,6 +19,14 @@ def _set_member_sort_key(member: Any) -> tuple[int, Any]:
     return (1, json.dumps(member, sort_keys=True, separators=(",", ":")))
 
 
+def _in_written_order(source: Any, cleaned: List[Any]) -> List[Any]:
+    """The cleaned members of `source` in the order they are written: a list or tuple keeps its own order; a set or frozenset is sorted by
+    `_set_member_sort_key`, since the iteration order of a set of strings follows PYTHONHASHSEED."""
+    if isinstance(source, (set, frozenset)):
+        return sorted(cleaned, key=_set_member_sort_key)
+    return cleaned
+
+
 @dataclass(frozen=True)
 class SinkMetrics:
     """Operational metrics for the persistence sink."""
@@ -56,11 +64,8 @@ class ReplaySink:
             return str(obj)
         if isinstance(obj, Mapping):
             return {str(k): self._clean_for_json(v) for k, v in obj.items() if not str(k).startswith('_')}
-        if isinstance(obj, (set, frozenset)):
-            # Iteration order of a set of strings follows PYTHONHASHSEED, so a set is written sorted: numbers by value, everything else by its JSON text.
-            return sorted((self._clean_for_json(x) for x in obj), key=_set_member_sort_key)
-        if isinstance(obj, (list, tuple)):
-            return [self._clean_for_json(x) for x in obj]
+        if isinstance(obj, (list, tuple, set, frozenset)):
+            return _in_written_order(obj, [self._clean_for_json(x) for x in obj])
         if is_dataclass(obj):
             d = {f.name: getattr(obj, f.name) for f in fields(obj) if not f.name.startswith('_')}
             return self._clean_for_json(d)
