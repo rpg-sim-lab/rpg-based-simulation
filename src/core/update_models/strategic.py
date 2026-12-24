@@ -1,8 +1,8 @@
 """The strategic-cognition update record, StrategicUpdate."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
 if TYPE_CHECKING:
     from src.core.strategic import (
@@ -97,6 +97,12 @@ class StrategicUpdate:
                 self.last_routing_tick_set is None and not self.beliefs_add_or_update and
                 not self.beliefs_remove and not self.committed_intentions_add_or_update and
                 not self.committed_intentions_remove and self.home_region_id_set is None)
+
+    def with_project_score(self, refreshed: Optional[Tuple[str, float]]) -> StrategicUpdate:
+        """This update with one more (project id, score) to set; unchanged when there is none."""
+        if refreshed is None:
+            return self
+        return replace(self, project_scores_set={**self.project_scores_set, refreshed[0]: refreshed[1]})
 
     def merge(self, other: StrategicUpdate) -> StrategicUpdate:
         """Merges another StrategicUpdate into this one."""

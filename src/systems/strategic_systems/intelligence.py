@@ -1007,35 +1007,14 @@ class StrategicIntelligenceSystem:
         )
 
     @staticmethod
-    def evaluate_strategic_intent(
-        state: AuthoritativeState,
-        entity: EntityState,
-        force: bool = False,
-        cadence: SystemCadence | None = None
-    ) -> StrategicUpdate:
-        """
-        Produce a collection of strategic intent updates for the next tick.
-
-        The refresh of the current goal project's score is staged here, on whatever the pass returns, so no return after the
-        goals are scored can miss it. A return before scoring leaves `scored` empty and writes nothing.
-        """
+    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, cadence: SystemCadence | None = None) -> StrategicUpdate:
+        """The next tick's strategic intent, with the current goal project's live score on whatever the pass returns."""
         scored: List[LiveScore] = []
         update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, cadence, scored)
-        refreshed = live_current_score(entity, scored)
-        if refreshed is None:
-            return update
-        project_id, score = refreshed
-        return replace(update, project_scores_set={**update.project_scores_set, project_id: score})
+        return update.with_project_score(live_current_score(entity, scored))
 
     @staticmethod
-    def _evaluate_strategic_intent(
-        state: AuthoritativeState,
-        entity: EntityState,
-        force: bool,
-        cadence: SystemCadence | None,
-        scored: List[LiveScore],
-    ) -> StrategicUpdate:
-        """The pass itself; puts the goal scores in `scored`."""
+    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, cadence: SystemCadence | None, scored: List[LiveScore]) -> StrategicUpdate:
         # Phase 5: Bounded frequency and early exit (Hardening)
         if not entity.lifecycle.active or not entity.combat.alive:
             return StrategicUpdate()

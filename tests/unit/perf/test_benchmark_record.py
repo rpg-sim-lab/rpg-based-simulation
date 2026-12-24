@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
-from typing import Any, Dict
+from typing import Any, Callable, Dict, Tuple, Union
 
 import pytest
 
@@ -245,26 +245,46 @@ def test_a_different_cost_accounting_version_is_inconclusive() -> None:
     assert outcome.state is OutcomeState.INCONCLUSIVE and "cost_accounting_version" in outcome.reason
 
 
+def _first_other(current: Any, choices: Tuple[Any, ...]) -> Any:
+    """The first of `choices` that differs from `current`: a change to a field this host's identity fills in is then a real change on any host."""
+    return next(choice for choice in choices if choice != current)
+
+
+def _other_hardware_class(runtime: Any) -> Dict[str, Any]:
+    other = _first_other(runtime.hardware_class, ("class_a", "class_b"))
+    return {"hardware_class": other, "declared_hardware_class": other}
+
+
+def _other_cpu_affinity(runtime: Any) -> Dict[str, Any]:
+    return {"cpu_affinity": _first_other(runtime.cpu_affinity, ("4-5", "6-7"))}
+
+
 @pytest.mark.parametrize(
     "section, change, field",
     [
         ("rng", {"seed": 7}, "identity.rng.seed"),
         ("config", {"profile_hash": "0" * 64}, "identity.config.profile_hash"),
-        ("runtime", {"hardware_class": "class_c", "declared_hardware_class": "class_c"}, "identity.runtime.hardware_class"),
+        ("runtime", _other_hardware_class, "identity.runtime.hardware_class"),
         ("contract", {"work_model_version": "WORK_MODEL_V2"}, "identity.contract.work_model_version"),
         ("contract", {"signal_contract": SignalContract.CANONICAL}, "identity.contract.signal_contract"),
         ("workload", {"entity_count": 21}, "identity.workload.entity_count"),
         ("runtime", {"cpu_model": "other cpu"}, "identity.runtime.cpu_model"),
         ("runtime", {"dependency_fingerprint": "deps-v1:" + "a" * 64}, "identity.runtime.dependency_fingerprint"),
-        ("runtime", {"cpu_affinity": "4-5"}, "identity.runtime.cpu_affinity"),
+        ("runtime", _other_cpu_affinity, "identity.runtime.cpu_affinity"),
         ("executor", {"worker_count": 4}, "identity.executor.worker_count"),
         ("gate", {"tier": GateTier.CAPACITY_RUN}, "identity.gate.tier"),
         ("observer", {"level": "replay"}, "identity.observer.level"),
     ],
 )
-def test_a_blocking_identity_difference_is_inconclusive_and_names_the_field(section: str, change: Dict[str, Any], field: str) -> None:
-    head = replace_identity(make_record(), section, **change)
-    outcome = compare(make_record(), head)
+def test_a_blocking_identity_difference_is_inconclusive_and_names_the_field(
+    section: str, change: Union[Dict[str, Any], Callable[[Any], Dict[str, Any]]], field: str
+) -> None:
+    """A field the host fills in (hardware class, CPU affinity) is changed to a value other than the record's own, so the case holds on any host."""
+    base = make_record()
+    changes = change(getattr(base.identity, section)) if callable(change) else change
+    head = replace_identity(base, section, **changes)
+    assert getattr(head.identity, section) != getattr(base.identity, section), "the case changed nothing on this host"
+    outcome = compare(base, head)
     assert outcome.state is OutcomeState.INCONCLUSIVE and field in outcome.reason
 
 
