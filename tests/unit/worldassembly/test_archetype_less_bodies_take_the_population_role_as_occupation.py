@@ -10,22 +10,22 @@ from src.worldassembly.schema import ModuleRefSpec, WorldCompositionSpec
 from src.worldmodules.repository import WorldModuleRepository
 
 
-MODULES = ("trading_company_hub", "hero_adventurers")  # the hub declares the region the heroes spawn in
-
-
-def _spawned():
+def _spawned(module_ids):
     catalog = CatalogRepository("data/content")
     catalog.load_all()
     modules = WorldModuleRepository("data/content/world_modules")
     modules.load_all()
     bundle = WorldAssemblyResolver(catalog, modules).assemble(WorldCompositionSpec(
-        schema_version="worldcomposition.v1", world_id="one_module", name="one module", module_refs=[ModuleRefSpec(module_id=m, enabled=True, order=i) for i, m in enumerate(MODULES)]))
+        schema_version="worldcomposition.v1", world_id="few_modules", name="few modules", module_refs=[ModuleRefSpec(module_id=m, enabled=True, order=i) for i, m in enumerate(module_ids)]))
     return list(WorldEntitySpawner().spawn_from_context(bundle.compile_context, catalog).values())
 
 
-@pytest.mark.parametrize("occupation, routed", [("merchant", False), ("hero", True)])
-def test_an_archetype_less_population_writes_its_role_as_the_occupation(occupation, routed):
-    bodies = [e for e in _spawned() if e.identity.occupation == occupation]
+@pytest.mark.parametrize("module_ids, occupation, routed", [
+    (("trading_company_hub",), "merchant", False),
+    (("settled_quarter", "hero_adventurers"), "hero", True),  # the quarter declares the region the heroes spawn in
+])
+def test_an_archetype_less_population_writes_its_role_as_the_occupation(module_ids, occupation, routed):
+    bodies = [e for e in _spawned(module_ids) if e.identity.occupation == occupation]
     assert bodies, "setup: the module places bodies of this role"
     for body in bodies:
         assert not body.identity.properties.get("archetype_id") and not body.identity.properties.get("cognition_profile_id"), "setup: no archetype"
