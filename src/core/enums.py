@@ -143,6 +143,7 @@ class ReasonCode(str, Enum):
     ATTACKER_STATUS_BLOCKED = "ATTACKER_STATUS_BLOCKED"
     # Action router: a dispatched action that did nothing, reported instead of returned as a bare no-op
     ACTION_WITHHELD_BY_POSTURE = "ACTION_WITHHELD_BY_POSTURE"
+    ACTION_NOT_THE_HELD_INTENT = "ACTION_NOT_THE_HELD_INTENT"  # no writer yet: added before its first, so a revert of the writer leaves saves loadable
     UNSUPPORTED_ACTION = "UNSUPPORTED_ACTION"
 
     # Tactical AI
