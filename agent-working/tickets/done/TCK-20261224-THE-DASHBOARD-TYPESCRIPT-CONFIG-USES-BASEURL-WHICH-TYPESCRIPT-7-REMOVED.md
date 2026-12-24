@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-DASHBOARD-TYPESCRIPT-CONFIG-USES-BASEURL-WHICH-TYPESCRIPT-7-REMOVED
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The agent ops dashboard's TypeScript config uses baseUrl, which TypeScript 7 removed
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -79,9 +79,13 @@ Remove the option; the path alias does not need it.
 Revert the commit.
 
 ## Implementation Notes
+Removed the one `baseUrl` line from each file. `paths` is unchanged. testing-planner read the change at d9ca25237 with no findings.
 
 ## Test Summary
+The "Agent ops dashboard frontend" CI job (build and tests on TypeScript 5.9) passed on PR #1268 at d9ca25237. No local run. TypeScript 7 is not tested here: #1197's job is read again after its rebase.
 
 ## Files Changed
+dashboard-frontend/tsconfig.app.json; dashboard-frontend/tsconfig.test.json
 
 ## Completion Summary
+The dashboard TypeScript config no longer uses the removed `baseUrl` option; CI builds and tests it green.
