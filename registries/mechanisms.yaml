@@ -1076,6 +1076,8 @@ mechanisms:
     implemented_by:
       - src/core/enums.py::EntityRole
       - src/content/open_job.py::open_job_of
+      - src/content/occupation_roles.py::role_of
+      - src/ai/job_eligibility.py::may_take_open_job
     verified:
       instrument: scenario
       verdict: observed
