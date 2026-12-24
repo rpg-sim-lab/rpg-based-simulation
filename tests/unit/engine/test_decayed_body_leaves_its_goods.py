@@ -16,7 +16,9 @@ from src.engine.apply import ApplyPath
 from src.engine.carcass import RAW_MEAT_ITEM
 from src.engine.corpse_goods import leave_decayed_goods
 from src.engine.phase_graph import PhaseDependencyGraph
+from src.engine.pipeline import _resolve_death_transfers
 from src.engine.pipeline_phases.resources import ResourceTransactionPhase
+from src.engine.spatial_query import SpatialQueryService
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.systems.world_systems.generator import EntityGenerator
 
@@ -114,6 +116,20 @@ def test_two_bodies_that_decay_on_one_tick_leave_goods_with_different_ids():
     before = _world(_body(), _body(OTHER_BODY))
     after, _ = _tick(before)
     assert _goods(after) == _goods(before) and len(after.ground_items) == 6
+
+
+def test_the_coin_is_what_a_body_on_the_tile_can_take_first():
+    after, _ = _tick(_world(_body()))
+    assert SpatialQueryService.get_ground_item_at(after, WHERE).gold == 7
+
+
+def test_settling_the_transfers_of_the_dead_does_not_leave_the_goods_a_second_time():
+    state = _world(_body())
+    _, update = _tick(state)
+    unsettled = ResourceTransferIntent(source_id=999, source_kind="CORPSE", items_add=[ItemStack("wood", 1)])
+    again = _resolve_death_transfers(state, update.replace(entity_updates={LOOTER: EntityUpdate(entity_id=LOOTER, resource_transfers=[unsettled])}))
+    assert [r.accepted for r in again.entity_updates[LOOTER].intent_results] == [False], "the second settling must really have run"
+    assert again.ground_items_add_or_update == update.ground_items_add_or_update
 
 
 def test_a_body_before_its_decay_tick_leaves_nothing():

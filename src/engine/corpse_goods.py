@@ -74,7 +74,8 @@ def leave_decayed_goods(state: AuthoritativeState, update: StateUpdate) -> State
             continue
         remains = corpse_remains(corpse, state.tick, next_item_id)
         next_item_id = remains.next_item_id
-        ground.extend(([remains.purse] if remains.purse is not None else []) + list(remains.ground_items))
+        # The purse last: a body acts on the last thing left on a tile, and coin always fits, so an item it cannot carry does not keep it from the coin.
+        ground.extend([*remains.ground_items, *([remains.purse] if remains.purse is not None else [])])
     if not ground:
         return update
     return replace(

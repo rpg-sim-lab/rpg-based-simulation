@@ -13,5 +13,5 @@ tags: []
 # Test plan
 
 - Unit (`test_decayed_body_leaves_its_goods.py`): plain decay; looted whole, looted in part, eaten at, and refused on the decay tick; meat not on the ground; two bodies on one tick; not yet due; the phase runs on a decay tick. All coin and items are counted before and after.
-- Kernel (`test_a_decaying_body_leaves_its_goods.py`): a wolf's meal with the decay tick before, on and after it; control: a body that does not decay.
+- Kernel (`test_a_decaying_body_leaves_its_goods.py`): a human and a wolf die and decay (control: fed); a wolf's meal with the decay tick before, on and after it; control: a body that does not decay.
 - Changed: `test_corpse_gold.py` runs the decay and then the phase that leaves the purse; no assertion changed.

@@ -94,11 +94,22 @@ What was built:
 - The phase is skipped on quiet ticks, so a decay now makes it run (`decay_triggers_phase`), as a rise check does.
 - The second resolution of transfers, after deaths, resolves transfers only. Before, it called the whole phase, which would have left the goods twice.
 
-## Decisions
-- Item ids come from the item counter (starts at 1); resource nodes start at 10000 in the compiled worlds. A clash needs about ten thousand dropped stacks in one run.
+- The purse is left after the items, because a body acts on the last thing left on a tile: an item it cannot carry must not hide coin, which always fits (found by the independent review).
+
+Limits, in `known_limitations.md`: nothing clears ground items; and an item a body cannot carry hides an older item or a corpse on the same tile from it. Risings could already cause the second one.
+
+Item ids come from the item counter (starts at 1); resource nodes start at 10000 in the compiled worlds. A clash needs about ten thousand dropped stacks in one run.
 
 ## Test Summary
+- Kernel scenario, default flags, seed 42: a human and a wolf die carrying coin, wood and ore; both bodies decay, and everything they carried is on the ground (control: the same two, fed). A wolf's meal with the decay tick before, on and after it.
+- Unit: plain decay, looted whole, looted in part, eaten at, a refused loot, meat, two bodies on one tick, not yet due, the phase running on a decay tick, the second settling of transfers after deaths. On main's code 9 of the first 11 fail, and all three meal scenarios fail.
+- Wide run (all test files that touch bodies, phases and ground items): 2564 passed, 1 failed. The failure was a list that wants a reason for each reader of all bodies; the two new readers are now listed as world rules.
+- Independent review: 400 random worlds with loots, meals, refusals and inheritances around decay ticks: no coin or item made or lost here, 400 of 400 wrong on main. Its four findings are fixed or written as limits.
 
 ## Files Changed
+- `src/engine/corpse_goods.py`, `phase_graph.py`, `pipeline.py`, `pipeline_phases/resources.py`, `world_dynamics.py`
+- Tests: `test_a_decaying_body_leaves_its_goods.py` and `test_decayed_body_leaves_its_goods.py` (new), `test_corpse_gold.py`, `test_true_map_place_lookups_have_an_allowlist.py`
+- Docs: Bible ch03 and ch05, `known_limitations.md`
 
 ## Completion Summary
+A body that decays leaves its coin and every item except raw meat on the ground where it lay. Coin is no longer created when a body is looted or eaten at on the tick it decays.
