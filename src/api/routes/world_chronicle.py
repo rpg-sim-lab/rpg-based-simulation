@@ -64,12 +64,14 @@ class ChronicleDayPage(ChronicleDayHeader):
 
 @router.get("/world-chronicle/days", response_model=ChronicleDaysResponse, summary="Days held by the chronicle")
 async def get_chronicle_days() -> ChronicleDaysResponse:
+    """The held days, oldest first, each with its header; the current day is listed even with no rows."""
     days, dropped = get_engine_manager().chronicle.days()
     return ChronicleDaysResponse(**present_days(days, dropped))
 
 
 @router.get("/world-chronicle/days/{day}", response_model=ChronicleDayPage, summary="One day's chronicle rows")
 async def get_chronicle_day(day: int, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=MAX_PAGE)) -> ChronicleDayPage:
+    """One page of a held day's rows in (tick, seq) order; 404 when the day is not held."""
     held = get_engine_manager().chronicle.day(day)
     if held is None:
         raise HTTPException(status_code=404, detail=f"Day {day} is not held")

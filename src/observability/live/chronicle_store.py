@@ -21,7 +21,12 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 from src.core.calendar import TICKS_PER_DAY
 from src.observability.config import ObservabilityConfig, ObservabilityMode
-from src.observability.live.chronicle_rows import UNKNOWN_CAUSE, ChronicleRow, OrdinalKey, chronicle_rows
+from src.observability.live.chronicle_rows import (
+    UNKNOWN_CAUSE,
+    ChronicleRow,
+    OrdinalKey,
+    chronicle_rows,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -165,12 +170,7 @@ class ChronicleDayStore:
         ticks = [int(e.tick) for e in events if getattr(e, "tick", None) is not None]
         if not ticks:
             return
-        tick = max(ticks)
-        if tick != self._tick:
-            self._tick, self._seq = tick, 0
-            self._ordinals = {k: v for k, v in self._ordinals.items() if k[0] == tick}
-        if self._mortality_tick != tick:
-            self._mortality_tick, self._mortality = tick, set()
+        self._start_tick(max(ticks))
         self._mortality.update(e.entity_id for e in events if getattr(e, "event_type", None) == "demographic_mortality" and e.entity_id is not None)
         rows = chronicle_rows(events, seq_start=self._seq, ordinals=self._ordinals)
         self._seq += len(rows)
@@ -179,6 +179,14 @@ class ChronicleDayStore:
                 self._merge_death(row)
             else:
                 self._add(row)
+
+    def _start_tick(self, tick: int) -> None:
+        """A tick's first batch restarts positions and ordinals; a second batch in the same tick carries on."""
+        if tick != self._tick:
+            self._tick, self._seq = tick, 0
+            self._ordinals = {k: v for k, v in self._ordinals.items() if k[0] == tick}
+        if self._mortality_tick != tick:
+            self._mortality_tick, self._mortality = tick, set()
 
     def _merge_death(self, row: ChronicleRow) -> None:
         number, key = self._death_keys[row.body_id]

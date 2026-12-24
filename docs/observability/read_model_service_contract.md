@@ -29,6 +29,8 @@ All responses must be shaped through this service or the equivalent `V2EngineMan
 | `entities_paged(offset, limit)` | Paged list of BOUNDED entity summaries (identity, position, vitals, counts; no collection that grows with age); a page is at most 500 entities. Quest history is paged at `GET /api/v1/entities/{id}/quests?status=live\|terminal\|all` | O(page) summary cache (separate from the detail cache) | `ReadModelCache.get_entities_paged()` |
 | `tick_delta` — computed by `V2EngineManager._update_latest_state()` (direct call, not proxied via `ReadModelService`; see Purpose above) | Per-tick entity delta (`changed`/`removed`/`tick`/`events`) or `None` on a quiet tick | O(dirty) | `ReadModelCache.compute_tick_delta()` |
 
+The day chronicle (`ChronicleDayStore`) is a second read model, held by `V2EngineManager` for the server's life: its event listener is registered once and survives every world build or reset, which only clears it. Rows come only from the pure row builder (`chronicle_rows`), and the presenter reads stored rows, never the state. The death total (`DeathTally`) does not use the DeathLedger: the ledger counts deaths by cause, but a runtime profile can switch it off, so the two are kept apart and are not to be merged.
+
 ## Architecture Law
 
 - **Read-only**: `ReadModelService` never mutates `AuthoritativeState`.

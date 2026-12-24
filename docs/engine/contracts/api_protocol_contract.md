@@ -20,6 +20,21 @@ This document defines the supported network and system interfaces for the engine
     - `GET /api/v1/state`: Current simulation summary (tick, entities count, seed).
     - `POST /api/v1/control/pause`: Pause simulation.
     - `POST /api/v1/control/resume`: Resume simulation.
+    - `GET /api/v1/world-chronicle/days` and `GET /api/v1/world-chronicle/days/{day}?offset&limit` (limit at most 500): the day chronicle,
+      the last 3 days' deaths (with cause and killer or last attacker), births (parents or source) and shop trades (bought or sold), as plain
+      rows in tick order. A day is `tick // TICKS_PER_DAY`, as `/stats` world_day. Each day's header gives `covers_from_tick` (the build tick on
+      the day a world is built or reset), `source` (`off` when observability mode is OFF: no events exist), row counts, `rows_dropped` by kind
+      and `listener_errors`. A full day (2000 rows) drops trades before deaths and births; a day past the third drops the oldest day whole.
+      A cause still `unknown` when a death lands is settled once, from the body's death record, within the next 3 ticks (the record lags by
+      at most a tick); a cause never settled stays `unknown`, and a row never changes at read time. Paging during a full day that evicts a
+      trade shifts later offsets, so a reader can skip or repeat a row.
+      Known limits (TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES): a push shaper that raises on a tick drops
+      that tick's kills, births, removals and trades before any listener sees them; with `ENABLE_PUSH_EVENT_SHAPERS` not ON while
+      `ENABLE_PUSH_EVENT_SHAPERS_PHASE2` is ON, neither the shaper nor the extractor's rollback emits births or mortality removals, so the
+      chronicle has none (deaths in place and trades still come); a trade carries only bought or sold, not the shop, item or price.
+    - `GET /api/v1/stats` `total_deaths`: each body counted once, when first seen dead (a corpse stays in the state); a later removal of a
+      counted body is not counted again; a removed living body counts only when that tick's `demographic_mortality` names it, so with
+      observability OFF such a removal is not counted.
 - **Future Parity**: Full metadata and map routes will be recovered in subsequent phases if required for specific cutover scenarios.
 
 ## 2. WebSocket Protocol (BWS)

@@ -3,7 +3,7 @@ import dataclasses
 import logging
 import threading
 import time
-from typing import Optional, Any, Dict, List, Callable
+from typing import Optional, Any, Dict, List, Callable, Tuple
 import copy
 
 from src.core.state import AuthoritativeState
@@ -432,7 +432,7 @@ class V2EngineManager:
 
 def _death_lookup(state: AuthoritativeState) -> DeathLookup:
     """(cause, hazard_kind, attacker) of a body's death record in ``state``; None when the body is gone."""
-    def lookup(body_id: int):
+    def lookup(body_id: int) -> Optional[Tuple[str, Optional[str], Optional[int]]]:
         entity = state.entities.get(body_id)
         if entity is None:
             return None

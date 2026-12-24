@@ -85,6 +85,21 @@ def _row(kind: RowKind, tick: int, seq: int, body_id: int, ordinals: Dict[Ordina
     return ChronicleRow(key=f"{tick}:{kind}:{body_id}:{n}", day=tick // TICKS_PER_DAY, tick=tick, seq=seq, kind=kind, body_id=body_id, **fields)
 
 
+def _death_row(death: _Death, body: int, ordinals: Dict[OrdinalKey, int]) -> ChronicleRow:
+    other = death.killer if death.killer is not None else death.last_attacker
+    return _row("death", death.tick, death.seq, body, ordinals, cause=death.cause or UNKNOWN_CAUSE, other_body_id=other, hazard_kind=death.hazard_kind)
+
+
+def _other_row(event: Any, tick: int, seq: int, body: int, ordinals: Dict[OrdinalKey, int]) -> Optional[ChronicleRow]:
+    """A birth or trade row for the event, or None when it is neither."""
+    payload = _payload(event)
+    if event.event_type == "demographic_birth":
+        return _row("birth", tick, seq, body, ordinals, parent_ids=tuple(payload.get("parent_ids") or ()), source=payload.get("source"))
+    if event.event_type == "shop_transaction" and payload.get("kind") in _TRADE_SIDES:
+        return _row("trade", tick, seq, body, ordinals, side=_TRADE_SIDES[payload["kind"]])
+    return None
+
+
 def chronicle_rows(events: Iterable[Any], seq_start: int = 0, ordinals: Optional[Dict[OrdinalKey, int]] = None) -> List[ChronicleRow]:
     """The rows of one delivered batch, in batch order.
 
@@ -93,35 +108,22 @@ def chronicle_rows(events: Iterable[Any], seq_start: int = 0, ordinals: Optional
     """
     ordinals = {} if ordinals is None else ordinals
     deaths: Dict[Tuple[int, int], _Death] = {}
-    made: List[Tuple[int, Any]] = []
+    made: List[Any] = []
     seq = seq_start
     for event in events:
-        etype = getattr(event, "event_type", None)
         body = getattr(event, "entity_id", None)
         if body is None:
             continue
         tick = int(event.tick)
-        if etype in _DEATH_TYPES or etype in _KILL_TYPES:
-            death = deaths.get((tick, body))
-            if death is None:
-                death = deaths[(tick, body)] = _Death(seq=seq, tick=tick)
-                made.append((seq, ("death", tick, body)))
+        if event.event_type in _DEATH_TYPES or event.event_type in _KILL_TYPES:
+            if (tick, body) not in deaths:
+                deaths[(tick, body)] = _Death(seq=seq, tick=tick)
+                made.append((tick, body))
                 seq += 1
-            _note_death(death, event)
-        elif etype == "demographic_birth":
-            payload = _payload(event)
-            made.append((seq, _row("birth", tick, seq, body, ordinals, parent_ids=tuple(payload.get("parent_ids") or ()), source=payload.get("source"))))
-            seq += 1
-        elif etype == "shop_transaction" and _payload(event).get("kind") in _TRADE_SIDES:
-            made.append((seq, _row("trade", tick, seq, body, ordinals, side=_TRADE_SIDES[_payload(event)["kind"]])))
-            seq += 1
-    rows: List[ChronicleRow] = []
-    for row_seq, item in made:
-        if isinstance(item, ChronicleRow):
-            rows.append(item)
+            _note_death(deaths[(tick, body)], event)
             continue
-        _, tick, body = item
-        death = deaths[(tick, body)]
-        other = death.killer if death.killer is not None else death.last_attacker
-        rows.append(_row("death", tick, row_seq, body, ordinals, cause=death.cause or UNKNOWN_CAUSE, other_body_id=other, hazard_kind=death.hazard_kind))
-    return rows
+        row = _other_row(event, tick, seq, body, ordinals)
+        if row is not None:
+            made.append(row)
+            seq += 1
+    return [item if isinstance(item, ChronicleRow) else _death_row(deaths[item], item[1], ordinals) for item in made]
