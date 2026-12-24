@@ -26,6 +26,7 @@ from src.domains.campaigns.state import (
     EpisodeSummary,
     FactionCarryForward,
 )
+from tests.helpers.invented_items import HEAVY_PLATE, declare_item
 
 
 # ---------------------------------------------------------------------------
@@ -902,7 +903,13 @@ def test_reconstructed_survivor_with_no_carried_progression_gets_default_attribu
     assert survivor.combat.def_stat == 6
 
 
-def test_reconstructed_survivor_combat_stats_reflect_both_earned_attributes_and_carried_equipment():
+@pytest.fixture
+def heavy_plate(monkeypatch: pytest.MonkeyPatch) -> str:
+    declare_item(monkeypatch, HEAVY_PLATE)
+    return HEAVY_PLATE.id
+
+
+def test_reconstructed_survivor_combat_stats_reflect_both_earned_attributes_and_carried_equipment(heavy_plate: str) -> None:
     """AC: real fix, proven with a survivor who has BOTH carried equipment and carried
     (non-default) attributes -- an equipment-only or attributes-only fixture would pass on a
     half-fix, which this ticket explicitly rejects. Asserts exact expected values (not just
@@ -913,13 +920,13 @@ def test_reconstructed_survivor_combat_stats_reflect_both_earned_attributes_and_
     Expected, from recalculate_combat_stats()'s own documented formula:
       max_hp   = 100 + (vitality=50 * 2) + int(endurance=20 * 0.5) + hp_bonus(0)   = 210
       atk      = 10  + int(strength=50 * 0.5) + atk_bonus(iron_sword=10)           = 45
-      def_stat = 5   + int(vitality=50 * 0.3) + def_bonus(iron_plate=15)          = 35
+      def_stat = 5   + int(vitality=50 * 0.3) + def_bonus(invented iron_plate=15) = 35
     """
     orch = CampaignOrchestrator(_make_manifest(n_episodes=2))
     orch.state.persistent_entities[42] = EntityCarryForward(
         entity_id=42, level=20, xp=5000, reputation=0.5, alive=True,
         equipment={
-            "slots": {"MAIN_HAND": "iron_sword", "TORSO": "iron_plate"},
+            "slots": {"MAIN_HAND": "iron_sword", "TORSO": heavy_plate},
             "durability": {},
         },
         attributes={
