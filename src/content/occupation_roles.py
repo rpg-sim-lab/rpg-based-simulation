@@ -1,6 +1,6 @@
 """What a body's occupation says about it, read from the role catalog (item 6 stage R3c).
 
-The occupation is a content role id. A body with no occupation, or with a label the catalog does not know, has no role definition. No role id is matched in code.
+The occupation is a content role id. These helpers take the body's identity, so deciding code asks them and does not read the field itself. A body with no occupation, or with a label the catalog does not know, has no role definition. No role id is matched in code.
 """
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Any, NamedTuple, Optional, Tuple
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.core.enums import EntityRole
+from src.core.state import IdentityComponent
 
 _ADVENTURING_ROLE_FAMILY = "adventurer"
 
@@ -21,20 +22,20 @@ class JobCandidate(NamedTuple):
     personality_trait: str
 
 
-def role_of(occupation: Optional[str]) -> Optional[Any]:
-    """The role definition of an occupation, or None."""
-    return warmed_catalog().get_role(occupation) if occupation else None
+def role_of(identity: IdentityComponent) -> Optional[Any]:
+    """The role definition of the body's occupation, or None."""
+    return warmed_catalog().get_role(identity.occupation) if identity.occupation else None
 
 
-def is_adventuring(occupation: Optional[str]) -> bool:
+def is_adventuring(identity: IdentityComponent) -> bool:
     """True when the occupation's role family is adventuring."""
-    role = role_of(occupation)
+    role = role_of(identity)
     return role is not None and role.role_family == _ADVENTURING_ROLE_FAMILY
 
 
-def job_filled_by(occupation: Optional[str]) -> Optional[str]:
+def job_filled_by(identity: IdentityComponent) -> Optional[str]:
     """The open job whose slots a body of this occupation fills, or None."""
-    role = role_of(occupation)
+    role = role_of(identity)
     return role.fills_job if role is not None else None
 
 

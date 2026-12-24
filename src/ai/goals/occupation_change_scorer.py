@@ -1,12 +1,30 @@
 from __future__ import annotations
-from typing import Optional, Tuple
+from typing import Callable, Dict, Optional, Tuple
 
 from src.ai.goals.base import GoalScorer, GoalScore
-from src.core.state import EntityState, AuthoritativeState
+from src.core.state import EntityState, AuthoritativeState, RegionState
 from src.ai.job_eligibility import may_take_open_job
-from src.content.occupation_roles import job_filled_by, open_job_candidates
+from src.content.occupation_roles import JobCandidate, job_filled_by, open_job_candidates
 from src.core.strategic import GoalKind, ProjectKind, ObjectiveKind
 from src.world.occupation_config import MIN_OCCUPATION_SLOTS
+
+
+def _holders_by_job(state: AuthoritativeState, region: RegionState, jobs: Tuple[JobCandidate, ...], region_of: Callable) -> Dict[str, int]:
+    """The living bodies of this region counted by the open job their occupation fills.
+
+    One pass over all entities, however many jobs are checked (same per-entity-per-tick cost class as RegionStabilizationGoalScorer).
+    """
+    counts = {job.role_id: 0 for job in jobs}
+    for other in state.entities.values():
+        if not other.combat.alive:
+            continue
+        filled = job_filled_by(other.identity)
+        if filled not in counts:
+            continue
+        other_region = region_of(other.navigation.position, state)
+        if other_region is not None and other_region.id == region.id:
+            counts[filled] += 1
+    return counts
 
 
 class OccupationChangeGoalScorer(GoalScorer):
@@ -29,20 +47,8 @@ class OccupationChangeGoalScorer(GoalScorer):
         if region is None:
             return GoalScore(kind=GoalKind.OCCUPATION_CHANGE, utility=0.0, target_id=None)
 
-        # Single pass over all entities, tallying the live headcount per open job in this body's
-        # own region -- bounds the scan to one pass however many jobs are checked (same
-        # per-entity-per-tick cost class as RegionStabilizationGoalScorer).
         jobs = open_job_candidates()
-        counts = {job.role_id: 0 for job in jobs}
-        for other in state.entities.values():
-            if not other.combat.alive:
-                continue
-            filled = job_filled_by(other.identity.occupation)
-            if filled not in counts:
-                continue
-            other_region = LegalityServiceV2.get_region_for_position(other.navigation.position, state)
-            if other_region is not None and other_region.id == region.id:
-                counts[filled] += 1
+        counts = _holders_by_job(state, region, jobs, LegalityServiceV2.get_region_for_position)
 
         xmin, ymin, xmax, ymax = region.bounds
         area = (xmax - xmin) * (ymax - ymin)

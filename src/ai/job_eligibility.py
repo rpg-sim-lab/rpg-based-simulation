@@ -20,5 +20,5 @@ def may_take_open_job(identity: "IdentityComponent") -> bool:
     """
     if not identity.occupation:
         return identity.role == EntityRole.CITIZEN
-    role = role_of(identity.occupation)
+    role = role_of(identity)
     return role is not None and role.may_take_open_job

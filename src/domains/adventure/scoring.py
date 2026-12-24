@@ -200,7 +200,7 @@ class AdventureRouteScorer:
         # ── QUEST_OPPORTUNITY capability matching ─────────────────────────────
         # A body with an adventuring occupation scores quests by its capability match; every other body takes the route's own benefit.
         if route.family == RouteFamily.QUEST_OPPORTUNITY:
-            if is_adventuring(entity.identity.occupation):
+            if is_adventuring(entity.identity):
                 capability_match = 0.0
                 opportunity = None
                 if quest_registry is not None and route.quest_id is not None:
@@ -421,7 +421,7 @@ class AdventureRouteScorer:
             # Adventuring occupation: boost quest-opportunity routes by 10 %
             if (
                 route.family == RouteFamily.QUEST_OPPORTUNITY
-                and is_adventuring(entity.identity.occupation)
+                and is_adventuring(entity.identity)
             ):
                 final_score = round(final_score * 1.10, 4)
 

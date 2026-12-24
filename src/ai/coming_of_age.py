@@ -48,7 +48,7 @@ def _parental_weight(job: JobCandidate, entity: "EntityState", state: "Authorita
         parent = state.entities.get(parent_id)
         if parent is None or not parent.lifecycle.active:
             continue
-        if job_filled_by(parent.identity.occupation) == job.role_id:
+        if job_filled_by(parent.identity) == job.role_id:
             total += 1.0
     return total
 
@@ -65,7 +65,7 @@ def _regional_need_weight(job: JobCandidate, entity: "EntityState", state: "Auth
 
     live_count = 0
     for other in state.entities.values():
-        if not other.combat.alive or job_filled_by(other.identity.occupation) != job.role_id:
+        if not other.combat.alive or job_filled_by(other.identity) != job.role_id:
             continue
         other_region = LegalityServiceV2.get_region_for_position(other.navigation.position, state)
         if other_region is not None and other_region.id == region.id:

@@ -46,9 +46,10 @@ def _resolve_cognition_profile_id(entity: EntityState) -> Optional[str]:
     explicit = entity.identity.properties.get("cognition_profile_id")  # always a dict, never None
     if explicit:
         return explicit
-    if is_adventuring(entity.identity.occupation):
-        return role_of(entity.identity.occupation).default_cognition_profile
-    return None
+    role = role_of(entity.identity)
+    if role is None or not is_adventuring(entity.identity):
+        return None
+    return role.default_cognition_profile
 
 
 def _supports_adventure_routing(entity: EntityState, cache: Dict[str, bool]) -> bool:

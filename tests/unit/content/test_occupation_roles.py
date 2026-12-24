@@ -43,7 +43,7 @@ def test_every_fills_job_of_the_real_catalog_matches_the_legacy_role_of_its_job(
     roles = warmed_catalog().roles
     open_roles = {roles[job].legacy_engine_role for job in ("shopkeeper", "worker", "guard")}
     for role_id, role in roles.items():
-        job = job_filled_by(role_id)
+        job = job_filled_by(IdentityComponent(role=EntityRole.CITIZEN, occupation=role_id))
         assert (job is not None) == (role.legacy_engine_role in open_roles), role_id
         assert job is None or roles[job].legacy_engine_role == role.legacy_engine_role, role_id
 

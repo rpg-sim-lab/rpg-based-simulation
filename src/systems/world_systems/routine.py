@@ -113,7 +113,7 @@ class RoutineService:
         """
         Returns the utility boost the entity's occupation declares for this kind of project.
         """
-        role = role_of(entity.identity.occupation)
+        role = role_of(entity.identity)
         return role.goal_utility_boosts.get(project_kind.lower(), 0.0) if role is not None else 0.0
 
     @staticmethod
