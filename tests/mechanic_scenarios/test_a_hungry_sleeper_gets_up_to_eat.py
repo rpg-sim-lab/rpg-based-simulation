@@ -20,7 +20,7 @@ LODGERS = ["human", "goblin"]  # two kinds that keep coin, so a bed serves them
 
 
 def _sleeper(species: str, *, lodges: bool):
-    body = hero(1, REACH[0], debt=40.0, gold=REST_PRICE_GOLD, project=lodges)
+    body = hero(1, REACH[0], debt=40.0, gold=REST_PRICE_GOLD if lodges else 0, project=lodges)  # rough: no gold, so no bought meal
     identity = replace(body.identity, properties={**body.identity.properties, "species_id": species})
     body = replace(body, kind=species, identity=identity)
     if lodges:
