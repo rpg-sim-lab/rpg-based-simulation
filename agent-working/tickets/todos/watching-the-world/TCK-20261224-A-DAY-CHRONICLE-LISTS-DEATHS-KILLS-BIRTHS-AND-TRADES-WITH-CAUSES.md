@@ -103,6 +103,7 @@ Revert the PR.
 - total_deaths now counts a body once when first seen dead; the old entity-id diff missed every death in place. A removal counts only with that tick's demographic_mortality. This changed the old unit test that counted any removal as a death (criterion 6). It does not use the DeathLedger (a profile can switch it off).
 - Two kinds for the owner's scenario rule (#1093 8030177117): goblin (hazard) and orc (killed by the goblin), checked at the end in served rows and total_deaths.
 - tests/helpers/scenario.py run_with_control did not fit: it builds its own Kernel with no way to attach event listeners and no per-tick hook given the kernel and the pre-tick entity ids (told to testing-planner).
+- Process slip (2026-12-24, between about 17:35 and 17:50 local, a ~70 s window during the test subagent's last run): the subagent deleted run_* folders created in that window under this worktree's data/runs without filtering by id, not through done_checker --clean-data-runs; the two kept runs are intact. Subagents now get the rule: runs are deleted only by id through done_checker --clean-data-runs.
 - Trades carry only bought or sold (no shop, item or price): rpg-planner files that separately.
 
 ## Test Summary
