@@ -1417,7 +1417,7 @@
     \ \u2014 step 2b calls propagate_cross_region after RegionalPressureModel.evaluate().\
     \ Verified by TCK-20260628-E21E-CROSS-REGION-PRESSURE.\n"
   proof_type: parity
-  test_path: tests/unit/domains/world_emergence/test_phase8_regional_pressure_model.py::test_propagate_cross_region_adjacent_regions_receive_spread
+  test_path: tests/unit/domains/world_emergence/test_regional_pressure_model.py::test_propagate_cross_region_adjacent_regions_receive_spread
   divergence_note: "New mechanic added by TCK-20260628-E21E-CROSS-REGION-PRESSURE.\
     \ No prior behavior existed \u2014 resource pressure was evaluated per-region\
     \ in isolation.\n"
@@ -1464,7 +1464,7 @@
     \ src/engine/world_dynamics.py \u2014 step 2.3 TraumaRegionConcernBridge wiring.\
     \ Verified by TCK-20260628-E52F-TRAUMA-MOTIVATION.\n"
   proof_type: parity
-  test_path: tests/unit/domains/world_emergence/test_phase8_trauma_concern_bridge.py::test_concern_appears_within_one_tick_of_threshold_crossing
+  test_path: tests/unit/domains/world_emergence/test_trauma_region_concern_bridge.py::test_concern_appears_within_one_tick_of_threshold_crossing
   divergence_note: 'New mechanic added by TCK-20260628-E52F-TRAUMA-MOTIVATION. Previously,
     trauma only indirectly produced entity motivation effects through hazard_level
     escalation at trauma_score > 50, requiring ~3500 ticks to reach hazard_level >
@@ -2059,7 +2059,7 @@
     density -> demand_multiplier -> resource pressure, unchanged formula, new count-mutation
     source), WORLD-DEMO-006 (world-assembly-time cohort seeding, precedent for dataclass-default
     bracket materialization). TCK-20260902-REPRODUCTION-POPULATION-PRESSURE-CLOSURE.
-  test_path: tests/unit/domains/world_emergence/test_phase8_regional_pressure_model.py::test_repeated_births_increase_population_density_signal;
+  test_path: tests/unit/domains/world_emergence/test_regional_pressure_model.py::test_repeated_births_increase_population_density_signal;
     tests/integration/scenarios/test_demographics.py::test_population_pressure_region_responds_to_real_births;
     tests/unit/world/test_world_dynamics.py::test_world_dynamics_folds_camp_and_calamity_world_updates_into_final_update
   divergence_note: null

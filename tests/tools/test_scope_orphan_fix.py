@@ -44,7 +44,7 @@ def _make_dirs(tmp_path):
 
 # ---------------------------------------------------------------------------
 # 1. Placement guard — the new bash() call must precede captureTs(), never sit
-#    between it and agent(), which would break test_step0_ts_orchestrator.py's
+#    between it and agent(), which would break test_workflow_timestamp_capture.py's
 #    exact literal-adjacency assertion.
 # ---------------------------------------------------------------------------
 
