@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_reward_ledger_service.py
+tests/unit/domains/progression/test_reward_ledger_service.py
 
 Phase 6 — RewardLedgerService tests.
 """

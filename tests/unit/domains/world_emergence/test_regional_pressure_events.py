@@ -1,4 +1,4 @@
-# tests/unit/domains/world_emergence/test_phase8_world_emergence_events.py
+# tests/unit/domains/world_emergence/test_regional_pressure_events.py
 import pytest
 from src.core.state import AuthoritativeState
 from src.domains.world_emergence.schema import RegionalPressure, ResourceScarcitySignal, WorldEmergenceResult

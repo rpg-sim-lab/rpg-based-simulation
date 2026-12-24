@@ -1,4 +1,4 @@
-# tests/unit/domains/world_emergence/test_phase8_service_state_pressure.py
+# tests/unit/domains/world_emergence/test_service_material_pressure.py
 import pytest
 from src.core.state import AuthoritativeState
 from src.domains.world_emergence.schema import RegionalPressure, ResourceScarcitySignal

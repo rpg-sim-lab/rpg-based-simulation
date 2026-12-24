@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_conversion_option_generator.py
+tests/unit/domains/progression/test_conversion_option_generator.py
 
 Phase 6 — ConversionOptionGenerator tests.
 """

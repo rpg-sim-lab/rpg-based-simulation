@@ -1,5 +1,5 @@
 """
-tests/unit/cognition/test_phase2_self_assessment_service.py
+tests/unit/cognition/test_self_assessment_service.py
 
 Phase 2 — SelfAssessmentService unit tests.
 """

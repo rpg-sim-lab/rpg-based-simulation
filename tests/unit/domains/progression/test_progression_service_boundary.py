@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_progression_boundary.py
+tests/unit/domains/progression/test_progression_service_boundary.py
 
 Phase 6 — Progression and Reward boundary tests.
 """

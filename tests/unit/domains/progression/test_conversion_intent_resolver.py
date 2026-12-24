@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_conversion_intent_bridge.py
+tests/unit/domains/progression/test_conversion_intent_resolver.py
 
 Phase 6 — ConversionIntentResolver tests.
 """

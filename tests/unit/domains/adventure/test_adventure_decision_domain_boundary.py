@@ -1,5 +1,5 @@
 """
-tests/unit/domains/adventure/test_phase3_adventure_decision_boundary.py
+tests/unit/domains/adventure/test_adventure_decision_domain_boundary.py
 
 Phase 3 — Adventure Decision Domain Boundary tests.
 Verifies isolation of the adventure domain from core entity state.

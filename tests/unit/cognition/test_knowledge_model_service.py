@@ -1,5 +1,5 @@
 """
-tests/unit/cognition/test_phase2_knowledge_model_service.py
+tests/unit/cognition/test_knowledge_model_service.py
 
 Phase 2 — KnowledgeModelService unit tests.
 

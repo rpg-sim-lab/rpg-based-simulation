@@ -1,5 +1,5 @@
 """
-tests/unit/cognition/test_phase2_need_interpretation_service.py
+tests/unit/cognition/test_need_interpretation_service.py
 
 Phase 2 — NeedInterpretationService unit tests.
 """

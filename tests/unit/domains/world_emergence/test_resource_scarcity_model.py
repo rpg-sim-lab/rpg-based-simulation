@@ -1,4 +1,4 @@
-# tests/unit/domains/world_emergence/test_phase8_scarcity_model.py
+# tests/unit/domains/world_emergence/test_resource_scarcity_model.py
 import pytest
 from src.core.state import AuthoritativeState
 from src.domains.world_emergence.schema import WorldEventAggregate, WorldEventCategory

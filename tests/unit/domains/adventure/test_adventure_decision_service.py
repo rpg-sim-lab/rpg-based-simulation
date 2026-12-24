@@ -1,5 +1,5 @@
 """
-tests/unit/domains/adventure/test_phase3_adventure_decision_service.py
+tests/unit/domains/adventure/test_adventure_decision_service.py
 
 Phase 3 — AdventureDecisionService unit tests.
 Verifies decision service logic, rejections tracking, and strategic bridge creation.

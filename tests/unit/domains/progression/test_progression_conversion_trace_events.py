@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_progression_events.py
+tests/unit/domains/progression/test_progression_conversion_trace_events.py
 
 Phase 6 — Progression Trace Events tests.
 """

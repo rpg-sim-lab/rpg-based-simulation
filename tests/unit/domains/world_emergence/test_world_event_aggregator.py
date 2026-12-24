@@ -1,4 +1,4 @@
-# tests/unit/domains/world_emergence/test_phase8_world_event_aggregator.py
+# tests/unit/domains/world_emergence/test_world_event_aggregator.py
 import pytest
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.domains.world_emergence.aggregators import WorldEventAggregator

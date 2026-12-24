@@ -1,4 +1,4 @@
-# tests/unit/domains/world_emergence/test_phase8_world_emergence_boundary.py
+# tests/unit/domains/world_emergence/test_world_emergence_service_boundary.py
 import pytest
 from src.core.state import AuthoritativeState, RegionState
 from src.core.updates import StateUpdate

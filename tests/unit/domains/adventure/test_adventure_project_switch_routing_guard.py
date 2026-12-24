@@ -1,5 +1,5 @@
 """
-tests/unit/domains/adventure/test_phase3_project_switch_routing_guard.py
+tests/unit/domains/adventure/test_adventure_project_switch_routing_guard.py
 
 Architecture guard: the tier-5 ADVENTURE_ROUTE materialization branch inside
 StrategicIntelligenceSystem.evaluate_strategic_intent() must route the winning candidate

@@ -1,5 +1,5 @@
 """
-tests/unit/cognition/test_phase2_self_model_phase.py
+tests/unit/cognition/test_self_model_update_phase.py
 
 Phase 2 — SelfModelUpdatePhase unit tests.
 Verifies dirty-check, service orchestration, and trace event generation.

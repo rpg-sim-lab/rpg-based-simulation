@@ -1,5 +1,5 @@
 """
-tests/unit/cognition/test_phase2_capability_estimate_service.py
+tests/unit/cognition/test_capability_estimate_service.py
 
 Phase 2 — CapabilityEstimateService unit tests.
 """

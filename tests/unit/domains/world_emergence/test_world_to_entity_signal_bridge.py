@@ -1,4 +1,4 @@
-# tests/unit/domains/world_emergence/test_phase8_world_to_entity_signal_bridge.py
+# tests/unit/domains/world_emergence/test_world_to_entity_signal_bridge.py
 import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, RegionState

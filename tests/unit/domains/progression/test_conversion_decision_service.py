@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_conversion_decision_service.py
+tests/unit/domains/progression/test_conversion_decision_service.py
 
 Phase 6 — ConversionDecisionService tests.
 """

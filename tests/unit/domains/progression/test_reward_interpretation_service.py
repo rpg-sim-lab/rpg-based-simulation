@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_reward_interpretation_service.py
+tests/unit/domains/progression/test_reward_interpretation_service.py
 
 Phase 6 — RewardInterpretationService tests.
 """

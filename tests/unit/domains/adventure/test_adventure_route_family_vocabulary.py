@@ -1,5 +1,5 @@
 """
-tests/unit/domains/adventure/test_phase3_route_families.py
+tests/unit/domains/adventure/test_adventure_route_family_vocabulary.py
 
 Phase 3 — Route Family Vocabulary unit tests.
 Verifies uniqueness, mapping rules, and validation of the route vocabulary.
