@@ -64,8 +64,8 @@ Otherwise, follow existing patterns.
 - Scan tickets, docs, stored artifacts, relevant code, and tests.
 - Identify reuse opportunities and conflicts.
 - Create `agent-working/tickets/inprogress/{ticket_id}.md`.
-- **Standard/epic only:** Create `agent-working/staging_artifacts/{ticket_id}/` with `plan.md`, `investigation.md`, `test_plan.md`.
-- **Hotfix:** No staging artifacts required — self-evident intent is captured in the ticket itself.
+- **Standard/epic only:** Create `agent-working/stored_artifacts/{ticket_id}/` with `plan.md`, `investigation.md`, `test_plan.md`. They stay there; nothing moves at close. If the ticket already has a folder in `agent-working/staging_artifacts/`, move it to `stored_artifacts/` at close.
+- **Hotfix:** No artifacts required — self-evident intent is captured in the ticket itself.
 
 ### During Work
 
@@ -80,34 +80,17 @@ Otherwise, follow existing patterns.
 - If the ticket originated in a `agent-working/tickets/todos/{folder}/` subfolder:
   - Delete the source file from the subfolder (`rm agent-working/tickets/todos/{folder}/{ticket_id}.md`).
   - When **all** tickets in the folder are done, move the **entire folder** to `agent-working/tickets/done/{folder}/` — this preserves `SEQUENCE.md` and any folder-level metadata (`mv agent-working/tickets/todos/{folder}/ agent-working/tickets/done/{folder}/`). Never leave a completed folder's skeleton in `agent-working/tickets/todos/`.
-- Append to the **bottom** of `agent-working/tickets/working_log.csv` (never insert after the header) via
-  `tools/working_log_writer.py::append_working_log_row()` — never hand-roll this write (two
-  independent hand-rolled writers produced the identical CRLF defect; see
-  `TCK-20260912-WORKING-LOG-APPEND-HELPER`). **If this is a hand-orchestrated closure**, do not
-  call `append_working_log_row()` yourself for this step — the
-  `record_hand_orchestrated_closure.py` call below already performs this exact append internally;
-  calling both for the same ticket close writes the row twice (see
-  `TCK-20260914-DONE-CHECKER-UNREACHABLE-FROM-HAND-ORCHESTRATED-CLOSURE`, and note the closure
-  tool now refuses the second write with a non-zero exit rather than silently duplicating it).
-- **Standard/epic only:** Move staging artifacts to `agent-working/stored_artifacts/`.
 - Update related docs.
 - Clean up only the run data your own session wrote: `python3 tools/gate_checks/done_checker_static.py --clean-data-runs --path <run_id>` (repeat `--path` per run; paths are relative to `data/runs/` or `reports/release_proof/`; it refuses empty, wildcard and absolute paths). Never `rm -rf data/runs/*`: other sessions write there concurrently, and `clean_data_runs_early` now only reports, it deletes nothing.
-- Verify no leftover staging/temp files remain.
+- Verify no leftover temp files remain.
 - If any files under `docs/` were created or modified: run `make knowledge-index-update` to keep the agent context search index current.
 - `docs/REGISTRY.yaml` is a generated local copy, not a tracked file (it is in `.gitignore`). Nothing stages it at ticket close and no merge driver or hook regenerates it. Readers go through `tools/registry_cache.py`, which rebuilds a per-worktree cache on demand; `make docs-registry` writes the local copy for `grep`. A closing ticket must be tracked or staged (`git add`) before the done-checker's `registry_entry_regenerated` check can see it.
 - **Always stage `agent-working/agent-monitoring/` (including the current week's `data/YYYY-Www/{runs,events,tools}.jsonl` shard) in every commit** — the monitoring tools auto-update these per-week shards on every run; never leave them as an unstaged modification.
 - **If you override or stop on a blocking gate verdict instead of fixing and re-running it, record it:** `python3 tools/agent-monitoring/gate_ledger.py outcome --gate-verdict-id <id> --outcome overridden|stopped [--note ...]` (`gate_ledger.py list --unresolved` shows the open ids). Recording is bookkeeping, not permission: the rule against editing an artifact to make a gate pass is unchanged. See `docs/guides/delivery_process.md` ("Recording what you did about a gate verdict").
-- **If this ticket was closed by hand-orchestration (reading the ticket, editing code, running tests, without invoking the `Workflow` tool) rather than the formal multi-agent `implement-ticket.js` pipeline: record its own run + event coverage yourself** — the pipeline's own auto-recording never ran, so nothing else will do this for you (confirmed real, ongoing gap: `TCK-20260903-HAND-ORCHESTRATED-TICKETS-MISSING-MONITORING-COVERAGE`). Use `tools/agent-monitoring/record_hand_orchestrated_closure.py` (one call, auto-fills the shared `run_id`/`execution_id`/`provider`/`ticket_id`/`seq` fields). **This call already appends the `agent-working/tickets/working_log.csv` row itself** (via `append_working_log_row()` internally) — do not also follow the `append_working_log_row()` bullet above for this same ticket close, or the row is written twice (the tool refuses and exits non-zero if it detects that a row for this exact `(ticket_id, title)` already exists, rather than silently duplicating it — see `TCK-20260914-DONE-CHECKER-UNREACHABLE-FROM-HAND-ORCHESTRATED-CLOSURE`):
-  ```
-  python3 tools/agent-monitoring/record_hand_orchestrated_closure.py --ticket-id <TCK-ID> --tier <hotfix|standard|epic> --path-reason <pipeline_unavailable|native_port_blocked|small_change|owner_directed|batch_hand_close|investigation_only|other> --events '[{"phase":"Scope","status":"ok","summary":"..."},{"phase":"Implement","status":"ok","summary":"..."},{"phase":"Test","status":"ok","summary":"..."},{"phase":"Parity","status":"skipped","skip_reason":"condition_false","summary":"..."},{"phase":"Verify","status":"ok","summary":"..."},{"phase":"Finalize","status":"ok","summary":"..."}]'
-  ```
-  After the planner's PR review comment exists, record it: `python3 tools/agent-monitoring/record_review.py --ticket-id <TCK-ID> --review-ref <PR#>#<comment id>` (standard tier; without it Review stays skipped).
-  (or call `record_run.py`/`record_events.py` directly if you need finer control — that path does not append the working_log row, so the bullet above still applies). Monitoring write failure must never fail the workflow, same as the formal pipeline's own rule. To run done-checker's static conditions by hand (e.g. after a hand-orchestrated Finalize), `python3 tools/gate_checks/done_checker_static.py --ticket-id <TCK-ID>` now has a real CLI (`TCK-20260914-DONE-CHECKER-UNREACHABLE-FROM-HAND-ORCHESTRATED-CLOSURE`) — it prints a readable PASS/FAIL per condition and exits non-zero on any FAIL; the working-log row, docs-coverage, staging-artifacts and migration checks only report (WARN).
-  `record_hand_orchestrated_closure.py --path-reason owner_directed` needs `--path-note "<why>"`: without a note the tool refuses the closure.
-- **Also run the mechanism-registry changed-code advisory** (`TCK-20260920-MECHANISM-REGISTRY-CHANGED-CODE-ADVISORY-AT-CLOSE`): `python3 tools/mechanism_registry/mechanism_registry_changed_code_check.py --ticket-id <TCK-ID>` — flags a mechanism whose `implemented_by`-cited code changed in this ticket's own commits (or is still uncommitted in the working tree) without the mechanism's own registry entry changing too. **Non-blocking, report-only, no exit-code implication** — read what it prints, judge for yourself whether the named mechanism's entry needs a look, and close regardless of what it says. Safe to run before or after your own final closing commit (it checks the working tree too). Reachable only via this manual step for a hand-orchestrated close — `implement-ticket.js`'s own Finalize runs the same check automatically for the pipeline path.
-- **Hand-orchestrated closes get the doc step too:** run doc-updater, or the docs search (`python3 tools/gate_checks/docs_search.py`), before closing, and update the docs it names (detail: `docs/guides/delivery_process.md`, "Docs as the review source").
+- **Closing by hand (without the `Workflow` pipeline): run one command** after moving the ticket to `done/`: `python3 tools/gate_checks/close_ticket.py --ticket-id <TCK-ID> [--review-ref <PR#>#<comment id>]`, followed by the closure arguments (`--tier`, `--title`, `--log-summary`, `--path-reason`, `--events`; full example in `docs/agent-monitoring/README.md`, "Recording coverage for a hand-orchestrated closure"). It records the run, its events and the working-log row, records the review, and runs done-checker, the frontmatter check, the mechanism-registry check and the docs search, then prints one verdict. Never write the working-log row yourself. `--path-reason owner_directed` needs `--path-note "<why>"`. Fix a `FAIL`; read each `WARN` and update the docs the search names. Once the planner's PR comment exists, run the command again with `--review-ref` (standard tier); it does not record the closure twice. A monitoring write failure must never fail the workflow.
 - Before proposing `/clear` or ending a session at a natural stopping point — a ticket closed, a `Workflow` run finished and its results recorded, a plan or batch handed off, or a wait begun on another session's report — evaluate the reset boundary per `docs/guides/agent_session_reset_boundaries.md` — don't assume a stopping point is safe without checking it against that map.
 - Over 250k context: reset at the next non-critical stop and take no new step or task until reset. Send heavy reads (logs, measurement tables, CI failures, long diffs) to a subagent and keep only its summary (`docs/guides/agent_session_reset_boundaries.md`, "Over 250k context").
+- A disposable background worker (`docs/guides/cross_session_messages.md`, "Headless workers") exits at the end of its step: it keeps no handover note and the two reset rules above do not apply to it.
 
 ### Commit Convention
 
@@ -246,16 +229,16 @@ A task is not done unless all are true:
 - Implementation matches accepted scope
 - Architecture constraints were respected
 - Ticket is updated and moved to `agent-working/tickets/done/`
-- Staging artifacts are complete and migrated to `agent-working/stored_artifacts/`
+- Artifacts are complete in `agent-working/stored_artifacts/{ticket_id}/`
 - Tests were run and updated
 - Docs were updated if behavior changed; a found behaviour defect gets a limits line citing its ticket in the same change (`docs/guides/delivery_process.md`, "Docs as the review source")
-- Working log entry was added (`agent-working/tickets/working_log.csv`)
+- Working log row was added (`close_ticket.py` writes it)
 - No important decision is undocumented
 - Repo state is consistent
 - Run data this session wrote under `data/runs/` and `reports/release_proof/` is cleaned by run id (the Verify check `data_runs_clean` is advisory and lists what remains; it does not fail the close)
 - No known material gap is left unstated
 - Agent monitoring records written: run entry in `agent-working/agent-monitoring/data/YYYY-Www/runs.jsonl`, at least one event in `agent-working/agent-monitoring/data/YYYY-Www/events.jsonl` _(guaranteed by workflow — not verified by done-checker)_
-- Frontmatter valid in the ticket and its staging artifacts (script-checked by `done-checker`'s `frontmatter_valid` condition)
+- Frontmatter valid in the ticket and its artifacts (script-checked by `done-checker`'s `frontmatter_valid` condition)
 
 ---
 
