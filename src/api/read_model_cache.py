@@ -39,6 +39,10 @@ class ReadModelCache(ICacheable):
         self._minimal_summary: Dict[str, Any] = {}
         self._entity_dtos: Dict[int, Dict[str, Any]] = {}  # the bounded DETAIL model (present_entity)
         self._entity_summaries: Dict[int, Dict[str, Any]] = {}  # the bounded LIST model (present_entity_summary): separate, so a page never builds or caches the detail
+        # Bodies already sent as removed because they died in place: nothing pops a dead body from
+        # state.entities, so without this a body that dies would never leave the live map, and with it
+        # a dead body whose record still changes (loot, decay) is not sent again. Read-model state only.
+        self._reported_dead_ids: Set[int] = set()
         self._lock = threading.RLock()
         
         # Observability metrics
@@ -83,6 +87,7 @@ class ReadModelCache(ICacheable):
             self._minimal_summary.clear()
             self._entity_dtos.clear()
             self._entity_summaries.clear()
+            self._reported_dead_ids.clear()
             if pruned > 0:
                 self._invalidations += pruned
             self.reset_metrics()
@@ -138,8 +143,12 @@ class ReadModelCache(ICacheable):
         """
         Per-tick entity delta for the WS broadcast: {tick, changed, removed, events}, or None on a
         quiet (non-heartbeat) tick. Ported from V1's compute_delta(), driven by DirtySet instead of
-        a stored prior-snapshot diff. Deliberately uncached -- does not read from or write into
-        _entity_dtos, which is present_entity's (heavy DTO) cache, not this method's.
+        a stored prior-snapshot diff. Does not read from or write into _entity_dtos, which is
+        present_entity's (heavy DTO) cache, not this method's.
+
+        `removed` holds a body gone from state.entities, and a body dead in place, once: V1 left dead
+        bodies out of its snapshot before diffing, so a death came out as removed there too.
+        Computed once per tick and shared by every connection, so "once" holds for all clients.
         """
 
         candidate_ids = ReadModelInvalidationPolicy.get_dirty_entity_ids(
@@ -153,12 +162,19 @@ class ReadModelCache(ICacheable):
 
         changed: List[Dict[str, Any]] = []
         removed: List[int] = []
-        for eid in candidate_ids:
-            entity = state.entities.get(eid)
-            if entity is None:
-                removed.append(eid)
-            elif entity.combat.alive:
-                changed.append(StatePresenter.present_entity_slim(entity))
+        with self._lock:
+            for eid in sorted(candidate_ids):
+                entity = state.entities.get(eid)
+                if entity is None:
+                    if eid not in self._reported_dead_ids:
+                        removed.append(eid)
+                    self._reported_dead_ids.discard(eid)
+                elif entity.combat.alive:
+                    self._reported_dead_ids.discard(eid)
+                    changed.append(StatePresenter.present_entity_slim(entity))
+                elif eid not in self._reported_dead_ids:
+                    self._reported_dead_ids.add(eid)
+                    removed.append(eid)
 
         events: List[Any] = []
 

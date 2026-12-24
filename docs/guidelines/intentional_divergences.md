@@ -4223,6 +4223,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Verification**: `tests/unit/domains/optimization/test_strategic_work_queue.py`.
 - **Limits**: the bound restarts on a birth or death in the group and on a mode change. Why many bodies are urgent at once is not addressed.
 
+
 ### 2.285 No Role Or Kind Name Grants A Partner, Cost, Quest, Routine Or Birth Privilege (ch01; ch04; ch07; CONFLICT-03; ID-02; TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED)
 - **Legacy Behavior**: a hostile SHOPKEEPER stayed a partner candidate; a SHOPKEEPER candidate silently cost 20 gold; every non-HERO's quest benefit was halved; a HERO's QUEST project got +10 routine utility; two HERO parents pulled a child's strength, agility and constitution toward the ceiling.
 - **New Behavior**: hostility alone removes a candidate; no candidate carries a hire cost; quest benefit is never halved; no routine boost reads HERO, SHOPKEEPER or GUARD; the parents' occupations do not shape genetics.
@@ -4257,3 +4258,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change** (owner #1093 7753579941; answering scope 7950561442).
 - **Verification**: `tests/unit/engine/test_danger_reports.py`, `tests/unit/content/test_danger_settings.py`, `tests/mechanic_scenarios/test_town_answers_an_attack.py`, `tests/architecture/test_danger_reports_have_one_reader.py`.
 - **Limits**: no occlusion (a cry carries through walls); the data's hearing radius of 20 is about 16 in practice for a medium-hearing body; a merchant of another faction is answered at the low `other` factor, and a victim whose faction has no relationship row with the hearer's (or one with no trust) is not answered; a known attacker the hearer is not hostile to is not answered; healthy workers who hear a cry do not scatter; a body with no archetype, or an archetype with no `defend_weight`, never answers; no guard duty; because `EventExtractor.extract` scans only updated bodies, report holders show extra `belief_stale` and `progression_plateau_detected` events (telemetry, not behaviour). Not measured in a world.
+
+### 2.290 A Finished Objective Gives No Direction (ch04 section 1; AGENCY-07; TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT)
+- **Legacy Behavior**: the step toward the current objective, the fatigue walk and the fast path's "objective owns the direction" hold did not read the objective's status, so a `RESOLVED` objective kept pulling its owner toward it.
+- **New Behavior**: a `RESOLVED` or `FAILED` objective gives no direction (rule text: Bible chapter 04 section 1). A body lodged for a fatigue project keeps its rest; leaving unrested sets the objective back to `ACTIVE`; an ejected body's fatigue project ends `ABANDONED` / `WAY_CLOSED`. No town walk target is written for a lodged body.
+- **Rationale**: **Bug Fix** (owner point 1, #715 7076062275).
+- **Verification**: `tests/unit/engine/test_a_finished_objective_gives_no_direction.py`, `tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py` (A4).
+- **Limits**: those of chapter 04 section 1. Flight holding (A3) is NOT fixed by this change (TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS), nor is a need step's route past a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).
