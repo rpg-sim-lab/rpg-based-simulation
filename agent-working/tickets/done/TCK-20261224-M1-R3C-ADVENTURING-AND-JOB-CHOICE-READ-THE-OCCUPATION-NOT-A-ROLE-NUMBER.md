@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCUPATION-NOT-A-ROLE-NUMBER
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 R3c: quest scoring, job change and coming of age read the declared occupation, not a role number (item 6 stage R3c)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -106,8 +106,12 @@ Revert the PR; no state or save change.
 - The one role read for a body with no occupation is in the AI job-eligibility module, so the name-switch probe sees it.
 
 ## Test Summary
+- One real-kernel scenario with a control, two kinds: a human and an orc body are routed with an adventuring occupation (hero, hunter) and not with another (guard, raider). The result checked is that the adventure scorer routes the body.
+- A newborn with no occupation takes an open job through the kernel; load checks, job eligibility, head count, harvesting boost, career-change completion and assembled archetype-less bodies are unit-tested.
+- Local: the routing scenario, the tests of the changed modules named above and tests/architecture pass. The host test kit was withdrawn by rpg-planner; CI is the full run.
 
 ## Files Changed
 Content schema, validator and roles data; new occupation-role and job-eligibility modules; adventure scorer, scoring and service; job-change scorer, coming of age, lifecycle, strategy completion, routine; resolver; Bible ch04; tests; probe allowlist.
 
 ## Completion Summary
+Quest scoring, adventure routing, job change, coming of age and the harvesting boost read the declared occupation; the job values are data on the roles. Accepted behaviour changes: classic-compiled mage and shaman bodies lose adventure routing; assembled archetype-less bodies gain an occupation; healers and priests may not take an open job; certification fixtures with an occupation that is no role id lose the hero profile fallback. Parity rows naming the deleted directive boost are stale until the milestone.

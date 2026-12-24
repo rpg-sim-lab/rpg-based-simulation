@@ -165,8 +165,7 @@ pipeline.py:refine()
                  │  siege_progress_delta=+0.05
                  ├─ Defender reinforcement (≥3 GUARD): +0.02/-0.02 offset    (E53Cb)
                  └─ Squad commitment: GroupRecord(roles=FACTION_SQUAD)       (E53Cb)
-  [Tier 5]    AdventureGoalScorer.score(entity, state)  (faction_directives NOT threaded — see
-              "Directive Propagation to Entity Scoring" above; runs via
+  [Tier 5]    AdventureGoalScorer.score(entity, state)  (reads no faction directive; runs via
               StrategicIntelligenceSystem.evaluate_strategic_intent(), not a dedicated pipeline
               phase — AdventureDecisionPhase was deleted by
               TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE)
