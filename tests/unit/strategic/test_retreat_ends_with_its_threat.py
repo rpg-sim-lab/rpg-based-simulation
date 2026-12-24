@@ -9,9 +9,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.combat_constants import CLEAR_TICKS
+from src.core.held_intent import HeldAction
 from src.core.state import AuthoritativeState, RegionState
 from src.core.strategic import (
     GoalKind,
@@ -23,6 +26,10 @@ from src.core.strategic import (
     ProjectStatus,
     is_live_project,
 )
+from src.core.updates import EntityUpdate, StateUpdate
+from src.engine.apply import ApplyPath
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import carry_on_proposal, decide
 from src.engine.need_wake import NEED_WAKE_CADENCE
 from src.engine.tactical import TacticalDecisionSystem
 from src.systems.strategic_systems.entity_target_objective import (
@@ -84,14 +91,28 @@ def test_the_retreat_the_selection_path_creates_is_a_combat_retreat_project_with
     assert _objective(project).target_entity_id is None
 
 
-def test_beside_an_idle_hostile_the_pass_adopts_recover_and_the_brain_keeps_away():
-    """No retreat starts for a hostile that does nothing. Both readings are of the body as the pass finds it, before the RECOVER project is applied to it."""
+def test_beside_an_idle_hostile_the_brain_keeps_away_until_recover_is_applied_then_carries_it_on():
+    """No retreat starts for a hostile that does nothing. The body as the pass finds it keeps away; with the RECOVER project applied, carrying it on (72: hp 10 of 100) outbids keeping away (50),
+    so an idle foe does not keep a hurt body from recovering."""
     hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=10)
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
     adopted = _projects_adopted(hero, foe)
     assert GoalKind.RECOVER in adopted and GoalKind.COMBAT_RETREAT not in adopted
     update = TacticalDecisionSystem.evaluate_entity_intent(_state(hero, foe), hero)
     assert update.task.payload_set["reason"] == "KEEP_DISTANCE"
+
+    state = _state(hero, foe)
+    strategic = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
+    applied = ApplyPath.apply_generation(state, StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, strategic=strategic)}), TICK + 1, TICK + 1)
+    body = applied.entities[1]
+    assert body.strategic.projects[body.strategic.current_project_id].kind == GoalKind.RECOVER
+    reading = read_danger(body, applied)
+    decision = decide(body, applied, reading, [carry_on_proposal(body, reading)])
+    assert {s.proposal.action: s.total for s in decision.choice.scored} == {None: pytest.approx(72.0), HeldAction.KEEP_AWAY: pytest.approx(50.0)}
+    assert decision.choice.winner.proposal.action is None
+    step = TacticalDecisionSystem.evaluate_entity_intent(applied, body)
+    assert step.navigation is None or step.navigation.target_set is None
+    assert step.task is None or (step.task.payload_set or {}).get("reason") != "KEEP_DISTANCE"
 
 
 def test_it_holds_while_a_hostile_is_adjacent():
