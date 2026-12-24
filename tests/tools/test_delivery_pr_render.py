@@ -2025,6 +2025,37 @@ def test_a_missing_filed_file_renders_none_recorded_cells(tmp_path):
     assert "| TCK-20261220-GONE | (none recorded) | (none recorded) | (todos) |" in result["body"]
 
 
+def test_the_filed_section_says_when_the_branchs_own_diff_was_unreadable(tmp_path):
+    path = _filed_ticket(tmp_path, "todos", "TCK-20261220-FILED-ONE")
+    unreadable = pr_render.render_filed_tickets([path], tmp_path, diff_ok=False)
+    assert unreadable.startswith(pr_render.FILED_UNREADABLE) and "TCK-20261220-FILED-ONE" in unreadable
+    assert pr_render.FILED_UNREADABLE not in pr_render.render_filed_tickets([path], tmp_path)
+    assert pr_render.render_filed_tickets([], tmp_path, diff_ok=False) == ""  # nothing filed: no section
+
+
+def test_a_failed_merge_base_diff_reaches_the_filed_section_of_both_body_kinds(tmp_path):
+    tickets_root = tmp_path / TICKETS
+    (tickets_root / "done").mkdir(parents=True)
+    _write_ticket(tickets_root / "done", "TCK-20261220-CLOSER", "ai", "Closer")
+    path = _filed_ticket(tmp_path, "todos", "TCK-20261220-FILED-ONE")
+
+    def render(subjects, **options):
+        normal = _filed_runner([path])
+
+        def run(cmd, timeout=30):
+            if cmd[:2] == ["git", "diff"] and any("..." in part for part in cmd):
+                return CommandResult(128, "", "fatal: no merge base")
+            if cmd[:2] == ["git", "log"]:
+                return CommandResult(0, subjects, "")
+            return normal(cmd, timeout)
+
+        return _section(pr_render.render(tickets_root=tickets_root, run_command=run, **options)["body"], "## Filed tickets")
+
+    assert pr_render.FILED_UNREADABLE in render("TCK-20261220-CLOSER: close\n")
+    ticketless = render("file a ticket\n", theme="File a ticket", scope="ai", why="Found in review.")
+    assert pr_render.FILED_UNREADABLE in ticketless
+
+
 def test_a_body_with_the_filed_section_passes_the_lint(tmp_path):
     from tools.delivery import pr_body_lint
     body = _render_filed(tmp_path, [("todos", "TCK-20261220-FILED-ONE")])["body"]

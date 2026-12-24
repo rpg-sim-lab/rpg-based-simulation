@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-FILED-TICKETS-SAYS-THE-DIFF-WAS-UNREADABLE-AND-THE-COMBAT-SKILL-NAMES-FIGHT-XP
-phase: open
+phase: done
 date: 2026-12-24
 tags: [process-improvement, skills]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, skills]
 "Filed tickets" says when its list may be wrong, and the combat skill names fight XP
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -65,7 +65,7 @@ None.
 None.
 
 ## Problem
-Without a merge-base diff the section lists main's tickets as the branch's and does not say so. The skill named only the killer's XP.
+Without a merge-base diff the section (`tools/delivery/pr_render.py:828` at 48bcada27) lists main's tickets as the branch's and does not say so. The skill named only the killer's XP.
 
 ## Approach
 Pass the "diff was readable" flag the render already has to the section.
