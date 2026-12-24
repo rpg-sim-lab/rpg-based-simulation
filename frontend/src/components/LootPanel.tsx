@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import type { GroundItem } from '@/types/api';
 import { RARITY_COLORS } from '@/constants/colors';
-import { useMetadata } from '@/contexts/MetadataContext';
+import { useMetadata } from '@/contexts/useMetadata';
 
 interface LootPanelProps {
   loot: GroundItem;

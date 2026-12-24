@@ -1,0 +1,3 @@
+{"ts":"2026-12-23T08:39:21.111454Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T09:54:55.591569Z","event":"governing_edit_attempt","seat":"rpg-planner","path":"CLAUDE.md","basis":"mention","attempt":true}
+{"ts":"2026-12-23T17:51:11.985655Z","event":"governing_edit_attempt","seat":"rpg-planner","path":".github/workflows/","basis":"mention","attempt":true}

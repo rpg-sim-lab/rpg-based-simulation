@@ -16,41 +16,27 @@ known_reds:
     expires_on: "2027-01-31"
     kind: broken
     note: "#407 closed the attribution ticket (measurement only); rebaseline after SURV-07 and decision 25; rpg-planner warns before 11-15 if it slips. Re-dated 2026-12-15 to 2026-12-31 (#1045 7436251301 item 2, date 7436468808): rebaseline after systemic_foundation; no baseline change now. Re-dated 2026-12-21 (#1093 7897963334): rebaseline waits on systemic_foundation."
-  - match: "tests.perf.test_perf_movement*"
+  - match: "tests.perf.test_perf_movement::test_perf_movement?5000?"
     ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
     owner: perf-planner
     added_on: "2026-10-07"
-    expires_on: "2026-12-31"
+    expires_on: "2027-02-28"
     kind: broken
-    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07)"
-  - match: "tests.perf.test_perf_passive_scaling*"
+    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [5000] failed in 6 of the 15 slow runs 49713997438..51293354072, the other sizes in none. Re-dated 2026-12-24 to 2027-02-28 (owner, #1093 8014856449)"
+  - match: "tests.perf.test_perf_passive_scaling::test_perf_passive_scaling?5000?"
     ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
     owner: perf-planner
     added_on: "2026-10-07"
-    expires_on: "2026-12-31"
+    expires_on: "2027-02-28"
     kind: broken
-    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07)"
-  - match: "tests.perf.test_perf_strategic*"
+    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [5000] failed in 8 of the 15 slow runs 49713997438..51293354072, the other sizes in none. Re-dated 2026-12-24 to 2027-02-28 (owner, #1093 8014856449)"
+  - match: "tests.perf.test_perf_strategic::test_perf_strategic?1000?"
     ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
     owner: perf-planner
     added_on: "2026-10-07"
-    expires_on: "2026-12-31"
+    expires_on: "2027-02-28"
     kind: broken
-    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07)"
-  - match: "tests.arena.test_arena_stress::test_arena_stress_50v50"
-    ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
-    owner: perf-planner
-    added_on: "2026-10-08"
-    expires_on: "2026-12-31"
-    kind: broken
-    note: "parked, cause not attributed; a conformance failure, not peak RSS (line 26 in run 41230865672), check not named, passed alone locally 2026-11-01 (#715 6557042733); first red run 37682076933 at a514e2025 (range 6e7ef56ec..a514e2025 incl. #407)"
-  - match: "tests.perf.test_perf_combat::test_perf_combat*"
-    ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
-    owner: perf-planner
-    added_on: "2026-10-08"
-    expires_on: "2026-12-31"
-    kind: broken
-    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first red run 37682076933 at a514e2025 (range 6e7ef56ec..a514e2025 incl. #407); cause not attributed"
+    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [1000] failed in 5 of the 15 slow runs 49713997438..51293354072, the other sizes in none. Re-dated 2026-12-24 to 2027-02-28 (owner, #1093 8014856449)"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_500t_cognition_grade_stability"
     ticket: TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED
     owner: rpg-implementer-2
@@ -86,3 +72,24 @@ known_reds:
     expires_on: "2027-01-31"
     kind: broken
     note: "Moved by R3b (#1249): COMBAT 0.281 to 0.345 and NARRATIVE 2.763 to 3.030, base d4b3f3b4c to head 3b57a3401 (SimQ runs 51262671299 base, 51262664974 head). Owner #1093 7984251615; removed when the re-pin lands."
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability"
+    ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
+    owner: rpg-planner-ubuntu
+    added_on: "2026-12-24"
+    expires_on: "2027-01-31"
+    kind: broken
+    note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 2.95 on main 282d72a37, 2.21 on the fix 04bd65ffe (pin 2.82; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed42_200t_narrative_grade_stability"
+    ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
+    owner: rpg-planner-ubuntu
+    added_on: "2026-12-24"
+    expires_on: "2027-01-31"
+    kind: broken
+    note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 2.98 on main 282d72a37, 2.07 on the fix 04bd65ffe (pin 2.98; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_marches_seed42_200t_narrative_grade_stability"
+    ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
+    owner: rpg-planner-ubuntu
+    added_on: "2026-12-24"
+    expires_on: "2027-01-31"
+    kind: broken
+    note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 3.80 on main 282d72a37, 2.65 on the fix 04bd65ffe (pin 3.53; host job q376). Owner #1093 8017110746; removed when the re-pin lands."

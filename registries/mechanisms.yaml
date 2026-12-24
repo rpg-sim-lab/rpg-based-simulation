@@ -1942,7 +1942,7 @@ mechanisms:
         surface, per this batch's own explicit instruction.
   - id: strategic_intelligence_core
     layer: entity
-    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue. Its threat-resolved test, lead confirmation and salience scan read only the bodies the creature perceives (the one perceived-neighbours query); the whole-world scan that gated salience is dropped (PERC-02b K3, divergence 2.211). The time of day turns goals up or down for each kind by numbers held in data; needs like hunger and threats do not depend on the hour (divergence 2.267)."
+    summary: "The main thinking pass each tick, where a creature weighs its concerns and picks what to pursue. Its threat-resolved test, lead confirmation and salience scan read only the bodies the creature perceives (the one perceived-neighbours query); the whole-world scan that gated salience is dropped (PERC-02b K3, divergence 2.211). The time of day turns goals up or down for each kind by numbers held in data; needs like hunger and threats do not depend on the hour (divergence 2.267). When more creatures want to think than the tick allows, those whose turn is due go first, so none is passed over many times in a row (divergence 2.284)."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
@@ -2454,6 +2454,8 @@ mechanisms:
     depends_on: [world_compilation]  # was world_generation, split 2026-10-05
     state: done
     implemented_by: [src/engine/world_dynamics.py::WorldDynamicsSystem, src/world/influence.py::FactionInfluenceService]
+    # 2026-12-23: since item 8 stage 8d (divergence 2.286) a liberated region goes to its holder, TOWN_COUNCIL by default,
+    # not HERO_GUILD. The 2026-10-03 observation below stands as recorded.
     verified:
       instrument: corpus_run
       verdict: observed

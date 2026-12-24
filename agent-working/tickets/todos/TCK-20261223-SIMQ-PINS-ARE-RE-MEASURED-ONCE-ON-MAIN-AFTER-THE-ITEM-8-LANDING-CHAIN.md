@@ -39,6 +39,13 @@ Several behaviour PRs land after it within days and move the same rows. Re-pinni
 
 Chain, in no fixed order here: R3b; stage 8d; the guild fix; the due-body sweep fix; town defence step A; KindExperience. rpg-planner adds the u24 PR numbers.
 
+Rows moved by each PR of the chain, against its own base:
+
+| PR | row | base | head | cause |
+|---|---|---|---|---|
+| stage 8d (1e60394da to cd5fac2f3) | urban_political_seed42_500t FACTION | no data (1 event) | C -0.0868 (4 events) | the trio's fights with bandits count for the council, so the pair turns hostile at tick 357, not 865 |
+| stage 8d | urban_political_seed42_1000t FACTION | C -0.0358 | C -0.0868 | the same |
+
 ## Scope
 1. After the last PR of the chain is on main: run every key at offset 0 (a pair) and offsets 1 to 8 with `simq_reanchor --combined`, on one main sha.
 2. One owner ask through the lead: the table of moved rows with old value, new value, spread and the PR that moved them.
@@ -102,6 +109,12 @@ Slow tests red on R3b's head and green on its base, all in `test_corpus_diversit
 | test_frontier_living_world_seed123_200t_combat_narrative_grade_stability | COMBAT; NARRATIVE | 0.345; 3.03 | 0.268; 2.45 |
 
 urban_political 42 1000t SOCIAL is not separable from chance: the means of offsets 1 to 8 are 23.2 on base and 20.4 on head, SE 3.0. Keys measured only at offset 0 do not separate effect from chance.
+
+Main after R3b, no other behaviour PR landed (rpg-planner, 2026-12-23): nightly dispatch run 51318436449 at 856a1755d. All 891 rows equal R3b's recorded head scores in `r3b_simq_rows.jsonl`, to 1e-6. The run lists 61 NEW moves and 14 status flips against run 51083178143; every one is R3b's. 57 rows are out of their pins: 49 of the 61 and 8 of the 14. The other 12 and 6 moved inside their pins.
+
+Consequence for the next PR of the chain: compare its rows with this run, not with 51083178143.
+
+- 2026-12-24 (rpg-planner), PARKED until the milestone 1 review: owner #1093 8024911069 has SimQ scores reviewed once per milestone.
 
 ## Test Summary
 

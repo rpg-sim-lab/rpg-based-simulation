@@ -261,7 +261,7 @@ def test_cross_tick_idempotency():
     e1 = create_mock_entity(1)
     state = AuthoritativeState(tick=1, seed=1, entities={1: e1})
     
-    intent = ResourceTransferIntent(source_id="Q1", source_kind="QUEST", items_add=[ItemStack("gold_coin", 10)], transaction_id="TX_123")
+    intent = ResourceTransferIntent(source_id="Q1", source_kind="QUEST", items_add=[ItemStack("iron_ore", 10)], transaction_id="TX_123")
     update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, resource_transfers=[intent])})
     
     refined = AuthoritativeApplyPipeline.refine(state, update)
@@ -274,7 +274,7 @@ def test_cross_tick_idempotency():
 def test_in_tick_idempotency():
     e1 = create_mock_entity(1)
     state = AuthoritativeState(tick=1, seed=1, entities={1: e1})
-    intent = ResourceTransferIntent(source_id="Q1", source_kind="QUEST", items_add=[ItemStack("gold_coin", 10)], transaction_id="TX_123")
+    intent = ResourceTransferIntent(source_id="Q1", source_kind="QUEST", items_add=[ItemStack("iron_ore", 10)], transaction_id="TX_123")
     
     # Duplicate intent in same update
     update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, resource_transfers=[intent, intent])})

@@ -7,7 +7,8 @@
 A handover note is stale when it has no `Reconciled against:` line naming a `rules_in_force <sha|date>`, when that
 version is older than the last change to the page, or when it cites a superseded rule's comment id, outside its Lessons
 and History sections, on a line that does not say it is superseded. The page is read from `origin/main` as last fetched, so a stale worktree hides no change.
-`precompact_state` and `precompact_text` are what `seat_hook.py` runs before a pilot seat's compaction.
+`precompact_state` and `precompact_text` are what `seat_hook.py` runs before a pilot seat's compaction, and
+`compact_rules_text` is what it prints after any compaction: the rules in force, joined from both copies of the page.
 `--fetch` asks GitHub for each comment id; it is run by hand, never by a test or a hook.
 """
 from __future__ import annotations
@@ -18,7 +19,8 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -51,6 +53,10 @@ DISPATCH_TAIL_BYTES = 2 * 1024 * 1024
 STALE_TOLERANCE_SECONDS = 600  # covers writing the note just before the commit or dispatch it records
 PRECOMPACT_ROWS_KIND = "precompact"
 PRECOMPACT_TEXT_CAP = 2000
+# Claude Code saves a hook output over 10,000 characters to a file and shows the session only a preview of it
+RULES_TEXT_CAP = 9500
+# The hook entry is stopped after 5 seconds, and it runs three of these commands after finding the main checkout
+RULES_GIT_TIMEOUT_SECONDS = 1.0
 
 
 @dataclass(frozen=True)
@@ -121,8 +127,8 @@ def parse_rules(text: str) -> tuple[list[Rule], list[str]]:
     return rules, errors
 
 
-def _git(root: Path, *args: str) -> str | None:
-    out = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=10)
+def _git(root: Path, *args: str, timeout: float = 10) -> str | None:
+    out = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=timeout)
     return out.stdout if out.returncode == 0 else None
 
 
@@ -300,8 +306,9 @@ def precompact_text(payload: dict) -> str | None:
     seat = find_session_instance(st.state_root(cwd), session_id)
     if seat not in COMPACTION_PILOT_SEATS:
         return None
-    roster = load_roster()
-    role = next(r for r in roster.roles if r.role == seat)
+    from tools.sessions.stop_advisory import role_of  # noqa: PLC0415 - fail-open
+
+    role = role_of(seat, load_roster())
     rel = handover_rel(role, seat)
     lines = [f"Keep in the summary: the handover note path ({rel}), open items, branch heads, PR, ticket and job ids."]
     state, reasons = "unknown", []
@@ -316,6 +323,116 @@ def precompact_text(payload: dict) -> str | None:
     append_row(PRECOMPACT_ROWS_KIND, {"session_id": session_id, "seat": seat, "trigger": payload.get("trigger"),
                                       "state": state, "reasons": reasons}, cwd)
     return "\n".join(lines)[:PRECOMPACT_TEXT_CAP]
+
+
+def _copy_rows(text: str | None) -> tuple[list[Rule], int]:
+    """(rows, number of format errors) of one copy of the page; no rows when it could not be read."""
+    rules, errors = parse_rules(text or "")
+    return rules, len(errors)
+
+
+def _rules_git(base: Path, *args: str) -> str | None:
+    """`_git` for the compaction hook: a short timeout, and None instead of an exception."""
+    try:
+        return _git(base, *args, timeout=RULES_GIT_TIMEOUT_SECONDS)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _file_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def _newer_row(checkout: Rule, fetched: Rule, old: Rule | None) -> Rule:
+    """The copy that changed since `old`, the row at the copies' merge base; both wordings when that does not decide."""
+    if checkout.text == fetched.text or checkout == old:
+        return fetched
+    if fetched == old:
+        return checkout
+    return replace(checkout, text=f"{checkout.text} [`origin/main` words this rule differently: {fetched.text}]")
+
+
+def rules_in_force(root: Path) -> tuple[list[Rule], list[str]]:
+    """(rules in force oldest first, one line per problem), joined by id from the main checkout's page and
+    `origin/main` as last fetched.
+
+    The lead edits the page in one checkout and the rows reach main later, so either copy can be the newer one. A rule
+    counts when a copy has it `IN FORCE` and neither has it superseded. Where the two word a row differently, see
+    `_newer_row`."""
+    base = handover_base(root)
+    page = RULES_REL.as_posix()
+    checkout, checkout_errors = _copy_rows(_file_text(base / RULES_REL))
+    fetched, fetched_errors = _copy_rows(_rules_git(base, "show", f"origin/main:{page}"))
+    if not checkout and not fetched:
+        return [], [f"The owner rules in force could not be read from the main checkout's {page} or from `origin/main`: "
+                    "find and read the page before your next step."]
+    notes = []
+    for name, rows, errors, other in (("the main checkout", checkout, checkout_errors, "`origin/main`"),
+                                      ("`origin/main`", fetched, fetched_errors, "the main checkout")):
+        if not rows:
+            notes.append(f"The rules page could not be read from {name}; the rules below are from {other} only.")
+        elif errors:
+            notes.append(f"The rules page in {name} has {errors} format error(s), so a rule may be missing below: read {page} there.")
+    fork = (_rules_git(base, "merge-base", "HEAD", "origin/main") or "").strip()
+    old = {rule.ref: rule for rule in _copy_rows(_rules_git(base, "show", f"{fork}:{page}"))[0]} if fork else {}
+    joined = {rule.ref: rule for rule in checkout}
+    for rule in fetched:
+        mine = joined.get(rule.ref)
+        joined[rule.ref] = _newer_row(mine, rule, old.get(rule.ref)) if mine else rule
+    superseded = {rule.ref for rule in (*checkout, *fetched) if rule.superseded}
+    in_force = [r for r in joined.values() if r.status == "IN FORCE" and r.ref not in superseded]
+    return sorted(in_force, key=lambda r: r.date), notes
+
+
+def _fit(rules: list[Rule], head: Callable[[int], str]) -> tuple[str, int] | None:
+    """(text, number of oldest rules left out) with as many of the newest rules as `RULES_TEXT_CAP` allows; `head` gets
+    the number left out. None when even the head alone is too long."""
+    rows = [f"{rule.ref}: {rule.text}" for rule in rules]
+    for skip in range(len(rows) + 1):
+        text = "\n".join((head(skip), *rows[skip:]))
+        if len(text) <= RULES_TEXT_CAP:
+            return text, skip
+    return None
+
+
+def compact_rules_text(payload: dict, part: int = 1) -> str | None:
+    """After a compaction, the owner rules in force (id and text); None at any other start.
+
+    Each of the two parts is its own hook entry, because Claude Code limits each hook output on its own. Part 1 has the
+    newest rules that fit, part 2 the next ones and the ids of those that still do not, so none is dropped silently.
+    Part 2 is None when part 1 holds them all."""
+    if payload.get("source") != "compact":
+        return None
+    rules, notes = rules_in_force(Path(payload.get("cwd") or "."))
+    if not rules:
+        return "\n".join(notes) if notes and part == 1 else None
+    page = RULES_REL.as_posix()
+    total = len(rules)
+
+    def newest(skip: int) -> str:
+        older = f" The {skip} older rules are in a separate hook output." if skip else ""
+        return "\n".join((f"Owner rules in force ({total - skip} of {total}, from {page}), printed because this session "
+                          f"was compacted.{older}", *notes))
+
+    first = _fit(rules, newest)
+    skipped = first[1] if first else total
+    if part == 1:
+        return first[0] if first else None
+    if not skipped:
+        return None
+
+    def older(skip: int) -> str:
+        if not skip:
+            return f"Owner rules in force, the {skipped} older ones:"
+        return (f"Owner rules in force, {skipped - skip} older ones. INCOMPLETE LIST: before your next step read the other {skip} "
+                f"in the main checkout's {page} (or `git show origin/main:{page}`): "
+                f"{', '.join(rule.ref for rule in rules[:skip])}")
+
+    second = _fit(rules[:skipped], older)
+    return second[0] if second else f"{skipped} older owner rules are too many to name: read {page} before your next step."
 
 
 def _missing_comments(rules: list[Rule]) -> list[str]:

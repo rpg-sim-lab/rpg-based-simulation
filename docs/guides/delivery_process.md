@@ -122,27 +122,22 @@ all three; without `## Route` the tier rule applies). Blocking is a later owner 
 
 **Refused or owner-only actions.** When the classifier or a permission prompt refuses an action, or the action needs the owner's approval, the seat at once sends its planner and its host lead one line: the action, the refusal, and the exact sentence the owner can type in the seat's window. Then it stops and never routes around the refusal (owner #1093 7933612626).
 
-### Evidence tiers: SMALL, BEHAVIOUR, DESIGN
+### What a PR shows before it merges
 
-What a PR must show before it merges depends on its risk (owner, #1093 7836193209 item 1; restates #715 7186989213
-and #1045 7505730069). The planner names the evidence tier in the dispatch and in the PR body's Review notes. `## Tier`
-still picks the pipeline, and `## Route` still picks the messages.
+Owner, #1093 8024911069, until about 90% of the planned RPG exists.
 
-| Evidence tier | Use when | Before merge |
-|---|---|---|
-| SMALL | A bug fix or narrow change that adds no durable record or field and no shared mechanism. A no-code PR is SMALL. | CI green, one review recorded, a revert path in the ticket. Any measurement runs after the merge. |
-| BEHAVIOUR | The change alters what the simulation does. | SMALL's three, plus ONE standard kit run with one report: state hashes, multi-day hunger rows, predation by pair, SimQ k0, and the `@slow` tests of every test domain the PR touches (#1093 7709730784). Not a chain of runs. |
-| DESIGN | The change adds a durable record or field or a shared or reusable mechanism, or crosses a domain seam. | The plan-stage design-fit review ("Design-fit review" above), plus BEHAVIOUR's kit; a step that changes no behaviour shows equal state hashes instead of the kit ("PR Lifecycle"). |
+- **Every PR:** CI green, one review recorded, a revert path in the ticket.
+- **A PR that changes game behaviour, also:** one scenario through the real kernel, with default flags and a control, that
+  shows the new logic works, and about 10 lines of results. No full-world run, base comparison, SimQ repeat or `@slow`
+  sweep. The planner may ask for a short trace when something looks wrong.
+- **Full-world runs and SimQ** run daily on main only. A finding, a clear slowdown included, becomes a ticket and merging
+  continues. A crash, two results from one seed, a hard-law break or people eating people is P0 and fixed first. Merging
+  stops only when main cannot run at all.
+- **The parity ledger and divergence notes** are updated once per milestone.
+- **Plans** (#1093 7836193209 item 5): the rpg-designer world-rule check runs alongside the architecture review, and the
+  notes of an `APPROVED_WITH_NOTES` verdict are fixed during coding. At most two plan versions.
 
-- **SimQ is measured nightly on main**, not re-pinned per PR (item 2). When the nightly score moves, the day's merges
-  are bisected and the owning planner gets a finding.
-- **Fewer plan rounds** (item 5). The rpg-designer world-rule check runs alongside the architecture review. An
-  `APPROVED_WITH_NOTES` verdict goes to code, and the notes are fixed during coding. The target is at most two plan
-  versions.
-- Until the standard kit and the nightly job land, a BEHAVIOUR PR runs the existing kit steps once, in one run with one
-  report.
-
-**Who merges** (item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
+**Who merges** (#1093 7836193209 item 6, which narrows #1045 7580614369). The lead merges a PR that changes no game code once
 `merge_ready` reports READY, GitHub reports MERGEABLE and the review is recorded. Game code means `src/`, `frontend/`,
 `data/`, `docs/mechanics/`, `docs/engine/`, `docs/parity_ledger/` and `docs/world_rules/`. The lead logs each merge
 on #1093. Until the lead's session is allowed to run `gh pr merge`, the lead hands the owner the command. The owner
@@ -548,14 +543,11 @@ ticket filings, wording and small `tests/architecture` hotfixes. A second one th
 unless it unblocks a waiting seat; in that case its Review notes say `Standalone: <reason>`. A report-only line in the
 post-close check flags it (TCK-20261218-PR-BATCHING-REPORT-CHECK): the close-check job reports a no-code PR when another no-code PR on its track merged in the last 24 h (the track is the branch prefix, else the one owning domain). It never blocks.
 
-**A step that changes no behaviour is its own PR** (owner, #1093 7951759750). When a plan has a step that leaves the
-simulation's results unchanged (a move, a rename, a new seam that gives the old answers), that step gets its own ticket
-and its own PR, merged before the step that changes behaviour. Its proof is equal state hashes at base and head, not a
-behaviour kit; a new seam or shared mechanism still gets the design-fit review. This is the default: the planner names
-the split at plan review, and a PR that keeps both steps together gives the reason in its Review notes. Such a PR
-changes `src/`, so the ride-along rule does not apply to it.
+**A step that changes no behaviour is its own PR by default** (owner, #1093 7951759750; no longer a merge condition,
+#1093 8024911069): a move, a rename or a new seam that gives the old answers merges before the step that changes behaviour.
+Such a PR changes `src/`, so the ride-along rule does not apply to it.
 
-**Draft until reviewed; one full run at ready** (same source). Open a PR as a draft and keep it a draft until its
+**Draft until reviewed; one full run at ready** (lead, 12-18, #1093 7836193209). Open a PR as a draft and keep it a draft until its
 review is recorded. Push review fixes to the draft, then mark it ready once. The heavy simulation lanes skip draft PRs (the Tools, static, type and code-health lanes still run, so tooling tickets keep testing on CI as draft PRs, owner #1093 7678196033)
 (TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS), so marking it ready starts the one full run. A red run gets
 one fix push. A PR that changes no game code (every path on the `tools/test_architecture/ci_no_code_skip.py` allowlist)
@@ -575,7 +567,7 @@ option changes a rule the owner set.
    `docs/guides/agent_session_reset_boundaries.md` ("Moving sessions between machines"), the only place that prescribes it.
 2b. **Run the CI lanes your diff touches, before the push** (`TCK-20261014-PRE-PUSH-CI-LANE-PARITY`): `python3 -m tools.delivery.ci_lanes`
    lists them (`--run` runs them and exits non-zero on a failing lane). It reads `.github/workflows/test.yml`, so there is no
-   copied lane list: path-filtered lanes (perf-cert-arena, migration-lanes, scenario-lane, frontend, docker-build) are evaluated
+   copied lane list: path-filtered lanes (perf-cert-arena, migration-lanes, scenario-lane, frontend, dashboard-frontend, docker-build) are evaluated
    from the `changed-files` regexes, and every unfiltered lane is reported as running on any diff (never "not affected"), with a
    *hint* where a changed file sits under its pytest paths. Changed files are `git diff --name-only origin/main...HEAD`
    (committed only; uncommitted paths are warned about), a failed diff or evaluation reports `runs (fail-open)` as CI does, and

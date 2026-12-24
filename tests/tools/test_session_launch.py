@@ -87,8 +87,8 @@ def test_build_command_forms():
 
 
 @pytest.mark.parametrize("resume", [None, "abc-123"])
-def test_only_the_two_pilot_instances_get_the_compaction_window(resume):
-    """TCK-20261222-CONTEXT-PILOT-SWITCH-ON (owner, #1093 7944111649)."""
+def test_only_the_five_named_instances_get_the_compaction_window(resume):
+    """TCK-20261222-CONTEXT-PILOT-SWITCH-ON (owner, #1093 7944111649), extended by #1093 7999264225."""
     pilot = []
     for role in ROSTER.roles:
         for instance in ln.instance_ids(role.role, role.max_sessions):
@@ -97,7 +97,8 @@ def test_only_the_two_pilot_instances_get_the_compaction_window(resume):
             if "--autocompact" in cmd:
                 pilot.append(instance)
                 assert cmd[cmd.index("--autocompact") + 1] == env["SEAT_AUTOCOMPACT_WINDOW"] == "283000"
-    assert sorted(pilot) == ["testing-implementer", "testing-planner"]
+    assert sorted(pilot) == ["rpg-implementer-ubuntu", "rpg-implementer-ubuntu-2", "rpg-implementer-ubuntu-3",
+                             "testing-implementer", "testing-planner"]
 
 
 def test_every_roster_role_has_the_generated_agent_file_the_launcher_names():

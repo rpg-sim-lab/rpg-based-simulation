@@ -6,8 +6,8 @@
 
 The number is `real_token_usage.context_of` of the newest transcript's last main-chain assistant row with non-zero usage:
 input + cache write + cache read, output tokens not counted. A failed call is written with zero usage and is skipped.
-`context_warning()` is the check `seat_hook.py` runs inside a session. The two pilot seats of
-TCK-20261217-CONTEXT-PILOT get a note line at 225k and, when launched with a compaction window, a carry-on line at 250k
+`context_warning()` is the check `seat_hook.py` runs inside a session. The compaction-window seats
+(`COMPACTION_PILOT_SEATS`, from TCK-20261217-CONTEXT-PILOT) get a note line at 225k and, when launched with a compaction window, a carry-on line at 250k
 (their reset line returns at 275k). Transcripts are only read; no message text is kept.
 """
 from __future__ import annotations
@@ -38,7 +38,9 @@ MARKER_DIR = "context_over"  # under the session state root; the underscore keep
 ROWS_FILE = "context_over.jsonl"
 _NAME_ROWS = ("agent-name", "custom-title")
 NOTE_WARNING_AT = 225_000
-COMPACTION_PILOT_SEATS = ("testing-planner", "testing-implementer")  # exact instances; `-2` is not in
+# Exact instances, never a role: an instance that is not listed is not in (#1093 7982978801, 7999264225).
+COMPACTION_PILOT_SEATS = ("testing-planner", "testing-implementer",
+                          "rpg-implementer-ubuntu", "rpg-implementer-ubuntu-2", "rpg-implementer-ubuntu-3")
 PILOT_AUTOCOMPACT_WINDOW = 283_000
 PILOT_FALLBACK_AT = 275_000  # no compaction by here: the reset line returns
 PILOT_WINDOW_ENV = "SEAT_AUTOCOMPACT_WINDOW"  # set by launch.py together with the flag

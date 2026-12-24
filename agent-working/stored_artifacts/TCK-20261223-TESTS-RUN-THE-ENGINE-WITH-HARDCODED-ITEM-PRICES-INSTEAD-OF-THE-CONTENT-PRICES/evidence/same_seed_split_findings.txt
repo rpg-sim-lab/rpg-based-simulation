@@ -1,0 +1,27 @@
+# Same commit/world/seed, different end: the item price table differs (pytest conftest vs CLI). Not process nondeterminism.
+
+## Q1 path
+- [executed, sells.py] t689 entity 1 sells 3 herb at 20001: cell 6 gold, test 3. Same split t717 (entity 3). These are the first sales of the run.
+- [read] building_services.service_delta -> shop_sale.plan_sale (total = units*price) -> shop.shop_price -> MarketSystem.calculate_price:
+  max(1, int(base * region * building * 0.8)); base = ItemRegistry.get("herb").value (src/core/items.py).
+  conservation._shop_sell_result moves gold_delta as given. No src code or data yaml sets price_modifiers, so the modifiers are 1.0.
+- [executed, reg.py: import only, both frozen arm trees] herb value: CLI 3 -> unit 2; test table 1 -> unit 1. 3 herbs: 6 vs 3.
+- [read] cause: tests/conftest.py builds _CANONICAL_ITEMS = {**post_bootstrap, **pre_bootstrap}; the autouse fixture _reset_item_registry
+  installs it before each test. The hardcoded defaults (value 1) override the catalog. calibrate_simq as a CLI has the catalog table.
+  Worktree HEAD has the same merge in _take_src_snapshot. The fixture docstring's "refine() calls ItemRegistry.bootstrap on every run" matches no call in src.
+- [executed] catalog items that differ: herb 3/1, iron_ore 12/1, iron_sword 80/1, steel_sword 144/1, leather_armor 25/1, wooden_staff 10/1,
+  wood 2/1 and stone 2/1 (same sell price 1), some weights; 11 extra legacy ids exist in the test table (reg_*_cli.txt vs reg_*_test.txt).
+## Q2 PR 1241: different
+- [executed, ptx.py] processed ids up to t689: 7 ids, at most 1 per tick, same order and same sets in both runs.
+- [read] apply.py only appends to processed_transaction_ids, no trim; the sale has transaction_id null, so no dedup touches it.
+## Q3 control
+- [executed] t859 first sale, 4 herb: 8 vs 4; hash differs from t860. Same cause. Wood sales pay the same on both.
+## Q4
+- [executed, fp2.py] 042 is test_urban_political_selfmodel_probe_seed42_200t (other profile flags). Against its own cell
+  urban_political_selfmodel_probe_seed42_200t__k0: 200/200 hashes equal on both arms. cmp.py paired it with the wrong cell.
+- [executed] 039 is NOT a variant [read: same world, profile, flags, audit_mode]: first sale t687, 3 herb, 6 vs 3, hash differs t688. Same cause.
+## Whole set
+- [executed, cmp_out.txt + fp2.py] of 15 test/cell pairs per arm, 13 are hash-identical every tick (042 against its right cell); only 039 and 040 split.
+- [inference] these were separate processes with random hash seeds, so no process nondeterminism reached the state hash in those 13.
+## Not measured
+- No rerun with the table corrected. Confirming run: test 040 with _CANONICAL_ITEMS = post-bootstrap table; expect every fingerprint equal to the k0 cell and SOCIAL 13.776.

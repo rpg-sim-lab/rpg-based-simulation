@@ -129,7 +129,7 @@ Check each condition. Mark PASS, FAIL, or N/A with evidence.
 6. **Docs updated if behavior changed**
    - If simulation logic changed: check that `docs/mechanics/` chapter was updated.
    - If API changed: check schema/presenter docs updated.
-   - If parity changed: check `docs/parity_ledger/` updated (at minimum the relevant YAML file).
+   - Do not require `docs/parity_ledger/` rows: they are updated once per milestone.
 
 7. **`agent-working/tickets/working_log.csv` entry added**
    - Run `python3 tools/working_log_writer.py --export | grep "<ticket_id>"` (CSV rows plus rows still pending in

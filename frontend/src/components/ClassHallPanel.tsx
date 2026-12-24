@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X, ChevronDown, ChevronRight, Swords, Shield, Crosshair, Wand2, Sword, ArrowRight, Lock, Star } from 'lucide-react';
 import type { Building } from '@/types/api';
-import { useMetadata } from '@/contexts/MetadataContext';
+import { useMetadata } from '@/contexts/useMetadata';
 import type { ClassEntry, SkillDefEntry } from '@/types/metadata';
 
 /* ========================================================================= */

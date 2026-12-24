@@ -1,0 +1,2 @@
+{"ts":"2026-12-23T15:09:47.827066Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu-2","path":".github/workflows/slow-regression.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T18:35:51.692054Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu-2","path":".github/workflows/test.yml","basis":"mention","attempt":true}

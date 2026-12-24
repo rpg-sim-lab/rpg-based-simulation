@@ -259,18 +259,18 @@ EXPECTED_DISTINCT_POPULATED_FACTIONS: dict[str, int] = {
     "wilderness_survival": 3,
     "sandbox_world": 4,
     "highland_traverse": 3,
-    "urban_political": 4,
+    "urban_political": 3,  # 8d: the hero trio are the town council's people, so hero_guild has no population here
     "dungeon_crawl": 2,  # TCK-20261004-CLOSED-P1-BALANCE-FIX-WRITTEN-TO-NON-RUNNING-WORLD-DEFINITION: the accepted 2-module remedy now runs; was 4, a faithful count of the unintended 4-module world that ran
     "swamp_border_world": 5,
-    "simq_routing_test": 5,
+    "simq_routing_test": 4,  # 8d, as urban_political
     "frontier_living_world": 7,
     "generated_frontier_3_42": 7,
     "frontier_extended": 10,
     # new — TCK-20260704-SIMQ-CORPUS-STRESS-WORLDS (re-confirmed against each world's own
     # world_compile_report.json, not eyeballed from world.yaml).
-    "crowded_frontier": 6,
+    "crowded_frontier": 5,  # 8d, as urban_political
     "resource_dense_basin": 4,
-    "frontier_marches": 10,
+    "frontier_marches": 9,  # 8d, as urban_political
 }
 
 # The 10 modules Step 4 (of the corpus-uplift ticket this constant originates from) brought
@@ -847,6 +847,8 @@ def test_unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative_grade_sta
         # ~700 mislabeled AI-goal-transition events counted as fake quest activity. Post-fix,
         # this world's profile does not enable ENABLE_GUILD_QUEST_GENERATION, so real quest
         # events are correctly 0 -- 3 fresh trials measured [-0.001, 0.0, 0.0].
+        # The flag was OFF here when this was measured. Since TCK-20260913-FEATURE-FLAG-DEFAULT-DOES-NOT-PROPAGATE-TO-STATE-FEATURE-FLAGS
+        # a kernel run has it ON unless the profile or the state sets it OFF.
         "NARRATIVE": _anchor("unit_selfmodel_pilot_seed42_1000t", "NARRATIVE"),
     }
 
@@ -1285,6 +1287,8 @@ def test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability()
         # sovereignty-shift within 200 ticks, so real NARRATIVE activity is correctly 0
         # (TCK-20260817-STANDARD-SIMQ-NARRATIVE-EVENT-EMISSION-REGRESSION-FRONTIER's
         # investigation confirmed the emission pipeline itself is intact and correct).
+        # The flag was OFF here when this was measured. Since TCK-20260913-FEATURE-FLAG-DEFAULT-DOES-NOT-PROPAGATE-TO-STATE-FEATURE-FLAGS
+        # a kernel run has it ON unless the profile or the state sets it OFF.
         "NARRATIVE": _anchor("generated_frontier_3_42_seed123_200t", "NARRATIVE"),
     }
 
@@ -1577,6 +1581,8 @@ def test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stabi
         # fix (which correctly stopped mislabeling AI strategic goals as fake quests). This
         # world's profile does not enable ENABLE_GUILD_QUEST_GENERATION and reaches no WAR/
         # sovereignty-shift within 200 ticks, so real NARRATIVE activity is correctly 0.
+        # The flag was OFF here when this was measured. Since TCK-20260913-FEATURE-FLAG-DEFAULT-DOES-NOT-PROPAGATE-TO-STATE-FEATURE-FLAGS
+        # a kernel run has it ON unless the profile or the state sets it OFF.
         "NARRATIVE": _anchor("frontier_extended_seed123_200t", "NARRATIVE"),
     }
 
@@ -1782,6 +1788,8 @@ def test_frontier_living_world_seed123_200t_combat_narrative_grade_stability() -
         # fix (which correctly stopped mislabeling AI strategic goals as fake quests). This
         # world's profile does not enable ENABLE_GUILD_QUEST_GENERATION and reaches no WAR/
         # sovereignty-shift within 200 ticks, so real NARRATIVE activity is correctly 0.
+        # The flag was OFF here when this was measured. Since TCK-20260913-FEATURE-FLAG-DEFAULT-DOES-NOT-PROPAGATE-TO-STATE-FEATURE-FLAGS
+        # a kernel run has it ON unless the profile or the state sets it OFF.
         "NARRATIVE": _anchor("frontier_living_world_seed123_200t", "NARRATIVE"),
     }
 
@@ -1880,6 +1888,8 @@ def test_frontier_marches_seed42_200t_narrative_grade_stability() -> None:
         # profile does not enable ENABLE_GUILD_QUEST_GENERATION and reaches no WAR/
         # sovereignty-shift within 200 ticks, so real NARRATIVE activity is correctly 0,
         # deterministically (no session-position variance observed post-fix).
+        # The flag was OFF here when this was measured. Since TCK-20260913-FEATURE-FLAG-DEFAULT-DOES-NOT-PROPAGATE-TO-STATE-FEATURE-FLAGS
+        # a kernel run has it ON unless the profile or the state sets it OFF.
         "NARRATIVE": _anchor("frontier_marches_seed42_200t", "NARRATIVE"),
     }
 

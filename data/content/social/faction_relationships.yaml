@@ -162,26 +162,6 @@
     resource_competition: "high"
 
 # STATE: ADDITIONAL
-- id: "hero_guild_to_goblin"
-  source_faction: "hero_guild"
-  target_faction: "goblin_warband"
-  relationship_model: "defender_raider_conflict"
-  axes:
-    hostility: "high"
-    trust: "none"
-    resource_competition: "medium"
-
-# STATE: ADDITIONAL
-- id: "goblin_to_hero_guild"
-  source_faction: "goblin_warband"
-  target_faction: "hero_guild"
-  relationship_model: "threat_avoidance"
-  axes:
-    hostility: "high"
-    fear: "high"
-    trust: "none"
-
-# STATE: ADDITIONAL
 - id: "orc_to_goblin"
   source_faction: "orc_clan"
   target_faction: "goblin_warband"
@@ -290,26 +270,6 @@
     respect: "none"
 
 # STATE: ADDITIONAL
-- id: "hero_to_town"
-  source_faction: "hero_guild"
-  target_faction: "town_council"
-  relationship_model: "protector_patron"
-  axes:
-    hostility: "none"
-    trust: "high"
-    trade_affinity: "medium"
-
-# STATE: ADDITIONAL
-- id: "town_to_hero"
-  source_faction: "town_council"
-  target_faction: "hero_guild"
-  relationship_model: "patron_employer"
-  axes:
-    hostility: "none"
-    trust: "high"
-    trade_affinity: "medium"
-
-# STATE: ADDITIONAL
 - id: "arcane_to_dwarves"
   source_faction: "arcane_circle"
   target_faction: "dwarven_mine_clan"
@@ -339,6 +299,19 @@
     trust: "none"
     fear: "low"
     territorial_conflict: "high"
+
+# STATE: ADDITIONAL
+# Contextual, not standing: an attacked townsperson fights back or flees (AGENCY-07, "when to fight back"; M1 item 8, stage 8d).
+# It is wider than self-defence. Tactics count a lizardfolk as hostile within 5 tiles or once in a fight; goal scoring counts any one the
+# townsperson perceives, up to 10 tiles away and before any hit, so a townsperson may choose to go and fight it.
+- id: "town_to_swamp_tribe"
+  source_faction: "town_council"
+  target_faction: "swamp_tribe"
+  relationship_model: "contextual_border_unease"
+  axes:
+    hostility: "medium_contextual"
+    trust: "none"
+    territorial_conflict: "medium"
 
 # STATE: ADDITIONAL
 - id: "spirit_court_to_forest"
@@ -704,9 +677,9 @@
     respect: "medium"
 
 # STATE: ADDITIONAL
-- id: "forest_wardens_to_hero_guild"
+- id: "forest_wardens_to_town_council"
   source_faction: "forest_wardens"
-  target_faction: "hero_guild"
+  target_faction: "town_council"
   relationship_model: "allied_protector_kinship"
   axes:
     hostility: "none"
@@ -715,8 +688,8 @@
     kinship: "medium"
 
 # STATE: ADDITIONAL
-- id: "hero_guild_to_forest_wardens"
-  source_faction: "hero_guild"
+- id: "town_council_to_forest_wardens"
+  source_faction: "town_council"
   target_faction: "forest_wardens"
   relationship_model: "allied_protector_kinship"
   axes:
@@ -744,26 +717,6 @@
     hostility: "none"
     trust: "medium"
     trade_affinity: "medium"
-
-# STATE: ADDITIONAL
-- id: "merchants_to_hero_guild"
-  source_faction: "merchant_league"
-  target_faction: "hero_guild"
-  relationship_model: "trade_positive"
-  axes:
-    hostility: "none"
-    trust: "high"
-    trade_affinity: "high"
-
-# STATE: ADDITIONAL
-- id: "hero_guild_to_merchants"
-  source_faction: "hero_guild"
-  target_faction: "merchant_league"
-  relationship_model: "trade_positive"
-  axes:
-    hostility: "none"
-    trust: "high"
-    trade_affinity: "high"
 
 # STATE: ADDITIONAL
 # AC#3: neutral's first-ever explicit relationship entry. hostility MUST stay "none" —
