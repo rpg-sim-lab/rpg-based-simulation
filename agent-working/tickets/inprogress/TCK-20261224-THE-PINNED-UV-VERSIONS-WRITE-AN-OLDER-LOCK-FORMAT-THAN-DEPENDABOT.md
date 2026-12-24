@@ -1,0 +1,97 @@
+---
+status: active
+layer: testing
+authority: P1
+audience: agent
+ticket_id: TCK-20261224-THE-PINNED-UV-VERSIONS-WRITE-AN-OLDER-LOCK-FORMAT-THAN-DEPENDABOT
+phase: inprogress
+date: 2026-12-24
+tags: [testing]
+---
+
+# TCK-20261224-THE-PINNED-UV-VERSIONS-WRITE-AN-OLDER-LOCK-FORMAT-THAN-DEPENDABOT
+
+## Title
+CI, the backend image and the host use a uv that keeps the lock file format Dependabot writes
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+chore
+
+## Priority
+P2
+
+## Route
+R2
+
+## Estimate
+files 15; src none; layers 1
+
+## Request Summary
+Source: testing-planner, 2026-12-24, from the lead's question on #1286 (prek 0.6.2, locust 2.48.0). Status: ready. Picked up under #1093 8015742335 (no src, data or config change). #1286 waits for this ticket.
+
+Dependabot now writes `uv.lock` with format revision 5; main has revision 3. CI and the backend image pin uv 0.11.2, `rpg-stage.yml` pins 0.11.21, and the u24 host has 0.11.21. The CI of #1286 is green, so 0.11.2 reads and installs revision 5. By uv's own issue #22911, an older uv that changes the file writes its own older revision back without a warning, and `uv lock --check` and `uv sync --locked` do not notice. From uv 0.14.0 on, uv refuses to lower the revision. So if #1286 merged now, the format would switch back and forth with every relock.
+
+## Scope
+1. Choose one uv version that writes revision 5 or later, and say why (read the release notes from 0.11.2 to that version for breaking changes).
+2. Move every pin to it: the `setup-uv` steps in `.github/workflows/`, the uv image and digest in `docker/backend.Dockerfile`, and the comments that name the versions. `rpg-stage.yml` follows the host's version: ask rpg-planner before changing it.
+3. Add the lock's revision to an existing uv or lock-file test, so that a relock with an older uv turns CI red.
+4. Write the exact commands for updating uv on the hosts into the ticket. The hosts are shared: each host's lead picks a moment with no job running.
+
+## Out of Scope
+- The version bumps of #1286 themselves.
+- Any other package version, and Python's version.
+
+## Acceptance Criteria
+1. One uv version is pinned in all workflows and in the backend image (the image build job is green), or the ticket gives the reason for each exception.
+2. CI is green with the new version on a lock file of revision 5.
+3. A test fails when `uv.lock` goes back to an older revision (shown once with revision 3).
+4. The hosts' update commands are in the ticket, and both leads have them.
+
+## Related Tickets
+- TCK-20261008-BACKEND-IMAGE-BUILDS-FROM-UV-LOCK (done; it ties the image's uv to CI's)
+
+## Related Docs
+- `docs/guidelines/agent_working_environment.md`
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- `.github/workflows/`, `docker/backend.Dockerfile`, `uv.lock`
+- `tests/static/test_ci_uv_install.py`
+
+## Assumptions / Open Questions
+- That 0.11.2 and 0.11.21 write revision 3 is inferred from main's lock file and uv's issue tracker; no relock was run.
+- Measurement kits compare tool versions and environment digests: check with rpg-planner that a new uv does not make a running comparison invalid.
+
+## Durable state, lifecycle and clocks
+N/A: no src change
+
+## Problem
+The pinned uv versions are older than the one Dependabot uses, so the lock file format would flip back and forth.
+
+## Approach
+One newer uv everywhere, and a test that holds the format.
+
+## Revert Path
+Revert the commit: the old pins and the old lock file return together.
+
+## Implementation Notes
+- Version 0.14.0 (fallback 0.13.17). Plan approved by testing-planner, 2026-12-24.
+- `rpg-stage.yml` stays at 0.11.21 until rpg-planner answers; it is the named exception in the one-version test.
+- Host update, after the merge, one host at a time through the two leads, with no job running:
+  - u24: `uv self update 0.14.0 --system-certs`, then `uv --version`.
+  - ubuntu: `uv self update 0.14.0`, then `uv --version`.
+  - If `self update` refuses (uv not from the standalone installer), the lead reports it.
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
