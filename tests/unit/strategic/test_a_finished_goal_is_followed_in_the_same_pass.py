@@ -4,7 +4,7 @@ One row per way a pass ends a goal. The goal competition is replaced by one fixe
 """
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import fields, replace
 
 import pytest
 
@@ -119,6 +119,11 @@ def test_the_pass_that_ends_a_goal_chooses_the_next_one(monkeypatch, ending):
     assert after.projects[after.current_project_id].kind == winner.kind
 
 
+#: strategic fields the view is allowed to hold differently from the applied state: none. An ending that starts to write a field the view does
+#: not overlay fails the row below; name it here only if no goal pass reads it.
+VIEW_MAY_DIFFER: frozenset[str] = frozenset()
+
+
 @pytest.mark.parametrize("ending", ENDINGS)
 def test_the_view_the_second_choice_reads_matches_what_the_authoritative_apply_stores(monkeypatch, ending):
     build, winner = ENDINGS[ending]
@@ -131,8 +136,8 @@ def test_the_view_the_second_choice_reads_matches_what_the_authoritative_apply_s
 
     assert goal_end._ended_record(hero, first) is not None
     view, stored = goal_end._staged_view(hero, first).strategic, _applied(hero, first)
-    for field in ("projects", "blockers", "leads", "concerns", "boredom", "current_project_id", "current_objective_id"):
-        assert getattr(view, field) == getattr(stored, field), field
+    differing = [f.name for f in fields(view) if getattr(view, f.name) != getattr(stored, f.name) and f.name not in VIEW_MAY_DIFFER]
+    assert not differing, differing
 
 
 @pytest.mark.parametrize("ending", ENDINGS)
