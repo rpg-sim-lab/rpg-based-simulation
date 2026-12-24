@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER
-phase: open
+phase: done
 date: 2026-09-13
 tags: [cognition, combat]
 ---
@@ -33,12 +33,10 @@ tags: [cognition, combat]
 No entity can learn that one kind of creature is more dangerous than another — nothing in the simulation ties a danger assessment to an enemy *kind*, so every combat capability estimate falls back to the same hardcoded table regardless of what an entity has actually fought
 
 ## Status
-OPEN — **previously BLOCKED on a user-level decision, 2026-09-13.** Ran the declared-intent check before building
-anything, per instruction: checked the Mechanics Bible, parity ledger,
-`docs/cognition/capability_and_knowledge_contract.md`, and Epic 4.2's own scope. **Nothing declares
-that entities should learn per-enemy-kind danger from combat experience.** See Implementation Notes
-for the full evidence. Stopping here rather than designing or building a learning mechanism nobody
-specified — reported for a decision rather than proceeding.
+DONE
+
+Re-scoped 2026-12-22 (see Assumptions). The 2026-09-13 block ("nothing declares that entities should learn per-kind danger") is answered by
+`docs/plans/systemic_world/m1_kernel_spec_items_2_6.md` item 2 point 5.
 
 ## Tier
 standard
@@ -109,13 +107,11 @@ investigation's own gap resolved first, or a different producer altogether.
   `KnowledgeFact` is chosen as the producer, but does not reopen or duplicate it.
 
 ## Acceptance Criteria
-- [ ] A real design decision on whether and how to build a per-enemy-kind danger-tracking
-      mechanism, brought to peer/user review before implementation.
-- [ ] If built: real test coverage proving `enemy_data` changes a real capability estimate for a
-      genuinely-encountered enemy kind, distinct from the hardcoded-table fallback.
-- [ ] If not built: `docs/cognition/capability_and_knowledge_contract.md` updated to document the
-      current always-empty/hardcoded-fallback state plainly.
-- [ ] No implementation without the design decision above.
+The September criteria about `enemy_data` are void (that field no longer exists); replaced 2026-12-22 by `plan.md` section 9:
+- [x] A decisive encounter writes one typed record through the apply path, on both executor routes.
+- [x] The judgement of a KIND_BELIEF observer changes by that record, and a body with none judges as before.
+- [x] Probe counts B1, B2 and B3 are 0 (see Test Summary; B3 does not cover a body that dies that tick).
+- [x] Docs, parity and divergence updated in the same PR.
 
 ## Related Tickets
 - `TCK-20260912-CAPABILITY-CONTEXT-REGION-ENEMY-DATA-ALWAYS-EMPTY` (done — the ticket whose own
@@ -132,7 +128,7 @@ investigation's own gap resolved first, or a different producer altogether.
   need to update either way)
 
 ## Related Stored Artifacts
-None yet — standard tier, staging artifacts created when picked up.
+`agent-working/stored_artifacts/TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER/` (investigation.md, plan.md, test_plan.md).
 
 ## Related Code Areas
 - `src/cognition/capability_estimate.py` (`CapabilityContext.enemy_data`, `_ENEMY_DANGER` hardcoded
@@ -148,6 +144,22 @@ None yet — standard tier, staging artifacts created when picked up.
   "learns" an enemy kind's danger by surviving or losing to it) versus some other mechanism — not
   decided here.
 - 2026-11-14 (rpg-planner): Moved under TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC by the owner (#715 6875278006) when TCK-20261007-EPIC-DECISION-CORE-LIVE-MOTIVATION-AND-HONEST-FIGHT-OR-FLEE-INPUTS closed. Re-scoped at dispatch: measured in M1-COARSE-PROPERTY-BANDS-AND-THE-APPRAISAL. The appraisal by property bands (KNOW-04: power and danger) may be the declaration this ticket found missing in 2026-09.
+
+- 2026-12-22 (rpg-implementer-3, dispatched by rpg-planner as M1 item 2 PR3): **re-scoped**. The September design question is answered by
+  `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md` item 2 point 5 (`KindExperience`). After PR #1203, `CapabilityContext.enemy_data` and `_ENEMY_DANGER`
+  no longer exist, so AC 2 and 3 above are replaced by the acceptance criteria in the staging `plan.md`. Code is held until the planner's GO.
+
+## Durable state, lifecycle and clocks
+- New: one learned danger rating per species per body (`plan.md` sections 1, 4, 5). Clock: the tick. It does not go out of date in M1.
+
+## Problem
+A body's belief about how dangerous a species is never changes, whatever it lives through.
+
+## Approach
+Record a typed fact on a decisive encounter, in the apply path; the one power judgement reads it over common knowledge.
+
+## Revert Path
+Revert the PR; a checkpoint written with the new field is refused by the older code.
 
 ## Implementation Notes
 Ran the declared-intent check before writing any code, per explicit instruction. Full evidence in
@@ -207,15 +219,82 @@ No `registries/mechanisms.yaml` entry exists for `capability_estimate`/`enemy_da
 against — verified via direct grep — so there is no stale-registry-verdict shape here, unlike
 `camp`/`demographic_cohort_cycle` this same pass.
 
+**2026-12-22, function-length ceilings (accepted by rpg-planner):** two statements' lines were joined so a function stays under its baseline ceiling:
+the return of `KnowledgeModelService.assimilate`, and the `fight_blows`/`learned_set` fields in `TrustBoundaryPhase.strip`. No baseline row was edited.
+
+**2026-12-23, test notes (executed on the host queue):**
+- Two tests went red only under load and passed alone on 565bf11ff: `test_live_health_api` (connection refused under `-n 4`; 4.63s alone) and the orphan-check real-corpus
+  test (8.30s alone against 80.7s in the full run).
+- XPASS seen: `test_quest_starts_in_urban_political`, `test_a_kill_leads_to_the_meal...`.
+- For testing-planner: `tests/tools/test_delivery_pr_render.py` and `tests/agent_replay/test_no_mutation_snapshot.py` collide on a probe file when run together; the PR-render file passes alone.
+
 ## Test Summary
-_(pending — classification only this pass; no test authored or run beyond the `_ENEMY_DANGER`
-code-path confirmation above, which is a direct code read, not a test)_
+Learned-people probe, 2026-12-23 (executed, q334; kit 608c0fd5, evidence 831921c91, under e96fb72b9, base c43df02e0; urban_political s42/s44 and
+frontier_living_world s42, 7,200 ticks): every plain/spy pair hash-equal, 0 blind, 0 errors. 118 human>human learning moves; all 141 (outcome, body learned from)
+rows are enemy factions. now_can flips 54: 50 enemy, 0 neutral, 4 same faction (3 pairs, none followed by the learner attacking). now_cannot 65: 44 enemy, 21 same faction.
+Killing faction pairs: none on head that base lacks. Human-on-human kills base -> head over the three cells: 72 -> 58 (hero_guild>bandit_company 2 -> 0).
+Limits: three of the nine cells; pairs are compared by faction only; "enemy" is catalog hostility without the fight itself; the choice is not re-run without the rating.
+
+Full learned-counts probe, 2026-12-23 (executed, host jobs q317 -> q322 -> q333, kit sha ce84136d, evidence 4f51b65b8, under e96fb72b9;
+3 worlds x seeds 42-44, 7,200 ticks, rc 0): every plain/spy pair hash-equal, no blind spy or error, B1-B3 = 0, no EMPTY path.
+239 fought combat deaths: 104 taught no body, 126 one, 9 two or more. 184 human>human learned moves (own power band 0: 35, 1: 115, 2: 34).
+A learned rating flipped a human-on-human "can I win" answer to yes on 110 (tick, observer, other) and to no on 70.
+Not answered by this probe: which humans the learners are (no id, faction or role recorded), and whether a flip to yes led to an attack on a
+non-enemy (no intent or target recorded). B3 = 0 does not cover a body that dies that tick.
+
+Test sweep on the host queue (executed, q385, head 9172badd6): unit, integration, mechanic scenarios, architecture, other importers, mypy and code health;
+5 reds, all SimQ grade tests listed as known reds on main (rpg-planner accepted the run).
+
+Pre-PR run (executed, q390, head 0c4de78fe, main merged): 163 passed, 0 failed. Scenario: `tests/integration/pipeline/test_learned_danger_through_the_real_kernel.py`
+(real kernel, no feature flags, both executors) with a control where blows under the decisive fraction teach nothing; plus the five changed unit test files.
+
+Review notes fixed (PR #1275, comment 8025906028): a blow counts toward a kill only for the hp the victim still had when it landed, over all attackers in apply
+order (new unit test, both orders); the real-kernel kill test now checks that the judgement of a stranger of the species drops one band.
 
 ## Files Changed
-_(pending — no `src/` change; classification only)_
+- `data/content/strategy/power_settings.yaml`
+- `docs/cognition/capability_and_knowledge_contract.md`
+- `docs/event_ledger/entity.yaml`
+- `docs/guidelines/intentional_divergences.md`
+- `docs/mechanics/04_strategic_cognition.md`
+- `docs/parity_ledger/combat_movement.yaml`
+- `docs/parity_ledger/strategic_cognition.yaml`
+- `docs/plans/deferred_tuning_decisions_register.md`
+- `docs/plans/systemic_world/cognition_milestone_design.md`
+- `docs/plans/systemic_world/m1_kernel_spec_items_2_6.md`
+- `docs/world_rules/knowledge-agency/knowledge-information.md`
+- `registries/mechanisms.yaml`
+- `src/api/presenters/state_presenter.py`
+- `src/cognition/common_knowledge.py`
+- `src/cognition/knowledge_model.py`
+- `src/content/power_settings.py`
+- `src/content/schema.py`
+- `src/core/fight.py`
+- `src/core/self_model.py`
+- `src/core/update_models/combat.py`
+- `src/core/updates.py`
+- `src/domains/campaigns/orchestrator.py`
+- `src/domains/campaigns/state.py`
+- `src/domains/campaigns/survivor_rebuild.py`
+- `src/engine/access_audit/declarations.py`
+- `src/engine/checkpoint_fields.py`
+- `src/engine/combat.py`
+- `src/engine/patches.py`
+- `src/engine/pipeline_phases/fight_record.py`
+- `src/engine/pipeline_phases/kind_experience.py`
+- `src/engine/pipeline_phases/lead_contradiction.py`
+- `src/engine/pipeline_phases/trust.py`
+- `src/observability/event_shapers.py`
+- `tests/integration/pipeline/test_learned_danger_through_the_real_kernel.py`
+- `tests/unit/engine/test_checkpoint_group_fields.py`
+- `tests/unit/engine/test_checkpoint_schema.py`
+- `tests/unit/engine/test_kind_experience.py`
+- `tests/unit/engine/test_power_judgement.py`
+- `tests/unit/tools/test_mechanism_registry_completeness_check.py`
 
 ## Completion Summary
-_(pending closure — `UNDECLARED` verdict recorded above by the classifying pass; this ticket's own
-AC-1 "real design decision... brought to peer/user review" remains genuinely open and is NOT
-resolved by this classification, which only answers the epic's reachability axis, not this ticket's
-own design question)_
+A body now learns a species' danger from its own decisive encounters: one typed `LearnedRating` per species, written in the apply path, moving the
+belief one level and staying within one band of the body's own power; the power judgement reads it ahead of common knowledge (divergence 2.289,
+STRAT-376). Disclosed: a body that wins easily gets bolder toward strangers of that species, people included (the learned-people probe saw 21
+enemy now_can attacks with no earlier blow and covered 3 of 9 cells). `LearnedRatingPatch` sits in `fight_record.py`. A body dying that tick is not
+counted. No witness or report teaches a rating, and place and hazard danger have no writer.

@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState
+    from src.core.state import AuthoritativeState, EntityState
     from src.scenarios.schema import SimulationScenarioDefinition
     from src.observability.event_recorder import EventRecorder
 
@@ -119,6 +119,12 @@ class CampaignManifest:
 
 
 # ── Orchestrator ───────────────────────────────────────────────────────────────
+
+
+def _carried_attributes(entity: "EntityState") -> Dict[str, int]:
+    """The nine core attributes of ``entity``, as a survivor carries them into the next episode."""
+    names = ("strength", "agility", "vitality", "endurance", "intelligence", "spirit", "wisdom", "perception", "charisma")
+    return {name: getattr(entity.attributes, name) for name in names}
 
 
 class CampaignOrchestrator:
@@ -559,17 +565,7 @@ class CampaignOrchestrator:
                 # equipment + skills, not of evolution_level directly -- without these, a
                 # reconstructed survivor's real accumulated power is lost regardless of carried
                 # level.
-                attributes={
-                    "strength": entity.attributes.strength,
-                    "agility": entity.attributes.agility,
-                    "vitality": entity.attributes.vitality,
-                    "endurance": entity.attributes.endurance,
-                    "intelligence": entity.attributes.intelligence,
-                    "spirit": entity.attributes.spirit,
-                    "wisdom": entity.attributes.wisdom,
-                    "perception": entity.attributes.perception,
-                    "charisma": entity.attributes.charisma,
-                },
+                attributes=_carried_attributes(entity),
                 unspent_ap=entity.identity.unspent_ap,
                 learned_skills=tuple(sorted(entity.identity.learned_skills)),
                 active_breakthroughs=tuple(sorted(entity.identity.active_breakthroughs)),
@@ -578,6 +574,7 @@ class CampaignOrchestrator:
                 veterancy_rank=entity.identity.veterancy_rank,
                 known_recipes=tuple(sorted(entity.identity.known_recipes)),
                 occupation=entity.identity.occupation,
+                learned=tuple(r.to_canonical_dict() for _, r in sorted(entity.self_model.knowledge.learned.items())),
             )
 
         return result
@@ -715,7 +712,7 @@ class CampaignOrchestrator:
         entrypoints' own seed-to-compile relationship — recompiled every episode
         rather than cached once, since each episode already gets a fresh seed).
         """
-        from src.core.state import AuthoritativeState, EntityState
+        from src.core.state import AuthoritativeState
         from src.domains.campaigns.survivor_placement import SurvivorReconstructionContext
         from src.worldbuilding.compiler import WorldCompiler
         from src.worldbuilding.repository import WorldRepository

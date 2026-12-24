@@ -5000,6 +5000,17 @@
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.282.
   support_boundary: 'Unit rows. The party-role effect on formations is measured by the behaviour kit, not by these tests.'
 
+- id: STRAT-376
+  text: 'M1 item 2 (KNOW-04, TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER): a decisive encounter (a loss of more than decisive_hp_fraction of the learner''s max hp to one species in one fight, or a combat death of a body the learner dealt more than that fraction of its max hp to) writes a LearnedRating through the apply path, moving the believed danger one level toward what happened and no further than one band from the learner''s own; one move per species per fight, loss wins. believed_danger_rank reads it before the common-knowledge fact.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/pipeline_phases/kind_experience.py (learned_moves), src/engine/pipeline_phases/fight_record.py (FightRecordPhase, LearnedRatingPatch), src/cognition/common_knowledge.py (believed_danger_level), docs/mechanics/04_strategic_cognition.md Section 13.6, docs/guidelines/intentional_divergences.md Section 2.289.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_kind_experience.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.289.
+  support_boundary: 'Own fights only: no witness and no report teaches a rating. Place and hazard danger have no writer. Keyed by species alone, so people of one species share one rating.'
+
 - id: STRAT-377
   text: 'Background strategic sweep (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT): bodies whose goal pass is due are served before others, and a body that stays eligible is served within max(1, N - s + 1) of its own due passes (N living bodies sharing its due tick, s the smallest sweep slot count over those passes); a birth or death in that group or a change of step restarts the count.'
   status: verified
