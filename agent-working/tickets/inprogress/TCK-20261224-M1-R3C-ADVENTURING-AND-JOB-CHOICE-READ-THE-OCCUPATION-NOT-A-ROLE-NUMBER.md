@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCUPATION-NOT-A-ROLE-NUMBER
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 R3c: quest scoring, job change and coming of age read the declared occupation, not a role number (item 6 stage R3c)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -100,9 +100,14 @@ Read the occupation's role definition from the catalogue, and move the per-role 
 Revert the PR; no state or save change.
 
 ## Implementation Notes
+- Plan v2 with rpg-designer's answers: the profile's role_id tier and the HERO fallback are gone; a body is routed by a written cognition profile, or by its adventuring occupation's default profile.
+- Only the citizen role declares that it may take an open job. A healer or a priest could before (same role number) and may not now.
+- A population with no archetype now writes its role as the body's occupation through the spawner path, as the classic compiler does.
+- The one role read for a body with no occupation is in the AI job-eligibility module, so the name-switch probe sees it.
 
 ## Test Summary
 
 ## Files Changed
+Content schema, validator and roles data; new occupation-role and job-eligibility modules; adventure scorer, scoring and service; job-change scorer, coming of age, lifecycle, strategy completion, routine; resolver; Bible ch04; tests; probe allowlist.
 
 ## Completion Summary
