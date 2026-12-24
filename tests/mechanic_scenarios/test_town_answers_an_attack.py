@@ -87,13 +87,13 @@ def _region_world():
                                _readonly_cache=None, _readonly_entities_cache=None, _region_list_cache=None, _occupancy_map_cache=None)
 
 
-def test_in_a_real_town_region_the_guards_hear_and_come():
-    """Says nothing about the guards striking: they do not (known limit on the ticket)."""
-    kernel = Kernel(profile=PROD_SMALL, state=_region_world(), rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
+def _run_region(state, ticks: int = 80):
+    """(anyone reported, closest distance to the shopkeeper's tile, whether the shopkeeper was hit, each near guard's first report)."""
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
                     executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
     reported, closest, hit_by_attacker, first_report = {}, {}, False, {}
     try:
-        for _ in range(80):
+        for _ in range(ticks):
             kernel.tick_once()
             entities = kernel._state.entities
             hit_by_attacker = hit_by_attacker or ATTACKER in (entities[SHOPKEEPER].combat.last_hit_attackers or ())
@@ -108,6 +108,13 @@ def test_in_a_real_town_region_the_guards_hear_and_come():
     finally:
         kernel.shutdown()
 
+    return reported, closest, hit_by_attacker, first_report
+
+
+def test_in_a_real_town_region_the_guards_hear_and_come():
+    """Says nothing about the guards striking: they do not (known limit on the ticket)."""
+    reported, closest, hit_by_attacker, first_report = _run_region(_region_world())
+
     assert hit_by_attacker, "the attacker must really hit the shopkeeper, or this scenario shows nothing"
     assert {NEAR, MID} <= set(first_report), "no report at all: a guard within earshot never learnt of any danger"
     for guard in (NEAR, MID):
@@ -116,6 +123,17 @@ def test_in_a_real_town_region_the_guards_hear_and_come():
     assert SHOPKEEPER in reported[NEAR] and SHOPKEEPER in reported[MID]
     assert not reported[FAR]
     assert closest[NEAR] < 12 and closest[MID] < 15, "both guards walk towards the shopkeeper's tile"
+
+
+def test_control_with_no_attacker_nobody_reports_and_the_guards_do_not_come():
+    """The same scene without the orc: what the test above asserts comes from the attack, not from the guards' own routine."""
+    world = _region_world()
+    calm = dataclasses.replace(world, entities={i: body for i, body in world.entities.items() if i != ATTACKER}, town_entity_ids=set(world.town_entity_ids) - {ATTACKER})
+
+    reported, closest, hit_by_attacker, first_report = _run_region(calm)
+
+    assert not hit_by_attacker and not first_report and not any(reported.values())
+    assert closest[NEAR] >= 12 and closest[MID] >= 15, closest
 
 
 def test_the_answer_is_deterministic():
