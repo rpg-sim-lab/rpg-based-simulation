@@ -16,6 +16,7 @@ from src.core.updates import (
 )
 from src.engine.apply import ApplyPath
 from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.closing_step import quarry_of
 from src.engine.movement import MovementSystem, SlidingTick
 from src.engine.policy import GovernorPolicy
 
@@ -333,7 +334,7 @@ class MovementPhase:
             if base_cognition is not entity.cognition:
                 entity = replace(entity, cognition=base_cognition)
 
-            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=SlidingTick(None if applied is entity else applied, frozenset(dead_this_tick)))
+            move_updates = MovementSystem.resolve_move(state, entity, nav_target, mode=mode, sliding=SlidingTick(None if applied is entity else applied, frozenset(dead_this_tick), quarry_of(entity, ent_upd, mode, state.entities, refined_entity_updates)))
             for u_id, u_upd in move_updates.items():
                 existing = refined_entity_updates.get(u_id)
                 if existing is not None and existing.new_position is not None and u_upd.new_position is not None:

@@ -16,6 +16,7 @@ from src.core.enums import ReasonCode
 
 from src.engine.felt_swing import felt_lethal_attacker
 from src.engine.building_services import SERVICE_KINDS
+from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
 from src.engine.service_reach import service_tile
 from src.systems.world_systems.navigation import NavigationSystem
@@ -46,6 +47,7 @@ class StepQuery:
     step: Tuple[float, float]
     target_pos: Tuple[float, float]
     move_speed_mult: float
+    quarry: Optional[Quarry] = None  # the body a closing move is after (``src/engine/closing_step.py``); None for every other move
 
 
 def is_evasive_flight(mode: MovementMode, style: int) -> bool:
@@ -135,9 +137,11 @@ def _place_occupied(target_tile: Tuple[int, int], entity: EntityState, state_or_
 class SlidingTick:
     """What the movement phase knows about the tick so far, handed to `MovementSystem.resolve_move` beside the tick-start mover: `defender` is the mover's body with
     its merged update applied (None: nothing merged for it), so an opportunity attack on it is judged on the health it has left after the hits already resolved this tick;
-    `dead` is the set of bodies this tick's merged updates (and the earlier steps of this pass) already left dead: none of them strikes. Defaults keep every other caller as it was."""
+    `dead` is the set of bodies this tick's merged updates (and the earlier steps of this pass) already left dead: none of them strikes; `quarry` is where the body a closing move
+    is after stands now (``quarry_of``). Defaults keep every other caller as it was."""
     defender: Optional[EntityState] = None
     dead: frozenset = frozenset()
+    quarry: Optional[Quarry] = None
 
 
 def _resolve_opportunity_group(updates: Dict[int, EntityUpdate], entity: EntityState, engaged_hostiles: Any, state_or_context: Any, sliding: Optional[SlidingTick]) -> None:
@@ -215,8 +219,10 @@ class MovementSystem:
         state_or_context: Any,
         refusals: Optional[List[ReasonCode]] = None,
     ) -> Optional[Tuple[float, float]]:
-        """The first legal orthogonal sidestep around a rejected step (3.1 of the congestion ladder), or None."""
+        """The first legal orthogonal sidestep around a rejected step (3.1 of the congestion ladder), or None. A closing body waits out a same-tick claim beside its quarry."""
         effective_target, target_pos, move_speed_mult = query.step, query.target_pos, query.move_speed_mult
+        if waits_for_claim(entity, effective_target, query.quarry, state_or_context):
+            return None
         x, y = entity.navigation.position
         dx = effective_target[0] - x
         dy = effective_target[1] - y
@@ -431,8 +437,11 @@ class MovementSystem:
         sliding: Optional[SlidingTick] = None,
     ) -> Dict[int, EntityUpdate]:
         """Evaluate a move intent (`_resolve_move_ladder`) and note, in the same update, that the body is ARRIVED at its stored target (ruling 476631fe, owner #715 7130852946: "arrived this attempt").
+        A closing body whose quarry has already moved into its reach this tick does not step at all (an arrival, not congestion: no update).
         The arrival is measured from the position the body holds BEFORE the step (never from the proposed step: occupancy can reject the move yet keep the navigation update), against the walk's own nav target
         (`has_arrived`, `src/core/arrival.py`), and only while the flag is not already set; the navigation patch stores it with the target it keeps and clears it with any other target."""
+        if sliding is not None and came_into_reach(entity, sliding.quarry, state_or_context):
+            return {}
         result = MovementSystem._resolve_move_ladder(state_or_context, entity, target_pos, mode, sliding=sliding)
         nav = entity.navigation
         if not entity.lifecycle.active or nav.target is None or nav.arrived_this_attempt or tuple(nav.target) != tuple(target_pos) or not has_arrived(nav.position, target_pos):
@@ -507,7 +516,7 @@ class MovementSystem:
 
         if not success:
             # 3.1 Sidestepping (Orthogonal)
-            side_tile = MovementSystem._find_sidestep(entity, StepQuery(effective_target, target_pos, move_speed_mult), state_or_context)
+            side_tile = MovementSystem._find_sidestep(entity, StepQuery(effective_target, target_pos, move_speed_mult, None if sliding is None else sliding.quarry), state_or_context)
             if side_tile is not None:
                 effective_target = side_tile
                 success = True; reason_code = None
@@ -520,7 +529,7 @@ class MovementSystem:
                     success = True; reason_code = None
 
             # 3.3 Reroute (If waiting too long)
-            if not success and entity.navigation.wait_count >= 2:
+            if not success and entity.navigation.wait_count >= REROUTE_WAIT_COUNT:
                 neighbors = [(-1,0),(1,0),(0,-1),(0,1)]
                 neighbors.sort(key=lambda d: LegalityServiceV2.get_manhattan_dist((entity.navigation.position[0]+d[0], entity.navigation.position[1]+d[1]), target_pos))
                 for dx_r, dy_r in neighbors:
