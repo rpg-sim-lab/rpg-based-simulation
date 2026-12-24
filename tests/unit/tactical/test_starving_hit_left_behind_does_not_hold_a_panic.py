@@ -44,13 +44,14 @@ def test_a_starving_wounded_subject_hit_by_a_hitter_out_of_reach_does_not_hold_a
 
 
 def test_the_control_with_the_old_ten_tick_hit_window_holds_the_panic(monkeypatch):
-    import src.engine.tactical_threat as threat
+    import src.engine.decision.danger_reading as danger_reading
 
-    def old_hit_acts_on(hostile, subject, tick):  # the predicate before the reach test
-        hit_tick = subject.combat.last_hit_tick
-        return hit_tick is not None and hostile.id in subject.combat.last_hit_attackers and tick - hit_tick <= threat.NEED_WAKE_CADENCE
+    in_reach = danger_reading._in_reach
 
-    monkeypatch.setattr(threat, "_hit_acts_on", old_hit_acts_on)
+    def hunter_in_reach(entity, other, rules):  # the old hit keeps the hunter engaged where the reach test would let it go
+        return other.id == HUNTER or in_reach(entity, other, rules)
+
+    monkeypatch.setattr(danger_reading, "_in_reach", hunter_in_reach)
     state, merchant = _scene((30.0, 25.0))
     assert _reason(TacticalDecisionSystem.evaluate_entity_intent(state, merchant)) == "PANIC_RETREAT"
 

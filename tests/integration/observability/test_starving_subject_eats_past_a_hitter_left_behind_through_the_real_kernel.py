@@ -5,7 +5,7 @@ tick by a raider five tiles away, idle (no attack or pursue task). The raider is
 regards as hostile on the same path the hit window reads (asserted at every tick before the worker's brain runs, see `_preconditions`), with combat.range 1 so five tiles is beyond its
 reach (`max(1, hostile.combat.range)`, tactical_threat._hit_acts_on). The fixture holds the raider on one tile, asserted unoccupied before each rewrite, and re-stamps the hit each tick, so
 at whichever tick the worker's brain runs the hit is three ticks old. Past the starving line a hit acts only while its hitter can reach the subject, so the worker walks to the inn and eats;
-with the old ten-tick hit window restored (the control) the hit still acts and the worker does not eat in the same ticks.
+where the old hit still counts as engaged at five tiles (the control: the danger reading's reach test answers true for the raider) the worker does not eat in the same ticks.
 
 (A goblin raider, the earlier body, is small: visibility low. A still low-visibility body is never perceived short of touch (PERC-02a, best score .132 < .2), so the worker never counted it a
 hostile and neither the hit window nor its control was exercised.)
@@ -117,13 +117,15 @@ def test_a_starving_wounded_worker_who_can_pay_hit_by_a_raider_that_fell_behind_
 
 
 def test_the_same_paying_worker_with_the_old_ten_tick_hit_window_does_not_eat_in_the_same_ticks(monkeypatch, caplog):
-    import src.engine.tactical_threat as threat
+    """The control: the old hit keeps the raider engaged five tiles off, where the reach test would let it go."""
+    import src.engine.decision.danger_reading as danger_reading
     from src.engine.service_prices import EAT_PRICE_GOLD
 
-    def old_hit_acts_on(hostile, subject, tick):  # the predicate before the reach test: the hit acts for one brain cadence wherever the hitter is
-        hit_tick = subject.combat.last_hit_tick
-        return hit_tick is not None and hostile.id in subject.combat.last_hit_attackers and tick - hit_tick <= threat.NEED_WAKE_CADENCE
+    in_reach = danger_reading._in_reach
 
-    monkeypatch.setattr(threat, "_hit_acts_on", old_hit_acts_on)
+    def raider_in_reach(entity, other, rules):
+        return other.id == RAIDER or in_reach(entity, other, rules)
+
+    monkeypatch.setattr(danger_reading, "_in_reach", raider_in_reach)
     assert _run("d1_hit_reach_cf_pays_control", gold=EAT_PRICE_GOLD) >= 90.0
     _no_hard_law_violation(caplog)
