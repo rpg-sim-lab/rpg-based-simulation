@@ -26,7 +26,7 @@ R2
 ## Estimate
 files 6; src medium; layers 2
 ## Request Summary
-Some peoples' perspectives call others intruders (`contextual_intruder_groups`). `is_hostile_compat` counts an intruder as an enemy when `intruding` is true or a fight is on. Nothing ever sets `intruding`, so the label starts no fight at any distance. The clearest case is the swamp tribe toward the town: its row says hostility `high`, its perspective says intruder, and the perspective wins.
+Some peoples' perspectives call others intruders (`contextual_intruder_groups`). `is_hostile_compat` counts an intruder as an enemy when `intruding` is true or a fight is on. A fight is on when one targets or has hit the other, or when the other is coming for it (a step closer, within 4 tiles). Nothing ever sets `intruding`, so a trespasser that stands or walks past is left alone at any distance. The clearest case is the swamp tribe toward the town: its row says hostility `high`, its perspective says intruder, and the perspective wins.
 Until divergence 2.288 the fight goal hid this, because it asked as if a fight were always on.
 
 **Not dispatched.** It starts new fights, so it needs a design ruling, and it waits until after milestone 1 (rpg-planner, 2026-12-24).

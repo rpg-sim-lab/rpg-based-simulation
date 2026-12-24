@@ -344,7 +344,8 @@ never the raw four-value `Faction` enum. The materialized `ProjectState.kind` st
 
 **Whom a body goes to fight, and what it only watches** (divergence 2.288, `STRAT-378`). A contextual hostility row
 means "an enemy in a fight, or within 5 tiles". Choosing a fight reads the row that way, as tactics and the
-engagement phase do (`COMB-367`): nobody walks over to start a fight with a contextual enemy. Two peoples that
+engagement phase do (`COMB-367`): nobody walks over to start a fight with a contextual enemy. "In a fight" is `is_engaged`:
+the body already targets the other, either hit the other lately, or the other is coming for it (a step closer, within 4 tiles). Two peoples that
 should seek each other out are declared hostile. Every other goal-feeding site asks as if a fight were on, so it
 counts a contextual enemy as far as the site looks. That is on purpose, and none of them starts a fight:
 *   **Present and acting threats** (`perceived_hostiles`): a danger is noticed before it strikes, so a retreat can start in time.
@@ -359,9 +360,9 @@ counts a contextual enemy as far as the site looks. That is on purpose, and none
 The first six keep one answer among themselves.
 
 **Limits.** A perspective that calls another people an intruder has no 5-tile rule: an intruder counts only in a fight or
-when trespass is known, and nothing detects trespass. So such a body never chooses that fight before it is on, at any
-distance: the swamp tribe toward the town, even though its row says `high`, and the beast pack toward the peoples it
-only lives beside (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A hungry animal's hunt does not depend on this: it comes from predation.
+when trespass is known, and nothing detects trespass. So such a body leaves the other alone at any distance until one of them attacks or the other comes for it: the swamp tribe toward the town, even though its row says `high`, and the beast pack toward the peoples it
+only lives beside (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A hungry animal's hunt does not depend on this: it comes from predation. A panic flight still lapses while the hunter
+is near, and the body may then rest or walk back toward it (TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS).
 
 **Retry-on-loss.** When the synthesized candidate loses arbitration (a different candidate
 wins, or `evaluate_project_switch()` itself blocks the switch), no code touches
