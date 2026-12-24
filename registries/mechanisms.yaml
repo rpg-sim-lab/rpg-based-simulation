@@ -1682,6 +1682,10 @@ mechanisms:
       - src/core/decision_bids.py::danger
       - src/content/decision_settings.py::decision_settings
       - src/core/held_intent.py::HeldIntent
+      - src/engine/decision/danger_reading.py::read_danger
+      - src/engine/decision/strike_candidates.py::may_start_on
+      - src/engine/decision/motive.py::engage_motive
+      - src/engine/decision/decide.py::decide
 
   - id: goal_hierarchy
     layer: entity

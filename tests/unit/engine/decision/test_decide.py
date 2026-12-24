@@ -1,0 +1,120 @@
+"""The scored brain's one decision, its carry-on bid and the held intent it writes (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
+Nothing calls it yet. The way out is pinned, so no case turns on the gate world's regions."""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.updates import EntityUpdate
+from src.engine import appraisal, power_judgement
+from src.engine.decision import decide as decide_module
+from src.engine.decision import danger_reading
+from src.engine.decision.decide import carry_on_proposal, decide, with_held_intent
+from src.engine.decision.strike_candidates import chosen_target
+from src.engine.decision.danger_reading import read_danger
+from tests.unit.engine.decision.helpers import FOE, ME, fighter, scene, struck
+from tests.unit.engine.test_power_judgement import DAY, RULES, templates, world  # noqa: F401 (fixtures)
+
+
+@pytest.fixture(autouse=True)
+def _rules(monkeypatch):
+    monkeypatch.setattr("src.engine.decision.danger_reading.power_settings", lambda: RULES)
+    monkeypatch.setattr("src.engine.power_judgement.power_settings", lambda: RULES)
+    monkeypatch.setattr("src.engine.decision.decide.power_settings", lambda: RULES)
+    monkeypatch.setattr(decide_module, "retreat_destination", lambda *a, **k: (1.0, 1.0))
+
+
+def _calm(me):
+    """An average body: half brave, full stamina."""
+    return replace(me, identity=replace(me.identity, personality=replace(me.identity.personality, bravery=0.5)),
+                   stamina=replace(me.stamina, current=me.stamina.max_stamina))
+
+
+def _project(entity, kind, objective_kind, *, status=ObjectiveStatus.ACTIVE, score=100.0, quarry=FOE):
+    objective = ObjectiveState(id="step", kind=objective_kind, target=str(quarry), target_entity_id=quarry, status=status)
+    project = ProjectState(id="p", kind=kind, status=ProjectStatus.ACTIVE, score=score, objectives=[objective], active_objective_id="step")
+    return replace(entity, strategic=replace(entity.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"))
+
+
+def _attacked(world, templates, me=None):
+    me = struck(_calm(fighter(templates, ME, 10)) if me is None else me, FOE)
+    foe = fighter(templates, FOE, 11)
+    state = scene(world, me, foe)
+    return me, state, read_danger(me, state)
+
+
+def test_an_average_body_flees_an_equal_attacker_and_holds_that_intent(world, templates):
+    me, state, reading = _attacked(world, templates)
+    decision = decide(me, state, reading)
+    winner = decision.choice.winner.proposal
+    assert (winner.action.value, winner.subject.ids, winner.bid) == ("FLEE", (FOE,), pytest.approx(180.0))
+    update = with_held_intent(me, EntityUpdate(entity_id=ME), decision, DAY)
+    held = update.task.held_intent_set
+    assert (held.action.value, held.subject.ids, held.since_tick, update.task.held_intent_clear) == ("FLEE", (FOE,), DAY, False)
+
+
+def test_the_same_winner_keeps_its_since_tick_and_writes_nothing(world, templates):
+    me, state, reading = _attacked(world, templates)
+    first = with_held_intent(me, EntityUpdate(entity_id=ME), decide(me, state, reading), DAY - 5)
+    holding = replace(me, task=replace(me.task, held_intent=first.task.held_intent_set))
+    update = EntityUpdate(entity_id=ME)
+    assert with_held_intent(holding, update, decide(holding, state, reading), DAY) is update
+
+
+def test_a_cornered_body_strikes_its_attacker(world, templates, monkeypatch):
+    monkeypatch.setattr(decide_module, "retreat_destination", lambda *a, **k: None)
+    me, state, reading = _attacked(world, templates)
+    decision = decide(me, state, reading)
+    assert decision.choice.winner.proposal.action.value == "STRIKE"
+    assert decision.target.id == FOE
+
+
+def test_nobody_in_view_clears_a_held_intent(world, templates):
+    me, state, reading = _attacked(world, templates)
+    holding = replace(me, task=replace(me.task, held_intent=with_held_intent(me, EntityUpdate(entity_id=ME), decide(me, state, reading), DAY).task.held_intent_set))
+    alone = scene(world, holding)
+    decision = decide(holding, alone, read_danger(holding, alone))
+    assert decision.choice.winner is None
+    assert with_held_intent(holding, EntityUpdate(entity_id=ME), decision, DAY).task.held_intent_clear
+
+
+def test_a_finished_hunt_names_no_target_and_bids_nothing(world, templates):
+    """Open question Q6: a finished objective gives no direction, to the chosen fight or to carrying on."""
+    me = _project(_calm(fighter(templates, ME, 10)), GoalKind.HUNGER, ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.RESOLVED)
+    me, state, reading = _attacked(world, templates, me)
+    assert chosen_target(me) is None
+    assert carry_on_proposal(me, reading) is None
+    assert decide(me, state, reading).answers.motive_term == 0.0
+
+
+def test_a_live_hunt_adds_its_score_to_the_strike_and_is_not_also_carried_on(world, templates):
+    me = _project(_calm(fighter(templates, ME, 10)), GoalKind.HUNGER, ObjectiveKind.REACH_LOCATION, score=100.0)
+    me, state, reading = _attacked(world, templates, me)
+    assert carry_on_proposal(me, reading) is None
+    assert decide(me, state, reading).answers.motive_term > 0.0
+
+
+def test_a_retreat_project_is_not_carried_on_under_danger_and_is_with_none(world, templates):
+    me = _project(_calm(fighter(templates, ME, 10)), GoalKind.COMBAT_RETREAT, ObjectiveKind.REACH_LOCATION, quarry=None)
+    me, state, reading = _attacked(world, templates, me)
+    assert carry_on_proposal(me, reading) is None
+    alone = scene(world, me)
+    assert carry_on_proposal(me, read_danger(me, alone)).bid == pytest.approx(100.0)
+
+
+def test_one_brain_turn_judges_a_person_threat_once(world, templates, monkeypatch):
+    """Open question Q7: the caller reads once and the decision reuses that judgement."""
+    calls = []
+    real = power_judgement.judge_power
+
+    def counted(observer, other, *a, **k):
+        calls.append(other.id)
+        return real(observer, other, *a, **k)
+
+    for module in (danger_reading, decide_module, appraisal):
+        monkeypatch.setattr(module, "judge_power", counted)
+    me, state, reading = _attacked(world, templates)
+    decide(me, state, reading, others=())
+    assert calls == [FOE]

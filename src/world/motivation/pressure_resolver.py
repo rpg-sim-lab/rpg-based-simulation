@@ -85,6 +85,16 @@ class MotivationPressureResolver:
     def __init__(self, catalog: CatalogRepository) -> None:
         self._catalog = catalog
 
+    def caution_safety(self, entity: Any) -> float:
+        """The safety trait as the scored brain reads it: the average of the need and the drive profile's safety, the one there is when only one
+        names it, 0 with neither. ``resolve_pressures`` keeps its larger-of-the-two for its own readers."""
+        props = entity.identity.properties or {}
+        need_id, drive_id = props.get("need_profile_id"), props.get("drive_profile_id")
+        need = self._catalog.get_need_profile(need_id) if need_id else None
+        drive = self._catalog.get_drive_profile(drive_id) if drive_id else None
+        declared = [_level(values["safety"]) for values in (need.needs if need else {}, drive.drives if drive else {}) if "safety" in values]
+        return min(1.0, sum(declared) / len(declared)) if declared else 0.0
+
     def resolve_pressures(
         self,
         entity: Any,

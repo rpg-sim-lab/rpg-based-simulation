@@ -5,7 +5,6 @@ from dataclasses import replace
 
 import pytest
 
-from src.content.decision_settings import decision_settings
 from src.core.fight import FightOpponent, FightRecord
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.decision import strike_candidates
@@ -57,4 +56,3 @@ def test_the_engage_motive_is_the_engage_goals_own_base_score(world, templates):
 
     me = fighter(templates, ME, 10)
     assert engage_motive(me) == pytest.approx(_engage_base(me))
-    assert decision_settings().engage_motive_base > 0

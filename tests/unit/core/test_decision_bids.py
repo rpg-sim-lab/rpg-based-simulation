@@ -244,4 +244,5 @@ def test_only_the_settings_loader_and_the_uncalled_decision_package_import_the_a
             if "src.core.decision_bids" in names:
                 importers.add(path.as_posix())
     assert importers == {"src/content/decision_settings.py", "src/engine/decision/danger_reading.py",
-                         "src/engine/decision/motive.py"}
+                         "src/engine/decision/motive.py",
+                         "src/engine/decision/decide.py"}
