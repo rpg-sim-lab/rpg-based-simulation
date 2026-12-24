@@ -118,6 +118,8 @@ One more line in the same PR: docs/engine/known_limitations.md 1.2 "Town Buildin
 No divergence entry is needed: no behaviour changes here.
 ```
 
+Correction from the PR #1270 review (rpg-planner, 2026-12-24): the limitations line no longer says the Blacksmith crafts. Recipe learning and crafting in `src/engine/blacksmith.py` both need `building_tiles` to say "blacksmith", and that map is empty in a compiled world. Checked against TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD, which says the same of the recipe learning and leaves it unwired on purpose, and by compiling `frontier_living_world` at seed 42 (one world): 0 `building_tiles`, with a blacksmith among its buildings.
+
 ## Test Summary
 All 84 test cases cited by COMB-351, STRAT-280 and TOWN-019 collect and pass; test_biological_needs.py and the three ledger test files pass; the ledger writer's `--check` exits 0. Details below.
 
