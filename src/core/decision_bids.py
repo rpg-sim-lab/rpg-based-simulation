@@ -1,4 +1,4 @@
-"""The arithmetic of the scored brain: danger, the two answers to it, the carry-on bid and the one comparison. Not yet called by any decision.
+"""The arithmetic of the scored brain: danger, the two answers to it, the carry-on bid and the one comparison. Called by ``src.engine.decision``.
 
 Plain numbers and ids in, plain numbers out: no entity, state, catalog or clock. Every number is in ``BidRules``, loaded from data by ``src.content.decision_settings``
 (core cannot import content). ``band_gap`` is always my power band minus the other's, so a positive gap means I am the stronger."""
