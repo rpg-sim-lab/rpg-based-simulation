@@ -44,6 +44,7 @@ PURSE = 1000.0
 INN = 10
 SHIFT_TICKS_AND_UPKEEP = 260  # one shift (200 ticks) plus the upkeep ticks before it
 FIGHT_START, FIGHT_TICKS = 100, 20
+CADENCE = 10  # ticks between a body's ordinary turns
 GUARD_WORLD, GUARD, WORKER = "swamp_border_world", "frontier_guard", "village_worker"
 TOWNSPERSON_ID, LIZARDFOLK_ID = 9001, 9002  # above every id the world compiles
 
@@ -177,21 +178,24 @@ def test_control_the_worker_that_strikes_back_flees_with_no_bravery(compiled_wor
     assert _answer_to_a_lizardfolk(coward, way_out=way_out)[:2] == struck_back_and_fled
 
 
+@pytest.mark.parametrize("offset", range(CADENCE))
 @pytest.mark.parametrize("strikes_a_townsperson", [True, False], ids=["struck_a_townsperson", "control_struck_nobody"])
-def test_a_compiled_guard_takes_a_perceived_lizardfolk_as_its_target_whether_or_not_it_struck_anyone(compiled_guard, strikes_a_townsperson):
+def test_a_compiled_guard_takes_a_perceived_lizardfolk_as_its_target_whether_or_not_it_struck_anyone(compiled_guard, strikes_a_townsperson, offset):
     """The lizardfolk is weak so that the guard's own strength does not hold it back; that is not why it engages. On BASE the same staging, with the same
     weak lizardfolk, must leave the guard without that target, because the council had no row toward the swamp tribe there (the red proof)."""
     assert (compiled_guard.identity.role, compiled_guard.identity.properties["faction_id"]) == (EntityRole.GUARD, "town_council")
-    start = FIGHT_START + (-compiled_guard.id % 10)  # the guard's own turn on the ten-tick decision cadence, so it decides before the lizardfolk can reach it
+    # Offset 0 starts one tick before the guard's own turn; the offsets cover every phase of the cadence.
+    start = FIGHT_START + ((-compiled_guard.id - 1) % CADENCE) + offset
     x, y = compiled_guard.navigation.position
     weak = _body(LIZARDFOLK_ID, "lizardfolk", "swamp_tribe", (x + 3.0, y))
     bodies = [compiled_guard, replace(weak, combat=replace(weak.combat, hp=30, max_hp=30, atk=2))]
     if strikes_a_townsperson:
         bodies.append(_struck(_body(TOWNSPERSON_ID, "human", "town_council", (x + 4.0, y)), LIZARDFOLK_ID, start - 1))
-    kernel = _kernel(AuthoritativeState(tick=start, seed=1, entities={b.id: b for b in bodies}, world_time=DAY_WORLD_TIME))
+    # The town centre is the guard's own post, so a regroup to town leaves it standing there.
+    kernel = _kernel(AuthoritativeState(tick=start, seed=1, entities={b.id: b for b in bodies}, world_time=DAY_WORLD_TIME, town_center=(x, y)))
     took_it = None
     try:
-        for _ in range(FIGHT_TICKS):
+        for _ in range(CADENCE + 1):  # the next turn is at most one cadence away, and the turn itself takes a tick
             kernel.tick_once()
             guard = kernel.state.entities[compiled_guard.id]
             payload = guard.task.payload if isinstance(guard.task.payload, dict) else {}
