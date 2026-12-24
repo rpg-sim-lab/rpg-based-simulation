@@ -79,7 +79,8 @@ class Scene:
     wolf_hunger: float = 85.0
     prey_hunger: float = 0.0
     carried: bool = False
-    resolved_at: tuple[int, int] | None = None
+    resolved_at: tuple[int, int] | None = None  # where the held goal points; finished unless goal_status says otherwise
+    goal_status: ObjectiveStatus = ObjectiveStatus.RESOLVED
     asleep: bool = False
 
 
@@ -94,7 +95,7 @@ def _stage(prey_species: str, seed: int, scene: Scene) -> Stage:
     if scene.resolved_at is not None:
         target = (x + float(scene.resolved_at[0]), y + float(scene.resolved_at[1]))
         objective = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=f"{target[0]},{target[1]}", target_position=target,
-                                   status=ObjectiveStatus.RESOLVED)
+                                   status=scene.goal_status)
         project = ProjectState(id="p1", kind=GoalKind.FATIGUE, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id="o1")
         prey = replace(prey, strategic=replace(prey.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id="o1"))
     if scene.asleep:
@@ -238,6 +239,16 @@ def test_a4_a_finished_goal_gives_the_same_run_wherever_it_points(prey_species: 
     east, west = run((8, 0)), run((-8, 0))
     first = next((n for n, (a, b) in enumerate(zip(east, west)) if a != b), None)
     assert first is None and len(east) == len(west), f"the target of a finished goal changed the run at {first}: east {east[first or 0:(first or 0) + 4]} west {west[first or 0:(first or 0) + 4]}"
+
+
+@case
+def test_a4_control_an_active_goal_does_pull(prey_species: str, seed: int) -> None:
+    """Control for the direction test above: the same two arms with the goal still ACTIVE must differ, or that test could not see a pull."""
+    def run(at: tuple[int, int]) -> list[tuple[float, float]]:
+        scene = Scene(gap=40, resolved_at=at, goal_status=ObjectiveStatus.ACTIVE)
+        return [r["pos"] for r in _run(_stage(prey_species, seed, scene), seed)]
+
+    assert run((8, 0)) != run((-8, 0)), "an active goal gave no pull, so the finished-goal comparison proves nothing"
 
 
 @case
