@@ -75,9 +75,12 @@ def _rules_off(monkeypatch):
     monkeypatch.setattr(movement, "waits_for_claim", lambda *args: False)
 
 
-def _pair(first_pos, second_pos):
+HERO_FIRST, MONSTER_FIRST = (Faction.HERO_GUILD, Faction.MONSTER_HORDE), (Faction.MONSTER_HORDE, Faction.HERO_GUILD)
+
+
+def _pair(first_pos, second_pos, factions=HERO_FIRST):
     """Ids 1 and 2, hostile, each holding a pursuit of the other."""
-    one, two = _fighter(1, first_pos, Faction.HERO_GUILD), _fighter(2, second_pos, Faction.MONSTER_HORDE)
+    one, two = _fighter(1, first_pos, factions[0]), _fighter(2, second_pos, factions[1])
     return [_pursuing(one, two), _pursuing(two, one)]
 
 
@@ -124,8 +127,9 @@ def test_control_without_the_rules_the_pair_never_meets(monkeypatch, geometry):
     assert len({tick[1].navigation.position for tick in seen}) > 1, "the control pair never walked"
 
 
-def test_a_body_whose_quarry_came_into_reach_holds_as_an_arrival_and_its_pursuit_ends_next_tick():
-    seen = _run(_pair(*PAIRS["diagonal"]), ticks=2)
+@pytest.mark.parametrize("factions", [HERO_FIRST, MONSTER_FIRST], ids=["the_monster_holds", "the_hero_holds"])
+def test_a_body_whose_quarry_came_into_reach_holds_as_an_arrival_and_its_pursuit_ends_next_tick(factions):
+    seen = _run(_pair(*PAIRS["diagonal"], factions), ticks=2)
 
     assert seen[0][1].navigation.position == (10.0, 11.0), "the quarry did not come"
     held = seen[0][2]
