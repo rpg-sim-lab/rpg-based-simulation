@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS
-phase: inprogress
+phase: done
 date: 2026-12-23
 tags: [strategy]
 ---
@@ -15,7 +15,7 @@ tags: [strategy]
 The goal pass that ends a finished goal chooses no new one, so the body has no goal until its next goal pass
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -52,7 +52,7 @@ In 3 more cases (carried load, predator 40 tiles away) the first difference is a
 - The sweep order (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT).
 
 ## Acceptance Criteria
-- [x] For each completion branch, a body whose goal ends gets its next goal within one tick: the same pass chooses it. Unit rows per ending and kernel rows with a control. The final kit (q520) had not run at close; CI had not run.
+- [x] For each completion branch, a body whose goal ends gets its next goal within one tick: the same pass chooses it. Unit rows per ending and kernel rows with a control. The final kit (q521) had not run at close; CI had not run.
 - [x] Slot cases: ruled by rpg-planner 2026-12-25 as six of seven. Six passed with their markers on (strict XPASS, q516) and their markers are gone. 6-True-goblin-43 is not met: it keeps a strict marker under TCK-20261225-A-REGROUP-STEP-IS-READ-AS-A-PULL-TOWARD-A-FINISHED-GOAL.
 - [x] Queue cases: ruled by rpg-planner; they moved to their own test (the held body takes what a body with no goal would). On seed 49 that is nothing, so its control cannot fail.
 - [x] A goal that would be re-adopted at once is left ended (the repeat guard in `goal_end`).
@@ -89,7 +89,7 @@ Revert the PR; the xfails return.
 Ends and chooses in one pass (`src/systems/strategic_systems/goal_end.py`). The second choice reads a state copy that holds the view of the subject: a contract's source holds its own contract and otherwise copied its just-ended goal (executed: source 22, holder 22, ACTIVE). The view also holds the added turning points.
 
 ## Test Summary
-Last full list (q516, head 0cfe8d913): 2386 passed, 15 failed: six strict XPASS (markers since removed) and nine compare rows (turning points, fixed since). Not run at the closing head: q520 (full list, mypy) and CI. Code health passed. Cost, frontier_living_world seed 42, 100 ticks: 11 second choices, mean 1.04 ms, max 1.74 ms.
+Last full list (q516, head 0cfe8d913): 2386 passed, 15 failed: six strict XPASS (markers since removed) and nine compare rows (turning points, fixed since). The review then changed the fused path (two unit rows added). Not run at the closing head: q521 (full list, mypy) and CI. Code health passed. Cost, frontier_living_world seed 42, 100 ticks: 11 second choices, mean 1.04 ms, max 1.74 ms.
 
 ## Files Changed
 src/systems/strategic_systems/goal_end.py, intelligence.py; registries/mechanisms.yaml; the new unit and kernel test files, the twin test, the registry completeness test; docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergences.md; three tickets filed or extended.

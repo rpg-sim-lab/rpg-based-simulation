@@ -3,6 +3,7 @@ status: active
 layer: strategy
 authority: P1
 audience: agent
+artifact_type: plan
 ticket_id: TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS
 phase: open
 date: 2026-12-25

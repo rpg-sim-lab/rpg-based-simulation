@@ -3,6 +3,7 @@ status: active
 layer: strategy
 authority: P1
 audience: agent
+artifact_type: investigation
 ticket_id: TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS
 date: 2026-12-25
 tags: []
@@ -17,3 +18,4 @@ tags: []
 - Three A4 rows (40, carried, goblin 42/43/49) part on work-queue order alone: the held body is served at tick 0, the twin at tick 3.
 - 6-True-goblin-43: the step at tick 19 goes to the group anchor, the same with the second choice disabled; not traced further.
 - 11 second choices in 100 ticks of frontier_living_world seed 42, mean 1.04 ms.
+- Fresh-eyes review: the goal pass after the first half of the fused pass read the stored state and had no repeat guard; both fixed.

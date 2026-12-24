@@ -22,6 +22,8 @@ from src.core.strategic import (
     ContractState,
     ContractStatus,
     GoalKind,
+    LeadKind,
+    LeadState,
     ObjectiveKind,
     ObjectiveState,
     ObjectiveStatus,
@@ -93,6 +95,11 @@ def _failing() -> ProjectState:
     return replace(_project(ProjectKind.EXPLORATION), failure_count=19)
 
 
+def _with_failed_lead(hero):
+    lead = LeadState(id="l1", kind=LeadKind.LOCATION, subject="iron_ore", tested=True, test_outcome="FAILURE")
+    return replace(hero, strategic=replace(hero.strategic, leads={lead.id: lead}))
+
+
 #: ending -> (the body as the pass finds it, the winner of the goal competition)
 ENDINGS = {
     "detour_reaches_its_place": (lambda: _hero(_project("detour", position=HERE)), REST),
@@ -104,6 +111,7 @@ ENDINGS = {
     "career_change_no_longer_open": (lambda: _hero(_project(ProjectKind.CAREER_CHANGE)), REST),
     "blocker_timeout": (lambda: _hero(_project("resolve_blocker", created=T0 - 60, target="b1"),
                                       blockers=[BlockerState(id="b1", kind="access", subject="congestion", severity=0.5)]), REST),
+    "detour_with_a_failed_lead": (lambda: _with_failed_lead(_hero(_project("detour", position=HERE))), REST),   # every ending of the resolve step carries the lead review
     "shop_gone": (lambda: _hero(_project("shopping", target="shop_5", oid="shopping_5")), REST),   # the end rule reads the building from the objective id
 }
 
@@ -244,6 +252,23 @@ def test_the_fused_pass_does_not_take_up_again_what_its_first_half_ended(monkeyp
 
     assert after.projects["p1"].status == ProjectStatus.COMPLETED
     assert after.current_project_id in (None, "")
+
+
+def test_the_fused_passes_view_drops_a_blocker_its_first_half_resolved(monkeypatch):
+    blocker = BlockerState(id="b2", kind="material", subject="iron_ore", severity=0.5)
+    hero = _collected(ProjectKind.CRAFTING)
+    hero = replace(hero, strategic=replace(hero.strategic, blockers={blocker.id: blocker}))
+    seen = []
+    monkeypatch.setattr("src.systems.strategic_systems.intelligence.goal_pass_input",
+                        lambda state, entity, staged: seen.append((staged, goal_end.goal_pass_view(entity, staged))) or goal_end.goal_pass_input(state, entity, staged))
+    _winner(monkeypatch, REST)
+
+    _fused(hero)
+
+    (staged, view), = seen
+    stored = _applied(hero, staged)
+    assert list(staged.blockers_remove) == ["b2"], "setup: the first half resolved the blocker"
+    assert (view.strategic.blockers, view.strategic.concerns) == (stored.blockers, stored.concerns)
 
 
 def test_the_fused_passes_view_drops_a_goal_the_give_up_limit_ended():
