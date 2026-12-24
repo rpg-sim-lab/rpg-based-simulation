@@ -13,6 +13,9 @@ tags: [observability]
 Nothing run yet.
 
 ## Proof Plan
+**Level:** tool unit tests (fake probe, hand-written records) and one real kit run.
+**Proof kind:** unit tests with a negative control; a host measurement.
+**Oracle source:** `tools/rpg_measure/cause_record_reader.py` read on the same record files, and the twin cells' state hashes.
 **Expected effect:** a kit run prints a death table with no option given; its sums equal the reader's; a bad or absent record reads "not measured" and does not stop a job that has no needing spy; state hashes are equal with the record on and off. No simulation behaviour changes.
 
 **Selected commands:** CI on the feature branch for the `tests/tools/test_behaviour_kit_*.py` files, the static checks and `tests/architecture`; the host job in plan D5 with its run C.
