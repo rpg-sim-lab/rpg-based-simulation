@@ -1,7 +1,7 @@
 """Decide whether the Slow regression workflow needs a manual dispatch.
 
 TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG. GitHub's scheduled triggers are best-effort:
-`slow-regression.yml` runs on the cron ``41 2,8,14,20 * * *`` (every 6 h, owner decision D2; off the hour since 2026-10-09), but a slot is
+`slow-regression.yml` runs on the cron ``41 2,14 * * *`` (twice a day, owner #1093 8024911069; off the hour since 2026-10-09), but a slot is
 sometimes never created and observed runs start 1 to 3.5 h late. The hourly watchdog workflow
 (`.github/workflows/slow-regression-watchdog.yml`) lists the recent Slow regression runs and calls
 :func:`decide`; on ``dispatch`` it runs ``gh workflow run slow-regression.yml --ref main``.
@@ -9,17 +9,17 @@ sometimes never created and observed runs start 1 to 3.5 h late. The hourly watc
 The rule (only runs whose branch is ``main`` count):
 
 * ``skip`` if any run is not yet completed (queued, in progress, waiting, ...);
-* ``skip`` if the newest run (any event, any conclusion) was created less than 10 h ago;
+* ``skip`` if the newest run (any event, any conclusion) was created less than 16 h ago;
 * otherwise ``dispatch`` (including when there is no run at all) ... unless ``head_sha`` is given and main's head was
   *actually tested* less than 24 h ago (TCK-20261009-SLOW-REGRESSION-OFF-HOUR-AND-SKIP-UNCHANGED-MAIN): the gate in
   ``slow-regression.yml`` would skip such a run, so dispatching it would only burn a billed minute. That rule is
   :func:`tools.test_architecture.slow_regression_gate.decide`; its runs carry ``headSha`` and ``tested``.
 
-The subtle part: a scheduled run that the gate skipped still counts as "the slot fired". The 10 h staleness rule looks
+The subtle part: a scheduled run that the gate skipped still counts as "the slot fired". The 16 h staleness rule looks
 at the newest run of any event and any conclusion, and a gate-skipped run is a completed ``schedule`` run, so it keeps
 the watchdog quiet; only the "tested" rule above ignores it (it is not coverage).
 
-Why 10 h: the schedule period is 6 h and the observed lateness is up to 3.5 h, so 10 h = 6 h +
+Why 16 h: the schedule period is 12 h and the observed lateness is up to 3.5 h, so 16 h = 12 h +
 3.5 h + 0.5 h grace. A shorter threshold would dispatch while a late scheduled run is still on its
 way, and that run would follow and double the cost. When the schedule fires as designed the
 watchdog dispatches nothing; the worst case is one extra run per dropped slot, which replaces the
@@ -43,7 +43,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Mapping
 
 MAIN_BRANCH = "main"
-MIN_AGE = timedelta(hours=10)
+MIN_AGE = timedelta(hours=16)
 
 DISPATCH = "dispatch"
 SKIP = "skip"
