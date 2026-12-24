@@ -45,7 +45,7 @@ PR_536 = [
 
 def test_real_test_yml_maps_completely(workflow):
     assert workflow.problems == []
-    assert set(workflow.regexes) == {"PERF_RE", "MIG_RE", "FRONTEND_RE", "DOCKER_RE"}
+    assert set(workflow.regexes) == {"PERF_RE", "MIG_RE", "FRONTEND_RE", "DASHBOARD_FRONTEND_RE", "DOCKER_RE"}
     # TCK-20261218-CI-SKIP...: every changed-files output is mapped, run_code_lanes (no-code / draft) included.
     assert any(lanes.CODE_LANES_OUTPUT in l.flags for l in workflow.lanes)
 
@@ -113,6 +113,13 @@ def test_pr_536_names_the_lanes_that_held_the_missed_checks(workflow):
     touched = {x.lane for x in lanes.touched(workflow, lanes.resolve(workflow, PR_536))}
     assert {"perf-cert-arena", "api-cli-engine", "migration-lanes"} <= touched
     assert v["frontend"].verdict == "skipped" and v["docker-build"].verdict == "skipped"
+
+
+def test_each_frontend_lane_runs_for_its_own_directory_only(workflow):
+    dashboard = _verdicts(workflow, ["dashboard-frontend/src/main.tsx"])
+    assert dashboard["dashboard-frontend"].verdict != "skipped" and dashboard["frontend"].verdict == "skipped"
+    game = _verdicts(workflow, ["frontend/src/main.tsx"])
+    assert game["dashboard-frontend"].verdict == "skipped" and game["frontend"].verdict != "skipped"
 
 
 def test_scenario_lane_does_not_run_when_perf_covers_it(workflow):

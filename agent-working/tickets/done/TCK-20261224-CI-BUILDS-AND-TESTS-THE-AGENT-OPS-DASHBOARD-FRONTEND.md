@@ -91,10 +91,10 @@ Revert the PR.
 Allowed by the owner, #1093 8015742335. The job takes the setup-node pin of #1200. test.yml goes from 21 to 22 jobs, within `MAX_JOB_COUNT` 22 (not raised).
 
 ## Test Summary
-CI run 51481745089, with a scratch type error in `dashboard-frontend/src/main.tsx`: the new job's vitest step passed (15 files, 145 tests) and its Build step failed on that line only (`src/main.tsx(12,7): error TS2322`), so the job can fail and main's dashboard is green. The scratch line is reverted; the PR's last run shows the job green.
+CI run 51481745089, with a scratch type error in `dashboard-frontend/src/main.tsx`: the new job's vitest step passed (15 files, 145 tests) and its Build step failed on that line only (`src/main.tsx(12,7): error TS2322`), so the job can fail and main's dashboard is green. The scratch line is reverted. The first full run after that (51483266448) passed the job but failed five tests that pin the CI job set and filter names; a test-only commit adds the new job to them.
 
 ## Files Changed
-.github/workflows/test.yml; tools/delivery/ci_lanes.py; tests/static/test_ci_narrow_path_filtered_jobs.py; docs/guides/agent_ops_dashboard.md; docs/guides/delivery_process.md
+.github/workflows/test.yml; tools/delivery/ci_lanes.py; tests/static/test_ci_narrow_path_filtered_jobs.py, test_ci_uv_install.py, test_ci_registry_resync_skip_jobs.py, test_ci_step_summary_reporting.py; tests/tools/test_delivery_ci_lanes.py; docs/guides/agent_ops_dashboard.md; docs/guides/delivery_process.md
 
 ## Completion Summary
 The "Agent ops dashboard frontend" job installs, tests and builds dashboard-frontend/ on PRs that change it or test.yml, and on other events.
