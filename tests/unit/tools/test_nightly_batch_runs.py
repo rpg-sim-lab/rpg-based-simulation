@@ -125,10 +125,13 @@ def test_a_batch_with_given_reference_runs_is_refused():
 @pytest.mark.parametrize("ate, red", [(0, False), (1, True)])
 def test_a_batch_whose_only_finding_is_a_new_pair_becomes_last_good(ate, red):
     def cells(pairs, eaten):
-        return [{"world": "w", "seed": seed, "people_deaths": 1, "person_ticks": 10, "species": {}, "deaths": [], "person_pairs": pairs,
+        checks = {"hard_rules": {rule: {"count": 0, "examples": []} for rule in ("V1", "V2", "V6", "V8")}, "repeated_moves": {"count": 0, "examples": []},
+                  "state_digests": {"terrain": "t"}, "hash_seed": "0", "wall_seconds": 3.0, "compute_seconds": 1.0, "ticks": 10}
+        return [{**checks, "world": "w", "seed": seed, "people_deaths": 1, "person_ticks": 10, "species": {}, "deaths": [], "person_pairs": pairs,
                  "person_ate_person": eaten, "hard_law": [], "final_hash": "h", "ticks_per_day": 100} for seed in (42, 43)]
 
     new = {**_summary(2), "cells": cells([["human/a", "orc/b", 1, "COMBAT", 5]], ate)}
+    new["hash_pair"] = {**new["cells"][0], "hash_seed": "1"}
     result = runs.compare.report([new], {"last good batch": [{**_summary(1), "cells": cells([], 0)}]})
     assert result["red"] is red and "human/a killed orc/b" in result["markdown"]
     new["alarm"] = result["alarm"]
