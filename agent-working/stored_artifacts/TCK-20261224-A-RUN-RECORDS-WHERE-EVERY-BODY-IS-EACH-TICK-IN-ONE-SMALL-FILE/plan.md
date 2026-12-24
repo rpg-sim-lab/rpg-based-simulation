@@ -12,7 +12,7 @@ tags: []
 
 # Plan: TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
 
-Status: revision 1 with the design-fit review's five findings folded in (verdict FIT); for (architecture-reviewer, mode design-fit), then rpg-planner-ubuntu. No code before the planner's yes.
+Status: revision 2: the design-fit review's five findings (verdict FIT) and rpg-planner-ubuntu's four corrections folded in; for (architecture-reviewer, mode design-fit), then rpg-planner-ubuntu. No code before the planner's yes.
 Read at origin/main 9678a43e7. The investigation (stored_artifacts, same id) is the source for size estimates and the reasons; this plan names only what is built.
 
 ## What is added, in one line
@@ -56,8 +56,12 @@ A second opt-in observer on the per-tick hook the cause record already uses, wri
 - `header`: `schema` (1), `run_id`, `seed`, `world_id` if the state has one, `keyframe_every`, `world` (static_world).
 - `body`: once per body, when first seen: id, kind, occupation, max_hp, birth_tick, parents (`lifecycle.parent_a/b_entity_id`).
 - `key`: every living body's full `body_fields`, plus `mode`. The first row after the header is a key at the prior state's tick (tick 0 on a fresh run), then every `keyframe_every` ticks, and after any loss.
-- `tick`: one per observed tick: `{body_id: {changed fields}}` (possibly empty), plus `mode` when `state.current_mode` changed. A dead body gets no field rows after its death mark.
-- `mark`: `birth` (a body not in prior), `death` (from `death_fact`: cause, hazard_kind, last_attacker, killer), `fight` (from `tick_facts.attacks`: attacker, victim, hit or kill, damage).
+- `tick`: one per observed tick: `{body_id: {changed fields}}` (possibly empty), plus `mode` when `state.current_mode` changed. On its death tick a body's changed fields are written as for any body (place, hp 0, alive false), so the page knows where it fell and criterion 3 covers that tick; after that tick it gets no field rows. A `gone` body gets no field rows after its mark.
+- `mark`:
+  - `arrival` for a body not in prior, with `how` from `update.entity_spawn_sources[id].kind` (typed `SpawnKind`: BIRTH with parents, AUTHORED_ARRIVAL with rule kind and id, RISEN with source corpse and original body), or `"unknown"` when the update names no source. Camp, raid, boss, calamity and risen bodies all arrive through entities_add, so "birth" alone would be wrong.
+  - `death` (from `death_fact`: cause, hazard_kind, last_attacker, killer).
+  - `gone` for a body in prior, alive there, and absent from current with no death (from `removal_fact`). Nothing in src fills entities_remove today, so one mark kind and one unit test.
+  - `fight` (from `tick_facts.attacks`: attacker, victim, hit or kill, damage).
 - `footer`: last tick, rows enqueued/written, `dropped`, `errors`, `write_failures`, `keys_forced`, `reason` (`shutdown` or `size_cap`).
 
 Forward compatibility: readers ignore unknown row types, unknown mark kinds and unknown fields; `schema` goes up only for a change that breaks readers. So a later `trade` or `building` mark is additive.
@@ -70,7 +74,7 @@ Order within a tick: marks, then the tick row (or a key row on a key tick). One 
 - Write failures happen on the writer thread and are counted in the footer only (stated in the doc).
 
 ### Size cap (criterion 9)
-The observer counts the bytes it queues (length of each JSON line). When the next row would pass `size_cap_mb`, it closes with reason `size_cap` and observes nothing more for that kernel. Counting queued bytes, not file size, keeps the check off the disk. At about 100 MB an hour on a live server, the default 200 MB cap ends a live record after about 2 hours; the doc says so, so the live-follow ticket reads the `size_cap` footer as designed, not as a defect.
+The writer thread counts the bytes it writes (JSON encoding stays on the writer thread, out of the tick) and sets a flag when the count passes `size_cap_mb`. The observer reads the flag at the start of each tick; when set, it closes with reason `size_cap` and observes nothing more for that kernel. The file may pass the cap by the rows still queued when the flag was set; the doc says so. At about 100 MB an hour on a live server, the default 200 MB cap ends a live record after about 2 hours; the doc says so, so the live-follow ticket reads the `size_cap` footer as designed, not as a defect.
 
 ### Durable record: key, lifecycle, readers
 - Key: one file per run, `data/runs/<run_id>/review_record.jsonl` (`resolve_path` key `review_record`); a reset of the live server gives a new run id and a new file.
@@ -85,7 +89,9 @@ Per tick: one read of ~10 fields per living body compared with the last written 
 - Criterion 1: real kernel, pinned (as `test_cause_record.py`'s hash test), modes OFF and LIGHT: per-tick canonical hash equal with the record on and off.
 - Criterion 2: governor held in SURVIVAL for some ticks (the pinned governor helper set to SURVIVAL): a tick row for each, and the mode change in the rows.
 - Criterion 3: a real run; from every key, applying deltas gives for every tick the field values `body_fields` reads from that tick's state.
-- Criterion 4: staged birth, hazard or hunger death, and kill (the worlds the chronicle route test uses): one mark each, with cause or killer.
+- Criterion 4: staged birth, hazard or hunger death, and kill (the worlds the chronicle route test uses): one mark each, with cause or killer; the death tick's row has place, hp 0 and alive false.
+- Arrivals: a birth (`how` BIRTH with parents) and one other arrival (an authored arrival) staged; an add with no spawn source gives `unknown`.
+- Gone: a unit test with a body removed alive gives one `gone` mark and no later rows for it.
 - Criterion 5: a full queue (a RowFile with queue_size 1 and a stalled writer) and a raise (an observer patched to raise once): the run goes on, the footer counts, a `seq` hole, then a full key.
 - Criterion 6: a second process reads whole lines while the run goes (flush); two kernels in one process write two files; no thread left after shutdown.
 - Criterion 7: switch off: no file, no thread.
