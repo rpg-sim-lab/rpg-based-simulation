@@ -172,7 +172,7 @@ After any run, artifacts land in `data/runs/<run_id>/`:
 
 ### Event log rows
 
-A row has a `target_id` key only when the event has a target. In the engagement and kill events `entity_id` is the body the event happened to and `target_id` is the other side: for `combat_engagement_started`, the defender and the attacker. `combat_engagement_started` is written once for a defender at full health, not once per attack.
+A row has a `target_id` key only when the event has a target. For `combat_engagement_started`, `entity_id` is the defender and `target_id` the attacker. For a `combat_engagement_ended` with reason `PURSUIT_ABANDONED`, `entity_id` is the pursuer and `target_id` the target it gave up. `combat_engagement_started` is written once for a defender at full health, not once per attack.
 
 ### Export and analysis
 
