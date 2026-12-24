@@ -18,10 +18,10 @@ from src.content.activity_settings import sleep_numbers
 from src.core.items import food_hunger_recovery
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.strategic import (
-    REST_HERE_TARGET_ID,
     GoalKind,
     ProjectStatus,
     gives_direction,
+    is_rest_here,
 )
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item, refuses_body
@@ -48,7 +48,7 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
     if project is None or project.status != ProjectStatus.ACTIVE or project.kind != GoalKind.FATIGUE:
         return False, None
     obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
-    if obj is None or obj.target == REST_HERE_TARGET_ID:
+    if obj is None or is_rest_here(obj):
         return True, None  # rest where the body stands: its recorded position is not a place to walk to
     if not gives_direction(obj):
         return False, None  # not (True, None): that would start a REST where the body stands

@@ -442,6 +442,11 @@ class ObjectiveState:
     target_entity_id: Optional[int] = None
 
 
+def is_rest_here(objective: Optional[ObjectiveState]) -> bool:
+    """True for a sleep or recover step resting where the body stands (`REST_HERE_TARGET_ID`). Its `target_position` records where the body was, never a destination: resting in place never walks."""
+    return objective is not None and objective.target == REST_HERE_TARGET_ID
+
+
 def gives_direction(objective: ObjectiveState) -> bool:
     """True when ``objective`` can still send its owner somewhere: a RESOLVED or FAILED objective gives no direction. UNRESOLVED still gives it (an adventure route's objective is written UNRESOLVED and walked)."""
     return objective.status not in (ObjectiveStatus.RESOLVED, ObjectiveStatus.FAILED)

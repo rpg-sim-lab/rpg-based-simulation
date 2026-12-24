@@ -104,7 +104,7 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction, is_rest_here
 )
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
 from src.core.lodging_rules import is_lodged, is_lodged_stayer
@@ -147,6 +147,15 @@ _COMMITTED_INTENTION_ELIGIBLE_KINDS = frozenset({
     GoalKind.TOWN_RETURN, GoalKind.COMBAT_ENGAGE, GoalKind.COMBAT_RETREAT,
     GoalKind.RECOVER, GoalKind.RESOLVE_BLOCKER, GoalKind.GUILD,
 })
+
+
+def _rests_in_place(entity: EntityState, strat_up: StrategicUpdate, current_project_id: Optional[str]) -> bool:
+    """True while the current project, as staged this tick, is at a rest-here step: no other reason to walk (a material blocker) starts one."""
+    project = next((p for p in strat_up.projects_add_or_update if p.id == current_project_id), None) or entity.strategic.projects.get(current_project_id or "")
+    if project is None or project.status != ProjectStatus.ACTIVE:
+        return False
+    obj_id = strat_up.current_objective_id_set if strat_up.current_objective_id_set is not None else project.active_objective_id
+    return is_rest_here(next((o for o in project.objectives if o.id == obj_id and o.status == ObjectiveStatus.ACTIVE), None))
 
 
 def _score_scale_max(kind) -> float:
@@ -293,7 +302,7 @@ class StrategicIntelligenceSystem:
                             if active_obj.kind in ("craft", "collect") and has_item(pending_inventory, active_obj.target, 1):
                                 proj_resolved = True
                             target_pos = getattr(active_obj, 'target_position', None)
-                            if target_pos and entity.navigation.target != target_pos:
+                            if target_pos and entity.navigation.target != target_pos and not is_rest_here(active_obj):
                                 nav_changed = True
                 if not nav_changed and not proj_resolved:
                     if not is_lodged(entity) and not (active_obj and gives_direction(active_obj) and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's unfinished objective with a point OR an entity target owns the direction; the slow path asks for status ACTIVE, so an UNRESOLVED one owns it here only
@@ -528,7 +537,7 @@ class StrategicIntelligenceSystem:
             active_blockers.extend([b for b in new_additions if b.id not in new_removals and not b.resolved])
             
             mat_blockers = [b for b in active_blockers if b.kind == "material" and not b.resolved]
-            if mat_blockers:
+            if mat_blockers and not _rests_in_place(entity, strat_up, current_project_id):
                 target_mat = mat_blockers[0].subject
                 goal = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
                 if goal is not None and not lodged_stayer:
@@ -550,7 +559,7 @@ class StrategicIntelligenceSystem:
                         # creation-time `target_position` snapshot here dragged the entity back to a stale point one
                         # strategic pass after its pursuit ended. The objective still owns the direction, so the
                         # "no other navigation update" fallbacks below stay suppressed, but no point is set.
-                        if getattr(active_obj, 'target_entity_id', None) is not None:
+                        if getattr(active_obj, 'target_entity_id', None) is not None or is_rest_here(active_obj):  # a rest-here step owns the direction too, and names no point
                             has_nav_update = True
                         else:
                             target_pos = getattr(active_obj, 'target_position', None)
