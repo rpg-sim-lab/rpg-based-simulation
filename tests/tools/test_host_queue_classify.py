@@ -142,3 +142,44 @@ def test_a_one_line_for_loop_still_scans_its_do_body() -> None:
     a = run(kit("for x in a b; do rpg_host_gate || exit 9; pytest tests/tools; done\n"))
     assert any(s.words[0] == "pytest" and s.heavy for s in a.steps)
     assert any("MemoryMax" in r for r in a.refusals)
+
+
+@pytest.mark.parametrize("cmd", ["python3 -B -m pytest tests/tools 2>&1 < /dev/null", "python3 -B -m pytest tests/tools 2>&1",
+                                 "python3 -B -m pytest tests/tools &>/dev/null", "python3 -B -m pytest tests/tools <&- >&2"])
+def test_an_ampersand_that_belongs_to_a_redirection_does_not_split_the_step(cmd: str) -> None:
+    """An ampersand that belongs to a redirection does not split the step."""
+    a = run(kit(step(cmd)))
+    assert a.refusals == [] and len([s for s in a.steps if s.heavy]) == 1
+
+
+@pytest.mark.parametrize("line", ["true && pytest x", "true & pytest x", "true 2>&1& pytest x", "true 2>&1 && pytest x", "echo a\\>& pytest x"])
+def test_an_ampersand_that_separates_commands_still_splits(line: str) -> None:
+    """An ampersand that separates commands still splits."""
+    assert any("MemoryMax" in r for r in run(kit(line + "\n")).refusals)
+
+
+@pytest.mark.parametrize("line", ["&>/tmp/echo pytest x", ">&/tmp/echo pytest x", ">/tmp/echo pytest x"])
+def test_a_redirection_in_the_command_position_never_passes_as_the_file_name(line: str) -> None:
+    """A redirection in the command position never passes as the file name."""
+    assert run(kit(line + "\n")).refusals
+
+
+@pytest.mark.parametrize("line", ['git -C "$W" rev-parse HEAD', "git -C $W status", "git -C /some/tree log -1", 'git --no-pager -C "$W" diff'])
+def test_the_git_allow_list_applies_to_the_subcommand_after_dash_c_directory(line: str) -> None:
+    """The git allow list applies to the subcommand after -C <dir>."""
+    a = run(kit(line + "\n"))
+    assert a.refusals == [] and a.steps == []
+
+
+@pytest.mark.parametrize("where", ['"$W"', "$W", "/some/tree"])
+@pytest.mark.parametrize("sub", ["push", "checkout"])
+def test_push_and_checkout_after_dash_c_directory_are_still_refused(where: str, sub: str) -> None:
+    """Push and checkout after -C <dir> are still refused."""
+    a = run(kit(f"git -C {where} {sub} origin x\n"))
+    assert any("MemoryMax" in r for r in a.refusals) and any("gate" in r for r in a.refusals)
+
+
+@pytest.mark.parametrize("line", ['git -C "$W"', "git -c core.fsmonitor=x status", 'git -C "$W" -c a.b=c log', "git -C log push"])
+def test_other_git_forms_stay_heavy(line: str) -> None:
+    """Other git forms stay heavy."""
+    assert run(kit(line + "\n")).refusals

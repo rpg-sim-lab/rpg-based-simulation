@@ -87,6 +87,14 @@ def _logical_lines(text: str) -> list[str]:
     return out
 
 
+def _redirect_amp(line: str, i: int, cur: str) -> bool:
+    """True when the `&` at `line[i]` belongs to a redirection (`>&`, `<&`, `&>`) and so separates nothing."""
+    if cur.endswith((">", "<")):
+        before = cur[:-1]
+        return (len(before) - len(before.rstrip("\\"))) % 2 == 0  # an escaped `\>` is a word, so this `&` still separates
+    return line[i + 1:i + 2] == ">"
+
+
 def _statements(line: str) -> list[str]:
     """Split one logical line into simple commands (quotes respected by walking it)."""
     parts, cur, quote, i = [], "", "", 0
@@ -102,7 +110,7 @@ def _statements(line: str) -> list[str]:
         elif ch == "#" and (not cur or cur[-1] in " \t"):
             break
         else:
-            m = _SPLIT.match(line, i)
+            m = None if ch == "&" and _redirect_amp(line, i, cur) else _SPLIT.match(line, i)
             if m:
                 parts.append(cur)
                 cur = ""
@@ -156,11 +164,20 @@ def _unwrap(  # noqa: C901, PLR0912 - one pass over the wrapper words; the order
     return words
 
 
+def _git_subcommand(words: list[str]) -> str:
+    """The first word after `git` that is not an option or the directory of a `-C <dir>` ("" when there is none)."""
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        i += 2 if words[i] == "-C" else 1
+    return words[i] if i < len(words) else ""
+
+
 def _is_heavy(words: list[str], cfg: Config) -> bool:
+    if "<" in words[0] or ">" in words[0]:
+        return True  # a redirection in the command position: the command behind it was not read
     cmd = Path(words[0]).name
     if cmd == "git":
-        sub = next((x for x in words[1:] if not x.startswith("-")), "")
-        return sub not in cfg.allowlist_git
+        return _git_subcommand(words) not in cfg.allowlist_git
     return cmd not in cfg.allowlist_commands
 
 
