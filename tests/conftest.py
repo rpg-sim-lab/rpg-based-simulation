@@ -1,3 +1,4 @@
+import ctypes
 import importlib.abc
 import importlib.util
 import os
@@ -184,6 +185,23 @@ def pytest_addoption(parser):
 
 def timeout_handler(signum, frame):
     raise TimeoutError("Test execution exceeded the resource time limit.")
+
+# RLIMIT_AS (below) counts reserved address space, and glibc reserves 64 MiB or more per malloc arena, one per busy thread:
+# DuckDB's threads alone took the observability tests to the 4 GB cap. One arena for the test process, set at import
+# because glibc reads MALLOC_ARENA_MAX only at process start.
+_ARENA_MAX = 1
+_M_ARENA_MAX = -8  # mallopt's parameter number (glibc malloc.h)
+
+
+def _limit_malloc_arenas() -> bool:
+    try:
+        return ctypes.CDLL(None).mallopt(_M_ARENA_MAX, _ARENA_MAX) == 1
+    except (OSError, AttributeError, TypeError):
+        return False  # no mallopt here (macOS, Windows, musl): nothing to limit, the cap stands as it is
+
+
+_ARENAS_LIMITED = _limit_malloc_arenas()
+
 
 def pytest_runtest_setup(item):
     """
