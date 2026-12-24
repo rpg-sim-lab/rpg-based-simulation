@@ -15,7 +15,7 @@ tags: [documentation]
 Three verified parity rows (COMB-351, STRAT-280, TOWN-019) cite a test file or node that does not exist on main, so their stated proof points at nothing
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix

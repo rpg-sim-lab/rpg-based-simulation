@@ -4525,7 +4525,7 @@
     / 15.8 / 12.2 (crowded_frontier t=1000 is a failed cell). docs/guidelines/intentional_divergences.md
     2.81; docs/mechanics/04_strategic_cognition.md section 1'
   proof_type: regression
-  test_path: tests/unit/ai/test_need_pull.py
+  test_path: tests/unit/engine/test_need_pull.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.81.
   support_boundary: 'Part of the starvation gain is free meals (the EAT action takes
     no gold and needs no building; closed in TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL
