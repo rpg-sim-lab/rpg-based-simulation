@@ -1,4 +1,4 @@
-"""The scored brain's one decision: flight, keeping away and the strike are built here, the caller's ready proposals join them, and ``choose`` compares.
+"""The scored brain's one decision: flight, keeping away and the strikes are built here, the caller's ready proposals join them, and ``choose`` compares.
 The tactical pass is its caller; the goal layer and the router do not read it yet.
 
 ``decide`` returns a choice, never an update; ``with_intent`` is the one writer of the held intent. The danger reading is the caller's one
@@ -12,7 +12,6 @@ from typing import (
     Any,
     Callable,
     Dict,
-    Iterable,
     List,
     Optional,
     Sequence,
@@ -48,7 +47,7 @@ from src.core.updates import EntityUpdate, TaskUpdate
 from src.engine.behavior_consumers import get_pressure_resolver
 from src.engine.biological_needs import need_rates
 from src.engine.cognition import REGIONAL_DREAD_MAX, regional_dread
-from src.engine.decision.danger_reading import DangerReading
+from src.engine.decision.danger_reading import DangerReading, DangerThreat
 from src.engine.decision.motive import engage_motive, stamina_share
 from src.engine.decision.strike_candidates import (
     chosen_target,
@@ -62,6 +61,7 @@ from src.engine.need_pull import hunger_pull
 from src.engine.observed_acts import distance_to
 from src.engine.power_judgement import judge_power
 from src.engine.tactical_destinations import retreat_destination
+from src.engine.tactical_hold import in_swing_reach
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -69,12 +69,19 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class Decision:
-    """What one comparison came to: every proposal as scored and the winner, the body the strike proposal named, and the two answers' terms."""
+    """What one comparison came to: every proposal as scored and the winner, and the terms of the two answers to danger (flight and the defence strike)."""
 
     choice: Choice
     reading: DangerReading
-    target: Optional["EntityState"]
     answers: Optional[AnswerBids]
+
+    @property
+    def target(self) -> Optional["EntityState"]:
+        """The body the winning proposal strikes, or None when the winner is not a strike. There can be two strike proposals, so it is read off the winner."""
+        winner = self.choice.winner
+        if winner is None or winner.proposal.action is not HeldAction.STRIKE or winner.proposal.subject is None:
+            return None
+        return next(body for body in self.reading.perceived if body.id == winner.proposal.subject.ids[0])
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +94,6 @@ class _Candidate:
 @dataclass(frozen=True, slots=True)
 class _Answers:
     proposals: Tuple[Proposal, ...]
-    target: Optional["EntityState"]
     bids: AnswerBids
 
 
@@ -95,11 +101,11 @@ TieBreak = Callable[["EntityState"], Any]
 
 
 def decide(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, others: Sequence[Proposal] = (), tie_break: Optional[TieBreak] = None) -> Decision:
-    """Add flight (or keeping away) and the strike to ``others`` and compare them once. ``others`` are ready proposals, already left out where one is not
+    """Add flight (or keeping away) and the strikes to ``others`` and compare them once. ``others`` are ready proposals, already left out where one is not
     offered. ``tie_break`` orders two bodies of equal strike weight (the lower key is taken)."""
     answers = _answers(entity, state, reading, tie_break)
     choice = choose((*answers.proposals, *others), _held_now(entity, reading), decision_settings())
-    return Decision(choice, reading, answers.target, answers.bids)
+    return Decision(choice, reading, answers.bids)
 
 
 def chosen_in_view(entity: "EntityState", reading: DangerReading) -> bool:
@@ -201,22 +207,38 @@ def _active_project(entity: "EntityState") -> Optional[ProjectState]:
 
 
 def _answers(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, tie_break: Optional[TieBreak] = None) -> _Answers:
-    """Everything about danger beyond the reading: the way out, caution, the hits counted, and the one body it would strike."""
+    """Everything about danger beyond the reading: the way out, caution, the hits counted, and the strikes. A strike answers only the danger of the
+    kind of threat it is aimed at: the defence strike takes the danger's share, and a chosen target that is another body bids its motive alone."""
     fled = tuple(t for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW)
     body = _body_inputs(entity, state, reading, [t.body for t in fled])
     chosen = chosen_target(entity)
     candidates = _candidates(entity, state, reading, chosen)
-    target, bids = _best_strike(entity, candidates, body, reading.total, chosen, tie_break)
-    proposals: List[Proposal] = []
-    if fled:
-        acting = any(t.standing in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING) for t in fled)
-        subject = IntentSubject(SubjectKind.BODY, tuple(t.body.id for t in fled))
-        terms: Tuple[Tuple[str, float], ...] = (("danger", reading.total), ("weight", bids.flee_weight), ("chance", bids.chance_to_get_away))
-        proposals.append(Proposal(HeldAction.FLEE if acting else HeldAction.KEEP_AWAY, subject, bids.flee, terms))
-    if target is not None and bids.strike is not None:
-        terms = (("weight", bids.strike_weight), ("win", bids.win_chance), ("motive", bids.motive_term), ("grudge", bids.grudge_term))
-        proposals.append(Proposal(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (target.id,)), bids.strike, terms))
-    return _Answers(tuple(proposals), target, bids)
+    defence = _defence_candidate(entity, state, reading, candidates, body, chosen, tie_break)
+    rules = decision_settings()
+    bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, defence, chosen, rules), rules)
+    proposals: List[Proposal] = [_flight_proposal(fled, reading.total, bids)] if fled else []
+    if defence is not None:
+        proposals.append(_strike_proposal(defence.body, bids))
+    picked = next((c for c in candidates if c.body.id == chosen), None)
+    if picked is not None and (defence is None or defence.body.id != chosen):
+        # No danger and no grudge: answered at danger 0, the bid is the motive times the chance to win.
+        inputs = replace(_strike_inputs(entity, picked, chosen, rules), grudge=0.0)
+        proposals.append(_strike_proposal(picked.body, answer_bids(0.0, body, inputs, rules)))
+    return _Answers(tuple(proposals), bids)
+
+
+def _flight_proposal(fled: Sequence[DangerThreat], danger_value: float, bids: AnswerBids) -> Proposal:
+    """Flee while something is engaged or closing, else keep away."""
+    acting = any(t.standing in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING) for t in fled)
+    subject = IntentSubject(SubjectKind.BODY, tuple(t.body.id for t in fled))
+    terms = (("danger", danger_value), ("weight", bids.flee_weight), ("chance", bids.chance_to_get_away))
+    return Proposal(HeldAction.FLEE if acting else HeldAction.KEEP_AWAY, subject, bids.flee, terms)
+
+
+def _strike_proposal(target: "EntityState", bids: AnswerBids) -> Proposal:
+    assert bids.strike is not None
+    terms = (("weight", bids.strike_weight), ("win", bids.win_chance), ("motive", bids.motive_term), ("grudge", bids.grudge_term))
+    return Proposal(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (target.id,)), bids.strike, terms)
 
 
 def _body_inputs(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, fled: Sequence["EntityState"]) -> BodyInputs:
@@ -232,7 +254,7 @@ def _body_inputs(entity: "EntityState", state: "AuthoritativeState", reading: Da
     )
 
 
-def _candidates(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, chosen: Optional[int]) -> Iterable[_Candidate]:
+def _candidates(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, chosen: Optional[int]) -> Sequence[_Candidate]:
     """The bodies it may strike: each acting or near threat, and the chosen target while perceived, prey or not."""
     found = [_Candidate(t.body, t.standing, t.band_gap) for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW or t.body.id == chosen]
     if chosen is not None and all(c.body.id != chosen for c in found):
@@ -243,24 +265,26 @@ def _candidates(entity: "EntityState", state: "AuthoritativeState", reading: Dan
     return [c for c in found if may_start_on(entity, c.body, state, c.band_gap) and pair_permitted(entity, c.body, state)]
 
 
-def _best_strike(  # noqa: PLR0913 -- the answers' inputs, one call site
-    entity: "EntityState", candidates: Iterable[_Candidate], body: BodyInputs, danger_value: float, chosen: Optional[int], tie_break: Optional[TieBreak],
-) -> Tuple[Optional["EntityState"], AnswerBids]:
-    """The candidate with the highest strike bid; a tie goes to the higher strike weight, then the body a held STRIKE names, then ``tie_break``, then the
-    nearer body, then the lower id. The held body gets no bonus here: the head start is ``choose``'s."""
+def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
+    entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, candidates: Sequence[_Candidate], body: BodyInputs, chosen: Optional[int],
+    tie_break: Optional[TieBreak],
+) -> Optional[_Candidate]:
+    """The one body the defence strike is aimed at, only among the highest standing present (engaged, closing, near): none when no body of that
+    standing is a candidate. Then: in reach now, the chosen target, the larger strike weight, the body a held STRIKE names, ``tie_break``, the nearer
+    body, the lower id. The held body gets no bonus here: the head start is ``choose``'s."""
+    standing_now = {t.standing for t in reading.threats}
+    top = next((s for s in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING, ThreatStanding.NEAR) if s in standing_now), None)
     rules = decision_settings()
     held = entity.task.held_intent
     struck_at = held.subject.ids if held is not None and held.action is HeldAction.STRIKE and held.subject is not None else ()
-    ranked = []
-    for candidate in candidates:
-        bids = answer_bids(danger_value, body, _strike_inputs(entity, candidate, chosen, rules), rules)
+
+    def order(candidate: _Candidate) -> Tuple[Any, ...]:
         other = candidate.body
-        key = (-(bids.strike or 0.0), -bids.strike_weight, other.id not in struck_at, 0 if tie_break is None else tie_break(other), distance_to(entity, other.navigation.position), other.id)
-        ranked.append((key, candidate.body, bids))
-    if not ranked:
-        return None, answer_bids(danger_value, body, None, rules)
-    _, target, bids = min(ranked, key=lambda entry: entry[0])
-    return target, bids
+        weight = answer_bids(reading.total, body, _strike_inputs(entity, candidate, chosen, rules), rules).strike_weight
+        return (not in_swing_reach(state, entity, other), other.id != chosen, -weight, other.id not in struck_at,
+                0 if tie_break is None else tie_break(other), distance_to(entity, other.navigation.position), other.id)
+
+    return min((c for c in candidates if c.standing is top), key=order, default=None)
 
 
 def _strike_inputs(entity: "EntityState", candidate: _Candidate, chosen: Optional[int], rules: BidRules) -> StrikeInputs:

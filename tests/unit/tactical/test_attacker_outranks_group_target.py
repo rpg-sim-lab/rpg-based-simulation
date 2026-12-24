@@ -1,7 +1,7 @@
 """TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET.
 
-In `target_score` a hostile that hit the entity within ATTACKED_RECENTLY_WINDOW_TICKS (D-13) outranks the group's shared target, ahead of `group_bias` and behind adjacency
-(CONFLICT-04). The e10 t894 position: shared target 30 and attacker 27 both adjacent, trust 0.8, VANGUARD. The attacker here has MORE hp than the shared target, so hp
+A hostile that is engaged with the entity (it hit within the engagement hold and is within reach) is the one the defence strike is aimed at, ahead of the group's shared
+target (divergence 2.149); a strike is one answer to it, flight the other. The e10 t894 position: shared target 30 and attacker 27 both adjacent, trust 0.8, VANGUARD. The attacker here has MORE hp than the shared target, so hp
 (which would have picked the weaker one) cannot be what picks it: only the new term can. The rows assert the PICK, not survival.
 """
 from __future__ import annotations
@@ -11,9 +11,12 @@ from dataclasses import replace
 import pytest
 
 from src.core.builder import V2EntityBuilder
+from src.core.decision_bids import ThreatStanding
 from src.core.enums import Faction
+from src.core.held_intent import HeldAction
 from src.core.state import AuthoritativeState, GroupRecord, SocialBond
-from src.engine import observed_acts, tactical_threat
+from src.engine.decision.danger_reading import read_danger
+from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.tactical import TacticalDecisionSystem
 
 TICK = 900
@@ -42,7 +45,20 @@ def _pick(state, member):
     return TacticalDecisionSystem.evaluate_entity_intent(state, member).task.payload_set["target_id"]
 
 
-def test_an_adjacent_attacker_outranks_the_groups_shared_target():
+def _cornered(monkeypatch):
+    monkeypatch.setattr("src.engine.decision.decide.retreat_destination", lambda *a, **k: None)
+
+
+def test_if_it_strikes_it_strikes_the_attacker_never_the_groups_shared_target():
+    state, member = _scene()
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, member)
+    held = update.task.held_intent_set
+    if held is not None and held.action is HeldAction.STRIKE:
+        assert held.subject.ids == (ATTACKER,)
+
+
+def test_a_cornered_member_strikes_its_attacker_not_the_groups_shared_target(monkeypatch):
+    _cornered(monkeypatch)
     state, member = _scene()
     assert _pick(state, member) == ATTACKER
 
@@ -57,14 +73,14 @@ def test_when_the_attacker_is_the_shared_target_nothing_changes():
     assert _pick(state, member) == SHARED
 
 
-def test_the_window_is_the_named_constant_and_changing_it_changes_the_window(monkeypatch):
-    window = tactical_threat.ATTACKED_RECENTLY_WINDOW_TICKS
-    assert window == 10  # D-13's value; no test pins it equal to the row 88 act-test window
-    assert _pick(*_scene(hit_tick=TICK - window)) == ATTACKER
-    assert _pick(*_scene(hit_tick=TICK - window - 1)) == SHARED
-    monkeypatch.setattr(observed_acts, "ATTACKED_RECENTLY_WINDOW_TICKS", 3)
-    assert _pick(*_scene(hit_tick=TICK - 3)) == ATTACKER
-    assert _pick(*_scene(hit_tick=TICK - 4)) == SHARED
+def test_the_attacker_comes_first_for_as_long_as_it_is_engaged(monkeypatch):
+    """The engagement hold, not the 10-tick window of the tie-break."""
+    _cornered(monkeypatch)
+    hold = engagement_hold_ticks()
+    assert _pick(*_scene(hit_tick=TICK - hold)) == ATTACKER
+    state, member = _scene(hit_tick=TICK - hold - 1)
+    standings = {t.body.id: t.standing for t in read_danger(member, state).threats}
+    assert standings.get(ATTACKER) is not ThreatStanding.ENGAGED
 
 
 def test_every_attacker_of_a_group_hit_outranks_the_shared_target_then_the_rest_of_the_key_orders_them():

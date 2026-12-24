@@ -243,6 +243,8 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
 - *Verify:* engage rows; both ends of the retreat; a victim gains no motive by any of the four routes; shift readers.
 - *From the uncalled parts:* the engage goal must drop a chosen target the law forbids (`pair_permitted` false) at its next pass. Until then `carry_on_proposal` withholds the project and no strike is offered, so nothing is bid at danger 0.
 
+- *Two strikes (designer, 2026-12-25):* `flee_bid` and `beats_keeping_away` must run `choose` over the same two strike proposals `decide` builds (the defence strike and the chosen target's own), or the goal layer and the brain differ. See `rpg-designer-scored-brain-two-enemies-answer.md` beside this plan.
+
 **Step 2.6 Wakes**
 - *Files:* `scheduler.py`, `candidate_selector.py`, `interruption.py`, `interruption_settings.yaml` (header comment only).
 - *Change:*
@@ -464,3 +466,14 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - `reflex_gate_of_reason`, `ReflexGate` and the unused reflex ids stay for step 2.7.
 - Three tuning-literal rows and the `_prey_in_sight` faction row are removed with their sites; one true-map row follows its read to `tactical_rest._carcass_beside`.
 - Not done in this step: tests of the deleted notice, panic, need-order and meal paths are not all restated; the five meal rows and several 2.3 verify rows have no test yet (see the ticket's Test Summary).
+
+## Deviations (PR 2, two enemies)
+
+`rpg-designer-scored-brain-two-enemies-answer.md` (beside this file, sha256 1214f90b9b7d) wins over v2.2 where they differ. A strike answers only the danger of the kind of threat it is aimed at.
+
+- The defence strike is one body: highest standing present (engaged, closing, near), else no defence strike; then in reach now (`in_swing_reach`, the held swing's own test), the chosen target, strike weight, held STRIKE, `tie_break`, distance, id. The strike bid no longer picks the body.
+- A chosen target that is another body is a second STRIKE proposal: motive x min(1, chance to win), no share of the danger, no grudge. No new setting and no change in `core/decision_bids.py` (it is answered at danger 0 with grudge 0).
+- `Decision.target` is now read off the winning proposal (None unless a strike won). `Decision.answers` is the two answers to danger, so its `strike` is None with no defence strike.
+- "Highest standing present" is read over the whole danger reading, candidates or not.
+- Divergence 2.149 is kept; its text changes to this form and its 10-tick window becomes the engagement hold (21). `target_score` still reads 10 ticks, as a tie-break only. A group member hit by an equal enemy leaves more often than under v2.2 until companions count (slice 2): disclose it.
+- The Mechanics Bible and divergence text go in PR 2's docs step, not in this commit.

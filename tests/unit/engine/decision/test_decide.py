@@ -144,7 +144,8 @@ def test_of_two_equal_foes_the_held_one_stays_the_target_though_a_tile_further(w
         me = replace(me, task=replace(me.task, held_intent=HeldIntent(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (held_on,)), DAY - 5)))
     near, far = fighter(templates, FOE, 11), fighter(templates, OTHER, 8)
     state = scene(world, me, near, far)
-    assert decide(me, state, read_danger(me, state)).target.id == target
+    scored = decide(me, state, read_danger(me, state)).choice.scored
+    assert [s.proposal.subject.ids for s in scored if s.proposal.action is HeldAction.STRIKE] == [(target,)]
 
 
 def test_a_chosen_target_the_law_forbids_is_neither_struck_nor_carried_on(world, templates):
