@@ -2114,7 +2114,7 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 
 - A `defend_weight` of 0.1 peaks at 10, under the winner floor of 20, so workers, merchants and healers never answer.
 - A guard answers a merchant only within about 6-7 tiles.
-- No relationship row means no answer: `town_council` has none to `forest_wardens`, `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` none to `arcane_circle` or `dwarven_mine_clan`.
+- No relationship row means no answer: `town_council` has none to `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` none to `arcane_circle` or `dwarven_mine_clan`.
 - Only `frontier_guard` (1.0), `adventurer_hero` (0.8), `village_blacksmith` (0.3), `village_worker`, `traveling_merchant` and `town_healer` (0.1) have a weight. Every other archetype is at 0 and never answers: the wolves, goblins, `cave_spider`, `swamp_troll`, `wild_small_plant_eater`, `apprentice_mage`, `arcane_mage`, `forest_ranger`, `forest_druid`, `bandit_scout`, `bandit_cutpurse`, `orc_brute`, `orc_warchief`, `undead_sentinel`, `spirit_guardian`, `dragon_cult_champion`, the lizardfolk, `moon_cult_sorcerer` and `dwarven_hunter` (TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK). These bodies never set out toward a report, but they do fight an attacker of their own side that comes near while they know of it.
 
 **Limits of the report itself:**
@@ -2122,7 +2122,7 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 - A body chooses its answer after the tick's reports are written, so a report can still be evicted on the tick it is chosen; from the next tick on it is kept while the body walks to it or fights the attacker it names. One report is kept, never two.
 - A fight that lasts `danger_report_forget_ticks` without a new attack on the body's own side ends its reason: the body's own blows and wounds do not refresh the report, so it loses this target even when it is winning. Permission then follows recent hits alone. Read in the code, not measured (TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT).
 - A kind's way of fighting is not read yet (CONFLICT-03, "within its kind's way of fighting"): a timid animal that judges it can win fights an attacker of its own kind like any other.
-- Fighting and leaving are not weighed against each other yet (AGENCY-07). A body that judges it can win fights before it avoids anything, a second animal included; a body that judges it cannot win gets no target and keeps away.
+- Fighting and leaving are not weighed against each other yet (AGENCY-07). A body that judges it can win fights before it avoids anything, a second animal included; a body that judges it cannot win gets no target. It acts as it would without the reason: it leaves an attacker that hunts it, and a guard still walks to a place it heard of, where it may stand beside the attacker without a blow.
 - A victim or an attacker that is gone from the world altogether leaves its report with no relation to weigh, so the report is worth nothing until it ends. Nothing removes a body from the world today: the dead stay.
 
 **Not in step A:** nobody flees because of a cry, no guard duty or patrol, no occlusion, no reports passed on by talking.

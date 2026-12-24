@@ -13,7 +13,7 @@ from tests.helpers.entities import make_entity, make_state
 HOLDER, OTHER, VICTIM = 1, 2, 3
 WOLF, SPIDER = ("wolf", "wild_beast_pack"), ("spider", "wild_beast_pack")
 TOWN, MERCHANT, BANDIT = ("human", "town_council"), ("human", "merchant_league"), ("human", "bandit_company")
-WARDEN, SWAMP = ("human", "forest_wardens"), ("human", "swamp_tribe")
+WARDEN, DWARF, SWAMP = ("human", "forest_wardens"), ("dwarf", "dwarven_mine_clan"), ("human", "swamp_tribe")
 
 
 def _body(body_id, who, x=0.0, **combat):
@@ -33,7 +33,7 @@ def _state(*bodies):
 
 @pytest.mark.parametrize("holder, victim, expected", [
     (TOWN, TOWN, True), (TOWN, MERCHANT, True), (TOWN, BANDIT, False),
-    (TOWN, WARDEN, False),                                              # no relationship row
+    (TOWN, WARDEN, True), (TOWN, DWARF, False),                         # a trusted faction; no relationship row
     (SWAMP, WOLF, False), (WOLF, SWAMP, False),                         # at peace, but a wild creature is on nobody else's side
     (WOLF, WOLF, True), (WOLF, SPIDER, False), (SPIDER, SPIDER, True),  # its own kind, not its whole faction
 ])

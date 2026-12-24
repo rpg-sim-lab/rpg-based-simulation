@@ -14,6 +14,7 @@ import pytest
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.power_judgement import judge_power
+from src.engine.side_defence import attacked_my_side
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import Arm, ScenarioRun, Stage, run_scenario, run_with_control
@@ -149,7 +150,8 @@ def _weak(state: AuthoritativeState) -> AuthoritativeState:
     return replace(state, entities={**state.entities, HOLDER: replace(holder, combat=replace(holder.combat, atk=10, def_stat=0, hp=60, max_hp=60))})
 
 
-def test_a_guard_that_cannot_win_keeps_away_from_a_wolf_it_has_a_reason_to_fight():
+def test_a_guard_that_cannot_win_never_strikes_the_wolf_it_has_a_reason_to_fight():
+    """It still walks to the place it heard of, as before this rule; only the blow is under test."""
     bodies = _wolf(ATTACKER, 19.0, hp=200, max_hp=200, atk=25, def_stat=8, hunger=85.0), _worker(TOWN), _guard(28.0)
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
@@ -160,7 +162,31 @@ def test_a_guard_that_cannot_win_keeps_away_from_a_wolf_it_has_a_reason_to_fight
 
     assert _struck(result.treatment), f"the holder never struck: {result.treatment.trace[-1]}"
     assert any(s.victim_hit_by == ATTACKER for s in result.control.trace), "the reason is there in the control too"
-    assert not _struck(result.control) and min(s.gap for s in result.control.trace) > 1
+    assert not _struck(result.control)
+
+
+def test_a_body_that_cannot_win_leaves_a_wolf_that_hunts_it_as_it_would_without_the_reason():
+    """The wolf hunts the holder itself. The control differs only in that the holder has no report, so it has no reason to fight."""
+    wolf = _wolf(ATTACKER, 19.0, hp=200, max_hp=200, atk=25, def_stat=8, hunger=85.0)
+    worker = _worker(TOWN)
+    far_victim = replace(worker, navigation=replace(worker.navigation, position=(80.0, 0.0)))
+    holder = _body(HOLDER, 22.0, "human", TOWN, "village_worker", hp=60, max_hp=60, atk=10, def_stat=0)
+
+    def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+        body, attacker = state.entities[HOLDER], state.entities[ATTACKER]
+        assert attacked_my_side(body, attacker, state.entities) is (arm == "treatment"), "the reason is there in the treatment only"
+        return not judge_power(body, attacker, state).can_overcome
+
+    def moves(state: AuthoritativeState) -> tuple:
+        body, attacker = state.entities[HOLDER], state.entities[ATTACKER]
+        return body.navigation.position, body.combat.hp, attacker.navigation.position, attacker.combat.last_attacker_id
+
+    result = run_with_control(lambda: _world(wolf, far_victim, holder), ticks=25, observe=_look, trace=moves,
+                              stage_treatment=_told(far_victim, ATTACKER), stage_control=_as_built, check_setup=check_setup)
+
+    assert result.treatment.trace == result.control.trace
+    assert all(struck_by is None for *_, struck_by in result.treatment.trace)
+    assert result.treatment.observed.gap > 3, "it was hunted and got away"
 
 
 def test_the_guard_strikes_an_orc_as_before():
