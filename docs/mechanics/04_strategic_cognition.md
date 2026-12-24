@@ -20,7 +20,7 @@ Entities evaluate multiple "Concerns" and select the one with the highest calcul
 | **Tier 1: Survival** | `danger`, `fleeing` | Avoidance of death or incapacitation. |
 | **Tier 2: Biological** | `hunger`, `sleep`, `exhaustion` | Maintaining operational biological stats. |
 | **Tier 3: Social** | `social`, `grudge`, `bond` | Protecting allies or seeking revenge. |
-| **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a `CITIZEN` entity taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle; taking it writes the occupation as well as the legacy role (ch01 Identity Fields, divergence 2.282). |
+| **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a body whose occupation may take an open job (a body with no occupation yet: only one whose role is `CITIZEN`) taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle; taking it writes the occupation as well as the legacy role (ch01 Identity Fields, divergence 2.282). |
 
 A completed or resolved objective carries no pull and never holds a subject against a present threat (owner point 1, #715 7076062275; AGENCY-07 and its 2026-11-22 amendments in `docs/world_rules/knowledge-agency/agency-decision.md`). A `RESOLVED` or `FAILED` objective gives no direction: no step, no walk to a resting place and no hold on the town walk. `UNRESOLVED` still gives it. A body lodged for a fatigue project keeps its rest; if it leaves unrested that objective goes back to `ACTIVE`, and if it is ejected the project ends `WAY_CLOSED`. No town walk target is written for a lodged body (divergence 2.290).
 
@@ -738,22 +738,24 @@ model this reads.
 
 **Revisit trigger:** If `blocker_frequency > 0.05` is observed in E12C regression tests, reconsider whether 2.0 is too blunt for minor blockers (e.g., gold deficit < 5).
 
-### 6.7 QUEST_OPPORTUNITY — Capability Matching for adventurers (until item 8 stage 8c: by EntityRole.HERO)
+### 6.7 QUEST_OPPORTUNITY — Capability Matching for adventurers
 
-`QUEST_OPPORTUNITY` routes use a capability-match multiplier on `benefit` based on entity role and trait alignment.
+A body is **adventuring** when its declared occupation is a content role whose `role_family` is `adventurer` (hero, hunter). The role number plays no part.
 
-**Source:** `src/domains/adventure/scoring.py` — `AdventureRouteScorer.score()` (TCK-20260619-E23D-HERO-MATCHING, 2026-06-20)
+**Who is routed at all.** A body is routed to adventuring through the cognition profile written on it, or, when none is written, through the default cognition profile of its adventuring occupation. No other value of the body decides it.
 
-#### Role-based benefit multiplier
+`QUEST_OPPORTUNITY` routes use a capability-match multiplier on `benefit` based on the occupation and trait alignment.
 
-| Entity role | `capability_match` | `benefit` formula |
+#### Benefit multiplier
+
+| Occupation | `capability_match` | `benefit` formula |
 |---|---|---|
-| `HERO` (full match) | 1.0 | `expected_benefit × 2.0` |
-| `HERO` (partial match) | 0.5 | `expected_benefit × 1.5` |
-| `HERO` (no match / no registry) | 0.0 | `expected_benefit × 1.0` |
-| Non-HERO | N/A | `expected_benefit × 1.0` |
+| Adventuring (full match) | 1.0 | `expected_benefit × 2.0` |
+| Adventuring (partial match) | 0.5 | `expected_benefit × 1.5` |
+| Adventuring (no match / no registry) | 0.0 | `expected_benefit × 1.0` |
+| Any other | N/A | `expected_benefit × 1.0` |
 
-Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 that everyone else used to take was a privilege of the label and is gone (divergence 2.285).
+The x0.5 that every other body used to take was a privilege of the label and is gone (divergence 2.285).
 
 #### Capability match algorithm
 
@@ -779,12 +781,12 @@ Traits are compared by verb prefix only (first token before `:`). Token format: 
 
 | Component | Min | Max |
 |---|---|---|
-| urgency | 0.0 | ~2.0 (only when faction_directives is live-supplied; see the per-need-key ceiling table below for the live tier-5-competition path) |
+| urgency | 0.0 | see the per-need-key ceiling table below for the live tier-5-competition path |
 | benefit | 0.0 | ~0.5 (typical opportunity) |
 | personality_bias | 0.0 | 0.50 (greed/GATHER_RESOURCE-family, QUEST_OPPORTUNITY); 0.40 (sociability/FORM_PARTY); 0.25 (caution/RECOVER, curiosity/ASK_INFORMATION-family, industry/CRAFT_UPGRADE) — not a flat 0.25; see §6.4 |
 | confidence_bonus | 0.0 | 0.15 |
 | risk_penalty | 0.0 | ~0.9 (max_risk=1.0 × 1.8 × 0.5) |
-| **Total non-blocked** | 0.0 | ~2.9 (faction-directive-inclusive theoretical estimate — see live-ceiling correction below) |
+| **Total non-blocked** | 0.0 | ~2.9 (old theoretical estimate, which counted faction-directive boosts that no longer exist — see the live ceiling below) |
 | blocker_penalty | 0.0 | 2.0 (fixed) |
 | **Total blocked** | clamped to 0 | ~0.9 |
 
@@ -794,9 +796,8 @@ System A candidate scores are divided by when evaluated against §2's Generalize
 
 **Live tier-5-competition ceiling is lower, and now uses its own dedicated denominator
 (`TCK-20260813-ADVENTURE-ROUTE-UTILITY-SCALE-NEVER-WINS-TIER5`).** The `~2.9` figure above
-assumes `faction_directives` is live (§6.10's urgency boosts), which — per §6.10's own
-disclosure — is never true on the live `AdventureGoalScorer.score()` call path (`faction_directives=
-None` unconditionally). `AdventureGoalScorer.score()`'s `utility` computation was originally
+counted the faction-directive urgency boosts of §6.10, which never reached a live tick and are deleted.
+`AdventureGoalScorer.score()`'s `utility` computation was originally
 reusing `_ADVENTURE_ROUTE_SCORE_MAX=2.9` for its own tier-5-competition normalization even though
 its own real, live-reachable `raw_score` ceiling never approaches it — this silently compressed
 `AdventureGoalScorer.utility` into a narrow low band (empirically measured: max `raw_score=0.7439`
@@ -898,7 +899,7 @@ Applied in `AdventureRouteScorer.score()` block §8 when a `GroupRecord` context
 | Condition | Route | Effect |
 |---|---|---|
 | WARRIOR + MAGE both in `group.roles` | `HUNT_WEAK_ENEMY` | `final_score × 1.15` |
-| Entity's occupation is an adventuring one (`EntityRole.HERO` until item 8 stage 8c) | `QUEST_OPPORTUNITY` | `final_score × 1.10` |
+| Entity's occupation is an adventuring one | `QUEST_OPPORTUNITY` | `final_score × 1.10` |
 
 **Source:** `src/domains/adventure/scoring.py` (TCK-20260619-E41C-REWARD-DIST, 2026-06-20)
 
@@ -923,43 +924,9 @@ The escort target entity itself receives no adjustment (it cannot protect itself
 
 ---
 
-### 6.10 Faction Directive Urgency Scoring (E53Ac)
+### 6.10 Faction Directive Urgency Scoring (deleted)
 
-Applied in `AdventureRouteScorer.score()` block §2b when `faction_directives` is non-None.
-`FactionDecisionPhase.execute()` runs every tick in the pipeline, producing a
-`list[FactionDirective]`, but as of `TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE` this list is
-**not** threaded into the live adventure-routing call path: `AdventureGoalScorer.score()`
-(`src/ai/goals/adventure_scorer.py`, the sole live adventure-decision mechanism) calls
-`AdventureDecisionService.decide()` with `faction_directives=None` unconditionally — there is no
-`state.faction_directives` attribute for a `GoalScorer.score(entity, state)` call site to read,
-unlike the deleted phase's own `apply()` signature, which received it as a pipeline-level
-argument. This section's scoring table below remains accurate for when `faction_directives` is
-supplied (e.g. via direct test calls to the scorer/service), but describes a condition that does
-not occur in a live tick today — a disclosed simplification, not implemented parity.
-
-**Downstream effect on §6.6's normalization ceiling
-(`TCK-20260813-ADVENTURE-ROUTE-UTILITY-SCALE-NEVER-WINS-TIER5`):** `faction_directives=None`'s
-effect here is not merely a call-signature simplification — it is the specific reason §6.6's old
-`~2.9` "Total non-blocked" figure over-estimated the tier-5-competition-reachable ceiling for
-`AdventureGoalScorer.score()`. The `~2.0` urgency-term estimate `~2.9` was built from is only
-reachable via this section's faction-directive urgency boosts; the needs-based baseline alone (see
-§6.6's per-need-key ceiling table) never exceeds `0.95`. This is now corrected by §6.6's dedicated
-`_ADVENTURE_ROUTE_TIER5_COMPETITION_MAX = 2.4` denominator, calibrated to the real,
-faction-directive-excluded live path this section describes.
-
-| Entity role | Route family | Condition | Urgency delta |
-|---|---|---|---|
-| `HERO` (an adventuring occupation from item 8 stage 8c) | `QUEST_OPPORTUNITY` | Any `COMMISSION_QUEST` directive in faction_directives | `+3.0` |
-
-These are additive urgency boosts on top of the need-urgency baseline. Final scores above 1.0
-are valid and expected when faction pressure compounds with active needs.
-
-No directive boost reads the GUARD or SHOPKEEPER role (both were unreachable with `faction_directives=None` and are deleted).
-
-**Parity reference:** `docs/parity_ledger/strategic_cognition.yaml` (FACTION-DIR-001)
-
-**Source:** `src/domains/adventure/scoring.py` §2b, `src/engine/faction_decision.py`,
-`src/engine/faction_constants.py` (TCK-20260619-E53Ac-DIRECTIVE-PROP, 2026-06-22)
+Adventure route scoring takes no faction directive. The one boost (`+3.0` on a hero's quest under a commission directive) never reached a live tick and is removed.
 
 ---
 
@@ -1055,9 +1022,8 @@ score()` chain today (unlike `memory_adjustment`, §6.11) because both `GATHER_R
 
 Applied in `AdventureRouteScorer.score()` block §9b, immediately after §9's escort scoring, when
 the scored entity's own durable state (`entity.lifecycle.dependent_entity_ids`) is non-empty.
-Unlike §6.10's `faction_directives` parameter, this term reads directly off the `entity` argument
-that is unconditionally passed at every real call site — it is live-wired by construction and
-cannot silently go dead the way §6.10's mechanic has.
+This term reads directly off the `entity` argument that is unconditionally passed at every real
+call site — it is live-wired by construction.
 
 | Route family | Adjustment | Rationale |
 |---|---|---|
@@ -1225,7 +1191,7 @@ ticket (idea 31, Personal Dependents). `ContractService.get_project_mapping()` r
 
 ## 9. Coming of Age Archetype-Choice Roll (idea 34, STRAT-267)
 
-A genuinely weighted (not fixed-priority) occupation-selection roll fires once when a citizen
+A genuinely weighted (not fixed-priority) occupation-selection roll fires once when a
 child reaches adulthood, filling the same `role_set` slot `OccupationChangeGoalScorer`
 (`src/ai/goals/occupation_change_scorer.py`, §Strategic Systems, `STRAT-259`) later reads for
 adult occupation changes -- deliberately not that scorer's own fixed-priority-first-fit pattern,
@@ -1236,12 +1202,13 @@ occupation.
 lifecycle.py`), immediately beside the existing `life_stage_set`/ELDER-branch trigger, when all
 three hold simultaneously on the pre-tick frozen entity: `entity.identity.life_stage ==
 LifeStage.CHILD`, the age-derived `target_stage == LifeStage.ADULT` (the same CHILD->ADULT
-transition idea 20 already drives), and `entity.identity.role == EntityRole.CITIZEN`. The role
+transition idea 20 already drives), and the child may take an open job: its
+occupation declares that it may, or, with no occupation yet, its role is `CITIZEN`. The
 gate is not optional bookkeeping: without it this branch would also fire for a MONSTER-role
 CHILD produced by the flag-gated Natural-Creature reproduction path
 (`spawn_natural_creature_offspring()`, `src/systems/world_systems/generator.py`), which is
 parentless but still carries a real nonzero `birth_tick` -- the no-birth-record exclusion below
-does not catch it, so the role gate is the only thing preventing an incoherent
+does not catch it, so this gate is the only thing preventing an incoherent
 `MONSTER_HORDE`-faction entity from being handed a citizen occupation.
 
 A second gate, `is_excluded_no_birth_record()`, additionally excludes any entity for which
@@ -1253,8 +1220,8 @@ correctly treats that case as "has a birth record"). Forward-compatibility cavea
 provably safe against a hypothetical future reproduction path with neither an accumulation gate
 nor tracked parent ids -- no such path exists in the live codebase today.
 
-**Direction.** `choose_archetype(entity, state)` (`src/ai/coming_of_age.py`) draws one role from
-`{SHOPKEEPER, WORKER, GUARD}` via `DeterministicRNG(state.seed).weighted_choice(Domain.STRATEGIC,
+**Direction.** `choose_archetype(entity, state)` (`src/ai/coming_of_age.py`) draws one of the content roles that declare an open job (shopkeeper, worker, guard, in
+their declared order) via `DeterministicRNG(state.seed).weighted_choice(Domain.STRATEGIC,
 state.tick, entity.id, roles, weights)` -- a genuine seeded weighted-random draw, never Python's
 unseeded `random` module and never a deterministic argmax (an argmax over shared regional-need
 terms would reproduce `OccupationChangeGoalScorer`'s exact zero-variance convergence bug through
@@ -1269,16 +1236,16 @@ weight(role) = max(WEIGHT_FLOOR,
 )
 ```
 
-- `personality_term`: `SHOPKEEPER -> greed`, `WORKER -> industry`, `GUARD -> bravery` (mirrors
+- `personality_term`: the personality trait each open job declares (shopkeeper greed, worker industry, guard bravery) (mirrors
   `PersonalityService.get_goal_modifiers()`'s own trait-to-domain mappings, `src/ai/
   personality.py`).
 - `parental_term`: count of the entity's resolvable, active parents (via `state.entities.get()`,
-  skipping a `None` id, a removed/dead parent, or `lifecycle.active is False`) currently holding
-  that role -- 0, 1, or 2. A parentless or fully-inactive-parent entity yields a flat 0.0 for
+  skipping a `None` id, a removed/dead parent, or `lifecycle.active is False`) whose occupation
+  currently fills that job -- 0, 1, or 2. A parentless or fully-inactive-parent entity yields a flat 0.0 for
   every role, never a crash and never a fallback toward a specific occupation.
 - `regional_need_term`: `max(0.0, target_count(role) - live_count(role))`, read-only reuse of
   `OccupationChangeGoalScorer`'s own region-lookup and per-role headcount tally as an input
-  signal (`BASE_OCCUPATION_DENSITY`/`MIN_OCCUPATION_SLOTS`, `src/world/occupation_config.py`) --
+  signal (each job's declared density and the minimum slot count; live count is by the job an occupation fills) --
   not a duplicate of that scorer's own selection behavior. `region is None` yields 0.0 for every
   role.
 - `WEIGHT_FLOOR = 0.05` guarantees every role keeps strictly nonzero draw probability regardless
@@ -1310,8 +1277,7 @@ this property true empirically for any same-tick, same-region batch, verified by
 **Out of scope (deliberate).** No `GoalKind`/`GoalScorer` registration -- Coming of Age stays a
 direct `LifecycleSystem` write, never a goal-hierarchy candidate evaluated by
 `StrategicIntelligenceSystem.evaluate_strategic_intent()`. No change to
-`OccupationChangeGoalScorer`'s own fixed-priority selection logic, `_CANDIDATE_ROLES` tuple, or
-`BASE_OCCUPATION_DENSITY`/`MIN_OCCUPATION_SLOTS` -- those are read-only reuse targets. No
+`OccupationChangeGoalScorer`'s own fixed-priority selection logic -- the job data is a read-only reuse target. No
 long-run corpus-tier population-pressure convergence property (idea 38) -- the metamorphic guard
 here is a bounded single-tick synthetic batch, not a long-run corpus claim.
 

@@ -128,10 +128,10 @@ def test_fame_module_no_perception_update_phase_call_site_increase():
 
 def test_coming_of_age_candidate_roles_unchanged():
     # AC4 companion guard (plan.md's own Acceptance Criteria Map cites this test name):
-    # idea 34's _CANDIDATE_ROLES must stay exactly (SHOPKEEPER, WORKER, GUARD) -- this
+    # idea 34's candidate jobs must stay exactly (SHOPKEEPER, WORKER, GUARD) -- this
     # ticket makes LegendFact perceivable/queryable only, it does not extend idea 34's
     # candidate-role set with an ADVENTURER/HERO option.
-    from src.ai.coming_of_age import _CANDIDATE_ROLES
+    from src.content.occupation_roles import open_job_candidates
     from src.core.enums import EntityRole
 
-    assert _CANDIDATE_ROLES == (EntityRole.SHOPKEEPER, EntityRole.WORKER, EntityRole.GUARD)
+    assert tuple(j.legacy_role for j in open_job_candidates()) == (EntityRole.SHOPKEEPER, EntityRole.WORKER, EntityRole.GUARD)
