@@ -8,13 +8,16 @@ TPD = 100
 
 
 def _cell(seed, deaths=10, ticks=1000, alive=1, world=WORLD, **extra):
-    return {"world": world, "seed": seed, "people_deaths": deaths, "person_ticks": ticks, "species": {"wolf": {"at_start": 2, "alive_end": alive, "body_ticks": 50}},
+    checks = {"hard_rules": {rule: {"count": 0, "examples": []} for rule in ("V1", "V2", "V6", "V8")}, "repeated_moves": {"count": 0, "examples": []},
+              "state_digests": {"terrain": "t"}, "hash_seed": "0", "wall_seconds": 30.0, "compute_seconds": 10.0, "ticks": 100}
+    return {**checks, "world": world, "seed": seed, "people_deaths": deaths, "person_ticks": ticks, "species": {"wolf": {"at_start": 2, "alive_end": alive, "body_ticks": 50}},
             "deaths": [["COMBAT", "human/a", "wolf/b", deaths]], "person_pairs": [], "person_ate_person": 0, "hard_law": [], "final_hash": f"h{seed}",
             "ticks_per_day": TPD, **extra}
 
 
 def _side(cells, sha="s"):
-    return [{"schema": compare.SCHEMA, "sha": sha, "cells": cells}]
+    pair = {**cells[0], "hash_seed": "1"}
+    return [{"schema": compare.SCHEMA, "sha": sha, "cells": cells, "hash_pair": pair}]
 
 
 def _values(key, values, first_seed=42):
@@ -26,7 +29,7 @@ def test_a_large_death_rise_and_an_extinction_are_listed_and_raise_no_alarm_whil
     worse = _side([_cell(42, deaths=200, ticks=10, alive=0), _cell(43, deaths=200, ticks=10, alive=0)])
     result = compare.report(worse, {"last good batch": ref})
     assert not result["red"] and not result["alarm"] and not result["alarms"]
-    assert "| w | 42 | 200 | 200 | 0.1 | wolf | not recorded |" in result["markdown"]
+    assert "| w | 42 | 200 | 200 | 0.1 | wolf | 30 |" in result["markdown"]
     eaten = compare.report(_side([_cell(42, person_ate_person=2), _cell(43)]), {"last good batch": ref})
     assert eaten["alarm"] and eaten["red"] and "w seed 42: a person ate from a person's body 2 time(s)" in eaten["alarms"]
 

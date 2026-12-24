@@ -27,8 +27,9 @@ def _git(cwd: Path, *args: str) -> None:
 
 
 @pytest.fixture
-def clone(tmp_path: Path) -> tuple[Path, Path]:
-    """A repository and a second worktree of it: (main checkout, worktree)."""
+def clone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
+    """A repository and a second worktree of it, in the dual-write mode: (main checkout, worktree)."""
+    monkeypatch.setattr(store, "MODE", "both")
     main = tmp_path / "main"
     main.mkdir()
     _git(main, "init", "-q")
@@ -112,8 +113,10 @@ def test_the_store_mode_writes_the_store_only(clone, monkeypatch):
     assert _only_file(main, "tools").read_text() == _row(1) + "\n"
 
 
-def test_this_ticket_lands_the_dual_write():
-    assert store.MODE == "both" and store.MODE in store.MODES
+def test_hook_written_rows_go_to_the_store_only_by_default():
+    # read from the source: the `clone` fixture and other tests patch the attribute
+    source = Path(store.__file__).read_text(encoding="utf-8")
+    assert '\nMODE = "store"\n' in source and "store" in store.MODES
 
 
 def _compare(main: Path, worktree: Path) -> dict:

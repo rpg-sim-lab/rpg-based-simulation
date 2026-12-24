@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a4c709a039811aea07ef3db77d35f20ee5c62323",
+  "close_ts": "2026-12-24T11:34:19Z",
+  "closure_id": "TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES",
+    "claude-TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES-1798112057553"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES",
+  "tier": "standard",
+  "writer": "hand"
+}

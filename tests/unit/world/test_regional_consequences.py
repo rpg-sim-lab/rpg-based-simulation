@@ -10,7 +10,7 @@ from src.engine.apply import ApplyPath
 from src.engine.pipeline import AuthoritativeApplyPipeline
 from src.engine.legality import LegalityServiceV2
 from src.core.builder import V2EntityBuilder
-from src.world.environment import EnvironmentService
+from src.world.environment import EnvironmentService, hazard_full_health_ticks
 
 def make_hero(eid: int, pos=(5.0, 5.0), hp=100):
     from src.core.builder import V2EntityBuilder
@@ -30,10 +30,14 @@ def make_entity_with_faction(eid: int, faction_id: str) -> EntityState:
         .identity(properties={"faction_id": faction_id})
         .build())
 
+def _drain_over_the_window(region: RegionState, entity: EntityState) -> int:
+    """HP lost over the ticks in which a level 1.0 region takes a whole max_hp."""
+    return sum(EnvironmentService.calculate_hazard_drain(region, entity, tick) for tick in range(hazard_full_health_ticks()))
+
 def test_regional_hazard_drain():
     """Verify that entities in high hazard regions take passive HP damage."""
-    # Region from (0,0) to (10,10) with hazard 0.5
-    region = RegionState(id="volcano", name="Volcano", bounds=(0, 0, 10, 10), hazard_level=0.5)
+    # Region from (0,0) to (10,10) with hazard 60: 60 * 100 / 1200 = 5 HP per tick
+    region = RegionState(id="volcano", name="Volcano", bounds=(0, 0, 10, 10), hazard_level=60.0)
     
     # Entity at (5,5) with 100 HP
     hero = make_hero(1, pos=(5.0, 5.0), hp=100)
@@ -47,7 +51,6 @@ def test_regional_hazard_drain():
     # Apply one tick
     next_state = ApplyPath.apply_generation(state, refined, 101, 101)
     
-    # damage = hazard(0.5) * 10 * (1 + calamity(0.0)) = 5
     assert next_state.entities[1].combat.hp == 95
 
 def test_regional_suppression_blocks_sabotage_directly():
@@ -165,7 +168,7 @@ def test_hazard_drain_faction_endures_matching_hazard_kind():
     )
     wolf = make_entity_with_faction(1, "wild_beast_pack")
 
-    drain = EnvironmentService.calculate_hazard_drain(region, wolf)
+    drain = _drain_over_the_window(region, wolf)
     assert drain == 0
 
 
@@ -177,9 +180,8 @@ def test_hazard_drain_different_faction_same_hazard_kind_full_drain():
     )
     hero = make_entity_with_faction(1, "hero_guild")
 
-    drain = EnvironmentService.calculate_hazard_drain(region, hero)
-    # 2.0 * (1 + 0.0) * 10 = 20, unchanged base formula
-    assert drain == 20
+    drain = _drain_over_the_window(region, hero)
+    assert drain == pytest.approx(2.0 * hero.combat.max_hp, abs=1)
 
 
 def test_hazard_drain_shared_hazard_kind_hurts_mutually_hostile_factions_equally():
@@ -199,12 +201,12 @@ def test_hazard_drain_shared_hazard_kind_hurts_mutually_hostile_factions_equally
     hero = make_entity_with_faction(1, "hero_guild")
     goblin = make_entity_with_faction(2, "goblin_warband")
 
-    hero_drain = EnvironmentService.calculate_hazard_drain(region, hero)
-    goblin_drain = EnvironmentService.calculate_hazard_drain(region, goblin)
+    hero_drain = _drain_over_the_window(region, hero)
+    goblin_drain = _drain_over_the_window(region, goblin)
 
-    # 1.0 * (1 + 0.0) * 10 = 10, unchanged base formula, for both sides
-    assert hero_drain == 10
-    assert goblin_drain == 10
+    # level 1.0 takes the whole max_hp in the window, from both sides
+    assert hero_drain == pytest.approx(hero.combat.max_hp, abs=1)
+    assert goblin_drain == pytest.approx(goblin.combat.max_hp, abs=1)
 
 
 def test_hazard_drain_synthetic_faction_endures_named_hazard_kind():
@@ -238,9 +240,9 @@ def test_hazard_drain_synthetic_faction_endures_named_hazard_kind():
         fiend = make_entity_with_faction(1, "fiend_lords")
         wolf = make_entity_with_faction(2, "wild_beast_pack")
 
-        assert EnvironmentService.calculate_hazard_drain(region, fiend) == 0
+        assert _drain_over_the_window(region, fiend) == 0
         # wild_beast_pack only endures NATURAL_TERRAIN, not CHAOS_CORRUPTION.
-        assert EnvironmentService.calculate_hazard_drain(region, wolf) != 0
+        assert _drain_over_the_window(region, wolf) != 0
     finally:
         reset_faction_semantics_service()
 
@@ -254,8 +256,8 @@ def test_hazard_drain_zero_hazard_region_unaffected():
     wolf = make_entity_with_faction(1, "wild_beast_pack")
     hero = make_entity_with_faction(2, "hero_guild")
 
-    assert EnvironmentService.calculate_hazard_drain(region, wolf) == 0
-    assert EnvironmentService.calculate_hazard_drain(region, hero) == 0
+    assert _drain_over_the_window(region, wolf) == 0
+    assert _drain_over_the_window(region, hero) == 0
 
 
 def test_hazard_drain_endurance_survives_miasma_and_calamity():
@@ -267,7 +269,7 @@ def test_hazard_drain_endurance_survives_miasma_and_calamity():
     )
     wolf = make_entity_with_faction(1, "wild_beast_pack")
 
-    assert EnvironmentService.calculate_hazard_drain(region, wolf) == 0
+    assert _drain_over_the_window(region, wolf) == 0
 
 
 def test_hazard_drain_default_hazard_kind_no_regression():
@@ -280,6 +282,5 @@ def test_hazard_drain_default_hazard_kind_no_regression():
     assert region.hazard_kind == "PHYSICAL"
 
     wolf = make_entity_with_faction(1, "wild_beast_pack")
-    drain = EnvironmentService.calculate_hazard_drain(region, wolf)
-    # 2.0 * (1 + 0.0) * 10 = 20, unchanged base formula
-    assert drain == 20
+    drain = _drain_over_the_window(region, wolf)
+    assert drain == pytest.approx(2.0 * wolf.combat.max_hp, abs=1)

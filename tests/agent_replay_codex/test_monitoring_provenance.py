@@ -4,6 +4,7 @@ Step 9). Passes unconditionally — no codex CLI or consent required.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -12,11 +13,30 @@ from tools.agent_replay_codex.errors import ContainmentViolationError
 from tools.agent_replay_codex.provenance_check import assert_no_codex_provider_writes
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
+sys.path.append(str(Path(__file__).resolve().parents[2] / "tools" / "agent-monitoring"))
+from monitoring_shard_paths import read_paths  # noqa: E402
+
 _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 def test_real_monitoring_corpus_has_zero_codex_provider_records():
     assert_no_codex_provider_writes(_REPO_ROOT / AGENT_MONITORING)
+
+
+def test_real_monitoring_store_has_zero_codex_provider_records() -> None:
+    """The host store too: a filter on the provider, so other sessions writing there cannot turn it red."""
+    found = []
+    for path in read_paths(_REPO_ROOT / AGENT_MONITORING / "data", "tools"):
+        for line in path.read_text().splitlines():
+            if '"codex"' not in line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if row.get("provider") == "codex":
+                found.append(f"{path.name}: {line[:200]}")
+    assert found == []
 
 
 def test_negative_control_raises_on_a_codex_provider_record(tmp_path):
