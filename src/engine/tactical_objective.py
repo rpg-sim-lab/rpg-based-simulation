@@ -9,10 +9,12 @@ Moved out of `TacticalDecisionSystem.evaluate_entity_intent` (it sat inside the 
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
 
 from src.core.arrival import has_arrived
 from src.core.calendar import is_night
+from src.core.lodging_rules import SLEEP_ACTIONS
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
 from src.core.strategic import (
@@ -149,6 +151,16 @@ def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", pr
     return building_arrival_update(state, entity, project, inn)
 
 
+def _end_held_sleep(entity: "EntityState", update: Optional[EntityUpdate]) -> Optional[EntityUpdate]:
+    """A step that walks keeps no sleep: a held SLEEP or REST ends in the same update, so the body goes (and a lodger leaves its bed). A walk names only a destination, so
+    without this the held task stands, the body counts as resting and a lodger's destination is stripped (`lodging.suppress_stayer_movement`)."""
+    if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None:
+        return update
+    if entity.task.payload.get("action") not in SLEEP_ACTIONS:
+        return update
+    return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
+
+
 def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbors: Optional[List["EntityState"]], resolve: Resolver,
                      hostiles: Sequence["EntityState"] = ()) -> Optional[EntityUpdate]:
     """The step toward the current objective, or None when the objective gives no step (a finished one gives none, `gives_direction`; DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` is passed only by the
@@ -171,7 +183,7 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
             return None
         if _fatigue_arrival_waits(state, entity, obj, resolve, hostiles):
             return EntityUpdate(entity_id=entity.id)
-        return release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve))
+        return _end_held_sleep(entity, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
-        return _other_objective_step(state, entity, obj, neighbors, resolve)
+        return _end_held_sleep(entity, _other_objective_step(state, entity, obj, neighbors, resolve))
     return None
