@@ -232,23 +232,24 @@ def _answers(  # noqa: PLR0913 -- the decision's inputs
     entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, chosen: Optional[int], tie_break: Optional[TieBreak] = None,
 ) -> _Answers:
     """Everything about danger beyond the reading: the way out, caution, the hits counted, and the strikes. A strike answers only the danger of the
-    kind of threat it is aimed at: the defence strike takes the danger's share, and a chosen target that is another body bids its motive alone."""
+    kind of threat it is aimed at: the defence strike (an engaged or closing body, or the chosen target when it is near) takes the danger's share, and
+    a chosen target that is another body bids its motive alone."""
     fled = tuple(t for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW)
     body = _body_inputs(entity, state, reading, [t.body for t in fled])
     candidates = _candidates(entity, state, reading, chosen)
     defence = _defence_candidate(entity, state, reading, candidates, body, chosen, tie_break)
     rules = decision_settings()
-    bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, defence, chosen, rules), rules)
+    bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, reading, defence, chosen, rules), rules)
     if defence is not None and bids.chance_to_get_away == 0.0 and not _cornered_by(entity, state, defence):
         # With no way to get away the body turns only on a threat engaged with it and in reach: any other gets no share of the danger.
-        bids = answer_bids(0.0, body, _strike_inputs(entity, defence, chosen, rules), rules)
+        bids = answer_bids(0.0, body, _strike_inputs(entity, reading, defence, chosen, rules), rules)
     proposals: List[Proposal] = [_flight_proposal(fled, reading.total, bids)] if fled else []
     if defence is not None:
         proposals.append(_strike_proposal(defence.body, bids))
     picked = next((c for c in candidates if c.body.id == chosen), None)
     if picked is not None and (defence is None or defence.body.id != chosen):
         # No danger and no grudge: answered at danger 0, the bid is the motive times the chance to win.
-        inputs = replace(_strike_inputs(entity, picked, chosen, rules), grudge=0.0)
+        inputs = replace(_strike_inputs(entity, reading, picked, chosen, rules), grudge=0.0)
         proposals.append(_strike_proposal(picked.body, answer_bids(0.0, body, inputs, rules)))
     return _Answers(tuple(proposals), bids)
 
@@ -295,29 +296,39 @@ def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
     entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, candidates: Sequence[_Candidate], body: BodyInputs, chosen: Optional[int],
     tie_break: Optional[TieBreak],
 ) -> Optional[_Candidate]:
-    """The one body the defence strike is aimed at, only among the highest standing present (engaged, closing, near): none when no body of that
-    standing is a candidate. Then: in reach now, the chosen target, the larger strike weight, the body a held STRIKE names, ``tie_break``, the nearer
-    body, the lower id. The held body gets no bonus here: the head start is ``choose``'s."""
+    """The one body the defence strike is aimed at. It answers engaged and closing threats only: the highest of those standings present, and none when
+    no body of that standing is a candidate. With neither present a near body is answered only if it is the chosen target (no attack on sight). Then: in
+    reach now, the chosen target, the larger strike weight, the body a held STRIKE names, ``tie_break``, the nearer body, the lower id. The held body
+    gets no bonus here: the head start is ``choose``'s."""
     standing_now = {t.standing for t in reading.threats}
-    top = next((s for s in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING, ThreatStanding.NEAR) if s in standing_now), None)
+    top = next((s for s in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING) if s in standing_now), ThreatStanding.NEAR)
+    pool = [c for c in candidates if c.standing is top and (top is not ThreatStanding.NEAR or c.body.id == chosen)]
     rules = decision_settings()
     held = entity.task.held_intent
     struck_at = held.subject.ids if held is not None and held.action is HeldAction.STRIKE and held.subject is not None else ()
 
     def order(candidate: _Candidate) -> Tuple[Any, ...]:
         other = candidate.body
-        weight = answer_bids(reading.total, body, _strike_inputs(entity, candidate, chosen, rules), rules).strike_weight
+        weight = answer_bids(reading.total, body, _strike_inputs(entity, reading, candidate, chosen, rules), rules).strike_weight
         return (not in_swing_reach(state, entity, other), other.id != chosen, -weight, other.id not in struck_at,
                 0 if tie_break is None else tie_break(other), distance_to(entity, other.navigation.position), other.id)
 
-    return min((c for c in candidates if c.standing is top), key=order, default=None)
+    return min(pool, key=order, default=None)
 
 
 def _cornered_by(entity: "EntityState", state: "AuthoritativeState", candidate: _Candidate) -> bool:
     return candidate.standing is ThreatStanding.ENGAGED and in_swing_reach(state, entity, candidate.body)
 
 
-def _strike_inputs(entity: "EntityState", candidate: _Candidate, chosen: Optional[int], rules: BidRules) -> StrikeInputs:
+def _one_blow_from_death(entity: "EntityState", reading: DangerReading, target_id: int) -> bool:
+    """True when the shares of the last hit that came from a living perceived body now engaged or closing, or from ``target_id``, reach the hp left."""
+    acting = {t.body.id for t in reading.threats if t.standing in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING)} | {target_id}
+    counted = acting & {body.id for body in reading.perceived if body.combat.alive}
+    felt = sum(share for attacker, share in zip(entity.combat.last_hit_attackers, entity.combat.last_hit_damages) if attacker in counted)
+    return felt > 0 and felt >= entity.combat.hp
+
+
+def _strike_inputs(entity: "EntityState", reading: DangerReading, candidate: _Candidate, chosen: Optional[int], rules: BidRules) -> StrikeInputs:
     other_id = candidate.body.id
     record = entity.combat.fight_record
     taken = 0 if record is None else sum(o.taken for o in record.opponents if o.opponent_id == other_id)
@@ -325,6 +336,7 @@ def _strike_inputs(entity: "EntityState", candidate: _Candidate, chosen: Optiona
         target_id=other_id, standing=candidate.standing, band_gap=candidate.band_gap,
         motive=_chosen_motive(entity, rules, other_id) if other_id == chosen else 0.0,
         grudge=entity.social.grudge_history.get(other_id, 0.0), taken_share=taken / max(1, entity.combat.max_hp),
+        one_blow_from_death=_one_blow_from_death(entity, reading, other_id),
     )
 
 
