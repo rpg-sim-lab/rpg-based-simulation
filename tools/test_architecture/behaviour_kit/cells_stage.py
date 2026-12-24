@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from tools.rpg_measure.behaviour_probes import spies as spy_lib
-from tools.test_architecture.behaviour_kit import resume, spy_pins
+from tools.test_architecture.behaviour_kit import death_table, resume, spy_pins
 from tools.test_architecture.behaviour_kit.model import (
     EXIT_HOST_BUSY,
     FINDINGS,
@@ -32,6 +32,7 @@ KIT_ROOT = Path(__file__).resolve().parents[3]
 PROBE = KIT_ROOT / "tools" / "rpg_measure" / "behaviour_probes" / "cell_probe.py"
 CELL_SUMMARY = re.compile(r"^cell_probe: ok ")
 SCHEMA = 1
+TWIN_CAUSES = " (the cause is the spies, the cause record, which the twin runs without, or the simulation itself not repeating)"
 BUILTIN = spy_lib.BUILTIN
 
 
@@ -74,6 +75,7 @@ class CellsStage:
         cells_dir = ctx.out / "cells"
         cells_dir.mkdir(parents=True, exist_ok=True)
         docs: Dict[str, Dict[str, Any]] = {}
+        required = any(d.needs_cause_record for d in decls)
         resumed: List[str] = []
         if cfg.twin_all or cfg.cause_record or not cfg.recording:
             result.notes.append(f"settings: recording {'on' if cfg.recording else 'off'}, cause_record {'on' if cfg.cause_record else 'off'}, twin_all {'on' if cfg.twin_all else 'off'}")
@@ -81,14 +83,14 @@ class CellsStage:
             for world in cfg.worlds:
                 for seed in cfg.seeds:
                     label = f"cells_{side}_{world}_s{seed}"
-                    doc = self._cell(ctx, result, label, side, world, seed, list(cfg.spies), sha, resumed)
+                    doc = self._cell(ctx, result, label, side, world, seed, list(cfg.spies), sha, resumed, record=cfg.cause_record, required=required)
                     if doc is None:
                         return self._finish(ctx, result, docs, resumed, summaries)
                     docs[label] = doc
                     resume.record_cell(cells_dir, label, doc)
         for world in cfg.worlds:
             for seed in cfg.seeds if cfg.twin_all else cfg.seeds[:1]:
-                twin = self._cell(ctx, result, f"cells_twin_{world}_s{seed}", "head", world, seed, [], sha, resumed)
+                twin = self._cell(ctx, result, f"cells_twin_{world}_s{seed}", "head", world, seed, [], sha, resumed, record=False, required=False)
                 if twin is None:
                     return self._finish(ctx, result, docs, resumed, summaries)
                 stops = len(result.stops)
@@ -98,10 +100,10 @@ class CellsStage:
         return self._finish(ctx, result, docs, resumed, summaries)
 
     # ------------------------------------------------------------------------------------------------------------------------ one cell
-    def _cell(self, ctx: Context, result: StageResult, label: str, side: str, world: str, seed: int, spies: List[str], sha: str, resumed: List[str]) -> Optional[Dict[str, Any]]:
+    def _cell(self, ctx: Context, result: StageResult, label: str, side: str, world: str, seed: int, spies: List[str], sha: str, resumed: List[str], *, record: bool, required: bool) -> Optional[Dict[str, Any]]:
         path = ctx.out / "cells" / f"{label}.json"
         existing = self._read(path)
-        if existing is not None and existing.get("schema") == SCHEMA and existing.get("params_sha") == sha and not self._record_error(existing):
+        if existing is not None and existing.get("schema") == SCHEMA and existing.get("params_sha") == sha and self._reusable(existing, record, required):
             resumed.append(label)
             return existing
         if ctx.gate() == EXIT_HOST_BUSY:
@@ -114,7 +116,7 @@ class CellsStage:
             argv += ["--spies", ",".join(spies)]
         if not ctx.config.recording:
             argv += ["--recording", "off"]
-        if ctx.config.cause_record:
+        if record:
             argv += ["--cause-record", str(self._fresh_dir(ctx.out / "cause_record", label))]
         tmp = ctx.out / "tmp"
         tmp.mkdir(parents=True, exist_ok=True)
@@ -131,12 +133,21 @@ class CellsStage:
         if doc.get("schema") != SCHEMA or doc.get("params_sha") != sha:
             result.stops.append(f"cells: {label}: the cell json has schema {doc.get('schema')!r} and params sha {str(doc.get('params_sha'))[:12]!r}, not schema {SCHEMA} and {sha[:12]}")
             return None
-        if ctx.config.cause_record:
-            error = self._record_error(doc) if "cause_record" in doc else "the cell json says nothing about the cause record"
+        if record:  # without a spy that needs it, a missing or refused record stays in the json and the run goes on
+            error = "the cell json says nothing about the cause record" if "cause_record" not in doc else self._record_error(doc) if required else ""
             if error:
                 result.stops.append(f"cells: {label}: no usable cause record on the {side} side: {error}")
                 return None
         return doc
+
+    @classmethod
+    def _reusable(cls, doc: Dict[str, Any], record: bool, required: bool) -> bool:
+        """With the record on, a json with neither a death tally nor a record error is older than the death table and is run again."""
+        if not record:
+            return True
+        if cls._record_error(doc):
+            return not required
+        return "deaths" in (doc.get("cause_record") or {})
 
     @staticmethod
     def _record_error(doc: Dict[str, Any]) -> str:
@@ -195,12 +206,12 @@ class CellsStage:
             return
         for (ta, ha), (tb, hb) in zip(a, b):
             if ta != tb or ha != hb:
-                result.stops.append(f"cells: twin of {world} s{seed}: the spied run and the state_hash-only run first differ at tick {ta}")
+                result.stops.append(f"cells: twin of {world} s{seed}: the spied run and the state_hash-only run first differ at tick {ta}" + TWIN_CAUSES)
                 return
         if len(a) != len(b):
-            result.stops.append(f"cells: twin of {world} s{seed}: {len(a)} hashes spied, {len(b)} in the twin")
+            result.stops.append(f"cells: twin of {world} s{seed}: {len(a)} hashes spied, {len(b)} in the twin" + TWIN_CAUSES)
         elif spied.get("final_hash") != twin.get("final_hash"):
-            result.stops.append(f"cells: twin of {world} s{seed}: the final hashes differ")
+            result.stops.append(f"cells: twin of {world} s{seed}: the final hashes differ" + TWIN_CAUSES)
         else:
             result.notes.append(f"twin of {world} s{seed}: {len(b)} hashes and the final hash equal the spied run")
 
@@ -224,6 +235,9 @@ class CellsStage:
                 self._summarise(result, docs, name, summarise)
         else:
             result.notes.append(f"tables skipped: the base and head matrix is incomplete ({len(expected & set(docs))} of {len(expected)} cells)")
+        lines, stops = death_table.build(docs, cfg.worlds, cfg.seeds, cfg.cause_record)
+        result.tables += lines
+        result.stops += stops
         if resumed:
             result.notes.append("resumed cells (same job dir, same params sha): " + ", ".join(resumed))
         found = f", {len(result.findings)} findings" if result.findings else ""
