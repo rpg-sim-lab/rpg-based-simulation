@@ -2,7 +2,7 @@
 
 The KILL_REWARD transfer's XP is kill_xp(killer, victim): level and power band, never a role (an `ACTOR` kind has no band, so only the level ratio counts here),
 and it carries its terms. Each landed blow (damage > 0) is one FightBlow on the defender's CombatUpdate; a multi-attack gives one per attacker with its share.
-The AOE kill gold (level x 5) is unchanged (rpg-planner ruling 3: gold is out of scope).
+No kill creates coin, an area kill included (owner #1093 8025134361, item 3).
 """
 from __future__ import annotations
 
@@ -56,6 +56,13 @@ def test_resolve_skill_usage_pays_kill_xp():
     hero, monster = _actor(1), _monster(level=2)
     upd = CombatResolutionSystem.resolve_skill_usage(hero, monster, AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}), damage=50)
     assert [t.xp_reward for t in _kill_rewards(upd)] == [16] and upd.fight_blows[0].damage == 50   # 8 x 2/1
+    assert upd.outcome_kind == "KILL"
+
+
+def test_a_skill_hit_that_does_not_kill_is_survived_and_pays_nothing():
+    hero, monster = _actor(1), _monster(hp=1000)
+    upd = CombatResolutionSystem.resolve_skill_usage(hero, monster, AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}), damage=50)
+    assert upd.outcome_kind == "SURVIVE" and not _kill_rewards(upd)
 
 
 def test_a_multi_attack_kill_pays_the_first_attacker_and_records_one_blow_per_attacker():
@@ -67,12 +74,12 @@ def test_a_multi_attack_kill_pays_the_first_attacker_and_records_one_blow_per_at
     assert [(bl.attacker_id, bl.damage) for bl in upd.fight_blows] == [(i.attacker_id, i.damage) for i in upd.simultaneous_intents]
 
 
-def test_an_aoe_kill_pays_kill_xp_and_keeps_its_gold():
-    caster, monster = _actor(1), _monster(hp=1, level=2, pos=(1, 0))
-    state = AuthoritativeState(tick=2, seed=1, entities={1: caster, 2: monster})
+def test_an_aoe_kill_pays_kill_xp_and_no_coin():
+    caster, monster, splashed = _actor(1), _monster(hp=1, level=2, pos=(1, 0)), _monster(eid=3, hp=1, level=3, pos=(2, 0))
+    state = AuthoritativeState(tick=2, seed=1, entities={1: caster, 2: monster, 3: splashed})
     updates = CombatResolutionSystem.resolve_aoe_attack(caster, (1, 0), 1, state, defender=monster)
     transfers = updates[1].resource_transfers
-    xp = [t for t in transfers if t.transfer_kind == "KILL_REWARD" and t.xp_reward > 0]
-    gold = [t.gold_delta for t in transfers if t.transfer_kind == "KILL_REWARD" and t.gold_delta]
-    assert [t.xp_reward for t in xp] == [kill_xp(caster, monster).amount] and gold == [2 * 5]
+    # one transfer per kill, main target then splash victim: XP only, and no empty KILL_REWARD beside it
+    assert [(t.source_id, t.xp_reward, t.gold_delta) for t in transfers] == [
+        (2, kill_xp(caster, monster).amount, 0), (3, kill_xp(caster, splashed).amount, 0)]
     assert updates[2].fight_blows and updates[2].fight_blows[0].attacker_id == 1

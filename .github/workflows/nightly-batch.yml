@@ -1,9 +1,9 @@
 name: Nightly batch
 
-# The nightly long-run batch of the one-week trial (#1093 7952409049; rules: #634 comment 7952322902; runbook: docs/testing/nightly_batch_runbook.md).
-# ADVISORY: not a required check, nothing waits on it. 3 worlds x 8 seeds x 7,200 ticks in fresh pinned processes (rpg_gate_harness with its own
-# config and metrics module), compared per cell with the last good batch of main and the fixed baseline. A scheduled run is skipped when src/,
-# data/ and config/ are unchanged since the last completed batch.
+# The daily long-run batch (owner #1093 8024911069; runbook: docs/testing/nightly_batch_runbook.md).
+# ADVISORY: not a required check, nothing waits on it. 12 worlds x 2 seeds x 7,200 ticks in fresh pinned processes (rpg_gate_harness with its own
+# config and metrics module), one job per world. Deaths and extinctions are listed; a failed run, people eating people and a hard-law ERROR alarm.
+# A scheduled run is skipped when src/, data/ and config/ are unchanged since the last completed batch of the same worlds and seeds.
 
 on:
   schedule:
@@ -16,7 +16,7 @@ on:
         required: false
         default: ""
       seeds:
-        description: "Seeds, space or comma separated (default: the config's 8)"
+        description: "Seeds, space or comma separated (default: the config's 2)"
         required: false
         default: ""
       batch:
@@ -25,7 +25,7 @@ on:
         required: false
         default: false
       reference_run_ids:
-        description: "Compare with exactly these runs instead of the last good batch and the baseline"
+        description: "Compare with exactly these runs instead of the last good batch"
         required: false
         default: ""
 
@@ -71,7 +71,7 @@ jobs:
           cat plan.txt | tee -a "$GITHUB_OUTPUT"
 
   shard:
-    name: "Shard ${{ matrix.world }} ${{ matrix.half }}"
+    name: "Shard ${{ matrix.world }}"
     needs: plan
     if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
@@ -80,6 +80,7 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
+      max-parallel: 6
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,14 +101,14 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
-          name: nightly-batch-docs-${{ matrix.world }}-${{ matrix.half }}
+          name: nightly-batch-docs-${{ matrix.world }}
           path: docs-out/
           retention-days: 30
           overwrite: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
-          name: nightly-batch-records-${{ matrix.world }}-${{ matrix.half }}
+          name: nightly-batch-records-${{ matrix.world }}
           path: cause-records/
           retention-days: 14
           overwrite: true

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6d9c776a4e433eca134aa93a6a67c3d4cd1a39fa",
+  "close_ts": "2026-12-24T08:29:28Z",
+  "closure_id": "TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK",
+    "claude-TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK-1798100965985"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "d708bb75-5b14-4cb6-9482-edcba51bbfb3": "testing-implementer-2"
+  },
+  "session_ids": [
+    "d708bb75-5b14-4cb6-9482-edcba51bbfb3"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261130-TWO-NAVIGATION-TRACKING-TESTS-FAIL-ONLY-AFTER-THE-ENGINE-AND-ARCHITECTURE-CHUNK",
+  "tier": "hotfix",
+  "writer": "hand"
+}

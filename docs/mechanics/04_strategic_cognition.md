@@ -22,7 +22,9 @@ Entities evaluate multiple "Concerns" and select the one with the highest calcul
 | **Tier 3: Social** | `social`, `grudge`, `bond` | Protecting allies or seeking revenge. |
 | **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a `CITIZEN` entity taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle; taking it writes the occupation as well as the legacy role (ch01 Identity Fields, divergence 2.282). |
 
-A completed or resolved objective carries no pull and never holds a subject against a present threat (owner point 1, #715 7076062275; AGENCY-07 and its 2026-11-22 amendments in `docs/world_rules/knowledge-agency/agency-decision.md`). Limits: this does not yet hold in code. A resolved objective can still pull a fleeing subject back toward it, and a need step's route can take a subject next to a present threat (two strict xfails on the free-meal branch); TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT fixes both.
+A completed or resolved objective carries no pull and never holds a subject against a present threat (owner point 1, #715 7076062275; AGENCY-07 and its 2026-11-22 amendments in `docs/world_rules/knowledge-agency/agency-decision.md`). A `RESOLVED` or `FAILED` objective gives no direction: no step, no walk to a resting place and no hold on the town walk. `UNRESOLVED` still gives it. A body lodged for a fatigue project keeps its rest; if it leaves unrested that objective goes back to `ACTIVE`, and if it is ejected the project ends `WAY_CLOSED`. No town walk target is written for a lodged body (divergence 2.290).
+
+Limits: the slow path asks for status `ACTIVE`, so an `UNRESOLVED` objective owns the direction in the fast path only. The need and hunt predicates in `engine/tactical.py` and `opening_steps.py` still count a finished objective as current. An occupancy refusal of an exit keeps the body lodged while the re-activation write survives. A decided flight does not yet hold (TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS), and a need step's route can still take a subject next to a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE). A party follower's goal copies its leader's active objective without reading its status, so a follower can still be drawn to a finished target (TCK-20261224-A-PARTY-FOLLOWER-IS-DRAWN-TO-ITS-LEADERS-FINISHED-OBJECTIVE). The walk back of a lodger that leaves unrested is covered by unit tests of `place_leavers` only; no real run is known to reach it, and a lodged body with a pressing hunger can stay in bed (TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD).
 
 Night is the night half of the time of day (`calendar.is_night`: ticks 1800-2399 and 0-599 of each 2400-tick day); the sight rules read it, not the never-wrapping `world_time` (SURV-08 clock amendment, memo row 98 Q1; divergence 2.209). No goal score reads it: what time of day does to a goal is the factor below.
 
@@ -2062,3 +2064,30 @@ this section deliberately does not copy), `src/worldassembly/resolver.py:947`
 consideration-weighting driver) (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`,
 2026-09-13)
 
+---
+
+## 14. Answering a Reported Attack (step A of the town's answer)
+
+An attack is something bodies can see or hear. They remember it as a typed report, and their own goal scoring decides whether to answer. Nothing forces an answer and no role, kind or name is compared. Numbers: `data/content/perception/danger_settings.yaml`, `defend_weight` on each entity archetype, `cries_out` on each body model.
+
+**Report.** `MemoryModel.dangers` holds `DangerReport` records (kind, victim, place, first and last tick, sense SEEN or HEARD, source when known). `DangerReportPhase` is the one writer and runs after the tick's combat. Only a damaging hit makes a report. The victim and the attackers get none; a sleeping or lodged body gets none.
+
+- **Seen:** a body within 10 of the victim or the attacker that perceives the attacker records it as the source.
+- **Heard:** otherwise, when the victim's body cries out, a body within `alarm_hear_radius_tiles` whose senses hear a `cry_noise_level` noise at that distance records the place with no source. With the shipped numbers a medium-hearing body hears at about 16 tiles. There is no occlusion: a cry carries through walls.
+- A report about the same victim and attacker is refreshed; a heard one is upgraded in place when the attacker is seen. A body holds at most `danger_reports_max`; the oldest is evicted.
+- **A report ends** for one named cause, counted as `danger_report_end_<cause>`: the source seen dead, the place reached with no perceived hostile source, not refreshed for `danger_report_forget_ticks`, or evicted.
+
+**Scoring.** A report adds a `COMBAT_ENGAGE` candidate worth the seen-hostile base score times `defend_weight` x closeness x relation to the victim x can-win. Every factor is in [0, 1], so a reported target never outscores a seen one, and a tie goes to the seen one. Closeness falls linearly to `defend_far_factor` at the hearing edge. Relation is same faction, trusted (a catalog row with hostility none and trust high), other (a row with hostility none and any lower trust above none), or nothing (0): hostile to the victim, no row, a row that says otherwise, or a victim no longer in the world. A report whose known attacker the body is not hostile to gets no answer (this can only remove one; an unknown attacker is still answered), and a walk already under way ends once its report would no longer be answered. Can-win is 1.0 for an unknown source; a known source the body judges it cannot overcome (`judge_power`, section 13.2) counts `cannot_win_factor`. Limit: an attacker the holder has fought before is judged by its true base band even when the holder does not perceive it now; its hp and company are not read.
+
+**Acting.** The step walks to the place. Seeing the attacker re-points the same project to `DEFEAT_ENEMY` with the new score and no switch check. A new report is weighed on the next tick by the ordinary project switch; only when it wins does a body drop a shift, a harvest or an unrelated walk (the shift pays nothing). In target order, after self-defence, the known attacker of an ally comes first.
+
+**Limits of the shipped numbers** (arithmetic, not measured):
+
+- A `defend_weight` of 0.1 peaks at 10, under the winner floor of 20, so workers, merchants and healers never answer.
+- A guard answers a merchant only within about 6-7 tiles.
+- No relationship row means no answer: `town_council` has none to `forest_wardens`, `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` none to `arcane_circle` or `dwarven_mine_clan`.
+- Only `frontier_guard` (1.0), `adventurer_hero` (0.8), `village_blacksmith` (0.3), `village_worker`, `traveling_merchant` and `town_healer` (0.1) have a weight. Every other archetype is at 0 and never answers: the wolves, goblins, `cave_spider`, `swamp_troll`, `wild_small_plant_eater`, `apprentice_mage`, `arcane_mage`, `forest_ranger`, `forest_druid`, `bandit_scout`, `bandit_cutpurse`, `orc_brute`, `orc_warchief`, `undead_sentinel`, `spirit_guardian`, `dragon_cult_champion`, the lizardfolk, `moon_cult_sorcerer` and `dwarven_hunter` (TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK).
+
+**Not in step A:** nobody flees because of a cry, no guard duty or patrol, no occlusion, no reports passed on by talking.
+
+**Source:** `src/engine/danger_reports.py`, `src/core/cognition.py` (`DangerReport`), `src/ai/goals/scorers.py` (`CombatEngageScorer`), `src/ai/goals/live_record_route.py` (`repoint_report_to_seen`).
