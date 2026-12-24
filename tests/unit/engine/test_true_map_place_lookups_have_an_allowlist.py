@@ -115,6 +115,7 @@ ALLOWLIST = {
     ('src/engine/known_places.py', 'missed_in_swept_cell', 'resource_nodes'): 'KNOWN_PLACE_MODULE',
     ('src/engine/known_places.py', 'uncovered_food_in_area', 'resource_nodes'): 'KNOWN_PLACE_MODULE',
     ('src/engine/lodging.py', '_is_leaving', 'buildings'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/lodging.py', '_leaving_rest_projects', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/lodging.py', '_settle_building', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/need_paths.py', '_nearest_inn_distance', 'buildings'): 'OFFLINE_TOOL',
     ('src/engine/need_paths.py', 'need_path_report', 'buildings'): 'OFFLINE_TOOL',

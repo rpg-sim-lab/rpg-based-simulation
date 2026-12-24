@@ -29,6 +29,7 @@ from src.core.calendar import is_night
 from src.engine.appraisal import Relation, perceives
 from src.engine.hostility import relation, source_identity
 from src.engine.tactical_objective import pursue_objective
+from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import avoid_what_can_eat_me, classify_neighbours
 from src.engine.tactical_flight_guard import FlightSite, flight_weighs_free_swing
 from src.core.reflex_id import ReflexGate, ReflexId, ReflexInput
@@ -393,7 +394,8 @@ class TacticalDecisionSystem:
         if hunt_prey:
             hostiles = hunt_prey    # non-prey, non-acting hostiles are not engaged by a hunter under a pressing hunger
         group = state.groups.get(entity.identity.group_id) if entity.identity.group_id is not None else None
-        def target_score(h: EntityState) -> Tuple[int, int, float, int, int, float, float, int]:
+        ally_attackers = reported_ally_attackers(entity, state)
+        def target_score(h: EntityState) -> Tuple[int, int, int, float, int, int, float, float, int]:
             dist = abs(h.navigation.position[0] - entity.navigation.position[0]) + abs(h.navigation.position[1] - entity.navigation.position[1])
 
             # Logic ID: COMB-316 -- the one power judgement: how many bands this entity stands above the hostile (a higher edge is engaged first).
@@ -433,7 +435,8 @@ class TacticalDecisionSystem:
             not_adjacent = 0 if LegalityServiceV2.is_adjacent(entity.navigation.position, h.navigation.position) else 1
             # TCK-20261101-A-HOSTILE-ATTACKING-YOU-OUTRANKS-THE-GROUP-SHARED-TARGET: a hostile that hit this entity within the window outranks the group's shared target (D-13)
             not_attacking_me = 0 if attacked_me_recently(h, entity, state.tick) else 1
-            return (not_adjacent, not_attacking_me, group_bias, is_current_target, -band_edge, h.combat.hp / max(1, h.combat.max_hp), dist * pressure_dist_mod, h.id)
+            # after self-defence: the known attacker of an ally the entity holds a danger report on
+            return (not_adjacent, not_attacking_me, int(h.id not in ally_attackers), group_bias, is_current_target, -band_edge, h.combat.hp / max(1, h.combat.max_hp), dist * pressure_dist_mod, h.id)
 
         logger.debug(f"DEBUG: entity {entity.id} evaluating targets. Group target: {group.shared_target_id if group else None}")
         for h in hostiles:

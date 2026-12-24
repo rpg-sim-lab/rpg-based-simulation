@@ -175,7 +175,7 @@ def test_v5_fires_for_an_alive_entity_that_acts_outside_the_world_extent():
         _set_entities(kernel, entities)
 
     row = run_gate_row_set("gate_pos_v5", 30, prepare=prepare)["V5"]
-    assert row["violations"] > 0
+    assert row["violations"] > 0, row
     assert row["examples"] and {example["entity_id"] for example in row["examples"]} <= forced, (row["examples"], forced)  # each example names a seeded entity
     assert row["examples"][0]["position"] == [5000.0, 5000.0]
 

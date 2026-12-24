@@ -6,6 +6,7 @@ import msgpack
 import threading
 import time
 import traceback
+from typing import Any, Callable, Dict, List
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
 from fastapi.encoders import jsonable_encoder
 
@@ -14,6 +15,42 @@ from src.api.engine_manager import V2EngineManager
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+
+# Put on a connection's queue when the client fell behind: the handler closes it (1013) and ends.
+CLIENT_BEHIND = object()
+
+
+def make_tick_enqueuer(queue: "asyncio.Queue[Any]") -> Callable[[Any], None]:
+    """Puts each tick payload on a connection's queue. On the first one that does not fit, the queue
+    is emptied and CLIENT_BEHIND is put in its place; later payloads are dropped. A lost delta can hold
+    the only report of a death (a dead body is sent as removed once), so the handler closes the client,
+    which reconnects and loads every living body again, and the handler ends, which removes its tick
+    listener (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD)."""
+    behind = False
+
+    def enqueue(payload: Any) -> None:
+        nonlocal behind
+        if behind:
+            return
+        try:
+            queue.put_nowait(payload)
+        except asyncio.QueueFull:
+            behind = True
+            while not queue.empty():
+                queue.get_nowait()
+            queue.put_nowait(CLIENT_BEHIND)
+
+    return enqueue
+
+
+async def _send_in_format(websocket: WebSocket, fmt: str, payload: Dict[str, Any]) -> None:
+    """Sends one payload in the format the client asked for in its handshake (msgpack or JSON)."""
+    if fmt == "msgpack":
+        await websocket.send_bytes(msgpack.packb(jsonable_encoder(payload)))
+    else:
+        await websocket.send_json(jsonable_encoder(payload))
+
 
 @router.websocket("/ws")
 async def stream_ws(
@@ -45,9 +82,11 @@ async def stream_ws(
 
     from src.api.presenters.state_presenter import StatePresenter
 
+    enqueue = make_tick_enqueuer(queue)
+
     def on_tick(snapshot: Dict[str, Any]):
         # This runs in the engine thread, so we use call_soon_threadsafe
-        loop.call_soon_threadsafe(queue.put_nowait, snapshot)
+        loop.call_soon_threadsafe(enqueue, snapshot)
 
     manager.add_tick_listener(on_tick)
 
@@ -55,16 +94,17 @@ async def stream_ws(
         # Send initial state
         initial_payload = manager.get_state()
         if initial_payload:
-            if fmt == "msgpack":
-                await websocket.send_bytes(msgpack.packb(jsonable_encoder(initial_payload)))
-            else:
-                await websocket.send_json(jsonable_encoder(initial_payload))
+            await _send_in_format(websocket, fmt, initial_payload)
 
         snapshot_as_of_tick = initial_payload.get("tick", 0) if initial_payload else 0
 
         while True:
             # Wait for next tick from queue
             payload = await queue.get()
+            if payload is CLIENT_BEHIND:
+                logger.warning("V2 WebSocket client fell behind; closing it so it reconnects and reloads")
+                await websocket.close(code=1013, reason="client fell behind")
+                return
 
             # payload is the same dict object handed to every registered listener
             # (_notify_listeners fans it out by reference) -- copy before mutating so
@@ -72,11 +112,7 @@ async def stream_ws(
             out_payload = dict(payload)
             out_payload["snapshot_as_of_tick"] = snapshot_as_of_tick
             out_payload["region_id"] = None
-
-            if fmt == "msgpack":
-                await websocket.send_bytes(msgpack.packb(jsonable_encoder(out_payload)))
-            else:
-                await websocket.send_json(jsonable_encoder(out_payload))
+            await _send_in_format(websocket, fmt, out_payload)
                 
     except WebSocketDisconnect:
         logger.info("V2 WebSocket client disconnected")
@@ -111,7 +147,6 @@ async def stream_observe_ws(
         await websocket.close(code=1003)
         return
 
-    from typing import List, Any
     queue = asyncio.Queue(maxsize=200)
     loop = asyncio.get_event_loop()
 

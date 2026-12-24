@@ -43,7 +43,7 @@ Rows come from the item 6 inventory (branch rpg-m1-item6-name-branch-inventory, 
 1. **R3-08** `src/domains/adventure/scoring.py:214`: quest capability matching is for a body whose occupation is an adventuring one, not for `EntityRole.HERO`.
 2. **R3-10** `src/domains/adventure/scoring.py:435-438`: the x1.10 quest score, same condition.
 3. **R3-11** `src/domains/adventure/scoring.py:189-194`: the HERO +3.0 on COMMISSION_QUEST is dead, because the only caller passes `faction_directives=None` (`adventure_scorer.py:170`). Delete the branch, and the parameter if nothing else reads it. Cognition C3 decides how directives reach a body.
-4. **R3-12** `src/ai/goals/adventure_scorer.py:64-67`: the fallback to the role definition "hero" goes. A body with no `role_id` property resolves its profile from its own occupation's role definition.
+4. **R3-12** `src/ai/goals/adventure_scorer.py:64-67`: the fallback to the role definition "hero" goes. A body with no `role_id` property resolves its profile from its own occupation's role definition only when that occupation is an adventuring one (rpg-planner, 2026-12-24: the unlimited rule would give routing to every classic-compiled guard, worker and merchant).
 5. **R3-13** `src/systems/world_systems/routine.py:115-117`: the +15 on HARVESTING reads occupation `worker` through a declared value on the role, not `EntityRole.WORKER`.
 6. **R3-17, R3-20** `src/ai/goals/occupation_change_scorer.py:14-20,33`, `src/systems/strategic_systems/intelligence.py:1200`: who may change job, and the destinations, come from the occupation and the role catalogue (`open_job`).
 7. **R3-18, R3-19** `src/ai/coming_of_age.py:27-37,65,82`, `src/systems/lifecycle_systems/lifecycle.py:305`: the same for coming of age. The parent and headcount compares read the occupation.
@@ -59,9 +59,9 @@ Rows come from the item 6 inventory (branch rpg-m1-item6-name-branch-inventory, 
 - Any new balance value: moved numbers keep their value.
 
 ## Acceptance Criteria
-1. No site in Scope reads `EntityRole` or matches a role id.
+1. No site in Scope reads `EntityRole` or matches a role id, except one allowlisted read of the citizen role for a body with no occupation (rpg-planner, 2026-12-24).
 2. Density, attribute, personality field and the harvesting value live in `data/content/social/roles.yaml` with load-time validation, at today's values.
-3. One scenario through the real kernel, with default flags and a control: a body with an adventuring occupation gets the quest match and the same body with another occupation does not. A second case shows a job change ending in a declared open job.
+3. One scenario through the real kernel, with default flags and a control: a body with an adventuring occupation and no `role_id` gets adventure routing, and the same body with another occupation does not. A second case shows a job change ending in a declared open job. The quest match and the x1.10 are unit-tested only: no live caller passes a quest registry or a group (changed 2026-12-24).
 4. CI green; one independent review (#1093 8024911069).
 5. The probe allowlist rows for these sites are gone.
 
