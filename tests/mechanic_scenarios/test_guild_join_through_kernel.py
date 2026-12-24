@@ -1,5 +1,5 @@
 """A hero with nothing pressing and a guild hall in reach walks there and gets a membership record, through the real kernel
-(TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE; ORG-05; divergence 2.280).
+(TCK-20261222-NO-BODY-JOINS-A-GUILD-IN-ANY-MEASURED-SIMQ-RUN-FIND-THE-CAUSE; TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES; ORG-05; divergence 2.280).
 
 World: one compiled ``hero`` body of ``crowded_frontier`` (seed 42), alone, by day, needs zeroed and inventory empty. Setup only; nothing is forced per tick.
 The quest visit (``ENABLE_GUILD_QUEST_GENERATION``) is run both ways because a kernel run has it ON by default and it competes for the same body.
@@ -11,7 +11,7 @@ import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.core.state import guild_memberships_of
-from src.core.strategic import GoalKind
+from src.core.strategic import GoalKind, ProjectStatus
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
@@ -23,6 +23,11 @@ WORLD_ID = "crowded_frontier"
 SEED = 42
 HALL_KIND = "guild_hall"
 MAX_TICKS = 400
+WALLED_TICKS = 800  # time to walk to the ring, give up on the hall and turn to the visit
+
+
+class SetupError(Exception):
+    """The scene did not reach the state the claim is about; never an AssertionError, so a strict xfail cannot hide it."""
 
 
 def _setup(quest_visit: str, with_hall: bool = True):
@@ -31,7 +36,8 @@ def _setup(quest_visit: str, with_hall: bool = True):
     body_id = min(i for i, e in state.entities.items() if e.identity.occupation == "hero" and e.combat.alive and e.navigation.lodged_in is None)
     body = state.entities[body_id]
     body = replace(body, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0))
-    assert HALL_KIND in state.guilds, f"{WORLD_ID} compiled no {HALL_KIND}"
+    if HALL_KIND not in state.guilds:
+        raise SetupError(f"{WORLD_ID} compiled no {HALL_KIND}")
     if not with_hall:
         state = replace(state, guilds={}, buildings={i: b for i, b in state.buildings.items() if b.kind != HALL_KIND})
     state = empty_inventories(replace(state, entities={body_id: body}))
@@ -39,10 +45,48 @@ def _setup(quest_visit: str, with_hall: bool = True):
     return state, body_id
 
 
+def _kernel(state):
+    return Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
+                  executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+
+
+def _tick_until(state, done, max_ticks):
+    """Tick a kernel from ``state`` until ``done(state)`` holds; return (whether it held, the last state)."""
+    kernel = _kernel(state)
+    try:
+        for _ in range(max_ticks):
+            kernel.tick_once()
+            if done(kernel._state):
+                return True, kernel._state
+        return False, kernel._state
+    finally:
+        kernel.shutdown()
+
+
+def _projects(state, body_id, kind):
+    """The body's stored projects of one goal kind, finished ones included."""
+    return [p for p in state.entities[body_id].strategic.projects.values() if p.kind == kind]
+
+
+def _current(state, body_id):
+    """The body's current project while it is ACTIVE, else None."""
+    strategic = state.entities[body_id].strategic
+    project = strategic.projects.get(strategic.current_project_id or "")
+    return project if project is not None and project.status == ProjectStatus.ACTIVE else None
+
+
+def _visiting(state, body_id):
+    project = _current(state, body_id)
+    return project is not None and project.kind == GoalKind.GUILD
+
+
+def _is_member(state, body_id):
+    return bool(guild_memberships_of(state.guilds, body_id))
+
+
 def _run(state, body_id):
     """Tick until the body holds a membership; return (joined, took a guild_join project, the quest-visit flag the kernel ran with, trail)."""
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
-                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+    kernel = _kernel(state)
     joined, took, trail = False, False, []
     ran_with = kernel._state.feature_flags.get("ENABLE_GUILD_QUEST_GENERATION")
     print(f"ENABLE_GUILD_QUEST_GENERATION in the kernel: {ran_with!r}")
@@ -52,7 +96,7 @@ def _run(state, body_id):
             now = kernel._state
             strategic = now.entities[body_id].strategic
             took |= any(p.kind == GoalKind.GUILD_JOIN for p in strategic.projects.values())
-            joined = bool(guild_memberships_of(now.guilds, body_id))
+            joined = _is_member(now, body_id)
             if tick % 25 == 0:
                 trail.append((now.tick, now.entities[body_id].navigation.position, sorted((str(p.kind.value), p.status.value) for p in strategic.projects.values())))
             if joined:
@@ -63,10 +107,7 @@ def _run(state, body_id):
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("quest_visit", [
-    "OFF",
-    pytest.param("ON", marks=pytest.mark.xfail(strict=True, reason="TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES: with the quest visit on (the kernel default) no join project is ever held")),
-])
+@pytest.mark.parametrize("quest_visit", ["OFF", "ON"])
 def test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record(quest_visit):
     joined, took, ran_with, trail = _run(*_setup(quest_visit))
     assert ran_with == quest_visit, f"setup: the kernel ran with {ran_with!r}, not {quest_visit!r}"
@@ -78,3 +119,66 @@ def test_a_hero_with_a_hall_in_reach_takes_the_join_project_and_gets_a_record(qu
 def test_control_the_same_hero_with_no_hall_takes_no_join_project():
     joined, took, _ran_with, _trail = _run(*_setup("ON", with_hall=False))
     assert not took and not joined
+
+
+@pytest.mark.slow
+def test_a_world_without_a_guild_still_has_the_quest_visit():
+    state, body_id = _setup("ON", with_hall=False)
+    visited, _ = _tick_until(state, lambda s: _visiting(s, body_id), MAX_TICKS)
+    assert visited, "with no guild in the world the hero took no quest visit"
+
+
+@pytest.mark.slow
+def test_a_hero_joins_first_and_then_goes_on_visiting():
+    state, body_id = _setup("ON")
+    joined, state = _tick_until(state, lambda s: _is_member(s, body_id), MAX_TICKS)
+    assert joined, "the hero never joined"
+    assert not _projects(state, body_id, GoalKind.GUILD), "the hero took a quest visit before it joined"
+    visited, _ = _tick_until(state, lambda s: _visiting(s, body_id), MAX_TICKS)
+    assert visited, "the hero took no quest visit after it joined"
+
+
+@pytest.mark.slow
+def test_a_body_in_mid_visit_finishes_the_visit_and_then_joins():
+    """The visit starts in the same world with its guild not yet founded; the guild is put back while the visit is under way."""
+    state, body_id = _setup("ON")
+    guilds = state.guilds
+    visiting, state = _tick_until(replace(state, guilds={}), lambda s: _visiting(s, body_id), MAX_TICKS)
+    assert visiting, "setup: the hero took no quest visit while the world had no guild"
+    visit_id = _current(state, body_id).id
+
+    def visit_over(now):
+        assert not _is_member(now, body_id), "the hero joined while its visit was under way"
+        return now.entities[body_id].strategic.projects[visit_id].status != ProjectStatus.ACTIVE
+
+    ended, state = _tick_until(replace(state, guilds=guilds), visit_over, MAX_TICKS)
+    assert ended, "the visit never ended"
+    assert state.entities[body_id].strategic.projects[visit_id].status == ProjectStatus.COMPLETED, "the join displaced the visit"
+    joined, _ = _tick_until(state, lambda s: _is_member(s, body_id), MAX_TICKS)
+    assert joined, "the hero never joined after its visit ended"
+
+
+def _walled_hall(state, body_id):
+    """The same world with every tile around the guild hall blocked, so no body can stand within reach of it."""
+    hall = next(b for b in state.buildings.values() if b.kind == HALL_KIND)
+    x, y = int(hall.position[0]), int(hall.position[1])
+    ring = {(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)} - {(x, y)}
+    bx, by = state.entities[body_id].navigation.position
+    if (int(bx), int(by)) in ring or any((int(b.position[0]), int(b.position[1])) in ring for b in state.buildings.values()):
+        raise SetupError(f"the ring around the hall at {(x, y)} covers the body or another building")
+    return replace(state, blocked_tiles=set(state.blocked_tiles) | ring)
+
+
+@pytest.mark.slow
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE: giving up on a place does not lower the goal that wants it enough, or for long enough, so the join is chosen again and the visit never starts")
+def test_a_hero_whose_hall_cannot_be_reached_still_visits():
+    try:
+        state, body_id = _setup("ON")
+        visited, state = _tick_until(_walled_hall(state, body_id), lambda s: _visiting(s, body_id), WALLED_TICKS)
+    except AssertionError as error:  # from the world compiler or the kernel: not the claim below
+        raise SetupError("an assertion failed before the claim was reached") from error
+    if _is_member(state, body_id):
+        raise SetupError("the hero joined through the wall")
+    if not _projects(state, body_id, GoalKind.GUILD_JOIN):
+        raise SetupError("the hero never took the join project")
+    assert visited, "the hero never turned from the hall it cannot reach to the quest visit"
