@@ -42,17 +42,23 @@ def test_hero_role_with_ineligible_profile_excluded():
     assert _supports_adventure_routing(entity, {}) is False
 
 
-def test_cognition_profile_id_missing_does_not_crash():
-    """A HERO-role entity with no cognition_profile_id key and an explicitly-None role_id in
-    identity.properties (matching WorldEntitySpawner._spawn_legacy_guard's real output shape,
-    the confirmed real-corpus gap in investigation.md Risk 1) resolves deterministically via the
-    Tier-3 EntityRole.HERO -> 'hero' role default fallback (practical_humanoid, eligible) instead
-    of raising KeyError/AttributeError or silently defaulting to ineligible."""
+def _without_a_profile_id(occupation, role_id=None):
     b = V2EntityBuilder(1)
-    b.identity(role=0, properties={"role_id": None})  # HERO, no cognition_profile_id key
-    entity = b.build()
+    b.identity(role=0, occupation=occupation, properties={"role_id": role_id})  # role 0 = HERO, no cognition_profile_id key
+    return b.build()
 
-    assert _supports_adventure_routing(entity, {}) is True
+
+def test_an_adventuring_occupation_gives_its_role_profile():
+    assert _supports_adventure_routing(_without_a_profile_id("hero"), {}) is True
+
+
+@pytest.mark.parametrize("occupation", ["merchant", "guard", "actor", None])
+def test_no_adventuring_occupation_gives_no_profile_whatever_the_role_number(occupation):
+    assert _supports_adventure_routing(_without_a_profile_id(occupation), {}) is False
+
+
+def test_the_role_id_property_is_not_read():
+    assert _supports_adventure_routing(_without_a_profile_id("merchant", role_id="hero"), {}) is False
 
 
 def test_cognition_profile_id_resolution_is_cached_not_reloaded_per_hero(monkeypatch):

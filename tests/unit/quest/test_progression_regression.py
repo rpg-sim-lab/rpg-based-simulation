@@ -35,8 +35,10 @@ def test_evolution_trigger_and_stat_boost():
     hero_up = result.entity_updates[1]
     assert hero_up.kind_set is None  # D79: a level-up never renames the kind
     assert hero_up.identity.evolution_level_set == 10
-    # Level 2..10 (9 levels) = 45 AP. Milestones at 5 and 10 = 10 AP. Total 55.
-    assert hero_up.identity.unspent_ap_delta == 55
+    assert hero_up.identity.unspent_ap_delta == 0
+    # 9 levels of 5 strength, 5 vitality, 2 endurance, each scaled by the body's aptitude (1.1, 1.2, 1.0) and cut to whole points.
+    attrs = hero_up.attributes
+    assert (attrs.strength_delta, attrs.vitality_delta, attrs.endurance_delta) == (49, 54, 18)
 
 def test_attribute_allocation():
     """Verify that spending AP increases attributes and derived stats."""

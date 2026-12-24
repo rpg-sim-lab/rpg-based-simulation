@@ -619,7 +619,7 @@ CONTENT_USAGE_MATRIX: Dict[str, ContentFamilyMatrixEntry] = {
         repository_index="progression_settings",
         validator_coverage="the schema (integer ranges; the kill categories and the attribute names exactly; skill-unlock levels >= 1)",
         resolver_component="None (read through the warmed catalog by src.content.progression_settings)",
-        compile_runtime_consumer="LevelingService (the XP curve, AP per level, skill unlocks), EvolutionSystem.evaluate (the curve, hero AP and milestone AP, non-hero attribute gains, HP per level), combat_xp (kill XP and fight XP), CombatResolutionSystem (the KILL_REWARD transfer's xp_reward)",
+        compile_runtime_consumer="LevelingService (the XP curve, skill unlocks), EvolutionSystem.evaluate (the curve, attribute gains and the bravery split, skill unlocks, HP per level), combat_xp (kill XP and fight XP), CombatResolutionSystem (the KILL_REWARD transfer's xp_reward)",
         test_coverage="tests/unit/progression/test_progression_settings_in_data.py",
         evidence_tests="tests/unit/progression/test_progression_settings_in_data.py::test_changing_a_value_changes_the_catalog_fingerprint",
         resolver_evidence="None",

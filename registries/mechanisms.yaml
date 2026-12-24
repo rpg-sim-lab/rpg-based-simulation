@@ -968,7 +968,7 @@ mechanisms:
     systems: [progression]
     depends_on: []
     state: partial
-    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
+    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/engine/level_up_choice.py::choose_level_up_growth, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
     verified:
       instrument: scenario
       verdict: observed
@@ -1076,6 +1076,8 @@ mechanisms:
     implemented_by:
       - src/core/enums.py::EntityRole
       - src/content/open_job.py::open_job_of
+      - src/content/occupation_roles.py::role_of
+      - src/ai/job_eligibility.py::may_take_open_job
     verified:
       instrument: scenario
       verdict: observed

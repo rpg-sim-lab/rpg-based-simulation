@@ -38,7 +38,6 @@ class AdventureDecisionService:
         candidates: List[AdventureRouteOption],
         tick: int = 0,
         resource_nodes: Optional[Dict[int, ResourceNodeState]] = None,
-        faction_directives: Optional[list] = None,
         culture_state: Optional["CultureState"] = None,
         legend_fact: Optional["LegendFact"] = None,
         belief_institutions: Optional[Tuple["BeliefInstitution", ...]] = None,
@@ -94,7 +93,6 @@ class AdventureDecisionService:
             scored = AdventureRouteScorer.score(
                 entity, cand,
                 resource_nodes=resource_nodes,
-                faction_directives=faction_directives,
                 culture_state=culture_state,
                 legend_fact=legend_fact,
                 belief_institutions=belief_institutions,

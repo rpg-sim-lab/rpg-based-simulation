@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 # Backend image built from uv.lock on the Python CI tests (TCK-20261008-BACKEND-IMAGE-BUILDS-FROM-UV-LOCK),
 # following https://docs.astral.sh/uv/guides/integration/docker/. The uv version below is the one CI pins
-# (`astral-sh/setup-uv` `version: "0.11.2"` in .github/workflows/test.yml); change both together.
+# (`astral-sh/setup-uv` `version: "0.14.0"` in .github/workflows/test.yml); tests/static/test_ci_uv_install.py holds them equal.
 # Base images are pinned by digest (the multi-arch index current on 2026-10-14; no version change). Dependabot's `docker` ecosystem bumps them.
-FROM ghcr.io/astral-sh/uv:0.11.2@sha256:c4f5de312ee66d46810635ffc5df34a1973ba753e7241ce3a08ef979ddd7bea5 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 FROM python:3.13.18-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 AS builder
 COPY --from=uv /uv /uvx /bin/

@@ -1,13 +1,14 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Dict, List, Optional
 from dataclasses import replace
+from src.ai.job_eligibility import may_take_open_job
 from src.content.open_job import open_job_of
 from src.core.updates import StateUpdate, EntityUpdate, LifecycleUpdate, InventoryUpdate, IdentityUpdate
 from src.core.update_models.strategic import StrategicUpdate
 from src.core.strategic import end_live_on_death, ended_blocker_stamps
+from src.core.inventory import InventoryService
 from src.core.state import LifeStage
 from src.core.death_cause import DeathCause, DeathRecord, death_cause_of
-from src.core.enums import EntityRole
 from src.core.region_resolution import resolve_region_among
 from src.ai.life_stage import LifeStageService
 from src.ai.coming_of_age import choose_archetype, is_excluded_no_birth_record
@@ -51,18 +52,20 @@ class LifecycleSystem:
     INHERITED_NEMESIS_SEVERITY_MULTIPLIER = 0.5
 
     @staticmethod
-    def _estate_transfers(entity: EntityState) -> list:
-        """The transfers that settle a dead entity's estate on its heir (EXCH-02). INHERIT moves the items and coin it carries, atomically: it
+    def _estate_transfers(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> list:
+        """The transfers that settle a dead entity's estate on its heir (EXCH-02). The estate is what the body holds after this tick's own payments, sales, meals and
+        receipts (`ent_upd`, its pending update), coin and goods by the same rule, never what it held when the tick began. INHERIT moves the items and coin it carries, atomically: it
         debits the dead entity's inventory with the heir's receipt, so the body built afterwards holds only what no heir took and nothing is
         copied. entity.inventory.items is a list on a live/authoritative entity but a tuple on a to_readonly() view (src/core/state.py's
         immutability optimization), hence the list() (TCK-20260829-LIFECYCLE-HEIRLOOM-INVENTORY-TUPLE-TYPEERROR). The named heirlooms are the
         entity's declared heirloom list, not inventory: they keep their own CHEST grant, unchanged."""
         from src.core.state import ItemStack
         from src.core.updates import ResourceTransferIntent
-        carried = [s for s in entity.inventory.items if s.quantity > 0]
+        held = InventoryService.held_after(entity.inventory, ent_upd)
+        carried = [s for s in held.items if s.quantity > 0]
         transfers = []
-        if carried or entity.inventory.gold > 0:
-            transfers.append(ResourceTransferIntent(source_id=entity.id, source_kind="INHERIT", items_add=list(carried), gold_delta=entity.inventory.gold,
+        if carried or held.gold > 0:
+            transfers.append(ResourceTransferIntent(source_id=entity.id, source_kind="INHERIT", items_add=carried, gold_delta=held.gold,
                                                     transfer_kind="INHERIT", transaction_id=f"inherit:{entity.id}"))
         heirlooms = [ItemStack(item_id=hid, quantity=1) for hid in entity.lifecycle.heirlooms]
         if heirlooms:
@@ -254,7 +257,7 @@ class LifecycleSystem:
                 heir_upd = LifecycleSystem._seed_dying_wish(entity, heir, heir_upd, state.tick)
 
                 # The estate: what the dead entity carries MOVES to the heir (INHERIT), and the named heirlooms arrive as before.
-                heir_upd = replace(heir_upd, resource_transfers=heir_upd.resource_transfers + LifecycleSystem._estate_transfers(entity))
+                heir_upd = replace(heir_upd, resource_transfers=heir_upd.resource_transfers + LifecycleSystem._estate_transfers(entity, refined_entity_updates[entity.id]))
 
                 refined_entity_updates[heir_id] = heir_upd
 
@@ -292,17 +295,15 @@ class LifecycleSystem:
                         ent_upd = ent_upd.merge(elder_update)
 
                 # Coming of Age archetype-choice roll (TCK-20260902-COMING-OF-AGE-ARCHETYPE-
-                # CHOICE, idea 34). The entity.identity.role == EntityRole.CITIZEN gate is
-                # required, not optional: without it this branch would also fire for a
-                # MONSTER-role CHILD (a newborn of a MONSTER mother, build_newborn in
-                # src/entities/archetype_factory.py), which has a birth record and so is not
-                # excluded by is_excluded_no_birth_record() -- overwriting role_set there
-                # would produce an incoherent MONSTER_HORDE-faction entity with a citizen
-                # occupation.
+                # CHOICE, idea 34). may_take_open_job is required, not optional: without it this
+                # branch would also fire for a MONSTER-role CHILD (a newborn of a MONSTER
+                # mother), which has a birth record and so is not excluded by
+                # is_excluded_no_birth_record() -- a job would make it an incoherent
+                # MONSTER_HORDE-faction entity with a citizen occupation.
                 if (
                     target_stage == LifeStage.ADULT
                     and entity.identity.life_stage == LifeStage.CHILD
-                    and entity.identity.role == EntityRole.CITIZEN
+                    and may_take_open_job(entity.identity)
                 ):
                     if not is_excluded_no_birth_record(entity):
                         ent_upd = _with_first_job(ent_upd, choose_archetype(entity, state))

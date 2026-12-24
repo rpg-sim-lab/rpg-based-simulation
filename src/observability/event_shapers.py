@@ -937,6 +937,14 @@ def _only_fight_bookkeeping(e_upd: Any) -> bool:
     return dataclasses.replace(e_upd, fight_blows=(), fight_record_clear=False, learned_set=()).is_noop()
 
 
+def _level_growth_payload(id_upd: Any) -> Dict[str, Any]:
+    """The points a level-up granted per level and the bravery read, for the level_up event; empty when the update carries none."""
+    growth = getattr(id_upd, "level_growth", None)
+    if growth is None:
+        return {}
+    return {"strength": growth.strength, "vitality": growth.vitality, "endurance": growth.endurance, "bravery": growth.bravery, "chose": growth.chose}
+
+
 class ProgressionShaper:
     """PROGRESSION domain shaper — xp_granted, level_up, entity_evolved, skill_unlocked,
     trait_expressed, pillar_trait_unlocked, progression_conversion_applied,
@@ -1015,7 +1023,7 @@ class ProgressionShaper:
                         event_type="level_up", event_category="lifecycle",
                         tick=tick, entity_id=eid, severity="INFO",
                         source_system="event_shapers", message="",
-                        payload={"new_level": new_level},
+                        payload={"new_level": new_level, **_level_growth_payload(id_upd)},
                     ))
 
                 # skill_unlocked / trait_expressed / pillar_trait_unlocked — each field is a

@@ -129,34 +129,10 @@ Camp/Nest-as-conquest-target or City-ownership-aware (idea 35) logic (TCK-202609
 
 ---
 
-## Directive Propagation to Entity Scoring (E53Ac)
+## Directive Propagation to Entity Scoring (E53Ac, deleted)
 
-`FactionDecisionPhase.execute()` runs every tick, producing `list[FactionDirective]`. **As of
-TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE this list is no longer threaded into the live
-adventure-routing call path.** The dedicated `AdventureDecisionPhase` pipeline stage that used to
-receive `faction_directives` as a direct `apply()` argument has been deleted; the surviving tier-5
-entry point, `AdventureGoalScorer.score(entity, state)` (`src/ai/goals/adventure_scorer.py`), has
-no `state.faction_directives` attribute to read and calls `AdventureDecisionService.decide()` with
-`faction_directives=None` unconditionally (see `docs/mechanics/04_strategic_cognition.md` §6.10,
-which discloses the same gap). The urgency-adjustment table below remains an accurate description
-of `AdventureRouteScorer.score()`'s own scoring logic when `faction_directives` is supplied (e.g.
-via direct test calls), but describes a condition that does not occur in a live tick today — a
-disclosed simplification, not implemented parity.
-
-### Urgency Adjustments
-
-| Entity role | Route family | Condition | Urgency delta |
-|---|---|---|---|
-| `GUARD` | `HUNT_WEAK_ENEMY` | Any `DEFEND_BORDER` directive exists | `+2.0` |
-| `SHOPKEEPER` | `GATHER_RESOURCE`, `SELL_LOOT_FOR_GOLD` | Any faction has `diplomatic_relations[*] == DiplomaticState.ALLIED` | `+1.5` |
-| `HERO` | `QUEST_OPPORTUNITY` | Any `COMMISSION_QUEST` directive exists | `+3.0` |
-
-Notes:
-- If `faction_directives=None`, no adjustment is applied (backward-compatible default).
-- `HUNT_WEAK_ENEMY` is used as the patrol proxy because `RouteFamily.PATROL` does not exist.
-  This is an intentional design choice documented in `docs/guidelines/v2_intentional_divergences.md`.
-- Urgency deltas are additive on top of the need-urgency calculation. Final scores above 1.0
-  are expected and correct when multiple urgency sources compound.
+`FactionDecisionPhase.execute()` runs every tick and produces `list[FactionDirective]`. Adventure route
+scoring reads no faction directive: the parameter and its boosts never reached a live tick and are removed.
 
 ---
 
@@ -169,8 +145,7 @@ pipeline.py:refine()
               faction_directives (including EXPAND_TERRITORY) is additionally threaded, same
               tick, into the later "world_dynamics" phase (pipeline.py:343,
               WorldDynamicsSystem.resolve_dynamics() → CampService.process_camps()) — a second,
-              real consumption point alongside the (disclosed-dead) urgency-scoring path
-              described under "Directive Propagation to Entity Scoring"
+              real consumption point
               (TCK-20260904-FACTION-EXPAND-DIRECTIVE).
   [Phase 8c]  FactionAwarenessService.compute_tension_updates(state, events) → faction_updates
   [Phase 8d]  compute_transitions(factions) → transition_updates            (E53Bc)
@@ -190,8 +165,7 @@ pipeline.py:refine()
                  │  siege_progress_delta=+0.05
                  ├─ Defender reinforcement (≥3 GUARD): +0.02/-0.02 offset    (E53Cb)
                  └─ Squad commitment: GroupRecord(roles=FACTION_SQUAD)       (E53Cb)
-  [Tier 5]    AdventureGoalScorer.score(entity, state)  (faction_directives NOT threaded — see
-              "Directive Propagation to Entity Scoring" above; runs via
+  [Tier 5]    AdventureGoalScorer.score(entity, state)  (reads no faction directive; runs via
               StrategicIntelligenceSystem.evaluate_strategic_intent(), not a dedicated pipeline
               phase — AdventureDecisionPhase was deleted by
               TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE)

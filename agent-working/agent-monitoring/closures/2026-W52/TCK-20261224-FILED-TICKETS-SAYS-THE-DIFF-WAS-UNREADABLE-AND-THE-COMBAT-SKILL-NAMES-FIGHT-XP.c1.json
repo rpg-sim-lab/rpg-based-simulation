@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "48bcada2736bb02dc25b5e4a69415cfa8f1997e3",
+  "close_ts": "2026-12-24T14:41:37Z",
+  "closure_id": "TCK-20261224-FILED-TICKETS-SAYS-THE-DIFF-WAS-UNREADABLE-AND-THE-COMBAT-SKILL-NAMES-FIGHT-XP#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-FILED-TICKETS-SAYS-THE-DIFF-WAS-UNREADABLE-AND-THE-COMBAT-SKILL-NAMES-FIGHT-XP",
+    "claude-TCK-20261224-FILED-TICKETS-SAYS-THE-DIFF-WAS-UNREADABLE-AND-THE-COMBAT-SKILL-NAMES-FIGHT-XP-1798123295263"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7d233868-6fbc-4206-ad45-fe175f764b31": "agent-working-planner"
+  },
+  "session_ids": [
+    "7d233868-6fbc-4206-ad45-fe175f764b31"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-FILED-TICKETS-SAYS-THE-DIFF-WAS-UNREADABLE-AND-THE-COMBAT-SKILL-NAMES-FIGHT-XP",
+  "tier": "hotfix",
+  "writer": "hand"
+}
