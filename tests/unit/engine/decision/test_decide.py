@@ -137,13 +137,13 @@ def test_the_trace_row_names_each_threat_proposal_and_the_winner(world, template
     assert row["winner"] == "FLEE"
 
 
-@pytest.mark.parametrize("held_on, target", [(None, FOE), (OTHER, OTHER)], ids=["nearer", "held"])
-def test_of_two_equal_foes_the_held_one_stays_the_target_though_a_tile_further(world, templates, held_on, target):
+@pytest.mark.parametrize("held_on, other_x, target", [(None, 8, FOE), (OTHER, 9, OTHER)], ids=["nearer", "held"])
+def test_of_two_equal_foes_the_nearer_is_struck_and_of_two_in_reach_the_held_one(world, templates, held_on, other_x, target):
     me = struck(_calm(fighter(templates, ME, 10)), FOE, OTHER)
     if held_on is not None:
         me = replace(me, task=replace(me.task, held_intent=HeldIntent(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (held_on,)), DAY - 5)))
-    near, far = fighter(templates, FOE, 11), fighter(templates, OTHER, 8)
-    state = scene(world, me, near, far)
+    near, second = fighter(templates, FOE, 11), fighter(templates, OTHER, other_x)
+    state = scene(world, me, near, second)
     scored = decide(me, state, read_danger(me, state)).choice.scored
     assert [s.proposal.subject.ids for s in scored if s.proposal.action is HeldAction.STRIKE] == [(target,)]
 

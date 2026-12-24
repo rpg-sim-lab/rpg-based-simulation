@@ -14,6 +14,7 @@ a plausible simulation rather than a degenerate artifact.
 import ast
 from collections import Counter
 from dataclasses import dataclass, field
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -427,6 +428,9 @@ def test_instrument_counts_a_router_attack_dispatch():
 
 def test_instrument_counts_a_decision_that_attacks_and_a_perceived_hostile():
     state, hero, monster = _two_entities()
+    hero = replace(hero, combat=replace(hero.combat, last_attacker_id=monster.id, last_hit_tick=state.tick, last_hit_damage=1,
+                                        last_hit_attackers=(monster.id,), last_hit_damages=(1,)))
+    object.__setattr__(state, "entities", {**state.entities, hero.id: hero})
     counts = _Counts()
     with pytest.MonkeyPatch.context() as mp:
         _instrument(mp, counts)

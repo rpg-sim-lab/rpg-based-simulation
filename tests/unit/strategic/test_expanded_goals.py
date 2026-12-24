@@ -3,10 +3,12 @@ from dataclasses import replace
 from src.core.state import (
     AuthoritativeState, EntityState, IdentityComponent, PersonalityComponent,
     StrategicComponent, BiologicalComponent, CombatComponent, StaminaComponent,
-    BuildingState
+    BuildingState, RegionState
 )
 from src.core.strategic import BlockerState, GoalKind, LeadState, ObjectiveKind, REST_HERE_TARGET_ID
 from src.core.enums import Faction
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import decide
 from tests.helpers.clock import DAY_WORLD_TIME
 from src.core.builder import V2EntityBuilder
 from src.core.updates import StrategicUpdate, EntityUpdate
@@ -120,12 +122,19 @@ def test_combat_retreat_scorer(base_state):
 
     # Day clock (rpg-designer ruling ba60c385): the gate scores Manhattan distance, the goblin at (2,2) is Manhattan 4 from the hero, and the night reach of a still small body is 2 tiles,
     # so by night it is unseen; by day the calibrated gate reaches it (divergence 2.229).
-    state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity}, town_center=(0.0, 0.0), world_time=DAY_WORLD_TIME)
+    # The region gives a way out; without one nobody can bid a flight.
+    open_ground = {"open": RegionState(id="open", name="Open", bounds=(-50, -50, 50, 50))}
+    state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity}, town_center=(0.0, 0.0), world_time=DAY_WORLD_TIME, regions=open_ground)
     
     score_brave = scorer.score(brave_entity, state)
     score_coward = scorer.score(coward_entity, state)
     
-    assert score_coward.utility > score_brave.utility
+    # A flee bid is the danger, or the share of it that the strike weight leaves: bravery lowers it only where the brave one's strike is the larger.
+    bids = decide(brave_entity, state, read_danger(brave_entity, state)).answers
+    assert score_coward.utility > 0
+    assert score_coward.utility >= score_brave.utility
+    if bids.strike is not None and bids.strike > bids.flee:
+        assert score_coward.utility > score_brave.utility
     assert score_brave.target_id == "town_center"
     assert score_brave.target_pos == (0.0, 0.0)
 

@@ -13,6 +13,8 @@ from dataclasses import replace
 import src.engine.decision.decide as decide_module
 import src.engine.movement as movement
 from src.core.enums import ReasonCode
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.movement import MovementSystem
 from tests.helpers.scenario import compile_world, empty_inventories
 from tests.mechanic_scenarios.test_conflict04_fighter_holds_between_blows import ADJ, CAUTIOUS, F, F_POS, H, WORLD_ID, _stage, _trace
@@ -28,10 +30,22 @@ def _state():
     return state
 
 
+def _state_beside_a_stronger_hitter():
+    """The same scene with H far stronger than F and remembered by it: a fighter that can win strikes, and only one that cannot would flee."""
+    state = _state()
+    f, h = state.entities[F], state.entities[H]
+    entry = OpponentModel(subject_key=opponent_subject_key(H), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
+    memory = replace(f.cognition.memory, combat=replace(f.cognition.memory.combat, opponent_stats={opponent_subject_key(H): entry}))
+    entities = {**state.entities, F: replace(f, cognition=replace(f.cognition, memory=memory)),
+                H: replace(h, combat=replace(h.combat, hp=5000, max_hp=5000, def_stat=200))}
+    object.__setattr__(state, "entities", entities)
+    return state
+
+
 def test_control_without_the_guard_the_fighter_flees_into_the_free_swing(monkeypatch):
     monkeypatch.setattr(decide_module, "felt_lethal_attacker", lambda state, entity: None)
     monkeypatch.setattr(movement, "felt_lethal_attacker", lambda state, entity: None)  # nothing guards the free swing
-    out = _trace(_state(), 12)
+    out = _trace(_state_beside_a_stronger_hitter(), 12)
     assert {r["f_pos"] for r in out["rows"]} != {F_POS}, "the cautious fighter did not leave"
     assert len(out["oa_on_f"]) >= 1, "leaving paid no opportunity attack"
 
@@ -49,7 +63,7 @@ def test_with_only_the_decisions_read_off_the_step_guard_holds_the_flight(monkey
         return res
 
     monkeypatch.setattr(MovementSystem, "resolve_move", staticmethod(spy))
-    out = _trace(_state(), 12)
+    out = _trace(_state_beside_a_stronger_hitter(), 12)
     assert held, "the step guard never held the flight"
     assert {r["f_pos"] for r in out["rows"]} == {F_POS}, "the fighter stepped off the engagement"
     assert out["oa_on_f"] == [], "a free swing landed on the held fighter"

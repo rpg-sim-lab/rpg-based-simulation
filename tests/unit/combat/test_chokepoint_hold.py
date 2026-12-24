@@ -14,6 +14,7 @@ from src.config.profiles import PROD_SMALL
 from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, TaskComponent
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.updates import EntityUpdate, StateUpdate, TaskUpdate
 from src.engine.domain.action_router import ActionRouter
 from src.engine.executor import LocalSequentialExecutor
@@ -70,8 +71,18 @@ def _staged() -> AuthoritativeState:
     return state
 
 
+def _with_a_chosen_fight(state: AuthoritativeState) -> AuthoritativeState:
+    """F chose to fight H: an idle body two tiles off is a target only when something chose the fight."""
+    objective = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(H), target_entity_id=H, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, status=ProjectStatus.ACTIVE, score=100.0, objectives=[objective], active_objective_id="step")
+    f = state.entities[F]
+    chosen = replace(f, strategic=replace(f.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"))
+    object.__setattr__(state, "entities", {**state.entities, F: chosen})
+    return state
+
+
 def test_a_vanguard_at_a_chokepoint_with_its_target_out_of_reach_decides_to_hold():
-    state = _staged()
+    state = _with_a_chosen_fight(_staged())
     assert_the_target_is_hostile_and_a_target(state)
     update = TacticalDecisionSystem.evaluate_entity_intent(state, state.entities[F], [state.entities[H]], 0.0)
     assert update.task.payload_set["action"] == "HOLD" and update.task.payload_set["reason"] == "HOLD_CHOKEPOINT"

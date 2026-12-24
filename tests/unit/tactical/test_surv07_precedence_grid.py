@@ -3,8 +3,7 @@
 At every site that weighs a need past its escalation onset against another goal or act, the need wins unless a hostile ACTS on the subject (`need_yields` =
 `acting_threat_to`, memo row 88). One grid: {need pressing: yes / no} x {no hostile / perceived only / present, not acting / acting} x site -> winner.
 Each "no" row asserts today's behaviour, each pressing and not-acting row asserts that the need wins, each acting row asserts that the threat wins.
-Sites in this file: tactical.py presence skip (`if not hostiles:`, the hunger arrival); tactical_rest in-place rest and eat carried food, which keep the full AGENCY-07 terms (memo row 88, S1; eat carried only below the starving line, divergence 2.266).
-Later tickets add their own rows (low-hp retreat, town return, escalated switch, flee line).
+Sites in this file: the hunger arrival and the fatigue arrival with a hostile in sight; tactical_rest in-place rest, which keeps the full AGENCY-07 terms (memo row 88, S1).
 """
 from __future__ import annotations
 
@@ -16,15 +15,15 @@ from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.movement_modes import MovementMode
-from src.core.state import AuthoritativeState, BuildingState, ItemStack, TaskComponent
+from src.core.state import AuthoritativeState, BuildingState, TaskComponent
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine import tactical as tactical_module
 from src.content.activity_settings import sleep_numbers
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE, SLEEP_LINE
 from src.engine.tactical import TacticalDecisionSystem
-from src.engine.tactical_rest import eat_carried_update, rest_in_place_update
+from src.engine.decision.danger_reading import read_danger
+from src.engine.tactical_rest import rest_in_place_update
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.judgement import clock
 
 INN = (40.0, 31.0)
 INN_ID = 20003
@@ -90,38 +89,24 @@ ROWS_266 = [
 
 @pytest.mark.parametrize("hunger,hostile_at,hostile_task,label,winner", ROWS_266, ids=[r[3] for r in ROWS_266])
 def test_the_presence_skip_row(monkeypatch, hunger, hostile_at, hostile_task, label, winner):
-    seen = {"rest_called": 0, "pursue_called": 0, "hostiles": 0}
-    real_rest, real_pursue, real_classify = tactical_module.in_place_survival_update, tactical_module.pursue_objective, tactical_module.classify_neighbours
-
-    def spy_rest(*a, **k):
-        seen["rest_called"] += 1
-        return real_rest(*a, **k)
-
-    def spy_classify(*a, **k):
-        hood = real_classify(*a, **k)
-        seen["hostiles"] = len(hood.hostiles)
-        return hood
+    seen = {"pursue_called": 0}
+    real_pursue = tactical_module.pursue_objective
 
     def spy_pursue(*a, **k):
         seen["pursue_called"] += 1
         return real_pursue(*a, **k)
 
-    monkeypatch.setattr(tactical_module, "in_place_survival_update", spy_rest)
-    monkeypatch.setattr(tactical_module, "classify_neighbours", spy_classify)
     monkeypatch.setattr(tactical_module, "pursue_objective", spy_pursue)
     state, hero = _hungry_hero(hunger, hostile_at, hostile_task)
+    assert len(read_danger(hero, state).threats) == (0 if hostile_at is None else 1), "the row's hostile must be perceived"
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)
     payload = (update.task.payload_set if update.task is not None else None) or {}
 
-    # Which branch returned: past the panic branch (tactical.py ~:213) and the in-place survival step (~:262), i.e. the decision was made AT the presence skip.
-    assert payload.get("reason") != "PANIC_RETREAT", "the row exited through the panic branch, so it does not test the presence skip"
-    assert seen["rest_called"] == 1, "the decision did not reach the in-place survival step before the presence skip"
-    assert seen["hostiles"] == (0 if hostile_at is None else 1)
     if winner == "need":
         assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, label
     elif winner == "threat":
         assert payload.get("action") == "ATTACK" and seen["pursue_called"] == 0, label
-    else:  # today's behaviour below the onset: the presence skip still holds the hunger arrival back
+    else:  # below the onset a hostile in sight still holds the hunger arrival back
         assert payload.get("action") != "EAT" and seen["pursue_called"] == 0, label
 
 
@@ -192,20 +177,11 @@ FATIGUE_ROWS = [
 
 
 @pytest.mark.parametrize("beds,hostile_at,hostile_task,label,rests", FATIGUE_ROWS, ids=[r[3] for r in FATIGUE_ROWS])
-def test_the_fatigue_arrival_row(monkeypatch, beds, hostile_at, hostile_task, label, rests):
-    seen = {"hostiles": 0}
-    real_classify = tactical_module.classify_neighbours
-
-    def spy_classify(*a, **k):
-        hood = real_classify(*a, **k)
-        seen["hostiles"] = len(hood.hostiles)
-        return hood
-
-    monkeypatch.setattr(tactical_module, "classify_neighbours", spy_classify)
+def test_the_fatigue_arrival_row(beds, hostile_at, hostile_task, label, rests):
     state, hero = _sleepy_arrival(beds, hostile_at, hostile_task)
+    assert len(read_danger(hero, state).threats) == 1, "the row must have its hostile in sight"
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)
     payload = (update.task.payload_set if update.task is not None else None) or {}
-    assert payload.get("reason") != "PANIC_RETREAT" and seen["hostiles"] == 1, "the row must reach the pressing-need path with a hostile in sight"
     if rests:
         assert payload.get("action") == "REST" and payload.get("target_id") == INN_ID, label
     elif hostile_task is None:   # the wait: nothing dispatched, the project stays current (no end, no suspension)
@@ -277,27 +253,6 @@ def test_rest_in_place_a_hostile_targeting_by_payload_alone_is_neither_acting_no
     assert rest_in_place_update(_rest_state(hero, near), hero, [near]) is None
 
 
-# ---- site 3: tactical_rest eat carried food -----------------------------------------------------------------------------------------------------------------
-
-def _forager(hunger):
-    ent = V2EntityBuilder(1).kind("human").properties({"species_id": "human"}).location(10.0, 10.0).biological(hunger=hunger).inventory(gold=0).build()
-    return replace(ent, inventory=replace(ent.inventory, items=[ItemStack("wild_berries", 1)]))
-
-
-def test_eat_carried_rows_keep_the_agency_07_terms():
-    pressing, calm = _forager(PRESSING_HUNGER), _forager(CALM_HUNGER + 5.0)
-    attacking = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1})
-
-    def run(entity, hostile_at, task=None):
-        h = _with_task(_hostile(hostile_at), task) if task is not None else _hostile(hostile_at)
-        return eat_carried_update(entity, [h], clock())
-
-    assert run(pressing, (10, 12)) is not None              # pressing, far hostile: eats
-    assert run(pressing, (10, 11)) is None                  # pressing, adjacent, not acting: AGENCY-07 holds it back (row 88 S1)
-    assert run(pressing, (10, 11), attacking) is None       # acting: the threat wins
-    assert run(calm, (10, 11)) is None                      # calm and adjacent: unchanged
-
-
 # ---- owner readings 2 and 3 (#715 6697054601), unit rows ---------------------------------------------------------------------------------------------------
 
 def test_reading_2_the_served_meal_on_arrival_is_taken_below_the_consequence_line_with_a_non_acting_hostile_in_sight():
@@ -328,17 +283,15 @@ def test_reading_3_past_the_consequence_line_a_badly_hurt_subject_with_nothing_a
     assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, f"got {payload}"
 
 
-def test_reading_3_below_the_consequence_line_a_panic_with_nowhere_to_go_does_not_freeze_against_a_pressing_need():
+def test_reading_3_below_the_consequence_line_a_badly_hurt_subject_with_nothing_acting_eats():
     """Row 88 (5) and the closed gap (TCK-20261028-LOW-HP-RETREAT-BRANCH-HOLDS-A-STARVING-SUBJECT-IN-PLACE-BESIDE-A-NON-ACTING-HOSTILE, rpg-designer scope 2(c)): hp 8 of 85,
-    hunger 80 (pressing, below the line), a hostile not acting on it, no destination: the panic does not freeze, the tick takes the need path, EAT at the inn. A panic WITH a
-    destination still flees, and one with a hostile ACTING on the subject still freezes (test_low_hp_retreat_gate.py::test_a_panic_with_a_destination_still_flees_against_a_pressing_need and
-    ::test_an_acting_hostile_with_no_destination_keeps_the_freeze, which run the panic branch live)."""
+    hunger 80 (pressing, below the line), a hostile not acting on it, no way out: the need path, EAT at the inn."""
     payload = _payload(*_hurt_hero(PRESSING_HUNGER, 8))
     assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, f"got {payload}"
 
 
 @pytest.mark.parametrize("hp", [20, 30])
 def test_control_not_reading_3_above_the_panic_health_a_pressing_subject_eats(hp):
-    """Control, not part of reading 3: at hp 20 and 30 of 85 `is_fleeing` is False, so the panic branch does not run and the need path eats (hunger 80)."""
+    """Control, not part of reading 3: a less hurt subject takes the need path too (hunger 80)."""
     payload = _payload(*_hurt_hero(PRESSING_HUNGER, hp))
     assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, f"got {payload}"

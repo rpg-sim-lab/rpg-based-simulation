@@ -11,7 +11,7 @@ from dataclasses import replace
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.combat_constants import CLEAR_TICKS
-from src.core.state import AuthoritativeState
+from src.core.state import AuthoritativeState, RegionState
 from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
@@ -34,6 +34,7 @@ from src.systems.strategic_systems.work_queue import StrategicWorkQueue
 from tests.helpers.clock import DAY_WORLD_TIME
 
 TICK = 60
+_OPEN_GROUND = {"open": RegionState(id="open", name="Open", bounds=(-50, -50, 50, 50))}  # a way out, so that a flight can be bid
 
 
 def _clear(project):
@@ -50,7 +51,7 @@ def _entity(eid, faction, pos, hp=100):
 
 
 def _state(*entities, tick=TICK):
-    return AuthoritativeState(tick=tick, seed=42, world_time=tick, entities={e.id: e for e in entities})
+    return AuthoritativeState(tick=tick, seed=42, world_time=tick, entities={e.id: e for e in entities}, regions=_OPEN_GROUND)
 
 
 def _hero(foe_pos=(10.0, 11.0)):

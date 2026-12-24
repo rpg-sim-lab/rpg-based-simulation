@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from src.core.fight import FightOpponent, FightRecord
 from src.core.movement_modes import MovementMode
 from src.core.updates import EntityUpdate
 from src.engine.apply import ApplyPath
@@ -117,6 +118,9 @@ def test_9b_a_hit_merchant_strikes_back_at_the_wild_attacker_that_just_hit_it():
     from src.engine.legality import LegalityServiceV2
 
     state, m = _scene(hp=15, damage=17, hostile=45)
+    record = FightRecord((FightOpponent(45, m.identity.level, None, taken=17),), started_tick=state.tick, last_blow_tick=state.tick, own_level=m.identity.level, own_band=None)
+    m = replace(m, combat=replace(m.combat, fight_record=record))
+    object.__setattr__(state, "entities", {**state.entities, MERCHANT: m})
     assert LegalityServiceV2.verify_attack_legality(m, state.entities[45], state)[1] is ReasonCode.LEGAL
     up = _decide(state, m)
     assert _payload(up).get("action") == "ATTACK" and _payload(up).get("target_id") == 45

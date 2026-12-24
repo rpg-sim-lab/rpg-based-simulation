@@ -122,8 +122,16 @@ def test_the_invariant_predicate_exempts_a_held_decided_flight_and_counts_every_
         reset_behavior_consumers()
 
 
+def _struck_by_h(state: AuthoritativeState) -> AuthoritativeState:
+    """H has landed a blow on W: the engagement is a fact W felt, not the target H's task names."""
+    w = state.entities[W]
+    combat = replace(w.combat, last_attacker_id=H, last_hit_tick=state.tick, last_hit_damage=1, last_hit_attackers=(H,), last_hit_damages=(1,))
+    object.__setattr__(state, "entities", {**state.entities, W: replace(w, combat=combat)})
+    return state
+
+
 def test_an_idle_walker_beside_an_engaged_hostile_does_not_step_and_takes_no_opportunity_attack():
-    out = _walk(_stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ), 6)  # inside the first brain cadence: only the stored target could move it
+    out = _walk(_struck_by_h(_stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ)), 6)  # inside the first brain cadence: only the stored target could move it
     assert set(out["positions"]) == {W_POS}, "the walker stepped off adjacency without a decision"
     assert out["oa"] == 0
 

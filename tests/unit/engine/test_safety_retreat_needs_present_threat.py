@@ -95,9 +95,18 @@ def _struck(subject, tick=1):
     return replace(subject, combat=replace(subject.combat, last_hit_tick=tick, last_hit_attackers=(2,)))
 
 
+def _ranged(hostile):
+    """The same hostile with a range that covers the distance it struck from."""
+    return replace(hostile, combat=replace(hostile.combat, range=8))
+
+
 def test_the_same_subject_does_flee_once_that_distant_hostile_has_struck_it():
     """Positive control: the hostile is perceived and the branch is reachable at this distance. PERC-02b: 'coming for it' is a hit it felt or a closing step within THREAT_RANGE, not the hostile's task."""
-    assert _reason(_struck(_cautious()), _hostile((8.0, 0.0))) == "FLEE_THREAT"
+    assert _payload(_struck(_cautious()), _ranged(_hostile((8.0, 0.0))), _OPEN_GROUND).get("reason") == "FLEE_THREAT"
+
+
+def test_a_hitter_out_of_its_own_range_and_beyond_threat_range_is_not_fled():
+    assert _payload(_struck(_cautious()), _hostile((8.0, 0.0)), _OPEN_GROUND).get("reason") != "FLEE_THREAT"
 
 
 def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subject_does_not_flee_it():
@@ -105,14 +114,14 @@ def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subje
     assert _reason(_cautious(), _hostile((8.0, 0.0), targeting=1)) != "FLEE_THREAT"
 
 
-@pytest.mark.parametrize("name,subject,hostile", [
-    ("wounded", _cautious(hp=60), _hostile((8.0, 0.0))),
-    ("adjacent", _cautious(), _hostile((1.0, 0.0))),
-    ("targeted", _struck(_cautious()), _hostile((8.0, 0.0))),
-    ("closing", _cautious(), _hostile((4.0, 0.0), last_position=(6.0, 0.0))),
+@pytest.mark.parametrize("name,subject,hostile,reason", [
+    ("wounded", _cautious(hp=60), _hostile((8.0, 0.0)), "KEEP_DISTANCE"),
+    ("adjacent", _cautious(), _hostile((1.0, 0.0)), "KEEP_DISTANCE"),
+    ("targeted", _struck(_cautious()), _ranged(_hostile((8.0, 0.0))), "FLEE_THREAT"),
+    ("closing", _cautious(), _hostile((4.0, 0.0), last_position=(6.0, 0.0)), "FLEE_THREAT"),
 ])
-def test_each_present_threat_makes_a_cautious_subject_flee(name, subject, hostile):
-    assert _reason(subject, hostile) == "FLEE_THREAT", name
+def test_each_present_threat_makes_a_cautious_subject_move_away(name, subject, hostile, reason):
+    assert _payload(subject, hostile, _OPEN_GROUND).get("reason") == reason, name
 
 
 # A region gives the subject somewhere to go: without one it is cornered and a stranger that does nothing gets no answer.

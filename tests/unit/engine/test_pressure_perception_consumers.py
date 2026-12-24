@@ -20,6 +20,7 @@ from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, RegionState
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
 from src.engine.tactical import TacticalDecisionSystem
 
@@ -85,6 +86,13 @@ def _monster(eid: int, pos=(1.0, 0.0), **props):
     return e
 
 
+def _fighting(entity, quarry: int):
+    """``entity`` with an engagement it chose against ``quarry``: an idle body is struck only when something chose the fight."""
+    objective = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(quarry), target_entity_id=quarry, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, status=ProjectStatus.ACTIVE, score=100.0, objectives=[objective], active_objective_id="step")
+    return replace(entity, strategic=replace(entity.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"))
+
+
 # ---------------------------------------------------------------------------
 # 1. Perception gate: unperceived enemy cannot be targeted
 # ---------------------------------------------------------------------------
@@ -116,7 +124,7 @@ def test_arcane_entity_can_target_magic_only_signal():
     """
     An entity with arcane_senses (high magic_sense) CAN perceive a magic-only target.
     """
-    attacker = _hero(1, pos=(0.0, 0.0), species_id="elf")
+    attacker = _fighting(_hero(1, pos=(0.0, 0.0), species_id="elf"), 2)
     target = _monster(2, pos=(2.0, 0.0), species_id=MAGIC_ONLY_SPECIES)  # two tiles off, so touch does not apply; the body model declares only a magic signal (test-only content)
 
     state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: attacker, 2: target})
@@ -143,9 +151,9 @@ def test_territorial_entity_selects_target_with_elevated_priority(catalog):
     The test verifies it still selects a valid target — priority adjustment is
     deterministic and data-driven.
     """
-    attacker = _hero(1, pos=(0.0, 0.0),
-                     species_id="wolf",
-                     drive_profile_id="territorial_predator")
+    attacker = _fighting(_hero(1, pos=(0.0, 0.0),
+                               species_id="wolf",
+                               drive_profile_id="territorial_predator"), 2)
     near = _monster(2, pos=(2.0, 0.0))
     far = _monster(3, pos=(5.0, 0.0))
 
@@ -171,15 +179,17 @@ def test_safety_pressure_above_threshold_triggers_retreat():
                      drive_profile_id="cautious_commoner")
     attacker = _monster(2, pos=(1.0, 0.0))
 
-    state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: merchant, 2: attacker})
+    # A way out: with none, a body keeps no distance from an idle neighbour.
+    region = RegionState(id="field", name="Field", bounds=(-40, -40, 40, 40))
+    state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: merchant, 2: attacker}, regions={"field": region})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
 
     # Should retreat rather than engage
     assert update.task is not None
     assert update.task.work_kind_set == "ENTITY_MOVE"
     reason = (update.task.payload_set or {}).get("reason", "")
-    assert reason == "FLEE_THREAT", \
-        f"Expected FLEE_THREAT, got {reason!r}"
+    assert reason == "KEEP_DISTANCE", \
+        f"Expected KEEP_DISTANCE from an idle hostile, got {reason!r}"
 
 
 def test_safety_pressure_retreat_target_is_inside_a_region_and_away_from_the_threat():
@@ -193,7 +203,7 @@ def test_safety_pressure_retreat_target_is_inside_a_region_and_away_from_the_thr
     )
     update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
 
-    assert update.task.payload_set["reason"] == "FLEE_THREAT"
+    assert update.task.payload_set["reason"] == "KEEP_DISTANCE"
     target = update.task.payload_set["target_position"]
     assert target == update.navigation.target_set
     assert target == (20.0, 30.0)  # RETREAT_STEP beyond the merchant, directly away from y=19
@@ -211,7 +221,7 @@ def test_low_safety_pressure_does_not_trigger_retreat():
     state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: warrior, 2: attacker})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, warrior)
 
-    reason = (update.task.payload_set or {}).get("reason", "")
+    reason = ((update.task.payload_set if update.task else None) or {}).get("reason", "")
     assert reason != "FLEE_THREAT", \
         "Low-safety entity should not trigger safety retreat"
 
@@ -226,7 +236,7 @@ def test_duty_pressure_entity_selects_target():
     should engage combat targets — duty pressure reduces effective distance.
     """
     # disciplined_protector: duty=high, safety=medium (0.6 < 0.75 threshold → no flee)
-    guard = _hero(1, pos=(0.0, 0.0), drive_profile_id="disciplined_protector")
+    guard = _fighting(_hero(1, pos=(0.0, 0.0), drive_profile_id="disciplined_protector"), 2)
     attacker = _monster(2, pos=(3.0, 0.0))
 
     state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: guard, 2: attacker})

@@ -6,10 +6,10 @@ never a name written here, so a stale committed world or the old holder fails th
 - Purse: an inn with an empty purse is topped up, and its worker paid, out of the council's treasury; the hero guild's does not move.
 - Service: an orc that holds the same shift at the same inn is not paid, because its people are declared hostile to the council. Control: the same
   orc in a town nobody holds is paid, so its species, its coin habits and the staging are not the reason.
-- Hostility: a worker `swamp_border_world` compiles, struck by a lizardfolk, strikes back. Before the row `town_to_swamp_tribe` it had no enemy
-  there. The row only makes the lizardfolk an enemy: what a given person does about the blow is the scored brain's comparison (bravery, power and
-  whether it has somewhere to go). The least brave worker of the same town flees when its region gives it a way out, and strikes back when cornered
-  (a scene with no region). Never read this as "townspeople stand and fight".
+- Hostility: a worker `swamp_border_world` compiles, struck by a lizardfolk, strikes back when cornered. Before the row `town_to_swamp_tribe` it
+  had no enemy there. The row only makes the lizardfolk an enemy: what a given person does about the blow is the scored brain's comparison. Here the most and the
+  least brave workers of the town do the same: each flees when its region gives it a way out and strikes back when cornered (a scene with no
+  region), so bravery decides nothing in this scene. Never read this as "townspeople stand and fight".
 - Guard: the guard `swamp_border_world` compiles, itself unhurt, takes a lizardfolk three tiles away as its target. The claim is only that a guard counts
   a perceived lizardfolk as an enemy, never that a guard answers an attack: it does the same whether or not the lizardfolk has struck anyone.
 
@@ -153,12 +153,11 @@ def _answer_to_a_lizardfolk(townsperson, *, way_out=False):
         kernel.shutdown()
 
 
-def test_a_compiled_worker_struck_by_a_lizardfolk_strikes_back(compiled_workers):
-    """The first worker, with the bravery the compiler gave it (0.767 in this one world at seed 42), with somewhere to flee to and still striking. Not a
-    claim about every townsperson: see the next two."""
+@pytest.mark.parametrize("way_out, struck_back_and_fled", [(True, (False, True)), (False, (True, False))], ids=["a_way_out", "cornered"])
+def test_a_compiled_worker_struck_by_a_lizardfolk_strikes_back_when_cornered(compiled_workers, way_out, struck_back_and_fled):
+    """The first worker, with the bravery the compiler gave it (0.767 in this one world at seed 42). Not a claim about every townsperson."""
     worker = compiled_workers[0]
-    struck_back, _, posture = _answer_to_a_lizardfolk(worker, way_out=True)
-    assert struck_back, f"worker {worker.id}, bravery {worker.identity.personality.bravery:.3f}, posture {posture}"
+    assert _answer_to_a_lizardfolk(worker, way_out=way_out)[:2] == struck_back_and_fled, f"worker {worker.id}, bravery {worker.identity.personality.bravery:.3f}"
 
 
 @pytest.mark.parametrize("way_out, struck_back_and_fled", [(True, (False, True)), (False, (True, False))], ids=["a_way_out", "cornered"])
@@ -171,8 +170,8 @@ def test_the_least_brave_compiled_worker_struck_by_a_lizardfolk_flees_and_fights
 
 
 @pytest.mark.parametrize("way_out, struck_back_and_fled", [(True, (False, True)), (False, (True, False))], ids=["a_way_out", "cornered"])
-def test_control_the_worker_that_strikes_back_flees_with_no_bravery(compiled_workers, way_out, struck_back_and_fled):
-    """The first worker again; only its bravery differs, so bravery and not its post or its stats decides whether it stands."""
+def test_control_with_no_bravery_the_first_worker_answers_the_same(compiled_workers, way_out, struck_back_and_fled):
+    """The first worker again; only its bravery differs and it answers the same, so bravery decides nothing here."""
     worker = compiled_workers[0]
     coward = replace(worker, identity=replace(worker.identity, personality=replace(worker.identity.personality, bravery=0.0)))
     assert _answer_to_a_lizardfolk(coward, way_out=way_out)[:2] == struck_back_and_fled

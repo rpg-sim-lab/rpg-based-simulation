@@ -229,9 +229,9 @@ def test_the_shipped_rules_break_no_check(rules):
     assert broken_checks(rules) == ()
 
 
-# --- no caller --------------------------------------------------------------------------------------------------------------------------------------
+# --- callers ----------------------------------------------------------------------------------------------------------------------------------------
 
-def test_only_the_settings_loader_and_the_uncalled_decision_package_import_the_arithmetic():
+def test_only_the_settings_loader_and_the_decision_code_import_the_arithmetic():
     importers = set()
     for path in Path("src").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -245,4 +245,4 @@ def test_only_the_settings_loader_and_the_uncalled_decision_package_import_the_a
                 importers.add(path.as_posix())
     assert importers == {"src/content/decision_settings.py", "src/engine/decision/danger_reading.py",
                          "src/engine/decision/motive.py",
-                         "src/engine/decision/decide.py"}
+                         "src/engine/decision/decide.py", "src/engine/tactical.py", "src/engine/work_wake.py"}

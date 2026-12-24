@@ -9,15 +9,22 @@ from dataclasses import replace
 
 import pytest
 
+from src.config.profiles import PROD_SMALL
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.appraisal import Relation
+from src.engine.executor import LocalSequentialExecutor
 from src.engine.hostility import relation
+from src.engine.kernel import Kernel
 from src.engine.tactical import TacticalDecisionSystem
-from tests.helpers.scenario import compile_world
+from src.platform.rng import DeterministicRNG
+from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world
 from src.core.species import species_of
 from tests.helpers.judgement import clock
 
 PRESSING_HUNGER, CALM_HUNGER, PRESSING_DEBT = 90.0, 20.0, 95.0
+STARVING_HUNGER, HUNT_TICKS = 100.0, 40
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +42,8 @@ def _at(entity, x, y):
 
 def _with_project(subject, project_kind, objective_kind, prey):
     obj = ObjectiveState(id="obj_hunt", kind=objective_kind, target=str(prey.id), target_entity_id=prey.id, status=ObjectiveStatus.ACTIVE)
-    proj = ProjectState(id="proj_hunt", kind=project_kind, status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id)
+    # The score a hunger project of this pressure is stored with: it is what hunting bids, and a project scored 0 stands still.
+    proj = ProjectState(id="proj_hunt", kind=project_kind, status=ProjectStatus.ACTIVE, score=PRESSING_HUNGER, objectives=[obj], active_objective_id=obj.id)
     return replace(subject, strategic=replace(subject.strategic, projects={proj.id: proj}, current_project_id=proj.id, current_objective_id=obj.id))
 
 
@@ -104,10 +112,25 @@ def test_combat_engage_project_on_prey_by_a_hungry_hunter_strikes_it_at_one_tile
     assert payload.get("action") == "ATTACK" and payload.get("target_id") == prey.id, f"got {payload}"
 
 
-@pytest.mark.parametrize("sp", HUNTERS)
-def test_pressing_hunger_with_no_project_and_prey_adjacent_strikes_it(world, sp):
-    payload, update, hunter, prey, _ = _decide(world, sp, prey_dx=1.0, project=None)
-    assert payload.get("action") == "ATTACK" and payload.get("target_id") == prey.id, f"got {payload}"
+def test_a_starving_wolf_beside_prey_gets_the_hunt_project_and_strikes_it(world):
+    """Nothing is struck without a chosen fight: the strategic pass gives the wolf the hunger project on the prey, and the brain strikes it."""
+    wolf = _at(_species(world, "wolf"), 30.0, 30.0)
+    wolf = replace(wolf, biological=replace(wolf.biological, hunger=STARVING_HUNGER, sleep_debt=0.0))
+    prey = _at(_species(world, "small_plant_eater"), 31.0, 30.0)
+    state = replace(world, entities={wolf.id: wolf, prey.id: prey}, world_time=DAY_WORLD_TIME)
+    kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(DEFAULT_SEED),
+                    flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+    hunted = struck = False
+    try:
+        for _ in range(HUNT_TICKS):
+            kernel.tick_once()
+            hunter, quarry = kernel._state.entities[wolf.id], kernel._state.entities.get(prey.id)
+            project = hunter.strategic.projects.get(hunter.strategic.current_project_id or "")
+            hunted = hunted or (project is not None and project.kind == "hunger" and any(o.target_entity_id == prey.id for o in project.objectives))
+            struck = struck or (quarry is not None and quarry.combat.last_attacker_id == wolf.id)
+    finally:
+        kernel.shutdown()
+    assert hunted and struck, f"hunt project on the prey: {hunted}; prey struck by the wolf: {struck}"
 
 
 def test_pressing_sleep_only_with_prey_in_view_does_not_engage_it(world):
@@ -212,12 +235,12 @@ def test_the_hunt_project_stays_current_and_active_with_its_prey_in_view(world, 
 
 
 @pytest.mark.parametrize("sp", HUNTERS)
-def test_a_combat_engage_project_on_prey_keeps_todays_suspension(world, sp):
+def test_a_combat_engage_project_is_not_suspended_by_the_prey_it_chose(world, sp):
     payload, update, hunter, prey, _ = _decide(world, sp, prey_dx=1.0, project=("combat", ObjectiveKind.DEFEAT_ENEMY))
-    assert _suspends(update), "COMBAT_ENGAGE is not a need project: today's suspension stays"
+    assert not _suspends(update), "the body struck is the one the project itself chose"
 
 
-def test_a_hunt_project_naming_x_with_prey_y_also_in_view_stays_current_and_the_hunter_may_take_y(world):
+def test_a_hunt_project_naming_x_pursues_x_and_does_not_strike_a_nearer_prey_y(world):
     base = _species(world, "human")
     herd = [e for e in world.entities.values() if species_of(e) == "small_plant_eater"][:2]
     x, y = _at(herd[0], 33.0, 30.0), _at(herd[1], 31.0, 30.0)
@@ -228,7 +251,7 @@ def test_a_hunt_project_naming_x_with_prey_y_also_in_view_stays_current_and_the_
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hunter)
     payload = (update.task.payload_set if update.task is not None else None) or {}
     assert not _suspends(update)
-    assert payload.get("action") == "ATTACK" and payload.get("target_id") == y.id, f"got {payload}"
+    assert payload.get("target_id") == x.id and update.navigation is not None and update.navigation.target_set is not None, f"got {payload}"
 
 
 def _hunter_with_hunt(world, prey_alive=True, prey_dx=1.0):
@@ -270,12 +293,11 @@ def test_the_evaluator_clears_the_current_project_when_the_prey_dies(world):
     assert up.projects_add_or_update and up.projects_add_or_update[0].status == ProjectStatus.COMPLETED, "no orphan: the project is COMPLETED"
 
 
-def test_one_decision_reads_every_body_with_the_same_inputs_the_hostile_list_and_the_predation_filter_agree(world):
+def test_one_decision_reads_every_body_with_the_same_inputs_the_hostile_list_and_the_predation_relation_agree(world):
     """PERC-02a rule (rpg-designer 2026-11-18): within ONE decision every perception read of another body uses the same inputs (tick, night, reach). A mover three tiles off (heard) and a still body one
-    tile off (touched) are both in the hostile list `classify_neighbours` builds AND both survive the predation filter `_prey_in_sight`; neither read may disagree about who is perceived."""
+    tile off (touched) are both in the hostile list `classify_neighbours` builds AND both read as prey through `relation`; neither read may disagree about who is perceived."""
     from src.core.calendar import is_night
     from src.engine.hostility import source_identity
-    from src.engine.tactical import _prey_in_sight
     from src.engine.tactical_avoid import classify_neighbours
     base, herd = _species(world, "human"), [e for e in world.entities.values() if species_of(e) == "small_plant_eater"][:2]
     hunter = replace(_at(base, 30.0, 30.0), biological=replace(base.biological, hunger=PRESSING_HUNGER, sleep_debt=0.0))
@@ -284,6 +306,6 @@ def test_one_decision_reads_every_body_with_the_same_inputs_the_hostile_list_and
     still = _at(herd[1], 31.0, 30.0)
     night = is_night(world.world_time)
     hostiles = classify_neighbours(hunter, [mover, still], source_identity(hunter), clock(night, tick)).hostiles
-    prey = _prey_in_sight(hunter, hostiles, clock(night, tick))
+    prey = [h for h in hostiles if relation(hunter, h, state=clock(night, tick)) is Relation.PREDATION]
     assert {h.id for h in hostiles} == {mover.id, still.id}
-    assert {h.id for h in prey} == {h.id for h in hostiles}, "the predation filter must perceive exactly who the hostile list perceived"
+    assert {h.id for h in prey} == {h.id for h in hostiles}, "the predation relation must perceive exactly who the hostile list perceived"

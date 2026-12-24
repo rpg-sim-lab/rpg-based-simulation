@@ -63,9 +63,11 @@ def test_a_cornered_member_strikes_its_attacker_not_the_groups_shared_target(mon
     assert _pick(state, member) == ATTACKER
 
 
-def test_plain_focus_fire_is_unchanged_when_nobody_is_attacking_the_member():
-    state, member = _scene(attackers=())
-    assert _pick(state, member) == SHARED
+def test_between_two_attackers_otherwise_equal_the_groups_shared_target_breaks_the_tie(monkeypatch):
+    """An idle shared target starts no fight: it only orders bodies the member is already fighting. Without the group the lower id wins."""
+    _cornered(monkeypatch)
+    assert _pick(*_scene(attackers=(SECOND, SHARED), hp={SHARED: 120})) == SHARED
+    assert _pick(*_scene(attackers=(SECOND, SHARED), hp={SHARED: 120}, shared=None)) == SECOND
 
 
 def test_when_the_attacker_is_the_shared_target_nothing_changes():
@@ -90,6 +92,7 @@ def test_every_attacker_of_a_group_hit_outranks_the_shared_target_then_the_rest_
     assert _pick(state, member) == SECOND
 
 
-def test_adjacency_still_comes_first():
-    state, member = _scene(at={ATTACKER: (6.0, 6.0)})  # the attacker stepped back out of reach
+def test_adjacency_still_comes_first(monkeypatch):
+    _cornered(monkeypatch)
+    state, member = _scene(attackers=(ATTACKER, SHARED), at={ATTACKER: (6.0, 6.0)})  # both struck; the first attacker stepped back out of reach
     assert _pick(state, member) == SHARED

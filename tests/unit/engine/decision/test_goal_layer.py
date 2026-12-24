@@ -22,7 +22,7 @@ from src.engine.decision import danger_reading
 from src.engine.decision import decide as decide_module
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import decide, flee_bid
-from src.engine.decision.strike_candidates import chosen_target
+from src.engine.decision.strike_candidates import chosen_target, may_start_on, pair_permitted
 from src.engine.policy import GovernorPolicy
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.work_wake import held_work_is_threatened
@@ -57,6 +57,18 @@ def _me(templates):
                    stamina=replace(me.stamina, current=me.stamina.max_stamina))
 
 
+def _at_war(me, foe):
+    """The two as members of peoples the catalog declares hostile, so the law lets them fight however old the last blow is."""
+    def of(body, people):
+        return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": people}))
+
+    return of(me, "town_council"), of(foe, "goblin_warband")
+
+
+def _assert_may_fight(me, foe, state):
+    assert pair_permitted(me, foe, state) and may_start_on(me, foe, state), "setup: the strike candidate must exist"
+
+
 def test_a_cornered_body_does_not_walk_up_to_an_idle_stronger_stranger(world, templates, monkeypatch):
     _listed(monkeypatch, FOE)
     monkeypatch.setattr(decide_module, "retreat_destination", lambda *a, **k: None)
@@ -87,8 +99,10 @@ def test_a_body_that_has_landed_a_blow_on_me_is_not_engaged(world, templates, mo
     me = _me(templates)
     record = FightRecord((FightOpponent(FOE, 1, None, taken=taken),), started_tick=0, last_blow_tick=0, own_level=1, own_band=None)
     me = replace(me, combat=replace(me.combat, fight_record=record))
-    foe = struck(fighter(templates, FOE, 11, band=0), ME)
-    assert still_worth_engaging(me, foe, scene(world, me, foe)) is worth
+    me, foe = _at_war(me, struck(fighter(templates, FOE, 11, band=0), ME))
+    state = scene(world, me, foe)
+    _assert_may_fight(me, foe, state)
+    assert still_worth_engaging(me, foe, state) is worth
 
 
 @pytest.mark.parametrize("struck_me, threatened", [(False, False), (True, True)])
@@ -119,8 +133,9 @@ def test_a_chosen_target_that_lands_a_blow_ends_the_fight_only_by_comparison(wor
     _listed(monkeypatch)
     me = _me(templates)
     me, project, objective = _fighting(_bitten_by_foe(replace(me, combat=replace(me.combat, hp=hp))), FOE)
-    foe = fighter(templates, FOE, 11, band=foe_band)
+    me, foe = _at_war(me, fighter(templates, FOE, 11, band=foe_band))
     state = replace(scene(world, me, foe), tick=TURN)
+    _assert_may_fight(me, foe, state)
     assert still_worth_engaging(me, foe, state) is goes_on
     assert (objective_outcome(me, state, project, objective) is None) is goes_on
 
@@ -132,7 +147,9 @@ def test_a_losing_fight_is_weighed_on_the_brain_turn_and_after_a_hit_only(world,
     me = _me(templates)
     me = _bitten_by_foe(replace(me, combat=replace(me.combat, hp=1)))
     me, project, objective = _fighting(replace(me, combat=replace(me.combat, last_hit_tick=hit_tick)), FOE)
-    state = replace(scene(world, me, fighter(templates, FOE, 11, band=3)), tick=tick)
+    me, foe = _at_war(me, fighter(templates, FOE, 11, band=3))
+    state = replace(scene(world, me, foe), tick=tick)
+    _assert_may_fight(me, foe, state)
     closed = close_entity_target_project(me, state, project)
     assert (objective_outcome(me, state, project, objective) is not None) is ends
     assert (closed is not None and closed.status is ProjectStatus.ABANDONED) is ends
@@ -175,9 +192,9 @@ def test_the_work_queues_test_of_a_retreat_reads_danger_once(world, templates, m
 
 def test_a_bitten_body_that_chose_nothing_starts_no_engagement(world, templates, monkeypatch):
     _listed(monkeypatch)
-    me = _bitten_by_foe(_me(templates))
-    foe = fighter(templates, FOE, 11, band=0)
+    me, foe = _at_war(_bitten_by_foe(_me(templates)), fighter(templates, FOE, 11, band=0))
     state = scene(world, me, foe)
+    _assert_may_fight(me, foe, state)
     assert still_beats_keeping_away(me, foe, state) is True
     assert still_worth_engaging(me, foe, state) is False
     assert nearest_worth_engaging(me, [foe], state) is None
@@ -204,8 +221,9 @@ def test_the_brain_runs_on_the_next_tick_with_the_project_the_sighting_pass_wrot
         kind=GoalKind.COMBAT_ENGAGE, utility=500.0, target_id=str(FOE), target_pos=(11.0, 10.0), metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY}))
     policy = GovernorPolicy.from_mode(RuntimeMode.CONSTRAINED)
     turn = next(t for t in range(DAY + 2, DAY + 42) if (t + ME) % 20 == 0)
-    me = _me(templates)
-    state = replace(scene(world, me, fighter(templates, FOE, 11, band=0)), tick=turn - 1)
+    me, foe = _at_war(_me(templates), fighter(templates, FOE, 11, band=0))
+    state = replace(scene(world, me, foe), tick=turn - 1)
+    _assert_may_fight(me, foe, state)
     assert sights_a_fight(me, state, policy) is True and sights_a_fight(me, replace(state, tick=turn - 11), policy) is False
     update = StrategicIntelligenceSystem.fused_strategic_pass(state, StateUpdate(current_policy_set=policy), cadence=SystemCadence(strategic_intelligence=20))
     after = ApplyPath.apply_generation(state, update)
