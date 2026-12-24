@@ -96,9 +96,26 @@ A small typed day store, one route and one panel.
 Revert the PR.
 
 ## Implementation Notes
+- Server side only (the panel waits under the owner's frontend slowdown). Design as in the plan (staging_artifacts), reviewed FITS by rpg-planner with one change: a late cause is settled once into the stored row (within SETTLE_TICKS = 3), never at read time.
+- Code checks asked for in review:
+  - mixed flags (ENABLE_PUSH_EVENT_SHAPERS not ON, PHASE2 ON) lose births and mortality removals (no shaper runs; the extractor's rollback for those is gated on PHASE2 off): a doc limit;
+  - a rollback-path kill emits combat_kill, possibly a tick after body_died; the store merges it into the body's death row, so one row with its killer: no limit.
+- total_deaths now counts a body once when first seen dead; the old entity-id diff missed every death in place. A removal counts only with that tick's demographic_mortality. This changed the old unit test that counted any removal as a death (criterion 6). It does not use the DeathLedger (a profile can switch it off).
+- Two kinds for the owner's scenario rule (#1093 8030177117): goblin (hazard) and orc (killed by the goblin), checked at the end in served rows and total_deaths.
+- tests/helpers/scenario.py run_with_control did not fit: it builds its own Kernel with no way to attach event listeners and no per-tick hook given the kernel and the pre-tick entity ids (told to testing-planner).
+- Trades carry only bought or sold (no shop, item or price): rpg-planner files that separately.
 
 ## Test Summary
+- tests/unit/observability/test_chronicle_store.py: 17 passed (row builder, bounds, order, late cause, no src/api import).
+- tests/unit/api/test_engine_manager.py: 17 passed (death total cases, two resets keep one listener).
+- tests/unit/api/test_world_chronicle_route.py: 8 passed, real kernel through the routes (kill, two kinds, hazard, birth, sale, same keys, /stats, unchanged canonical state hash).
+- tests/unit/api + tests/api (not slow): 329 passed; the HTTP surface fixture was regenerated for the two new routes (checked: nothing else changed); test_observability_websocket timed out once under load ~9 and passed alone in 11.5 s.
+- Code health OK; import contracts 0 broken.
 
 ## Files Changed
+- src/observability/live/chronicle_rows.py, src/observability/live/chronicle_store.py (new)
+- src/api/death_tally.py, src/api/routes/world_chronicle.py, src/api/presenters/world_chronicle_presenter.py (new); src/api/engine_manager.py, src/api/server.py
+- tests: the three files above; tests/fixtures/api_server_http_surface.json
+- docs/engine/contracts/api_protocol_contract.md, docs/observability/read_model_service_contract.md
 
 ## Completion Summary
