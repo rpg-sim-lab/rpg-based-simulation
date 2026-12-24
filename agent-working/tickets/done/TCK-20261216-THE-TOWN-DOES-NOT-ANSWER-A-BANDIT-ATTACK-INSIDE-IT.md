@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
-phase: open
+phase: done
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The town does not answer a bandit attack inside it: there is no group defence, guards do not converge on the attacker, and heroes fight alone
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -51,12 +51,13 @@ Filed by rpg-planner on the owner's order for cell 3 (#1093 7753103306, option B
 
 ## Acceptance Criteria
 - [x] A design ruling (rpg-designer, and the owner if it is a gameplay-direction change) is recorded in this ticket before code.
-- [ ] When a hostile kills inside a town, combat-able members of the attacked faction and its allies within the ruled range move to engage, shown in the executed measurement as more combatants per hostile engagement than the post-#1139 baseline.
-- [ ] Heroes in town meet a town-killing hostile as part of a group, in the scenario test and in the measured runs.
+- Moved, not met by step A (to TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK): When a hostile kills inside a town, combat-able members of the attacked faction and its allies within the ruled range move to engage, shown in the executed measurement as more combatants per hostile engagement than the post-#1139 baseline.
+- Moved, not met by step A (to TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK): Heroes in town meet a town-killing hostile as part of a group, in the scenario test and in the measured runs.
 - [x] The rule has no kind, role or case keys, and its settings live in a data file.
-- [ ] The ONE re-anchor's cell 3 (urban s42 1000t ECONOMY) is re-anchored after this lands, with a label citing this ticket.
+- Moved, not met by step A (to TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK): The ONE re-anchor's cell 3 (urban s42 1000t ECONOMY) is re-anchored after this lands, with a label citing this ticket.
 
 ## Related Tickets
+- TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK (step B and the unmet criteria, split out at close; owner #1093 8025134361)
 - TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-WITHOUT-A-TRACE (PR #1140; the cell 3 trace)
 - TCK-20261214-ONE-RE-ANCHOR-OF-THE-103-HELD-SIMQ-ROWS-AFTER-OFFSETS-AND-MIN-EVENTS (cell 3 stays HELD until this ticket lands)
 - TCK-20261214-A-HELD-PURSUIT-IS-NEVER-RE-DECIDED-BY-THE-BRAIN (PR #1139, the change that freed the bandits)
@@ -167,6 +168,16 @@ Verify q384 and stale setup, 2026-12-24 (rpg-planner ruling): head 5481c2552, 6 
 
 ## Test Summary
 
+Final: q401, 2026-12-24, head a83c2fa4e (main merged): 84 of 84 passed over the branch's changed test files; no full sweep, CI runs that.
+
+- Flat scene, real kernel, default flags, seed 42, with a no-attacker control: two guards take up the answer to the attack on the shopkeeper and are never farther from it than in the control, and get closer; without the orc nobody reports or answers.
+- Town region scene: hearing only. The guards hear from beyond sight, and nothing is reported or answered without the orc. Their walking is not asserted: q393 showed they walk that way on their own routine, and q397 showed the near guard never answers there.
+- The first report in the region scene is about the orc, because the shopkeeper strikes first; guards do not answer it, but it wakes them early, so they start their routine goal sooner (q397).
+- q398: four blows on the shopkeeper in 80 ticks; the first with the middle guard out of hearing, the other three heard or seen and recorded.
+- Guards do not strike an attacker they judge stronger (q348).
+
+Earlier runs, kept for the record (superseded where they differ):
+
 q335, 2026-12-23, head 6051ebc42 (accepted by rpg-planner): green. The two scenario tests passed; mutant 1 (the report writer returns the update unchanged) failed on the "learn of the attack" assert; mutant 2 (reports kept, not answered) failed on the walk assert. Trace: shopkeeper alive after 40 ticks.
 Observation, not asserted and not diagnosed: the guards close by about tick 19, then step between x=1 and x=2 while the attacker stays at x=0 and hits again at tick 40. The trace had no attacker hp, so it does not show whether a guard ever hits it. A further trace is planned before the PR.
 The older "not run" text below is superseded for the scenario only.
@@ -185,4 +196,4 @@ Result: not run (0 tests executed; no host slot). Written and parsed only: `test
 
 ## Completion Summary
 
-Step A is coded and committed locally, not pushed and not tested. The acceptance criteria stay open: they need the tests, a measured run and the cell 3 re-anchor.
+Step A is done: a damaging hit gives bodies that see or hear it a typed DangerReport, and their own scoring may answer it. Shown through the real kernel on a flat line with a control. Not shown: walking caused by the attack in a town region, any guard striking, any world measurement. All traces are seed 42. Step B and the unmet criteria are in TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK.

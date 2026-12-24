@@ -3858,10 +3858,10 @@ mechanisms:
       - src/core/danger_report_objective.py::is_report_objective
       - src/core/danger_report_objective.py::has_new_report
     verified:
-      instrument: code_trace
+      instrument: scenario
       verdict: observed
-      date: "2026-12-22"
-      note: "Source read only (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT); no test or run has executed yet."
+      date: "2026-12-24"
+      note: "Real kernel, default flags, seed 42 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): on a flat line two guards answer and close on the attack and do neither without the attacker; in a town region they hear it, and their walking is not shown to come from it. Guards do not strike a stronger attacker."
 
   - id: known_places
     layer: entity
