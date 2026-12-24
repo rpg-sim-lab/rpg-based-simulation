@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261224-RENAME-TEST-PHASE-FILES-IN-INTEGRATION-PERF-ARCHITECTURE-AND-THE-REST
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Rename the second group of test_phase files: integration, certification, architecture, perf and the rest
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -75,9 +75,13 @@ N/A: file names carry only a build-phase number, against #715 7181423761; no one
 Revert the commit of a batch.
 
 ## Implementation Notes
+Left as written: docs/audits, docs/plans/archive, docs/brainstorm and docs/compliance/checklist.md (history), and the comment at codebase/structure/importlinter.toml:321 (testing-planner asked to leave the linter config alone). Also changed, on testing-planner's ask: "ignore_imports edges" to "ignored_imports edges" in the off-mode import test's docstring.
 
 ## Test Summary
+rpg_light on tests/tools/test_file_names_carry_meaning.py and the tools tests naming a changed file: 355 passed. The renamed tests are not run locally; the proof is CI, per-job passed and skipped against main, table in the PR body (not yet run when this ticket was closed).
 
 ## Files Changed
+80 renames under tests/; tests/tools/test_file_names_carry_meaning.py; docs that name the files; both observability SKILL.md copies; codebase/reports/code_health_impact.py; .claude/agents/test-scoper.md and tools/gate_checks/test_scope_coverage_static.py (wording).
 
 ## Completion Summary
+Batches 4-6 renamed, one commit each. Batches 7-8 are the third ticket.

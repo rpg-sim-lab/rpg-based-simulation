@@ -106,7 +106,7 @@ def test_unguarded_import_in_scratch_kernel_is_caught(tmp_path, module):
 
 
 def test_the_four_modules_are_the_contract_ignore_edges():
-    """The probe's list must stay equal to the phase19 contract's ignore_imports edges."""
+    """The probe's list must stay equal to the phase19 contract's ignored_imports edges."""
     toml = (REPO_ROOT / "codebase" / "structure" / "importlinter.toml").read_text(encoding="utf-8")
     block = toml.split('id = "c06_hot_path_not_heavy"', 1)[1].split("[[tool.importlinter.contracts]]", 1)[0]
     edges = sorted(
