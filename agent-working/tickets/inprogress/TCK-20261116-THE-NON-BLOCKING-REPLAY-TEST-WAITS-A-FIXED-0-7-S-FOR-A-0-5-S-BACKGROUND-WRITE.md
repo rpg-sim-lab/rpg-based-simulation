@@ -26,7 +26,15 @@ bug
 ## Priority
 P3
 
+## Route
+R1
+
+## Estimate
+files 1; src none; layers 1
+
 ## Request Summary
+Picked up 2026-12-24 by testing-implementer-2, dispatched by testing-planner. Allowed by owner decision #1093 8015742335 (backlog hold lifted on u24 for non-RPG tickets that change no `src/`, `data/` or `config/`).
+
 Filed by rpg-planner on 2026-11-16, from PR #941 (D1) CI run 43864368951, job 133289156607.
 
 `tests/unit/core/test_non_blocking_io.py::test_on_tick_end_is_non_blocking_on_io` failed with `assert 0 == 1 (where 0 = len([]))`:
@@ -64,10 +72,23 @@ None.
 ## Assumptions / Open Questions
 - Dispatch is a later owner ask. It's small: testing or an rpg lane.
 
+## Durable state, lifecycle and clocks
+N/A: test-only change.
+
+## Problem
+`tests/unit/core/test_non_blocking_io.py:40` waited a fixed 0.7 s for a 0.5 s background write; a loaded CI runner needed longer and the test failed.
+
+## Approach
+Poll the manifest for the chunk up to 10 s instead of sleeping. The assertion that rotation returns in under 0.1 s is unchanged.
+
+## Revert Path
+Revert the commit; test-only.
+
 ## Implementation Notes
 
 ## Test Summary
 
 ## Files Changed
+- tests/unit/core/test_non_blocking_io.py
 
 ## Completion Summary

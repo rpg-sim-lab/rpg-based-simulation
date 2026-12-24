@@ -26,7 +26,15 @@ bug
 ## Priority
 P3
 
+## Route
+R1
+
+## Estimate
+files 1; src none; layers 1
+
 ## Request Summary
+Picked up 2026-12-24 by testing-implementer-2, dispatched by testing-planner. Allowed by owner decision #1093 8015742335 (backlog hold lifted on u24 for non-RPG tickets that change no `src/`, `data/` or `config/`).
+
 Seen during the restore-id hotfix's local passes on 2026-11-15/16 (TCK-20261115-A-RESTORED-SCENARIO-SHARES-ONE-RUN-DIRECTORY-PER-SPEC, branch head 943a3323b). Recorded by rpg-planner-ubuntu.
 
 The failure:
@@ -73,14 +81,26 @@ tests/api/test_live_health_api.py
 ## Assumptions / Open Questions
 Q1: do other tests/api tests start servers on fixed ports? Grep for --port and Popen in tests/api, and list them.
 
+## Durable state, lifecycle and clocks
+N/A: test-only change.
+
+## Problem
+`tests/api/test_live_health_api.py:16` used fixed port 8021, slept 4 s before the first request and deleted the server log even on failure.
+
+## Approach
+A free port per run, the existing `/health` readiness poll, and the server log under `tmp_path` with its tail added to any failure.
+
+## Revert Path
+Revert the commit; test-only.
+
 ## Implementation Notes
-Unscheduled; dispatch needs a go. Rides rpg-planner-ubuntu's next PR as a ticket filing.
+Filed as unscheduled; dispatched 2026-12-24.
 
 ## Test Summary
 (not started)
 
 ## Files Changed
-(not started)
+- tests/api/test_live_health_api.py
 
 ## Completion Summary
 (not started)
