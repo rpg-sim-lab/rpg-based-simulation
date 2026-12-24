@@ -63,21 +63,63 @@ Which bodies are meant to cross hazard regions, and how long they should last, i
 A per-day cadence may need a clock rule; to be planned.
 
 ## Problem
-Terrain drain is lethal within seconds, where the docs describe slow attrition.
+Hazardous land took a fixed 10 HP per level on every tick, whatever the body's size: a level 2.0 region killed a 120-HP body in 6 ticks, where the docs describe slow attrition.
 
 ## Approach
-Design read, then plan, then a measured change.
+The loss is a share of `max_hp`: a level 1.0 region takes the whole of it in 1200 ticks (one value in `data/content/world/hazard_settings.yaml`), paid in whole points with no new state. Authored levels, endurance and healing are unchanged.
+Losses that share a tick: hunger that takes the last point left by a hit or the land ends the body on that tick and records STARVATION.
 
 ## Revert Path
-Data values; revert the PR.
+Revert the PR; no stored state changes shape.
 
 ## Implementation Notes
+- The design ruling below was built as written. The zero-HP fix is the one addition (yes from rpg-planner-ubuntu and rpg-planner, 2026-12-24).
+- Why the addition: the independent review found that a starving body at 2 HP losing 1 HP to the land and 1 to hunger on one tick stood at 0 HP, alive, with no cause. Staged check over 360 starving bodies (levels 1 to 3, max_hp 60 to 120): 38 before the fix, longest 12 ticks; 0 after it; 0 on main, where the old drain ended the body on the next tick.
+- The fix is in `apply.py` only. A general rule in `patches.py` (no body alive at 0 HP) was tried and dropped: it would have hidden a combat writer that wrongly says alive at 0 HP from LAW-ZERO-HP-NOT-ALIVE, and two movement tests pin that contract.
+- Limit, ruled a stated limit by rpg-planner: the total is exact while the hazard level is constant. While it changes (trauma above 50) the time to die can be off by about a third at 60 max health and about 13% at 120. No tick takes more than the rate rounded up (tested).
+- `wolf_den_near_forest.yaml` and `environment.md` (ENV-08): a comment and a paragraph that gave the old drain as a reason in the present tense. No authored value changed.
+- Tests outside the ruling's list pinned the old numbers and were restated: weather, regional consequences, passive consequences, recovery gaps, the two death-attribution files.
 
 ## Test Summary
+- Red first: the shared-tick test fails 4 of 8 on the old code with `(0 HP, alive)`, and passes 8 of 8 with the fix.
+- Time to death within 5% of the design at levels 1.0 to 4.0, max_hp 60 and 900, awake and resting. Below about 40 HP rounding alone can move it by about 5%.
+- @@TESTS@@
+- One real-kernel scenario with a control on main (frontier_living_world, seed 42, 2400 ticks, default flags, pinned governor), main -> branch: alive at the end 21 -> 38; HAZARD deaths 4 -> 0, COMBAT 33 -> 23, DEFEAT 5 -> 1; bodies at 0 HP alive on any tick 0 in both. One seed, not claimed as typical.
+- HAZARD deaths whose last task was REST or SLEEP: none shown on main (1 while moving, 3 undead in an action the probe did not name), and no HAZARD death on the branch. The sample is too small to say how common it is. That the land still kills is shown by SPC-S16, not by this run.
+- Independent review: the formula matches the ruling; its findings are handled above.
 
 ## Files Changed
+- data/content/world/hazard_settings.yaml
+- data/content/world_modules/wolf_den_near_forest.yaml
+- docs/guidelines/intentional_divergences.md
+- docs/mechanics/01_entity_anatomy.md
+- docs/mechanics/05_world_evolution.md
+- docs/mechanics/content_usage_matrix.md
+- docs/parity_ledger/progression.yaml
+- docs/parity_ledger/world_dynamics.yaml
+- docs/world_rules/scenarios/space-environment-batch-04.md
+- docs/world_rules/space-environment/environment.md
+- src/content/matrix.py
+- src/content/repository.py
+- src/content/schema.py
+- src/engine/apply.py
+- src/engine/patches.py
+- src/engine/world_dynamics.py
+- src/world/environment.py
+- tests/integration/pipeline/test_recovery_gaps.py
+- tests/integration/world/test_passive_consequences.py
+- tests/mechanic_scenarios/test_entity_death_authority_boundary.py
+- tests/mechanic_scenarios/test_hazard_same_tick_death_attribution.py
+- tests/mechanic_scenarios/test_losses_sharing_a_tick_end_in_one_death.py
+- tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py
+- tests/unit/content/test_hazard_settings.py
+- tests/unit/world/test_calamity_intensity_scales_regional_drain.py
+- tests/unit/world/test_hazardous_land_kills_by_staying_in_it.py
+- tests/unit/world/test_regional_consequences.py
+- tests/unit/world/test_weather.py
 
 ## Completion Summary
+Deep land now kills by staying in it (about 3 to 14 hours from full health), not on contact, and no body can stand at 0 HP alive. Not measured: how the change moves survival over many seeds and longer runs; that is left to the daily full-world runs on main.
 
 ### Five more cases, 2026-12-23 (rpg-planner-ubuntu, from the R3b trace)
 rpg-planner's label: a known defect on main, not caused by R3b. crowded_frontier, 7,200 ticks, GitHub run 51226724297 at 3b57a3401. All are town_council humans who die of NATURAL_TERRAIN in the forest `goblin_camp`, at 30 HP per tick near the end.

@@ -168,6 +168,8 @@ class ApplyPath:
                             and life.death_reason is None and not life.is_permadeath):
                         passive_cause = PassiveDeathCause.STARVATION  # sleep debt costs no health (decision 41): hunger is the only passive drain
                         passive_cause_tick = tick
+                        if u_ent is not None and u_ent.combat is not None:  # its "alive" judged the tick's other losses only
+                            u_ent = replace(u_ent, combat=replace(u_ent.combat, alive_set=False))
                     # The passive branch never DEACTIVATES: resolve_lifecycle is the sole declared
                     # authority for HP-death and old-age deactivation (PROG-030). Its one remaining
                     # `active` write is the construction-time `initial_active=False` spawn
