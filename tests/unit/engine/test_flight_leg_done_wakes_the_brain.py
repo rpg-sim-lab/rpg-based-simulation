@@ -12,6 +12,7 @@ from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, TaskComponent
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.core.work import WorkItem
+from src.engine.spatial import SpatialGrid
 from src.core.worker_protocol import WorkerPacket
 from src.engine.candidate_selector import MovementCandidateSelector as MCS
 from src.engine.executor import LocalSequentialExecutor
@@ -91,7 +92,8 @@ def test_both_dispatchers_end_the_leg_when_the_decision_issues_no_task(monkeypat
     item = WorkItem(owner_id=1, work_id="7:entity_brain:1", work_class=WorkClass.CRITICAL, work_kind="ENTITY_BRAIN", payload=body.task.payload)
     local = LocalSequentialExecutor().execute([item], _state(body), DeterministicRNG(42), PROD_SMALL)[0].update
     packet = WorkerPacket(packet_id="pk", work_id="w", tick=TICK, world_time=DAY_WORLD_TIME, seed=42, work_class=WorkClass.CRITICAL, subject=body,
-                          neighbor_view=[], work_kind="ENTITY_BRAIN", payload=body.task.payload, all_entities={1: body})
+                          neighbor_view=[], work_kind="ENTITY_BRAIN", payload=body.task.payload, all_entities={1: body},
+                          spatial_grid=SpatialGrid({1: body}))
     worker = default_simulation_worker(packet)[0].update
 
     assert _shape(local) == _shape(worker) == IDLE
