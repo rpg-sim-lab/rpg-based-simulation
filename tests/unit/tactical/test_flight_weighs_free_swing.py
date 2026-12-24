@@ -16,6 +16,7 @@ from src.core.updates import EntityUpdate
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.apply import ApplyPath
+from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.power_judgement import judge_power
@@ -128,7 +129,7 @@ def test_6_only_the_felt_hostile_counts_among_several_engaged():
 
 
 def test_9_when_the_attack_is_illegal_for_another_reason_the_subject_holds_its_tile():
-    """An attacker that hit 11+ ticks ago, outside the recent-hit window, and that neither party hunts, may not be struck (FRIENDLY_FIRE_ILLEGAL). The merchant, on a
+    """An attacker whose hit is older than the engagement hold, and that neither party hunts, may not be struck (FRIENDLY_FIRE_ILLEGAL). The merchant, on a
     walk it had stored away from the wolf, stays on its tile through the kernel: the step guard refuses the step into the lethal free swing, and it loses health only
     to the wolf's own blows. This pins today's behaviour; TCK-20261122-AN-ATTACKED-SUBJECT-CHOOSES-TO-FIGHT-BACK-WHEN-FLIGHT-FAILS-OR-IT-CAN-WIN changes it."""
     from src.core.enums import ReasonCode
@@ -136,7 +137,7 @@ def test_9_when_the_attack_is_illegal_for_another_reason_the_subject_holds_its_t
     from src.engine.legality import LegalityServiceV2
 
     state, m = _scene(hp=15, damage=17, hostile=45)
-    m = replace(m, combat=replace(m.combat, last_hit_tick=state.tick - 11), task=TaskComponent(work_kind="ENTITY_ACT", payload={}),
+    m = replace(m, combat=replace(m.combat, last_hit_tick=state.tick - engagement_hold_ticks() - 1), task=TaskComponent(work_kind="ENTITY_ACT", payload={}),
                 navigation=replace(m.navigation, target=(30.0, 36.0), movement_mode=MovementMode.PURSUE))
     object.__setattr__(state, "entities", {**state.entities, MERCHANT: m})
     wolf = state.entities[45]

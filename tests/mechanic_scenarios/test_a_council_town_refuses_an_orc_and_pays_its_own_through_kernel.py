@@ -26,10 +26,12 @@ from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, BuildingState, InventoryComponent, RegionState, TaskComponent
 from src.core.treasury import total_coin, treasury_key
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from src.engine.tactical_destinations import retreat_destination
 from src.engine.work_shift import SHIFT_START, WAGE_GOLD
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
@@ -139,8 +141,11 @@ def _answer_to_a_lizardfolk(townsperson, *, way_out=False):
     lizardfolk = _body(LIZARDFOLK_ID, "lizardfolk", "swamp_tribe", (x + 1.0, y))
     struck = _struck(townsperson, LIZARDFOLK_ID, FIGHT_START - 1)
     land = RegionState(id="land", name="Land", bounds=(int(x) - 50, int(y) - 50, int(x) + 50, int(y) + 50))
-    kernel = _kernel(AuthoritativeState(tick=FIGHT_START, seed=1, entities={struck.id: struck, LIZARDFOLK_ID: lizardfolk}, world_time=DAY_WORLD_TIME,
-                                        regions={land.id: land} if way_out else {}))
+    state = AuthoritativeState(tick=FIGHT_START, seed=1, entities={struck.id: struck, LIZARDFOLK_ID: lizardfolk}, world_time=DAY_WORLD_TIME,
+                               regions={land.id: land} if way_out else {})
+    destination = retreat_destination(state, struck, [lizardfolk], purpose_of(struck, None, MovementMode.RETREAT))
+    assert (destination is not None) is way_out, f"the scene must differ in the way out: {destination}"
+    kernel = _kernel(state)
     fled = False
     try:
         for _ in range(FIGHT_TICKS):
