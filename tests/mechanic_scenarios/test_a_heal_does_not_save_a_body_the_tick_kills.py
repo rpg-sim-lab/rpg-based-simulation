@@ -18,7 +18,7 @@ from tests.helpers.scenario import Arm, ControlledRun, run_with_control
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
 BODY = 1
-START = 10
+START = 20  # the town pass and its full scan both fall on this tick, whatever the run profile's cadence
 PLACE = (5.0, 5.0)
 KINDS = {"human": ("town_council", "village_worker", 100), "wolf": ("wild_beast_pack", "hungry_wolf", 45)}
 HP = {"treatment": 1, "control": 2}
@@ -27,7 +27,7 @@ HP = {"treatment": 1, "control": 2}
 def _on_a_town_tile_in_dangerous_land(kind: str) -> AuthoritativeState:
     faction, archetype, max_hp = KINDS[kind]
     body = make_entity(BODY, kind=kind, pos=PLACE, hp=HP["treatment"], max_hp=max_hp, hunger=0.0, sleep_debt=0.0, properties={"faction_id": faction, "archetype_id": archetype})
-    land = RegionState(id="deep", name="Deep", bounds=(0, 0, 10, 10), hazard_level=hazard_full_health_ticks() / max_hp, hazard_kind="NATURAL_TERRAIN")
+    land = RegionState(id="deep", name="Deep", bounds=(0, 0, 10, 10), hazard_level=1.000001 * hazard_full_health_ticks() / max_hp, hazard_kind="ARCANE_CORRUPTION")  # neither body's faction endures it
     tiles = {(float(x), float(y)) for x in range(10) for y in range(10)}  # wherever the body steps this tick, it is on a town tile
     return make_state(entities=[body], tick=START, seed=42, town_tiles=tiles, regions={land.id: land})
 
