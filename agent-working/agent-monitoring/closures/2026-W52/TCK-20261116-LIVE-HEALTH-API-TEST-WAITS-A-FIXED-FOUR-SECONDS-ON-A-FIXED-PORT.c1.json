@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b8a21db1a4954c0d88906d8c7e2c18c10596f220",
+  "close_ts": "2026-12-24T02:12:30Z",
+  "closure_id": "TCK-20261116-LIVE-HEALTH-API-TEST-WAITS-A-FIXED-FOUR-SECONDS-ON-A-FIXED-PORT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261116-LIVE-HEALTH-API-TEST-WAITS-A-FIXED-FOUR-SECONDS-ON-A-FIXED-PORT",
+    "claude-TCK-20261116-LIVE-HEALTH-API-TEST-WAITS-A-FIXED-FOUR-SECONDS-ON-A-FIXED-PORT-1798078348661"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "bf8f74cd-8206-471d-93a6-bb22f87d67a9": "testing-implementer-2"
+  },
+  "session_ids": [
+    "bf8f74cd-8206-471d-93a6-bb22f87d67a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261116-LIVE-HEALTH-API-TEST-WAITS-A-FIXED-FOUR-SECONDS-ON-A-FIXED-PORT",
+  "tier": "standard",
+  "writer": "hand"
+}

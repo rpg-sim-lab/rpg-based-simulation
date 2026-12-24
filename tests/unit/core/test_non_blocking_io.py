@@ -5,6 +5,8 @@ from unittest.mock import MagicMock, patch
 from src.engine.replay_manager import ReplayManager
 from src.core.replay_modes import ReplayMode
 
+PERSIST_DEADLINE_SECONDS = 10.0
+
 def test_on_tick_end_is_non_blocking_on_io(tmp_path):
     """
     M7 Law: Replay persistence MUST NOT block the kernel heart-beat.
@@ -39,13 +41,15 @@ def test_on_tick_end_is_non_blocking_on_io(tmp_path):
     rm._rotate_chunk(end_tick=1)
     duration = time.perf_counter() - start_time
     
-    # Assertion: on_tick_end/rotate_chunk should return almost immediately (<10ms)
+    # Assertion: on_tick_end/rotate_chunk should return almost immediately (<100ms)
     # despite the 500ms sleep in the sink.
     assert duration < 0.1, f"Rotation blocked for {duration:.4f}s"
     
-    # Wait a bit for the background thread to finish
-    time.sleep(0.7)
-    
+    # Wait for the background write, however long the machine takes to get to it
+    deadline = time.monotonic() + PERSIST_DEADLINE_SECONDS
+    while not rm._manifest["chunks"] and time.monotonic() < deadline:
+        time.sleep(0.01)
+
     # Verify the chunk was eventually persisted
     assert rm._sink.persist_chunk.called
     assert len(rm._manifest["chunks"]) == 1
