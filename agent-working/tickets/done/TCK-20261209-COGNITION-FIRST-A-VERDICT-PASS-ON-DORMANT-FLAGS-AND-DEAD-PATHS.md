@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS
-phase: open
+phase: done
 date: 2026-12-09
 tags: [cognition, feature-flags]
 ---
@@ -15,7 +15,13 @@ tags: [cognition, feature-flags]
 Cognition milestone, first item: every dormant feature flag and every dead code path gets a verdict (switch on, rework or cut)
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+DECISION-RECORDED
+
+## Disposition Rationale
+The owner decided every item on 2026-12-24 (#1093 8026826158, answers 5 to 8): of 59, 48 are cut, 7 reworked in a named slice and 4 left alone or moved to the world track. Nothing is switched on. No code changes here: the cuts are TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR and TCK-20261224-COGNITION-CUTS-THAT-LEAVE-THE-STATE-HASH-ALONE, plus three made inside their slices (P7 in C5a, P23 and P31 in C2). The inventory (read on 99249d9f9) and the verdicts (read on c5a1ed39c) are inspected, not run.
 
 ## Tier
 standard
@@ -100,9 +106,15 @@ Static inventory, then designer verdicts, then owner decisions, then cuts here a
 Each cut is its own commit and is reverted by commit.
 
 ## Implementation Notes
+Inventory: 17 flags and 42 dead paths. Verdict table: the owner approved it as drafted.
+
+The reworks go to their slices: F4 and P38 (C5a), F7 (C4), F8 (C2), F15 with P26 and P32 (C3). World track: F9 and F16.
 
 ## Test Summary
+No tests: records only.
 
 ## Files Changed
+The stored inventory.md and verdicts.md, TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR, TCK-20261224-COGNITION-CUTS-THAT-LEAVE-THE-STATE-HASH-ALONE, and the parent epic's first line.
 
 ## Completion Summary
+Closed with the owner's verdicts recorded. Changed from the Scope: the cuts land in two tickets of their own, split by whether they move the state hash, because the owner allowed one hash change in one PR.
