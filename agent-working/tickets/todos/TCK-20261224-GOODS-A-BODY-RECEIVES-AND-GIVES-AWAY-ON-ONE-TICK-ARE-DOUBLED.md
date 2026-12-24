@@ -44,6 +44,9 @@ What would make it reachable: any change that lets a body give away, on one tick
 - picking goods for a sale, craft, gift or meal from the tick's running stock instead of the bag at its start;
 - two gifts of the same goods on one tick, with a receipt on that tick that covers the second.
 
+Found while fixing TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED: the merged apply can also lose goods. The copy left by a removal that found nothing takes room, and a later receipt no longer fits. Smallest case: an empty bag (5 slots, weight 40) receives wood 3, stone 16, wood 11, wood 6 and berries 23 and gives away wood 2; in sequence it ends with wood 18, stone 16, berries 23, merged with wood 20 (2 doubled) and berries 20 (3 lost).
+Reproduction: `test_a_removal_of_goods_received_on_the_same_tick_is_applied_as_in_the_sequence` in tests/unit/resource/test_split_stack_room.py, a strict xfail with this ticket id; the fix turns it red, then remove the mark.
+
 ## Scope
 1. The merged update gives the same result as its parts applied in order. `InventoryUpdate.taking` already does this for an estate.
 2. A test that receives and gives away on one tick, with a control on two ticks.

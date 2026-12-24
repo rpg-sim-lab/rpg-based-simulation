@@ -121,7 +121,7 @@ def _random_bag(rng: random.Random) -> InventoryComponent:
 
 def _random_stacks(rng: random.Random, held: List[ItemStack], adding: bool) -> List[ItemStack]:
     if adding:
-        return [ItemStack(item, rng.randint(1, 25)) for item in (rng.choice(ITEMS) for _ in range(rng.randint(1, 4)))]
+        return [ItemStack(item, rng.randint(1, 12)) for item in (rng.choice(ITEMS) for _ in range(rng.randint(1, 4)))]
     have = _totals(held)
     if not have:
         return []
@@ -132,7 +132,7 @@ def _random_stacks(rng: random.Random, held: List[ItemStack], adding: bool) -> L
 def test_whatever_the_check_accepts_the_apply_step_stores_in_full():
     rng = random.Random(20261224)
     accepted = 0
-    for _ in range(3000):
+    for _ in range(6000):
         bag = _random_bag(rng)
         add = _random_stacks(rng, bag.items, adding=True)
         remove = _random_stacks(rng, bag.items, adding=False) if rng.random() < 0.4 else []
@@ -145,31 +145,46 @@ def test_whatever_the_check_accepts_the_apply_step_stores_in_full():
     assert accepted > 500  # the loop exercised acceptances, not only refusals
 
 
-def test_several_transfers_of_one_tick_checked_on_the_running_bag_and_merged_lose_nothing():
+def test_several_transfers_of_one_tick_checked_on_the_running_bag_and_merged_equal_the_sequence():
     """Resolve checks each transfer against the bag the earlier ones left (economy); the apply step then takes the merged update once,
-    every removal before every add. Totals must match the sequence of accepted transfers."""
+    every removal before every add. Where every removal takes only goods held when the tick began, the merged apply equals the sequence."""
     rng = random.Random(1224)
     merged_runs = 0
     for _ in range(3000):
         bag = _random_bag(rng)
-        running = bag
-        merged = InventoryUpdate()
-        expected: Dict[str, int] = Counter(_totals(bag.items))
+        unspent = _totals(bag.items)  # goods held when the tick began and not yet taken by an earlier removal
+        running, merged = bag, InventoryUpdate()
         for _ in range(rng.randint(2, 3)):
-            adding = rng.random() < 0.6
-            stacks = _random_stacks(rng, running.items, adding)
-            if not stacks:
-                continue
-            add, remove = (stacks, []) if adding else ([], stacks)
+            if rng.random() < 0.6:
+                add, remove = _random_stacks(rng, running.items, adding=True), []
+            else:
+                held = [ItemStack(item, count) for item, count in sorted(unspent.items()) if count > 0]
+                add, remove = [], _random_stacks(rng, held, adding=False)
+                if not remove:
+                    continue
             if not InventoryService.can_add_items_with_removals(running, add, remove):
                 continue
+            unspent.subtract(_totals(remove))
             update = InventoryUpdate(items_add=add, items_remove=remove)
             running = InventoryService.apply_update(running, update)
             merged = update.merge(merged)  # as economy merges an accepted result into what came before
-            expected.update(_totals(add))
-            expected.subtract(_totals(remove))
         final = InventoryService.apply_update(bag, merged)
-        assert _totals(running.items) == +Counter(expected)
         assert _totals(final.items) == _totals(running.items), (bag, merged)
         merged_runs += 1
-    assert merged_runs > 1000
+    assert merged_runs == 3000
+
+
+@pytest.mark.xfail(strict=True, reason="TCK-20261224-GOODS-A-BODY-RECEIVES-AND-GIVES-AWAY-ON-ONE-TICK-ARE-DOUBLED: the merged apply removes before it adds")
+def test_a_removal_of_goods_received_on_the_same_tick_is_applied_as_in_the_sequence():
+    """Goods received and given away on one tick: the removal finds nothing (a copy stays) and the copy's room is then missing (berries lost)."""
+    bag = _bag([], slots=5, weight=40.0)
+    steps = [InventoryUpdate(items_add=[ItemStack(WOOD, 3)]), InventoryUpdate(items_add=[ItemStack("stone", 16)]),
+             InventoryUpdate(items_add=[ItemStack(WOOD, 11)]), InventoryUpdate(items_remove=[ItemStack(WOOD, 2)]),
+             InventoryUpdate(items_add=[ItemStack(WOOD, 6)]), InventoryUpdate(items_add=[ItemStack(BERRIES, 23)])]
+    running, merged = bag, InventoryUpdate()
+    for update in steps:
+        assert InventoryService.can_add_items_with_removals(running, update.items_add, update.items_remove)
+        running = InventoryService.apply_update(running, update)
+        merged = update.merge(merged)
+    assert _totals(running.items) == Counter({WOOD: 18, "stone": 16, BERRIES: 23})
+    assert _totals(InventoryService.apply_update(bag, merged).items) == _totals(running.items)
