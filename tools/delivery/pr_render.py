@@ -113,20 +113,32 @@ def discover_commit_ticket_ids(run_command=default_run_command, base_ref: str = 
     return _dedup_preserve_order(ids)
 
 
+def _changed_since_merge_base(run_command: Callable, base_ref: str, *options: str) -> list:
+    """Sorted paths this branch changed since its merge base with `base_ref` that also still differ from `base_ref`.
+
+    Neither diff is enough alone (TCK-20261224-PR-RENDER-LISTS-MAINS-TICKETS-WHEN-THE-BRANCH-IS-BEHIND): `base..HEAD` compares
+    two trees, so it also lists what only main changed when the branch is behind; `base...HEAD` also lists commits that already
+    landed on main as a squash merge. A pure rename by the branch is not a change. The tree diff runs without rename detection,
+    or a file only main has could pair with one of the branch's. When git cannot give the merge-base diff (no common history),
+    the tree diff alone is the answer; the governing section then says that the diff was unreadable."""
+    tree = run_command(["git", "diff", *options, "--no-renames", f"{base_ref}..HEAD"])
+    if tree.returncode != 0:
+        return []
+    differs = {line.split("\t")[-1].strip() for line in tree.stdout.splitlines() if line.strip()}
+    own = run_command(["git", "diff", *options, f"{base_ref}...HEAD"])
+    if own.returncode != 0:
+        return sorted(differs)
+    rows = [line.split("\t") for line in own.stdout.splitlines() if line.strip()]
+    return sorted(differs & {row[-1].strip() for row in rows if not (len(row) > 1 and row[0].startswith("R"))})
+
+
 def discover_changed_ticket_ids(run_command=default_run_command, base_ref: str = "origin/main") -> list:
     """Ticket IDs whose file content changed under the tickets root. A pure rename (a folder move,
     similarity 100%) changes no ticket, so it is not reported; rename detection needs the whole diff, so the
     tickets-root filter is applied here rather than as a git pathspec."""
-    result = run_command(["git", "diff", "--name-status", "--find-renames=100%", f"{base_ref}..HEAD"])
-    if result.returncode != 0:
-        return []
     prefix = posix(TICKETS) + "/"
     ids = []
-    for line in result.stdout.splitlines():
-        fields = line.split("\t")
-        if fields[0].startswith("R") and len(fields) > 1:
-            continue
-        path = fields[-1].strip()
+    for path in _changed_since_merge_base(run_command, base_ref, "--name-status", "--find-renames=100%"):
         if path.startswith(prefix):
             ids.extend(_TICKET_ID_RE.findall(path))
     return _dedup_preserve_order(ids)
@@ -135,27 +147,21 @@ def discover_changed_ticket_ids(run_command=default_run_command, base_ref: str =
 def discover_filed_ticket_paths(run_command: Callable = default_run_command, base_ref: str = "origin/main") -> list:
     """Ticket files this branch ADDS under `todos/` (any subfolder) or `inprogress/`, i.e. the tickets it files.
     Independent of commit subjects; a ticket moved to `done/` is not an add under either folder, so it is not listed."""
-    result = run_command(["git", "diff", "--name-only", "--diff-filter=A", f"{base_ref}..HEAD"])
-    if result.returncode != 0:
-        return []
     roots = tuple(f"{posix(TICKETS)}/{folder}/" for folder in ("todos", "inprogress"))
-    paths = {line.strip() for line in result.stdout.splitlines() if line.strip().endswith(".md")}
-    return sorted(p for p in paths if p.startswith(roots) and Path(p).name != "SEQUENCE.md")
+    added = _changed_since_merge_base(run_command, base_ref, "--name-only", "--diff-filter=A")
+    return [p for p in added if p.endswith(".md") and p.startswith(roots) and Path(p).name != "SEQUENCE.md"]
 
 
 def discover_changed_files(run_command=default_run_command, base_ref: str = "origin/main") -> list:
-    result = run_command(["git", "diff", "--name-only", f"{base_ref}..HEAD"])
-    if result.returncode != 0:
-        return []
-    return sorted({line.strip() for line in result.stdout.splitlines() if line.strip()})
+    """Files this branch changed, for the file summary of a branch that closes no ticket."""
+    return _changed_since_merge_base(run_command, base_ref, "--name-only")
 
 
 def discover_governing_files(run_command=default_run_command, base_ref: str = "origin/main") -> tuple:
     """(files this branch changed against its merge base with `base_ref`, whether git could say).
 
     Three dots, as `ci_lanes.py` does: `base..HEAD` is a TREE diff, so once the branch is behind main it lists files that only
-    main changed. This is the section's own call; `discover_changed_files` keeps its two-dot form for its other callers (the
-    raw-probe warning and the ticketless file summary). A failure returns ([], False) so the caller can say so, instead of
+    main changed. It has its own call because its callers must know when git failed: a failure returns ([], False) so the caller can say so, instead of
     showing the same nothing as a clean PR."""
     result = run_command(["git", "diff", "--name-only", f"{base_ref}...HEAD"])
     if result.returncode != 0:
