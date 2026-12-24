@@ -14,7 +14,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
 from src.ai.goals.perceived_view import held_target_perceived
-from src.ai.goals.present_threat import present_threat_to, still_worth_engaging
+from src.ai.goals.present_threat import present_threat_to, still_beats_keeping_away
 from src.ai.goals.report_answer import report_outcome
 from src.core.combat_constants import (
     CLEAR_TICKS,
@@ -148,10 +148,10 @@ def objective_outcome(
 
 
 def _engagement_not_worth_it(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState") -> bool:
-    """True when an engagement the subject chose has a target that no longer passes ``still_worth_engaging``."""
+    """True when an engagement the subject chose has a target that no longer passes ``still_beats_keeping_away``."""
     if objective.target_entity_id is None or not same_kind(project, GoalKind.COMBAT_ENGAGE):
         return False
-    return not still_worth_engaging(hero, state.entities[objective.target_entity_id], state)
+    return not still_beats_keeping_away(hero, state.entities[objective.target_entity_id], state)
 
 
 def project_transition_pending(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState") -> bool:

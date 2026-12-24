@@ -38,6 +38,7 @@ from src.engine.tactical_threat import need_yields
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
+    from src.engine.policy import GovernorPolicy
 
 
 def danger_to(entity: "EntityState", state: "AuthoritativeState") -> float:
@@ -50,17 +51,26 @@ def present_threat_to(entity: "EntityState", state: "AuthoritativeState") -> boo
     return danger_to(entity, state) > 0
 
 
+def still_beats_keeping_away(entity: "EntityState", target: "EntityState", state: "AuthoritativeState") -> bool:
+    """True while striking ``target`` still wins the comparison: the test a running engagement ends on. A blow from the target does not end it."""
+    return beats_keeping_away(entity, target, state, read_danger(entity, state))
+
+
 def still_worth_engaging(entity: "EntityState", target: "EntityState", state: "AuthoritativeState") -> bool:
-    """True while ``entity`` may hold an engagement it chose against ``target``."""
-    return not _landed_a_blow(entity, target.id) and beats_keeping_away(entity, target, state, read_danger(entity, state))
+    """True when ``entity`` may start, resume or go on engaging ``target``: a body that has landed a blow on it in the open fight earns no engagement
+    unless it is already the chosen one."""
+    if target.id != chosen_target(entity) and _landed_a_blow(entity, target.id):
+        return False
+    return still_beats_keeping_away(entity, target, state)
 
 
 def nearest_worth_engaging(entity: "EntityState", hostiles: Iterable["EntityState"], state: "AuthoritativeState") -> Optional["EntityState"]:
     """The nearest of ``hostiles`` that passes ``still_worth_engaging``, or None. Danger is read once for all of them, and only if one needs it."""
     x, y = entity.navigation.position
     reading: Optional[DangerReading] = None
+    chosen = chosen_target(entity)
     for other in sorted(hostiles, key=lambda n: abs(n.navigation.position[0] - x) + abs(n.navigation.position[1] - y)):
-        if _landed_a_blow(entity, other.id):
+        if other.id != chosen and _landed_a_blow(entity, other.id):
             continue
         if reading is None:
             reading = read_danger(entity, state)
@@ -69,10 +79,12 @@ def nearest_worth_engaging(entity: "EntityState", hostiles: Iterable["EntityStat
     return None
 
 
-def sights_a_fight(entity: "EntityState", state: "AuthoritativeState") -> bool:
-    """True when the strategic pass must weigh ``entity``'s goals off its cadence: it is the body's ordinary turn, no fight or flight is under way, and it
-    perceives a living body it may start a fight with. Stateless."""
-    if not should_run(state.tick, entity.id, NEED_WAKE_CADENCE) or chosen_target(entity) is not None:
+def sights_a_fight(entity: "EntityState", state: "AuthoritativeState", policy: Optional["GovernorPolicy"] = None) -> bool:
+    """True when the strategic pass must weigh ``entity``'s goals off its cadence: the body's ordinary brain turn is the next tick, no fight or flight is
+    under way, and it perceives a living body it may start a fight with. What the pass writes now, that turn reads. ``policy`` is the tick's
+    ``current_policy_set``, whose cadence the scheduler gives brain turns on. Stateless."""
+    cadence = NEED_WAKE_CADENCE if policy is None else policy.system_cadence.strategic_intelligence
+    if not should_run(state.tick + 1, entity.id, cadence) or chosen_target(entity) is not None:
         return False
     if any(same_kind(p, GoalKind.COMBAT_ENGAGE) or same_kind(p, GoalKind.COMBAT_RETREAT) for p in live_projects(entity.strategic.projects).values()):
         return False

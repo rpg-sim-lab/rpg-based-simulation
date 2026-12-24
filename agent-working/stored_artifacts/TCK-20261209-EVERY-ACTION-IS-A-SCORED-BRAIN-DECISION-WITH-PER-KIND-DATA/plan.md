@@ -246,6 +246,7 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
 - *Two strikes (designer, 2026-12-25):* `flee_bid` and `beats_keeping_away` must run `choose` over the same two strike proposals `decide` builds (the defence strike and the chosen target's own), or the goal layer and the brain differ. See `rpg-designer-scored-brain-two-enemies-answer.md` beside this plan.
 
 - *Amendment 6a (rpg-planner, 2026-12-25, after the step-3 trace):* on a body's ordinary 10-tick turn, if it perceives a living body it may start a fight with (the existing pair and start tests) and has no live fight or flight project, the pass weighs its goals that same tick. Read only on that due tick, for bodies no other tier took. No stored field. Seam: `weighs_now(entity, tick)` in `work_queue.py`, read by `build()` and by `eval_intents`.
+- *Ruling 2526 (rpg-planner, 2026-12-25):* (1) a fight does not end because the other side hits back: the victim test covers only a start or a resume and is skipped for the chosen target in both scorer paths; the project ends when its target stops passing `beats_keeping_away`. (2) Replaces 6b and "on the ordinary turn" in 6a: `sights_a_fight` fires on the tick before the body's ordinary brain turn, at the scheduler's cadence, so the pass writes the project and the brain reads it on its own turn. No stored field, no wake.
 - *Amendment F3 (same ruling):* with no way out, the strike takes the danger only for an ENGAGED threat in reach; for any other it does not and the body carries on. Rows: an engaged one in reach is fought; an idle one two bands stronger at 3 tiles is not approached.
 
 **Step 2.6 Wakes**
@@ -356,7 +357,8 @@ Everything added that is used outside its own module. Contracts: `layers` in `co
 | 2 | `danger_to(entity, state) -> float` (replaces `present_threat_to`) | `ai/goals/present_threat.py` | scorers; `entity_target_objective`, `project_switch_rules` | systems -> ai, same tier, as today |
 | 2 | `may_start_on(me, other, state) -> bool`; `chosen_target(entity) -> Optional[int]` | `engine/decision/strike_candidates.py` | `decide`; slice 2 | same layer |
 | 2 | `beats_keeping_away(entity, other, state, reading) -> bool`; `flee_bid(entity, state, reading) -> float` (0 when strike wins) | `engine/decision/decide.py` | `ai/goals/scorers`, `live_record_route`, `present_threat` | ai -> engine |
-| 2 | `still_worth_engaging(entity, target, state) -> bool` (calls `read_danger(entity, state)` itself; wraps the test above and the victim test) | `ai/goals/present_threat.py` | `entity_target_objective`, `intelligence` (resume) | systems -> ai |
+| 2 | `still_worth_engaging(entity, target, state) -> bool` (start or resume: the victim test, skipped for the chosen target, then the test below) | `ai/goals/present_threat.py` | `ai/goals/scorers` | same layer |
+| 2 | `still_beats_keeping_away(entity, target, state) -> bool` (the ending test: `beats_keeping_away` on `read_danger(entity, state)`, no victim test) | `ai/goals/present_threat.py` | `entity_target_objective` | systems -> ai |
 | 2 | `engage_motive(entity) -> float` | `engine/decision/motive.py` | `decide`, `ai/goals/scorers` | same layer; ai -> engine |
 | 2 | `decide(entity, state, reading, others: Sequence[Proposal]) -> Decision` (winner, target, trace terms); `with_held_intent(entity, update, decision, tick) -> EntityUpdate` | `engine/decision/decide.py` | `tactical` only | same layer |
 | 2 | `LegalityServiceV2.pair_permitted(attacker, target, state) -> bool` | `engine/legality.py` | `strike_candidates`, `verify_attack_legality` | same layer |
@@ -498,7 +500,8 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - `weighs_now(entity, tick)` keeps the state-free shape of the other branch (there: a new danger report or a woken sleeper), so amendment 6a, which must perceive, is a second test beside it: `present_threat.sights_a_fight(entity, state)`, asked by `_enqueue_late_urgent` and by `eval_intents`. A live hunt (a chosen target) also counts as a fight project.
 - `present_threat_to` keeps its name and is now `danger_to > 0`, so its four readers and the measurement kits need no change.
 - `beats_keeping_away` is true only when the winner is the strike on that body. A strike on another body (the defence strike) does not count.
-- `still_worth_engaging` (with the victim test) is also the ending test, as the seam list has it, so a chosen engagement ends once its target lands a blow.
+- The ending test is `still_beats_keeping_away`, with no victim test (ruling 2526): a blow from the chosen target does not end the fight, the comparison does.
+- `sights_a_fight` fires on the tick before the brain turn and takes the tick's `current_policy_set` for the scheduler's cadence; with no policy set (a direct caller) it uses `NEED_WAKE_CADENCE`. A body holding a move has no ordinary brain turn, so it reads the project on its next wake.
 - `intelligence.py` has no resume gate (it is at its line limits): an engagement resumed by the detour path is ended by the next pass's ending test. `live_record_route.py` needs no change: its target comes from the scorer, which already applied the test.
 - F3 is applied whenever the chance to get away is 0 (no way out, a lethal free swing, or five counted hits), in `decide._answers`.
 - A carry-on result leaves a running shift or a gathering as it is (`tactical._holds_act_task`).
@@ -507,7 +510,7 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 ## Deviations (PR 2, step 2.6)
 
 - Item 2 is not done: `MovementCandidateSelector.flight_leg_done` (pre-core PR (c), branch `rpg-flight-leg-redecides`) is not on this branch. `KEEP_DISTANCE` legs still end as an idle task that waits for its turn. It needs PR (c) merged in first.
-- Amendment 6b is not done, and needs a ruling: no tick on a project tells "became current". `created_tick` covers only a newly created record; a resume, a record made current again and a won switch to an existing record write none (`lock_until_tick` is a lock, not a clock).
+- Amendment 6b as written is replaced by ruling 2526 (the sighting pass moves one tick earlier). It is not general for all goals: a project written by any other pass is still acted on at the body's next turn.
 - Item 1 of the ruling: "refused by the router" is read off `navigation.last_failure_reason == ACTION_NOT_THE_HELD_INTENT`, which stays until the body's next successful step.
 - The hit wake leaves sleepers to `is_interrupted`, so the sleep hold still decides for them.
 - The wakes are `scheduler._is_fight_woken`; a hit or swing wake skips the readiness gate and the throttle, like the other wakes.

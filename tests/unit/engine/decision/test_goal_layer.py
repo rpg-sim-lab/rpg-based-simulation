@@ -7,17 +7,27 @@ from dataclasses import replace
 
 import pytest
 
-from src.ai.goals.present_threat import sights_a_fight, still_worth_engaging
-from src.ai.goals.scorers import CombatRetreatScorer
+from src.ai.goals.base import GoalScore
+from src.ai.goals.present_threat import nearest_worth_engaging, sights_a_fight, still_beats_keeping_away, still_worth_engaging
+from src.ai.goals.scorers import CombatEngageScorer, CombatRetreatScorer
 from src.core.dirty import DirtySet
 from src.core.fight import FightOpponent, FightRecord
+from src.core.governance import RuntimeMode
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.updates import StateUpdate
+from src.engine.apply import ApplyPath
+from src.engine.cadence import SystemCadence
 from src.engine.decision import danger_reading
 from src.engine.decision import decide as decide_module
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import decide, flee_bid
+from src.engine.decision.strike_candidates import chosen_target
+from src.engine.policy import GovernorPolicy
+from src.engine.scheduler import DeterministicScheduler
 from src.engine.work_wake import held_work_is_threatened
+from src.systems.strategic_systems.entity_target_objective import objective_outcome
+from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
 from tests.unit.engine.decision.helpers import DAY, FOE, ME, fighter, scene, struck
 from tests.unit.engine.test_power_judgement import RULES, templates, world  # noqa: F401 (fixtures)
@@ -84,8 +94,42 @@ def test_only_an_engaged_or_closing_threat_ends_a_shift(world, templates, monkey
     assert held_work_is_threatened(me, scene(world, me, fighter(templates, FOE, 11))) is threatened
 
 
-@pytest.mark.parametrize("tick, sighted", [(DUE_TICK, True), (DUE_TICK + 1, False)])
-def test_a_body_in_sight_it_may_fight_earns_a_pass_on_the_ordinary_turn(world, templates, tick, sighted):
+def _fighting(me, quarry):
+    """``me`` with a live engagement it chose against ``quarry``, and the objective and project records of it."""
+    objective = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(quarry), target_entity_id=quarry, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, status=ProjectStatus.ACTIVE, score=100.0, objectives=[objective], active_objective_id="step")
+    chosen = replace(me, strategic=replace(me.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"))
+    return chosen, project, objective
+
+
+def _bitten_by_foe(me):
+    record = FightRecord((FightOpponent(FOE, 1, None, taken=1),), started_tick=0, last_blow_tick=0, own_level=1, own_band=None)
+    return struck(replace(me, combat=replace(me.combat, fight_record=record)), FOE)
+
+
+@pytest.mark.parametrize("hp, foe_band, goes_on", [(10, 0, True), (1, 3, False)], ids=["the_fight_goes_on", "too_hurt_it_ends_by_comparison"])
+def test_a_chosen_target_that_lands_a_blow_ends_the_fight_only_by_comparison(world, templates, monkeypatch, hp, foe_band, goes_on):
+    _listed(monkeypatch)
+    me = _me(templates)
+    me, project, objective = _fighting(_bitten_by_foe(replace(me, combat=replace(me.combat, hp=hp))), FOE)
+    foe = fighter(templates, FOE, 11, band=foe_band)
+    state = scene(world, me, foe)
+    assert still_worth_engaging(me, foe, state) is goes_on
+    assert (objective_outcome(me, state, project, objective) is None) is goes_on
+
+
+def test_a_bitten_body_that_chose_nothing_starts_no_engagement(world, templates, monkeypatch):
+    _listed(monkeypatch)
+    me = _bitten_by_foe(_me(templates))
+    foe = fighter(templates, FOE, 11, band=0)
+    state = scene(world, me, foe)
+    assert still_beats_keeping_away(me, foe, state) is True
+    assert still_worth_engaging(me, foe, state) is False
+    assert nearest_worth_engaging(me, [foe], state) is None
+
+
+@pytest.mark.parametrize("tick, sighted", [(DUE_TICK - 1, True), (DUE_TICK, False)])
+def test_a_body_in_sight_it_may_fight_earns_a_pass_on_the_tick_before_its_brain_turn(world, templates, tick, sighted):
     me = _me(templates)
     state = replace(scene(world, me, struck(fighter(templates, FOE, 13, band=0), ME)), tick=tick)
     assert sights_a_fight(me, state) is sighted
@@ -95,4 +139,22 @@ def test_a_body_in_sight_it_may_fight_earns_a_pass_on_the_ordinary_turn(world, t
 
 def test_nobody_in_sight_earns_no_pass(world, templates):
     me = _me(templates)
-    assert sights_a_fight(me, replace(scene(world, me), tick=DUE_TICK)) is False
+    assert sights_a_fight(me, replace(scene(world, me), tick=DUE_TICK - 1)) is False
+
+
+def test_the_brain_runs_on_the_next_tick_with_the_project_the_sighting_pass_wrote(world, templates, monkeypatch):
+    """A cadence of 20, so the pass must read the scheduler's cadence and not the need wake's 10."""
+    _listed(monkeypatch)
+    monkeypatch.setattr(CombatEngageScorer, "score", lambda self, *a: GoalScore(
+        kind=GoalKind.COMBAT_ENGAGE, utility=500.0, target_id=str(FOE), target_pos=(11.0, 10.0), metadata={"obj_kind": ObjectiveKind.DEFEAT_ENEMY}))
+    policy = GovernorPolicy.from_mode(RuntimeMode.CONSTRAINED)
+    turn = next(t for t in range(DAY + 2, DAY + 42) if (t + ME) % 20 == 0)
+    me = _me(templates)
+    state = replace(scene(world, me, fighter(templates, FOE, 11, band=0)), tick=turn - 1)
+    assert sights_a_fight(me, state, policy) is True and sights_a_fight(me, replace(state, tick=turn - 11), policy) is False
+    update = StrategicIntelligenceSystem.fused_strategic_pass(state, StateUpdate(current_policy_set=policy), cadence=SystemCadence(strategic_intelligence=20))
+    after = ApplyPath.apply_generation(state, update)
+    body = after.entities[ME]
+    assert after.tick == turn and chosen_target(body) == FOE
+    item = DeterministicScheduler()._critical_item(body, after, replace(policy, lod_enabled=False), [], {})
+    assert item is not None and item.work_kind == "ENTITY_BRAIN"
