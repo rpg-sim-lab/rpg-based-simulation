@@ -53,7 +53,7 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
    - the trace (every decision with its runners-up, building on #1084);
    - the works/doesn't signal and the measures against the A2 baseline.
    The owner approves the design before code.
-2. Build in slices behind a default-OFF flag (design §15.6). Each slice has Bible 04, parity, divergence and mechanisms.yaml rows in the same change.
+2. Build in slices, with no off switch (owner #1093 8024911069). Each slice has Bible 04, parity, divergence and mechanisms.yaml rows in the same change.
 3. Constants such as EAT_CARRIED_MIN_HUNGER and REST_MIN_SLEEP_DEBT move to data where the design keeps them.
 
 ## Out of Scope
@@ -62,7 +62,7 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 
 ## Acceptance Criteria
 - An owner-approved design topic exists in the cognition design doc.
-- With the flag ON, no action path bypasses the brain's arbitration, except the design's named hard laws: the inventory check is re-run and shows 0.
+- no action path bypasses the brain's arbitration, except the design's named hard laws: the inventory check is re-run and shows 0.
 - Kernel scenes show the trade-off both ways: a very hungry body in extreme danger flees, and a starving body at low danger eats. These are tests.
 - The wounded starving worker is a kernel scene and a test (found 2026-12-12; frontier_living_world seed 42, hp 2, hunger 100, food in its pack, an idle hostile 12 tiles away in view). It eats because eating outscores an idle danger, not because of a starving-line condition. With the hostile acting on it, the outcome follows from the scores and the trace shows both proposals. Source: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.
 - The same scene with a body whose profile makes `safety_pressure` high (above 0.75; catalog spawns, risen, newborns) also ends in the meal. The M1 fix does not cover it: `safety_retreat_warranted` (src/engine/tactical.py) runs before the eat steps and still reads every present-threat term (found by reading, 2026-12-12 review of ebe778f96; not run).
@@ -95,16 +95,20 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 - Runs need an S9 and pushes an S10. Test-expectation and value changes are owner asks.
 
 ## Durable state, lifecycle and clocks
-Per the design; none is expected beyond the existing project and trace records.
+Design v3 adds two durable records in slice 1, each in its checkpoint, state hash and merge rule, left out of the hash when empty:
+- the held intent on the task component: action, optional typed subject, since which tick. Only the brain writes it; every brain decision writes or clears it, and it can outlive the task.
+- a count of hits taken since first fleeing, per opponent, on the fight record. Only the fight-record patch writes it, and it ends with the fight.
+
+Slice 1 lands as two PRs (rpg-planner, 2026-12-24): the data, arithmetic and records first with nothing calling them, then the whole switch-over with its scenario. The slice also builds the flight hold (owner #1093 8025134361): TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS and TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS close with it, with their strict xfails.
 
 ## Problem
 A fixed reflex list decides some actions before the brain, the same for every kind, so trade-offs cannot be reasoned or balanced.
 
 ## Approach
-Design topic, then owner approval, then slices behind a flag.
+Design topic, then owner approval, then slices.
 
 ## Revert Path
-The flag OFF, or revert the slice commits.
+Revert the slice commits.
 
 ## Implementation Notes
 
