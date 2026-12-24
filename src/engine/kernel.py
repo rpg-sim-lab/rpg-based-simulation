@@ -11,6 +11,8 @@ import logging
 import gc
 from pathlib import Path
 
+# Loads data/content on import: every item value a run reads comes from there, so it must be loaded before a state is built or a tick runs.
+from src.core import registries as content_registries
 from src.engine.phases import get_authoritative_phases
 from src.core.updates import StateUpdate, EntityUpdate
 from src.core.grief_triggers import pending_grief_triggers
@@ -362,8 +364,7 @@ class Kernel:
         if not module_fps and prov_manifest_data:
             module_fps = prov_manifest_data.get("module_fingerprints")
 
-        from src.core.registries import runtime_content_source as registries_source, catalog_fingerprint as registries_fingerprint
-        return runtime_content_source or registries_source, catalog_fp or registries_fingerprint, module_fps
+        return runtime_content_source or content_registries.runtime_content_source, catalog_fp or content_registries.catalog_fingerprint, module_fps
 
     def _init_replay(self, profile: RuntimeProfile, replay: Optional[ReplayManager], run_id: str) -> ReplayManager:
         """The injected replay manager, or a default one writing next to the run's manifest."""

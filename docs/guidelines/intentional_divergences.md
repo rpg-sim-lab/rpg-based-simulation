@@ -1886,6 +1886,7 @@ untouched by §2.57's fix (out of that ticket's scope).
      or higher (confirmed via exhaustive grep), so this is scoped exactly to boss/Lair spawning.
   2. `ancient_core` registered in `data/content/world/items.yaml` (the authoritative catalog) and
      `src/core/items.py`'s default dict (for any path running without a catalog present).
+     (That dict is gone since TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES; the catalog is the only place.)
   3. `BossService.BOSS_SPAWN_THRESHOLD`: `50.0` → `2.0`. `BossService.BOSS_SPAWN_TRAUMA_THRESHOLD`
      (new named constant, replacing an inline `20.0` literal duplicated at both call sites):
      `20.0` → `8.0`.

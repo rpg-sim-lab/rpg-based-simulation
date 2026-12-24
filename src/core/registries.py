@@ -727,7 +727,7 @@ def seed_phase1_content(
         RegionRegistry.bootstrap(regions)
         
         from src.core.items import ItemRegistry as CoreItemRegistry
-        CoreItemRegistry.bootstrap({})
+        CoreItemRegistry.bootstrap({row.id: {"id": row.id, "categories": row.tags, "base_value": row.base_value} for row in items.values()})
 
         runtime_content_source = "legacy_hardcoded"
         catalog_fingerprint = None
