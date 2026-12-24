@@ -4325,3 +4325,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: the posture is recorded and nothing reads it to refuse or to move. The router refuses a swing only when the body's held intent does not permit it (`ACTION_NOT_THE_HELD_INTENT`); a body with no held intent is refused nothing.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/unit/actions/test_action_routing_withheld_action.py::test_a_recorded_posture_no_longer_withholds`, `::test_a_stale_attack_the_held_intent_does_not_permit_clears_the_task_and_is_reported`.
+
+### 2.297 Permission To Attack After A Hit Lasts The Engagement Hold (ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+- **Legacy Behavior**: a hit between two bodies permitted an attack between them, either way, for 10 ticks, while the pair stayed engaged for 21.
+- **New Behavior**: permission lasts the engagement hold (21 ticks, data), so both end together; the engagement candidate for a wild pair moves with it. A pair that traded blows may go on for 21 ticks after the last hit. It changes the recent-hit window of 2.222.
+- **Rationale**: **Unified**.
+- **Verification**: `tests/unit/engine/test_attack_permission_is_symmetric.py`, `tests/unit/domains/combat_engagement/test_engagement_candidates.py`.

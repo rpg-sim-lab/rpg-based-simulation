@@ -124,6 +124,8 @@ PR 1 (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LA
 - Docs step here: `registries/mechanisms.yaml` (`scored_decision` is `partial`) and an atlas card. The card is in the card mapping (q505), so the atlas test no longer lists `scored_decision` as unmapped. Also done: Mechanics ch04 and ch02 section 7, `tactical_contract.md`, `kernel.md`, divergences 2.294-2.296, and a kernel scenario for a struck wolf with and without a way out. The parity ledger, the AGENCY-07 lines and `cognition_milestone_design.md` section 3 wait for the milestone.
 - Steps 2.7 (trace) and 2.8 (final scan) are not done. PR body limits are in plan.md.
 
+- Step 2.2 bullet C2, missed at first, landed after the docs step: `recently_fought` reads the engagement hold (21 ticks), so permission and `engagement_candidates` go from 10 to 21 ticks (divergence 2.297). Its rows have not been run.
+
 ## Test Summary
 Result: last run 28 failed, 344 passed, 14 xfailed (out_run10, head abad368b2, red and restated files only). The restatements made after it (q505) have not been run. Before it: 35 failed, 459 passed (out_run8, head 7918d91a7, partial scope); before that 59 failed, 1430 passed, 4 skipped, 2 errors (out_run6, head 8de578204, partial scope).
 
@@ -224,6 +226,9 @@ All runs are partial and older than the branch head. No full result exists for s
 - tools/mechanism_registry/mechanism_atlas_card_mapping.py
 - tests/unit/tools/test_mechanism_atlas_regenerate.py
 - tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py
+- src/engine/engagement_hold.py
+- tests/unit/domains/combat_engagement/test_engagement_candidates.py
+- tests/unit/engine/test_attack_permission_is_symmetric.py
 
 ## Completion Summary
 Not complete. PR 2 steps 2.3 to 2.6 are implemented locally. Steps 2.7 and 2.8, the flight-leg wake, the parity and design-note docs and a green test run remain.

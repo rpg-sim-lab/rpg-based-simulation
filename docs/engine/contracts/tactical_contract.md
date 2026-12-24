@@ -19,9 +19,9 @@ committing the *result* of a tactical decision — `ENTITY_ACT` / `ENTITY_MOVE` 
 AI logic is bounded to **Local Visibility** (Default radius: 10.0 tiles) and must not consult long-horizon strategic data.
 
 ## 2. One Comparison and Target Selection (GAP-T01)
-A tactical turn is one comparison (`src/engine/decision/decide.py`): flight or keeping away, the strikes, eating here and carrying on the current project each bid once, and the highest wins, the held action getting a head start. The law is in `docs/mechanics/04_strategic_cognition.md` ("One comparison"); the numbers are in `decision_settings`.
+A tactical turn is one comparison: flight or keeping away, the strikes, eating here and carrying on the current project each bid once, and the highest wins, the held action getting a head start. The law is Mechanics Bible chapter 04, "One comparison"; the numbers are in `decision_settings`.
 
-A body may be struck only if the pair is permitted to fight, and a body that could eat the subject only once the subject has lost health to it in the open fight or can overcome it. The defence strike is aimed at one body: the highest standing present (engaged, then closing; a near body only if it is the chosen target); then in reach now, the chosen target, the larger strike weight, the body a held strike names; then, between equals, `target_score()` (`src/engine/tactical.py`), and last distance and id. `target_score()` orders:
+A body may be struck only if the pair is permitted to fight, and a body that could eat the subject only once the subject has lost health to it in the open fight or can overcome it. The defence strike is aimed at one body: the highest standing present (engaged, then closing; a near body only if it is the chosen target); then in reach now, the chosen target, the larger strike weight, the body a held strike names; then, between equals, `target_score()`, and last distance and id. `target_score()` orders:
 
 1. **Adjacent** before not adjacent.
 2. **Hit the subject** within 10 ticks, before not.
@@ -76,7 +76,7 @@ not write a navigation point for an entity-typed objective (`ObjectiveState.targ
 
 ## 4. Retreat & Disengage Rules (GAP-T03)
 - **No threshold and no separate retreat branch**: fleeing (`FLEE_THREAT`) or keeping away (`KEEP_DISTANCE`) happens when its bid wins the comparison (§2; divergence 2.295). The low-health, panic and safety-disposition retreats are deleted.
-- **Destination**: away from the threats, clamped to stay inside the current region (`src/engine/tactical_destinations.py::retreat_destination`, one perception radius of 10 beyond itself). If no away-vector keeps it inside the region, it heads for the centre of its own `strategic.home_region_id` region when set; otherwise there is no way out, and the comparison counts that. The destination is never a sentinel coordinate (World Rules `MOV-01`, `LOC-01`, `LOC-03`, `MOV-03`; divergence 2.66).
+- **Destination**: away from the threats, clamped to stay inside the current region (the retreat destination law, one perception radius of 10 beyond itself). If no away-vector keeps it inside the region, it heads for the centre of its own `strategic.home_region_id` region when set; otherwise there is no way out, and the comparison counts that. The destination is never a sentinel coordinate (World Rules `MOV-01`, `LOC-01`, `LOC-03`, `MOV-03`; divergence 2.66).
 - **A held flight ends on arriving (divergence 2.113, 2.254)**: a held `ENTITY_MOVE` runs no brain, so `MovementCandidateSelector.arrived_in_area` ends a step away (`KEEP_DISTANCE`, `FLEE_THREAT`) within one whole tile of its stored point (a point that is the subject's own tile ends at once); the body is then idle and decides on its brain cadence. A flight still short of its point is held, unless a hit wakes it (§5).
 - **The retreat goal bids the same flight**: the strategic COMBAT_RETREAT goal scores what flight wins the comparison at, and nothing when a strike wins or nothing is worth starting. A retreat project takes no step of its own while there is danger.
 

@@ -550,3 +550,8 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 
 ## Deviations (q505)
 - AC5 and the two "decided flight holds" tickets: their strict xfail markers and both tickets stay; PR 2 does not close them. Recheck on the merge with #1331.
+
+## Deviations (step 2.2, C2 landed late)
+
+- C2 (`recently_fought` reads the engagement hold) was missed in step 2.2 and landed after the docs step, with divergence 2.297. The PR body line stands: permission and `engagement_candidates` go from 10 to 21 ticks.
+- `ch02` cannot say that only the tie-break keeps 10 ticks: coming-for-me and pain-locates-the-hitter read the same default window.
