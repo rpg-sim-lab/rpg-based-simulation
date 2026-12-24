@@ -9,9 +9,10 @@ from src.core.state import (
     AttributeComponent, CombatComponent, BiologicalComponent,
     LifecycleComponent, StrategicComponent, NavigationComponent,
     InteractionComponent, SocialComponent, TaskComponent,
-    EquipmentComponent, AptitudeComponent, ItemStack, InventoryComponent
+    EquipmentComponent, AptitudeComponent, ItemStack, InventoryComponent, PersonalityComponent
 )
 from src.content.hero_species import hero_species_id
+from src.content_semantics.personality import build_personality_for_entity, get_action_style_for_bravery
 from src.core.enums import EntityRole, Faction, ActionType, Domain
 from src.core.spawn_errors import NoFreeSpawnTileError
 from src.core.standable_tile import static_obstruction
@@ -79,6 +80,7 @@ class EntityGenerator:
     
     def __init__(self, seed: int):
         self.rng = DeterministicRNG(seed)
+        self.world_seed = seed  # for_state seeds rng with seed + tick; personality stays keyed by the world seed
         self._last_id = 0
         self._claimed_tiles: tuple[int, set[tuple[int, int]]] = (-1, set())
 
@@ -90,6 +92,7 @@ class EntityGenerator:
         already added or reserved, so a spawn site cannot forget to set its id base and two sites in one tick cannot hand out the same id
         (TCK-20261014-A-CONQUEST-STRONGHOLD-OVERWRITES-ENTITY-1)."""
         generator = cls(state.seed + state.tick)
+        generator.world_seed = state.seed
         taken = max([getattr(state, "next_entity_id", 1) - 1, *state.entities])
         if update is not None:
             if update.next_entity_id_set is not None:
@@ -124,6 +127,11 @@ class EntityGenerator:
                 return pos if (dx, dy) == (0, 0) else (float(bx + dx), float(by + dy))
         raise NoFreeSpawnTileError(f"no clear spawn tile within {_SPAWN_FREE_TILE_RADIUS} of {pos} at tick {state.tick}")
 
+    def _personality_for(self, entity_id: int, faction: Faction, properties: Dict[str, Any]) -> PersonalityComponent:
+        """The spawned body's personality, keyed by (world seed, entity id) and biased by its faction, as the archetype factory draws it."""
+        faction_id = properties.get("faction_id") or faction.name.lower()
+        return build_personality_for_entity(entity_id, faction_id, self.world_seed)
+
     def get_next_id(self) -> int:
         self._last_id += 1
         return self._last_id
@@ -145,10 +153,11 @@ class EntityGenerator:
         evolution_level = self.rng.get_int(Domain.SPAWN, tick, entity_id, mults.level_min, mults.level_max)
         
         from src.entities.checked_builder import species_builder
+        personality = self._personality_for(entity_id, Faction.TOWN_COUNCIL, {})
         return (species_builder(entity_id, hero_species_id(), "EntityGenerator.spawn_hero")
             .location(*pos)
-            .identity(role=EntityRole.HERO, faction=Faction.TOWN_COUNCIL, evolution_level=evolution_level, occupation="hero")
-            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0)
+            .identity(role=EntityRole.HERO, faction=Faction.TOWN_COUNCIL, evolution_level=evolution_level, occupation="hero", personality=personality)
+            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
             .spawn_combat_stats_are_final()
             .build())
@@ -170,11 +179,13 @@ class EntityGenerator:
         base_gold = 10 * mults.gold
         
         from src.entities.checked_builder import species_builder
+        properties = _catalog_faction_properties(occupation)
+        personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, properties)
         return (species_builder(entity_id, species, "EntityGenerator.spawn_monster")
             .location(*self.free_spawn_position(pos, state))
-            .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=_catalog_faction_properties(occupation), occupation=occupation)
+            .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=properties, occupation=occupation, personality=personality)
             .navigation(home_position=pos)
-            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0)
+            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
             .spawn_combat_stats_are_final()
             .build())
@@ -199,12 +210,13 @@ class EntityGenerator:
         base_gold = 10 * mults.gold
 
         from src.entities.checked_builder import species_builder
+        personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, {})
         return (species_builder(entity_id, kind, "EntityGenerator.spawn_magical_demonic_entity")
             .location(*pos)
             .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE,
-                      evolution_level=evolution_level, occupation=None)
+                      evolution_level=evolution_level, occupation=None, personality=personality)
             .navigation(home_position=pos)
-            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0)
+            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
             .birth_record(parent_a_entity_id=None, parent_b_entity_id=None, birth_tick=birth_tick, birth_city_id=None)
             .spawn_combat_stats_are_final()
@@ -227,11 +239,13 @@ class EntityGenerator:
         base_gold = 5 * mults.gold
         
         from src.entities.checked_builder import species_builder
+        properties = _catalog_faction_properties("goblin")
+        personality = self._personality_for(entity_id, Faction.MONSTER_HORDE, properties)
         return (species_builder(entity_id, "goblin", "EntityGenerator.spawn_goblin")
             .location(*self.free_spawn_position(pos, state))
-            .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=_catalog_faction_properties("goblin"), occupation="goblin")
+            .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE, evolution_level=evolution_level, properties=properties, occupation="goblin", personality=personality)
             .navigation(home_position=pos)
-            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0)
+            .combat(hp=int(base_hp), max_hp=int(base_hp), atk=int(base_atk), def_stat=int(base_def), readiness=100.0, action_style=get_action_style_for_bravery(personality.bravery))
             .inventory(gold=int(base_gold))
             .spawn_combat_stats_are_final()
             .build())
