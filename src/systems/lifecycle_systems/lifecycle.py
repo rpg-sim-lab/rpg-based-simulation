@@ -5,6 +5,7 @@ from src.content.open_job import open_job_of
 from src.core.updates import StateUpdate, EntityUpdate, LifecycleUpdate, InventoryUpdate, IdentityUpdate
 from src.core.update_models.strategic import StrategicUpdate
 from src.core.strategic import end_live_on_death, ended_blocker_stamps
+from src.core.inventory import InventoryService
 from src.core.state import LifeStage
 from src.core.death_cause import DeathCause, DeathRecord, death_cause_of
 from src.core.enums import EntityRole
@@ -51,18 +52,20 @@ class LifecycleSystem:
     INHERITED_NEMESIS_SEVERITY_MULTIPLIER = 0.5
 
     @staticmethod
-    def _estate_transfers(entity: EntityState) -> list:
-        """The transfers that settle a dead entity's estate on its heir (EXCH-02). INHERIT moves the items and coin it carries, atomically: it
+    def _estate_transfers(entity: EntityState, ent_upd: Optional[EntityUpdate]) -> list:
+        """The transfers that settle a dead entity's estate on its heir (EXCH-02). The estate is what the body holds after this tick's own payments, sales, meals and
+        receipts (`ent_upd`, its pending update), coin and goods by the same rule, never what it held when the tick began. INHERIT moves the items and coin it carries, atomically: it
         debits the dead entity's inventory with the heir's receipt, so the body built afterwards holds only what no heir took and nothing is
         copied. entity.inventory.items is a list on a live/authoritative entity but a tuple on a to_readonly() view (src/core/state.py's
         immutability optimization), hence the list() (TCK-20260829-LIFECYCLE-HEIRLOOM-INVENTORY-TUPLE-TYPEERROR). The named heirlooms are the
         entity's declared heirloom list, not inventory: they keep their own CHEST grant, unchanged."""
         from src.core.state import ItemStack
         from src.core.updates import ResourceTransferIntent
-        carried = [s for s in entity.inventory.items if s.quantity > 0]
+        held = InventoryService.held_after(entity.inventory, ent_upd)
+        carried = [s for s in held.items if s.quantity > 0]
         transfers = []
-        if carried or entity.inventory.gold > 0:
-            transfers.append(ResourceTransferIntent(source_id=entity.id, source_kind="INHERIT", items_add=list(carried), gold_delta=entity.inventory.gold,
+        if carried or held.gold > 0:
+            transfers.append(ResourceTransferIntent(source_id=entity.id, source_kind="INHERIT", items_add=carried, gold_delta=held.gold,
                                                     transfer_kind="INHERIT", transaction_id=f"inherit:{entity.id}"))
         heirlooms = [ItemStack(item_id=hid, quantity=1) for hid in entity.lifecycle.heirlooms]
         if heirlooms:
@@ -254,7 +257,7 @@ class LifecycleSystem:
                 heir_upd = LifecycleSystem._seed_dying_wish(entity, heir, heir_upd, state.tick)
 
                 # The estate: what the dead entity carries MOVES to the heir (INHERIT), and the named heirlooms arrive as before.
-                heir_upd = replace(heir_upd, resource_transfers=heir_upd.resource_transfers + LifecycleSystem._estate_transfers(entity))
+                heir_upd = replace(heir_upd, resource_transfers=heir_upd.resource_transfers + LifecycleSystem._estate_transfers(entity, refined_entity_updates[entity.id]))
 
                 refined_entity_updates[heir_id] = heir_upd
 

@@ -29,10 +29,13 @@ class _WorldRecords:
     corpses_upd: List[Any]
     source_debits: Dict[int, InventoryUpdate]
     owed: List[Any]
+    entities: Dict[int, EntityUpdate]  # the tick's pending entity updates, only read (what a dead body still holds)
 
     def copy(self) -> "_WorldRecords":
-        """A shallow copy: the dicts and lists are new, their values are shared. That is safe because every value is replaced, never mutated in place."""
-        return _WorldRecords(*(type(v)(v) for v in (getattr(self, f.name) for f in fields(self))))
+        """A shallow copy: the dicts and lists are new, their values are shared. That is safe because every value is
+        replaced, never mutated in place. `entities` is shared too, because no transfer writes it."""
+        written = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "entities"}
+        return replace(self, **{name: type(v)(v) for name, v in written.items()})
 
 
 class ResourceTransactionSystem:
@@ -80,10 +83,8 @@ class ResourceTransactionSystem:
             if not ent_upd.resource_transfers:
                 continue
 
-            current_inventory = entity.inventory
             # If there was a sliding inventory update already (e.g. from previous intent)
-            if ent_upd.inventory:
-                current_inventory = InventoryService.apply_update(entity.inventory, ent_upd.inventory)
+            current_inventory = InventoryService.held_after(entity.inventory, ent_upd)
 
             # Phase 8: Transaction Grouping (LEG-RPG-1697)
             # Group intents by group_id. Independent intents get a unique group.
@@ -121,7 +122,8 @@ class ResourceTransactionSystem:
                             node_overrides=new_node_updates,
                             reservations=reservations,
                             treasury_pending=new_resource_updates,
-                            building_pending=new_building_updates
+                            building_pending=new_building_updates,
+                            entity_pending=refined_entity_updates
                         )
                         
                         if result.accepted:
@@ -185,7 +187,7 @@ class ResourceTransactionSystem:
                     trial_results, all_accepted = ResourceTransactionSystem._trial_group(
                         state, entity, group_intents, current_inventory,
                         _WorldRecords(new_node_updates, reservations, new_resource_updates, new_building_updates, new_home_storage_updates,
-                                      new_ground_items_remove, new_corpses_remove, new_corpses_update, source_debits, new_owed))
+                                      new_ground_items_remove, new_corpses_remove, new_corpses_update, source_debits, new_owed, refined_entity_updates))
 
                     if all_accepted:
                         # Commit all
@@ -311,7 +313,8 @@ class ResourceTransactionSystem:
         """Put what accepted transfers took from other entities' inventories onto those entities' updates."""
         for src_id in sorted(source_debits):
             held = entity_updates.get(src_id, EntityUpdate(entity_id=src_id))
-            entity_updates[src_id] = replace(held, inventory=held.inventory.merge(source_debits[src_id]) if held.inventory else source_debits[src_id])
+            debit = source_debits[src_id]
+            entity_updates[src_id] = replace(held, inventory=(held.inventory or InventoryUpdate()).taking(debit.items_remove, -debit.gold_delta))
 
     @staticmethod
     def _trial_group(state: AuthoritativeState, entity: EntityState, group_intents: List[ResourceTransferIntent], inventory: Any, world: _WorldRecords) -> tuple[list, bool]:
@@ -323,7 +326,7 @@ class ResourceTransactionSystem:
         for intent in group_intents:
             res = ResourceTransactionResolver.resolve(
                 state, entity, intent, inventory_override=inventory, node_overrides=w.nodes, reservations=w.reservations,
-                treasury_pending=w.resources, building_pending=w.buildings)
+                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities)
             trial_results.append((intent, res))
             if not res.accepted:
                 return trial_results, False

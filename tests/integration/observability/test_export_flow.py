@@ -12,7 +12,9 @@ from src.observability.reporting.run_set_repository import RunSetArtifactReposit
 from src.observability.sweeper import RunSetManifest
 
 @pytest.fixture
-def mock_repo_data(monkeypatch):
+def mock_repo_data(monkeypatch, tmp_path):
+    # The CLI writes data/exports and data/analytics relative to the working directory: each test gets its own.
+    monkeypatch.chdir(tmp_path)
     runs_dir = tempfile.mkdtemp()
     run_sets_dir = tempfile.mkdtemp()
     
@@ -101,11 +103,7 @@ def mock_repo_data(monkeypatch):
 def test_cli_export_command_success(mock_repo_data, monkeypatch):
     import sys
     
-    # Clean output directories if they exist
     exports_dir = "data/exports"
-    if os.path.exists(exports_dir):
-        shutil.rmtree(exports_dir)
-
     run_id = mock_repo_data["run_id"]
     test_args = ["rpg-observe", "export", run_id, "--format", "parquet"]
     monkeypatch.setattr(sys, "argv", test_args)
@@ -123,10 +121,6 @@ def test_cli_export_command_success(mock_repo_data, monkeypatch):
     assert os.path.exists(os.path.join(expected_export_path, "metric_windows.parquet"))
     assert os.path.exists(os.path.join(expected_export_path, "anomalies.parquet"))
 
-    # Cleanup exports
-    if os.path.exists(exports_dir):
-        shutil.rmtree(exports_dir)
-
 
 def test_cli_export_sweep_and_query_flow(mock_repo_data, monkeypatch):
     import sys
@@ -134,10 +128,6 @@ def test_cli_export_sweep_and_query_flow(mock_repo_data, monkeypatch):
     exports_dir = "data/exports"
     analytics_dir = "data/analytics"
     
-    for d in [exports_dir, analytics_dir]:
-        if os.path.exists(d):
-            shutil.rmtree(d)
-
     sweep_id = mock_repo_data["sweep_id"]
     
     # 1. Export Sweep
@@ -175,8 +165,3 @@ def test_cli_export_sweep_and_query_flow(mock_repo_data, monkeypatch):
         main()
     except SystemExit as e:
         assert e.code == 0
-
-    # Cleanup
-    for d in [exports_dir, analytics_dir]:
-        if os.path.exists(d):
-            shutil.rmtree(d)
