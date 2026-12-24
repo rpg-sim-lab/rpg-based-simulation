@@ -237,3 +237,29 @@ def test_two_runs_of_one_seed_are_equal():
     first, second = _run(_three()), _run(_three())
 
     assert [{i: b.to_canonical_dict() for i, b in t.items()} for t in first] == [{i: b.to_canonical_dict() for i, b in t.items()} for t in second]
+
+
+# The quarry (id 1, moving first) steps from (11, 11) into reach of the hunter (id 2), but its own held move does not close on the hunter.
+NOT_COMING_TO_MEET = {
+    "passing by": (None, MovementMode.REGROUP, None),
+    "closing on a third body": (3, MovementMode.PURSUE, None),
+    "fleeing from the hunter": (2, MovementMode.RETREAT, "FLEE_THREAT"),
+}
+
+
+@pytest.mark.parametrize("case", NOT_COMING_TO_MEET)
+def test_a_quarry_that_is_not_coming_to_meet_is_stepped_after_as_without_the_rules(monkeypatch, case):
+    target_id, mode, reason = NOT_COMING_TO_MEET[case]
+
+    def bodies():
+        quarry = _holding(_fighter(1, (11.0, 11.0), Faction.MONSTER_HORDE), (6.0, 11.0), target_id, mode, reason)
+        third = _fighter(3, (6.0, 11.0), Faction.HERO_GUILD)
+        return [quarry, _pursuing(_fighter(2, (10.0, 10.0), Faction.HERO_GUILD), quarry), third]
+
+    with_rules = _run(bodies(), ticks=1)[0]
+    _rules_off(monkeypatch)
+    without = _run(bodies(), ticks=1)[0]
+
+    assert with_rules[1].navigation.position == (10.0, 11.0), "the quarry did not come into reach"
+    assert with_rules[2].navigation.position != (10.0, 10.0), "the hunter stood"
+    assert with_rules[2].navigation.position == without[2].navigation.position

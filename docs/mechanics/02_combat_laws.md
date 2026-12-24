@@ -252,9 +252,11 @@ perceive it. When there is no attack target, a posture and posture target stored
 *   **The World Has an Edge; a Chase Leads Only a Destination**: a tile outside every declared region is not part of the world (Bible 06): `verify_occupancy` refuses it (`OUT_OF_BOUNDS`) and the hard law `LAW-POSITION-IN-WORLD` names any committed position outside the union of the region bounds. An intercept leads a target that is walking to a destination (2 tiles along its path); a target that is itself pursuing is aimed at where it is, because its own aim point is another intercept point and two chasers leading each other's leads never converge. A held task whose target the entity can no longer perceive is let go. (The chase-duration limit waits for Phase B: `chase_ticks` is never incremented.)
 *   **Two Closing Bodies Meet** (COMB-012, the congestion ladder; `src/engine/closing_step.py`): for a move that closes on a body (pursuit, intercept,
     bracketing; never a retreat, a flight or a kiting step) two rules run ahead of the ladder, both on the movement phase's working state, with nothing stored.
-    First, *arrived because the target came*: when the target has already moved this tick and now stands within attack reach (the one reach rule,
+    First, *arrived because the target came*: when the target, whose own held move closes on this body (pursuit, intercept or bracketing), has already moved
+    this tick and now stands within attack reach (the one reach rule,
     `in_attack_reach` with the effective range), the body does not step, and this is an arrival, not congestion (no wait, oscillation or failure count); the
-    held move then ends by the completion rule. Second, *wait out a claim*: when the step is refused because another mover claimed the tile this tick, and that
+    held move then ends by the completion rule. A target that only passes by is stepped after. The movement phase settles two moves of one tick: it reads the
+    target's held move as the engine, and the body learns nothing from it. Second, *wait out a claim*: when the step is refused because another mover claimed the tile this tick, and that
     tile is orthogonally beside the target (so it touches both bodies), the body waits instead of sidestepping. The wait counts in `wait_count`, and from
     wait count 2 the ladder runs unchanged. A blocked body reroutes from its second wait on, and a closing body waits out a same-tick claim
     only below that count.
