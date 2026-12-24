@@ -204,8 +204,8 @@ class TrustBoundaryPhase:
                 readiness_delta=0.0,
                 biological=None,
                 combat=None,
-                # The fight record (levelling step 2) is written only from blows FightRecordPhase routes.
-                fight_blows=(),
+                # The fight record (levelling step 2) and what a fight taught are written only from blows FightRecordPhase routes.
+                fight_blows=(), learned_set=(),
                 fight_record_clear=False,
 
                 # Direct final position mutation is not trusted. Workers may

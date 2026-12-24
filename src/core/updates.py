@@ -42,6 +42,7 @@ from src.core.update_models.combat import (  # noqa: F401  (re-exported)
     CombatUpdate,
     EquipmentUpdate,
     FightBlow,
+    LearnedMove,
     StaminaUpdate,
     WoundUpdate,
 )
@@ -308,10 +309,13 @@ class EntityUpdate:
     # (nothing but FightRecordPhase reads the record). Stripped from raw workers (TrustBoundaryPhase).
     fight_blows: Tuple[FightBlow, ...] = ()
     fight_record_clear: bool = False
+    # M1 item 2: what this body's decisive encounters taught it this tick. FightRecordPatch keeps the fight's moves, LearnedRatingPatch writes
+    # self_model.knowledge.learned (its only writer). Stripped from raw workers.
+    learned_set: Tuple[LearnedMove, ...] = ()
 
     def has_fight_bookkeeping(self) -> bool:
-        """It carries fight-record bookkeeping (blows routed by FightRecordPhase, or the record's end), read by FightRecordPatch only."""
-        return bool(self.fight_blows) or self.fight_record_clear
+        """It carries fight-record bookkeeping (blows routed by FightRecordPhase, the record's end, or what the fight taught)."""
+        return bool(self.fight_blows) or self.fight_record_clear or bool(self.learned_set)
 
     def is_noop(self) -> bool:
         return (self.kind_set is None and self.new_position is None and 
@@ -353,7 +357,7 @@ class EntityUpdate:
         if other.active is not None: changes["active"] = other.active
         if other.interaction: changes["interaction"] = self.interaction.merge(other.interaction) if self.interaction else other.interaction
         if other.resource_transfers: changes["resource_transfers"] = self.resource_transfers + other.resource_transfers
-        if other.has_fight_bookkeeping(): changes.update(fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear)
+        if other.has_fight_bookkeeping(): changes.update(fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear, learned_set=self.learned_set + other.learned_set)
         if other.identity: changes["identity"] = self.identity.merge(other.identity) if self.identity else other.identity
         if other.attributes: changes["attributes"] = self.attributes.merge(other.attributes) if self.attributes else other.attributes
         if other.inventory: changes["inventory"] = self.inventory.merge(other.inventory) if self.inventory else other.inventory

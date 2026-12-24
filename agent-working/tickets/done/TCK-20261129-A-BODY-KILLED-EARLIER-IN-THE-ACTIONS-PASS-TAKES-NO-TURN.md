@@ -94,6 +94,12 @@ Revert the PR. Nothing is stored, so no data needs a repair.
 ## Test Summary
 Kernel scenario (default flags, seed 42, one tick, human and wolf victim, shared runner): the killed body takes no turn and the kill stands. Refused actions 2 -> 1; the one left is a living attacker whose target died first. In the control only the victim's health differs: it survives and takes its turn.
 
+A body killed this tick takes nothing from a node, a ground item, a corpse or a chest (unit, each with a control that survives by 1 HP and takes it). The line about this in the engine's known limitations is removed.
+
+The canonical digest test, which timed out on the loaded host, passed in the CI job "Unit · core / world".
+
+The mechanism check's count of source files is now a minimum of 440 (owner, #1093 8036690460); the count of files no mechanism cites stays exact, and the new shared module is cited under `combat_resolution`.
+
 Rejection counts in whole worlds, before and after (seed 42; measured before the two helper extractions, which keep the behaviour):
 
 | world | ticks | change |
@@ -113,6 +119,7 @@ After merging main (dcbe3f378, with the shared runner): the scenario, the edited
 
 ## Files Changed
 - tests/architecture/tuning_literal_allowlist.yaml (one row renamed)
+- registries/mechanisms.yaml, docs/engine/known_limitations.md, tests/unit/tools/test_mechanism_registry_completeness_check.py
 - src/engine/killed_this_tick.py (new), src/engine/interaction.py, src/engine/pipeline_phases/actions.py, movement.py, paid_information.py
 - docs/mechanics/02_combat_laws.md, docs/engine/authoritative_pipeline.md
 - tests/mechanic_scenarios/test_a_body_killed_earlier_in_the_pass_takes_no_turn.py (new), tests/mechanic_scenarios/test_same_tick_kill_survives_victim_action.py, tests/unit/engine/test_a_body_killed_this_tick_finishes_no_work.py (new), tests/unit/cognition/test_information_seeking.py, tests/unit/movement/test_body_killed_this_tick_does_not_move.py
