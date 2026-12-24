@@ -226,3 +226,39 @@ def test_env_i_without_a_scope_still_needs_the_memory_limit() -> None:
     """env -i without a scope still needs the memory limit, and no false `no timeout` is reported."""
     refusals = run(kit("rpg_host_gate || exit 9\nenv -i PATH=/usr/bin timeout 300 python -m pytest tests/tools\n")).refusals
     assert len(refusals) == 1 and "MemoryMax" in refusals[0]
+
+
+UNREAD = ["ionice -c3 python -m src cli", "taskset -c 0 python -m src cli", "nohup python -m src cli", "xargs python -m src cli",
+          "flock /l python -m src cli", "time python -m src cli", "coverage run -m src cli", "pypy3 -m src cli", "pypy3 -msrc cli",
+          "nohup pytest tests/tools", "ionice -c3 /x/bin/uv run python x.py"]
+
+
+@pytest.mark.parametrize("cmd", UNREAD)
+def test_a_heavy_step_behind_a_command_the_check_does_not_read_is_refused(cmd: str) -> None:
+    """A heavy step behind a command the check does not read is refused."""
+    assert any("was not read" in r for r in run(kit(step(cmd))).refusals)
+
+
+def test_a_systemd_run_option_with_a_separate_value_does_not_hide_the_step() -> None:
+    """A systemd-run option with a separate value does not hide the step."""
+    line = "timeout 600 systemd-run --user --scope -p MemoryMax=2G --unit x python -m src cli\n"
+    assert any("behind `x`" in r for r in run(kit("rpg_host_gate || exit 9\n" + line)).refusals)
+
+
+@pytest.mark.parametrize("cmd", ["/usr/bin/timeout 300 python -m src cli", "/usr/bin/env -i /usr/bin/timeout 300 python -m src cli"])
+def test_timeout_named_by_its_system_path_is_stripped(cmd: str) -> None:
+    """Timeout named by its system path is stripped."""
+    assert run(kit(step(cmd))).rpg_only
+
+
+def test_systemd_run_named_by_its_system_path_counts_as_the_scope() -> None:
+    """Systemd-run named by its system path counts as the scope."""
+    line = "/usr/bin/timeout 600 /usr/bin/systemd-run --user --scope -p MemoryMax=2G -- python -m pytest tests/tools\n"
+    assert run(kit("rpg_host_gate || exit 9\n" + line)).planner_ok
+
+
+@pytest.mark.parametrize("cmd", ["mypy --python-executable /x/bin/python src", "ruff check tools/python", "python -m pytest tests/tools -k python",
+                                 "coverage report", "grep -m 1 python log.txt"])
+def test_words_after_a_read_or_allowed_command_are_not_taken_for_a_hidden_step(cmd: str) -> None:
+    """Words after a read or allowed command are not taken for a hidden step."""
+    assert run(kit(step(cmd))).planner_ok

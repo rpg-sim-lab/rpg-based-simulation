@@ -23,6 +23,8 @@ _LOOP_OPEN = {"for", "while", "until", "select"}
 _ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _SPLIT = re.compile(r"(?:&&|\|\||;|\||\n|&)")
 _PY_NAMES = ("python", "pytest", "py.test", "uv", "uvx", "mypy", "ruff", "coverage", "tox")
+# Command words whose own arguments are judged (or, for the last three, run no code they are given), besides `python*`.
+_READ_COMMANDS = {"pytest", "py.test", "uv", "uvx", "mypy", "ruff", "rpg_light.sh"}
 # The options of the stripped wrappers that are read: (flags without a value, options whose value is attached or the next word).
 _WRAPPER_OPTIONS = {
     "env": (re.compile(r"-|-i|--ignore-environment"), ("-u", "--unset", "-C", "--chdir")),
@@ -161,7 +163,7 @@ def _unwrap(  # noqa: C901, PLR0912 - one pass over the wrapper words; the order
             if after is None:
                 return None
             words = after
-        elif w == "timeout":
+        elif name == "timeout":
             i = 1
             while i < len(words) and words[i].startswith("-"):
                 i += 2 if words[i] in {"-k", "-s", "--kill-after", "--signal"} else 1
@@ -172,7 +174,7 @@ def _unwrap(  # noqa: C901, PLR0912 - one pass over the wrapper words; the order
                 return None
             step.timeout_s = secs if step.timeout_s is None else min(step.timeout_s, secs)
             words = words[i + 1:]
-        elif w == "systemd-run":
+        elif name == "systemd-run":
             i, props = 1, []
             while i < len(words) and words[i] != "--":
                 if words[i] == "--scope":
@@ -200,6 +202,21 @@ def _git_subcommand(words: list[str]) -> str:
     while i < len(words) and words[i].startswith("-"):
         i += 2 if words[i] == "-C" else 1
     return words[i] if i < len(words) else ""
+
+
+def _unread_command(words: list[str], cfg: Config) -> bool:
+    """True when the command word is not one the check reads and a later word starts python, pytest, uv or an rpg-only module."""
+    cmd = Path(words[0]).name
+    if cmd.startswith("python") or cmd in _READ_COMMANDS:
+        return False
+    for i, word in enumerate(words[1:], start=1):
+        name = Path(word).name
+        if name.startswith("python") or name in {"pytest", "py.test", "uv", "uvx"}:
+            return True
+        module = word[2:] if word.startswith("-m") and len(word) > 2 else (words[i + 1] if word == "-m" and i + 1 < len(words) else "")
+        if module and _module_reason(module, cfg):
+            return True
+    return False
 
 
 def _is_heavy(words: list[str], cfg: Config) -> bool:
@@ -380,6 +397,8 @@ def analyze(text: str, cfg: Config, repo_root: Path) -> Analysis:  # noqa: C901,
             step.heavy = _is_heavy(rest, cfg)
             if cmd == "rpg_light.sh":
                 step.heavy, step.scoped, step.memory_bytes, step.gated = False, True, 1024**3, True
+            if step.heavy and _unread_command(rest, cfg):
+                result.refusals.append(f"a command behind `{rest[0]}` was not read: {stmt[:60]}")
             if step.heavy:
                 step.gated = gate_armed
                 gate_armed = False

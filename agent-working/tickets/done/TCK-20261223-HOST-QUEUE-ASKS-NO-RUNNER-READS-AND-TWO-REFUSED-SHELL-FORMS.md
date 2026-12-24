@@ -55,6 +55,7 @@ Installing the new version on the live queue (a planner step under the host rule
 5. Each of these, with memory limit, timeout and gate in place, is rpg-only: `python -m src cli`, `python -m src sweep`, `python -m src serve`, `python src/__main__.py cli`, `env -i A=1 python -m src.simulation_quality.x`, `env -u V python tools/evaluate_simq.py`, `nice -n 10`, `stdbuf -oL`, `python -X dev` and `uv run python` before `tools/evaluate_simq.py`. One test per case.
 6. `env -S "..."` and an unknown wrapper option are refused.
 7. A plain test kit still passes with `env -i HOME=... PATH=... timeout 300 python -m pytest tests/tools/...`, with the timeout read after `env -i`; also when a test file it names has `simq` in its name.
+8. Added 2026-12-24 (planner review of 7b662571f): a heavy step whose command word the check does not read is refused when a later word is python, pytest or uv by file name, or `-m` with an rpg-only module; `/usr/bin/timeout` and `/usr/bin/systemd-run` count as the plain names.
 
 ## Related Tickets
 Child of TCK-20261219-SEAT-COMMUNICATION-EPIC. TCK-20261219-SEAT-COMMS-HOST-QUEUE-PORT, TCK-20261219-SEAT-COMMS-HOST-QUEUE-JOB-ENV-CWD.
@@ -81,7 +82,7 @@ Seen again 2026-12-23 (testing-planner): q339, a sound plain test kit, was refus
 N/A: no src change.
 
 ## Problem
-An ask can look accepted and never run. Separately, harmless kits need a second planner's approval because of how a line is written, and a simulation step can pass as a plain job for the same reason.
+N/A: the failures are in how a kit line or a client's folder is read, reproduced under Assumptions; no one source line shows them. An ask can look accepted and never run. Separately, harmless kits need a second planner's approval because of how a line is written, and a simulation step can pass as a plain job for the same reason.
 
 ## Approach
 Refuse at the client, before an id is printed; widen the parser, not the rules; judge the real command word, and refuse what cannot be read.
@@ -94,13 +95,14 @@ Revert the commit.
 - Accepted limits (planner, 2026-12-24): `v5/` stays byte-identical as the rollback copy, so its `host_ask.sh` still writes beside itself; the live queue gets the marker when the planner reinstalls (the installed scripts do not look for one).
 - Item 2: `>&`, `<&` and `&>` no longer split a statement; the git allow list reads the subcommand after `-C <dir>`. A redirection in the command position is now always heavy.
 - Item 3: wrapper options are parsed or refused; `python`/`uv` targets are read past options; `rpg_only.module_prefixes` holds `src`, and the new `rpg_only.script_dirs` holds `src`. `/usr/bin/env` and `/bin/env` count as `env`.
-- Not read, stated in docs/guides/host_queue.md: `bash other.sh`, `python -c`, plain scripts, `cd`/`env -C` into `src/`, `python -m cProfile`/`coverage run` around a module, and a `systemd-run` option with a separate value (`--unit x`), which becomes the command word. The last one is the same kind of gap as item 3 and is left for the planner to decide.
+- Criterion 8: one general rule, no option list; it covers `systemd-run` with a separate option value.
+- Not read, stated in docs/guides/host_queue.md: `bash other.sh`, `python -c`, `bash -c`, plain scripts, `cd`/`env -C` into `src/`, `python -m cProfile`/`coverage run` around a module, and a simulation script behind an unread command with no `python` word.
 
 ## Test Summary
-rpg_light: host-queue files, test_session_headless_runs and test_seat_status 278 passed, 1 skipped; the other tests/tools files naming host_ask, classify or install 2401 passed, 40 skipped. Read-only replay of 302 kit files named in the live queue, old check against new: two verdicts changed, q339 and q379, both from refused to passing (the reported false refusals).
+rpg_light: host-queue files, test_session_headless_runs and test_seat_status 298 passed, 1 skipped; the other tests/tools files naming host_ask, classify or install 2401 passed, 40 skipped (run before criterion 8; none of them imports the host queue). Read-only replay of 302 kit files named in the live queue, old check against new: two verdicts changed, q339 and q379, both from refused to passing (the reported false refusals).
 
 ## Files Changed
 tools/sessions/host_queue/{classify,cli,config,install}.py, v6/host_queue_common.sh, v6/SHA256SUMS; registries/host_queue.yaml; docs/guides/host_queue.md; tests/tools/test_host_queue_{classify,v6}.py.
 
 ## Completion Summary
-A client script outside an installed queue now stops, two ordinary shell forms pass the job check, and simulation steps behind wrappers, Python options or `uv run` are rpg-planner's. Criteria 1 to 7 have tests. Not installed on the live queue.
+A client script outside an installed queue now stops, two ordinary shell forms pass the job check, and simulation steps behind wrappers, Python options or `uv run` are rpg-planner's. Criteria 1 to 8 have tests. Not installed on the live queue.
