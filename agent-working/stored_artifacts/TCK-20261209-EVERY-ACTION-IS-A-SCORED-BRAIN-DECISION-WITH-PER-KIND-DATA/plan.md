@@ -527,3 +527,8 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 **PR body limits** (rpg-planner, 2026-12-25):
 - Delayed close: a running engagement that should end closes only when the strategic pass next evaluates the body.
 - Cost step 0 (the company radius is tested before the perception gate, `power_judgement._company`) speeds up main too, so a head-against-main cost figure holds a gain that main would also get from it.
+- The walking guard's cold start: a body that first perceives a hostile on its own turn tick takes it one cadence later than a body with the hostile already in view (`late_same_offset`: 1 tick later than main). Stated as a limit, no code.
+- Group members do not join on an idle target until companions count (slice 2): a group's shared target only breaks ties.
+- Hunting: "may take prey y" is lost and accepted, the swing follows the chosen target; the next strategic pass does not choose y for being nearer (TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY).
+- A compiled council worker struck by a lizardfolk flees with a way out and strikes when cornered, whatever its bravery (0.767 and 0.102 answer the same).
+- Cost: after the one-gate-per-body cut the figure is stated as it is (rpg-planner takes it to the lead); the held-work pre-test was dropped.

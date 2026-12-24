@@ -115,6 +115,8 @@ Revert the slice commits.
 ## Implementation Notes
 PR 2 step 2.3 ("One decision in the brain"). With danger, or a chosen fight in view, `TacticalDecisionSystem.evaluate_entity_intent` compares flight or keeping away, the strike, eating here and carrying on once (`decision.decide`); otherwise the leash, food at hand, then carry on. Deleted: the hysteresis, panic, safety-retreat, avoid, need-first, notice and under-15% blocks, `tactical_flight_guard.py`, the in-place meal steps, and `MotivationPressureSet.safety_pressure` (nothing reads a safety number from `resolve_pressures` now; `caution_safety` is the one). The two early returns in `engine/domain/cognition.py` are gone. Deviations are in the plan. Still open: steps 2.4 to 2.8 (the router still withholds a won strike on posture, the goal layer does not read the decision, wakes, trace, final scan).
 
+Ruling q501 (2026-12-25): one reading asks the perception gate once per body for its judgements; test expectations restated in their own commit; group-target, hunting and council limits are in plan.md's PR body limits. Not run at the time of writing. Traces 1a to 1d, the equal-readings check and the cost scenes are a separate job.
+
 ## Test Summary
 Result: 0 run (no code that imports src was run). Code health passes; the AST-only scans (tuning literals, name switches, faction verdict sites) report nothing.
 
@@ -156,6 +158,23 @@ Expected red, not restated: `test_notice_unengaged_hostile`, `test_notice_suppre
 - tests/unit/tactical/test_flight_weighs_free_swing.py
 - tests/unit/world/test_motivation_pressure_resolver.py
 - tests/unit/world/test_perc02a_senses_signals_night.py
+- src/engine/perceived_neighbours.py
+- src/engine/power_judgement.py
+- tests/integration/campaigns/test_catalog_entity_spawn_wiring.py
+- tests/mechanic_scenarios/test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py
+- tests/mechanic_scenarios/test_conflict04_movement_layer.py
+- tests/unit/combat/test_chokepoint_hold.py
+- tests/unit/core/test_decision_bids.py
+- tests/unit/engine/decision/test_goal_layer.py
+- tests/unit/engine/test_combat_relation_projection.py
+- tests/unit/engine/test_lodging_kernel_is_pinned.py
+- tests/unit/strategic/test_expanded_goals.py
+- tests/unit/strategic/test_retreat_ends_with_its_threat.py
+- tests/unit/tactical/test_attacker_outranks_group_target.py
+- tests/unit/tactical/test_low_hp_retreat_gate.py
+- tests/unit/tactical/test_surv07_hunt_project_grid.py
+- tests/unit/tactical/test_surv07_precedence_grid.py
+- agent-working/tickets/todos/TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY.md
 
 ## Completion Summary
 Not complete. PR 1 and PR 2 step 2.3 are implemented locally: the tactical pass makes its four actions from one scored comparison and writes the held intent. Steps 2.4 to 2.8 and the unrun or unrestated tests remain.
