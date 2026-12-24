@@ -1,5 +1,5 @@
 """
-tests/unit/entity/test_phase6_reward_ledger_component.py
+tests/unit/entity/test_reward_ledger_component.py
 
 Phase 6 — RewardLedgerComponent dataclass tests.
 """

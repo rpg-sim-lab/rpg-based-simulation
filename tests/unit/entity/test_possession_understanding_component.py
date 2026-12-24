@@ -1,5 +1,5 @@
 """
-tests/unit/entity/test_phase6_possession_understanding_component.py
+tests/unit/entity/test_possession_understanding_component.py
 
 Phase 6 — PossessionUnderstandingComponent dataclass tests.
 """

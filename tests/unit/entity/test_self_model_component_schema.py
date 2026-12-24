@@ -1,5 +1,5 @@
 """
-tests/unit/entity/test_phase2_self_model_components.py
+tests/unit/entity/test_self_model_component_schema.py
 
 Phase 2 — Self Model Component Schema tests.
 Covers: default construction, canonical serialisation stability,
