@@ -2,8 +2,8 @@
 (TCK-20261011-SPECIES-HOSTILITY-METAMORPHIC-TEST-USES-A-PAIR-SPECIES-RELATIONS-STILL-GOVERNS).
 
 A wolf is a wild creature, so species_relations and faction verdicts never decide whom it fights: appraisal does. A hungry wolf regards prey it
-out-bands as PREDATION and a sated one regards it as nothing. By the designer's ruling (a), a wolf never hunts a PERSON in M0: a tie in kind
-bands resolves to cannot-overcome, so a person is not prey to it. The check is therefore wolves against the herd, not against people.
+out-bands as PREDATION and a sated one regards it as nothing. A healthy PERSON is not prey to it: a tie in kind
+bands resolves to cannot-overcome (a badly hurt one is, see tests/mechanic_scenarios/test_hungry_wolf_meets_a_wounded_person.py). The check is wolves against the herd.
 Entities come from the compiled `frontier_living_world`, so no synthetic kinds stand in for content."""
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def test_a_hungry_wolf_regards_the_herd_as_prey_and_a_sated_one_does_not(world):
     assert appraise(_with_hunger(wolf, SATED), herd, state=clock(False, None)) is not Relation.PREDATION
 
 
-def test_a_hungry_wolf_does_not_regard_a_person_as_prey_because_a_tie_in_kind_bands_cannot_be_overcome(world):
+def test_a_hungry_wolf_does_not_regard_a_healthy_person_as_prey_because_a_tie_in_kind_bands_cannot_be_overcome(world):
     wolf = _with_hunger(_species(world, "wolf"), HUNGRY)
     person = _beside(_species(world, "human"), wolf, 2.0)
     assert appraise(wolf, person, state=clock(False, None)) is not Relation.PREDATION

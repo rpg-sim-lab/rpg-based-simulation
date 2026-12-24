@@ -236,7 +236,7 @@ def classify(
 
     job_paths = parse_workflow_job_paths(workflow_path)
     soft_paths = parse_regression_policy_soft_paths(policy_path)
-    diff_result = run_command(["git", "diff", "--name-only", f"{base_ref}..HEAD"])
+    diff_result = run_command(["git", "diff", "--name-only", f"{base_ref}...HEAD"])
     changed_files = diff_result.stdout.splitlines() if diff_result.returncode == 0 else []
 
     per_job = [
