@@ -742,3 +742,19 @@ def test_many_blocks_split_into_comments_each_under_the_limit():
 def test_failure_messages_are_read_from_the_step_files(tmp_path):
     _junit(tmp_path / "slow_tests.xml", [("a.b", "one", "fail"), ("a.b", "two", "pass")])
     assert srr.failure_messages(tmp_path) == {"a.b::one": "boom"}
+
+
+def test_the_report_says_why_a_listed_test_is_unowned_and_judges_a_carried_red_by_name():
+    test_id = "tests.perf.test_perf_combat::test_a"
+    known = [{**KNOWN[0], "message_contains": ["drifted"]}]
+    client = FakeClient([_issue_with({})])
+    result = _run(client, {test_id: "slow tests"}, known=known, messages={test_id: "ZeroDivisionError: `x`"})
+    body = client.updated[-1][2]
+    assert "**UNOWNED** (listed for `TCK-PERF`" in body and "ZeroDivisionError: 'x'" in body
+    assert result.exit_code == 1 and any(test_id in w and "ZeroDivisionError" in w for w in result.warnings)
+    owned = FakeClient([_issue_with({})])
+    assert _run(owned, {test_id: "slow tests"}, known=known, messages={test_id: "scores drifted"}).exit_code == 0
+    carried = FakeClient([_issue_with({test_id: "slow tests"})])
+    _run(carried, {}, steps=ALL_STEPS - {"slow tests"}, known=known, messages={})
+    assert "**UNOWNED**" not in carried.updated[-1][2]
+

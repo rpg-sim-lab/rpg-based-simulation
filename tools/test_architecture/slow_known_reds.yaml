@@ -4,7 +4,9 @@
 # kind: broken|flaky. A failing test matching no entry is UNOWNED, and one matching an entry past expires_on is
 # EXPIRED; both make the run red. A pattern that matches nothing failing is listed as a stale mapping.
 # Re-date, fix or delete an entry deliberately: expiry exists to force that decision. Dates are the reviewer's
-# proposal (2026-10-07); the owner can change them. tests/unit/tools/test_slow_regression_report.py lints this file.
+# proposal (2026-10-07); the owner can change them. An entry may also name its failure in `message_contains` (texts): then it owns
+# the test only when the failure message contains one of them (and none of `message_excludes`), so a crash or timeout in the
+# same test is UNOWNED. tests/unit/tools/test_slow_regression_report.py lints this file.
 # ORDER MATTERS: a test id resolves to the FIRST entry whose pattern matches it, so a narrower entry must come
 # before any broader pattern that also covers it (the lint rejects an entry shadowed by an earlier one). The
 # corpus catch-all is therefore last.
@@ -43,6 +45,11 @@ known_reds:
     added_on: "2026-12-21"
     expires_on: "2027-01-15"
     kind: broken
+    message_contains:
+      - "pillar gained data"
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
     note: "UNOWNED in Slow run 50603342732 (main 156536773); reproduced on c06874b56 CONTROL; cell at min_events (2-3 events). Owner exemption #1093 7897963334 (a broken-kind owner for a corpus guard retired at the combined re-anchor)."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_1000t_cognition_grade_stability"
     ticket: TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED
@@ -50,6 +57,11 @@ known_reds:
     added_on: "2026-12-21"
     expires_on: "2027-01-15"
     kind: broken
+    message_contains:
+      - "pillar gained data"
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
     note: "UNOWNED in Slow run 50603342732 (main 156536773); reproduced on c06874b56 CONTROL; cell at min_events (2-3 events). Owner exemption #1093 7897963334 (a broken-kind owner for a corpus guard retired at the combined re-anchor)."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed123_500t_cognition_grade_stability"
     ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
@@ -57,6 +69,12 @@ known_reds:
     added_on: "2026-12-23"
     expires_on: "2027-01-31"
     kind: broken
+    message_contains:
+      - "drifted beyond anchor band"
+      - "outside tolerance of anchor_score="
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
     note: "Moved by R3b (#1249): COGNITION no-data (2 events) on base d4b3f3b4c, B 0.0048 (3 events) on head 3b57a3401 (SimQ runs 51262671299 base, 51262664974 head). Owner #1093 7984251615; removed when the re-pin lands."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_urban_political_seed42_1000t_social_grade_stability"
     ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
@@ -64,6 +82,12 @@ known_reds:
     added_on: "2026-12-23"
     expires_on: "2027-01-31"
     kind: broken
+    message_contains:
+      - "drifted beyond anchor band"
+      - "drifted beyond evidence-derived score tolerance"
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
     note: "Moved by R3b (#1249): SOCIAL 29.905 on base d4b3f3b4c, 13.776 on head 3b57a3401 (SimQ runs 51262671299 base, 51262664974 head). Owner #1093 7984251615; removed when the re-pin lands."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_living_world_seed123_200t_combat_narrative_grade_stability"
     ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
@@ -71,6 +95,12 @@ known_reds:
     added_on: "2026-12-23"
     expires_on: "2027-01-31"
     kind: broken
+    message_contains:
+      - "drifted beyond anchor band"
+      - "drifted beyond evidence-derived score tolerance"
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
     note: "Moved by R3b (#1249): COMBAT 0.281 to 0.345 and NARRATIVE 2.763 to 3.030, base d4b3f3b4c to head 3b57a3401 (SimQ runs 51262671299 base, 51262664974 head). Owner #1093 7984251615; removed when the re-pin lands."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability"
     ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
@@ -78,6 +108,12 @@ known_reds:
     added_on: "2026-12-24"
     expires_on: "2027-01-31"
     kind: broken
+    message_contains:
+      - "drifted beyond anchor band"
+      - "drifted beyond evidence-derived score tolerance"
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
     note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 2.95 on main 282d72a37, 2.21 on the fix 04bd65ffe (pin 2.82; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed42_200t_narrative_grade_stability"
     ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
@@ -85,6 +121,12 @@ known_reds:
     added_on: "2026-12-24"
     expires_on: "2027-01-31"
     kind: broken
+    message_contains:
+      - "drifted beyond anchor band"
+      - "drifted beyond evidence-derived score tolerance"
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
     note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 2.98 on main 282d72a37, 2.07 on the fix 04bd65ffe (pin 2.98; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_marches_seed42_200t_narrative_grade_stability"
     ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
@@ -92,4 +134,10 @@ known_reds:
     added_on: "2026-12-24"
     expires_on: "2027-01-31"
     kind: broken
+    message_contains:
+      - "drifted beyond anchor band"
+      - "drifted beyond evidence-derived score tolerance"
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
     note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 3.80 on main 282d72a37, 2.65 on the fix 04bd65ffe (pin 3.53; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
