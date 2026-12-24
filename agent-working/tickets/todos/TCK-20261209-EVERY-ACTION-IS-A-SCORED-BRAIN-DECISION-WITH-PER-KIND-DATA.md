@@ -95,7 +95,11 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 - Runs need an S9 and pushes an S10. Test-expectation and value changes are owner asks.
 
 ## Durable state, lifecycle and clocks
-Per the design; none is expected beyond the existing project and trace records.
+Design v3 adds two durable records in slice 1, each in its checkpoint, state hash and merge rule, left out of the hash when empty:
+- the held intent on the task component: action, optional typed subject, since which tick. Only the brain writes it; every brain decision writes or clears it, and it can outlive the task.
+- a count of hits taken since first fleeing, per opponent, on the fight record. Only the fight-record patch writes it, and it ends with the fight.
+
+Slice 1 lands as two PRs (rpg-planner, 2026-12-24): the data, arithmetic and records first with nothing calling them, then the whole switch-over with its scenario. The slice also builds the flight hold (owner #1093 8025134361): TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS and TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS close with it, with their strict xfails.
 
 ## Problem
 A fixed reflex list decides some actions before the brain, the same for every kind, so trade-offs cannot be reasoned or balanced.
