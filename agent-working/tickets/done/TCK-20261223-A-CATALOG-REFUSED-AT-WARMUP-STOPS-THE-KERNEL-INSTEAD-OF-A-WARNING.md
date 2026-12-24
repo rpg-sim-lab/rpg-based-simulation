@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING
-phase: open
+phase: done
 date: 2026-12-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A catalog that fails its load checks stops the kernel from starting, instead of being logged and used
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 4; src 20-60; layers 2
@@ -111,7 +111,13 @@ What was built:
 - Limits: in docs/engine/kernel.md. The independent review ran each one. The largest: the item registries are filled at import, so an items file that is unreadable then and repaired before the kernel is built gives a kernel with an empty item table. Not closed here: it needs a rule for when the registries are seeded again, which is a question for rpg-planner-ubuntu.
 
 ## Test Summary
+- Refusal tests: 54 of them fail on main's code and all pass here. They cover a guild tie, a too short engagement hold, a rejected field, a missing required file, an unreadable file of every registered family, and no thread or consumer left behind.
+- Real kernel, 200 ticks, seed 42, main a8d691181 against this branch: every per-tick hash is equal in frontier_marches (last 8a7f8966a672) and in the hand-built shop scene (last 3129246a156a). Control, items.yaml unreadable: main runs all 200 ticks on 19 items from the item code; here no kernel is built and the error names the file.
+- 891 passed, 65 skipped, 1 xfailed in the unit and integration files that build a kernel (before the last merge of main); 1552 passed in architecture, content, core and the danger-report tests (after it). Slow tests were not run here.
+- Independent review: the core change is sound. Its five findings are answered in the docs text and the limits; none needed a code change.
 
 ## Files Changed
+src/content/{repository,warmup}.py, src/engine/{kernel,behavior_consumers}.py, the refusal test, kernel.md, pipeline_contract.md, items_and_inventory.md, divergences 2.287 and 2.289, INFRA-202.
 
 ## Completion Summary
+A kernel whose shipped content is refused is not built, and the error says what is wrong. No behaviour changes on the shipped content.
