@@ -232,6 +232,19 @@ After the merge of main 282d72a37 (8d), rpg-implementer-ubuntu, 2026-12-23, this
 Kit smoke, 2026-12-24, this host: crowded_frontier 42, 200 ticks, spied and plain twin equal on base and head, 0 spy errors.
 Correction, same day: that smoke did not show that the join spy works. Its per-body rows were empty on both arms (the probe calls `on_end` for reader spies only, and this spy is a patch spy). The spy is repaired for the final cells, also records how long each join goal is held, and its smoke must show body rows. No result was taken from the empty rows.
 
+Repaired kit (`guild-join-c-final`), smoke PASSED 2026-12-24 on this host, base 16a5ac86d, head f2ae46a89, 200 ticks: crowded_frontier 42 and urban_political 123, twins equal on both arms, 0 spy errors, 3 body rows per cell. On urban_political all 200 state hashes equal the trace above on both arms, and the joins, goal ticks and hall distances of heroes 23 and 24 agree with it. The spy and the readers are frozen from here; sha256:
+
+| File | sha256 |
+|---|---|
+| guild_join_counts.py | fb55a2c2a76936455ce23541d3ced5f27455fe51d87a2716d10572f1f9b4f355 |
+| stop_rules.py | 872262f57d178bfc18a8d643aec1de43cf9e78f3dd351853721223770ecd8805 |
+| smoke_read.py | 828281c1c61b583d702a1ac87de35c61f172b30a66b4791e252876e981eec90e |
+| run.sh | 9756586a23e097acec02ae66c6affaa4f90cd477ece0ac91cc9886d693824bf1 |
+| check_long.sh | 1d7b7067d7244c6911f3397b34056a9865031e5328172e166833d47500a8c6f3 |
+| tools/rpg_measure/behaviour_probes/cell_probe.py | 46bef5aae3d038d2cb35d42f64737b1c399b0f3b71232e8b04703911ef658ad4 |
+
+Rule 2 (visits at zero) counts visits completed at the building. It stops only at 0 visits in 1,000 or more living ticks of the members where the rate of the base arm gives 3 or more; the pooled test over the hall cells is binding.
+
 ## Files Changed
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
 
