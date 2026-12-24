@@ -41,6 +41,7 @@ While building TCK-20261020-ENTITY-LIST-RETURNS-A-BOUNDED-SUMMARY-NOT-THE-FULL-D
 - The Inspect panel shows live entity detail and quest history from the v1 API, with a test.
 
 ## Related Tickets
+- TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES (2026-12-24, rpg-planner: this ticket is done and closed inside that one)
 - TCK-20261020-ENTITY-LIST-RETURNS-A-BOUNDED-SUMMARY-NOT-THE-FULL-DETAIL
 
 ## Related Docs
