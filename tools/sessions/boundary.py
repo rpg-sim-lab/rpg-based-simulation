@@ -173,12 +173,10 @@ def write_event(record: dict, data_dir: Path | None = None, family: str = "role_
         sys.path.insert(0, str(_REPO_ROOT / "tools" / "agent-monitoring"))
         from writer import write_line
 
-        from tools.agent_working_paths import AGENT_MONITORING
-
         now = datetime.now(timezone.utc)
-        base = Path(data_dir) if data_dir is not None else Path(AGENT_MONITORING) / "data"
-        from monitoring_batch_identifier import resolve_write_target
+        from monitoring_batch_identifier import data_root, resolve_write_target
 
+        base = Path(data_dir) if data_dir is not None else data_root()
         week = now.strftime("%G-W%V")
         target = base / week / resolve_write_target(family.removesuffix(".jsonl"), iso_week=week).name
         target.parent.mkdir(parents=True, exist_ok=True)

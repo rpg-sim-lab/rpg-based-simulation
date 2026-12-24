@@ -99,6 +99,23 @@ def sanitize_for_filename(identifier: str) -> str:
     return identifier.replace("/", "-")
 
 
+def checkout_root(start: Path) -> Path | None:
+    """The nearest folder at or above `start` that holds `.git`; None outside a repository. File reads only."""
+    absolute = start.absolute()
+    return next((folder for folder in (absolute, *absolute.parents) if (folder / ".git").exists()), None)
+
+
+def data_root(cwd: Path | None = None) -> Path:
+    """The checkout's `agent-working/agent-monitoring/data`, also when `cwd` (default: the process's) is a subfolder.
+
+    Without `cwd` the path stays relative when the process is at the root, or in no repository."""
+    here = cwd if cwd is not None else Path.cwd()
+    root = checkout_root(here)
+    if root is None or root == here.absolute():
+        root = cwd if cwd is not None else Path(".")
+    return root / AGENT_MONITORING / "data"
+
+
 def _real_gitdir(cwd: Path) -> Path | None:
     """Resolve the real git directory for `cwd`, handling both a plain `.git` directory (a normal
     checkout) and a `.git` gitlink FILE containing `gitdir: <path>` (this repo's normal mode --
@@ -221,8 +238,11 @@ def resolve_batch_identifier(cwd: Path | None = None) -> str:
        sidecar, no reflog entry either): a clearly-labeled `detached-<sha>` identifier, with a
        printed warning. Never returns an empty string or any value that collapses onto the bare
        shared filename.
+
+    A `cwd` below the checkout's root counts as the root (`checkout_root`).
     """
-    resolved_cwd = cwd if cwd is not None else Path.cwd()
+    given_cwd = cwd if cwd is not None else Path.cwd()
+    resolved_cwd = checkout_root(given_cwd) or given_cwd
     cache_key = str(resolved_cwd)
     if cache_key in _cache:
         return _cache[cache_key]
@@ -277,10 +297,7 @@ def resolve_write_target(kind: str, iso_week: str | None = None, cwd: Path | Non
     `cwd` is used to resolve the batch identifier (the `.git` lookup) and, when explicitly
     given (tests, pointing at a scratch repo), anchors the returned path there too. When omitted
     (every real call site), identifier resolution uses the real process `Path.cwd()` but the
-    returned path stays relative -- `Path("agent-working/agent-monitoring/data") / ...` -- matching every
-    existing call site's own convention (all of them already assume cwd is the repo root)."""
-    identifier_cwd = cwd if cwd is not None else Path.cwd()
+    returned path stays relative -- `Path("agent-working/agent-monitoring/data") / ...` -- when the process is
+    at the repo root. From a subfolder both parts use the root (`data_root`)."""
     week = iso_week if iso_week is not None else datetime.now(timezone.utc).strftime("%G-W%V")
-    identifier = resolve_batch_identifier(identifier_cwd)
-    base = cwd if cwd is not None else Path(".")
-    return base / AGENT_MONITORING / "data" / week / f"{identifier}.{kind}.jsonl"
+    return data_root(cwd) / week / f"{resolve_batch_identifier(cwd)}.{kind}.jsonl"
