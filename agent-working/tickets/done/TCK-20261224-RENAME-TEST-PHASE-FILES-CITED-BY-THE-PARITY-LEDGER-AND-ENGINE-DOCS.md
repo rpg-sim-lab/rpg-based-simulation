@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261224-RENAME-TEST-PHASE-FILES-CITED-BY-THE-PARITY-LEDGER-AND-ENGINE-DOCS
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Rename the test_phase files that the parity ledger or engine docs cite
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -75,9 +75,13 @@ N/A: file names carry only a build-phase number, against #715 7181423761; no one
 Revert the commit of a batch.
 
 ## Implementation Notes
+Ledger and engine lines change paths only. The integration determinism file is test_rng_boundary_and_seed_determinism.py (rpg-planner's name). The mutation record's measurement is unchanged; its two path lists (tests.files, selection.rule_files) follow two file renames. Left as written: that record's reproduction command, test fixtures, docs/audits, docs/archive, docs/compliance/checklist.md and agent-working history.
 
 ## Test Summary
+rpg_light on the name guard and the tools tests that read the changed files: 172 passed. The renamed tests are not run locally; the proof is CI, per-job passed and skipped against main (not yet run when this ticket was closed).
 
 ## Files Changed
+33 renames under tests/; docs/parity_ledger (paths only); docs/engine/contracts/substrate_baseline_contract.md; docs/engine/performance_contract.md; docs/guidelines/intentional_divergences.md; docs/performance/{gate_conformance.yaml,performance_clause_inventory.md}; docs/simulation contracts; docs/architecture and docs/plans lines naming the files; .claude/workflows/implement-ticket.js (comment); experiments/loop/PROPOSAL.md; tests/mutation/baselines/src_systems_social_appraisal_v1.json.
 
 ## Completion Summary
+Batches 7 and 8 renamed. Two files stay in KNOWN_OFFENDERS with a comment.

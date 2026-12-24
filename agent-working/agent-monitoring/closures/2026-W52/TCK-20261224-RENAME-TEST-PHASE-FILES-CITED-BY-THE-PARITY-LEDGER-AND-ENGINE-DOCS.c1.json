@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "4bb166c53217c14a5063c283639e3fd590a6bed6",
+  "close_ts": "2026-12-24T10:15:35Z",
+  "closure_id": "TCK-20261224-RENAME-TEST-PHASE-FILES-CITED-BY-THE-PARITY-LEDGER-AND-ENGINE-DOCS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-RENAME-TEST-PHASE-FILES-CITED-BY-THE-PARITY-LEDGER-AND-ENGINE-DOCS",
+    "claude-TCK-20261224-RENAME-TEST-PHASE-FILES-CITED-BY-THE-PARITY-LEDGER-AND-ENGINE-DOCS-1798107333908"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47e904c2-b9fa-4013-a786-9c154de86ebf": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "47e904c2-b9fa-4013-a786-9c154de86ebf"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-RENAME-TEST-PHASE-FILES-CITED-BY-THE-PARITY-LEDGER-AND-ENGINE-DOCS",
+  "tier": "hotfix",
+  "writer": "hand"
+}
