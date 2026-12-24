@@ -536,6 +536,9 @@ retro batches are not exceptions: they get a ticket of their own, or ride in the
 
 **SimQ coverage (owner decision, #1093 7608097334).** A PR whose diff touches `src/` states in `## SimQ coverage` which SimQ event or pillar covers the behaviour it adds or changes, or "none, on purpose, because ...". `pr_render.py` writes `n/a: no src/ change` without `src/` and an UNFILLED placeholder with it; `pr_body_lint.py` reads the PR's changed files (`gh api .../pulls/N/files` in `pr-body-lint.yml`) and fails a template-shaped body of a `src/` PR whose section is absent, empty, still the placeholder, or still the `n/a: no src/ change` text from a body rendered before the branch's first `src/` commit; a PR with no `src/` path passes whatever the section says, and an unreadable file list warns and passes. An open `src/` PR made before this landed fails the lint on its next push until its body is re-rendered. The fresh-eyes reviewer judges whether what is written is right.
 
+**Watch line (#1093 8039611449; optional, blocks nothing).** A PR that changes game behaviour can add to `## Review notes`, as a plain line (the bracket part is optional):
+`Watch: <what a full world should show>. Wrong if: <what would be wrong> [count=<event>; wrong=<event>]`
+
 **Ride-along (owner rule, 2026-11-11, #715 6793205403).** Small no-code changes ride in the next PR on their track instead of a PR of their own: doc wording, monitoring week close-outs and re-closes, and glossary, registry or summary text. Each still closes its own ticket. A PR stands alone only when it changes `src/` behaviour, carries evidence (a measurement or proof run the PR is for), unblocks a seat that is waiting on it, or is the only open PR on its track. Why: every merge costs a full CI run, an owner merge, and a REGISTRY resync for every other open PR.
 
 **At most one standalone no-code PR per track per day** (lead, 12-18, a speed-up under #1093 7836193209). This covers
