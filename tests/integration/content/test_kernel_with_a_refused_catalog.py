@@ -80,7 +80,7 @@ def test_a_field_the_schema_rejects_stops_the_kernel_naming_file_and_field(conte
         _kernel()
 
 
-def test_an_unreadable_item_file_stops_the_kernel_and_no_item_table_in_code_stands_in(content):
+def test_an_unreadable_item_file_stops_the_kernel(content):
     (content / "world/items.yaml").write_text(UNREADABLE)
     with pytest.raises(ValueError, match="world/items.yaml"):
         _kernel()

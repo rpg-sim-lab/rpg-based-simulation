@@ -4254,9 +4254,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.289 A Refused Catalog Stops The Kernel (docs/engine/kernel.md, Content Hot-Path Guard; INFRA-202; TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING)
 - **Legacy Behavior**: `Kernel.__init__` logged a failed content warmup as non-fatal and went on. A run then used a catalog installed earlier in the process, or died in its first tick with an error that did not name the file. A record its schema rejected was dropped with no message at all.
-- **New Behavior**: the content is loaded strictly and the error stops the kernel from being built. It names the file; for a rejected record also the field. The consumers get one catalog together or none.
+- **New Behavior**: the content is loaded strictly and the error stops the kernel from being built. It names the file when the file is missing or unreadable or its schema rejects a record. The behaviour consumers get one catalog together or none.
 - **Measured** (items file unreadable, 200 ticks, seed 42): before, the run went on, with the 19 items then written in the item code; now no kernel is built. Without this entry, and with that second table gone, it would have gone on with no item at all. On the shipped content every per-tick state hash is unchanged.
 - **Rationale**: **Hardened**.
 - **Verification**: `tests/integration/content/test_kernel_with_a_refused_catalog.py`.
-- **Limits**: an optional family's file may be missing or empty; its reader refuses when the value is read.
+- **Limits**: listed in docs/engine/kernel.md, Content Hot-Path Guard.
 

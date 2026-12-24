@@ -33,8 +33,8 @@ Every entity can carry an `Inventory` containing items, with three dedicated equ
 > `ItemRegistry.bootstrap(...)` replaces the whole table; `bootstrap({})` leaves it empty.
 > **Without a content folder** the registries fall back to the 20 items in
 > `src/core/registries.py`, whose values equal the content's; `steel_sword`, `stone`,
-> `ancient_core` and the rest are then unknown items. No kernel can be
-> built in that case, nor **when `items.yaml` cannot be read**: the error names the file
+> `ancient_core` and the rest are then unknown items. A kernel is not
+> built while the folder is missing or **`items.yaml` cannot be read** (limits: `docs/engine/kernel.md`)
 > (TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING).
 > Before TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES both cases
 > gave 19 items written in the class body, with values of their own (iron ore 1 gold, not 12).

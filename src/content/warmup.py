@@ -34,8 +34,8 @@ class ContentWarmupService:
         occur from inside tick_once() (WORLD-CAT-004).
 
         The catalog loaded here is loaded strictly: a file or record of any shipped
-        family that does not load raises, naming the file. A refused catalog reaches
-        no consumer: what each held before stays.
+        family that does not load raises. A refused catalog reaches none of these
+        consumers: what each held before stays. Not covered here: docs/engine/kernel.md.
         """
         from src.content_semantics.faction import (
             configure_faction_semantics_service,

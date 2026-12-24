@@ -108,7 +108,7 @@ What was built:
 - `Kernel.__init__` calls the warmup first, with no `except`. It was near the end, where the recorder threads were already started.
 - The warmup loads with the existing `load_all(strict=True)`. That also refuses a duplicate id, a yaml file no family registers, a missing required file and an empty required family; the shipped content passes. In strict mode the file errors are now raised before the reproduction and risen cross-checks, which would have hidden an unreadable file behind "not declared".
 - `configure_behavior_consumers` holds the checks that can refuse, so it is called first; the faction service and the terrain costs follow.
-- Limit: an optional family's file (`required=False`: every settings file) may be missing or empty; its reader refuses when the value is read.
+- Limits: in docs/engine/kernel.md. The independent review ran each one. The largest: the item registries are filled at import, so an items file that is unreadable then and repaired before the kernel is built gives a kernel with an empty item table. Not closed here: it needs a rule for when the registries are seeded again, which is a question for rpg-planner-ubuntu.
 
 ## Test Summary
 
