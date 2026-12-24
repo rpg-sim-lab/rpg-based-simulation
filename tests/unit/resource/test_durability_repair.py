@@ -84,21 +84,16 @@ class TestBrokenEquipmentImpact:
 
     def test_broken_weapon_reverts_range(self):
         """A broken weapon should revert to base range (1)."""
-        # Assume steel_sword has range > 1 or check registry
-        # For test, let's assume it has range 1.5
-        hero_ok = make_entity(slots={EquipSlot.MAIN_HAND: "steel_sword"}, durability={EquipSlot.MAIN_HAND: 100.0})
-        # Mock range if needed, or use an item that has range
-        # Let's check desert_bow
-        bow = ItemRegistry.get("desert_bow")
-        if bow and "range" in bow.properties:
-            hero_ok = make_entity(slots={EquipSlot.MAIN_HAND: "desert_bow"}, durability={EquipSlot.MAIN_HAND: 100.0})
-            stats_ok = LevelingService.recalculate_combat_stats(hero_ok.attributes, hero_ok.equipment)
-            
-            hero_broken = make_entity(slots={EquipSlot.MAIN_HAND: "desert_bow"}, durability={EquipSlot.MAIN_HAND: 0.0})
-            stats_broken = LevelingService.recalculate_combat_stats(hero_broken.attributes, hero_broken.equipment)
-            
-            assert stats_ok["range"] == bow.properties["range"]
-            assert stats_broken["range"] == 1 # Base range
+        bow = ItemRegistry.get("basic_bow")
+        assert bow.properties["range"] > 1, "the bow must reach further than the base range, or this proves nothing"
+        hero_ok = make_entity(slots={EquipSlot.MAIN_HAND: "basic_bow"}, durability={EquipSlot.MAIN_HAND: 100.0})
+        stats_ok = LevelingService.recalculate_combat_stats(hero_ok.attributes, hero_ok.equipment)
+
+        hero_broken = make_entity(slots={EquipSlot.MAIN_HAND: "basic_bow"}, durability={EquipSlot.MAIN_HAND: 0.0})
+        stats_broken = LevelingService.recalculate_combat_stats(hero_broken.attributes, hero_broken.equipment)
+
+        assert stats_ok["range"] == bow.properties["range"]
+        assert stats_broken["range"] == 1 # Base range
 
 class TestRepairMechanism:
     def test_repair_cost_calculation(self):
