@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P2
 audience: agent
 ticket_id: TCK-20261029-KERNEL-IMPORTS-SIMQ-WIRING-INSTEAD-OF-RECEIVING-IT-FROM-ITS-COMPOSITION-ROOT
-phase: open
+phase: done
 date: 2026-10-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Kernel imports src.simulation_quality.wiring (a grandfathered engine -> simulation_quality edge) instead of receiving the quality wiring from its composition root
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -65,3 +65,6 @@ Filed on the rpg-planner seat; not dispatched.
 ## Files Changed
 
 ## Completion Summary
+Twin of TCK-20261019-D80B-ENGINE-STOPS-IMPORTING-SIMQ-POST-APPLY-OBSERVER-HOOK, which has the same goal and a wider hook. Not fixed: `src/engine/kernel.py` still imports `src.simulation_quality.wiring`. What this ticket had and D80B lacked (list the construction sites, delete the baseline line, equal score file) is copied into D80B in the same change.
+
+Closed by rpg-planner, 2026-12-24.
