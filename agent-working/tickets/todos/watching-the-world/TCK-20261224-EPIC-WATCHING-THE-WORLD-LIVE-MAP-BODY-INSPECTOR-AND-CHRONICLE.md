@@ -27,15 +27,18 @@ feature
 P1
 
 ## Request Summary
+Hold (#1093 8028516695): frontend work slows until rendering is decided. Children 2 and 3 go on server side only; their panels wait in TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION; child 4 is on hold.
+
 Roadmap section 12.6, piece P0. The scene: a reviewer follows one body for a day. The map shows it move, the inspector shows why it acts, and the chronicle lists the day's deaths, kills, births and trades with causes. No logs are read.
 
 P0 was to start after the milestone 1 record. The owner let it start now (#1093 8024823309, which names it).
 
 ## Scope
 1. TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD
-2. TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES (closes TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE)
+2. TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES (server side)
 3. TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES
-4. TCK-20261224-THE-MAP-FOLLOWS-ONE-BODY-THROUGH-A-DAY
+4. TCK-20261224-THE-MAP-FOLLOWS-ONE-BODY-THROUGH-A-DAY (on hold, #1093 8028516695)
+5. TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (held, #1093 8028516695; closes TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE). The hold ends when the owner decides the rendering direction or lifts it; this epic cannot close before child 5 is done.
 
 Order: 1 first. Then 2 and 3, which may run side by side. 4 last.
 
@@ -63,6 +66,7 @@ Order: child 3's server side, then 5, then 6 and 7, then 8.
 - TCK-20261224-THE-BODY-INSPECTOR-SHOWS-WHY-A-BODY-ACTS-AND-WHAT-IT-BELIEVES
 - TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES
 - TCK-20261224-THE-MAP-FOLLOWS-ONE-BODY-THROUGH-A-DAY
+- TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION
 - TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE
 - TCK-20261123-AN-ENTITY-ITINERARY (owner direction; the saved-run side)
 - TCK-20260822-EPIC-HUD-CORE-PANEL-WIRING (parked; overlaps, see Implementation Notes)

@@ -1,8 +1,11 @@
 """Shared scenario helper: compile -> stage -> run -> observe, with an optional control arm.
 
-Level contract: docs/testing/test_taxonomy.md section 5. A scenario claims **occurrence and effect**; where
-the claim needs one, run the same scenario twice differing only in the precondition under test
-(`run_with_control`) so a pass cannot come from something unrelated to the mechanism.
+Level contract: docs/testing/test_taxonomy.md section 5; the rules a scenario file follows are in
+tests/mechanic_scenarios/README.md. `run_scenario` runs one scene; `run_with_control` runs it twice, differing
+in one thing only (the staging, or one rule switched off), and checks the staged scene of both arms first.
+
+By default a run does not depend on the host's speed: the governor is pinned (`PinnedNormalGovernor`) and the
+executor is the sequential one.
 
 The helper owns no gameplay knowledge: it neither knows a mechanic nor mutates state outside the kernel's
 own tick. Staging callables receive a state and return a NEW staged state (`dataclasses.replace`); they never mutate
@@ -12,15 +15,19 @@ the state they are given, because authoritative state is immutable (docs/core/st
 from __future__ import annotations
 
 import os
+from contextlib import nullcontext
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, ContextManager, Dict, Literal, Optional, Tuple
 
 from src.config.profiles import PROD_SMALL, RuntimeProfile
 from src.core.state import AuthoritativeState
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.checkpoint import CanonicalStateHasher
+from src.engine.executor import IWorkExecutor, LocalSequentialExecutor
+from src.engine.governor import ResourceGovernor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 DEFAULT_SEED = 42
 DEFAULT_WORLDS_DIR = os.path.join("data", "worlds")
@@ -29,6 +36,11 @@ DEFAULT_FLAGS: Dict[str, Any] = {"no_frame_pacing": True}
 Stage = Callable[[AuthoritativeState], AuthoritativeState]
 Observe = Callable[[AuthoritativeState], Any]
 Until = Callable[[AuthoritativeState], bool]
+Arm = Literal["treatment", "control"]
+SetupCheck = Callable[[AuthoritativeState, Arm], bool]
+RuleOff = Callable[[], ContextManager[object]]
+GovernorFactory = Callable[[], ResourceGovernor]
+ExecutorFactory = Callable[[], IWorkExecutor]
 
 
 @dataclass(frozen=True)
@@ -87,16 +99,23 @@ def run_scenario(
     flags: Optional[Dict[str, Any]] = None,
     trace: Optional[Observe] = None,
     until: Optional[Until] = None,
+    governor: Optional[GovernorFactory] = PinnedNormalGovernor,
+    executor: Optional[ExecutorFactory] = LocalSequentialExecutor,
 ) -> ScenarioRun:
     """Stage `state`, advance the real kernel `ticks` ticks, then observe the final authoritative state.
 
     `trace` is called on the state after every tick. `until` is checked after every tick and stops the run
-    at the first tick where it holds."""
+    at the first tick where it holds.
+
+    `governor` and `executor` are zero-argument factories, called once per run, so two runs share no object.
+    Leaving them out gives the pinned governor and the sequential executor; None means the kernel's own choice."""
     if ticks < 0:
         raise ValueError("ticks must be >= 0")
     staged = stage(state) if stage is not None else state
     kernel = Kernel(profile=profile, state=staged, rng=DeterministicRNG(seed),
-                    flags=dict(DEFAULT_FLAGS if flags is None else flags))
+                    flags=dict(DEFAULT_FLAGS if flags is None else flags),
+                    governor=None if governor is None else governor(),
+                    executor=None if executor is None else executor())
     entries = []
     ran = 0
     first_tick = None
@@ -123,22 +142,58 @@ def run_with_control(
     ticks: int,
     observe: Observe,
     stage_treatment: Stage,
+    check_setup: SetupCheck,
     stage_control: Optional[Stage] = None,
+    control_rule_off: Optional[RuleOff] = None,
     seed: int = DEFAULT_SEED,
     profile: RuntimeProfile = PROD_SMALL,
     flags: Optional[Dict[str, Any]] = None,
     trace: Optional[Observe] = None,
     until: Optional[Until] = None,
+    governor: Optional[GovernorFactory] = PinnedNormalGovernor,
+    executor: Optional[ExecutorFactory] = LocalSequentialExecutor,
 ) -> ControlledRun:
-    """Run the scenario twice from fresh states: once with the treatment staged, once with the control.
+    """Run the scenario twice from fresh states: once as the treatment, once as the control.
 
-    `build_state` is called per arm, so the arms share nothing. `stage_control=None` runs the control
-    unstaged (the mechanism's precondition absent)."""
-    def arm(staging: Optional[Stage]) -> ScenarioRun:
-        return run_scenario(build_state(), stage=staging, ticks=ticks, observe=observe, seed=seed, profile=profile,
-                            flags=flags, trace=trace, until=until)
+    `build_state` is called per arm, so the arms share nothing. The control differs in one of two ways: its
+    staging (`stage_control`; None leaves it unstaged), or `control_rule_off`, a factory of a context manager
+    that switches one rule off. With the latter the control is staged by `stage_treatment` and its kernel is
+    built, ticked, observed and shut down inside the context. Giving both raises ValueError.
 
-    return ControlledRun(treatment=arm(stage_treatment), control=arm(stage_control))
+    `check_setup(state, arm)` reads each arm's staged state, `arm` being "treatment" or "control". Both arms
+    are checked before either runs, and anything but True fails.
+
+    `governor` and `executor` are passed to `run_scenario`."""
+    if stage_control is not None and control_rule_off is not None:
+        raise ValueError("give stage_control or control_rule_off, not both: the arms may differ in one thing only")
+
+    def staged(staging: Optional[Stage], arm: Arm) -> AuthoritativeState:
+        state = build_state()
+        if staging is not None:
+            state = staging(state)
+        _require_setup(check_setup, state, arm)
+        return state
+
+    treatment_state = staged(stage_treatment, "treatment")
+    control_state = staged(stage_treatment if control_rule_off is not None else stage_control, "control")
+
+    def run(state: AuthoritativeState) -> ScenarioRun:
+        return run_scenario(state, ticks=ticks, observe=observe, seed=seed, profile=profile, flags=flags,
+                            trace=trace, until=until, governor=governor, executor=executor)
+
+    treatment = run(treatment_state)
+    with nullcontext() if control_rule_off is None else control_rule_off():
+        control = run(control_state)
+    return ControlledRun(treatment=treatment, control=control)
+
+
+def _require_setup(check_setup: SetupCheck, state: AuthoritativeState, arm: Arm) -> None:
+    try:
+        holds = check_setup(state, arm)
+    except AssertionError as exc:
+        raise AssertionError(f"setup check failed in the {arm} arm: {exc}") from exc
+    if holds is not True:
+        raise AssertionError(f"setup check failed in the {arm} arm: it returned {holds!r}, not True")
 
 
 def body_events(state: AuthoritativeState, body_id: int, category: WorldEventCategory) -> Tuple[WorldEvent, ...]:

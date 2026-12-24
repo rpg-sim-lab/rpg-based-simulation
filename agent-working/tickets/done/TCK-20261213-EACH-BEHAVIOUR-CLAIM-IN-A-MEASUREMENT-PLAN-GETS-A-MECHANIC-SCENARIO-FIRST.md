@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST
-phase: open
+phase: done
 date: 2026-12-13
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Each behaviour claim in a measurement plan gets a mechanic outcome scenario first; long multi-seed stages stay for whole-world outcomes
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -100,9 +100,13 @@ Write the rule where plans are written, prove it with one real scenario, and han
 Revert the commit; the README section and the scenario go.
 
 ## Implementation Notes
+Absorbed into TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE (owner decision #1093 8030177117). The acceptance criteria above were not worked as written.
 
 ## Test Summary
+Result: none run under this ticket; the absorbing ticket carries the tests.
 
 ## Files Changed
+- none under this ticket
 
 ## Completion Summary
+Closed as absorbed, not implemented as written. The absorbing ticket holds the guide (`tests/mechanic_scenarios/README.md`) and the worked example (`tests/mechanic_scenarios/test_a_hungry_body_eats_food_in_reach.py`). The "Scenario first" section in `tools/rpg_measure/README.md` was not written.
