@@ -14,7 +14,7 @@ import pytest
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.power_judgement import judge_power
-from tests.helpers.clock import NOON_WORLD_TIME
+from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import Arm, ScenarioRun, Stage, run_scenario, run_with_control
 
@@ -46,7 +46,7 @@ def _worker(faction: str) -> EntityState:
 
 
 def _world(*bodies: EntityState) -> AuthoritativeState:
-    return make_state(entities=bodies, tick=1, seed=42, world_time=NOON_WORLD_TIME)
+    return make_state(entities=bodies, tick=1, seed=42, world_time=DAY_WORLD_TIME)
 
 
 @dataclass(frozen=True)
@@ -116,7 +116,7 @@ def _told(victim: EntityState, source_id: Optional[int]) -> Stage:
     return apply
 
 
-SPIDER = _body(ATTACKER, 19.0, "spider", "wild_fauna", "cave_spider", hp=45, max_hp=45, atk=12, def_stat=2)
+SPIDER = _body(ATTACKER, 19.0, "spider", WOLF_PACK, "cave_spider", hp=45, max_hp=45, atk=12, def_stat=2)
 SPIDER_VICTIM = replace(SPIDER, id=VICTIM, navigation=replace(SPIDER.navigation, position=(20.0, 0.0)))
 STRONG_WOLF = _wolf(HOLDER, 25.0, hp=300, max_hp=300, atk=60, def_stat=15)
 NOTHING_NAMED = "the report names nobody"

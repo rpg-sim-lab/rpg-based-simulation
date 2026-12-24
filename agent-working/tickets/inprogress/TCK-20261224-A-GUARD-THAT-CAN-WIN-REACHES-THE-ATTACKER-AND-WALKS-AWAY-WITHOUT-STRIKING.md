@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING
-phase: open
+phase: implementation
 date: 2026-12-24
 tags: [combat, cognition]
 ---
@@ -15,7 +15,7 @@ tags: [combat, cognition]
 A guard never strikes a wild creature that is attacking somebody else, even one it can clearly beat
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
