@@ -8,7 +8,7 @@ tags: [ai, process-improvement, governance]
 
 # Owner rules in force
 
-Maintained only by the lead seat. One row per standing owner rule, with the owner comment that made it. A replaced rule stays as a row marked `SUPERSEDED BY` the newer row. One-off ticket decisions are not listed; read them on their issue. Rows are short: the owner comment holds the full wording and wins over the row. A letter after an id separates several rules from one comment.
+Maintained only by the lead seat. One row per standing owner rule, with the owner comment that made it. A replaced rule stays as a row marked `SUPERSEDED BY` the newer row. One-off ticket decisions are not listed; read them on their issue. Rows are short: the owner comment holds the full wording and wins over the row. Several rules from one comment share its row, lettered (a), (b).
 
 | id | rule | date | status |
 |---|---|---|---|
@@ -60,15 +60,9 @@ Maintained only by the lead seat. One row per standing owner rule, with the owne
 | #1093 7801867980 | The lead decides seat /clears after the note check and the counterpart check, and logs each; the owner only runs /clear | 2026-12-17 | SUPERSEDED BY #1093 7844544359 |
 | #1093 7844544359 | The lead decides seat /clears after the note and counterpart checks, without a #1093 post; the owner runs /clear | 2026-12-18 | IN FORCE |
 | #1093 7804351652 | One reset threshold (250k) for all; an implementer resets at a ticket boundary when the next full cycle will not fit | 2026-12-17 | IN FORCE |
-| #1093 7836193209 a | Evidence by risk: SMALL = CI, review, revert path; BEHAVIOUR = one standard kit run per PR; DESIGN = plan-stage review and kit. SimQ runs nightly on main | 2026-12-18 | IN FORCE |
-| #1093 7836193209 b | New process tickets are frozen except speed-ups; idle ubuntu agent-working seats take an RPG lane; APPROVED_WITH_NOTES goes to code; at most 2 plan versions | 2026-12-18 | IN FORCE |
-| #1093 7836193209 c | The lead may merge a PR with no src/, frontend/, data/, docs/mechanics, docs/engine, docs/parity_ledger or docs/world_rules change when merge_ready is READY, GitHub says MERGEABLE and a review is recorded; logged on #1093. All other merges are the owner's | 2026-12-18 | IN FORCE |
-| #1093 7880739749 a | Who decides what is in the escalation table in cross_session_messages.md; a merge-gate exception needs an override record | 2026-12-20 | IN FORCE |
-| #1093 7880739749 b | The host queue orders by written priority (host_queue.yaml), RPG first with aging; rpg-planner decides exceptions only | 2026-12-20 | IN FORCE |
-| #1093 7881373782 a | The lead keeps owner communication, the merge gate, cross-domain coordination, exceptions and spot checks; no duplicated domain checks | 2026-12-20 | IN FORCE |
-| #1093 7881373782 b | Direction: implementers become disposable workers, one bounded step and one durable run record each; planners decide the next work (rollout: 7983694718) | 2026-12-20 | IN FORCE |
-| #1093 7881373782 c | The shared brainstorm board is exploration only, never dispatch or approval | 2026-12-20 | IN FORCE |
-| #1093 7881373782 d | Debugging time box: about two informative kits or one working day, without infra failures and queue waits; more needs new evidence or a new hypothesis | 2026-12-20 | IN FORCE |
+| #1093 7836193209 | (a) Evidence by risk: SMALL = CI, review, revert path; BEHAVIOUR = one standard kit run per PR; DESIGN = plan-stage review and kit. SimQ runs nightly on main. (b) New process tickets are frozen except speed-ups; idle ubuntu agent-working seats take an RPG lane; APPROVED_WITH_NOTES goes to code; at most 2 plan versions. (c) The lead may merge a PR with no src/, frontend/, data/, docs/mechanics, docs/engine, docs/parity_ledger or docs/world_rules change when merge_ready is READY, GitHub says MERGEABLE and a review is recorded; logged on #1093. All other merges are the owner's. | 2026-12-18 | IN FORCE |
+| #1093 7880739749 | (a) Who decides what is in the escalation table in cross_session_messages.md; a merge-gate exception needs an override record. (b) The host queue orders by written priority (host_queue.yaml), RPG first with aging; rpg-planner decides exceptions only. | 2026-12-20 | IN FORCE |
+| #1093 7881373782 | (a) The lead keeps owner communication, the merge gate, cross-domain coordination, exceptions and spot checks; no duplicated domain checks. (b) Direction: implementers become disposable workers, one bounded step and one durable run record each; planners decide the next work (rollout: 7983694718). (c) The shared brainstorm board is exploration only, never dispatch or approval. (d) Debugging time box: about two informative kits or one working day, without infra failures and queue waits; more needs new evidence or a new hypothesis. | 2026-12-20 | IN FORCE |
 | #1093 7881864527 | Autonomy over coordination: no unnecessary cross-domain dependencies or micromanagement; the owner is asked only for judgment, direction or reserved authority | 2026-12-20 | IN FORCE |
 | #1093 7883066824 | Survival-rate balance gets little effort now: a shift or extinction from food scarcity or ecosystem balance is disclosed in the PR body, with no kits, tuning or owner ask. People-on-people predation and defect-caused deaths still stop. Light rebalancing of bodies that die far too fast: 8016021588 | 2026-12-20 | IN FORCE |
 | #1093 7884063169 | Up to about half of the process may be replaced or retired when it costs more than it protects, with a clear point, a reference and a rollback | 2026-12-20 | IN FORCE |
