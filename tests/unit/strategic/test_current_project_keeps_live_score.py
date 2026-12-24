@@ -36,6 +36,7 @@ def _project(pid: str = PID, kind: object = GoalKind.FATIGUE, status: ProjectSta
 
 def _entity(project: ProjectState) -> EntityState:
     entity = V2EntityBuilder(1).kind("hero").location(0.0, 0.0).cognition(max_active_projects=3).build()
+    entity = replace(entity, biological=replace(entity.biological, sleep_debt=40.0))  # tired: a fatigue project on a rested body ends before any scoring
     strategic = replace(entity.strategic, projects={project.id: project}, current_project_id=project.id, current_objective_id=f"o_{project.id}")
     return replace(entity, strategic=strategic)
 
