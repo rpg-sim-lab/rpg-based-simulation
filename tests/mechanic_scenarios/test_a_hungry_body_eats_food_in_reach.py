@@ -21,7 +21,7 @@ from tests.helpers.staging import at_time, pick_body, stage, with_needs
 
 pytestmark = [pytest.mark.domain("economy"), pytest.mark.level("mechanic_scenario")]
 
-WORLD = "frontier_living_world"
+WORLD = "frontier_extended"  # the small frontier world has no orc; this one has orcs and wolves
 HUNGRY = 85.0
 MEAT, PIECES = "raw_meat", 2
 CARCASS_ID, DEAD_ID = 1_000_000, 999_999  # no staged body has the dead one's id: the carcass is all that is left of it
