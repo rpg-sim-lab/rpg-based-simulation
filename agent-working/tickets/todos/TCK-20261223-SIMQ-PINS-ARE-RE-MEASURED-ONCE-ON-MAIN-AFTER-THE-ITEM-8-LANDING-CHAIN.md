@@ -114,6 +114,8 @@ Main after R3b, no other behaviour PR landed (rpg-planner, 2026-12-23): nightly 
 
 Consequence for the next PR of the chain: compare its rows with this run, not with 51083178143.
 
+- 2026-12-24 (rpg-planner), PARKED until the milestone 1 review: owner #1093 8024911069 has SimQ scores reviewed once per milestone.
+
 ## Test Summary
 
 ## Files Changed
