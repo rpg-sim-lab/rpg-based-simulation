@@ -32,6 +32,7 @@ from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
+from tests.unit.engine.lodging_kernel import INN_ID, REACH, hero, kernel
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
@@ -269,3 +270,62 @@ def test_a6_a_sleeping_prey_that_is_hit_wakes_and_flees(prey_species: str, seed:
     after = [r for r in rows if r["tick"] > hits[0] + 1]
     assert after and after[0]["action"] not in ("REST", "SLEEP"), f"still asleep after its next decision: {_trail(rows)}"
     assert any(r["reason"] in FLIGHT for r in after[: CADENCE + 1]), f"no flight within {CADENCE} ticks of the blow: {_trail(rows)}"
+
+
+GONE_ATTACKER = 99  # no such entity: the blow is on the record, the attacker is not there
+
+
+def _hit_in_bed(*, rested_first: bool, ticks: int = 250) -> list[Row]:
+    """One hero lodges unrested, takes a hit in bed with no attacker left, and runs on. ``rested_first`` clears its sleep debt just before the hit."""
+    k = kernel([hero(1, REACH[0], debt=20.0)], beds=1)
+    try:
+        for _ in range(5):
+            if k.state.entities[1].navigation.lodged_in == INN_ID:
+                break
+            k.tick_once()
+        body = k.state.entities[1]
+        assert body.navigation.lodged_in == INN_ID and body.biological.sleep_debt > 10.0, f"non-vacuity: not lodged and unrested: {body.navigation}"
+        hit = replace(body.combat, hp=body.combat.hp - 10, last_attacker_id=GONE_ATTACKER, last_hit_tick=k.state.tick, last_hit_damage=10,
+                      last_hit_attackers=(GONE_ATTACKER,), last_hit_damages=(10,))
+        rest = replace(body.biological, sleep_debt=0.0) if rested_first else body.biological
+        object.__setattr__(k.state, "entities", {1: replace(body, combat=hit, biological=rest)})
+        rows: list[Row] = []
+        for _ in range(ticks):
+            k.tick_once()
+            e = k.state.entities[1]
+            project = e.strategic.projects.get("p1")
+            rows.append({
+                "tick": k.state.tick, "lodged": e.navigation.lodged_in, "pos": e.navigation.position, "debt": round(e.biological.sleep_debt, 1),
+                "action": e.task.payload.get("action"), "current": e.strategic.current_project_id,
+                "project": None if project is None else (project.status.name, project.objectives[0].status.name),
+            })
+    finally:
+        k.shutdown()
+    return rows
+
+
+def _changes(rows: list[Row]) -> str:
+    """The rows where anything but the tick and the sleep debt changed."""
+    keys = ("lodged", "pos", "action", "current", "project")
+    return " | ".join(str(r) for i, r in enumerate(rows) if i == 0 or any(r[key] != rows[i - 1][key] for key in keys))
+
+
+def _completions(rows: list[Row]) -> int:
+    done = [r["project"] is not None and r["project"][0] == "COMPLETED" for r in rows]
+    return sum(1 for i, is_done in enumerate(done) if is_done and (i == 0 or not done[i - 1]))
+
+
+def test_a_lodger_hit_in_bed_and_leaving_unrested_walks_back_to_that_bed() -> None:
+    rows = _hit_in_bed(rested_first=False)
+    left = next((i for i, r in enumerate(rows) if r["lodged"] is None), None)
+    assert left is not None, f"non-vacuity: the hit never took it out of bed: {_changes(rows)}"
+    assert rows[left]["debt"] > 10.0, f"non-vacuity: it left rested: {_changes(rows)}"
+    assert any(r["lodged"] == INN_ID for r in rows[left:]), f"it never went back to the bed: {_changes(rows)}"
+    assert _completions(rows) == 1, f"the rest project completed {_completions(rows)} times: {_changes(rows)}"
+
+
+def test_a_lodger_control_rested_before_it_leaves_does_not_walk_back() -> None:
+    rows = _hit_in_bed(rested_first=True)
+    left = next((i for i, r in enumerate(rows) if r["lodged"] is None), None)
+    assert left is not None, f"non-vacuity: it never left the bed: {_changes(rows)}"
+    assert not any(r["lodged"] == INN_ID for r in rows[left:]), f"it walked back rested: {_changes(rows)}"
