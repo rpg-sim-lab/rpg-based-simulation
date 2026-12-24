@@ -141,27 +141,29 @@ def _fighting(guard, target_id):
     return dataclasses.replace(guard, strategic=dataclasses.replace(guard.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"))
 
 
-def _after_one_more_hit(guard):
+def _after_one_more_hit(guard, *others):
     """The reports the guard holds, as (victim, attacker), after it sees one more attack than its list has room for."""
-    state = _state(_bandit(), _victim(), guard)
+    state = _state(_bandit(), _victim(), guard, *others)
     return [(r.affected_id, r.source_id) for r in _reports(dr.DangerReportPhase.apply(state, _hit(state)), 3)]
 
 
-OTHER_ATTACKER = 77  # far away and not in the scene: the report about it is all the guard has
+OTHER_ATTACKER = 77  # the body being fought; it attacks nobody this tick
 
 
 def _held(sources):
     return [_report(affected=100 + i, place=(50.0 + 10 * i, 0.0), tick=50 + i, source=source, sense=DangerSense.SEEN) for i, source in enumerate(sources)]
 
 
+@pytest.mark.parametrize("attacker", [_body(OTHER_ATTACKER, "bandit_company", 7, "bandit_cutpurse"),
+                                      make_entity(OTHER_ATTACKER, kind="wolf", pos=(7.0, 0.0), properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})], ids=["person", "wolf_attacker"])
 @pytest.mark.parametrize("holder", [_guard(3, 5), make_entity(3, kind="wolf", pos=(5.0, 0.0), properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})], ids=["guard", "wolf"])
-def test_the_report_that_names_the_body_being_fought_outlives_newer_reports(holder):
+def test_the_report_that_names_the_body_being_fought_outlives_newer_reports(holder, attacker):
     others = [None] * (danger_settings().danger_reports_max - 1)
     held = _held([OTHER_ATTACKER, *others])
-    kept = _after_one_more_hit(_fighting(_with(holder, *held), OTHER_ATTACKER))
+    kept = _after_one_more_hit(_fighting(_with(holder, *held), OTHER_ATTACKER), attacker)
     assert (100, OTHER_ATTACKER) in kept and (101, None) not in kept and (VICTIM, BANDIT) in kept
-    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(_with(holder, *held))  # control: on no step it is the oldest and goes
-    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(_fighting(_with(holder, *held), OTHER_ATTACKER + 1))  # or when the step is on another body
+    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(_with(holder, *held), attacker)  # control: on no step it is the oldest and goes
+    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(_fighting(_with(holder, *held), OTHER_ATTACKER + 1), attacker)  # or when the step is on another body
 
 
 def test_when_every_report_names_the_body_being_fought_only_the_oldest_goes():
