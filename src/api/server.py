@@ -55,6 +55,7 @@ from src.api.routes import entities as entity_routes
 from src.api.routes import map as map_routes
 from src.api.routes import static as static_routes
 from src.api.routes import stats as stats_routes
+from src.api.routes import world_chronicle as world_chronicle_routes
 from src.api.tracing import setup_tracing
 from src.api.ws import stream
 from src.config.profiles import RuntimeProfile
@@ -98,6 +99,7 @@ def _register_routers(app: FastAPI, profile: RuntimeProfile) -> None:
     app.include_router(map_routes.router, prefix="/api/v1", dependencies=admitted)
     app.include_router(static_routes.router, prefix="/api/v1", dependencies=admitted)
     app.include_router(stats_routes.router, prefix="/api/v1", dependencies=admitted)
+    app.include_router(world_chronicle_routes.router, prefix="/api/v1", dependencies=admitted)
     app.include_router(quality_routes.router, prefix="/api/v1", dependencies=admitted)
 
     # Routes that carry their own full path; the observability page and its redirects come last.

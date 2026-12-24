@@ -11,8 +11,8 @@ name: Slow regression
 #
 # TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG: GitHub's schedule trigger is best-effort (a slot was
 # never created on 2026-10-08, others start up to 3.5 h late), so `slow-regression-watchdog.yml` runs
-# hourly and dispatches this workflow on main when none is queued or running and the newest run is 10 h
-# old or more. 10 h = 6 h period + 3.5 h observed lateness + 0.5 h grace; a shorter threshold would
+# hourly and dispatches this workflow on main when none is queued or running and the newest run is 16 h
+# old or more. 16 h = 12 h period + 3.5 h observed lateness + 0.5 h grace; a shorter threshold would
 # double the cost when a late scheduled run is still on its way. Rule: tools/test_architecture/slow_regression_watchdog.py.
 #
 # TCK-20261009-SLOW-REGRESSION-OFF-HOUR-AND-SKIP-UNCHANGED-MAIN: the `gate` job skips a SCHEDULED run when main's head
@@ -23,10 +23,9 @@ name: Slow regression
 
 on:
   schedule:
-    # Every 6 hours (owner decision D2): about 4 x 2 runner-hours a day. Off the hour (owner, 2026-10-09,
-    # TCK-20261009-SLOW-REGRESSION-OFF-HOUR-AND-SKIP-UNCHANGED-MAIN): GitHub delays or drops top-of-hour
-    # schedules under load, and the :00 slots here started 1.5 to 5.5 h late or never.
-    - cron: "41 2,8,14,20 * * *"
+    # Twice a day (owner #1093 8024911069). Off the hour (TCK-20261009-SLOW-REGRESSION-OFF-HOUR-AND-SKIP-UNCHANGED-MAIN): GitHub
+    # delays or drops top-of-hour schedules under load.
+    - cron: "41 10,22 * * *"
   workflow_dispatch: {}
 
 concurrency:

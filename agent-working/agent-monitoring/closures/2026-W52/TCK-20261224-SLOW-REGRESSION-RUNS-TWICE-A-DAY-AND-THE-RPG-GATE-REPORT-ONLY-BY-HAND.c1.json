@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a4c709a039811aea07ef3db77d35f20ee5c62323",
+  "close_ts": "2026-12-24T10:08:54Z",
+  "closure_id": "TCK-20261224-SLOW-REGRESSION-RUNS-TWICE-A-DAY-AND-THE-RPG-GATE-REPORT-ONLY-BY-HAND#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-SLOW-REGRESSION-RUNS-TWICE-A-DAY-AND-THE-RPG-GATE-REPORT-ONLY-BY-HAND",
+    "claude-TCK-20261224-SLOW-REGRESSION-RUNS-TWICE-A-DAY-AND-THE-RPG-GATE-REPORT-ONLY-BY-HAND-1798106922850"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-SLOW-REGRESSION-RUNS-TWICE-A-DAY-AND-THE-RPG-GATE-REPORT-ONLY-BY-HAND",
+  "tier": "hotfix",
+  "writer": "hand"
+}

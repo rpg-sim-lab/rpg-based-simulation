@@ -1,0 +1,1 @@
+{"ts":"2026-12-24T10:33:02.293405Z","event":"role_boundary","kind":"edit_outside_owns","session_id":"1db38085-c530-4b2b-b2b0-15e8d1e74cb9","session_role":"codebase-implementer","function":"implementer","domain":"codebase","tool":"Write","path":"tests/unit/engine/test_replay_manifest_reports_lost_ticks.py","owner_domains":["rpg"],"owner_seats":["rpg-planner"]}

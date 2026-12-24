@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "9fabe2a8cef25702f3b3f8389f99c444cae86c34",
+  "close_ts": "2026-12-24T10:35:00Z",
+  "closure_id": "TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN",
+    "claude-TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN-1798108498235"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "256e3b2d-4060-4394-91ab-9e3533656b70": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "256e3b2d-4060-4394-91ab-9e3533656b70"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN",
+  "tier": "standard",
+  "writer": "hand"
+}

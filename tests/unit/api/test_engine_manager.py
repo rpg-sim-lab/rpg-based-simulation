@@ -7,8 +7,10 @@ Covers:
 - `is_thread_alive` reflecting the real background thread's lifecycle.
 - `get_health_status()`'s three states: unhealthy (dead thread), degraded (stale tick while
   alive and not paused), ok (healthy, or paused-but-stale which must NOT be degraded).
-- `total_spawned`/`total_deaths` incremented once per tick via a new_ids/dead_ids set-diff on
-  `state.entities.keys()`, and zeroed by `reset()`.
+- `total_spawned` incremented once per tick via a new-ids set-diff on `state.entities.keys()`;
+  `total_deaths` counting each body once, when first seen dead (TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES);
+  both zeroed by `reset()`.
+- the after-tick step settling a chronicle death row's late cause from the body's death record.
 """
 import dataclasses
 import time
@@ -18,6 +20,7 @@ from src.api.engine_manager import V2EngineManager
 from src.config.profiles import PROD_DEFAULT
 from src.core.builder import V2EntityBuilder
 from src.engine.kernel import Kernel
+from src.observability.events import SimulationEvent
 
 
 def _poll_until(predicate, timeout=2.0, interval=0.01):
@@ -166,28 +169,108 @@ def test_engine_manager_total_spawned_incremented_on_new_entity():
         manager.stop()
 
 
-def test_engine_manager_total_deaths_incremented_on_removed_entity():
-    manager = V2EngineManager(PROD_DEFAULT, seed=42)
-    removed = {"done": False}
+def _kill_in_place(entity):
+    return dataclasses.replace(entity, combat=dataclasses.replace(entity.combat, alive=False))
+
+
+def _living_id(state):
+    return next(eid for eid, ent in sorted(state.entities.items()) if getattr(ent, "combat", None) is not None and ent.combat.alive)
+
+
+def _run_steps(manager, steps):
+    """Patch tick_once with ``steps`` (each takes the old state, returns the new one), run them, then stop."""
+    calls = {"n": 0}
 
     def _side_effect():
         old = manager._kernel._state
-        if not removed["done"]:
-            removed["done"] = True
-            removed_id = next(iter(old.entities))
-            entities = {k: v for k, v in old.entities.items() if k != removed_id}
-            manager._kernel._state = dataclasses.replace(old, entities=entities, tick=old.tick + 1)
-        else:
-            manager._kernel._state = dataclasses.replace(old, tick=old.tick + 1)
+        step = steps[calls["n"]] if calls["n"] < len(steps) else (lambda st: st)
+        calls["n"] += 1
+        manager._kernel._state = dataclasses.replace(step(old), tick=old.tick + 1)
 
-    try:
-        with patch.object(Kernel, "tick_once", side_effect=_side_effect):
-            manager.start()
-            assert _poll_until(lambda: manager.total_deaths >= 1)
-            assert manager.total_deaths == 1
-            assert manager.total_spawned == 0
-    finally:
-        manager.stop()
+    with patch.object(Kernel, "tick_once", side_effect=_side_effect):
+        manager.start()
+        assert _poll_until(lambda: calls["n"] > len(steps) + 1)
+    manager.stop()
+
+
+def test_total_deaths_counts_a_body_that_dies_in_place_once():
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    victim = _living_id(manager._kernel._state)
+    die = lambda st: dataclasses.replace(st, entities={**st.entities, victim: _kill_in_place(st.entities[victim])})
+    _run_steps(manager, [die])
+    assert manager.total_deaths == 1
+
+
+def test_total_deaths_counts_a_dead_body_removed_later_once():
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    victim = _living_id(manager._kernel._state)
+    die = lambda st: dataclasses.replace(st, entities={**st.entities, victim: _kill_in_place(st.entities[victim])})
+    remove = lambda st: dataclasses.replace(st, entities={k: v for k, v in st.entities.items() if k != victim})
+    _run_steps(manager, [die, remove])
+    assert manager.total_deaths == 1
+
+
+def test_total_deaths_does_not_count_a_removal_without_a_mortality_event():
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    victim = _living_id(manager._kernel._state)
+    remove = lambda st: dataclasses.replace(st, entities={k: v for k, v in st.entities.items() if k != victim})
+    _run_steps(manager, [remove])
+    assert manager.total_deaths == 0
+
+
+def test_total_deaths_never_counts_a_living_body_removed_even_with_a_mortality_event():
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    victim = _living_id(manager._kernel._state)
+
+    def remove(st):
+        manager.chronicle.on_events([SimulationEvent(event_type="demographic_mortality", event_category="lifecycle", tick=st.tick + 1, entity_id=victim,
+                                                     severity="INFO", source_system="test", message="", payload={"cause": "OLD_AGE"})])
+        return dataclasses.replace(st, entities={k: v for k, v in st.entities.items() if k != victim})
+
+    _run_steps(manager, [remove])
+    assert manager.total_deaths == 0
+
+
+def test_after_a_tick_an_unknown_death_cause_is_settled_from_the_death_record():
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    victim = _living_id(manager._kernel._state)
+
+    def die(st):
+        manager.chronicle.on_events([SimulationEvent(event_type="body_died", event_category="lifecycle", tick=st.tick + 1, entity_id=victim,
+                                                     severity="INFO", source_system="test", message="", payload={"cause": "unknown"})])
+        body = _kill_in_place(st.entities[victim])
+        body = dataclasses.replace(body, lifecycle=dataclasses.replace(body.lifecycle, death_reason="HAZARD"))
+        return dataclasses.replace(st, entities={**st.entities, victim: body})
+
+    _run_steps(manager, [die])
+    rows = [r for d in manager.chronicle.days()[0] for r in d.rows.values() if r.body_id == victim]
+    assert [r.cause for r in rows] == ["HAZARD"]
+
+
+def test_total_deaths_does_not_count_a_body_already_dead_at_build():
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    state = manager._kernel._state
+    victim = _living_id(state)
+    manager._kernel._state = dataclasses.replace(state, entities={**state.entities, victim: _kill_in_place(state.entities[victim])})
+    manager._death_tally.seed(manager._kernel._state)
+    _run_steps(manager, [])
+    assert manager.total_deaths == 0
+
+
+def test_resets_keep_one_chronicle_listener_and_one_row_per_death():
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    listeners = len(manager._event_listeners)
+    manager.reset()
+    manager.reset()
+    assert len(manager._event_listeners) == listeners
+    assert manager._kernel._event_listeners is manager._event_listeners
+    died = SimulationEvent(event_type="body_died", event_category="lifecycle", tick=1, entity_id=5, severity="INFO", source_system="test",
+                           message="", payload={"cause": "COMBAT"})
+    for cb in manager._kernel._event_listeners:
+        cb([died])
+    days, _ = manager.chronicle.days()
+    assert sum(len(d.rows) for d in days) == 1
+    manager.stop()
 
 
 def test_engine_manager_reset_zeroes_spawn_death_counters():

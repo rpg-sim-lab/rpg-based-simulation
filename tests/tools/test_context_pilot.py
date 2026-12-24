@@ -12,6 +12,8 @@ from typing import Any
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("git_shard_rows")
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT))
 
@@ -228,14 +230,14 @@ def _bind(repo: Path, seat: str) -> None:
 
 @pytest.mark.parametrize(("seat", "expected"), [
     ("testing-implementer-2", ["note", None]), ("rpg-implementer-2", ["note", None]), ("rpg-implementer-4", [None, None]),
-    ("rpg-planner", ["note", None]), ("rpg-planner-ubuntu", ["note", None]), ("lead-planner", [None, None])])
+    ("rpg-planner", ["note", None]), ("rpg-planner-ubuntu", ["note", None]), ("rpg-designer", ["note", None]), ("lead-planner", [None, None])])
 def test_a_bound_numbered_seat_gets_the_note_line_once(repo: Path, seat: str, expected: list[str | None]) -> None:
     """The real binding lookup: only a listed instance is told to bring its note up to date."""
     _bind(repo, seat)
     assert [_kind(_say(repo, context)) for context in (225_000, 230_000)] == expected
 
 
-@pytest.mark.parametrize("seat", [PILOT, "rpg-implementer-ubuntu-2", "testing-implementer-2", "rpg-implementer-2", "rpg-planner", "rpg-planner-ubuntu"])
+@pytest.mark.parametrize("seat", [PILOT, "rpg-implementer-ubuntu-2", "testing-implementer-2", "rpg-implementer-2", "rpg-planner", "rpg-planner-ubuntu", "rpg-designer"])
 def test_the_hook_process_steers_a_bound_seat(repo: Path, seat: str) -> None:
     """The real script, the real binding lookup: a numbered instance gets its own note path and one row."""
     _bind(repo, seat)
