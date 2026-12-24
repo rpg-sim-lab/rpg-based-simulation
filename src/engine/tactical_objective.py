@@ -18,6 +18,7 @@ from src.core.lodging_rules import SLEEP_ACTIONS
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
 from src.core.strategic import (
+    SEARCH_TARGET_ID,
     SEEK_WORK_TARGET_ID,
     ObjectiveKind,
     ObjectiveStatus,
@@ -152,12 +153,13 @@ def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", pr
     return building_arrival_update(state, entity, project, inn)
 
 
-def _end_held_sleep(entity: "EntityState", tick: int, update: Optional[EntityUpdate]) -> Optional[EntityUpdate]:
-    """A step that walks keeps no sleep: a held SLEEP or REST ends in the same update, so the body goes (and a lodger leaves its bed).
+def _end_held_sleep(entity: "EntityState", tick: int, obj: "ObjectiveState", update: Optional[EntityUpdate]) -> Optional[EntityUpdate]:
+    """A step that walks to a known way keeps no sleep: a held SLEEP or REST ends in the same update, so the body goes (and a lodger leaves its bed).
+    A SEARCH has no known food at its end, so the body sleeps on and searches once rested.
     Only on the tick after a wake, when the pass has chosen the goal the step belongs to; on the wake tick the sleep stands.
     A walk names only a destination, so without this the held task stands, the body counts as resting and a lodger's destination
     is stripped (`lodging.suppress_stayer_movement`)."""
-    if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None:
+    if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None or obj.target == SEARCH_TARGET_ID:
         return update
     if entity.task.payload.get("action") not in SLEEP_ACTIONS or not woke_last_tick(entity, tick) or has_arrived(entity.navigation.position, update.navigation.target_set):
         return update
@@ -186,7 +188,7 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
             return None
         if _fatigue_arrival_waits(state, entity, obj, resolve, hostiles):
             return EntityUpdate(entity_id=entity.id)
-        return _end_held_sleep(entity, state.tick, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
+        return _end_held_sleep(entity, state.tick, obj, release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve)))
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
-        return _end_held_sleep(entity, state.tick, _other_objective_step(state, entity, obj, neighbors, resolve))
+        return _end_held_sleep(entity, state.tick, obj, _other_objective_step(state, entity, obj, neighbors, resolve))
     return None

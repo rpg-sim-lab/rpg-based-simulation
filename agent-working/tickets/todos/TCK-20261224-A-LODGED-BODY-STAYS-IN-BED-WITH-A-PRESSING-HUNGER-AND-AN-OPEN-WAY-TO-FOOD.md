@@ -43,6 +43,7 @@ The flight hold and the scored brain.
 
 ## Acceptance Criteria
 1. Through the real kernel, a lodged body with a pressing hunger and an open way to food gets up, walks to the food and eats, at an inn and at a home, for at least two kinds. Control: below the hunger onset it stays in bed. Control: with no known food and no gold it stays in bed.
+2. A held sleep ends for a walk to a known way, not for a SEARCH: a body with no known food sleeps on to rested and searches after (rpg-planner 2026-12-25; the goblin no-food collapsed body equals main over 1,000 ticks).
 
 Cut 2026-12-25 (rpg-planner): "and returns; the rest project completes once" was removed. Going back to the rest is decided by how the next goal is chosen, not by getting up (rows in the filed ticket): TCK-20261225-A-LODGER-THAT-GOT-UP-TO-EAT-DOES-NOT-GO-BACK-TO-ITS-REST. A body that gets up to eat may lose the rest of its paid night.
 

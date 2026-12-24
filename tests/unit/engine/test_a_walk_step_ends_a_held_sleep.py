@@ -7,7 +7,7 @@ import pytest
 from src.content.interruption_settings import interruption_settings
 from src.core.enums import Faction
 from src.core.state import BuildingState, ResourceNodeState, TaskComponent
-from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import REST_HERE_TARGET_ID, SEARCH_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.biological_needs import need_rates
 from src.engine.interruption import woke_last_tick
 from src.engine.scheduler import DeterministicScheduler
@@ -74,6 +74,13 @@ def test_a_rough_sleeper_whose_bed_became_reachable_stands_up_and_walks_to_it():
     update = _decision(_objective(target=str(BED_ID)), goal=GoalKind.FATIGUE, debt=30.0)
 
     assert update.navigation.target_set == FAR and _ends_the_sleep(update)
+
+
+@pytest.mark.parametrize("kind", [ObjectiveKind.REACH_LOCATION, ObjectiveKind.REACH_RESOURCE])
+def test_a_walk_toward_a_search_keeps_the_sleep(kind):
+    update = _decision(_objective(kind=kind, target=SEARCH_TARGET_ID))
+
+    assert not _ends_the_sleep(update)
 
 
 def test_a_rest_here_step_keeps_sleeping_and_walks_nowhere():
