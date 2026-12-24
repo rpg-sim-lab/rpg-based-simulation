@@ -3,7 +3,7 @@ name: Slow regression watchdog
 # TCK-20261008-SLOW-REGRESSION-SCHEDULE-WATCHDOG: GitHub's schedule trigger is best-effort, so a
 # `slow-regression.yml` slot is sometimes never created (2026-10-08 03:00Z) and others start 1-3.5 h
 # late. This hourly job dispatches a Slow regression run on main when none is queued or running and
-# the newest one is 10 h old or more (10 h = 6 h schedule period + 3.5 h observed lateness + 0.5 h
+# the newest one is 16 h old or more (16 h = 12 h schedule period + 3.5 h observed lateness + 0.5 h
 # grace; a shorter threshold would double the cost when a late scheduled run is still on its way).
 # It also does not dispatch when main's head was actually tested less than 24 h ago (the gate in
 # slow-regression.yml would skip that run anyway; TCK-20261009-SLOW-REGRESSION-OFF-HOUR-AND-SKIP-UNCHANGED-MAIN).
