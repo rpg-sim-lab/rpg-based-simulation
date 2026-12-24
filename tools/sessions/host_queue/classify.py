@@ -23,6 +23,13 @@ _LOOP_OPEN = {"for", "while", "until", "select"}
 _ASSIGN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 _SPLIT = re.compile(r"(?:&&|\|\||;|\||\n|&)")
 _PY_NAMES = ("python", "pytest", "py.test", "uv", "uvx", "mypy", "ruff", "coverage", "tox")
+# The options of the stripped wrappers that are read: (flags without a value, options whose value is attached or the next word).
+_WRAPPER_OPTIONS = {
+    "env": (re.compile(r"-|-i|--ignore-environment"), ("-u", "--unset", "-C", "--chdir")),
+    "nice": (re.compile(r"-\d+"), ("-n", "--adjustment")),
+    "stdbuf": (re.compile(r"(?!)"), ("-i", "-o", "-e", "--input", "--output", "--error")),
+}
+_SYSTEM_BINS = ("/usr/bin/", "/bin/")  # a wrapper named by one of these paths is the same wrapper
 
 
 @dataclass
@@ -122,15 +129,38 @@ def _statements(line: str) -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
+def _skip_options(name: str, words: list[str]) -> list[str] | None:
+    """The words after the wrapper `name` and its options. None = an option that is not read, so the command is unknown."""
+    flags, valued = _WRAPPER_OPTIONS.get(name, (re.compile(r"(?!)"), ()))
+    i = 1
+    while i < len(words) and words[i].startswith("-"):
+        word = words[i]
+        if word == "--":
+            return words[i + 1:]
+        if flags.fullmatch(word):
+            i += 1
+        elif word in valued:
+            i += 2
+        elif any(word.startswith(v + "=") if v.startswith("--") else word.startswith(v) for v in valued):
+            i += 1
+        else:
+            return None
+    return words[i:] if i <= len(words) else None
+
+
 def _unwrap(  # noqa: C901, PLR0912 - one pass over the wrapper words; the order of the cases is the rule
     words: list[str], step: Step) -> list[str] | None:
     """Strip env assignments and timeout/systemd-run/env/nice/setsid/exec wrappers, recording limits. None = unparsable."""
     while words:
         w = words[0]
+        name = next((w[len(d):] for d in _SYSTEM_BINS if w.startswith(d)), w)
         if _ASSIGN.match(w):
             words = words[1:]
-        elif w in {"exec", "env", "nice", "setsid", "command", "stdbuf"}:
-            words = words[1:]
+        elif name in {"exec", "env", "nice", "setsid", "command", "stdbuf"}:
+            after = _skip_options(name, words)
+            if after is None:
+                return None
+            words = after
         elif w == "timeout":
             i = 1
             while i < len(words) and words[i].startswith("-"):
@@ -181,25 +211,84 @@ def _is_heavy(words: list[str], cfg: Config) -> bool:
     return cmd not in cfg.allowlist_commands
 
 
+def _python_target(args: list[str]) -> tuple[str, str]:
+    """What `python <args>` runs: ("module" | "script" | "", name). Options that take a value do not count as the script."""
+    i = 0
+    while i < len(args):
+        word = args[i]
+        if word == "--":
+            i += 1
+            break
+        if not word.startswith("-") or word == "-":
+            break
+        if word.startswith("--"):
+            i += 2 if word == "--check-hash-based-pycs" else 1
+            continue
+        for j in range(1, len(word)):
+            if word[j] in "mcWX":
+                value = word[j + 1:]
+                if not value:
+                    i += 1
+                    value = args[i] if i < len(args) else ""
+                if word[j] == "m":
+                    return "module", value
+                if word[j] == "c":
+                    return "", ""  # inline code is not read
+                break
+        i += 1
+    return ("script", args[i]) if i < len(args) and args[i] != "-" else ("", "")
+
+
+def _module_reason(mod: str, cfg: Config) -> str | None:
+    if any(mod == p or mod.startswith(p + ".") or mod.startswith(p) for p in cfg.rpg_module_prefixes):
+        return f"runs module {mod}"
+    return None
+
+
+def _script_reason(script: str, cfg: Config) -> str | None:
+    path = Path(script)
+    if any(fnmatch.fnmatch(path.stem, p.removesuffix(".py")) for p in cfg.rpg_command_patterns) or set(path.parts) & cfg.rpg_script_dirs:
+        return f"runs script {path.name}"
+    return None
+
+
+def _python_reason(args: list[str], cfg: Config, repo_root: Path) -> str | None:
+    kind, target = _python_target(args)
+    # a later `-m <rpg module>` counts too: a script may hand it on
+    modules = [args[i + 1] for i, a in enumerate(args[:-1]) if a == "-m"] + ([target] if kind == "module" else [])
+    reason = next(filter(None, (_module_reason(m, cfg) for m in modules)), None)
+    if reason is None and kind == "script":
+        reason = _script_reason(target, cfg)
+    if reason is None and kind and cfg.behaviour_marker in target:
+        return _behaviour_reason(args, cfg, repo_root)
+    return reason
+
+
+def _uv_reason(args: list[str], cfg: Config, repo_root: Path) -> str | None:
+    """`uv run` / `uvx`: uv's own options are not parsed, so the first python, module or script among the words is judged."""
+    for i, word in enumerate(args):
+        name = Path(word).name
+        if name.startswith("python"):
+            return _python_reason(args[i + 1:], cfg, repo_root)
+        if name in {"pytest", "py.test", "mypy", "ruff"}:
+            return None
+        if word in {"-m", "--module"}:
+            return _python_reason(["-m", *args[i + 1:]], cfg, repo_root)
+        if word.endswith(".py"):
+            return _python_reason(args[i:], cfg, repo_root)
+        if name in cfg.rpg_command_names or any(fnmatch.fnmatch(name, p) for p in cfg.rpg_command_patterns):
+            return f"invokes {name}"
+    return None
+
+
 def _rpg_reason(words: list[str], cfg: Config, repo_root: Path) -> str | None:
     cmd = Path(words[0]).name
     if cmd in cfg.rpg_command_names or any(fnmatch.fnmatch(cmd, p) for p in cfg.rpg_command_patterns):
         return f"invokes {cmd}"
-    if cmd.startswith("python") or cmd in {"uv", "uvx"}:
-        rest = [x for x in words[1:]]
-        if "-m" in rest and rest.index("-m") + 1 < len(rest):
-            mod = rest[rest.index("-m") + 1]
-            if any(mod == p or mod.startswith(p + ".") or mod.startswith(p) for p in cfg.rpg_module_prefixes):
-                return f"runs module {mod}"
-            if cfg.behaviour_marker in mod:
-                return _behaviour_reason(rest, cfg, repo_root)
-            return None
-        script = next((x for x in rest if not x.startswith("-")), "")
-        base = Path(script).stem if script else ""
-        if script and any(fnmatch.fnmatch(base, p.removesuffix(".py")) for p in cfg.rpg_command_patterns):
-            return f"runs script {Path(script).name}"
-        if cfg.behaviour_marker in script:
-            return _behaviour_reason(rest, cfg, repo_root)
+    if cmd.startswith("python"):
+        return _python_reason(words[1:], cfg, repo_root)
+    if cmd in {"uv", "uvx"}:
+        return _uv_reason(words[1:], cfg, repo_root)
     return None
 
 
@@ -263,6 +352,9 @@ def analyze(text: str, cfg: Config, repo_root: Path) -> Analysis:  # noqa: C901,
                 continue
             step.words = rest
             cmd = Path(rest[0]).name
+            if rest[0].startswith("-"):
+                result.refusals.append(f"command word is an option: {stmt[:60]}")
+                continue
             if rest[0] in {"source", "."}:
                 if len(rest) < 2 or not Path(rest[1]).name.startswith("busy_gate"):
                     result.refusals.append(f"sources a file other than the busy gate: {stmt[:60]}")

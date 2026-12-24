@@ -20,6 +20,16 @@ settings: `registries/host_queue.yaml` (`v6:` block). Ticket: `TCK-20261222-SEAT
 - **A lane.** A cap of 15 minutes or less is the short lane. The runner starts the oldest short job first, but after 2 short jobs in
   a row while a long one waits, the oldest long one starts. `cli before` (rpg-planner) reorders inside a lane only.
 
+## What the planner-path check reads
+
+`classify.py` reads a kit's text and runs nothing. It judges the command behind `timeout`, `systemd-run`, `env`, `nice` and
+`stdbuf`, and refuses a wrapper option it does not know (`env -S` included) and a command word that starts with `-`. rpg-planner's:
+every `python -m src ...` (`serve` included), a script under `src/`, and the measure, SimQ, probe and spy commands in
+`registries/host_queue.yaml`; `python -X ...` and `uv run python ...` are read through. **Not read, so the approving planner reads
+these by hand:** what `bash other.sh`, `python -c` or a plain script runs; a script reached by `cd` or `env -C` into `src/`; a
+module run by another module (`python -m cProfile ...`, `coverage run ...`); and a `systemd-run` option with a separate value
+(`--unit x`) before the command.
+
 ## Running, timeout, memory
 
 The cap clock starts at launch, after the claim and every gate wait. The kit runs in its own session under

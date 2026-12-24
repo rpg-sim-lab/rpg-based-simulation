@@ -183,3 +183,46 @@ def test_push_and_checkout_after_dash_c_directory_are_still_refused(where: str, 
 def test_other_git_forms_stay_heavy(line: str) -> None:
     """Other git forms stay heavy."""
     assert run(kit(line + "\n")).refusals
+
+
+SIM_COMMANDS = ["python -m src cli", "python -m src sweep", "python -m src serve", "python src/__main__.py cli",
+                "env -i A=1 python -m src.simulation_quality.x", "env -u V python tools/evaluate_simq.py", "nice -n 10 python tools/evaluate_simq.py",
+                "stdbuf -oL python tools/evaluate_simq.py", "python -X dev tools/evaluate_simq.py", "uv run python tools/evaluate_simq.py"]
+
+
+@pytest.mark.parametrize("cmd", SIM_COMMANDS)
+def test_a_simulation_step_with_limits_and_gate_is_rpg_only(cmd: str) -> None:
+    """A simulation step with limits and gate is rpg only."""
+    a = run(kit(step(cmd)))
+    assert a.rpg_only and not a.planner_ok
+
+
+@pytest.mark.parametrize("cmd", ["/usr/bin/env -i python -m src cli", "python -Wignore -Xdev -Bm src cli", "python -msrc cli",
+                                 "uv run --with x python -X dev -m src cli", "uv run -m src cli", "uv run src/__main__.py cli",
+                                 "env --unset=V -C /tmp -- python -m src cli", "nice -10 python -m src cli", "stdbuf -o L python -m src cli",
+                                 'python "$W/src/__main__.py" cli', "python tools/x.py -m rpg_measure"])
+def test_other_spellings_of_a_simulation_step_are_rpg_only(cmd: str) -> None:
+    """Other spellings of a simulation step are rpg only."""
+    assert run(kit(step(cmd))).rpg_only
+
+
+@pytest.mark.parametrize("cmd", ['env -S "python -m src cli"', "env --split-string=x python x.py", "env -v python x.py", "nice --foo python x.py",
+                                 "stdbuf -x python x.py", "setsid -w python x.py", "command -v python", "env -u", "-i python -m pytest"])
+def test_an_unknown_wrapper_option_or_an_option_as_the_command_word_is_refused(cmd: str) -> None:
+    """An unknown wrapper option or an option as the command word is refused."""
+    refusals = run(kit(step(cmd))).refusals
+    assert any("unparsable wrapper" in r or "command word is an option" in r for r in refusals)
+
+
+@pytest.mark.parametrize("target", ["tests/tools -q", "tests/tools/test_simq_scoring.py -q", 'tests/tools -m "not slow"'])
+def test_a_plain_test_kit_under_env_i_passes_with_its_timeout_read(target: str) -> None:
+    """A plain test kit under env -i passes with its timeout read."""
+    line = f"env -i HOME=/h PATH=/usr/bin timeout 300 systemd-run --user --scope -p MemoryMax=2G -- python -m pytest {target}\n"
+    a = run(kit("rpg_host_gate || exit 9\n" + line))
+    assert a.planner_ok and [s.timeout_s for s in a.steps if s.heavy] == [300]
+
+
+def test_env_i_without_a_scope_still_needs_the_memory_limit() -> None:
+    """env -i without a scope still needs the memory limit, and no false `no timeout` is reported."""
+    refusals = run(kit("rpg_host_gate || exit 9\nenv -i PATH=/usr/bin timeout 300 python -m pytest tests/tools\n")).refusals
+    assert len(refusals) == 1 and "MemoryMax" in refusals[0]
