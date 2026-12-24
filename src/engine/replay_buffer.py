@@ -20,16 +20,21 @@ class ReplayBuffer:
             capacity=self._item_capacity,
             policy=policy
         )
+        self._policy = policy
         self._dropped_events = 0
+        self._evicted_events = 0
 
     def record(self, event: TraceEvent) -> bool:
         """
         Add an event to the staging buffer.
         M6 Law: This MUST NOT block kernel execution.
         """
+        full = len(self._buffer) >= self._item_capacity
         kept = self._buffer.append(event)
         if not kept:
             self._dropped_events += 1
+        elif full and self._policy == OverflowPolicy.EVICT_OLDEST:
+            self._evicted_events += 1
         return kept
 
     def extract_chunk(self) -> List[TraceEvent]:
@@ -60,5 +65,6 @@ class ReplayBuffer:
             "backlog_kb": backlog_kb,
             "item_count": len(self._buffer),
             "capacity_kb": self.capacity_kb,
-            "dropped_events_count": self._dropped_events
+            "dropped_events_count": self._dropped_events,
+            "evicted_events_count": self._evicted_events,
         }

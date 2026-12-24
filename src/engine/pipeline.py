@@ -26,6 +26,7 @@ from src.engine.world_dynamics import WorldDynamicsSystem
 from src.engine.shop import ShopSystem
 from src.engine.lodging import grant_beds, place_leavers
 from src.engine.service_admission import service_terms
+from src.engine.economy import ResourceTransactionSystem
 from src.engine.evolution import EvolutionSystem
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.systems.lifecycle import LifecycleSystem
@@ -590,7 +591,7 @@ def _resolve_death_transfers(state: AuthoritativeState, update: StateUpdate) -> 
 
     The lifecycle phase runs after resource_transactions, so without this second resolution they were applied unresolved (no capacity check, no
     source debit; EXCH-02). Resolving them inside the lifecycle phase, before the apply step builds the body, makes an inheritance a move: the body
-    holds only what no heir took. It is not a phase of its own because the golden live-signal fixture counts the clock reads of every run_phase."""
+    holds only what no heir took. It resolves transfers only: the corpse sub-steps of that phase (goods left by decay, risings) ran once already. It is not a phase of its own because the golden live-signal fixture counts the clock reads of every run_phase."""
     if not any(e.resource_transfers for e in update.entity_updates.values()):
         return update
-    return AuthoritativeApplyPipeline._resolve_resource_transactions(state, update)
+    return ResourceTransactionSystem.resolve_all(state, update)

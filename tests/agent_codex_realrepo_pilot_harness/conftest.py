@@ -37,6 +37,12 @@ def _snapshot() -> dict[str, bytes | None]:
     return watched
 
 
+@pytest.fixture(autouse=True)
+def _monitoring_rows_stay_in_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guard here reads git shards, so the code under test writes there, as in a cloud clone, not to the host store."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+
 @pytest.fixture(autouse=True, scope="session")
 def real_worktree_is_preserved():
     before = _snapshot()

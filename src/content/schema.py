@@ -771,6 +771,11 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
         return self
 
 
+class HazardSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the pace of the terrain hazard drain: a one-record family like `defaults`, so the value is part of the catalog fingerprint (the run's identity)."""
+    full_health_ticks: int = Field(..., gt=0, strict=True, description="Ticks in which a level 1.0 region takes a body's whole max_hp, before healing")
+
+
 class DangerSettingsDefinition(CatalogBaseDefinition):
     """Schema for the numbers of the town's answer to an attack: a one-record family like `defaults`, so the values are part of the catalog fingerprint."""
     alarm_hear_radius_tiles: int = Field(..., ge=1, strict=True, description="Outer bound on hearing a cry; not below the sight radius")

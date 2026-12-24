@@ -60,16 +60,17 @@ def _probe_rows(data_dir: Path) -> int:
 
 
 @pytest.mark.parametrize("subdir", ["", "docs", "tools/agent-monitoring"])
-def test_post_tool_hook_command_writes_a_row_from_a_subdirectory(checkout, subdir):
-    real_store = monitoring_store.store_data_dir(REPO_ROOT)
-    real_before = _probe_rows(real_store)
+def test_post_tool_hook_command_writes_a_row_from_a_subdirectory(checkout, subdir, monkeypatch):
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
+    real_stores = [monitoring_store.store_data_dir(REPO_ROOT), monitoring_store.only_dir(REPO_ROOT)]
+    real_before = [_probe_rows(d) for d in real_stores]
     before = _tools_shards(checkout)
     result = subprocess.run(["bash", "-c", _command("PostToolUse", "post_tool_hook.py")], cwd=checkout / subdir,
                             input=PAYLOAD, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0
     new = _tools_shards(checkout) - before
-    assert len(new) == 1 and "subdir-probe" in next(iter(new)).read_text()
+    assert not new  # `store` mode: the clone's work tree gets no row
     assert not (checkout / subdir / "agent-working").exists() or subdir == ""  # nothing stray under the subdirectory
     assert not (checkout / subdir / ".claude").exists() or subdir == ""
-    assert _probe_rows(monitoring_store.store_data_dir(checkout))  # mirrored into the clone's own store
-    assert _probe_rows(real_store) == real_before
+    assert _probe_rows(monitoring_store.only_dir(checkout))  # the clone's own store
+    assert [_probe_rows(d) for d in real_stores] == real_before
