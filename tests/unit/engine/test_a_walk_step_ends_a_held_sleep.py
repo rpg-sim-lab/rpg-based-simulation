@@ -127,7 +127,8 @@ def test_on_the_wake_tick_the_pass_chooses_and_on_the_next_the_step_follows(caus
     assert weighs_now(at_wake, wake), "the pass runs on the tick the scheduler wakes it"
     assert DeterministicScheduler._is_need_woken(at_wake, _state([at_wake], wake), "ENTITY_ACT")
     assert DeterministicScheduler._is_need_woken(after, _state([after], wake + 1), "ENTITY_ACT")
-    assert not _ends_the_sleep(_decision(_objective(), tick=wake, **body))
+    at_wake_step = _decision(_objective(), tick=wake, **body)
+    assert not _ends_the_sleep(at_wake_step) and (at_wake_step.navigation is None or at_wake_step.navigation.target_set is None), "the sleep stands, the body stays"
     assert _ends_the_sleep(_decision(_objective(), tick=wake + 1, **{**body, **({"hunger": PRESSING + rate} if cause == "hunger" else {})}))
 
 

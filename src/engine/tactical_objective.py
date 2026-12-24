@@ -165,8 +165,10 @@ def _end_held_sleep(entity: "EntityState", tick: int, obj: "ObjectiveState", upd
         return update
     if obj.target == SEARCH_TARGET_ID:
         return EntityUpdate(entity_id=entity.id)
-    if not woke_last_tick(entity, tick) or has_arrived(entity.navigation.position, update.navigation.target_set):
+    if has_arrived(entity.navigation.position, update.navigation.target_set):
         return update
+    if not woke_last_tick(entity, tick):
+        return EntityUpdate(entity_id=entity.id)
     return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
 
 
