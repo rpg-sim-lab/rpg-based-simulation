@@ -101,7 +101,7 @@ Design v3 adds two durable records in slice 1, each in its checkpoint, state has
 
 Four small PRs come before slice 1: resting in place never walks, one threat reading (TCK-20261224-THE-PRESENT-THREAT-TEST-IS-READ-IN-ONE-PLACE-AND-SAYS-WHAT-EACH-THREAT-DOES), a finished flight leg wakes the brain (TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS), and the current goal keeps its live score (TCK-20261224-THE-SCORE-A-BODY-KEEPS-ON-ITS-CURRENT-GOAL-IS-THIS-PASSS-SCORE).
 
-Slice 1 lands as two PRs (rpg-planner, 2026-12-24): the data, arithmetic and records first with nothing calling them, then the whole switch-over with its scenario. The slice also builds the flight hold (owner #1093 8025134361): TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS and TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS close with it, with their strict xfails.
+Slice 1 lands as two PRs (rpg-planner, 2026-12-24): the data, arithmetic and records first with nothing calling them, then the whole switch-over with its scenario. The slice also builds the flight hold (owner #1093 8025134361): TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS and TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS do not close with it: their strict xfail markers and both tickets stay, to be rechecked on the merge with #1331 (rpg-planner, 2026-12-25, q505).
 
 ## Problem
 A fixed reflex list decides some actions before the brain, the same for every kind, so trade-offs cannot be reasoned or balanced.
@@ -121,13 +121,13 @@ PR 1 (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LA
 - 2.5: the goal layer reads the scored brain, a sighted fight earns a pass (ruling 2526), and a cornered body leaves an idle stranger alone.
 - 2.6: a resolved swing, a hit and an idle held strike in reach wake the brain; a fight the pass started is taken up on the next tick. The flight-leg wake is not on this branch.
 - Cost: one perception-gate call per body for judgements, one danger reading per body per pass, company radius tested first, ending test only near the brain turn.
-- Docs step here: `registries/mechanisms.yaml` (`scored_decision` is `partial`) and an atlas card. The card is not in the card mapping yet: the atlas test lists `scored_decision` as unmapped, and no test was changed. The other docs of the plan's "Docs, in PR 2" list are not done.
+- Docs step here: `registries/mechanisms.yaml` (`scored_decision` is `partial`) and an atlas card. The card is in the card mapping (q505), so the atlas test no longer lists `scored_decision` as unmapped. The other docs of the plan's "Docs, in PR 2" list are not done.
 - Steps 2.7 (trace) and 2.8 (final scan) are not done. PR body limits are in plan.md.
 
 ## Test Summary
-Result: last run 35 failed, 459 passed (out_run8, head 7918d91a7, partial scope). Before it: 59 failed, 1430 passed, 4 skipped, 2 errors (out_run6, head 8de578204, partial scope).
+Result: last run 28 failed, 344 passed, 14 xfailed (out_run10, head abad368b2, red and restated files only). The restatements made after it (q505) have not been run. Before it: 35 failed, 459 passed (out_run8, head 7918d91a7, partial scope); before that 59 failed, 1430 passed, 4 skipped, 2 errors (out_run6, head 8de578204, partial scope).
 
-Both runs are partial and older than the branch head. The commits after 7918d91a7 (source changes and restated expectations) have not been run, and no full result exists for steps 2.4 onward. The 35 reds are not claimed fixed. Cost, last read in out_cost5, is over the 2 percent line against main in both scenes (town +53.8%, walled +167.5%), before later changes.
+All runs are partial and older than the branch head. No full result exists for steps 2.4 onward. The reds are not claimed fixed. Cost, last read in out_cost5, is over the 2 percent line against main in both scenes (town +53.8%, walled +167.5%), before later changes.
 
 ## Files Changed
 - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA/plan.md
@@ -219,6 +219,9 @@ Both runs are partial and older than the branch head. The commits after 7918d91a
 - tests/unit/engine/test_engaged_adjacent_hostile_takes_no_stored_step.py
 - tests/unit/engine/test_power_judgement.py
 - tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py
+- tools/mechanism_registry/mechanism_atlas_card_mapping.py
+- tests/unit/tools/test_mechanism_atlas_regenerate.py
+- tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py
 
 ## Completion Summary
 Not complete. PR 2 steps 2.3 to 2.6 are implemented locally. Steps 2.7 and 2.8, the flight-leg wake, most PR 2 docs and a green test run remain.

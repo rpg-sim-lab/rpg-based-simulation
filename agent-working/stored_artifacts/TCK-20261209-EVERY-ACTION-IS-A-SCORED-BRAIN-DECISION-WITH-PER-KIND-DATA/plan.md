@@ -539,3 +539,11 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - Hunting: "may take prey y" is lost and accepted, the swing follows the chosen target; the next strategic pass does not choose y for being nearer (TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY).
 - A compiled council worker struck by a lizardfolk flees with a way out and strikes when cornered, whatever its bravery (0.767 and 0.102 answer the same).
 - Cost: after the one-gate-per-body cut the figure is stated as it is (rpg-planner takes it to the lead); the held-work pre-test was dropped.
+
+**PR body lines added** (rpg-planner, 2026-12-25, q505):
+
+- S4: a badly hurt hungry body now strikes the prey it hunts. With the hunger project it hunts the prey (its chosen fight); without one it has no bid until the next goal pass, cornered and unattacked (F3).
+- D3: line pending the trace of a strategic pass that finds the body mid-leg, on the scratch merge with db083b40e. No src term is written before that trace.
+
+## Deviations (q505)
+- AC5 and the two "decided flight holds" tickets: their strict xfail markers and both tickets stay; PR 2 does not close them. Recheck on the merge with #1331.
