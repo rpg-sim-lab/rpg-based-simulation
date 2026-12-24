@@ -2554,7 +2554,7 @@
     \ \u2014 not a regression, a real structural cost of closing the opportunity-generation\
     \ gap."
   proof_type: parity
-  test_path: tests/perf/test_phase3_adventure_decision_budget.py::test_phase3_adventure_decision_perf_budget
+  test_path: tests/perf/test_adventure_decision_budget.py::test_phase3_adventure_decision_perf_budget
   divergence_note: null
   support_boundary: null
 - id: STRAT-226
@@ -2688,7 +2688,7 @@
     \ from CampaignState.belief_institutions/historical_drift, consumed by src/ai/goals/adventure_scorer.py\
     \ AdventureGoalScorer.score()."
   proof_type: parity
-  test_path: tests/unit/domains/adventure/test_phase3_route_scoring.py; tests/unit/domains/adventure/test_depletion_scoring.py;
+  test_path: tests/unit/domains/adventure/test_adventure_route_scoring.py; tests/unit/domains/adventure/test_depletion_scoring.py;
     tests/unit/domains/adventure/test_memory_informed_scoring.py; tests/unit/domains/adventure/test_capability_confidence_scoring.py;
     tests/integration/scenarios/test_causal_memory_route_scoring_e2e.py; tests/unit/domains/adventure/test_culture_drift_route_bias.py;
     tests/unit/ai/goals/test_adventure_goal_scorer.py; tests/unit/domains/adventure/test_legend_fact_route_bias.py;
@@ -2784,8 +2784,8 @@
   proof_type: parity
   test_path: tests/unit/cognition/test_information_seeking.py::TestLeadContradiction::test_belief_contradiction_fires_on_depleted_lead;
     tests/unit/cognition/test_information_seeking.py::TestLeadContradiction; tests/unit/cognition/test_information_seeking.py::TestLeadContradiction::test_pipeline_refine_produces_lead_contradiction_matching_isolated_enforce;
-    tests/unit/domains/information/test_lead_location.py; tests/unit/domains/information/test_phase5_belief_contradiction.py::test_region_danger_seen_contradicts_lead_via_coordinate_detail;
-    tests/unit/domains/information/test_phase5_information_belief_phase.py::test_region_danger_seen_observation_triggers_belief_contradiction_via_production_path
+    tests/unit/domains/information/test_lead_location.py; tests/unit/domains/information/test_belief_contradiction_service.py::test_region_danger_seen_contradicts_lead_via_coordinate_detail;
+    tests/unit/domains/information/test_observation_belief_contradiction_wiring.py::test_region_danger_seen_observation_triggers_belief_contradiction_via_production_path
   divergence_note: null
   support_boundary: null
 - id: STRAT-231
@@ -3417,7 +3417,7 @@
 
     '
   proof_type: regression
-  test_path: 'tests/integration/domains/adventure/test_phase3_adventure_decision_phase.py::
+  test_path: 'tests/integration/domains/adventure/test_adventure_decision_pipeline_phase.py::
     test_adventure_decision_does_not_discard_earlier_phase_updates
 
     '
@@ -3945,7 +3945,7 @@
     (ObjectiveIntentResolver''s CHANGE_OCCUPATION mapping).'
   proof_type: parity
   test_path: tests/unit/strategic/test_occupation_change_scorer.py, tests/unit/strategic/test_intents.py::test_occupation_change_completion_issues_role_set_identity_update,
-    tests/unit/domains/adventure/test_phase3_objective_intent_resolver.py::test_resolves_change_occupation_to_change_occupation,
+    tests/unit/domains/adventure/test_objective_intent_resolver.py::test_resolves_change_occupation_to_change_occupation,
     tests/architecture/test_role_set_identity_patch_only_guard.py, tests/integration/strategic/test_occupation_change_reachability.py,
     tests/unit/observability/test_event_extractor_identity.py::test_entity_role_changed_event_fires_on_real_occupation_transition
   divergence_note: null
@@ -4026,7 +4026,7 @@
     removed), src/core/cognition_accessors.py (get_self_awareness/get_need_interpretation/get_capability_estimate
     repointed to entity.self_model.*)
   proof_type: parity
-  test_path: tests/integration/domains/perception/test_phase12_perception_phase.py::test_attention_focus_reads_real_self_model_dominant_need
+  test_path: tests/integration/domains/perception/test_perception_pipeline_phase.py::test_attention_focus_reads_real_self_model_dominant_need
   divergence_note: null
   support_boundary: null
 - id: STRAT-262
@@ -4346,7 +4346,7 @@
     driven error Section 13.3), perception.py (OpponentPerceptionService.estimate uses the gap), memory_store.py (store_opponent_model
     evicts the lowest salience at the bound of 8, compute_salience: Section 13.6; storage cognition.memory.combat.opponent_stats).'
   proof_type: parity
-  test_path: tests/unit/domains/combat_engagement/test_power.py; tests/unit/domains/combat_engagement/test_phase4_opponent_perception.py;
+  test_path: tests/unit/domains/combat_engagement/test_power.py; tests/unit/domains/combat_engagement/test_opponent_perception_service.py;
     tests/unit/domains/combat_engagement/test_memory_store.py::test_eviction_is_by_lowest_salience_not_oldest
   divergence_note: null
   support_boundary: 'Covers Sections 13.2, 13.3 and 13.6 at unit level. The witnessed-combat tier (Section 13.7) is STRAT-373, and the noise

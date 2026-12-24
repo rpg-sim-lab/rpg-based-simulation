@@ -2,7 +2,7 @@
 .claude/workflows/implement-ticket.js (TCK-20260720-GATE-CHECK-WIRING-DECISIONS).
 
 Static, raw-source-text-parsing tests against implement-ticket.js — reuses
-tests/tools/test_monitoring_bypass_fix.py's and test_step0_ts_orchestrator.py's established
+tests/tools/test_monitoring_bypass_fix.py's and test_workflow_timestamp_capture.py's established
 pattern of Path.read_text() against this non-Python source file. The workflow file is never
 executed (no JS test runner exists in this repo for .claude/workflows/*.js).
 

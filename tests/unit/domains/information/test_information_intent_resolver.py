@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_information_intent_resolver.py
+tests/unit/domains/information/test_information_intent_resolver.py
 
 Phase 5 — InformationIntentResolver unit tests.
 """

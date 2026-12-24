@@ -1,5 +1,5 @@
 """
-tests/perf/test_phase2_self_model_budget.py
+tests/perf/test_self_model_update_budget.py
 
 Phase 2 — Bottom-up self-model update budget and dirty-check performance verification.
 """

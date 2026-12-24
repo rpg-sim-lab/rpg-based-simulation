@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_belief_contradiction.py
+tests/unit/domains/information/test_belief_contradiction_service.py
 
 Phase 5 — BeliefContradictionService unit tests.
 """

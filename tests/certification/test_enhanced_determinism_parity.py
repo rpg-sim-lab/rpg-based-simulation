@@ -13,7 +13,7 @@ def compute_dummy_hash(seed: int, features: list) -> str:
 # Explicit, named allowlist of flags deliberately cut over to a live "ON" default — each backed
 # by a real, validated replacement (not speculative rollout), documented in feature_flags.py's own
 # comment block at the flag's definition (TCK-20260807-FEATURE-FLAG-OFF-SHADOW-TEST-STALE).
-# Mirrors tests/unit/config/test_phase10_feature_flags.py::_DELIBERATE_ON_DEFAULT_FLAGS and
+# Mirrors tests/unit/config/test_enhancement_feature_flags.py::_DELIBERATE_ON_DEFAULT_FLAGS and
 # tests/integration/test_scenario_feature_flag_defaults.py's own copy — kept in sync with both
 # (TCK-20260812-DETERMINISM-PARITY-SHADOW-BASELINE-HASH-STALE). Adding a flag here must NOT be
 # done casually — it defeats this test's entire purpose (catching *accidental* ON defaults) unless
@@ -43,7 +43,7 @@ def test_shadow_mode_preserves_baseline_hash():
         f"Real default enabled-feature set {sorted(baseline_features)} no longer matches the "
         f"documented deliberate-ON-default allowlist {sorted(_DELIBERATE_ON_DEFAULT_FLAGS)} — "
         "update this allowlist (and its siblings in "
-        "tests/unit/config/test_phase10_feature_flags.py and "
+        "tests/unit/config/test_enhancement_feature_flags.py and "
         "tests/integration/test_scenario_feature_flag_defaults.py) if this is an intentional "
         "new cutover."
     )

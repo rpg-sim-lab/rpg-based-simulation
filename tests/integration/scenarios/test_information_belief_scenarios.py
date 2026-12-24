@@ -1,5 +1,5 @@
 """
-tests/integration/scenarios/test_phase5_information_belief_scenarios.py
+tests/integration/scenarios/test_information_belief_scenarios.py
 
 Phase 5 — Scenario-driven integration tests for Information, Belief, and Source-Trust loop.
 Verifies Scenarios 5.1 to 5.6.

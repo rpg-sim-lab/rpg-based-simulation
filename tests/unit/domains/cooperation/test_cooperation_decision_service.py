@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_cooperation_decision_service.py
+tests/unit/domains/cooperation/test_cooperation_decision_service.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests for CooperationDecisionService.
 """

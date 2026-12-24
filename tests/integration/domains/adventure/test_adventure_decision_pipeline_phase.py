@@ -1,5 +1,5 @@
 """
-tests/integration/domains/adventure/test_phase3_adventure_decision_phase.py
+tests/integration/domains/adventure/test_adventure_decision_pipeline_phase.py
 
 Phase 3 — adventure-routing integration tests.
 Verifies entity lifecycle filtering, strategic lock compliance, and transition.

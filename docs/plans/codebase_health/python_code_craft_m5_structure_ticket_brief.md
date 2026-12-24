@@ -54,7 +54,7 @@ M3. The owner chose M5 as the next codebase batch on 2026-10-04.
   about 107 occurrences in `src/` by a rough grep), and the `dict[str, Any]` part of **T3** in public
   signatures. M5 (new top-level `src/` package) is checked by the package registry, not by ast-grep.
 - The RNG determinism boundary is already enforced by
-  `tests/integration/kernel/test_phase2_determinism.py` (P0 determinism work); ast-grep would only be a
+  `tests/integration/kernel/test_rng_boundary_and_seed_determinism.py` (P0 determinism work); ast-grep would only be a
   cheaper home for it.
 - **Import-boundary tests over `src/`: 31 files, 41 distinct rules**, spread across `tests/architecture/`,
   `tests/unit/*`, `tests/integration/*` and `tests/api/` (an inventory by a read-only search, not

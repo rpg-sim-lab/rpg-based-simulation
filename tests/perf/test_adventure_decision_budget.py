@@ -1,5 +1,5 @@
 """
-tests/perf/test_phase3_adventure_decision_budget.py
+tests/perf/test_adventure_decision_budget.py
 
 Adventure routing performance budget and strategic scaling gates.
 

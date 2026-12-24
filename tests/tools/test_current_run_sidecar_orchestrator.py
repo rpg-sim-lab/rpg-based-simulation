@@ -133,7 +133,7 @@ def test_sidecar_bash_write_precedes_each_covered_agent_call():
 # test_step_0_ts_capture_lines_unchanged_at_all_nine_sites removed —  its guard (protecting this
 # ticket's Step 0 `date -u` sites from C1's sidecar work) is obsolete now that
 # TCK-20260710-STEP0-TS-ORCHESTRATOR-BASH has itself removed those sites. See
-# tests/tools/test_step0_ts_orchestrator.py for the replacement coverage.
+# tests/tools/test_workflow_timestamp_capture.py for the replacement coverage.
 
 
 # ---------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 """
-tests/unit/domains/adventure/test_phase3_objective_intent_resolver.py
+tests/unit/domains/adventure/test_objective_intent_resolver.py
 
 Phase 3 — ObjectiveIntentResolver unit tests.
 Verifies resolving of first objective into adapted ActionIntent targets.

@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_growth_gap_evaluator.py
+tests/unit/domains/progression/test_growth_gap_evaluator.py
 
 Phase 6 — GrowthGapEvaluator tests.
 """
