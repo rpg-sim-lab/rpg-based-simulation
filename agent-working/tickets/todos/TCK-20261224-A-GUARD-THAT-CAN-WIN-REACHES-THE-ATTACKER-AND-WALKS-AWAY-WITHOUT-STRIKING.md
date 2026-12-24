@@ -38,8 +38,13 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 ## Scope
 1. The trace is done (Assumptions).
 2. DECIDED by the owner, 2026-12-24 (#1093 8030095425), "Yes, for every kind": a body that knows of an attack on its own side may fight that attacker when it is a wild creature, and the attacker may fight back. Animals that attack nobody are left alone and fights between people do not change.
-3. rpg-designer words the amendment to CONFLICT-03. No code before it.
-4. A plan with a design-fit review (its summary goes to the lead), then code: the relation and the attack permission change together and read one shared answer.
+3. rpg-designer worded the amendment to CONFLICT-03 (draft sha256 9153ef32, accepted by rpg-planner). Two details wait for the owner: striking the attacker while the report lasts (at most 300 ticks), and an animal that only struck back counting as an attacker. No code before the text lands.
+4. A plan with a design-fit review (its summary goes to the lead), then code. Conditions for the plan:
+   - One shared answer for THREE readers: the relation, the attack permission, and the goal's own test that the holder is hostile to the reported attacker. That third test reads the faction verdict, so a faction at peace with the wild one never answers a wolf.
+   - The new reason does not hide WARY or THREATENING: a deer that saw a herd mate bitten still flees. Until slice 2, a body the wolf could eat and that judges it cannot win keeps the wary answer and gets no target.
+   - The reason is a relation of its own, not the faction one.
+   - Extra controls: a wolf at the place of a report that names nobody is left alone; packmates do not turn on a wolf that bites a spider; a guard strikes for a merchant.
+   - Disclose: a defender's kill of a wolf is not a feeding kill and counts toward trauma; wild kinds have no defend weight, so a pack defends only against an attacker it already perceives.
 
 ## Out of Scope
 - A defender counting its companions, and an attacker the guard judges stronger (TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK).
@@ -73,7 +78,7 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 ## Assumptions / Open Questions
 - THE SCENE, as rpg-planner-ubuntu ran it on the src of 3e984abd1 (seed 42): a hungry `wild_beast_pack` wolf (45 hp, atk 12) hits a hurt `village_worker`; a `frontier_guard` (300 hp, atk 60, can_overcome True) stands 12 tiles off. The guard takes COMBAT_ENGAGE, walks there, steps back and forth 2 to 3 tiles from the wolf while the victim dies, stands beside the wolf from tick 25 to 38, then takes RESOLVE_BLOCKER and walks away. Script, on the ubuntu host and not committed: /data/vboxuser/rpg3-warm-out/contextual_attacker.py, args `strong wolf`.
 - CAUSE, traced by rpg-implementer-ubuntu-3 on 3e984abd1; rpg-planner-ubuntu reran the five cases with the same results, rpg-planner read both gates in source:
-  1. The relation: with a wild creature on either side the faction verdict is dropped, and neither body eats the other, so the relation is NONE and tactics never lists the wolf as a target.
+  1. The relation: with a wild creature on either side the faction verdict is dropped, and the appraisal gives a body that can win and is not hungry no reason to fight, so the relation is NONE and tactics never lists the wolf as a target. (A wolf can eat a person: a guard that cannot win is WARY of it, and a guard at hunger 40 or more that can win may hunt it today, so the scene keeps the guard's hunger under 40.)
   2. The attack permission: the same drop, no recent hit between the two and no predation, so a strike would be refused.
   The goal does name the wolf (seen at tick 18, DEFEAT_ENEMY), so the goal and the two gates disagree. Safety pressure was 0.0 against 0.75 and no posture was recorded: the safety retreat, the watch posture and a missing re-point are ruled out.
 - CONTROLS, changed for the one pair in the script only: relation forced, no strike in 45 ticks; permission forced, no strike; both forced, the guard kills the wolf at tick 28. A 150 hp orc with nothing forced (report seeded by the scene) is struck at tick 18. The first report, that an orc is not struck either, was wrong.
