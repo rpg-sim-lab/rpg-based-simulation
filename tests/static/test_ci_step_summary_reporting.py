@@ -79,7 +79,7 @@ if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.change
 steps:
   - uses: actions/checkout@v5
   - uses: astral-sh/setup-uv@v10.2.0
-    with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+    with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
   - run: uv sync --locked --no-install-project --no-group lint
   - name: Fast lanes
     run: make lane-all-fast
