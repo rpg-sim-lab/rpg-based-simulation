@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily batch checks one seed under two hash seeds, bodies that repeat one move, tick time, and four hard rules
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -55,10 +55,10 @@ The owner asked for three new checks in the daily batch. rpg-planner adds four h
 
 ## Acceptance Criteria
 - [x] 1. rpg-planner has reviewed the repeat check and the four rows on plan.md before code.
-- [ ] 2. Each check has a test that makes it fire and one that keeps it quiet, on data with the shape of a real replay. For the repeat check, one long walk that keeps getting closer and one guard stay quiet.
-- [ ] 3. The hash-seed check compares the full state, not only the final hash of a summary, and a planted difference turns it red.
-- [ ] 4. One dispatch shows all checks on all worlds, with the added run time per cell in the ticket.
-- [ ] 5. A check that could not read its data says so and is never shown as passed.
+- [x] 2. Each check has a test that makes it fire and one that keeps it quiet, on data with the shape of a real replay. For the repeat check, one long walk that keeps getting closer and one guard stay quiet.
+- [x] 3. The hash-seed check compares the full state, not only the final hash of a summary, and a planted difference turns it red.
+- [x] 4. One dispatch shows all checks on all worlds, with the added run time per cell in the ticket.
+- [x] 5. A check that could not read its data says so and is never shown as passed.
 
 ## Related Tickets
 - TCK-20261224-THE-DAILY-BATCH-RUNS-TWELVE-WORLDS-WITH-TWO-SEEDS (lands first)
@@ -105,10 +105,17 @@ Revert the PR: the batch runs without the new checks.
 - Departures from plan.md are listed at its end.
 
 ## Test Summary
-Result: 0 tests run on this host (no pytest or src import allowed here); CI must run them. No failures known, because none were run.
-Done here: AST parse of every changed Python file, YAML parse of config and workflow, ruff and complexipy on the new modules (docstring rules
-only remain; `compare.new_pair_lines` complexity is older). mypy was not run (its gate covers `src/` only). AC 2, 3 and 5 stay unchecked until CI
-is green; AC 4 needs the one dispatch.
+CI green on PR #1301 at bfb9d6e15 (22 pass, 5 skipped). No local run.
+
+Proof dispatch 51570909385 (that head, `seeds=42`, not a batch): green. All 12 worlds read; V1, V2, V6 and V8 zero everywhere; `crowded_frontier`
+seed 42 equal under hash seeds 0 and 1 (55 state fields and the canonical hash); one repeated move listed (`frontier_extended`, body 4, tick 779,
+KEEP_DISTANCE).
+
+Added time: the whole metric module, which now holds the checks, took 0.6 to 25.4 s per cell, at most 2.8% of the cell's wall time:
+frontier_living_world 5.9, crowded_frontier 7.4, urban_political 3.8, frontier_extended 25.4, frontier_marches 10.9, generated_frontier_3_42 8.3,
+lifecycle_full_coverage_world 9.2, swamp_border_world 19.4, sandbox_world 10.8, resource_dense_basin 4.9, highland_traverse 0.6,
+hero_guild_routing 2.1 (seconds). The hash pair is one extra job of 8 min 26 s. Wall time against the earlier run cannot measure the difference:
+runners differ by up to 2x in both directions and the code differs.
 
 ## Files Changed
 - tools/test_architecture/nightly_batch_state.py (new)
@@ -125,9 +132,9 @@ is green; AC 4 needs the one dispatch.
 - tests/unit/tools/test_nightly_batch_metrics.py
 - tests/unit/tools/test_nightly_batch_runs.py
 - agent-working/tickets/inprogress/TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES.md
-- agent-working/staging_artifacts/TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES/investigation.md
-- agent-working/staging_artifacts/TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES/plan.md
+- agent-working/stored_artifacts/TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES/investigation.md
+- agent-working/stored_artifacts/TCK-20261224-THE-DAILY-BATCH-CHECKS-HASH-SEEDS-REPEATED-MOVES-TICK-TIME-AND-FOUR-HARD-RULES/plan.md
 
 ## Completion Summary
 The daily batch now checks four hard rules, one cell under a second hash seed, repeated moves and tick time, and a check without data turns the
-report red. The code is written and uncommitted; CI has not run it and the one proof dispatch has not been made.
+report red. Proven on GitHub by run 51570909385. `known_rule_breaks` is empty.
