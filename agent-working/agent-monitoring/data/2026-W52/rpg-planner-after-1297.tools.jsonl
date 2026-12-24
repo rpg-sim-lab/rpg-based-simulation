@@ -1,0 +1,2 @@
+{"session_id":"dbb96fa8-01df-41a2-9d4d-a9f9748a9e34","run_id":null,"seq":null,"phase":null,"agent":null,"ts":"2026-12-24T10:14:09.213807Z","tool":"Bash","input_summary":"git fetch -q; W=agent-working/agent-monitoring/data/2026-W52; T=/tmp/claude-1000","read_ranged":null,"status":"ok","duration_ms":5070,"execution_id":null,"provider":null,"ticket_id":null}
+{"session_id":"dbb96fa8-01df-41a2-9d4d-a9f9748a9e34","run_id":null,"seq":null,"tool":"advisory:retro-nudge","status":"emitted","advisory_value":"110","suppressed_since_last":16,"ts":"2026-12-24T10:14:09Z"}
