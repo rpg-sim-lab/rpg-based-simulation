@@ -74,6 +74,14 @@ def test_a_heal_of_the_same_tick_hides_no_hit():
     assert _lost(p, HpLossSource.HIT) == 3 and p["unattributed_hp"] == 0
 
 
+@pytest.mark.parametrize("land, hazard_lost", [(1, 0), (3, 0), (0, 0)])
+def test_the_hit_that_took_the_last_health_is_not_booked_to_the_land(land, hazard_lost):
+    prior, cur = _states(3, 0, alive=False)
+    DeathLedger.observe(prior, cur, _update(hp_delta=-3 - land, damage_taken=3, hazard_damage=land, attacker_id=7))
+    p = _tally()
+    assert (_lost(p, HpLossSource.HIT), _lost(p, HpLossSource.HAZARD)) == (3, hazard_lost)
+
+
 def test_a_starving_body_losing_hp_with_no_update_is_the_starvation_drain():
     """The two hp the D75 attribution could not place: no update's hp_delta carries them, the apply path's passive branch takes them."""
     prior, cur = _states(50, 48, hunger=STARVING_LINE + 1.0)

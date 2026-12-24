@@ -56,9 +56,13 @@ Two more cases found later:
 
 ## Out of Scope
 Heal amounts and prices; how a level-up refills health.
+Old age: `TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE`.
+Left as they are, both older than this ticket and both only in the event stream; filed as `TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM`:
+- `event_shapers.py`, combat events: `combat_damage`, `combat_initiated`, `near_death_survival` and "caught fleeing" read the net health change, so a heal of the same tick lowers the damage or hides the event (`entity_killed` still fires). The correction needs about 28 tests' fake updates to carry the hit's damage.
+- `event_shapers.py`, `commitment_abandoned`: reads the same net change, so a body killed on the tick of a large heal can read as quitting its project.
 
 ## Acceptance Criteria
-1. After any tick, a dead body holds 0 HP, or the body is alive, per the ruling.
+1. After any tick, a body its losses (hits, land, hunger) killed holds 0 HP. Old age is not a loss of health: it ends the life with the health the body had, as before.
 2. Bible ch01 Death Attribution states the rule. Divergences 2.256 and 2.291 are updated at the milestone, not here.
 
 ## Related Tickets
@@ -68,10 +72,10 @@ TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN; TCK-
 docs/mechanics/01_entity_anatomy.md (Death Attribution); docs/guidelines/intentional_divergences.md 2.256, 2.291
 
 ## Related Stored Artifacts
-None
+agent-working/stored_artifacts/TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT/
 
 ## Related Code Areas
-src/core/health_rule.py; src/engine/apply.py; src/engine/patches.py; src/engine/world_dynamics.py; src/engine/pipeline_phases/{actions,movement,hardening}.py; src/observability/death_ledger.py
+src/core/health_rule.py; src/engine/apply.py; src/engine/patches.py; src/engine/world_dynamics.py; src/engine/pipeline_phases/{actions,movement,hardening}.py; src/observability/{death_ledger,tick_facts}.py
 
 ## Assumptions / Open Questions
 None left; the ruling is in Scope.
@@ -89,9 +93,19 @@ A body can be dead with health left when a heal lands on its last tick.
 Revert the PR.
 
 ## Implementation Notes
+- `health_rule.py`: `losses_of` (hits plus land, or a larger net loss) and `settle_health` (0 when the losses reach the health, else the heals up to `max_hp`). `CombatPatch`, hunger and natural healing in the apply step, the land step, near-death hardening and the death ledger use them.
+- `ApplyPath._apply_mid_tick` gives the actions and movement passes the body with its losses taken and its heal held back, so a hit is judged on what the losses leave.
+- `alive_set` False ends a life at 0 HP; True never revives and does not outrank the losses. Its six writers are the five hit builders in `combat.py` and the land step. A later resurrection needs its own declared path.
+- Observers: the attack rows (`tick_facts.attacks`) and the death ledger read the hit's own damage; the ledger books hits before the land, so health lost per source shifts a little for dying bodies.
+- Hunger's death is known only at the apply step, so groups and clans see it on the next tick, as before.
+- Cost: about 0.24 microseconds per update that changes health.
+- Existing tests whose expectation changed, each agreed with rpg-planner-ubuntu: `test_no_alive_claim_brings_a_dead_body_back`; `test_body_killed_this_tick_does_not_move.py` (losses that reach health end the body although the update says alive); the tick-start mutant in `test_opportunity_hit_resolves_on_the_sliding_hp.py` (now an unrecorded, unpaid kill, no longer a body alive at 0 HP).
+- Independent review: no fault in a body's outcome over 4,000 random one-tick sequences; its five smaller findings are fixed here, or filed or cited under Out of Scope.
 
 ## Test Summary
 
 ## Files Changed
+src: `core/health_rule.py` (new), `engine/{apply,patches,killed_this_tick,world_dynamics}.py`, `engine/pipeline_phases/{actions,hardening,movement}.py`, `observability/{death_ledger,tick_facts}.py`. Registry: `mechanisms.yaml` (attributes_biology cites the rule). Docs: Bible ch01, `known_limitations.md`. Tests: the new files are named in Test Summary.
 
 ## Completion Summary
+A body whose losses in a tick take its last health is dead at 0 HP, with the cause of the loss that took it, whatever heals share the tick. One module decides it.

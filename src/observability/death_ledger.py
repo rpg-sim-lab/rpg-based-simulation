@@ -92,8 +92,9 @@ class DeathLedger:
         if loss <= 0:
             return
         combat = getattr(upd, "combat", None)
-        hazard = min(loss, int(getattr(combat, "hazard_damage", 0) or 0))
-        hit = min(loss - hazard, max(0, int(losses_of(combat)) - hazard))  # a heal of the same tick hides no hit
+        land = int(getattr(combat, "hazard_damage", 0) or 0)
+        hit = min(loss, max(0, int(losses_of(combat)) - land))  # hits first, then the land, as the health rule settles them; a heal of the same tick hides no hit
+        hazard = min(loss - hit, land)
         rest = loss - hazard - hit
         # The passive branch takes hp exactly when the hunger it reads (the post-update hunger) is at the starving line; no update carries it.
         passive = HpLossSource.STARVATION if rest > 0 and entity.biological.hunger >= cls._starving_line else HpLossSource.UNATTRIBUTED
