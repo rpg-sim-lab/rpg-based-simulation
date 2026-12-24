@@ -15,6 +15,74 @@ if TYPE_CHECKING:
     from src.core.updates import EntityUpdate, InventoryUpdate
     from src.core.update_models.resources import ResourceTransferIntent
 
+# A sum of float weights can land a hair off an exact fit, and a different order of the same sum rounds differently; this much over the limit still fits.
+WEIGHT_TOLERANCE = 1e-6
+
+
+def units_that_fit(weight_now: float, max_weight: float, unit_weight: float, wanted: int) -> int:
+    """How many of `wanted` units of `unit_weight` fit under `max_weight`: the one rule for weight room. A weightless unit always fits; a bag
+    already over its limit takes nothing with weight."""
+    if unit_weight <= 0:
+        return wanted
+    room = max_weight - weight_now + WEIGHT_TOLERANCE
+    if room <= 0:
+        return 0
+    return max(0, min(wanted, int(room / unit_weight)))
+
+
+def remove_stacks(items: List[ItemStack], removals: List[ItemStack]) -> List[ItemStack]:
+    """`items` with each removal taken from the stacks of its item in bag order, across stacks; a stack taken to zero is gone. Never reads more than is there."""
+    from dataclasses import replace
+    for remove_stack in removals:
+        left = remove_stack.quantity
+        kept: List[ItemStack] = []
+        for existing in items:
+            if left > 0 and existing.item_id == remove_stack.item_id:
+                taken = min(existing.quantity, left)
+                left -= taken
+                if existing.quantity > taken:
+                    kept.append(replace(existing, quantity=existing.quantity - taken))
+                continue
+            kept.append(existing)
+        items = kept
+    return items
+
+
+def place_stacks(items: List[ItemStack], max_slots: int, max_weight: float, stacks: List[ItemStack]) -> Tuple[List[ItemStack], List[ItemStack]]:
+    """Place every stack of one transfer together, in order, against one working bag: each first tops up the part-full stacks of its item in bag order,
+    then opens new stacks while slots remain, unit weight by unit weight (`units_that_fit`). Returns the new bag and what did not fit (unknown ids
+    included). The room check and the apply step both use it, so what the check accepts the apply step stores in full."""
+    from dataclasses import replace
+    bag = list(items)
+    weight_now = sum(ItemRegistry.get(s.item_id).weight * s.quantity for s in bag if ItemRegistry.get(s.item_id) is not None)
+    left_over: List[ItemStack] = []
+    for stack in stacks:
+        defn = ItemRegistry.get(stack.item_id)
+        if defn is None:
+            left_over.append(stack)
+            continue
+        remaining = stack.quantity
+        for i, existing in enumerate(bag):
+            if remaining <= 0:
+                break
+            if existing.item_id == stack.item_id and existing.quantity < defn.stack_size:
+                amount = units_that_fit(weight_now, max_weight, defn.weight, min(remaining, defn.stack_size - existing.quantity))
+                if amount > 0:
+                    bag[i] = replace(existing, quantity=existing.quantity + amount)
+                    weight_now += defn.weight * amount
+                    remaining -= amount
+        while remaining > 0 and len(bag) < max_slots:
+            amount = units_that_fit(weight_now, max_weight, defn.weight, min(remaining, defn.stack_size))
+            if amount <= 0:
+                break
+            bag.append(replace(stack, quantity=amount))
+            weight_now += defn.weight * amount
+            remaining -= amount
+        if remaining > 0:
+            left_over.append(replace(stack, quantity=remaining))
+    return bag, left_over
+
+
 class InventoryService:
     """Service for managing inventory state and validation."""
 
@@ -42,26 +110,8 @@ class InventoryService:
 
     @staticmethod
     def can_add_item(inventory: InventoryComponent, item_id: str, quantity: int) -> bool:
-        """
-        Check if an item can be added without exceeding slots or weight.
-        Logic ID: TOWN-013 (Bounded capacity check)
-        """
-        defn = ItemRegistry.get(item_id)
-        if not defn:
-            return False
-            
-        # 1. Check Weight
-        current_weight = InventoryService.calculate_total_weight(inventory)
-        if current_weight + (defn.weight * quantity) > inventory.max_weight:
-            return False
-            
-        # 2. Check Slots
-        existing_stack = next((s for s in inventory.items if s.item_id == item_id), None)
-        if not existing_stack:
-            if len(inventory.items) >= inventory.max_slots:
-                return False
-                
-        return True
+        """Whether `quantity` of `item_id` fits whole, by the same placement the apply step uses (TOWN-013, bounded capacity)."""
+        return InventoryService.can_add_items(inventory, [ItemStack(item_id, quantity)])
 
     @staticmethod
     def unknown_item_ids(item_stacks: List[ItemStack]) -> List[str]:
@@ -78,61 +128,18 @@ class InventoryService:
 
     @staticmethod
     def can_add_items(inventory: InventoryComponent, item_stacks: List[ItemStack]) -> bool:
-        """Check if a list of item stacks can be added without exceeding slots or weight."""
-        temp_items = list(inventory.items)
-        total_weight = InventoryService.calculate_total_weight(inventory)
-        
-        for stack in item_stacks:
-            defn = ItemRegistry.get(stack.item_id)
-            if not defn:
-                return False # Law: Unknown items cannot be added
-                
-            # Logic ID: TOWN-012 (Weight pressure check)
-            total_weight += defn.weight * stack.quantity
-            if total_weight > inventory.max_weight:
-                return False
-                
-            remaining_qty = stack.quantity
-            # 1. Fill existing stack
-            existing = next((s for s in temp_items if s.item_id == stack.item_id), None)
-            if existing and existing.quantity < defn.stack_size:
-                space = defn.stack_size - existing.quantity
-                to_add = min(remaining_qty, space)
-                # Update existing stack in temp_items (optional for slot count, but good for completeness)
-                # For slots, we only care if we need NEW ones.
-                remaining_qty -= to_add
-                logger.debug(f"DEBUG: Filling existing stack for {stack.item_id}. Space: {space}, to_add: {to_add}, remaining: {remaining_qty}")
-            
-            # 2. Add new stacks
-            while remaining_qty > 0:
-                if len(temp_items) >= inventory.max_slots:
-                    logger.debug(f"DEBUG: Capacity FAIL for {stack.item_id}. Slots: {len(temp_items)}/{inventory.max_slots}")
-                    return False
-                to_add = min(remaining_qty, defn.stack_size)
-                temp_items.append(ItemStack(stack.item_id, to_add))
-                remaining_qty -= to_add
-                logger.debug(f"DEBUG: Added new stack for {stack.item_id}. Slots: {len(temp_items)}")
-                
-        return True
+        """Whether every stack fits whole, placed together by `place_stacks`, the placement the apply step uses: what this accepts, the apply step stores in full.
+        False for an unknown item id (Law: unknown items cannot be added) and for lack of room (TOWN-012 weight pressure, slots)."""
+        if InventoryService.unknown_item_ids(item_stacks):
+            return False
+        _, left_over = place_stacks(list(inventory.items), inventory.max_slots, inventory.max_weight, item_stacks)
+        return not left_over
 
     @staticmethod
     def can_add_items_with_removals(inventory: InventoryComponent, items_add: List[ItemStack], items_remove: List[ItemStack]) -> bool:
-        """Check capacity after accounting for item removals (Phase 8)."""
+        """Capacity after the removals, taken out the way the apply step takes them (across every stack of the item)."""
         from dataclasses import replace
-        # 1. Simulate removals
-        new_items = list(inventory.items)
-        for remove_stack in items_remove:
-             existing = next((s for s in new_items if s.item_id == remove_stack.item_id), None)
-             if existing:
-                 new_qty = max(0, existing.quantity - remove_stack.quantity)
-                 new_items.remove(existing)
-                 if new_qty > 0:
-                     new_items.append(ItemStack(remove_stack.item_id, new_qty))
-                     
-        # 2. Check adds on the simulated inventory
-        # We must create a temporary inventory object to use existing validation logic
-        temp_inv = replace(inventory, items=new_items)
-        return InventoryService.can_add_items(temp_inv, items_add)
+        return InventoryService.can_add_items(replace(inventory, items=remove_stacks(list(inventory.items), items_remove)), items_add)
 
     @staticmethod
     def can_equip_item(entity: EntityState, item_id: str, slot: EquipSlot) -> bool:
@@ -163,74 +170,9 @@ class InventoryService:
             return replace(inventory, gold=max(0, inventory.gold + update.gold_delta))
             
         from dataclasses import replace
-        new_items = list(inventory.items)
-        
-        # 1. Handle Removals
-        for remove_stack in update.items_remove:
-            # Multi-stack removal logic
-            remaining_to_remove = remove_stack.quantity
-            indices_to_remove = []
-            for i, existing in enumerate(new_items):
-                if existing.item_id == remove_stack.item_id:
-                    if existing.quantity <= remaining_to_remove:
-                        remaining_to_remove -= existing.quantity
-                        indices_to_remove.append(i)
-                    else:
-                        new_items[i] = replace(existing, quantity=existing.quantity - remaining_to_remove)
-                        remaining_to_remove = 0
-                        break
-            
-            # Remove indices in reverse to avoid shifting
-            for i in sorted(indices_to_remove, reverse=True):
-                new_items.pop(i)
-        
-        # Calculate current weight once for efficiency
-        current_weight = InventoryService.calculate_total_weight(replace(inventory, items=new_items))
-        
-        # 2. Handle Additions
-        for add_stack in update.items_add:
-            defn = ItemRegistry.get(add_stack.item_id)
-            if not defn:
-                continue
-                
-            remaining_to_add = add_stack.quantity
-            
-            # First, try to fill existing partially-filled stacks
-            for i, existing in enumerate(new_items):
-                if existing.item_id == add_stack.item_id and existing.quantity < defn.stack_size:
-                    space_in_stack = defn.stack_size - existing.quantity
-                    amount_to_add = min(remaining_to_add, space_in_stack)
-                    
-                    # Weight Check
-                    if current_weight + (defn.weight * amount_to_add) > inventory.max_weight:
-                        # Add as much as fits weight-wise
-                        max_fit = int((inventory.max_weight - current_weight) / defn.weight)
-                        amount_to_add = min(amount_to_add, max_fit)
-                        
-                    if amount_to_add > 0:
-                        new_items[i] = replace(existing, quantity=existing.quantity + amount_to_add)
-                        current_weight += defn.weight * amount_to_add
-                        remaining_to_add -= amount_to_add
-                        
-                if remaining_to_add <= 0:
-                    break
-            
-            # Second, create new stacks if there are slots remaining
-            while remaining_to_add > 0 and len(new_items) < inventory.max_slots:
-                amount_to_add = min(remaining_to_add, defn.stack_size)
-                
-                # Weight Check
-                if current_weight + (defn.weight * amount_to_add) > inventory.max_weight:
-                    max_fit = int((inventory.max_weight - current_weight) / defn.weight)
-                    amount_to_add = min(amount_to_add, max_fit)
-                
-                if amount_to_add <= 0:
-                    break
-                    
-                new_items.append(replace(add_stack, quantity=amount_to_add))
-                current_weight += defn.weight * amount_to_add
-                remaining_to_add -= amount_to_add
-        
+        new_items = remove_stacks(list(inventory.items), update.items_remove)
+        # What does not fit is dropped here; a caller checks with can_add_items first, which runs this same placement.
+        new_items, _ = place_stacks(new_items, inventory.max_slots, inventory.max_weight, update.items_add)
         return replace(
             inventory,
             items=new_items,
