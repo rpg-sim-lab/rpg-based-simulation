@@ -36,7 +36,8 @@ def _setup(quest_visit: str, with_hall: bool = True):
     body_id = min(i for i, e in state.entities.items() if e.identity.occupation == "hero" and e.combat.alive and e.navigation.lodged_in is None)
     body = state.entities[body_id]
     body = replace(body, biological=replace(body.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0))
-    assert HALL_KIND in state.guilds, f"{WORLD_ID} compiled no {HALL_KIND}"
+    if HALL_KIND not in state.guilds:
+        raise SetupError(f"{WORLD_ID} compiled no {HALL_KIND}")
     if not with_hall:
         state = replace(state, guilds={}, buildings={i: b for i, b in state.buildings.items() if b.kind != HALL_KIND})
     state = empty_inventories(replace(state, entities={body_id: body}))
@@ -169,10 +170,13 @@ def _walled_hall(state, body_id):
 
 
 @pytest.mark.slow
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE: giving up on a place does not lower the goal that wants it, so the join is chosen again and the visit never starts")
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE: giving up on a place does not lower the goal that wants it enough, or for long enough, so the join is chosen again and the visit never starts")
 def test_a_hero_whose_hall_cannot_be_reached_still_visits():
-    state, body_id = _setup("ON")
-    visited, state = _tick_until(_walled_hall(state, body_id), lambda s: _visiting(s, body_id), WALLED_TICKS)
+    try:
+        state, body_id = _setup("ON")
+        visited, state = _tick_until(_walled_hall(state, body_id), lambda s: _visiting(s, body_id), WALLED_TICKS)
+    except AssertionError as error:  # from the world compiler or the kernel: not the claim below
+        raise SetupError("an assertion failed before the claim was reached") from error
     if _is_member(state, body_id):
         raise SetupError("the hero joined through the wall")
     if not _projects(state, body_id, GoalKind.GUILD_JOIN):

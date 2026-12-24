@@ -29,7 +29,7 @@ def guild_settings(catalog: Optional[Any] = None) -> GuildSettings:
     """The guild goals' tuning values from ``catalog`` (default: the warmed catalog); no code default.
 
     Raises ``GuildSettingsError`` when the record is absent or its join is not above its visit: on a tie the goal kind's name would pick the visit, and the body would never join.
-    ``src.engine.behavior_consumers`` calls this when a catalog is installed, and a catalog with a bad pair is not installed; a kernel logs that refusal and does not stop."""
+    ``src.engine.behavior_consumers`` calls this when a catalog is installed, and a catalog with a bad pair is not installed (what a kernel then does: ``configure_behavior_consumers``)."""
     record = getattr(warmed_catalog() if catalog is None else catalog, "guild_settings", {}).get(GUILD_SETTINGS_ID)
     if record is None:
         raise GuildSettingsError(f"{GUILD_SETTINGS_FILE}: no record with id {GUILD_SETTINGS_ID!r}; the catalog did not load it or it failed its schema")

@@ -53,7 +53,7 @@ def test_a_join_that_is_not_above_the_visit_is_refused_naming_the_file_and_both_
 
 
 def test_the_check_runs_when_a_catalog_is_installed():
-    """At the install, not at the first score. The kernel's content warmup installs its catalog through this call; the kernel logs a refusal and does not stop."""
+    """At the install, not at the first score. The kernel's content warmup installs its catalog through this call; what a kernel does after a refusal is in tests/integration/content/test_kernel_with_a_refused_catalog.py."""
     bad, good = _catalog_with(25.0, 25.0), _catalog_with(26.0, 25.0)
     try:
         with pytest.raises(GuildSettingsError, match="must be above visit_utility"):

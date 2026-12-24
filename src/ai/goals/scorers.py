@@ -375,9 +375,10 @@ class GuildNeedScorer(GoalScorer):
     capacity. Moderate, non-urgent magnitude — Tier 4 (Economic) per
     docs/mechanics/04_strategic_cognition.md's own goal hierarchy, comparable to harvesting. The
     value is `visit_utility` in data/content/strategy/guild_settings.yaml; the join's is above it
-    there (checked when a catalog is installed), so when neither is under way the join wins. A
-    visit already running is finished first, and a pending committed GUILD intention also goes
-    first."""
+    there (checked when a catalog is installed), so when neither is under way the join wins,
+    before the score modifiers: one that lowers only the join can undo that. A visit already
+    running is finished first, and a pending committed GUILD intention also goes first. If a body
+    held a suspended join to the same hall while a visit ran, the join would be resumed at once."""
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         flags = getattr(state, "feature_flags", None) or {}
         if flags.get("ENABLE_GUILD_QUEST_GENERATION", "OFF") != "ON":

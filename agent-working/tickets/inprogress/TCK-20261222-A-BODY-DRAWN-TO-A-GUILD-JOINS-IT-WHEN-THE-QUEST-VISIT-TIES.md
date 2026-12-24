@@ -254,7 +254,19 @@ Final evidence, 2026-12-24. Base c25326c88 (main with the due-goal-pass fix), he
 - Early long run 51402597749 against 51399336349, 8 seeds: town deaths not clearly up (urban_political 56 -> 64, crowded_frontier 74 -> 67); a rise of a few deaths per seed is not excluded.
 - Filed: TCK-20261224-A-PILLARS-SCORE-HANGS-ON-THE-TICK-OF-ITS-LAST-EVENT-AND-SOLO-IS-LABELLED-COOPERATION. Notes added to TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE and TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING.
 
+Independent review (#1093 7607385666), 2026-12-24: no fault found in the shipped pair in ordinary play; 6 findings, ruled by rpg-planner-ubuntu.
+| # | Finding | Disposition |
+|---|---|---|
+| 1 | A refused catalog does not leave the kernel running: with none installed before, the first tick raises; with one installed, the old one is used. Three texts said otherwise | texts corrected, both cases pinned in tests/integration/content/test_kernel_with_a_refused_catalog.py; TCK-20261224-A-REFUSED-CATALOG-LETS-THE-KERNEL-START-AND-FAIL-AT-ITS-FIRST-TICK |
+| 2 | A suspended join is resumed over a locked visit without the switch check (not seen in play) | docstring; TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK |
+| 3 | The load check compares the values before the score modifiers | docstring |
+| 4 | The strict xfail could hide a broken setup | an assertion before the claim now raises SetupError |
+| 5 | The xfail's reason was too strong | reworded |
+| 6 | No upper bound on the utilities | the ticket of finding 1 |
+
+Changed by this ticket beyond the guild pair: a catalog that the engagement hold check refuses is no longer installed; before, it stayed installed.
+
 ## Files Changed
-data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
+data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/integration/content/test_kernel_with_a_refused_catalog.py (new); tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
 
 ## Completion Summary

@@ -27,7 +27,8 @@ _catalog = None
 def configure_behavior_consumers(catalog: Any) -> None:
     """Install a pre-loaded catalog (the kernel's content warmup, tests, custom environments).
 
-    A catalog that fails a check raises and is not installed: the one installed before, or none, stays. The kernel logs that error and does not stop."""
+    A catalog that fails a check raises and is not installed: the one installed before, or none, stays.
+    A kernel logs a warning about it when it is built. With no catalog installed before, its first tick raises; with one installed, its ticks go on with the old one."""
     global _catalog, _perception_gate, _pressure_resolver
     from src.world.perception.gate import PerceptionGate
     from src.world.motivation.pressure_resolver import MotivationPressureResolver
