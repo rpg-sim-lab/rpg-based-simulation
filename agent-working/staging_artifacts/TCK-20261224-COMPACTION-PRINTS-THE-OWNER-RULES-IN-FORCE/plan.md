@@ -16,7 +16,7 @@ tags: [process-improvement, hooks]
 
 ## Left
 1. Two outputs. Both entries need a different command (check in the hooks docs whether identical commands are run once), for example `seat_hook.py --rules-part 2`. Split from the newest row back: part 1 holds the newest rows that fit in 9,500 characters, part 2 the next ones, and part 2 names whatever still does not fit. Part 1 says older rules follow in part 2; part 2 is silent when part 1 holds all. Every rule is printed or named once across both.
-2. Lettered ids (`#1093 7836193209 a`): `_ID` and `_SUPERSEDED` do not accept them, so `parse_rules` reports format errors and a row superseded by a lettered id does not count as superseded. Accept an optional letter, check `note_flags` and `rules --fetch`, and test it.
+2. DROPPED: lettered ids. The rules page has one row per comment id again (#1259 at 4418f454f), so the format check needs no change.
 3. Which copy is newer, decided per row: the checkout's text wins when that row differs from the checkout's own HEAD (an uncommitted edit), else `origin/main`'s. Today the choice is made for the whole file.
 4. One line when a copy cannot be read, and when neither can; today that is silent.
 5. A test that each output for the real page stays under 10,000 characters.
@@ -27,4 +27,4 @@ tags: [process-improvement, hooks]
 ## Traps
 - Test sessions: run `env -u SESSION_ROLE -u CLAUDE_CODE_SESSION_ID claude -p ... < /dev/null`. With SESSION_ROLE set, a compaction binds the test session to this seat and overwrites its instance record and lease (happened 2026-12-24 04:19Z, restored).
 - The rules page in the main checkout is the lead's working file: read only.
-- Rule count: 74 joined until #1259 merges, 73 after. 7647520657 was folded into the 7609112756 row by both leads, so it gets no SUPERSEDED row. The lead supersedes no row with a lettered id until this lands.
+- Rule count: 68 joined until #1259 merges, 67 after; 11.3k characters as "id: rule", longest row 628. 7647520657 was folded into the 7609112756 row by both leads, so it gets no SUPERSEDED row.

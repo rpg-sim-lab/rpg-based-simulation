@@ -46,7 +46,7 @@ Other starts (`startup`, `resume`, `clear`); the note check of TCK-20261223-SEAT
 
 ## Acceptance Criteria
 1. Tests: a compaction prints the rules, other starts print nothing new, a missing page does not break the start.
-2. Tests: a row only in the checkout is printed; a row superseded in only one copy is not, also with a lettered id.
+2. Tests: a row only in the checkout is printed; a row superseded in only one copy is not.
 3. Two entries; a test fails when either output passes 10,000 characters; every rule is printed or named exactly once.
 4. When one copy cannot be read, one line says so and the other copy is used. The role card never depends on it.
 5. The PR shows one real compaction with the text in the session's context, the exact `.claude/settings.json` lines, and the measured token cost.
