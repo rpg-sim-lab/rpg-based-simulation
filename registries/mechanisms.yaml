@@ -1665,7 +1665,7 @@ mechanisms:
         claim, not an accident of staging.
   - id: goal_hierarchy
     layer: entity
-    summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept. A held entity target ends (failed, abandoned) when the creature no longer perceives it, and a dead target it cannot perceive is no longer counted as resolved (PERC-02b, divergence 2.211)."
+    summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept. A held entity target ends (failed, abandoned) when the creature no longer perceives it, and a dead target it cannot perceive is no longer counted as resolved (PERC-02b, divergence 2.211). A finished objective gives no direction."
     systems: [cognition]
     depends_on: [belief_cycle]
     state: done
@@ -3038,7 +3038,7 @@ mechanisms:
         `navigation.lodged_in` names it (`town_services`).
   - id: town_services
     layer: world
-    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there. A body chooses only among the inns it knows (S2a); one that knows none has no inn to go to."
+    summary: "Buildings provide services: inns give beds, and guild halls, shops and blacksmiths work. Church blessings and resurrection are not in play, and no church is placed in any world. A body that keeps coin and cannot pay for an inn bed gives up that inn instead of resting rough there. A body chooses only among the inns it knows (S2a); one that knows none has no inn to go to. A body that leaves its bed before it is rested still wants to go back; one put out because the building is gone does not."
     systems: [economy]
     depends_on: [buildings]
     state: done

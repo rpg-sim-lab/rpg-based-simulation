@@ -5019,4 +5019,4 @@
   proof_type: regression
   test_path: tests/unit/engine/test_a_finished_objective_gives_no_direction.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.290.
-  support_boundary: 'The slow path asks for status ACTIVE, so an UNRESOLVED objective owns the direction in the fast path only. Need and hunt predicates in engine/tactical.py and opening_steps.py still count a finished objective as current. An occupancy refusal of an exit keeps the body lodged while the re-activation write survives. A decided flight does not yet hold (A3, change 2 of the same ticket).'
+  support_boundary: 'The slow path asks for status ACTIVE, so an UNRESOLVED objective owns the direction in the fast path only. Need and hunt predicates in engine/tactical.py and opening_steps.py still count a finished objective as current. An occupancy refusal of an exit keeps the body lodged while the re-activation write survives. A decided flight does not yet hold (A3, TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS); a need step''s route can still pass a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).'

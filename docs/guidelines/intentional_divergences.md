@@ -4257,4 +4257,4 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: a `RESOLVED` or `FAILED` objective gives no direction (rule text: Bible chapter 04 section 1). A body lodged for a fatigue project keeps its rest; leaving unrested sets the objective back to `ACTIVE`; an ejected body's fatigue project ends `ABANDONED` / `WAY_CLOSED`. No town walk target is written for a lodged body.
 - **Rationale**: **Bug Fix** (owner point 1, #715 7076062275).
 - **Verification**: `tests/unit/engine/test_a_finished_objective_gives_no_direction.py`, `tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py` (A4).
-- **Limits**: those of chapter 04 section 1. Flight holding (A3) is NOT fixed by this change (TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT, change 2).
+- **Limits**: those of chapter 04 section 1. Flight holding (A3) is NOT fixed by this change (TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS), nor is a need step's route past a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).

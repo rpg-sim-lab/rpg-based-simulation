@@ -359,7 +359,8 @@ wording "Approve as worded" #715 7076096298 on the text in #715 7076083309):**
   band.
 - Kind-neutral: it holds for every subject, decided from its own threat terms.
 - **Repository evidence: NOT YET SUPPORTED.** It lands as a rule first. Its implementation is Step A
-  of the goblin-30 fix (owner order 2026-11-22: points 1-3 first).
+  of the goblin-30 fix (owner order 2026-11-22: points 1-3 first). 2026-12-24: the hold moved to the scored brain's first
+  slice (owner #1093 8025134361); Step A does not implement it.
 
 **Amendment, when to fight back (decided by the owner, 2026-11-22: intent #715 7076062275, wording
 "Approve as worded" #715 7076096298 on the text in #715 7076083309):**
