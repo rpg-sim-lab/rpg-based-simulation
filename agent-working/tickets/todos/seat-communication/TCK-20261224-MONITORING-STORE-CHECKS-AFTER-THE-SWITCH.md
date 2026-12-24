@@ -78,6 +78,10 @@ Read the store and git on both hosts after the merge, then do the first week clo
 The revert steps in the switch ticket; this ticket changes no code.
 
 ## Implementation Notes
+- Switch merged as 48bcada27, 2026-12-24T12:07:45Z (#1309).
+- u24, read 12:08Z, criteria 1 and 2: MET so far for `tools` only. `only/2026-W52/tools.jsonl` holds 10 rows, first 12:08:03Z: 5 of session 7909cfb6-afa8-4e54-a843-352dfff357da (agent-working-planner-u24, tree has the switch since 12:08:09Z) and 5 of session 526b3f30-9091-47f9-90d0-cecd2e07a4d4 (in the main checkout, switch since 12:08:10Z). New git rows of any moved kind after those times: 0 in both trees. The other six moved kinds had no row yet; read again before the W52 close. All other session trees still wrote both sides at that time.
+- Rows from before the switch that no commit holds, in the u24 main checkout: 2,014 `main.tools` rows of W52, 2,289 of W51 (a file git does not track), and 68 of the other kinds. `week_close.py` run from a worktree reads these files and appends what the weekly files lack. Carrier: agent-working-implementer-u24, W51 by a re-close in the next bundled PR, W52 with its close. Until both are merged nobody restores, cleans or stashes these files.
+- Ubuntu: open.
 
 ## Test Summary
 

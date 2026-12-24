@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-MONITORING-ROW-FROM-A-SUBFOLDER-LANDS-IN-A-STRAY-FOLDER
-phase: open
+phase: done
 date: 2026-12-24
 tags: [process-improvement, hooks]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, hooks]
 A monitoring row written while the shell is in a subfolder lands in a stray folder without the branch name
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -81,9 +81,15 @@ Fix the one resolver that names the file, not each caller.
 Revert the commit.
 
 ## Implementation Notes
+- `checkout_root()` walks up to the folder holding `.git`; `resolve_batch_identifier()` and `resolve_write_target()` use it.
+- `boundary.write_event` and `manual_actions._write` built their own relative folder, so they now take the resolver's path.
 
 ## Test Summary
+Light runner: every tests/tools and tests/integrity file naming the changed modules (17 files): 417 passed. The new test writes from the root and from a subfolder in `both` and `store` mode.
 
 ## Files Changed
+- tools/agent-monitoring/monitoring_batch_identifier.py, tools/agent-monitoring/manual_actions.py, tools/sessions/boundary.py
+- tests/tools/test_monitoring_subfolder_writes.py
 
 ## Completion Summary
+A monitoring row written from a subfolder now lands in the checkout's own file and in the store. Rows already misplaced are not moved.
