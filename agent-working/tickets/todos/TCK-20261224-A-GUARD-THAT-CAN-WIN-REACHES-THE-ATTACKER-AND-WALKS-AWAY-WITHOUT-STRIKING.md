@@ -36,7 +36,7 @@ files 3; src 0-50; layers 1
 Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and repeated by rpg-planner-ubuntu (relayed by lead-planner-u24, 2026-12-24): a guard with 300 hp answers an attack by a 45 hp wolf, reaches it, never hits it and walks away. It is not caused by #1289. The known limit of town defence step A says only that a guard does not strike an attacker it judges stronger, so the gap is wider than recorded.
 
 ## Scope
-1. Trace first, with no `src/` change. In that scene, list per tick from the first tick the guard is within 2 tiles of the wolf: the act it chose, the recorded reflex and its gate inputs, the threat terms that held, its power judgement of the wolf, its safety pressure, and any attack that was withheld and why.
+1. Trace first, with no `src/` change. In that scene, list per tick from the first tick the guard is within 2 tiles of the wolf: the goal, the active objective with its target, the act it chose, the recorded reflex and its gate inputs, the threat terms that held, its power judgement of the wolf, its safety pressure, and any attack that was withheld and why.
 2. Name the one path that stops the strike. One control: the same scene with only that input changed, and the guard strikes.
 3. Then rpg-planner decides on the fix (see Assumptions).
 
@@ -47,6 +47,7 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 
 ## Acceptance Criteria
 - [ ] The trace is in this ticket, and names the path that stops the strike with its control.
+- [ ] The scene is on main as a strict xfail that cites this ticket, until the fix removes the mark.
 - [ ] A real-kernel scenario with default flags: the guard strikes the wolf it can clearly win against. Control: a wolf it cannot beat. It lands with the change that fixes the path.
 - [ ] The limit line in the Bible that cites this ticket is removed by that change.
 
@@ -69,9 +70,14 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 - src/engine/power_judgement.py
 
 ## Assumptions / Open Questions
-- SUSPECTED CAUSE, read in source and not traced (rpg-planner 2026-12-24): the safety retreat asks only for a cautious body (safety pressure above 0.75; step A's evidence puts every body in that scene at 0.9) and any present threat term. A hostile next to the guard is `ADJACENT`, so a guard that arrives retreats, whatever its strength. The check runs before target selection, so no strike is weighed.
-- A second candidate to exclude: the watch posture withholds the attack.
-- FIX RULE: if the trace confirms either candidate, no fix is made here. Slice 1 PR 2 deletes both paths and compares strike with flee by the chance to win; the scenario of the acceptance criteria joins that PR, and this ticket closes with it. If the cause is another path that PR 2 keeps, it is fixed here as its own small PR.
+- THE SCENE, as rpg-planner-ubuntu ran it on the src of 3e984abd1 (seed 42): a hungry `wild_beast_pack` wolf (45 hp, atk 12) hits a hurt `village_worker`; a `frontier_guard` (300 hp, atk 60, can_overcome True) stands 12 tiles off. The guard takes COMBAT_ENGAGE, walks there, steps back and forth 2 to 3 tiles from the wolf while the victim dies, stands beside the wolf from tick 25 to 38, then takes RESOLVE_BLOCKER and walks away. Script, on the ubuntu host and not committed: /data/vboxuser/rpg3-warm-out/contextual_attacker.py, args `strong wolf`.
+- REPORTED by rpg-implementer-ubuntu-3, not repeated: the same for a stronger wolf and for a 150 hp orc brute, which is plainly hostile; and the objective stays REACH_LOCATION on the report's place (the victim's own tile) and is never pointed at the attacker.
+- CAUSE NOT TRACED. Candidates, read in source only:
+  1. The answer is never re-pointed from the reported place to the seen attacker, so the guard has no target to strike. The objective above speaks for this one.
+  2. The safety retreat: it asks only for a cautious body and any present threat term, not whether the body can win, and runs before a strike is weighed. It can explain the steps back and forth, but not the 13 ticks beside the wolf.
+  3. The watch posture withholds the attack. It can explain the 13 ticks.
+  4. The RESOLVE_BLOCKER that ends it is a known limit of step A (TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK). It comes after 13 idle ticks, so it is not the first cause.
+- FIX RULE: if the trace shows candidate 2 or 3 alone, no fix is made here. Slice 1 PR 2 deletes both paths and compares strike with flee by the chance to win; the scenario of the acceptance criteria joins that PR, and this ticket closes with it. If candidate 1 or another path that PR 2 keeps plays a part, that part is fixed here as its own small PR.
 - Slice 1 lets a guard strike an equal or weaker attacker only. A stronger one stays with step B.
 
 ## Durable state, lifecycle and clocks
