@@ -1,5 +1,5 @@
 """The events of a fight that hand a body back to its brain (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, step 2.6): a swing
-resolving, a hit taken, and a held STRIKE left with no work. Asked of the scheduler's own predicate."""
+resolving, a hit taken, an engagement just started, and a held STRIKE left with no work. Asked of the scheduler's own predicate."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -8,6 +8,7 @@ import pytest
 
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
+from src.core.strategic import GoalKind, ProjectState, ProjectStatus
 from src.engine.scheduler import DeterministicScheduler
 from tests.unit.engine.decision.helpers import DAY, FOE, ME, OTHER, fighter, scene, struck
 from tests.unit.engine.test_power_judgement import templates, world  # noqa: F401 (fixtures)
@@ -62,3 +63,13 @@ def test_a_refused_swing_waits_for_its_turn(world, templates):
     me = _holding(fighter(templates, ME, 10))
     me = replace(me, navigation=replace(me.navigation, last_failure_reason=ReasonCode.ACTION_NOT_THE_HELD_INTENT.value))
     assert _woken(world, me, fighter(templates, FOE, 11)) is False
+
+
+@pytest.mark.parametrize("kind, age, woken", [(GoalKind.COMBAT_ENGAGE, 1, True), (GoalKind.COMBAT_ENGAGE, 2, False), (GoalKind.HUNGER, 1, False)])
+def test_an_engagement_wakes_the_body_only_on_the_tick_after_it_started(world, templates, kind, age, woken):
+    """The tick is the project's own start tick, so a brain that declines is not asked again."""
+    me = _tasked(fighter(templates, ME, 10), {"reason": "REGROUP"}, "ENTITY_MOVE")
+    project = ProjectState(id="p", kind=kind, status=ProjectStatus.ACTIVE, created_tick=DAY - age)
+    me = replace(me, strategic=replace(me.strategic, projects={"p": project}, current_project_id="p"))
+    assert _woken(world, me, fighter(templates, FOE, 13)) is woken
+

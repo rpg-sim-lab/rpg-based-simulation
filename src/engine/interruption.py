@@ -1,7 +1,7 @@
 """When a held action is interrupted (owner #1093 7652092887): a stimulus's strength at or above the action's hold, on a tick that stimulus is checked. An interrupted body decides again;
 this says nothing about what it then does. No RNG and no stored state: a stimulus is read off the body as it stands. Numbers: ``src.content.interruption_settings``.
 
-``hit_wakes`` and ``swing_is_over`` are the two events of a fight that hand a body back to its brain; no hold is weighed against them.
+``hit_wakes``, ``swing_is_over`` and ``fight_was_started`` are the events of a fight that hand a body back to its brain; no hold is weighed against them.
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict
 from src.content.interruption_settings import interruption_settings
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction
+from src.core.strategic import GoalKind, ProjectStatus, same_kind
 from src.engine.cadence import should_run
 from src.engine.sleep_debt import is_asleep
 
@@ -54,3 +55,13 @@ def swing_is_over(ent: "EntityState") -> bool:
     if payload.get("action") not in ("ATTACK", "SKILL") or "outcome" not in payload:
         return False
     return not (payload["outcome"] == "FAILURE" and payload.get("reason") == ReasonCode.INSUFFICIENT_READINESS.value)
+
+
+def fight_was_started(ent: "EntityState", tick: int) -> bool:
+    """True on the one tick after the strategic pass started the body's current engagement (``created_tick``), so a fight chosen just after the body's
+    turn does not wait a whole cadence. Not for a sleeper, nor for a held shift: ``is_interrupted`` and ``held_work_is_threatened`` govern those."""
+    if is_asleep(ent) or ent.task.payload.get("action") == "WORK":
+        return False
+    project = ent.strategic.projects.get(ent.strategic.current_project_id or "")
+    return (project is not None and project.status == ProjectStatus.ACTIVE and same_kind(project, GoalKind.COMBAT_ENGAGE)
+            and project.created_tick == tick - 1)

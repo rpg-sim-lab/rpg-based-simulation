@@ -14,7 +14,7 @@ from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
-from src.engine.interruption import hit_wakes, is_interrupted, swing_is_over
+from src.engine.interruption import fight_was_started, hit_wakes, is_interrupted, swing_is_over
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -120,8 +120,9 @@ class DeterministicScheduler:
 
     @staticmethod
     def _is_fight_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
-        """The events of a fight that hand a body back to its brain: a hit it took, its swing resolving, and a held STRIKE left with no work."""
-        if hit_wakes(ent, state.tick) or (work_kind == "ENTITY_ACT" and swing_is_over(ent)):
+        """The events of a fight that hand a body back to its brain: an engagement the last pass started, a hit it took, its swing resolving, and a
+        held STRIKE left with no work."""
+        if fight_was_started(ent, state.tick) or hit_wakes(ent, state.tick) or (work_kind == "ENTITY_ACT" and swing_is_over(ent)):
             return True
         return work_kind == "ENTITY_ACT" and not ent.task.payload and DeterministicScheduler._has_idle_strike(ent, state)
 
