@@ -67,6 +67,13 @@ def test_hazard_drain_is_its_own_source_even_beside_a_hit():
     assert _lost(p, HpLossSource.HAZARD) == 4 and _lost(p, HpLossSource.HIT) == 6
 
 
+def test_a_heal_of_the_same_tick_hides_no_hit():
+    prior, cur = _states(3, 0, alive=False)
+    DeathLedger.observe(prior, cur, _update(hp_delta=-3 + 1, damage_taken=3, attacker_id=7))
+    p = _tally()
+    assert _lost(p, HpLossSource.HIT) == 3 and p["unattributed_hp"] == 0
+
+
 def test_a_starving_body_losing_hp_with_no_update_is_the_starvation_drain():
     """The two hp the D75 attribution could not place: no update's hp_delta carries them, the apply path's passive branch takes them."""
     prior, cur = _states(50, 48, hunger=STARVING_LINE + 1.0)
