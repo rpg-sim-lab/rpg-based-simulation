@@ -13,6 +13,7 @@ Critical invariant:
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Dict, Optional
 
 from src.core.self_model import (
@@ -123,11 +124,7 @@ class KnowledgeModelService:
                 # The original subject is still unknown if we only have a lead
                 # Do NOT remove the unknown for the original subject
 
-        return KnowledgeModelComponent(
-            facts=facts,
-            unknowns=unknowns,
-            last_updated_tick=tick,
-        )
+        return replace(current, facts=facts, unknowns=unknowns, last_updated_tick=tick)
 
 
 def _lead_certainty_to_float(certainty: object) -> float:

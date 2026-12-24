@@ -4,6 +4,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, List, Tuple, Dict, Any
 from dataclasses import replace, field
+from src.cognition.common_knowledge import recognised_species
 from src.core.updates import CombatUpdate, CombatIntent, EquipmentUpdate, FightBlow, ResourceTransferIntent
 import logging
 
@@ -41,12 +42,13 @@ def _hit_outcome(hp_after: int, is_lethal: bool) -> Tuple[str, bool]:
 
 def _fight_blows(attacker: Any, defender: Any, damage: int, tick: int) -> Tuple[Any, ...]:
     """The landed blow for the defender's CombatUpdate.fight_blows (levelling step 2, TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES):
-    one FightBlow with both bodies' level and power band at the blow, or none when no damage landed."""
+    one FightBlow with both bodies' level, power band and species at the blow, or none when no damage landed."""
     if damage <= 0:
         return ()
     return (FightBlow(attacker_id=attacker.id, defender_id=defender.id, damage=int(damage), tick=tick,
                       attacker_level=attacker.identity.evolution_level, attacker_band=power_band(attacker),
-                      defender_level=defender.identity.evolution_level, defender_band=power_band(defender)),)
+                      defender_level=defender.identity.evolution_level, defender_band=power_band(defender),
+                      attacker_species=recognised_species(attacker), defender_species=recognised_species(defender)),)
 
 
 def _kill_transfer(killer: Any, victim: Any) -> Any:
