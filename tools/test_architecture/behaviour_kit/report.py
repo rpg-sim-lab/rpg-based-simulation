@@ -84,6 +84,8 @@ def render_md(data: Dict[str, Any]) -> str:
         for c in s["commands"]:
             lines.append(f"- `{c['out']}`: {'pass' if c['passed'] else 'NOT A PASS: ' + c['reason']} (rc {c['rc']})")
         lines += [f"- note: {n}" for n in s["notes"]]
+        if s.get("tables"):
+            lines += ["", *s["tables"]]
         if s.get("selection"):
             lines += ["", f"Selected targets ({len(s['selection'])}), each with the reasons that picked it:", *[f"- {x}" for x in s["selection"]]]
         if s.get("slow_tests"):

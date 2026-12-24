@@ -1,0 +1,5 @@
+b1750f2ce22fa713ff7a867fcf4ba1cbe852e8da -> d8eb2f1bc7a3110aee97fa0e23a1c6fd90447ccd: 1226 and 1226 files; 932 .py under src
+docstring or comment only: ['src/ai/goals/scorers.py', 'src/content/guild_affinity.py', 'src/engine/behavior_consumers.py']
+other differences: []
+control, one number changed in src/ai/goals/scorers.py caught: True
+RESULT: EQUAL

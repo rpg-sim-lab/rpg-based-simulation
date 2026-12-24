@@ -9,7 +9,7 @@ the head side, so base and head are measured by identical spies) and defines:
     MIN_CALLS       a patch spy with fewer calls than this on a cell is BLIND (a STOP); default 1
     EXEMPT_WORLDS   {world: reason}; a silent spy in such a world is a note carrying the reason, never a STOP
     DATA_FILES      optional: plain names of data files beside the spy that it reads; they are pinned like the spy
-    NEEDS_CAUSE_RECORD  optional bool: the spy reads the run's cause record; the job must set ``cells.cause_record: on``
+    NEEDS_CAUSE_RECORD  optional bool: the spy reads the run's cause record; the job must not set ``cells.cause_record: off``
     make_hooks()    returns an object with ``on_tick(ctx, tick)``, ``on_call(ctx, target, args, kwargs, result)``, ``on_end(ctx) -> rows`` and ``records() -> dict``
 
 ``on_end`` is called for reader spies before the kernel shuts down. A spy with NEEDS_CAUSE_RECORD (either kind) gets ``on_end`` after the shutdown instead, with
