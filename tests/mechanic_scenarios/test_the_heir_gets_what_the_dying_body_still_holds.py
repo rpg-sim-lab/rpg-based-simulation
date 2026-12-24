@@ -14,9 +14,9 @@ from src.core.state import InventoryComponent
 from src.core.treasury import total_coin
 from tests.helpers.act_proposal_scenes import building_of, tuples, with_task
 from tests.helpers.entities import stack
-from tests.helpers.scenario import compile_world, run_with_control
+from tests.helpers.scenario import Arm, compile_world, run_with_control
 
-pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("scenario")]
+pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("mechanic_scenario")]
 
 DINER, LODGER, SELLER, IDLER, WOLF = "buys a meal", "buys a bed", "sells ore", "does not trade", "wolf eats its meat"
 ACTORS = (DINER, LODGER, SELLER, IDLER, WOLF)
@@ -55,6 +55,17 @@ def _old(state):
                                     for i, e in state.entities.items()})
 
 
+def _check_setup(state, arm: Arm) -> bool:
+    pairs = _names(state)
+    assert set(pairs) == set(ACTORS) and len(state.entities) == 2 * len(ACTORS), "the five actors and their heirs, nobody else"
+    for name, (actor, heir) in pairs.items():
+        body = state.entities[actor]
+        assert body.inventory.gold == 20 and state.entities[heir].inventory == InventoryComponent(), name
+        assert (body.lifecycle.age_ticks >= body.lifecycle.max_age_ticks) is (arm == "treatment"), f"{name} dies on this tick in the treatment only"
+        assert species_of(body) == species_of(state.entities[heir]) == ("wolf" if name == WOLF else "human"), name
+    return True
+
+
 def _holds(body):
     return body.inventory.gold, {s.item_id: s.quantity for s in body.inventory.items}
 
@@ -70,7 +81,7 @@ def _world_items(state):
 
 
 def test_the_heir_gets_what_is_left_after_the_trades_of_the_death_tick():
-    run = run_with_control(_scene, ticks=1, stage_treatment=_old, observe=_names)
+    run = run_with_control(_scene, ticks=1, stage_treatment=_old, observe=_names, check_setup=_check_setup)
     dead, alive, before = run.treatment.final_state, run.control.final_state, run.treatment.initial_state
     pairs = run.control.observed
     assert set(pairs) == set(ACTORS)
