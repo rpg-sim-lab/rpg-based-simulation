@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK
-phase: inprogress
+phase: done
 date: 2026-11-18
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 When a corpse decays, its gold becomes a ground purse and its raw meat leaves through MEAT_DECAYED, but every other item it holds disappears with no typed sink, so atomic conservation cannot balance from the records
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -104,6 +104,7 @@ Item ids come from the item counter (starts at 1); resource nodes start at 10000
 - Kernel scenario, default flags, seed 42: a human and a wolf die carrying coin, wood and ore; both bodies decay, and everything they carried is on the ground (control: the same two, fed). A wolf's meal with the decay tick before, on and after it.
 - Unit: plain decay, looted whole, looted in part, eaten at, a refused loot, meat, two bodies on one tick, not yet due, the phase running on a decay tick, the second settling of transfers after deaths. On main's code 9 of the first 11 fail, and all three meal scenarios fail.
 - Wide run (all test files that touch bodies, phases and ground items): 2564 passed, 1 failed. The failure was a list that wants a reason for each reader of all bodies; the two new readers are now listed as world rules.
+- After the review points were fixed: all unit tests of the engine and resource folders, 2807 passed. After merging main (#1289): the 7 test files that touch either change, 62 passed.
 - Independent review: 400 random worlds with loots, meals, refusals and inheritances around decay ticks: no coin or item made or lost here, 400 of 400 wrong on main. Its four findings are fixed or written as limits.
 
 ## Files Changed
