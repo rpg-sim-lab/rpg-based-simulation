@@ -1671,10 +1671,10 @@ mechanisms:
         claim, not an accident of staging.
   - id: scored_decision
     layer: entity
-    summary: "NOT YET CALLED: no creature decides anything with this. The one scored comparison of the scored brain (design v3, slice 1): danger from the perceived threats, flight and strike as two answers to it, carry on, and the intent a body holds. Only the start-up check of its numbers runs."
+    summary: "The one scored comparison a creature's tactical turn decides with (slice 1): danger from the threats it perceives, flight and strike as two answers to it, eating what is at hand, and carrying on with its project. The chosen action is held and gets a small head start. A near foe is struck only if the creature chose that fight. Guards defending others, and the other actions, are not scored yet."
     systems: [cognition]
     depends_on: []
-    state: skeleton
+    state: partial
     implemented_by:
       - src/core/decision_bids.py::choose
       - src/core/decision_bids.py::answer_bids

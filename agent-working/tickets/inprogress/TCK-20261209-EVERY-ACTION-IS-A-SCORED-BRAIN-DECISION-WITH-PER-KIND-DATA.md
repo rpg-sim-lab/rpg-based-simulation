@@ -4,7 +4,7 @@ layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA
-phase: open
+phase: inprogress
 date: 2026-12-09
 tags: [cognition]
 ---
@@ -113,19 +113,27 @@ Design topic, then owner approval, then slices.
 Revert the slice commits.
 
 ## Implementation Notes
-PR 2 step 2.3 ("One decision in the brain"). With danger, or a chosen fight in view, `TacticalDecisionSystem.evaluate_entity_intent` compares flight or keeping away, the strike, eating here and carrying on once (`decision.decide`); otherwise the leash, food at hand, then carry on. Deleted: the hysteresis, panic, safety-retreat, avoid, need-first, notice and under-15% blocks, `tactical_flight_guard.py`, the in-place meal steps, and `MotivationPressureSet.safety_pressure` (nothing reads a safety number from `resolve_pressures` now; `caution_safety` is the one). The two early returns in `engine/domain/cognition.py` are gone. Deviations are in the plan. Still open: steps 2.4 to 2.8 (the router still withholds a won strike on posture, the goal layer does not read the decision, wakes, trace, final scan).
+PR 1 (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER) added the numbers, the arithmetic and the two saved records. PR 2 is on this branch; deviations, per step, are in the plan.
 
-Ruling q501 (2026-12-25): one reading asks the perception gate once per body for its judgements; test expectations restated in their own commit; group-target, hunting and council limits are in plan.md's PR body limits. Not run at the time of writing. Traces 1a to 1d, the equal-readings check and the cost scenes are a separate job.
+- 2.3, one decision in the brain: with danger, or a chosen fight in view, the tactical pass compares flight or keeping away, the strike, eating here and carrying on once (`decision.decide`). The reflex blocks, `tactical_flight_guard.py` and the two early returns in `engine/domain/cognition.py` are deleted.
+- Two enemies (designer's answer): a strike answers only the danger of the kind of threat it is aimed at. No defence strike on a near foe that was not chosen. A lethal last blow lowers the chance to win.
+- 2.4: the router reads the held intent, and a walk that won the comparison leaves the hostiles it weighed.
+- 2.5: the goal layer reads the scored brain, a sighted fight earns a pass (ruling 2526), and a cornered body leaves an idle stranger alone.
+- 2.6: a resolved swing, a hit and an idle held strike in reach wake the brain; a fight the pass started is taken up on the next tick. The flight-leg wake is not on this branch.
+- Cost: one perception-gate call per body for judgements, one danger reading per body per pass, company radius tested first, ending test only near the brain turn.
+- Docs step here: `registries/mechanisms.yaml` (`scored_decision` is `partial`) and an atlas card. The card is not in the card mapping yet: the atlas test lists `scored_decision` as unmapped, and no test was changed. The other docs of the plan's "Docs, in PR 2" list are not done.
+- Steps 2.7 (trace) and 2.8 (final scan) are not done. PR body limits are in plan.md.
 
 ## Test Summary
-Result: 0 run (no code that imports src was run). Code health passes; the AST-only scans (tuning literals, name switches, faction verdict sites) report nothing.
+Result: last run 35 failed, 459 passed (out_run8, head 7918d91a7, partial scope). Before it: 59 failed, 1430 passed, 4 skipped, 2 errors (out_run6, head 8de578204, partial scope).
 
-Expected red, not restated: `test_notice_unengaged_hostile`, `test_notice_suppressed_goal_stands`, `test_hold_wait_takes_no_step` (import), the notice row of `test_hold_mode_reset`, `test_surv07_precedence_grid` (import), the `_prey_in_sight` row of `test_surv07_hunt_project_grid`, one row of `test_held_panic_falls_through`, the `_panic_holds` rows of `test_low_hp_retreat_gate`, `test_reflex_trace_sites` (step 2.7). Behaviour expectations elsewhere in the plan's list are unchecked. No test yet for the five meal rows, the retreat-at-160 strike, the Q6 kernel case or the property over carry on.
+Both runs are partial and older than the branch head. The commits after 7918d91a7 (source changes and restated expectations) have not been run, and no full result exists for steps 2.4 onward. The 35 reds are not claimed fixed. Cost, last read in out_cost5, is over the 2 percent line against main in both scenes (town +53.8%, walled +167.5%), before later changes.
 
 ## Files Changed
 - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA/plan.md
-- agent-working/tickets/todos/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA.md
+- agent-working/tickets/inprogress/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA.md
 - data/content/strategy/decision_settings.yaml
+- docs/brainstorm/rpg_feature_atlas.html
 - registries/mechanisms.yaml
 - src/engine/appraisal.py
 - src/engine/decision/decide.py
@@ -177,4 +185,4 @@ Expected red, not restated: `test_notice_unengaged_hostile`, `test_notice_suppre
 - agent-working/tickets/todos/TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY.md
 
 ## Completion Summary
-Not complete. PR 1 and PR 2 step 2.3 are implemented locally: the tactical pass makes its four actions from one scored comparison and writes the held intent. Steps 2.4 to 2.8 and the unrun or unrestated tests remain.
+Not complete. PR 2 steps 2.3 to 2.6 are implemented locally. Steps 2.7 and 2.8, the flight-leg wake, most PR 2 docs and a green test run remain.
