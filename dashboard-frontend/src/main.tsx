@@ -8,3 +8,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+const ciControlTypeError: number = "control, reverted in the next commit"
+export { ciControlTypeError }
