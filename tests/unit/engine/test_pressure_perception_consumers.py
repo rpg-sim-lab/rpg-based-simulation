@@ -178,8 +178,8 @@ def test_safety_pressure_above_threshold_triggers_retreat():
     assert update.task is not None
     assert update.task.work_kind_set == "ENTITY_MOVE"
     reason = (update.task.payload_set or {}).get("reason", "")
-    assert reason == "SAFETY_PRESSURE_RETREAT", \
-        f"Expected SAFETY_PRESSURE_RETREAT, got {reason!r}"
+    assert reason == "FLEE_THREAT", \
+        f"Expected FLEE_THREAT, got {reason!r}"
 
 
 def test_safety_pressure_retreat_target_is_inside_a_region_and_away_from_the_threat():
@@ -193,7 +193,7 @@ def test_safety_pressure_retreat_target_is_inside_a_region_and_away_from_the_thr
     )
     update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
 
-    assert update.task.payload_set["reason"] == "SAFETY_PRESSURE_RETREAT"
+    assert update.task.payload_set["reason"] == "FLEE_THREAT"
     target = update.task.payload_set["target_position"]
     assert target == update.navigation.target_set
     assert target == (20.0, 30.0)  # RETREAT_STEP beyond the merchant, directly away from y=19
@@ -212,7 +212,7 @@ def test_low_safety_pressure_does_not_trigger_retreat():
     update = TacticalDecisionSystem.evaluate_entity_intent(state, warrior)
 
     reason = (update.task.payload_set or {}).get("reason", "")
-    assert reason != "SAFETY_PRESSURE_RETREAT", \
+    assert reason != "FLEE_THREAT", \
         "Low-safety entity should not trigger safety retreat"
 
 

@@ -1,6 +1,6 @@
 """TCK-20261007-SAFETY-DISPOSITION-TRIGGERS-RETREAT-ON-SIGHT-AGENCY-07.
 
-World Rule AGENCY-07: a cautious disposition lowers the bar at which a threat makes a subject run and never
+World Rule AGENCY-07 (the flight is now the scored brain's FLEE_THREAT): a cautious disposition lowers the bar at which a threat makes a subject run and never
 makes it run by itself. Before this ticket the SAFETY_PRESSURE_RETREAT branch fired on `hostiles and
 safety_pressure > 0.75`, so every `high`-safety entity fled the moment any hostile was perceived, at full
 health, with the hostile far away and not targeting it. These tests pin the present-threat gate.
@@ -18,10 +18,6 @@ from src.core.state import AuthoritativeState
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.decision.threat_reading import ThreatTerm, read_threats
-from src.engine.tactical_threat import (
-    CAUTIOUS_SAFETY_PRESSURE,
-    safety_retreat_warranted,
-)
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.judgement import clock
 from src.domains.combat_engagement.memory_store import opponent_subject_key
@@ -88,7 +84,7 @@ def _reason(subject, hostile):
 
 def test_a_cautious_subject_at_full_health_does_not_flee_a_distant_untargeting_hostile():
     reason = _reason(_cautious(), _hostile((8.0, 0.0)))
-    assert reason != "SAFETY_PRESSURE_RETREAT"
+    assert reason != "FLEE_THREAT"
 
 
 def _struck(subject, tick=1):
@@ -98,12 +94,12 @@ def _struck(subject, tick=1):
 
 def test_the_same_subject_does_flee_once_that_distant_hostile_has_struck_it():
     """Positive control: the hostile is perceived and the branch is reachable at this distance. PERC-02b: 'coming for it' is a hit it felt or a closing step within THREAT_RANGE, not the hostile's task."""
-    assert _reason(_struck(_cautious()), _hostile((8.0, 0.0))) == "SAFETY_PRESSURE_RETREAT"
+    assert _reason(_struck(_cautious()), _hostile((8.0, 0.0))) == "FLEE_THREAT"
 
 
 def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subject_does_not_flee_it():
     """PERC-02b known limit (divergence 2.211): a hostile whose task names the subject but which has neither closed nor struck is not coming for it yet."""
-    assert _reason(_cautious(), _hostile((8.0, 0.0), targeting=1)) != "SAFETY_PRESSURE_RETREAT"
+    assert _reason(_cautious(), _hostile((8.0, 0.0), targeting=1)) != "FLEE_THREAT"
 
 
 @pytest.mark.parametrize("name,subject,hostile", [
@@ -114,7 +110,7 @@ def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subje
     ("outmatched", _acquainted(_cautious(), _strong_hostile()), _strong_hostile()),
 ])
 def test_each_present_threat_makes_a_cautious_subject_flee(name, subject, hostile):
-    assert _reason(subject, hostile) == "SAFETY_PRESSURE_RETREAT", name
+    assert _reason(subject, hostile) == "FLEE_THREAT", name
 
 
 # --- the terms -------------------------------------------------------------------------------------------------
@@ -151,13 +147,3 @@ def test_a_bystander_targeted_by_the_hostile_is_not_a_threat_to_the_subject():
 
 def test_a_hostile_whose_task_names_the_subject_but_has_not_closed_or_struck_is_not_targeted():
     assert list(read_threats(_cautious(), [_hostile((8.0, 0.0), targeting=1)], clock()).terms) == []
-
-
-# --- the gate ----------------------------------------------------------------------------------------------------
-
-def test_the_gate_needs_both_the_disposition_and_a_present_threat():
-    adjacent = [_hostile((1.0, 0.0))]
-    assert safety_retreat_warranted(_cautious(), adjacent, 0.9, clock())
-    assert not safety_retreat_warranted(_cautious(), adjacent, CAUTIOUS_SAFETY_PRESSURE, clock())  # not cautious: 0.75 is the bar
-    assert not safety_retreat_warranted(_cautious(), [_hostile((8.0, 0.0))], 0.9, clock())  # cautious, nothing present
-    assert not safety_retreat_warranted(_cautious(), [], 0.9, clock())

@@ -7,13 +7,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-import pytest
-
 from src.core.movement_modes import MovementMode
-from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
+from src.core.updates import EntityUpdate
 from src.engine.apply import ApplyPath
-from src.engine.candidate_selector import MovementCandidateSelector
-from src.engine.tactical_flight_guard import FlightSite, flight_weighs_free_swing
 from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.scenario import compile_world
 from tests.helpers.judgement import clock
@@ -116,7 +112,7 @@ def test_9_when_the_attack_is_illegal_for_another_reason_the_subject_holds_its_t
 
 def test_9b_a_hit_merchant_strikes_back_at_the_wild_attacker_that_just_hit_it():
     """CONFLICT-03: the wolf hit the merchant this tick, so the pair is permitted both ways (a recent hit). At full readiness and adjacent, the merchant answers with an ATTACK naming the
-    wolf (tactical_flight_guard.py: ATTACK when legal). Before the symmetric-permission fix it held its tile instead, refused FRIENDLY_FIRE_ILLEGAL."""
+    wolf (ATTACK when legal). Before the symmetric-permission fix it held its tile instead, refused FRIENDLY_FIRE_ILLEGAL."""
     from src.core.enums import ReasonCode
     from src.engine.legality import LegalityServiceV2
 
@@ -141,34 +137,6 @@ def test_a_two_attacker_free_swing_credits_the_first_attacker_with_the_total():
     total = hit.combat.last_hit_damage
     state2, m2 = _scene(hp=min(15, total), damage=total)
     assert not _flees(_decide(state2, m2))
-
-
-@pytest.mark.parametrize("site", list(FlightSite))
-def test_10_every_flight_site_withholds_a_flight_into_a_lethal_free_swing(site):
-    state, m = _scene(hp=15, damage=17)
-    reason = {FlightSite.LOW_HP_RETREAT: "PANIC_RETREAT"}.get(site, site.value)
-    flight = EntityUpdate(entity_id=m.id, navigation=NavigationUpdate(target_set=(30.0, 40.0), movement_mode_set=MovementMode.RETREAT),
-                          task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": (30.0, 40.0), "reason": reason}))
-    out = flight_weighs_free_swing(state, m, flight, site)
-    assert out is not flight and _payload(out).get("action") == "ATTACK"
-
-
-def test_a_move_that_is_not_a_flight_reason_is_left_alone():
-    state, m = _scene(hp=15, damage=17)
-    walk = EntityUpdate(entity_id=m.id, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": (30.0, 40.0), "reason": "KEEP_DISTANCE"}))
-    assert flight_weighs_free_swing(state, m, walk, FlightSite.FLEE_THREAT) is walk
-
-
-def test_coverage_every_flight_reason_has_a_guarded_site_wired_in_the_tactical_pass():
-    """The scope is the engine's own FLIGHT_REASONS: each has a FlightSite, and the tactical pass hands every site to the guard."""
-    import inspect
-    import src.engine.tactical as tactical
-
-    source = inspect.getsource(tactical)
-    sites = {site.value for site in FlightSite}
-    assert MovementCandidateSelector.FLIGHT_REASONS <= sites
-    for site in FlightSite:
-        assert f"FlightSite.{site.name}" in source, site
 
 
 def test_the_guard_reads_state_and_writes_nothing():

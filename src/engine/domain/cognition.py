@@ -37,29 +37,15 @@ class CognitionDomain:
         """
         RPG TACTICAL COGNITION.
         Determines tactical intent and emotional appraisals.
-        Optimized v2.4: early-exit for idle/isolated entities and reduced object pressure.
         """
         from src.engine.cognition import AppraisalSystem
         from src.engine.tactical import TacticalDecisionSystem
         from src.engine.domain.cognition_extras import InformationNeedDetector
         
-        is_idle = entity.task.work_kind == "IDLE"
-        has_project = bool(entity.strategic.current_project_id)
-        
-        from src.engine.cadence import should_run, SystemCadence
-        cad_val = SystemCadence().strategic_intelligence
-        is_cadence_tick = should_run(state.tick, entity.id, cad_val)
-
-        if not has_project and is_idle and not is_cadence_tick and not force:
-             return {entity.id: EntityUpdate(entity_id=entity.id)}
-
         pos = entity.navigation.position
         readonly_state = state.to_readonly()
         from src.engine.domain.view import DomainView
         salient_neighbors = perceived_neighbours(entity, readonly_state, 10.0)
-        
-        if not salient_neighbors and not has_project and is_idle and not force and not is_cadence_tick:
-             return {entity.id: EntityUpdate(entity_id=entity.id)}
 
         trauma = DomainView.get_region_trauma(readonly_state, pos)
         

@@ -13,10 +13,12 @@ from typing import TYPE_CHECKING, Callable, List, Optional, Sequence, Tuple
 
 from src.core.arrival import has_arrived
 from src.core.calendar import is_night
+from src.core.held_intent import IntentSubject, SubjectKind
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
 from src.core.strategic import (
     SEEK_WORK_TARGET_ID,
+    GoalKind,
     ObjectiveKind,
     ObjectiveStatus,
     ProjectEnd,
@@ -24,6 +26,7 @@ from src.core.strategic import (
     end_record,
     gives_direction,
     is_rest_here,
+    same_kind,
 )
 from src.core.updates import (
     EntityUpdate,
@@ -39,7 +42,7 @@ from src.engine.danger_reports import release_held_task
 from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
 from src.engine.lodging import rest_would_lodge
 from src.engine.tactical_avoid import eat_at_hunger_corpse
-from src.engine.tactical_rest import in_danger
+from src.engine.tactical_rest import Meal, in_danger
 from src.strategy.destination_suppression import (
     ObjectiveDestinationSuppressed,
     propose_target,
@@ -151,8 +154,8 @@ def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", pr
 
 def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbors: Optional[List["EntityState"]], resolve: Resolver,
                      hostiles: Sequence["EntityState"] = ()) -> Optional[EntityUpdate]:
-    """The step toward the current objective, or None when the objective gives no step (a finished one gives none, `gives_direction`; DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` is passed only by the
-    pressing-need path (hostiles in sight, none acting); the no-hostile path leaves it empty and is unchanged."""
+    """The step toward the current objective, or None when the objective gives no step (a finished one gives none, `gives_direction`; DEFEAT_ENEMY is the hostile-engagement branch's). `hostiles` are the attack targets in
+    sight, read by the fatigue arrival."""
     strat = entity.strategic
     if not strat.current_objective_id:
         return None
@@ -175,3 +178,27 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
         return _other_objective_step(state, entity, obj, neighbors, resolve)
     return None
+
+
+def arrived_meal(state: "AuthoritativeState", entity: "EntityState", resolve: Resolver) -> Optional[Meal]:
+    """The meal the subject's hunger project has arrived at, as (what it eats, the eat update), or None: the served meal of the building in reach, or
+    the carcass its objective names. No line of its own: the comparison's floor is the only one."""
+    strat = entity.strategic
+    project = strat.projects.get(strat.current_project_id or "")
+    if project is None or project.status != ProjectStatus.ACTIVE or not same_kind(project, GoalKind.HUNGER):
+        return None
+    obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
+    if obj is None or not gives_direction(obj) or obj.kind != "reach_location" or not obj.target or _held_target_unperceived(state, entity, obj):
+        return None
+    target_pos, node_id, building_id = resolve(state, obj)
+    if not target_pos or node_id is not None or not has_arrived(entity.navigation.position, target_pos):
+        return None
+    if building_id is None:
+        update = eat_at_hunger_corpse(entity, state, project, obj)
+        if update is None or update.task is None:
+            return None
+        return IntentSubject(SubjectKind.CORPSE, (update.task.payload_set["corpse_id"],)), update
+    step = building_arrival_update(state, entity, project, building_id)
+    if step is None or step.task is None or (step.task.payload_set or {}).get("action") != "EAT":
+        return None
+    return IntentSubject(SubjectKind.PLACE, (building_id,)), release_held_task(entity, project, obj, step)

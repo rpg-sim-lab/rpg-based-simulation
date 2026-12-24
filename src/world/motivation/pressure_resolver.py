@@ -50,7 +50,6 @@ class MotivationPressureSet(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     hunger_pressure: float = Field(0.0, ge=0.0, le=1.0)
-    safety_pressure: float = Field(0.0, ge=0.0, le=1.0)
     territory_pressure: float = Field(0.0, ge=0.0, le=1.0)
     duty_pressure: float = Field(0.0, ge=0.0, le=1.0)
     wealth_pressure: float = Field(0.0, ge=0.0, le=1.0)
@@ -87,7 +86,7 @@ class MotivationPressureResolver:
 
     def caution_safety(self, entity: Any) -> float:
         """The safety trait as the scored brain reads it: the average of the need and the drive profile's safety, the one there is when only one
-        names it, 0 with neither. ``resolve_pressures`` keeps its larger-of-the-two for its own readers."""
+        names it, 0 with neither. It is the one safety number a decision reads; ``resolve_pressures`` carries none."""
         props = entity.identity.properties or {}
         need_id, drive_id = props.get("need_profile_id"), props.get("drive_profile_id")
         need = self._catalog.get_need_profile(need_id) if need_id else None
@@ -140,7 +139,6 @@ class MotivationPressureResolver:
 
         return MotivationPressureSet(
             hunger_pressure=_merge("hunger"),
-            safety_pressure=_merge("safety"),
             territory_pressure=_merge("territory"),
             duty_pressure=_merge("duty"),
             wealth_pressure=_merge("wealth"),

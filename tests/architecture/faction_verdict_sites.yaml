@@ -190,14 +190,6 @@ rows:
   pair: false
   reason: 'disclosed per #1093 7836541049: a building''s controller faction against a subject; NOT a body pair'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
-- file: src/engine/tactical.py
-  symbol: _prey_in_sight
-  callee: relation
-  kind: call
-  count: 1
-  pair: true
-  reason: 'disclosed per #1093 7836541049: keeps hostiles whose relation is PREDATION, so a faction verdict removes prey from the list'
-  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/tactical_avoid.py
   symbol: classify_neighbours
   callee: relation

@@ -42,7 +42,7 @@ THREAT_RANGE = 4  # tiles: close enough that a creature that can eat you and is 
 WARY_DISTANCE = 5  # tiles: farther than THREAT_RANGE, so a wary creature starts keeping its distance before it is in danger
 # A subject believes it can overcome a kind only when its own power band ranks STRICTLY above the danger it believes that kind poses; a tie
 # is "cannot": wild creatures avoid a fight with an equal.
-HUNT_HUNGER = 40.0  # hunger at which a subject will hunt: the line at which food on hand would be eaten (tactical_rest.EAT_CARRIED_MIN_HUNGER)
+HUNT_HUNGER = 40.0  # hunger at which a subject will hunt: the line at which food on hand would be eaten (``decision_settings`` at_hand_food_line)
 
 
 class Relation(str, Enum):

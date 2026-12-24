@@ -100,7 +100,7 @@ def test_the_presenter_shows_a_shaped_view_only_when_one_is_held():
 
 
 def test_only_the_decision_sets_or_clears_the_held_intent():
-    """The one writer is ``with_held_intent``, which nothing calls yet. Copying the field from another TaskUpdate is not a write."""
+    """The one writer is ``decide.with_intent``. Copying the field from another TaskUpdate is not a write."""
     names = {"held_intent_set", "held_intent_clear"}
     writers = []
     for path in Path("src").rglob("*.py"):

@@ -452,3 +452,15 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - `carry_on_proposal` is in `decide.py`, for the caller to build its bid with.
 - Hits are counted only from perceived, living opponents (the plan says living).
 - The flight hold is in `danger_reading.py`; `closed_the_distance` takes a `within` distance for it. Plan input v2 is not in the repo, so its three flight rows are written from step 2.1's text: a step beyond `THREAT_RANGE`, a term within it, and neither.
+
+## Deviations (PR 2, step 2.3)
+
+- `decide` takes a `tie_break` callable (the pass's `target_score`), read after the strike weight and the held body. `target_score` no longer judges power or favours the previous task target: the strike weight and the held intent do that, so power is still judged once per threat.
+- `with_held_intent` is now `with_intent(entity, update, action, subject, tick)`: the pass also sets or clears the intent on exits that have no `Decision`. It is still the one writer.
+- One exit helper in `tactical.py` (`_leave`): an update with no task ends a held task of one of the four actions (a swing, a meal, a move at or away from a body, so a group move carrying `target_id` too) with an explicit idle task.
+- The arrived meal at a building is read through `building_arrival_update` (kept only when it returns `EAT`), so no second copy of its conditions or new place lookup.
+- Flight takes cover only from a ranged attacker and only for `FLEE_THREAT`, with no role condition.
+- `evaluate_entity_intent` keeps its `region_trauma` parameter, which it no longer reads.
+- `reflex_gate_of_reason`, `ReflexGate` and the unused reflex ids stay for step 2.7.
+- Three tuning-literal rows and the `_prey_in_sight` faction row are removed with their sites; one true-map row follows its read to `tactical_rest._carcass_beside`.
+- Not done in this step: tests of the deleted notice, panic, need-order and meal paths are not all restated; the five meal rows and several 2.3 verify rows have no test yet (see the ticket's Test Summary).

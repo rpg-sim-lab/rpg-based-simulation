@@ -1,5 +1,5 @@
 """The scored brain's one decision, its carry-on bid and the held intent it writes (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
-Nothing calls it yet. The way out is pinned, so no case turns on the gate world's regions."""
+The way out is pinned, so no case turns on the gate world's regions."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -12,7 +12,7 @@ from src.core.updates import EntityUpdate
 from src.engine import appraisal, power_judgement
 from src.engine.decision import decide as decide_module
 from src.engine.decision import danger_reading
-from src.engine.decision.decide import carry_on_proposal, comparison_row, decide, with_held_intent
+from src.engine.decision.decide import carry_on_proposal, comparison_row, decide, with_intent
 from src.engine.decision.strike_candidates import chosen_target, pair_permitted
 from src.engine.decision.danger_reading import read_danger
 from tests.unit.engine.decision.helpers import FOE, ME, OTHER, fighter, scene, struck
@@ -25,6 +25,14 @@ def _rules(monkeypatch):
     monkeypatch.setattr("src.engine.power_judgement.power_settings", lambda: RULES)
     monkeypatch.setattr("src.engine.decision.decide.power_settings", lambda: RULES)
     monkeypatch.setattr(decide_module, "retreat_destination", lambda *a, **k: (1.0, 1.0))
+
+
+def _held_by(entity, update, decision, tick):
+    """The one writer, given the decision's winner as the tactical pass gives it."""
+    winner = decision.choice.winner
+    if winner is None:
+        return with_intent(entity, update, None, None, tick)
+    return with_intent(entity, update, winner.proposal.action, winner.proposal.subject, tick)
 
 
 def _calm(me):
@@ -51,17 +59,17 @@ def test_an_average_body_flees_an_equal_attacker_and_holds_that_intent(world, te
     decision = decide(me, state, reading)
     winner = decision.choice.winner.proposal
     assert (winner.action.value, winner.subject.ids, winner.bid) == ("FLEE", (FOE,), pytest.approx(180.0))
-    update = with_held_intent(me, EntityUpdate(entity_id=ME), decision, DAY)
+    update = _held_by(me, EntityUpdate(entity_id=ME), decision, DAY)
     held = update.task.held_intent_set
     assert (held.action.value, held.subject.ids, held.since_tick, update.task.held_intent_clear) == ("FLEE", (FOE,), DAY, False)
 
 
 def test_the_same_winner_keeps_its_since_tick_and_writes_nothing(world, templates):
     me, state, reading = _attacked(world, templates)
-    first = with_held_intent(me, EntityUpdate(entity_id=ME), decide(me, state, reading), DAY - 5)
+    first = _held_by(me, EntityUpdate(entity_id=ME), decide(me, state, reading), DAY - 5)
     holding = replace(me, task=replace(me.task, held_intent=first.task.held_intent_set))
     update = EntityUpdate(entity_id=ME)
-    assert with_held_intent(holding, update, decide(holding, state, reading), DAY) is update
+    assert _held_by(holding, update, decide(holding, state, reading), DAY) is update
 
 
 def test_a_cornered_body_strikes_its_attacker(world, templates, monkeypatch):
@@ -74,11 +82,11 @@ def test_a_cornered_body_strikes_its_attacker(world, templates, monkeypatch):
 
 def test_nobody_in_view_clears_a_held_intent(world, templates):
     me, state, reading = _attacked(world, templates)
-    holding = replace(me, task=replace(me.task, held_intent=with_held_intent(me, EntityUpdate(entity_id=ME), decide(me, state, reading), DAY).task.held_intent_set))
+    holding = replace(me, task=replace(me.task, held_intent=_held_by(me, EntityUpdate(entity_id=ME), decide(me, state, reading), DAY).task.held_intent_set))
     alone = scene(world, holding)
     decision = decide(holding, alone, read_danger(holding, alone))
     assert decision.choice.winner is None
-    assert with_held_intent(holding, EntityUpdate(entity_id=ME), decision, DAY).task.held_intent_clear
+    assert _held_by(holding, EntityUpdate(entity_id=ME), decision, DAY).task.held_intent_clear
 
 
 def test_a_finished_hunt_names_no_target_and_bids_nothing(world, templates):

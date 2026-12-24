@@ -15,7 +15,7 @@ tags: [cognition]
 Cognition design item: every action is a scored, traceable brain decision with per-kind data, so flee vs hunger and similar trade-offs are reasoned and can be balanced
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -113,9 +113,49 @@ Design topic, then owner approval, then slices.
 Revert the slice commits.
 
 ## Implementation Notes
+PR 2 step 2.3 ("One decision in the brain"). With danger, or a chosen fight in view, `TacticalDecisionSystem.evaluate_entity_intent` compares flight or keeping away, the strike, eating here and carrying on once (`decision.decide`); otherwise the leash, food at hand, then carry on. Deleted: the hysteresis, panic, safety-retreat, avoid, need-first, notice and under-15% blocks, `tactical_flight_guard.py`, the in-place meal steps, and `MotivationPressureSet.safety_pressure` (nothing reads a safety number from `resolve_pressures` now; `caution_safety` is the one). The two early returns in `engine/domain/cognition.py` are gone. Deviations are in the plan. Still open: steps 2.4 to 2.8 (the router still withholds a won strike on posture, the goal layer does not read the decision, wakes, trace, final scan).
 
 ## Test Summary
+Result: 0 run (no code that imports src was run). Code health passes; the AST-only scans (tuning literals, name switches, faction verdict sites) report nothing.
+
+Expected red, not restated: `test_notice_unengaged_hostile`, `test_notice_suppressed_goal_stands`, `test_hold_wait_takes_no_step` (import), the notice row of `test_hold_mode_reset`, `test_surv07_precedence_grid` (import), the `_prey_in_sight` row of `test_surv07_hunt_project_grid`, one row of `test_held_panic_falls_through`, the `_panic_holds` rows of `test_low_hp_retreat_gate`, `test_reflex_trace_sites` (step 2.7). Behaviour expectations elsewhere in the plan's list are unchecked. No test yet for the five meal rows, the retreat-at-160 strike, the Q6 kernel case or the property over carry on.
 
 ## Files Changed
+- agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA/plan.md
+- agent-working/tickets/todos/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA.md
+- data/content/strategy/decision_settings.yaml
+- registries/mechanisms.yaml
+- src/engine/appraisal.py
+- src/engine/decision/decide.py
+- src/engine/decision/threat_reading.py
+- src/engine/domain/cognition.py
+- src/engine/felt_swing.py
+- src/engine/tactical.py
+- src/engine/tactical_avoid.py
+- src/engine/tactical_flight_guard.py (deleted)
+- src/engine/tactical_hold.py
+- src/engine/tactical_objective.py
+- src/engine/tactical_rest.py
+- src/engine/tactical_threat.py
+- src/world/motivation/pressure_resolver.py
+- tests/architecture/faction_verdict_sites.yaml
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/mechanic_scenarios/test_flight_weighs_free_swing_through_kernel.py
+- tests/unit/core/test_held_intent.py
+- tests/unit/engine/decision/test_decide.py
+- tests/unit/engine/decision/test_switch.py
+- tests/unit/engine/test_a_starving_body_eats_with_an_idle_enemy_in_sight.py
+- tests/unit/engine/test_biological_needs.py
+- tests/unit/engine/test_eat_carried_before_travel.py
+- tests/unit/engine/test_in_danger_reads_a_hit_the_subject_felt.py
+- tests/unit/engine/test_loot_respects_the_food_taboos.py
+- tests/unit/engine/test_perc02a_review_night_clock_and_lodging.py
+- tests/unit/engine/test_pressure_perception_consumers.py
+- tests/unit/engine/test_safety_retreat_needs_present_threat.py
+- tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py
+- tests/unit/tactical/test_flight_weighs_free_swing.py
+- tests/unit/world/test_motivation_pressure_resolver.py
+- tests/unit/world/test_perc02a_senses_signals_night.py
 
 ## Completion Summary
+Not complete. PR 1 and PR 2 step 2.3 are implemented locally: the tactical pass makes its four actions from one scored comparison and writes the held intent. Steps 2.4 to 2.8 and the unrun or unrestated tests remain.
