@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-BENCHMARK-IDENTITY-TEST-CHANGES-NOTHING-ON-A-CLASS-C-HOST
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A benchmark identity test changes nothing on a class C host, so it fails there
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -77,6 +77,7 @@ Revert the one commit.
 - Same host dependence found in the CPU-affinity case (`4-5`: a run pinned to cores 4-5 would change nothing); fixed the same way. The other cases change fixed values (seed, profile hash, contract, entity count, CPU model text, dependency fingerprint, worker count, tier, observer level) to values no host produces.
 
 ## Test Summary
+- tests/unit/perf/test_benchmark_record.py with the harness test file: 74 passed on this host (detected class C), where the hardware-class case failed before. Each case now asserts that its section changed.
 
 ## Files Changed
 - tests/unit/perf/test_benchmark_record.py

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-LONG-RUN-THAT-RAISES-LEAVES-ITS-DRAIN-WORKERS-RUNNING
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A long run that raises leaves its drain workers running
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -85,6 +85,11 @@ Revert the one commit.
 - Same mistake found elsewhere (listed, not fixed, per the review terms): a kernel built and never shut down: `src/perf/profile_governance.py` (`profile_governance`), `tools/balance_measure.py` (`run_measurement`), `tools/release/generate_release_proof.py` (`run_scenario`); shut down only on the normal path: `tools/personality_audit.py`, `tools/calibrate_simq.py`, `tools/entity_lifecycle_score.py`. Checked and fine (shutdown in a `finally`): `src/perf/bench_harness.py`, `tools/execution_census.py`, `tools/perf/_profiling_common.py`, `tools/perf/profile_sweep.py`, `tools/perf/profile_engine.py`, `tools/test_architecture/rpg_gate_run.py`; `tools/perf/live_map_ws_payload_measure.py` and `tools/rpg_measure/gate_rerun_spy.py` build no kernel of their own.
 
 ## Test Summary
+- New tests/unit/perf/test_long_run_harness_shuts_down_on_raise.py, 8 tests. Against main's harness: the 5 raise tests fail (execute_run raising in the warmup and in the sampling stage, each of the two parity kernels, a shutdown that fails too), the session leak sentinel errors at teardown, and the 3 normal-path tests pass, as they should. With the fix: all 8 pass.
+- tests/unit/perf/: 469 passed, 1 failed. The failure, `test_benchmark_record.py::test_a_blocking_identity_difference_is_inconclusive_and_names_the_field[runtime-change2-identity.runtime.hardware_class]`, does not involve the harness: `make_record` reads this host's detected hardware class, and the case "changes" it to `class_c`, which is no change on a host detected as `class_c`. Fixed in this PR by TCK-20261224-A-BENCHMARK-IDENTITY-TEST-CHANGES-NOTHING-ON-A-CLASS-C-HOST.
+- After the quiet window: the new file and tests/unit/perf/test_benchmark_record.py together, 74 passed; mypy errors on the harness are the same as on main.
+- ruff rule counts on the harness: one fewer than main (PLR0915 gone), none new; complexipy passes for every function in it.
+- The certification tests are not edited; what they assert is unchanged.
 
 ## Files Changed
 - src/perf/long_run_harness.py
