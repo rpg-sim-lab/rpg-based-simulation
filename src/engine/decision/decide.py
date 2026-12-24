@@ -209,12 +209,16 @@ def _candidates(entity: "EntityState", state: "AuthoritativeState", reading: Dan
 
 
 def _best_strike(entity: "EntityState", candidates: Iterable[_Candidate], body: BodyInputs, danger_value: float, chosen: Optional[int]) -> Tuple[Optional["EntityState"], AnswerBids]:
-    """The candidate with the highest strike bid; a tie goes to the higher strike weight, then the nearer body, then the lower id."""
+    """The candidate with the highest strike bid; a tie goes to the higher strike weight, then the body a held STRIKE names, then the nearer body, then
+    the lower id. The held body gets no bonus here: the head start is ``choose``'s."""
     rules = decision_settings()
+    held = entity.task.held_intent
+    struck_at = held.subject.ids if held is not None and held.action is HeldAction.STRIKE and held.subject is not None else ()
     ranked = []
     for candidate in candidates:
         bids = answer_bids(danger_value, body, _strike_inputs(entity, candidate, chosen, rules), rules)
-        key = (-(bids.strike or 0.0), -bids.strike_weight, distance_to(entity, candidate.body.navigation.position), candidate.body.id)
+        other = candidate.body
+        key = (-(bids.strike or 0.0), -bids.strike_weight, other.id not in struck_at, distance_to(entity, other.navigation.position), other.id)
         ranked.append((key, candidate.body, bids))
     if not ranked:
         return None, answer_bids(danger_value, body, None, rules)

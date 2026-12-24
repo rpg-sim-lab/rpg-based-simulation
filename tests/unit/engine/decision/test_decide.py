@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import pytest
 
+from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.updates import EntityUpdate
 from src.engine import appraisal, power_judgement
@@ -14,7 +15,7 @@ from src.engine.decision import danger_reading
 from src.engine.decision.decide import carry_on_proposal, comparison_row, decide, with_held_intent
 from src.engine.decision.strike_candidates import chosen_target
 from src.engine.decision.danger_reading import read_danger
-from tests.unit.engine.decision.helpers import FOE, ME, fighter, scene, struck
+from tests.unit.engine.decision.helpers import FOE, ME, OTHER, fighter, scene, struck
 from tests.unit.engine.test_power_judgement import DAY, RULES, templates, world  # noqa: F401 (fixtures)
 
 
@@ -126,3 +127,13 @@ def test_the_trace_row_names_each_threat_proposal_and_the_winner(world, template
     assert row["threats"] == [{"id": FOE, "standing": "ENGAGED", "band_gap": 0}]
     assert [p["action"] for p in row["proposals"]] == ["FLEE", "STRIKE"]
     assert row["winner"] == "FLEE"
+
+
+@pytest.mark.parametrize("held_on, target", [(None, FOE), (OTHER, OTHER)], ids=["nearer", "held"])
+def test_of_two_equal_foes_the_held_one_stays_the_target_though_a_tile_further(world, templates, held_on, target):
+    me = struck(_calm(fighter(templates, ME, 10)), FOE, OTHER)
+    if held_on is not None:
+        me = replace(me, task=replace(me.task, held_intent=HeldIntent(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (held_on,)), DAY - 5)))
+    near, far = fighter(templates, FOE, 11), fighter(templates, OTHER, 8)
+    state = scene(world, me, near, far)
+    assert decide(me, state, read_danger(me, state)).target.id == target
