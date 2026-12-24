@@ -1700,7 +1700,7 @@ formula. Combat is a second, better information source (§13.4); witnessing comb
 ### 13.2 True power, apparent power, and the estimate
 
 **The decision law (M1 item 2, `TCK-20261122-EVERY-CAN-I-WIN-JUDGEMENT-GOES-THROUGH-ONE-POWER-SEAM`; the one place this rule is written).** Every "can I win?" decision, whether a posture, an outmatched check, a hunt or the order of targets, reads one judgement, `judge_power(observer, other, state)`, and nothing else. It returns the other's perceived power band and the observer's own band on one scale (the cuts, `band_step`, `avoid_ratio` and the confidences are data in the power settings), the basis of the read, and its confidence:
-- **Basis.** OBSERVED: the observer perceives the other now. FOUGHT: it also holds an opponent-memory entry for this individual and its wits are at least medium, so it reads the other's true band. KIND_BELIEF: a body with low wits, or one with no species, goes by the other's apparent size and its kind's common belief (`believed_danger_rank`).
+- **Basis.** OBSERVED: the observer perceives the other now. FOUGHT: it also holds an opponent-memory entry for this individual and its wits are at least medium, so it reads the other's true band. KIND_BELIEF: a body with low wits, or one with no species, goes by the other's apparent size and what it believes about that species (`believed_danger_rank`: what it learned from its own fights, else the common belief; §13.6).
 - **One scale.** Opponent power is the observer's own power, as the unit, scaled by `band_step` to the power of (perceived band minus own band). The own band counts the observer's own wounds (a body under half hp counts itself one band lower); its `own_power` stays unscaled as the unit. The visible weapon is a signal that a body can read, never a power term, and the observation noise and the memory blend no longer reach the decision.
 - **Memory** changes the confidence and the uncertainty only, never the power or the band.
 - **Posture.** The observer avoids when `band_step` to the power of (perceived band minus own band) is strictly above `avoid_ratio`; an equal band is not avoided.
@@ -2015,6 +2015,12 @@ but monsters are regenerated fresh at each episode's own world compilation with 
 sequence — a rebuilt monster is a stranger to an entity that fled from it in a prior episode. This
 is a real gap in per-individual memory's own reach, not addressed by this section, and worth
 knowing before anyone is surprised that cross-episode dread doesn't carry over.
+
+**Learned danger about a species (M1 item 2, `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`).** The second durable record of this section is `LearnedRating` (`KnowledgeModelComponent.learned`, key `danger.<species>`): the aspect, the species, the outcome (`killed` or `hurt_by`), the tick and the believed level. It outweighs the KNOW-04 common-knowledge fact, which is left in place; with neither the belief is medium. One entry per species, the latest; it is not decayed, it dies with the body, and a campaign survivor keeps it.
+- **Decisive encounter.** A loss: the damage taken from all opponents of one species in one fight is above `decisive_hp_fraction` (0.5, power settings) of the learner's max hp. A kill: an opponent dies of combat and the learner's own damage against it in that fight is above the same fraction of its max hp; the finishing blow does not matter, and damage beyond the hp it had left does not count (blows of one tick take the hp in the order they apply).
+- **Direction.** Own band is the band of the learner's own `true_power`, without the wound term. A kill moves the level one down only while it is at or above the own band (floor low). A loss moves it one up only while it is at or below the own band (cap extreme). A decisive encounter that moves nothing still writes the record.
+- **One move per species per fight.** A loss replaces a kill's move, applied to the level held before that fight.
+- **Writer.** `FightRecordPhase` through `src/engine/pipeline_phases/kind_experience.py`; applied only by `LearnedRatingPatch`. A body with no declared species teaches nothing, and a body that dies this tick learns nothing.
 
 ### 13.7 A third tier: witnessing combat
 

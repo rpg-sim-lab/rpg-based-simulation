@@ -129,6 +129,11 @@ def test_v6_coin_created_beyond_declared_world_creation_is_minted_coin(tmp_path)
     assert _violations(tmp_path, "V6", coin_first=100.0, coin_last=110.0, declared_coin=0.0) == 1
 
 
+def test_v6_counts_the_ticks_that_leaked_even_when_the_run_ends_where_it_began(tmp_path):
+    leaks = [{"tick": 7, "delta": 7.0}, {"tick": 9, "delta": -7.0}]
+    assert _violations(tmp_path, "V6", coin_leak_ticks=2, coin_leaks=leaks) == 2
+
+
 def test_v8_every_mid_run_add_needs_a_declared_source(tmp_path):
     assert _violations(tmp_path, "V8", adds={f"{PEOPLE}|BIRTH": 3}) == 0
     row = _row(m.compute(_run(tmp_path, _ledger(adds={f"{PEOPLE}|BIRTH": 3, f"{WOLF}|unsourced": 2, f"{DEER}|unsourced": 1}))), "V8")
