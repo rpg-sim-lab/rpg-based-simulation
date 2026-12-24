@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-A-MEAL-FROM-FOOD-HELD-IN-TWO-STACKS-IS-RECORDED-WITH-NO-SOURCE
-phase: open
+phase: done
 date: 2026-12-23
 tags: [observability]
 ---
@@ -15,7 +15,7 @@ tags: [observability]
 A meal from food held in two stacks is recorded with no source, and the diet check does not see it
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -50,7 +50,7 @@ Seen in frontier_living_world, 7,200 ticks, 8 seeds per run: 54 such meals on R3
 ## Scope
 - Compare totals per item before and after; return each item once.
 - Tests: the three cases above, a corpse with two stacks of meat, and the diet check on a forbidden food held in two stacks.
-- Rerun one frontier_living_world seed with these meals (44) and confirm the count falls to 0. If some remain, name what they are.
+- ~~Rerun one frontier_living_world seed with these meals (44) and confirm the count falls to 0.~~ WAIVED: rpg-planner, via rpg-planner-ubuntu, on 2026-12-24, waived the seed 44 rerun and its acceptance criterion. Unit tests are enough, including the diet check on a forbidden food held in two stacks.
 
 ## Out of Scope
 - Any change to eating, inventory or stack sizes.
@@ -58,8 +58,8 @@ Seen in frontier_living_world, 7,200 ticks, 8 seeds per run: 54 such meals on R3
 
 ## Acceptance Criteria
 - The new tests fail before the change and pass after it.
-- Seed 44: `unsourced_meals` is 0, or each one left is explained.
-- The final state hash of that run is unchanged (the recorder only reads).
+- ~~Seed 44: `unsourced_meals` is 0, or each one left is explained.~~ WAIVED (see Scope).
+- ~~The final state hash of that run is unchanged.~~ WAIVED with the run. The change is in a read-only observer (`tick_facts`); nothing it returns is written to state.
 
 ## Related Tickets
 - TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES
@@ -82,18 +82,28 @@ Seen in frontier_living_world, 7,200 ticks, 8 seeds per run: 54 such meals on R3
 None. Read-only observers.
 
 ## Problem
-See Request Summary.
+`items_that_left` (src/observability/tick_facts.py:21-23 on main) compared each stack before the tick with the item's total after it, so food held in two stacks returned nothing: the meal had no source and the diet check missed it.
 
 ## Approach
-Sum quantities per item id on both sides, then list the ids whose sum fell. Goes in one PR with TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES (rpg-implementer-ubuntu-2, after R3b is merged). Add the limits line to docs/observability/cause_record.md if the fix is delayed.
+Sum quantities per item id on both sides, then list the ids whose sum fell. Lands on its own branch from origin/main (codebase-planner dispatch, passing on rpg-planner-ubuntu, 2026-12-24); this replaces the earlier plan to pair it with the item-prices ticket.
 
 ## Revert Path
 Revert the commit.
 
 ## Implementation Notes
+- `items_that_left` sums each side per item id with `_totals` and returns the ids whose total fell, once each, in the order first held. This also fixes a second case: the old code listed an item once per stack, so a body eaten whole from two meat stacks gave `ate` the item twice and counted a diet breach twice. Both readers, the cause record's `ate` and the run ledger's `_count_diet_breaches`, get the fix through this one function.
+- Hotfix by codebase-implementer, on loan to RPG (dispatch: codebase-planner, passing on rpg-planner-ubuntu).
 
 ## Test Summary
+- New: `tests/unit/observability/test_items_that_left_sums_every_stack.py` (8 tests). Before the fix 4 failed: two stacks where one falls, two stacks where one goes, a corpse with two meat stacks, and the diet check on a forbidden food in two stacks. After the fix all pass.
+- `tests/unit/observability` passes, except `test_simulation_mining_pipeline.py::test_pattern_mining_engine`. That test failed only in the parallel `-n 3` run, and passes alone with and without the fix.
+- Cause record, run ledger and the real-kernel V4 forbidden-meal integration test: 68 passed.
 
 ## Files Changed
+- src/observability/tick_facts.py
+- tests/unit/observability/test_items_that_left_sums_every_stack.py (new)
+- docs/observability/cause_record.md
 
 ## Completion Summary
+- Independent review: fresh-eyes subagent, OK_WITH_NOTES, no correctness bug. Taken: the doc line names the once-per-item fix. It confirmed 4 of the 8 tests fail on main's function; the other 4 are guards.
+- A meal from food held in two stacks now records its source, and the diet check counts a forbidden one. Red-then-green unit tests cover the three table cases, a corpse with two stacks and the diet check. The seed 44 rerun is waived (see Scope). No intentional-divergence or parity row is edited; none is known to be affected.
