@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER
-phase: open
+phase: done
 date: 2026-12-24
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 The scored brain's numbers, arithmetic and two saved records land with no caller
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -46,8 +46,8 @@ Any decision, writer or reader of the new fields in a decision; `intelligence.py
 - [x] `src/core/decision_bids.py` is imported only by the settings loader.
 - [x] `TaskComponent.held_intent` and `FightOpponent.hits_since_fleeing` are saved, omitted from canonical bytes when None / 0, filled for older saves, and written by no decision.
 - [x] `docs/core/state.md` and `registries/mechanisms.yaml` carry the two fields and the new files.
-- [ ] The design's chase rows hold as arithmetic (wolf struck by guard does not, unrounded).
-- [ ] CI is green (tests not run on this host).
+- [x] The design's chase rows hold as arithmetic, unrounded; one row (wolf struck by guard) reads ffSfSS by rpg-planner's ruling.
+- [x] No pinned state hash is edited; CI is the test result.
 
 ## Related Tickets
 TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (parent).
@@ -62,8 +62,8 @@ TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (parent)
 `src/core`, `src/content`, `src/engine`, `src/api/presenters`.
 
 ## Assumptions / Open Questions
-- Are bids compared as whole numbers, as the paper sheet does, or exactly? Needs a planner or designer ruling (one chase row turns on it).
-- The `FIELD_RULES` pin in `tests/unit/engine/test_checkpoint_group_fields.py` needs `held_intent` and `hits_since_fleeing` added with rpg-planner's approval; it was not edited.
+- Ruled by rpg-planner (2026-12-24): `choose` does not round; the wolf-against-guard chase row changes to ffSfSS. No setting is changed; a wish to keep that wolf at bay is a tuning change for PR 2.
+- Ruled by rpg-planner: `held_intent` and `hits_since_fleeing` added to the `FIELD_RULES` list test.
 
 ## Durable state, lifecycle and clocks
 - `TaskComponent.held_intent`: written and cleared only by the brain (PR 2) through `TaskUpdate`; outlives its task, no expiry, inert on a dead body; `since_tick` is the simulation tick.
@@ -85,9 +85,7 @@ Revert the commits. Saves written after this PR stop loading once it is reverted
 - Deviations: see the stored plan.
 
 ## Test Summary
-Result: 0 tests run (host rule: nothing that imports src); 2 expected CI failures.
-- Expected red: `test_chase_row[wolf-guard-ffSSSS]` (rounding, see the investigation) and `test_every_rule_names_its_ruling_and_the_step_is_the_only_caller` (the `FIELD_RULES` pin).
-- Run: `make code-health` OK (2 new, 2 worse, all report-only and in `src/observability`); the tuning-literal scan reports nothing; the mechanism registry validates and `unbound` stays 284; syntax parse of the Python files.
+Not run on this host (host rule: CI gives the verdict). Run here: `make code-health` OK, tuning-literal scan clean, mechanism registry valid with `unbound` 284.
 
 ## Files Changed
 - `data/content/strategy/decision_settings.yaml`
@@ -98,8 +96,8 @@ Result: 0 tests run (host rule: nothing that imports src); 2 expected CI failure
 - `src/core/approach_memory.py`, `src/core/decision_bids.py`, `src/core/enums.py`, `src/core/fight.py`, `src/core/held_intent.py`, `src/core/state.py`, `src/core/update_models/body.py`
 - `src/engine/behavior_consumers.py`, `src/engine/checkpoint_fields.py`, `src/engine/danger_reports.py`, `src/engine/patches.py`, `src/engine/pipeline_phases/fight_record.py`
 - `tests/unit/content/test_decision_settings.py`, `tests/unit/core/test_decision_bids.py`, `tests/unit/core/test_held_intent.py`, `tests/unit/engine/test_fight_hits_since_fleeing.py`
-- `agent-working/tickets/inprogress/TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER.md`
+- `agent-working/tickets/done/TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER.md`
 - `agent-working/stored_artifacts/TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER/investigation.md`, `plan.md`, `test_plan.md`
 
 ## Completion Summary
-The numbers, the arithmetic and the two saved fields are in place with no decision caller and no writer. Not verified by any test run; one design chase row and one field-rule pin are expected to fail until ruled on.
+The numbers, the arithmetic and the two saved fields are in place with no decision caller and no writer.

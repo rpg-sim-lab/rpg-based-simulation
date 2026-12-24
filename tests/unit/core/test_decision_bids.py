@@ -139,7 +139,8 @@ def _chase(rules, victim, attacker):
 
 
 @pytest.mark.parametrize("victim,attacker,row", [
-    ("worker", "wolf", "fffSSSSSS"), ("worker", "orc", "fffff"), ("guard", "orc", "ffffSSSSS"), ("wolf", "guard", "ffSSSS"),
+    # wolf<-guard: exact bids at the 4th step are 200.0 flee against 199.6 held strike; the design sheet showed them rounded to a tie. No rounding in choose() (rpg-planner, 2026-12-24).
+    ("worker", "wolf", "fffSSSSSS"), ("worker", "orc", "fffff"), ("guard", "orc", "ffffSSSSS"), ("wolf", "guard", "ffSfSS"),
     ("goblin", "wolf", "ffff"), ("plant-eater", "wolf", "ff"), ("guard", "goblin", "SSSSSSSSSSSSfffSSSSSSSS"),
 ])
 def test_chase_row(rules, victim, attacker, row):
