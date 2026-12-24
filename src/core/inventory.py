@@ -1,6 +1,7 @@
 # Compliance IDs: PROG-005, TOWN-012, TOWN-079, TOWN-080, TOWN-081, TOWN-104, TOWN-105, TOWN-109, TOWN-110, TOWN-111, TOWN-126, TOWN-127, TOWN-128
 # Compliance IDs: TOWN-079, TOWN-080, TOWN-081
 from __future__ import annotations
+from dataclasses import replace
 from typing import List, Optional, Tuple
 from src.core.state import (
     InventoryComponent, ItemStack, EntityState, EquipSlot, AuthoritativeState,
@@ -32,7 +33,6 @@ def units_that_fit(weight_now: float, max_weight: float, unit_weight: float, wan
 
 def remove_stacks(items: List[ItemStack], removals: List[ItemStack]) -> List[ItemStack]:
     """`items` with each removal taken from the stacks of its item in bag order, across stacks; a stack taken to zero is gone. Never reads more than is there."""
-    from dataclasses import replace
     for remove_stack in removals:
         left = remove_stack.quantity
         kept: List[ItemStack] = []
@@ -48,39 +48,60 @@ def remove_stacks(items: List[ItemStack], removals: List[ItemStack]) -> List[Ite
     return items
 
 
+class _WorkingBag:
+    """A bag being filled by one transfer: its stacks, their weight and its limits. Placement goes unit weight by unit weight (`units_that_fit`)."""
+
+    def __init__(self, items: List[ItemStack], max_slots: int, max_weight: float) -> None:
+        self.items = list(items)
+        self.max_slots = max_slots
+        self.max_weight = max_weight
+        self.weight = sum(ItemRegistry.get(s.item_id).weight * s.quantity for s in self.items if ItemRegistry.get(s.item_id) is not None)
+
+    def _take(self, unit_weight: float, wanted: int) -> int:
+        amount = units_that_fit(self.weight, self.max_weight, unit_weight, wanted)
+        self.weight += unit_weight * amount
+        return amount
+
+    def top_up(self, stack: ItemStack, stack_size: int, unit_weight: float) -> int:
+        """Top up the part-full stacks of `stack`'s item in bag order; returns the units still to place."""
+        remaining = stack.quantity
+        for i, existing in enumerate(self.items):
+            if remaining <= 0:
+                break
+            if existing.item_id == stack.item_id and existing.quantity < stack_size:
+                amount = self._take(unit_weight, min(remaining, stack_size - existing.quantity))
+                if amount > 0:
+                    self.items[i] = replace(existing, quantity=existing.quantity + amount)
+                    remaining -= amount
+        return remaining
+
+    def open_stacks(self, stack: ItemStack, remaining: int, stack_size: int, unit_weight: float) -> int:
+        """Open new stacks of `stack`'s item while slots and weight allow; returns the units that did not fit."""
+        while remaining > 0 and len(self.items) < self.max_slots:
+            amount = self._take(unit_weight, min(remaining, stack_size))
+            if amount <= 0:
+                break
+            self.items.append(replace(stack, quantity=amount))
+            remaining -= amount
+        return remaining
+
+
 def place_stacks(items: List[ItemStack], max_slots: int, max_weight: float, stacks: List[ItemStack]) -> Tuple[List[ItemStack], List[ItemStack]]:
     """Place every stack of one transfer together, in order, against one working bag: each first tops up the part-full stacks of its item in bag order,
     then opens new stacks while slots remain, unit weight by unit weight (`units_that_fit`). Returns the new bag and what did not fit (unknown ids
     included). The room check and the apply step both use it, so what the check accepts the apply step stores in full."""
-    from dataclasses import replace
-    bag = list(items)
-    weight_now = sum(ItemRegistry.get(s.item_id).weight * s.quantity for s in bag if ItemRegistry.get(s.item_id) is not None)
+    bag = _WorkingBag(items, max_slots, max_weight)
     left_over: List[ItemStack] = []
     for stack in stacks:
         defn = ItemRegistry.get(stack.item_id)
         if defn is None:
             left_over.append(stack)
             continue
-        remaining = stack.quantity
-        for i, existing in enumerate(bag):
-            if remaining <= 0:
-                break
-            if existing.item_id == stack.item_id and existing.quantity < defn.stack_size:
-                amount = units_that_fit(weight_now, max_weight, defn.weight, min(remaining, defn.stack_size - existing.quantity))
-                if amount > 0:
-                    bag[i] = replace(existing, quantity=existing.quantity + amount)
-                    weight_now += defn.weight * amount
-                    remaining -= amount
-        while remaining > 0 and len(bag) < max_slots:
-            amount = units_that_fit(weight_now, max_weight, defn.weight, min(remaining, defn.stack_size))
-            if amount <= 0:
-                break
-            bag.append(replace(stack, quantity=amount))
-            weight_now += defn.weight * amount
-            remaining -= amount
+        remaining = bag.top_up(stack, defn.stack_size, defn.weight)
+        remaining = bag.open_stacks(stack, remaining, defn.stack_size, defn.weight)
         if remaining > 0:
             left_over.append(replace(stack, quantity=remaining))
-    return bag, left_over
+    return bag.items, left_over
 
 
 class InventoryService:
@@ -138,7 +159,6 @@ class InventoryService:
     @staticmethod
     def can_add_items_with_removals(inventory: InventoryComponent, items_add: List[ItemStack], items_remove: List[ItemStack]) -> bool:
         """Capacity after the removals, taken out the way the apply step takes them (across every stack of the item)."""
-        from dataclasses import replace
         return InventoryService.can_add_items(replace(inventory, items=remove_stacks(list(inventory.items), items_remove)), items_add)
 
     @staticmethod
@@ -166,10 +186,8 @@ class InventoryService:
         if not update.items_remove and not update.items_add:
             if update.gold_delta == 0:
                 return inventory
-            from dataclasses import replace
             return replace(inventory, gold=max(0, inventory.gold + update.gold_delta))
             
-        from dataclasses import replace
         new_items = remove_stacks(list(inventory.items), update.items_remove)
         # What does not fit is dropped here; a caller checks with can_add_items first, which runs this same placement.
         new_items, _ = place_stacks(new_items, inventory.max_slots, inventory.max_weight, update.items_add)
