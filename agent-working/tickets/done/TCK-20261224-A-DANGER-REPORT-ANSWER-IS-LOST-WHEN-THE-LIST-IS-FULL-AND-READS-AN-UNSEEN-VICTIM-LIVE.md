@@ -71,7 +71,7 @@ Fighting back beside the attacker (step B), fleeing on a cry, new tuning values.
 The existing DangerReport record; no new field expected.
 
 ## Problem
-A body answering the first of several cries lost that answer as soon as its report list overflowed, because the oldest report was dropped and the oldest is usually the one it is answering. When two bodies struck one victim in a tick, the earlier one received a report of its own attack.
+A body answering the first of several cries lost that answer as soon as its report list overflowed, because the oldest report was dropped and the oldest is usually the one it is answering. When two bodies struck one victim in a tick, the earlier one received a report of its own attack. On main f62bfd528: the eviction at `src/engine/danger_reports.py:210`, the attackers at `src/engine/danger_reports.py:112`.
 
 ## Approach
 The one writer of the reports never evicts the report whose place the body is walking to as its answer. It reads every blow of the tick, not only the last hit, to know who struck; a witness still looks for the last hit's attacker first. The relation to the victim is asked at the place the report remembers instead of the victim's live place: a read fix with no change in outcome, since that relation never depends on distance today (289 faction pairs checked).
