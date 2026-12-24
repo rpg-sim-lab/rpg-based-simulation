@@ -60,8 +60,8 @@ def repo(tmp_path: Path) -> Path:
     return root
 
 
-def _say(cwd: Path, source: str = "compact") -> str:
-    out = seat_hook.run({"hook_event_name": "SessionStart", "source": source, "cwd": str(cwd), "session_id": "s"})
+def _say(cwd: Path, source: str | None = "compact", part: int = 1) -> str:
+    out = seat_hook.run({"hook_event_name": "SessionStart", "source": source, "cwd": str(cwd), "session_id": "s"}, part)
     if out is None:
         return ""
     assert isinstance(out, dict)
@@ -81,8 +81,8 @@ def test_a_compaction_prints_id_and_text_without_superseded_rows(repo: Path) -> 
 
 
 @pytest.mark.parametrize("source", ["startup", "resume", "clear", "fork", None])
-def test_other_starts_print_nothing(repo: Path, source: str) -> None:
-    assert _say(repo, source) == ""
+def test_other_starts_print_nothing(repo: Path, source: str | None) -> None:
+    assert _say(repo, source) == _say(repo, source, part=2) == ""
 
 
 def test_a_row_only_in_the_checkout_is_printed(repo: Path) -> None:
@@ -105,6 +105,16 @@ def test_the_checkouts_uncommitted_words_win(repo: Path) -> None:
     assert _shown(text) == [OLD] and "edited words" in text
 
 
+def test_the_newer_words_are_chosen_per_row(repo: Path) -> None:
+    """The checkout edited one row and is behind `origin/main` on another."""
+    _commit(repo, _page(_row(OLD), _row(NEW, "old words")))
+    _commit(repo, _page(_row(OLD), _row(NEW, "words on main")))
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _git(repo, "reset", "-q", "--hard", "HEAD~1")
+    _checkout(repo, _page(_row(OLD, "edited words"), _row(NEW, "old words")))
+    assert _say(repo).splitlines()[1:] == [f"{OLD}: edited words", f"{NEW}: words on main"]
+
+
 @pytest.mark.parametrize("superseded_on_main", [True, False])
 def test_a_row_superseded_in_one_copy_is_not_printed(repo: Path, superseded_on_main: bool) -> None:
     newer = _page(_row(OLD, status=f"SUPERSEDED BY {NEW}"), _row(NEW))
@@ -117,12 +127,30 @@ def test_a_row_superseded_in_one_copy_is_not_printed(repo: Path, superseded_on_m
     assert _shown(_say(repo)) == [NEW]
 
 
-def test_one_missing_copy_leaves_the_other(repo: Path) -> None:
+def test_one_missing_copy_leaves_the_other_and_one_line_says_so(repo: Path) -> None:
+    assert "could not be read" not in _say(repo)
     _checkout(repo, None)
-    assert _shown(_say(repo)) == [OLD]
+    text = _say(repo)
+    assert _shown(text) == [OLD] and text.count("could not be read from the main checkout;") == 1
     _checkout(repo, _page(_row(NEW)))
     _git(repo, "update-ref", "-d", "refs/remotes/origin/main")
-    assert _shown(_say(repo)) == [NEW]
+    text = _say(repo)
+    assert _shown(text) == [NEW] and text.count("could not be read from `origin/main`;") == 1
+
+
+def test_a_git_that_hangs_leaves_the_checkouts_copy(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def hang(_root: Path, *args: str) -> str | None:
+        raise subprocess.TimeoutExpired("git", 10)
+
+    monkeypatch.setattr(sn, "_git", hang)
+    monkeypatch.setattr(sn, "handover_base", lambda _root: repo)
+    assert _shown(_say(repo)) == [OLD]
+
+
+def test_a_row_the_format_check_rejects_is_reported(repo: Path) -> None:
+    _checkout(repo, _page(_row(OLD), _row(NEW, "one | too many cells")))
+    text = _say(repo)
+    assert _shown(text) == [OLD] and "in the main checkout has 1 format error(s)" in text
 
 
 def test_a_worktree_reads_the_main_checkouts_page(repo: Path, tmp_path: Path) -> None:
@@ -131,39 +159,55 @@ def test_a_worktree_reads_the_main_checkouts_page(repo: Path, tmp_path: Path) ->
     assert _shown(_say(tmp_path / "w")) == [OLD, NEW]
 
 
-def test_no_page_and_a_broken_read_print_nothing(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_page_is_one_line_and_a_broken_read_prints_nothing(repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     empty = tmp_path / "empty"
     empty.mkdir()
     _git(empty, "init", "-q")
-    assert _say(empty) == ""
+    text = _say(empty)
+    assert "could not be read" in text and len(text.splitlines()) == 1
+    assert _say(empty, part=2) == ""
     monkeypatch.setattr(sn, "rules_in_force", lambda _root: 1 / 0)
     assert _say(repo) == ""
 
 
-def test_over_the_limit_the_list_says_it_is_incomplete_and_names_the_rest(repo: Path) -> None:
-    """The size of the u24 page on 2026-12-24: 72 rows, about 17,700 characters."""
-    refs = [f"#1093 {7_600_000_000 + n}" for n in range(72)]
+def test_part_two_is_silent_when_part_one_holds_every_rule(repo: Path) -> None:
+    text = _say(repo)
+    assert "second hook output" not in text and "(1 of 1," in text
+    assert _say(repo, part=2) == ""
+
+
+@pytest.mark.parametrize(("count", "complete"), [(60, True), (100, False)])
+def test_every_rule_is_printed_or_named_once_across_both_parts(repo: Path, count: int, complete: bool) -> None:
+    """60 rows are about 14,900 characters and fit in two outputs; 100 rows do not."""
+    refs = [f"#1093 {7_600_000_000 + n}" for n in range(count)]
     _checkout(repo, _page(*(_row(ref, "x" * 228, date="2026-12-02") for ref in refs)))
-    text = _say(repo)
-    first, *rows = text.splitlines()
-    assert len(text) <= sn.RULES_TEXT_CAP < 10_000
-    assert "INCOMPLETE LIST" in first and sn.RULES_REL.as_posix() in first
-    shown = _shown("\n".join(rows))
-    named = first.split("): ")[-1].split(", ")
-    assert shown[-1] == refs[-1] and len(shown) > 20
-    assert named + shown == [OLD, *refs]  # every rule is printed or named, once
+    newer, older = _say(repo), _say(repo, part=2)
+    assert max(len(newer), len(older)) <= sn.RULES_TEXT_CAP < 10_000
+    assert "follow in a second hook output" in newer.splitlines()[0]
+    head = older.splitlines()[0]
+    assert ("INCOMPLETE LIST" in head and sn.RULES_REL.as_posix() in head) is not complete
+    named = [] if complete else head.split("): ")[-1].split(", ")
+    assert named + _shown(older) + _shown(newer) == [OLD, *refs]
 
 
-def test_one_rule_over_the_limit_says_to_read_the_page(repo: Path) -> None:
-    _checkout(repo, _page(_row(OLD, "x" * sn.RULES_TEXT_CAP)))
-    text = _say(repo)
-    assert "too long to print" in text and len(text) < 300
+def test_a_rule_longer_than_an_output_is_named(repo: Path) -> None:
+    _checkout(repo, _page(_row(OLD, "x" * sn.RULES_TEXT_CAP), _row(NEW)))
+    assert _shown(_say(repo)) == [NEW]
+    older = _say(repo, part=2)
+    assert older.endswith(OLD) and "INCOMPLETE LIST" in older and len(older) < 400
 
 
-def test_the_hook_process_prints_json(repo: Path) -> None:
+@pytest.mark.parametrize("part", [1, 2])
+def test_the_real_page_stays_under_claude_codes_limit(part: int) -> None:
+    assert len(_say(REPO_ROOT, part=part)) < 10_000
+
+
+@pytest.mark.parametrize(("args", "shown"), [([], [NEW]), (["--rules-part", "2"], [OLD])])
+def test_the_hook_process_prints_its_part_as_json(repo: Path, args: list[str], shown: list[str]) -> None:
+    _checkout(repo, _page(_row(OLD, "x" * 5000), _row(NEW, "x" * 5000)))
     result = subprocess.run(
-        [sys.executable, str(REPO_ROOT / "tools" / "sessions" / "seat_hook.py")],
+        [sys.executable, str(REPO_ROOT / "tools" / "sessions" / "seat_hook.py"), *args],
         input=json.dumps({"hook_event_name": "SessionStart", "source": "compact", "cwd": str(repo)}),
         cwd=repo, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stderr
-    assert _shown(json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]) == [OLD]
+    assert _shown(json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]) == shown

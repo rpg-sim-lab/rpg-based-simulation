@@ -84,7 +84,7 @@ the hooks and `tools/handover_transit.py` resolve it there via `tools/handover_h
 `tools/sessions/session_start_hook.py` (`startup`, `resume`, `clear`, `compact`) resolves the session's role
 from the harness signals, binds the session to it and injects that role's card and **only that role's**
 handover note. On `compact`, a note reconciled against an older rules page also gets one "reconcile your note" line.
-After a compaction, automatic or manual, a second `SessionStart` entry (matcher `compact`, `tools/sessions/seat_hook.py`) prints the owner
+After a compaction, automatic or manual, two more `SessionStart` entries (matcher `compact`, `tools/sessions/seat_hook.py`) print the owner
 rules in force themselves; "The rules page" in `docs/guidelines/session_roles/handover_notes.md` says from which copies. A session that resolves no role (a plain `claude`, or disagreeing signals) gets the older
 fallback instead: file paths and first-line titles only, on `clear`, never the note bodies, plus one line
 saying how to launch with a role. Everything fails open.
