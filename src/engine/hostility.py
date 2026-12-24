@@ -16,6 +16,7 @@ from src.engine.body_verdicts import (  # noqa: F401
     is_engaged,
     is_wild_creature,
 )
+from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.judgement_context import require_judgement_context
 from src.engine.tactical_threat import attacked_me_recently
 
@@ -29,9 +30,13 @@ ATTACK_RELATIONS = frozenset({Relation.FACTION_HOSTILE, Relation.PREDATION})
 
 
 def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[int]) -> bool:
-    """True when either hit the other within ``ATTACKED_RECENTLY_WINDOW_TICKS`` (``attacked_me_recently``, read both ways, so a fed attacker repositioning between blows still counts).
-    The victim's typed hit record only: no task is read, because an attempted attack always names its own target and would permit itself. A caller with no tick reads nothing."""
-    return tick is not None and (attacked_me_recently(entity, other, tick) or attacked_me_recently(other, entity, tick))
+    """True when either hit the other within ``engagement_hold_ticks`` (data; ``attacked_me_recently``, read both ways, so a fed attacker repositioning between blows still counts).
+    Permission and engagement therefore end together. The victim's typed hit record only: no task is read, because an attempted attack always names its own target and would permit itself.
+    A caller with no tick reads nothing."""
+    if tick is None:
+        return False
+    hold = engagement_hold_ticks()
+    return attacked_me_recently(entity, other, tick, hold) or attacked_me_recently(other, entity, tick, hold)
 
 
 def relation(
@@ -66,7 +71,7 @@ def is_feeding_kill(state: "AuthoritativeState", attacker_id: Optional[int], vic
 
 def attack_allowed(attacker: "EntityState", target: "EntityState", faction_verdict: bool, *, state: "JudgementContext") -> bool:
     """Decisions 44 and 47, CONFLICT-03: permission to attack is a fact about the PAIR and holds both ways. An attack the factions refuse (``faction_verdict`` False) is still
-    permitted when either party hit the other within the recent-hit window (a typed record read both ways, never a task) or EITHER party appraises the other as PREDATION: the hunter may strike what it hunts, and what is hunted may strike its hunter. The target's current task
+    permitted when either party hit the other within the engagement hold (a typed record read both ways, never a task) or EITHER party appraises the other as PREDATION: the hunter may strike what it hunts, and what is hunted may strike its hunter. The target's current task
     never decides permission (a predator between blows carries no target, and its prey must still be allowed to hit back); whether the prey CHOOSES to strike is the decision
     layer's. ``state`` gives the one clock (night from ``world_time``, and the tick that dates the signals the perception gate reads: a body that just moved reads moving), so the
     legality of an attack judges perception by the same clock as the decision. A faction verdict or a recent hit needs only the tick; the PREDATION branch needs the whole
