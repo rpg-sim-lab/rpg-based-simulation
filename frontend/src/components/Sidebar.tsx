@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Info, Search, ScrollText } from 'lucide-react';
 import type { Entity, EntitySlim, GameEvent, GroundItem, Building } from '@/types/api';
 import type { DecodedMapData } from '@/hooks/useSimulation';
@@ -37,16 +37,20 @@ export function Sidebar({
   const isBuildingView = selectedBuilding !== null;
   const isLootView = inspectedLoot !== null;
 
-  // Auto-select appropriate tab when context changes
-  const [activeTab, setActiveTab] = useState<TabId>('info');
-
-  useEffect(() => {
-    if (isBuildingView || isLootView) {
-      setActiveTab('inspect');
-    } else if (isSpectating) {
-      setActiveTab('inspect');
-    }
-  }, [isBuildingView, isLootView, isSpectating]);
+  // Auto-select appropriate tab when context changes: on mount and whenever one of the three
+  // flags changes, a building, loot or spectate view opens the inspect tab. Adjusted during
+  // render (React's "storing information from previous renders"), not in an effect.
+  const wantsInspect = isBuildingView || isLootView || isSpectating;
+  const [activeTab, setActiveTab] = useState<TabId>(wantsInspect ? 'inspect' : 'info');
+  const [shownContext, setShownContext] = useState({ isBuildingView, isLootView, isSpectating });
+  if (
+    shownContext.isBuildingView !== isBuildingView
+    || shownContext.isLootView !== isLootView
+    || shownContext.isSpectating !== isSpectating
+  ) {
+    setShownContext({ isBuildingView, isLootView, isSpectating });
+    if (wantsInspect) setActiveTab('inspect');
+  }
 
   const handleSelectEntity = (id: number) => {
     onSelectEntity(id);
