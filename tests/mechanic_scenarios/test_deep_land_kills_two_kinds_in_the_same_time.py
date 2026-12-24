@@ -15,7 +15,7 @@ from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.natural_healing import HEALING
 from src.world.environment import hazard_full_health_ticks
-from tests.helpers.scenario import ControlledRun, compile_world, run_with_control
+from tests.helpers.scenario import Arm, ControlledRun, compile_world, run_with_control
 
 pytestmark = [pytest.mark.domain("environment"), pytest.mark.level("scenario")]
 
@@ -46,10 +46,21 @@ def _body(state: AuthoritativeState) -> EntityState:
     return next(iter(state.entities.values()))
 
 
+def _check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+    assert len(state.entities) == 1, "the body is alone"
+    body, land = _body(state), state.regions[LAND]
+    assert body.combat.alive and body.combat.hp == body.combat.max_hp, "full health"
+    x, y = body.navigation.position
+    x0, y0, x1, y1 = land.bounds
+    assert x0 <= x <= x1 and y0 <= y <= y1, "the body stands inside the land"
+    assert land.hazard_level == (LEVEL if arm == "treatment" else 0.0), "the land's level"
+    return True
+
+
 @pytest.fixture(scope="module")
 def runs() -> dict[str, ControlledRun]:
     return {kind: run_with_control(lambda kind=kind: _alone_in_the_land(kind), ticks=600, observe=_body, profile=PROFILE, stage_treatment=lambda s: _level(s, LEVEL),
-                                   stage_control=lambda s: _level(s, 0.0), trace=lambda s: _body(s).combat.hp,
+                                   stage_control=lambda s: _level(s, 0.0), check_setup=_check_setup, trace=lambda s: _body(s).combat.hp,
                                    until=lambda s: not _body(s).combat.alive) for kind in KINDS}
 
 

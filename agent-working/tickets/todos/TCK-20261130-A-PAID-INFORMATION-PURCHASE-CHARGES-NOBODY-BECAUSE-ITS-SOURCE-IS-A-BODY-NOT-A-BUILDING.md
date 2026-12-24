@@ -38,6 +38,8 @@ Filed by rpg-planner on 2026-11-30, post-M1, on rpg-designer's ruling (drafts/rp
 2. The fix that follows, with a test on the APPLIED debit and credit (not on the intent), plus the refusal when the purse is short.
 3. TOWN-182 to `divergent` with a note, or back to `verified` with the fix; not edited alone to look right. The docstring of paid_information.py ("deducts gold") with it.
 
+4. The second path (found 2026-12-24 by TCK-20261119-COIN-IS-CONSERVED-EVERY-TICK-NOT-ONLY-AT-THE-RUN-END): with `ENABLE_INFORMATION_INTENT_EXECUTION` on (off by default), `ASK_INFORMATION` debits the asker directly and credits nobody, so the price is destroyed. One shipped source has a price (`traveling_merchant_rumors` in `urban_political`, 5 gold). The same payee rule must cover it, and the test that pins today's loss changes with it.
+
 ## Out of Scope
 - The kill-final question (closed, not reproducing, for the coin claim).
 - TCK-20261101-PAID-INFORMATION-TRANSFERS-WITH-NO-DISTANCE-TEST (distance).
