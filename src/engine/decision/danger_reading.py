@@ -1,4 +1,4 @@
-"""The scored brain's one reading of danger (no decision calls it yet): the subject's own list of threats, what each is doing, each one's power band against
+"""The scored brain's one reading of danger: the subject's own list of threats, what each is doing, each one's power band against
 the subject's, and one danger number.
 
 Apart from ``threat_reading`` because the two lists it reads come from modules that import that one. Pure reads of perceived bodies: no state is written here.

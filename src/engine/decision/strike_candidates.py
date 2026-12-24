@@ -1,4 +1,4 @@
-"""Who the scored brain may strike, and who it has chosen to fight. No decision calls this yet. Pure reads; no state is written here."""
+"""Who the scored brain may strike, and who it has chosen to fight. Pure reads; no state is written here."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Optional

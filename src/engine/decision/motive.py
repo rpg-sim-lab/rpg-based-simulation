@@ -1,4 +1,4 @@
-"""How much a body wants a fight it picks: the scored brain's one engage motive, read live. No decision calls this yet."""
+"""How much a body wants a fight it picks: the scored brain's one engage motive, read live."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
