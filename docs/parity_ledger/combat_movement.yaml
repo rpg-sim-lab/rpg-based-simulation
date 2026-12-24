@@ -4311,7 +4311,7 @@
     actor_validity.py''s is_sleeping check deliberately left on the untyped identity.properties
     dict, out of this migration''s scope.'
   proof_type: parity
-  test_path: tests/unit/combat/test_phase5_negative_cases.py::test_attacker_status_blocked;
+  test_path: tests/unit/combat/test_combat_rejection_cases.py::test_attacker_status_blocked;
     tests/unit/core/test_hardening_e5.py::test_negative_case_stunned_actor_rejection;
     tests/unit/core/test_hardening_e5.py::test_negative_case_no_active_status_actor_not_blocked
   divergence_note: null

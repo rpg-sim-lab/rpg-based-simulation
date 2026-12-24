@@ -67,7 +67,7 @@ Cross-referenced perf test imports (`grep -rl "engine.pipeline\|phase_graph\|opt
 ## 7. Concrete first run (proposed)
 
 - **Scope:** `src/domains/adventure/phase.py`
-- **Metric:** `python3 tools/perf_guard.py measure --test tests/perf/test_phase3_adventure_decision_budget.py` → `time_ms`, lower is better
+- **Metric:** `python3 tools/perf_guard.py measure --test tests/perf/test_adventure_decision_budget.py` → `time_ms`, lower is better
 - **Guard:** re-run `tests/perf/` minus `bench_capacity.py` and `test_phase10_integrated_enhanced_stack_budget.py` (the 2 files overlapping in-flight work); reject any change that flips another test's status to `REGRESSION`
 - **Isolation:** `git worktree add ../rpg-perf-loop -b loop/perf-adventure-phase simulation_quality`
 - **Iterations:** bounded default, e.g. 20

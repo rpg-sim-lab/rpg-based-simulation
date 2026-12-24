@@ -1,5 +1,5 @@
 """
-tests/integration/domains/information/test_phase5_information_belief_phase.py
+tests/integration/domains/information/test_information_belief_pipeline_phase.py
 
 Phase 5 — InformationBeliefPhase integration tests.
 """

@@ -1,5 +1,5 @@
 """
-tests/integration/domains/information/test_phase5_branch_b_realworld.py
+tests/integration/domains/information/test_information_query_routing_on_real_world_state.py
 
 TCK-20260712-SIMQ-INFORMATION-ROUTING-CLOSURE — real-world regression guard.
 

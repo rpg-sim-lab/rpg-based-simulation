@@ -306,7 +306,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
   seed: exactly one `belief_assimilated` event per run, not an unbounded per-tick recurrence. The
   same single-fire trait applies to `information_source_profiles` (shipped by the sibling ticket
   `TCK-20260702-SIMQ-UPLIFT2-INFORMATION`), noted here for traceability only — no action item.
-- **Verification**: `tests/integration/scenarios/test_phase5_information_belief_scenarios.py::test_pending_information_response_fires_exactly_once_not_carried_forward`
+- **Verification**: `tests/integration/scenarios/test_information_belief_scenarios.py::test_pending_information_response_fires_exactly_once_not_carried_forward`
   (drives 5 tick advancements, confirms exactly 1 `belief_assimilated` total and
   `pending_information_responses == []` from the first `apply_generation()` onward).
 - **Note**: Confirmed via real calibration runs (not just the direct-pipeline test) —
@@ -801,7 +801,7 @@ This document is the canonical record of intentional behavior shifts in `src` co
   `docs/simulation_quality/eval_matrix_results.md`'s own drift-tracking entry for this ticket if
   a real anchor update landed.
 - **Verification**:
-  `tests/integration/domains/adventure/test_phase3_adventure_decision_phase.py::test_adventure_decision_does_not_discard_earlier_phase_updates`
+  `tests/integration/domains/adventure/test_adventure_decision_pipeline_phase.py::test_adventure_decision_does_not_discard_earlier_phase_updates`
   (real `AuthoritativeApplyPipeline.refine()` run with `ENABLE_ADVENTURE_ROUTING=ON`, a `HERO`
   entity present, and a queued `diplomatic_transitions`-eligible faction pair: asserts the returned
   `StateUpdate.faction_updates` is non-empty, not silently discarded).

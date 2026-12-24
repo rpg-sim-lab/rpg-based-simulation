@@ -1566,7 +1566,7 @@ const TEST_SCHEMA = {
 // the identical shell-out shape the post-agent check already uses (see testScopeCheckOutput below).
 // Placed BEFORE captureTs()/writeSidecar(), never between them and agent() — mirrors
 // resolveScopeTicketLocation's own placement rule (test_step1c_orphan_bash_precedes_capturets),
-// which keeps test_step0_ts_orchestrator.py's exact captureTs()->writeSidecar()->agent() literal-
+// which keeps test_workflow_timestamp_capture.py's exact captureTs()->writeSidecar()->agent() literal-
 // adjacency assertion for this phase intact.
 const filesChangedArgsForExpectedDirs = implementation.files_changed.map(f => `"${f}"`).join(' ')
 const expectedTestDirsOutput = await sh(

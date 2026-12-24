@@ -3670,8 +3670,8 @@
     (`src/engine/pipeline_phases/hardening.py:91-99`) so same-tick cognition writes
     staged earlier by MemoryUpdatePhase are never clobbered.'
   proof_type: parity
-  test_path: '`tests/integration/scenarios/test_phase15_commitment_reputation_scenarios.py::test_successful_escort_completion_updates_reputation`,
-    `tests/integration/scenarios/test_phase15_commitment_reputation_scenarios.py::test_quest_reward_phase_preserves_memory_update_cognition_writes`'
+  test_path: '`tests/integration/scenarios/test_commitment_reputation_scenarios.py::test_successful_escort_completion_updates_reputation`,
+    `tests/integration/scenarios/test_commitment_reputation_scenarios.py::test_quest_reward_phase_preserves_memory_update_cognition_writes`'
   divergence_note: null
   support_boundary: null
 - id: SOC-253

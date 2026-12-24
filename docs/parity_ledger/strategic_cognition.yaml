@@ -2554,7 +2554,7 @@
     \ \u2014 not a regression, a real structural cost of closing the opportunity-generation\
     \ gap."
   proof_type: parity
-  test_path: tests/perf/test_phase3_adventure_decision_budget.py::test_phase3_adventure_decision_perf_budget
+  test_path: tests/perf/test_adventure_decision_budget.py::test_phase3_adventure_decision_perf_budget
   divergence_note: null
   support_boundary: null
 - id: STRAT-226
@@ -3417,7 +3417,7 @@
 
     '
   proof_type: regression
-  test_path: 'tests/integration/domains/adventure/test_phase3_adventure_decision_phase.py::
+  test_path: 'tests/integration/domains/adventure/test_adventure_decision_pipeline_phase.py::
     test_adventure_decision_does_not_discard_earlier_phase_updates
 
     '
@@ -4026,7 +4026,7 @@
     removed), src/core/cognition_accessors.py (get_self_awareness/get_need_interpretation/get_capability_estimate
     repointed to entity.self_model.*)
   proof_type: parity
-  test_path: tests/integration/domains/perception/test_phase12_perception_phase.py::test_attention_focus_reads_real_self_model_dominant_need
+  test_path: tests/integration/domains/perception/test_perception_pipeline_phase.py::test_attention_focus_reads_real_self_model_dominant_need
   divergence_note: null
   support_boundary: null
 - id: STRAT-262
