@@ -98,4 +98,6 @@ CLAUDE.md, "Parity Ledger", the "When a behavior changes" line:
 - `.claude/agents/done-checker.md`
 
 ## Completion Summary
-The three files state the owner's new checking rules and are about 960 bytes shorter together. Known gap: the Parity phase of `implement-ticket.js` still asks for ledger rows per ticket (Out of Scope); TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS covers that file's future.
+The three files state the owner's new checking rules and are about 960 bytes shorter together.
+
+Known gap: the Parity phase of `implement-ticket.js` still asks for ledger rows per ticket (Out of Scope); TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS covers that file's future.
