@@ -157,7 +157,7 @@ matching `hazard_immunities` entry for the exemption to take effect.
 ---
 
 ## 3. Ecology & Replenishment
-The world automatically replenishes consumed resources and removes "Simulation Trash" (decay).
+The world automatically replenishes consumed resources and removes corpses after a time (decay).
 
 ### Respawn Laws
 *   **Resource Nodes**: Once depleted (0 charges), nodes enter a cooldown. They respawn after **100 ticks** by default.
@@ -166,7 +166,7 @@ The world automatically replenishes consumed resources and removes "Simulation T
 
 ### Decay Laws
 *   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed.
-*   **Ground Items**: Items dropped on the floor also decay over time to prevent simulation clutter.
+*   **Ground Items**: Items on the ground do not decay. They stay until somebody takes them, because goods never vanish without a declared sink (EXCH-02, RES-02).
 
 ### Derived Scarcity Ratio (Consumer-Facing)
 Resource nodes do not carry a separate durable "scarcity" field -- consumers derive one at read
