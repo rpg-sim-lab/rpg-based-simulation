@@ -2,7 +2,9 @@
 
 At every site that weighs a need past its escalation onset against another goal or act, the need wins unless a hostile ACTS on the subject (`need_yields` =
 `acting_threat_to`, memo row 88). One grid: {need pressing: yes / no} x {no hostile / perceived only / present, not acting / acting} x site -> winner.
-Each "no" row asserts today's behaviour, each pressing and not-acting row asserts that the need wins, each acting row asserts that the threat wins.
+A threat takes the meal or the rest only when something answers it: flight when there is a way out, a strike when it is engaged and in reach. With no way out a
+closing hostile gets no strike (ruling F3), so the meal is all that is left. A hostile merely in view, or near and not acting with no way out, does not hold the
+meal back, pressing or not.
 Sites in this file: the hunger arrival and the fatigue arrival with a hostile in sight; tactical_rest in-place rest, which keeps the full AGENCY-07 terms (memo row 88, S1).
 """
 from __future__ import annotations
@@ -14,6 +16,7 @@ import pytest
 from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
+from src.core.state import RegionState
 from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState, BuildingState, TaskComponent
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
@@ -22,6 +25,10 @@ from src.content.activity_settings import sleep_numbers
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE, SLEEP_LINE
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import comparison_row, decide, eat_here_proposal
+from src.core.held_intent import IntentSubject, SubjectKind
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.tactical_rest import rest_in_place_update
 from tests.helpers.clock import DAY_WORLD_TIME
 
@@ -58,6 +65,17 @@ def _hungry_hero(hunger, hostile_at=None, hostile_task=None, hero_at=(39.0, 31.0
     return AuthoritativeState(world_time=DAY_WORLD_TIME, tick=1, seed=1, entities=entities, buildings={INN_ID: inn}, blocked_tiles={(40, 31)}, building_tiles={}, terrain={}), hero
 
 
+def _with_way_out(state):
+    """A region round the scene, so that there is somewhere to flee to."""
+    return replace(state, regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 80, 80))})
+
+
+def _struck(state, hero, damage=5):
+    """The hostile's blow landed this tick: it is engaged with the hero."""
+    hit = replace(hero, combat=replace(hero.combat, last_attacker_id=2, last_hit_tick=state.tick, last_hit_damage=damage, last_hit_attackers=(2,), last_hit_damages=(damage,)))
+    return replace(state, entities={**state.entities, hit.id: hit}), hit
+
+
 ATTACKS_THE_HERO = TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1})
 # PERC-02b (divergence 2.211): a hostile ACTS on the hero by what the hero can observe, a closing step (or a hit), never by its task. So the "acting" rows give the hostile
 # ATTACKS_THE_HERO and a last step that closed the distance (one tile farther north than it stands); NAMES_THE_HERO is the still targeter: the same task, no closing step.
@@ -78,11 +96,11 @@ ROWS_266 = [
     (PRESSING_HUNGER, None, None, "pressing, no hostile", "need"),
     (PRESSING_HUNGER, (39.0, 26.0), None, "pressing, hostile perceived only", "need"),
     (PRESSING_HUNGER, (39.0, 30.0), None, "pressing, hostile adjacent but not acting", "need"),
-    (PRESSING_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "pressing, hostile acting", "threat"),
+    (PRESSING_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "pressing, hostile closing, no way out", "need"),
     (CALM_HUNGER, None, None, "calm, no hostile", "need"),
-    (CALM_HUNGER, (39.0, 26.0), None, "calm, hostile perceived only", "not the need"),
-    (CALM_HUNGER, (39.0, 30.0), None, "calm, hostile adjacent but not acting", "not the need"),
-    (CALM_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "calm, hostile acting", "threat"),
+    (CALM_HUNGER, (39.0, 26.0), None, "calm, hostile perceived only", "need"),
+    (CALM_HUNGER, (39.0, 30.0), None, "calm, hostile adjacent but not acting, no way out", "need"),
+    (CALM_HUNGER, (39.0, 30.0), ATTACKS_THE_HERO, "calm, hostile closing, no way out", "need"),
     (PRESSING_HUNGER, (39.0, 30.0), NAMES_THE_HERO, "pressing, hostile adjacent and targeting but not closing or striking", "need"),
 ]
 
@@ -102,22 +120,54 @@ def test_the_presence_skip_row(monkeypatch, hunger, hostile_at, hostile_task, la
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)
     payload = (update.task.payload_set if update.task is not None else None) or {}
 
-    if winner == "need":
-        assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, label
-    elif winner == "threat":
-        assert payload.get("action") == "ATTACK" and seen["pursue_called"] == 0, label
-    else:  # below the onset a hostile in sight still holds the hunger arrival back
-        assert payload.get("action") != "EAT" and seen["pursue_called"] == 0, label
+    assert winner == "need"
+    assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, label
 
 
-def test_a_pressing_follower_takes_no_part_in_the_groups_target_unless_it_is_acting_on_the_follower():
-    """The gate sits before target selection and does not touch group_bias: the hostile is the group's SHARED target (leader 3 is fighting it), the follower is
-    pressing and the hostile is not acting on it, so the follower walks to eat. Make the hostile act on the follower and the follower fights."""
+def test_a_closing_hostile_with_a_way_out_is_fled_and_the_meal_is_left():
+    state, hero = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 30.0), hostile_task=ATTACKS_THE_HERO)
+    state = _with_way_out(state)
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, hero).task.payload_set or {}
+    assert payload.get("action") != "EAT" and payload.get("reason") == "FLEE_THREAT", payload
+
+
+@pytest.mark.parametrize("hunger", [PRESSING_HUNGER, 100.0], ids=["pressing", "starving"])
+def test_an_engaged_hostile_in_reach_with_no_way_out_is_struck_and_the_meal_is_left(hunger):
+    state, hero = _struck(*_hungry_hero(hunger, hostile_at=(39.0, 30.0)))
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, hero).task.payload_set or {}
+    assert payload.get("action") == "ATTACK" and payload.get("target_id") == 2, payload
+
+
+def test_an_equal_idle_hostile_beside_it_with_a_way_out_is_kept_away_from_before_a_meal_at_hunger_30():
+    """The plan's meal table: keeping away from an equal near foe bids 38, the meal 30."""
+    state, hero = _hungry_hero(30.0, hostile_at=(39.0, 30.0))
+    hero = replace(hero, identity=replace(hero.identity, properties={**(hero.identity.properties or {}), "species_id": "human"}))
+    key = opponent_subject_key(2)
+    entry = OpponentModel(subject_key=key, estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
+    memory = hero.cognition.memory
+    hero = replace(hero, cognition=replace(hero.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats={key: entry}))))
+    monster = state.entities[2]
+    monster = replace(monster, combat=replace(monster.combat, atk=hero.combat.atk, def_stat=hero.combat.def_stat, hp=hero.combat.hp, max_hp=hero.combat.max_hp))
+    state = _with_way_out(replace(state, entities={1: hero, 2: monster}))
+    reading = read_danger(hero, state)
+    assert [t.band_gap for t in reading.threats] == [0], "setup: the two must be equals"
+    meal = eat_here_proposal(hero, IntentSubject(SubjectKind.PLACE, (INN_ID,)))
+    bids = {p["action"]: p["bid"] for p in comparison_row(1, state.tick, decide(hero, state, reading, (meal,)))["proposals"]}
+    assert bids["KEEP_AWAY"] == pytest.approx(37.5) and bids["EAT_HERE"] == pytest.approx(30.0) and "STRIKE" not in bids
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, hero).task.payload_set or {}
+    assert payload.get("reason") == "KEEP_DISTANCE", payload
+
+
+def test_a_pressing_follower_strikes_the_hostile_engaged_with_it_and_otherwise_takes_no_part_in_the_groups_target():
+    """The hostile is the group's shared target (leader 3 is fighting it). The pressing follower eats while the hostile only stands or closes on it with no way
+    out, and strikes it once it has landed a blow and is in reach."""
     from src.core.state import GroupRecord
 
-    for task, eats in ((None, True), (ATTACKS_THE_HERO, False)):
-        state, hero = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 27.0), hostile_task=task)  # 27, not 26: the closing step acts only within THREAT_RANGE (4) of the hero at y=31
+    for at, task, struck, eats in (((39.0, 27.0), None, False, True), ((39.0, 27.0), ATTACKS_THE_HERO, False, True), ((39.0, 30.0), None, True, False)):
+        state, hero = _hungry_hero(PRESSING_HUNGER, hostile_at=at, hostile_task=task)  # 27, not 26: the closing step acts only within THREAT_RANGE (4) of the hero at y=31
         hero = replace(hero, identity=replace(hero.identity, group_id=7))
+        if struck:
+            state, hero = _struck(state, hero)
         leader = (V2EntityBuilder(3).kind("HERO").location(38.0, 26.0).identity(faction=Faction.HERO_GUILD)
                   .combat(hp=85, max_hp=85, atk=10, def_stat=5, alive=True, readiness=100.0).lifecycle(active=True).build())
         group = GroupRecord(id=7, leader_id=3, member_ids={1, 3}, anchor=(38.0, 26.0), shared_target_id=2)
@@ -126,9 +176,9 @@ def test_a_pressing_follower_takes_no_part_in_the_groups_target_unless_it_is_act
         update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)
         payload = update.task.payload_set or {}
         if eats:
-            assert payload.get("action") == "EAT"
-        else:  # the threat wins: the follower closes on the hostile that is acting on it (the group's target is the same body here)
-            assert payload.get("action") != "EAT" and payload.get("target_id") == 2
+            assert payload.get("action") == "EAT", (at, task)
+        else:
+            assert payload.get("action") == "ATTACK" and payload.get("target_id") == 2, payload
 
 
 def test_unit_case_13_16_a_subject_at_hunger_80_pursuing_a_fleeing_scout_that_never_attacks_it_keeps_its_hunger_project():
@@ -171,7 +221,7 @@ FATIGUE_ROWS = [
     (2, (39.0, 26.0), None, "fatigue arrival, the REST lodges, hostile perceived only", True),
     (0, (39.0, 26.0), None, "fatigue arrival, no-bed building, AGENCY-07 terms clear", True),
     (0, (39.0, 30.0), None, "fatigue arrival, no-bed building, AGENCY-07 terms true (adjacent)", False),
-    (2, (39.0, 30.0), ATTACKS_THE_HERO, "fatigue arrival, the REST lodges, hostile acting (the threat wins)", False),
+    (2, (39.0, 30.0), ATTACKS_THE_HERO, "fatigue arrival, the REST lodges, hostile closing, no way out", True),
     (2, (39.0, 30.0), NAMES_THE_HERO, "fatigue arrival, the REST lodges, hostile adjacent and targeting but not closing or striking", True),
 ]
 
@@ -184,10 +234,21 @@ def test_the_fatigue_arrival_row(beds, hostile_at, hostile_task, label, rests):
     payload = (update.task.payload_set if update.task is not None else None) or {}
     if rests:
         assert payload.get("action") == "REST" and payload.get("target_id") == INN_ID, label
-    elif hostile_task is None:   # the wait: nothing dispatched, the project stays current (no end, no suspension)
+    else:                        # the wait: nothing dispatched, the project stays current (no end, no suspension)
         assert update.task is None and update.strategic is None and update.navigation is None, label
-    else:                        # acting: the threat wins
-        assert payload.get("action") != "REST", label
+
+
+def test_a_closing_hostile_with_a_way_out_is_fled_and_the_bed_is_left():
+    state, hero = _sleepy_arrival(2, (39.0, 30.0), ATTACKS_THE_HERO)
+    state = _with_way_out(state)
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, hero).task.payload_set or {}
+    assert payload.get("action") != "REST" and payload.get("reason") == "FLEE_THREAT", payload
+
+
+def test_an_engaged_hostile_in_reach_with_no_way_out_is_struck_and_the_bed_is_left():
+    state, hero = _struck(*_sleepy_arrival(2, (39.0, 30.0)))
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, hero).task.payload_set or {}
+    assert payload.get("action") == "ATTACK" and payload.get("target_id") == 2, payload
 
 
 # ---- site 2: tactical_rest rest in place -------------------------------------------------------------------------------------------------------------------

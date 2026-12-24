@@ -77,7 +77,7 @@ def test_a_cornered_body_does_not_walk_up_to_an_idle_stronger_stranger(world, te
     reading = read_danger(me, state)
     decision = decide(me, state, reading)
     assert reading.total > 0
-    assert [s.proposal.bid for s in decision.choice.scored if s.proposal.action is HeldAction.STRIKE] == [0.0]
+    assert [s for s in decision.choice.scored if s.proposal.action is HeldAction.STRIKE] == [], "a near foe that was not chosen gets no defence strike"
     assert decision.choice.winner is None
 
 
