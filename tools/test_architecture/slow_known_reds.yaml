@@ -128,6 +128,19 @@ known_reds:
       - "contract failure"
       - "threshold changed"
     note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 2.98 on main 282d72a37, 2.07 on the fix 04bd65ffe (pin 2.98; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed123_200t_combat_progression_narrative_grade_stability"
+    ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
+    owner: rpg-planner-ubuntu
+    added_on: "2026-12-24"
+    expires_on: "2027-01-31"
+    kind: broken
+    message_contains:
+      - "drifted beyond anchor band"
+      - "drifted beyond evidence-derived score tolerance"
+    message_excludes:
+      - "contract failure"
+      - "threshold changed"
+    note: "COMBAT moved by the level-up change (#1316): 0.220 to 0.307 (pin 0.220). PROGRESSION 2.236 (pin 1.520) and NARRATIVE 2.769 (pin 2.250) were already off on main 3bafb548b, before #1316 (SimQ nightly of 2026-12-24). Owner #1093 8037963020; removed when the re-pin lands."
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_marches_seed42_200t_narrative_grade_stability"
     ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
     owner: rpg-planner-ubuntu
