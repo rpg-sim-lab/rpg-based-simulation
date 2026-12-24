@@ -18,6 +18,7 @@ from src.strategy.destination_suppression import propose_target
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.engine.judgement_context import JudgementContext
+    from src.engine.perceived_neighbours import UncappedPerceived
 
 
 class Neighbourhood(NamedTuple):
@@ -29,12 +30,15 @@ class Neighbourhood(NamedTuple):
     hostile_identity_sources: Dict[int, str]
 
 
-def classify_neighbours(entity: "EntityState", neighbors: Sequence["EntityState"], source: Tuple[str, str], state: "JudgementContext") -> Neighbourhood:
+def classify_neighbours(
+    entity: "EntityState", neighbors: Sequence["EntityState"], source: Tuple[str, str], state: "JudgementContext",
+    perceived: Optional["UncappedPerceived"] = None,
+) -> Neighbourhood:
     """Sorts ``neighbors`` by ``hostility.relation``: FACTION_HOSTILE and PREDATION are attack targets; THREATENING and WARY are avoided and
     never enter the hostile list (a plant-eater must never treat a wolf as an engagement target)."""
     hood = Neighbourhood([], [], [], {})
     for n in neighbors:
-        rel = relation(entity, n, source, state=state)
+        rel = relation(entity, n, source, state=state, perceived=perceived)
         if rel in ATTACK_RELATIONS:
             hood.hostiles.append(n)
             hood.hostile_identity_sources[n.id] = source[1]

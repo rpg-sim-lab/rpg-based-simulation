@@ -22,6 +22,7 @@ from src.engine.tactical_threat import attacked_me_recently
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.engine.judgement_context import JudgementContext
+    from src.engine.perceived_neighbours import UncappedPerceived
 
 
 ATTACK_RELATIONS = frozenset({Relation.FACTION_HOSTILE, Relation.PREDATION})
@@ -33,16 +34,20 @@ def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[
     return tick is not None and (attacked_me_recently(entity, other, tick) or attacked_me_recently(other, entity, tick))
 
 
-def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, state: "JudgementContext") -> Relation:
+def relation(
+    entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, state: "JudgementContext",
+    perceived: Optional["UncappedPerceived"] = None,
+) -> Relation:
     """How ``entity`` regards ``other`` (decisions 47 and 49): faction hostility first, then the appraisal from properties.
 
-    "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, THREATENING, WARY or NONE."""
+    "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, THREATENING, WARY or NONE. ``perceived`` is ``entity``'s
+    uncapped perceived set, for a caller that already holds it."""
     night, tick = is_night(state.world_time), state.tick
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
     if not (can_eat(entity, other) or can_eat(other, entity)):
         return Relation.NONE  # neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
-    return appraise(entity, other, state=state)
+    return appraise(entity, other, state=state, perceived=perceived)
 
 
 def perceived_hostile(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, state: "JudgementContext") -> bool:

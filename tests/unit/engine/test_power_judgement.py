@@ -15,10 +15,11 @@ from src.core.calendar import is_night
 from src.core.species import species_of
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
-from src.engine import power_judgement
-from src.engine.body_verdicts import perceives
+from src.engine import hostility, power_judgement
+from src.engine.body_verdicts import perceives, source_identity
 from src.engine.perceived_neighbours import UncappedPerceived, uncapped_perceived
 from src.engine.power_judgement import PowerBasis, judge_power
+from src.engine.tactical_avoid import classify_neighbours
 from tests.helpers.scenario import compile_world
 
 RULES = PowerSettings(
@@ -271,6 +272,23 @@ def test_a_capped_or_hand_built_list_is_refused_by_the_seam(world, templates):
 def test_with_no_settings_argument_the_shipped_record_is_read(world, templates):
     observer, other = watched(world, templates)
     assert judge(world, observer, other, settings=None).confidence == power_settings().observed_confidence
+
+
+def test_a_relation_that_judges_uses_the_perceived_set_it_is_handed(world, templates, monkeypatch):
+    monkeypatch.setattr(hostility, "faction_hostile", lambda *a, **k: False)  # so the appraisal, which judges, is asked
+    wolf = body(templates["wolf"], 1, 10, band=3, faction="wild_beast_pack")
+    wolf = replace(wolf, biological=replace(wolf.biological, hunger=80.0))
+    person = body(templates["human"], 2, 12, band=0)
+    state = state_of(world, wolf, person)
+    perceived = uncapped_perceived(wolf, state)
+    expected = classify_neighbours(wolf, [person], source_identity(wolf), state)
+    assert expected.hostiles == [person]
+
+    def reread(*_):
+        raise AssertionError("the perceived set was read again")
+
+    monkeypatch.setattr(power_judgement, "uncapped_perceived", reread)
+    assert classify_neighbours(wolf, [person], source_identity(wolf), state, perceived) == expected
 
 
 def test_judging_writes_nothing(world, templates):
