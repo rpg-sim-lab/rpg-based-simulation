@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATION-PAIRS-IN-ONE-RUN
-phase: open
+phase: done
 date: 2026-12-18
 tags: [testing, architecture]
 ---
@@ -15,7 +15,7 @@ tags: [testing, architecture]
 The behaviour kit cell probes record hashes, hunger rows and predation pairs in one run
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -87,7 +87,11 @@ Revert the PR. The kit's cells stage goes back to "not yet automated: hand step"
 ## Implementation Notes
 
 Cause record gaps found for the hunger rows (rpg-planner 2026-12-22: listed here, `cause_record.py` unchanged; it decides on a follow-up at close): no row for a revived body; a meal row carries no inventory, gold or corpse delta, and a drop under `meal_min_drop` has no row; hunger-bearing (need rate above 0) is not recorded.
+
 ## Test Summary
+AC1 and AC2 PASS (q353, kit head 22274e946: 27 cells, findings 0, stops 0; 9 of 9 twins equal). AC3 PASS (q368). AC4 and AC5: q290 (head 31d64ab9, 739 tests passed including tests/architecture, mypy clean on 10 files).
+Revert evidence: none needed, no src change.
+
 Head 8cba3e5f9b4948c80681f48a89f609f496a798f0 (not pushed).
 - q270 (`lib_kit_v4.sh`, base e9fa821db): tests 811 passed, mypy clean (6 source files), cell_off, cell_cause and check rc 0.
 - q271 (`spies_oldtree_kit_v3.sh`, base f5eabfcb, old head 20318ae1): **stopped rc 1, mypy step not valid: `--explicit-package-bases` missing** in the kit's own mypy command (mypy rc 2, "Found 1 error in 1 file (errors prevented further checking)"). Not green. q270's mypy step listed six files and not the four spy files (`hunger.py`, `hunger_summary.py`, `predation.py`, `predation_summary.py`), so those four have no valid mypy result yet (testing-planner review B3). The other steps: 731 passed; four cells (crowded_frontier s42, 3000 ticks) rc 0, final hash 032a5920ef41 on all, spies == plain on both trees; check rc 0. No re-run (rpg-planner 2026-12-22).
@@ -97,4 +101,13 @@ Head 8cba3e5f9b4948c80681f48a89f609f496a798f0 (not pushed).
 - q368 (`ac3_job_v2.sh`, kit head 22274e946, q94 head 794ec4b3): **exit 0, AC3 PASS** on frontier_living_world s42, the next cell by rpg-planner's rule. 7200 of 7200 observed; final hash 71ed9f11b020. PREDATION kill pairs human->small_plant_eater (3 kills) and wolf->small_plant_eater (1) are both in q94 section D for the head arm (human->small_plant_eater, wolf->goblin, wolf->small_plant_eater). Other relations, listed and not compared (all FACTION_HOSTILE): human->goblin 2, human->human 11, human->undead 1. The no-spy twin ended on the same hashes, final included. Limit: this shows no invented pair; it does not show that no kill was missed.
 
 ## Files Changed
+`tools/rpg_measure/behaviour_probes/` (new `spies/hunger.py`, `hunger_summary.py`, `predation.py`, `predation_summary.py`, `hunger_bars.json`; `cell_probe.py`, `spies/__init__.py`), `tools/test_architecture/behaviour_kit/` (`cells_stage.py`, `config.py`, `job.py`, `spy_pins.py`, `README.md`), `tests/tools/test_behaviour_kit_*.py` with two fixtures under `tests/tools/fixtures/`, and `docs/plans/test_architecture/standard_behaviour_kit.md`. No `src/` change.
+
 ## Completion Summary
+The hunger rows, the first differing tick and the predation pairs now come from tracked spies in one cells-stage run, over the matrix in config. AC1 and AC2 passed on q353, AC3 on q368, AC4 and AC5 on q290 (739 tests including tests/architecture, mypy clean on the ten files). Commits after q290's head change this ticket's file only, apart from merges of main; no host test run was made after those merges, so CI covers them.
+
+Known gap: AC3 shows no invented predation pair; it does not show that no kill was missed.
+
+Known gap: the cause record has no row for a revived body, no inventory, gold or corpse delta on a meal row, and no record of which bodies are hunger-bearing.
+
+Known gap: the cells stage reports no tick-time medians (TCK-20261222-THE-BEHAVIOUR-KIT-CELLS-STAGE-REPORTS-NO-TICK-TIME-MEDIANS).
