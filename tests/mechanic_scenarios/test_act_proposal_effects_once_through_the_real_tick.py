@@ -20,7 +20,9 @@ import pytest
 
 from src.core.skills import SKILL_REGISTRY
 from src.core.state import EquipSlot
+from src.core.treasury import total_coin
 from src.engine.rpg_depth import StaminaService
+from src.progression.combat_xp import kill_xp
 from tests.helpers import act_proposal_scenes as S
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario"), pytest.mark.parametrize("route", S.ROUTES)]
@@ -53,6 +55,18 @@ def test_A_an_aoe_kill_advances_the_hunt_once_and_drains_ten_stamina_once(route)
     after = _one_tick([S.attacker(1, (10.0, 10.0), payload), S.victim(10, (11.0, 10.0), 1)], route)
     _, quest = S.wear_and_quest(after, 1)
     assert (quest, S.stamina_spent(after, 1)) == (1.0, 10.0)  # main (2.0, 20.0)
+
+
+def test_A2_an_aoe_kill_of_the_target_and_of_a_splash_victim_pays_xp_and_creates_no_coin(route):
+    """No kill creates coin (EXCH-02; owner #1093 8025134361, item 3). On main the world's coin rose by level x 5 per kill."""
+    payload = {"action": "AOE_ATTACK", "target_pos": (11.0, 10.0), "radius": 1}
+    target, splashed = S.victim(10, (11.0, 10.0), 1), S.victim(11, (12.0, 10.0), 1)
+    before = S.combat_state([S.attacker(1, (10.0, 10.0), payload), target, splashed])
+    after = S.tick(before, route)._state
+    assert [e for e in (10, 11) if e in after.entities and after.entities[e].combat.alive] == [], "the row needs both kills"
+    killer = after.entities[1]
+    expected_xp = sum(kill_xp(before.entities[1], v).amount for v in (target, splashed))
+    assert (total_coin(after) - total_coin(before), killer.identity.evolution_points) == (0, expected_xp)
 
 
 def test_R2_the_attacker_refused_on_the_dead_target_changes_nothing(route):

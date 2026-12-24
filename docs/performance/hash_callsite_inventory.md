@@ -113,7 +113,7 @@ python3 tools/perf/hash_callsite_inventory.py --check docs/performance/hash_call
 | `tests/certification/test_evidence_levels.py` | CanonicalStateHasher.get_hash | 407 |
 | `tests/helpers/replay_diff.py` | CanonicalStateHasher.get_hash | 85 |
 | `tests/helpers/scenario.py` | CanonicalStateHasher.get_hash | 90 |
-| `tests/integration/campaigns/test_phase9_campaign_runner.py` | CanonicalStateHasher.get_hash | 82, 82 |
+| `tests/integration/campaigns/test_campaign_runner.py` | CanonicalStateHasher.get_hash | 82, 82 |
 | `tests/integration/kernel/test_canonical_signal_contract.py` | CanonicalStateHasher.get_hash | 65 |
 | `tests/integration/kernel/test_checkpoint_reproducibility.py` | CanonicalStateHasher.get_hash | 20, 21, 42, 53, 53, 94, 94, 100, 107, 123, 130, 141 |
 | `tests/integration/kernel/test_checkpoint_reproducibility.py` | hashlib digest of canonical state data | 41 |
@@ -131,7 +131,7 @@ python3 tools/perf/hash_callsite_inventory.py --check docs/performance/hash_call
 | `tests/integration/kernel/test_snapshot_integrity.py` | CanonicalStateHasher.get_hash | 19, 20 |
 | `tests/integration/kernel/test_tied_worker_result_order.py` | CanonicalStateHasher.get_hash | 144 |
 | `tests/integration/observability/test_cognition_snapshot_artifact.py` | CanonicalStateHasher.get_hash | 172, 178 |
-| `tests/integration/observability/test_phase28_observability_determinism.py` | CanonicalStateHasher.get_hash | 56 |
+| `tests/integration/observability/test_observability_mode_determinism.py` | CanonicalStateHasher.get_hash | 56 |
 | `tests/integration/pipeline/test_governance_isolation.py` | CanonicalStateHasher.get_hash | 13, 23 |
 | `tests/integration/pipeline/test_no_hidden_mutation.py` | CanonicalStateHasher.get_hash | 81, 82 |
 | `tests/integration/scenarios/test_scenario_runtime_service.py` | CanonicalStateHasher.get_hash | 357, 372, 414 |

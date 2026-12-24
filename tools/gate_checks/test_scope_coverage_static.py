@@ -156,7 +156,7 @@ _TOOLS_PERF_BASENAME_MAP = {
 # rollout_report_gate.py, verify_production_profiles.py, ledger_validator.py) falls
 # through to the `tools/release/` default above (`tests/certification/`) — release_gate.py and
 # generate_release_proof.py are both directly exercised by tests/certification/test_final_gate.py,
-# and the rollout gates by their own tests/certification/test_phase*.py files, so the default is
+# and the rollout gates by their own tests in tests/certification/, so the default is
 # the real owner for those, not just a placeholder.
 _TOOLS_RELEASE_BASENAME_MAP = {
     "generate_optimization_proof.py": "tests/perf/",

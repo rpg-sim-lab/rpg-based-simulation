@@ -126,8 +126,8 @@ makes the mechanism correct and reachable, it does not turn the flag on anywhere
 
 ## Regression tests
 
-- `tests/unit/cognition/test_phase2_self_assessment_service.py` — threshold boundary tests for each weakness/strength label
-- `tests/unit/cognition/test_phase2_self_model_phase.py` — dirty check (skip on unchanged), first-tick full assessment, death skip
+- `tests/unit/cognition/test_self_assessment_service.py` — threshold boundary tests for each weakness/strength label
+- `tests/unit/cognition/test_self_model_update_phase.py` — dirty check (skip on unchanged), first-tick full assessment, death skip
 
 ---
 

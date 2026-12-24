@@ -18,6 +18,7 @@ from src.engine.engagement_candidates import select_engagement_candidate
 from src.engine.power_judgement import judge_power
 from src.engine.interaction import InteractionSystem
 from src.engine.known_places import KnownPlacesPhase
+from src.engine.danger_reports import DangerReportPhase
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
@@ -328,11 +329,11 @@ class AuthoritativeApplyPipeline:
         # same u.merge(...) pattern already used by information_belief above.
         # `u` is also passed through as `tick_update` (TCK-20260914-COMBAT-ENGAGEMENT-PERCEIVED-
         # POWER, Sec 13.7): by this point in the tick, `u` already carries any real CombatUpdate
-        # this tick's own action_routing produced (attacker_id set), which is what the
-        # witnessed-combat tier reads to find real fights to check for nearby witnesses -- no new
-        # event field, per the spec's own citation.
+        # this tick's own action_routing produced (attacker_id set), which the witnessed-combat
+        # tier reads to find real fights with nearby witnesses -- no new event field, per the spec.
         update = run_phase("combat_engagement", update, lambda u: u.merge(CombatEngagementPhase.apply(state, tick_update=u, select_candidate=select_engagement_candidate, judge=judge_power)), "ENABLE_COMBAT_ENGAGEMENT")
         costs["combat_engagement"] = (time.perf_counter_ns() - t_start) / 1e6
+        update = run_phase("danger_reports", update, lambda u: DangerReportPhase.apply(state, u))  # always on; after this tick's combat
 
         # --- Phase 4: Interaction & World Effects ---
         t_start = time.perf_counter_ns()
