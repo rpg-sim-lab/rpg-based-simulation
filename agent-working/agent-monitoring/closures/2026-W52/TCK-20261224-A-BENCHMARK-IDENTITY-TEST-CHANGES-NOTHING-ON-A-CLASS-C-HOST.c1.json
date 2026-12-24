@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3bafb548b8a73d1d42ad24c2a150259dc14e61ac",
+  "close_ts": "2026-12-24T14:42:20Z",
+  "closure_id": "TCK-20261224-A-BENCHMARK-IDENTITY-TEST-CHANGES-NOTHING-ON-A-CLASS-C-HOST#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-78fe8d5713db428c",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261224-A-BENCHMARK-IDENTITY-TEST-CHANGES-NOTHING-ON-A-CLASS-C-HOST",
+    "claude-TCK-20261224-A-BENCHMARK-IDENTITY-TEST-CHANGES-NOTHING-ON-A-CLASS-C-HOST-1798123337793"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "1db38085-c530-4b2b-b2b0-15e8d1e74cb9": "codebase-implementer"
+  },
+  "session_ids": [
+    "1db38085-c530-4b2b-b2b0-15e8d1e74cb9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-BENCHMARK-IDENTITY-TEST-CHANGES-NOTHING-ON-A-CLASS-C-HOST",
+  "tier": "hotfix",
+  "writer": "hand"
+}
