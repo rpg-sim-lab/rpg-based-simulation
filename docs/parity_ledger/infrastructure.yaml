@@ -11543,7 +11543,7 @@
     faction, weapon_range), always reading live component values, never a diff. ReadModelCache.compute_tick_delta
     classifies DirtySet.all_dirty_entities into changed (present in state.entities
     and combat.alive) vs. removed (absent from state.entities, or dead in place, sent
-    once: TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD found that nothing writes entities_remove, so dead bodies stay in
+    once, because TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD found that nothing writes entities_remove and dead bodies stay in
     state.entities; ReadModelCache keeps the ids it reported, cleared with the cache
     and on V2EngineManager reset) and suppresses
     the message on a quiet, non-heartbeat tick (tick % 20 != 0 and nothing changed/removed/eventful),
