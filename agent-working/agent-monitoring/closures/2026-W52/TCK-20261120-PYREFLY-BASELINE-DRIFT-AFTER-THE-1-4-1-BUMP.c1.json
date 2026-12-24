@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "16a5ac86d9dca94ed335dbc7610eff90e9033fb6",
+  "close_ts": "2026-12-23T19:56:37Z",
+  "closure_id": "TCK-20261120-PYREFLY-BASELINE-DRIFT-AFTER-THE-1-4-1-BUMP#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261120-PYREFLY-BASELINE-DRIFT-AFTER-THE-1-4-1-BUMP",
+    "claude-TCK-20261120-PYREFLY-BASELINE-DRIFT-AFTER-THE-1-4-1-BUMP-1798055796257"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4161e3e5-3f55-4005-90c9-3f9babd8d1f0": "codebase-implementer"
+  },
+  "session_ids": [
+    "4161e3e5-3f55-4005-90c9-3f9babd8d1f0"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261120-PYREFLY-BASELINE-DRIFT-AFTER-THE-1-4-1-BUMP",
+  "tier": "hotfix",
+  "writer": "hand"
+}

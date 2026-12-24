@@ -28,7 +28,8 @@ planner_path:
 rpg_only:
   command_names: [rpg_measure]
   command_patterns: ["*_spy", "*_probe", "rpg_measure*", "*simq*", "*simulation_quality*"]
-  module_prefixes: [rpg_measure, src.simulation_quality]
+  module_prefixes: [rpg_measure, src]   # `src` is the simulation entry point: every `python -m src ...`, `serve` included
+  script_dirs: [src]                    # a script under a directory of this name is the simulation too
 behaviour_kit:
   path_marker: behaviour_kit
   planner_stages: [static, tests]

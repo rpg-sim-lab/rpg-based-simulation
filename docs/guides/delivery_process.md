@@ -575,7 +575,7 @@ option changes a rule the owner set.
    `docs/guides/agent_session_reset_boundaries.md` ("Moving sessions between machines"), the only place that prescribes it.
 2b. **Run the CI lanes your diff touches, before the push** (`TCK-20261014-PRE-PUSH-CI-LANE-PARITY`): `python3 -m tools.delivery.ci_lanes`
    lists them (`--run` runs them and exits non-zero on a failing lane). It reads `.github/workflows/test.yml`, so there is no
-   copied lane list: path-filtered lanes (perf-cert-arena, migration-lanes, scenario-lane, frontend, docker-build) are evaluated
+   copied lane list: path-filtered lanes (perf-cert-arena, migration-lanes, scenario-lane, frontend, dashboard-frontend, docker-build) are evaluated
    from the `changed-files` regexes, and every unfiltered lane is reported as running on any diff (never "not affected"), with a
    *hint* where a changed file sits under its pytest paths. Changed files are `git diff --name-only origin/main...HEAD`
    (committed only; uncommitted paths are warned about), a failed diff or evaluation reports `runs (fail-open)` as CI does, and

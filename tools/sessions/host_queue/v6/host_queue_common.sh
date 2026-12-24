@@ -1,5 +1,12 @@
 # Shared part of the host-slot queue, v6 (see README_host_queue.md). Source it; it runs nothing by itself.
 HQ_LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+# A client script writes and reads the queue beside itself, and only an installed folder (`install` writes this marker) has a
+# runner. From anywhere else (the repo's own copy) it stops before it creates a file.
+if [ "${HQ_CLIENT:-0}" = 1 ] && [ ! -f "$HQ_LIB/host_queue_installed" ]; then
+  live=$(ps -eo args= | sed -n 's|^[^ ]*bash \(/.*\)/host_runner\.sh\( .*\)\{0,1\}$|\1|p' | sort -u | paste -sd' ' -)
+  echo "STOP: $HQ_LIB is not an installed queue; no runner reads it. Use the script of the installed queue: ${live:-${HOST_QUEUE_LIVE_LIB:-the folder cli install wrote (no runner is running now)}}" >&2
+  exit 2
+fi
 if [ -n "${HOST_QUEUE_DIR:-}" ] && [[ $HOST_QUEUE_DIR != "$HQ_LIB"/host_dry_runs/* ]]; then
   echo "STOP: HOST_QUEUE_DIR is set ($HOST_QUEUE_DIR); no runner reads that queue. Unset it." >&2; exit 2
 fi
