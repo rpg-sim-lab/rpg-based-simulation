@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "20ab251a50526021c75e3e90b310a911364b2e81",
+  "close_ts": "2026-12-24T15:04:33Z",
+  "closure_id": "TCK-20261121-TIGHTEN-COMPLEXIPY-CEILINGS-AFTER-THE-8-3-0-RESCORE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-ae94ffbbcfc84b42",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261121-TIGHTEN-COMPLEXIPY-CEILINGS-AFTER-THE-8-3-0-RESCORE",
+    "claude-TCK-20261121-TIGHTEN-COMPLEXIPY-CEILINGS-AFTER-THE-8-3-0-RESCORE-1798124670902"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "737a1c44-95c5-4413-b213-d443b29e884f": "codebase-planner"
+  },
+  "session_ids": [
+    "737a1c44-95c5-4413-b213-d443b29e884f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261121-TIGHTEN-COMPLEXIPY-CEILINGS-AFTER-THE-8-3-0-RESCORE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

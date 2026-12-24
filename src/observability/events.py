@@ -23,6 +23,7 @@ class ObservabilityEventEnvelope:
     message: str
     payload: Mapping[str, Any] = field(default_factory=dict)
     related_entity_ids: tuple[int, ...] = ()
+    target_id: Optional[int] = None
 
     @classmethod
     def from_simulation_event(cls, event: SimulationEvent, run_id: Optional[str] = None) -> ObservabilityEventEnvelope:
@@ -37,7 +38,8 @@ class ObservabilityEventEnvelope:
             source_system=event.source_system,
             message=event.message,
             payload=event.payload,
-            related_entity_ids=tuple(event.related_entity_ids)
+            related_entity_ids=tuple(event.related_entity_ids),
+            target_id=event.target_id,
         )
 
 

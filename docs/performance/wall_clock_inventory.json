@@ -5,7 +5,7 @@
     "source_root": "src",
     "unparsed_files": [],
     "kernel_module": "src.engine.kernel",
-    "modules_reachable_from_kernel": 601
+    "modules_reachable_from_kernel": 607
   },
   "reads": [
     {
@@ -3817,7 +3817,7 @@
     },
     {
       "file": "src/observability/event_shapers.py",
-      "line": 1710,
+      "line": 1718,
       "enclosing_function": "NarrativeShaper.shape",
       "source": "time.time",
       "kind": "wall-clock",
@@ -3832,7 +3832,7 @@
     },
     {
       "file": "src/observability/events.py",
-      "line": 56,
+      "line": 58,
       "enclosing_function": "SimulationEvent",
       "source": "uuid.uuid4",
       "kind": "entropy",
@@ -5602,7 +5602,7 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 169,
+      "line": 184,
       "enclosing_function": "LongRunStabilityHarness.__init__",
       "source": "psutil.Process",
       "kind": "CPU/host topology",
@@ -5617,8 +5617,8 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 217,
-      "enclosing_function": "LongRunStabilityHarness.execute_run",
+      "line": 344,
+      "enclosing_function": "LongRunStabilityHarness._warm_up",
       "source": "psutil.Process.memory_info",
       "kind": "memory",
       "call": "self._process.memory_info",
@@ -5632,8 +5632,8 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 224,
-      "enclosing_function": "LongRunStabilityHarness.execute_run",
+      "line": 356,
+      "enclosing_function": "LongRunStabilityHarness._sample",
       "source": "time.perf_counter",
       "kind": "wall-clock",
       "call": "time.perf_counter",
@@ -5647,8 +5647,8 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 229,
-      "enclosing_function": "LongRunStabilityHarness.execute_run",
+      "line": 361,
+      "enclosing_function": "LongRunStabilityHarness._sample",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
       "call": "time.perf_counter_ns",
@@ -5662,8 +5662,8 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 232,
-      "enclosing_function": "LongRunStabilityHarness.execute_run",
+      "line": 364,
+      "enclosing_function": "LongRunStabilityHarness._sample",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
       "call": "time.perf_counter_ns",
@@ -5677,8 +5677,8 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 241,
-      "enclosing_function": "LongRunStabilityHarness.execute_run",
+      "line": 373,
+      "enclosing_function": "LongRunStabilityHarness._sample",
       "source": "psutil.Process.memory_info",
       "kind": "memory",
       "call": "self._process.memory_info",
@@ -5694,8 +5694,8 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 269,
-      "enclosing_function": "LongRunStabilityHarness.execute_run",
+      "line": 401,
+      "enclosing_function": "LongRunStabilityHarness._sample",
       "source": "time.perf_counter",
       "kind": "wall-clock",
       "call": "time.perf_counter",
@@ -5709,7 +5709,7 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 420,
+      "line": 448,
       "enclosing_function": "LongRunStabilityHarness._get_gc_collections",
       "source": "gc.get_stats",
       "kind": "memory",
@@ -5726,7 +5726,7 @@
     },
     {
       "file": "src/perf/long_run_harness.py",
-      "line": 428,
+      "line": 456,
       "enclosing_function": "LongRunStabilityHarness._get_gc_collections",
       "source": "gc.get_count",
       "kind": "memory",

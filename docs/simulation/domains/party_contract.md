@@ -63,7 +63,7 @@ In `AdventureRouteScorer.score()` (block §8), when a group context is present:
 | Condition | Route | Effect |
 |---|---|---|
 | WARRIOR + MAGE both in `group.roles` | `HUNT_WEAK_ENEMY` | final_score × 1.15 |
-| Entity is `EntityRole.HERO` | `QUEST_OPPORTUNITY` | final_score × 1.10 |
+| Entity's occupation is an adventuring one | `QUEST_OPPORTUNITY` | final_score × 1.10 |
 
 ---
 

@@ -1,98 +1,13 @@
-"""Unit tests for faction directive propagation to AdventureRouteScorer (E53Ac)."""
-import pytest
+"""Faction directives do not reach adventure route scoring: the caller never had any to pass, and the branch that read them is deleted (item 6 stage R3c).
+
+Their live effect on camps is tested in tests/unit/world/test_camp_lifecycle.py.
+"""
+import inspect
+
+from src.domains.adventure.scoring import AdventureRouteScorer
+from src.domains.adventure.service import AdventureDecisionService
 
 
-# ── Helpers ──────────────────────────────────────────────────────────────────
-
-def _make_entity(role_value: int):
-    """Build a minimal EntityState with the given role (int)."""
-    from src.core.state import EntityState
-    from unittest.mock import MagicMock
-
-    entity = MagicMock(spec=EntityState)
-    entity.id = 1
-    entity.identity.role = role_value
-    entity.identity.personality = None
-    entity.identity.traits = set()
-    entity.identity.properties = {}
-    entity.attributes.intelligence = 5.0
-    entity.self_model.needs.active_needs = {}
-    entity.combat.alive = True
-    entity.lifecycle.active = True
-    entity.lifecycle.dependent_entity_ids = []
-    return entity
-
-
-def _make_route(family):
-    """Build a minimal AdventureRouteOption with zero scores."""
-    from src.domains.adventure.schema import AdventureRouteOption
-    return AdventureRouteOption(
-        family=family,
-        score=0.0,
-        confidence=0.0,
-        expected_benefit=0.0,
-        expected_risk=0.0,
-    )
-
-
-def _score(entity, route, faction_directives=None):
-    """Call AdventureRouteScorer.score() and return the scored route."""
-    from src.domains.adventure.scoring import AdventureRouteScorer
-    return AdventureRouteScorer.score(
-        entity, route,
-        faction_directives=faction_directives,
-    )
-
-
-# ── Acceptance Criteria Tests ─────────────────────────────────────────────────
-
-
-def test_hero_quest_urgency_boosted_by_commission():
-    """HERO + QUEST_OPPORTUNITY + COMMISSION_QUEST directive → score delta +3.0."""
-    from src.core.enums import EntityRole
-    from src.domains.adventure.schema import RouteFamily
-    from src.engine.faction_decision import FactionDirective
-    from src.engine.faction_constants import COMMISSION_QUEST
-
-    entity = _make_entity(EntityRole.HERO)
-    route = _make_route(RouteFamily.QUEST_OPPORTUNITY)
-    directive = FactionDirective(faction_id="f1", directive_kind=COMMISSION_QUEST, created_tick=1)
-
-    baseline = _score(entity, route, faction_directives=None)
-    result = _score(entity, route, faction_directives=[directive])
-
-    assert result.score - baseline.score == pytest.approx(3.0, abs=1e-3)
-
-
-def test_no_faction_directives_scorer_unchanged():
-    """faction_directives=None → identical score to baseline (no faction params)."""
-    from src.core.enums import EntityRole
-    from src.domains.adventure.schema import RouteFamily
-
-    entity = _make_entity(EntityRole.GUARD)
-    route = _make_route(RouteFamily.HUNT_WEAK_ENEMY)
-
-    baseline = _score(entity, route)
-    with_none = _score(entity, route, faction_directives=None)
-
-    assert baseline.score == pytest.approx(with_none.score, abs=1e-6)
-
-
-# ── Negative / Regression Tests ───────────────────────────────────────────────
-
-
-def test_hero_no_boost_without_commission_directive():
-    """HERO + QUEST_OPPORTUNITY + DEFEND_BORDER only → no quest boost."""
-    from src.core.enums import EntityRole
-    from src.domains.adventure.schema import RouteFamily
-    from src.engine.faction_decision import FactionDirective
-    from src.engine.faction_constants import DEFEND_BORDER
-
-    entity = _make_entity(EntityRole.HERO)
-    route = _make_route(RouteFamily.QUEST_OPPORTUNITY)
-    directive = FactionDirective(faction_id="f1", directive_kind=DEFEND_BORDER, created_tick=1)
-
-    result = _score(entity, route, faction_directives=[directive])
-    baseline = _score(entity, route, faction_directives=None)
-
-    assert result.score == pytest.approx(baseline.score, abs=1e-6)
+def test_adventure_scoring_takes_no_faction_directive():
+    assert "faction_directives" not in inspect.signature(AdventureRouteScorer.score).parameters
+    assert "faction_directives" not in inspect.signature(AdventureDecisionService.decide).parameters

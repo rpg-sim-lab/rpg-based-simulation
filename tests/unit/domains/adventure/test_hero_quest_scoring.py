@@ -8,6 +8,8 @@ routes above GATHER_RESOURCE, and that non-HERO entities are unaffected.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
@@ -30,7 +32,7 @@ def _build_entity(role: EntityRole, traits: set[str] | None = None):
     b = V2EntityBuilder(1)
     b.replace_combat(CombatComponent(hp=100, max_hp=100, atk=10, def_stat=2))
     b.replace_biological(BiologicalComponent(hunger=0.0, sleep_debt=0.0))
-    b.identity(role=role, traits=traits or set())
+    b.identity(role=role, traits=traits or set(), occupation="hero" if role == EntityRole.HERO else None)
     awareness = SelfAwarenessComponent(perceived_condition={"health": 1.0}, perceived_weaknesses=())
     needs = NeedInterpretationComponent(active_needs={}, dominant_need=None)
     km = KnowledgeModelComponent(unknowns={})
@@ -189,3 +191,15 @@ def test_no_regression_existing_families_unaffected():
     scored = AdventureRouteScorer.score(hero, gather)
     assert scored.score >= 0.0
     assert scored.benefit_score == pytest.approx(0.5, abs=1e-4)
+
+
+def test_the_quest_match_follows_the_occupation_not_the_role_number():
+    """Same role number, same traits, another occupation: no capability match and no x1.10."""
+    registry = _make_registry(("harvest",))
+    adventuring = _build_entity(EntityRole.HERO, traits={"harvest"})
+    other = replace(adventuring, identity=replace(adventuring.identity, occupation="guard"))
+
+    with_it = AdventureRouteScorer.score(adventuring, _quest_route(), quest_registry=registry)
+    without = AdventureRouteScorer.score(other, _quest_route(), quest_registry=registry)
+
+    assert with_it.score > without.score

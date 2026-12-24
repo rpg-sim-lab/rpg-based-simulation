@@ -36,7 +36,8 @@ def test_xp_separation_full_inventory(base_hero):
     # Check if level up happened (100 XP is enough for level 2)
     ent_upd = final_upd.entity_updates[1]
     assert ent_upd.identity.evolution_level_set == 2
-    assert ent_upd.identity.unspent_ap_delta == 5
+    assert ent_upd.identity.unspent_ap_delta == 0
+    assert ent_upd.attributes.strength_delta > 0
     assert "power_strike" in ent_upd.identity.learned_skills
 
 def test_durability_decay_combat(base_hero):

@@ -72,7 +72,7 @@ per module. §6 says how the scan was checked and what it cannot see.
 
 <!-- BEGIN GENERATED: tools/perf/wall_clock_inventory.py -->
 
-Generated from commit `20515fe6163266cc835d27f83a3f5f1d79460dfc` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
+Generated from commit `463acb896d60bb5ff452cc3747f65938acf434e6` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/wall_clock_inventory.py --update-doc docs/performance/wall_clock_inventory.md
@@ -80,7 +80,7 @@ python3 tools/perf/wall_clock_inventory.py --format json > docs/performance/wall
 python3 tools/perf/wall_clock_inventory.py --check docs/performance/wall_clock_inventory.json
 ```
 
-Reads found: 396 (169 in modules reachable from `src.engine.kernel` through the import graph, 227 elsewhere). Modules reachable from the kernel: 601.
+Reads found: 396 (169 in modules reachable from `src.engine.kernel` through the import graph, 227 elsewhere). Modules reachable from the kernel: 607.
 
 ### G1. Reads in modules reachable from the kernel (guards are the conditions inside the enclosing function, as written)
 
@@ -231,8 +231,8 @@ Reads found: 396 (169 in modules reachable from `src.engine.kernel` through the 
 | 240 | `src/observability/death_ledger.py` | 143 | `DeathLedger._event` | time.time | wall-clock | - | none in this function |
 | 241 | `src/observability/event_extractor.py` | 334 | `EventExtractor.extract` | time.time | wall-clock | - | none in this function |
 | 242 | `src/observability/event_shapers.py` | 138 | `CombatShaper.shape` | time.time | wall-clock | - | none in this function |
-| 243 | `src/observability/event_shapers.py` | 1710 | `NarrativeShaper.shape` | time.time | wall-clock | - | none in this function |
-| 244 | `src/observability/events.py` | 56 | `SimulationEvent` | uuid.uuid4 | entropy | - | none in this function |
+| 243 | `src/observability/event_shapers.py` | 1718 | `NarrativeShaper.shape` | time.time | wall-clock | - | none in this function |
+| 244 | `src/observability/events.py` | 58 | `SimulationEvent` | uuid.uuid4 | entropy | - | none in this function |
 | 279 | `src/observability/run_ledger.py` | 471 | `RunLedger._event` | time.time | wall-clock | - | none in this function |
 | 280 | `src/observability/sleep_ledger.py` | 192 | `SleepLedger.tally_event` | time.time | wall-clock | - | none in this function |
 | 281 | `src/observability/sleep_ledger.py` | 197 | `SleepLedger._event` | time.time | wall-clock | - | none in this function |
@@ -459,15 +459,15 @@ Reads found: 396 (169 in modules reachable from `src.engine.kernel` through the 
 | 353 | `src/perf/benchmark_record.py` | 713 | `utc_now` | datetime.datetime.now | wall-clock | - | none in this function |
 | 354 | `src/perf/benchmark_record.py` | 718 | `default_samples_dir` | os.environ.get | environment | - | none in this function |
 | 355 | `src/perf/benchmark_record.py` | 735 | `write_samples_file` | uuid.uuid4 | entropy | - | none in this function |
-| 356 | `src/perf/long_run_harness.py` | 169 | `LongRunStabilityHarness.__init__` | psutil.Process | CPU/host topology | - | none in this function |
-| 357 | `src/perf/long_run_harness.py` | 217 | `LongRunStabilityHarness.execute_run` | psutil.Process.memory_info | memory | - | none in this function |
-| 358 | `src/perf/long_run_harness.py` | 224 | `LongRunStabilityHarness.execute_run` | time.perf_counter | wall-clock | - | none in this function |
-| 359 | `src/perf/long_run_harness.py` | 229 | `LongRunStabilityHarness.execute_run` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 360 | `src/perf/long_run_harness.py` | 232 | `LongRunStabilityHarness.execute_run` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 361 | `src/perf/long_run_harness.py` | 241 | `LongRunStabilityHarness.execute_run` | psutil.Process.memory_info | memory | - | if t % sample_interval == 0 or t == total_ticks |
-| 362 | `src/perf/long_run_harness.py` | 269 | `LongRunStabilityHarness.execute_run` | time.perf_counter | wall-clock | - | none in this function |
-| 363 | `src/perf/long_run_harness.py` | 420 | `LongRunStabilityHarness._get_gc_collections` | gc.get_stats | memory | - | try |
-| 364 | `src/perf/long_run_harness.py` | 428 | `LongRunStabilityHarness._get_gc_collections` | gc.get_count | memory | - | none in this function |
+| 356 | `src/perf/long_run_harness.py` | 184 | `LongRunStabilityHarness.__init__` | psutil.Process | CPU/host topology | - | none in this function |
+| 357 | `src/perf/long_run_harness.py` | 344 | `LongRunStabilityHarness._warm_up` | psutil.Process.memory_info | memory | - | none in this function |
+| 358 | `src/perf/long_run_harness.py` | 356 | `LongRunStabilityHarness._sample` | time.perf_counter | wall-clock | - | none in this function |
+| 359 | `src/perf/long_run_harness.py` | 361 | `LongRunStabilityHarness._sample` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 360 | `src/perf/long_run_harness.py` | 364 | `LongRunStabilityHarness._sample` | time.perf_counter_ns | wall-clock | - | none in this function |
+| 361 | `src/perf/long_run_harness.py` | 373 | `LongRunStabilityHarness._sample` | psutil.Process.memory_info | memory | - | if t % sample_interval == 0 or t == total_ticks |
+| 362 | `src/perf/long_run_harness.py` | 401 | `LongRunStabilityHarness._sample` | time.perf_counter | wall-clock | - | none in this function |
+| 363 | `src/perf/long_run_harness.py` | 448 | `LongRunStabilityHarness._get_gc_collections` | gc.get_stats | memory | - | try |
+| 364 | `src/perf/long_run_harness.py` | 456 | `LongRunStabilityHarness._get_gc_collections` | gc.get_count | memory | - | none in this function |
 | 365 | `src/perf/profile_governance.py` | 36 | `profile_governance` | time.perf_counter | wall-clock | - | none in this function |
 | 366 | `src/perf/profile_governance.py` | 38 | `profile_governance` | time.perf_counter | wall-clock | - | none in this function |
 | 367 | `src/simulation_quality/api/routes.py` | 28 | `_is_disabled` | os.environ.get | environment | QUALITY_SCORING_DISABLED | none in this function |

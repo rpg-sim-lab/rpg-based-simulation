@@ -30,54 +30,15 @@ class LevelingService:
 
     @staticmethod
     def process_progression(identity: IdentityComponent, xp_gain: int) -> IdentityUpdate:
-        """
-        Authoritative entry point for progression updates.
-        Handles XP accumulation and triggers level-up if threshold met.
-        """
+        """XP accumulation only. Levels are granted in one place, the evolution phase (EvolutionSystem.evaluate)."""
         if xp_gain <= 0:
             return IdentityUpdate()
-            
-        new_xp = identity.evolution_points + xp_gain
-        current_level = identity.evolution_level
-        
-        # Enforce Level 99 Cap
-        # VERIFIED v2: level_cap_enforced
-        if current_level >= 99:
-            return IdentityUpdate(evolution_points_delta=xp_gain) # Still track XP but no level up
-
-        settings = _settings(None)
-        xp_needed = LevelingService.get_xp_required(current_level, settings)
-        
-        if new_xp >= xp_needed:
-            # Level Up!
-            return LevelingService._execute_level_up(identity, new_xp, xp_needed, settings)
-        else:
-            return IdentityUpdate(evolution_points_delta=xp_gain)
+        return IdentityUpdate(evolution_points_delta=xp_gain)
 
     @staticmethod
     def get_unlocked_skills(level: int, settings: Optional[ProgressionSettings] = None) -> list[str]:
         """Returns skills that unlock at a specific level (skill_unlocks, data/content/progression/progression_settings.yaml)."""
         return list(_settings(settings).skill_unlocks.get(level, ()))
-
-    @staticmethod
-    def _execute_level_up(identity: IdentityComponent, total_xp: int, cost: int, settings: Optional[ProgressionSettings] = None) -> IdentityUpdate:
-        """Handles the actual level-up state change."""
-        s = _settings(settings)
-        new_level = identity.evolution_level + 1
-        rem_xp = total_xp - cost
-        
-        # Rewards: AP per level (ap_per_level)
-        ap_gain = s.ap_per_level
-        
-        # Skill Unlocks
-        unlocked = LevelingService.get_unlocked_skills(new_level, s)
-        
-        return IdentityUpdate(
-            evolution_level_set=new_level,
-            evolution_points_delta=-identity.evolution_points + rem_xp,
-            unspent_ap_delta=ap_gain,
-            learned_skills=unlocked
-        )
 
     @staticmethod
     def recalculate_combat_stats(

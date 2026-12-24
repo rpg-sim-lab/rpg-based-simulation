@@ -172,6 +172,9 @@ class EventRecorder:
                 "payload": envelope.payload,
                 "related_entity_ids": list(envelope.related_entity_ids)
             }
+            # Only when set, so a row without a target keeps the same bytes.
+            if envelope.target_id is not None:
+                data["target_id"] = envelope.target_id
             self._file_handle.write(json.dumps(data) + "\n")
 
     def _flush_file(self) -> None:
@@ -198,7 +201,8 @@ class EventRecorder:
                 source_system=envelope.source_system,
                 message=envelope.message,
                 payload=dict(envelope.payload),
-                related_entity_ids=list(envelope.related_entity_ids)
+                related_entity_ids=list(envelope.related_entity_ids),
+                target_id=envelope.target_id,
             )
             get_event_stream_adapter().publish(event)
         except Exception as e:

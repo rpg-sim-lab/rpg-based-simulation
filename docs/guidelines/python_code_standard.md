@@ -69,7 +69,10 @@ Ruff only: complexity, size and ast-grep are left to `make code-health` and CI.
 The registry rows are matched by file, symbol, tool and rule, never by line, so moving code does
 not make an old violation look new. Do not edit the file by hand: `python3 -m codebase.health
 tighten` lowers ceilings and removes rows for debt you paid, `delete` removes one row, and a ruff or
-complexipy version bump needs `seed --force` (which keeps each surviving row's `reviewed`, `retiring_ticket` and `added_date`). When a
+complexipy version bump needs `seed --force` (which keeps each surviving row's `reviewed`, `retiring_ticket` and `added_date`). Every ruff or
+complexipy bump, minor and patch included, is checked before it merges by scanning `src/` with both versions
+and diffing the result per function: a rise blocks the bump unless it is re-baselined with a reason, and a
+fall is followed by `tighten`, so no ceiling is left above the code. When a
 definition moves or is renamed, `check` lists a "likely move" (a "rename?" when the name changed) with the exact
 command: `move OLD_FILE NEW_FILE` re-keys the rows whose code moved and lists the ones it left in place, and
 `move OLD_FILE NEW_FILE --symbol S --as NEW_S` re-keys a renamed definition (NEW_FILE may be OLD_FILE). A move

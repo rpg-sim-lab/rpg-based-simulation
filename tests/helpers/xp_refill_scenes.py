@@ -63,11 +63,6 @@ def through_evolution_and_apply(e: EntityState, update: EntityUpdate) -> EntityS
     return ApplyPath._apply_entity_update(e, su.entity_updates[e.id])
 
 
-def apply_only(e: EntityState, update: EntityUpdate) -> EntityState:
-    """The per-entity apply on a hand-made update, with no EvolutionSystem: the shape no act stages (plan row 13, clause 2)."""
-    return ApplyPath._apply_entity_update(e, update)
-
-
 def hp_stamina(e: EntityState) -> Tuple[float, float]:
     return e.combat.hp, e.stamina.current
 

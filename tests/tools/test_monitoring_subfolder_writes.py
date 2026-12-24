@@ -56,6 +56,37 @@ def test_a_subfolder_row_lands_where_a_root_row_does(checkout: Path, monkeypatch
     assert any(name.startswith(f".git/{store.STORE_DIRNAME}/") for name in files)
 
 
+@pytest.mark.parametrize("kind", sorted(WRITERS))
+def test_a_subfolder_row_in_a_worktree_joins_the_worktrees_shard(checkout: Path, tmp_path: Path,
+                                                                 monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
+    subprocess.run(["git", "-C", str(checkout), "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q",
+                    "--allow-empty", "-m", "c"], check=True, capture_output=True)
+    worktree = tmp_path / "wt"
+    subprocess.run(["git", "-C", str(checkout), "worktree", "add", "-q", "-b", "wt-branch", str(worktree)],
+                   check=True, capture_output=True)
+    assert (worktree / ".git").is_file()
+    (worktree / "frontend").mkdir()
+    monkeypatch.setattr(store, "MODE", "both")
+    for n, cwd in enumerate([worktree, worktree / "frontend"]):
+        monkeypatch.chdir(cwd)
+        assert WRITERS[kind]({"n": n})
+    in_worktree = _written(worktree, kind)
+    assert list(in_worktree.values()) == [[0, 1]]
+    assert next(iter(in_worktree)).endswith(f"/wt-branch.{kind}.jsonl") and not next(iter(in_worktree)).startswith("frontend")
+    assert list(_written(checkout, kind).values()) == [[0, 1]]  # the store copy, in the clone's git directory
+
+
+def test_a_refusal_recorded_in_a_subfolder_is_found_from_there_and_from_the_root(checkout: Path,
+                                                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(store, "MODE", "store")
+    monkeypatch.chdir(checkout / "frontend")
+    assert manual_actions._write({"category": manual_actions.REFUSAL_CATEGORY, "seat": "s", "type": "push",
+                                  "refused_at": "2026-12-24T00:00:00Z"})
+    assert len(manual_actions.load_refusals()) == 1
+    monkeypatch.chdir(checkout)
+    assert len(manual_actions.load_refusals()) == 1
+
+
 def test_the_path_from_the_root_and_outside_a_repository_is_unchanged(checkout: Path, tmp_path: Path,
                                                                       monkeypatch: pytest.MonkeyPatch) -> None:
     relative = AGENT_MONITORING / "data" / "2026-W52" / "work.tools.jsonl"

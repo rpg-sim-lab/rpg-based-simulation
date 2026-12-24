@@ -32,7 +32,8 @@ def test_evolution_level_up_hero():
     hero = final_state.entities[1]
     assert hero.identity.evolution_level >= 5
     assert "power_strike" in hero.identity.learned_skills
-    assert hero.identity.unspent_ap > 0
+    assert hero.identity.unspent_ap == 0
+    assert hero.attributes.strength > 5 and hero.attributes.vitality > 5
 
 def test_equipment_stat_derivation():
     """Verify that equipping items updates combat stats via ApplyPath."""

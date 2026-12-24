@@ -388,6 +388,10 @@ _OCCUPATION_ATTRIBUTE_ALLOWLIST = {
     "src/engine/patches.py",
     # guild membership (item 8 JOIN, ORG-05): the scorer and the phase read the occupation only to ask guild_affinity_of which guild it declares
     "src/ai/goals/guild_join_scorer.py", "src/engine/pipeline_phases/guild_join.py",
+    # item 6 stage R3c: the occupation decides adventuring and jobs; deciding code asks the shared helpers, and a body with no occupation yet is told apart for job eligibility
+    "src/content/occupation_roles.py", "src/ai/job_eligibility.py",
+    # the run review record (TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE): observer output; no decision reads it
+    "src/observability/review_record_rows.py",
 }
 
 
