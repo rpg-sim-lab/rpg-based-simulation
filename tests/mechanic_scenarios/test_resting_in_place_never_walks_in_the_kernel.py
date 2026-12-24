@@ -10,16 +10,17 @@ import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.models.inventory import ItemStack
-from src.core.state import AuthoritativeState
+from src.core.movement_modes import MovementMode
+from src.core.state import AuthoritativeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine import tactical_objective
 from src.systems.strategic_systems import intelligence
-from tests.helpers.scenario import run_scenario
+from tests.helpers.scenario import run_scenario, run_with_control
 
 BODY = 1
 AT, OLD_TILE, TOWN = (10.0, 10.0), (14.0, 10.0), (30.0, 30.0)
 SPAN = {GoalKind.FATIGUE: 200, GoalKind.RECOVER: 20}
-CASES = [pytest.param(species, goal, id=f"{species}-{goal.value}") for species in ("human", "orc") for goal in SPAN]
+CASES = [pytest.param(species, goal, id=f"{species}-{goal.value}") for species in ("human", "wolf") for goal in SPAN]
 
 
 def _moved_body(species, goal) -> AuthoritativeState:
@@ -58,3 +59,28 @@ def test_control_without_the_rule_the_body_walks_off_its_tile(species, goal, mon
     monkeypatch.setattr(tactical_objective, "is_rest_here", lambda objective: False)
 
     assert set(_run(species, goal).trace) != {AT}
+
+
+MINE = (20.0, 10.0)
+
+
+def _walking_body(species):
+    """A body on a held walk to a far place, with no project yet."""
+    state = _moved_body(species, GoalKind.RECOVER)
+    body = state.entities[BODY]
+    body = replace(body, strategic=replace(body.strategic, projects={}, current_project_id=None, current_objective_id=None),
+                   navigation=replace(body.navigation, target=MINE, movement_mode=MovementMode.WANDER),
+                   task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": MINE}))
+    return replace(state, entities={BODY: body})
+
+
+@pytest.mark.parametrize("species", ["human", "wolf"])
+def test_a_walking_body_that_chooses_to_rest_where_it_stands_stops_there(species):
+    def rests(state):
+        chosen = _moved_body(species, GoalKind.RECOVER).entities[BODY].strategic
+        return replace(state, entities={BODY: replace(state.entities[BODY], strategic=chosen)})
+
+    runs = run_with_control(lambda: _walking_body(species), ticks=SPAN[GoalKind.RECOVER], observe=_position, stage_treatment=rests, trace=_position)
+
+    assert set(runs.treatment.trace) == {AT}
+    assert set(runs.control.trace) != {AT}, "the setup does not walk without the rest"

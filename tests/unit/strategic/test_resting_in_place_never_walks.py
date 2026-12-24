@@ -6,7 +6,8 @@ from dataclasses import replace
 import pytest
 
 from src.core.builder import V2EntityBuilder
-from src.core.state import AuthoritativeState
+from src.core.movement_modes import MovementMode
+from src.core.state import AuthoritativeState, TaskComponent
 from src.core.strategic import (REST_HERE_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState,
                                 ProjectStatus, is_rest_here)
 from src.core.updates import StateUpdate
@@ -32,10 +33,23 @@ def _items():
     return [ItemStack(item_id="wood", quantity=1)]
 
 
-def _walk_written(body, cadence):
+def _update(body, cadence):
     state = AuthoritativeState(tick=501, seed=1, entities={1: body}, town_center=TOWN)
     out = StrategicIntelligenceSystem.fused_strategic_pass(state, StateUpdate(entity_updates={}), cadence=SystemCadence(strategic_intelligence=cadence, concern_evaluation=cadence))
-    update = out.entity_updates.get(1)
+    return out.entity_updates.get(1)
+
+
+def _walking(body, reason=None):
+    """The body with a held move to a far place, as the tactical pass writes it."""
+    payload = {"target_position": TOWN}
+    if reason:
+        payload["reason"] = reason
+    mode = MovementMode.RETREAT if reason else MovementMode.WANDER
+    return replace(body, navigation=replace(body.navigation, target=TOWN, movement_mode=mode), task=TaskComponent(work_kind="ENTITY_MOVE", payload=payload))
+
+
+def _walk_written(body, cadence):
+    update = _update(body, cadence)
     return None if update is None or update.navigation is None else update.navigation.target_set
 
 
@@ -57,6 +71,22 @@ def test_an_unresolved_material_blocker_starts_no_walk_while_resting(kind):
     body = replace(body, strategic=replace(body.strategic, blockers={"b1": blocker}))
 
     assert _walk_written(body, 1) is None
+
+
+@pytest.mark.parametrize("kind", [GoalKind.FATIGUE, GoalKind.RECOVER])
+@pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
+def test_a_walk_the_body_was_on_ends_when_it_rests_in_place(kind, cadence):
+    update = _update(_walking(_resting(kind)), cadence)
+
+    assert update.navigation.target_clear and update.navigation.target_set is None
+    assert update.task.work_kind_set == "ENTITY_ACT"
+
+
+@pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
+def test_a_decided_flight_is_not_ended_by_a_rest_in_place(cadence):
+    update = _update(_walking(_resting(GoalKind.RECOVER), reason="FLEE_THREAT"), cadence)
+
+    assert update is None or update.navigation is None or not update.navigation.target_clear
 
 
 def test_the_tactical_step_counts_as_arrived_where_the_body_stands():

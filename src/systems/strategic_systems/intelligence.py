@@ -113,6 +113,7 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
+from src.engine.candidate_selector import MovementCandidateSelector
 from src.core.movement_modes import MovementMode, holds_move
 from src.core.navigation_purpose import purpose_of, stored_purpose
 from src.core.updates import NavigationUpdate, InteractionUpdate
@@ -156,6 +157,18 @@ def _rests_in_place(entity: EntityState, strat_up: StrategicUpdate, current_proj
         return False
     obj_id = strat_up.current_objective_id_set if strat_up.current_objective_id_set is not None else project.active_objective_id
     return is_rest_here(next((o for o in project.objectives if o.id == obj_id and o.status == ObjectiveStatus.ACTIVE), None))
+
+
+def _walk_left_over(entity: EntityState, objective: ObjectiveState) -> bool:
+    """True when a body resting in place still carries a walk from before: a stored navigation target that is not a decided flight."""
+    return is_rest_here(objective) and entity.navigation.target is not None and not MovementCandidateSelector.is_decided_flight(entity)
+
+
+def _end_walk(entity: EntityState, ent_upd: EntityUpdate) -> EntityUpdate:
+    """`ent_upd` ending the body's walk: the stored target cleared, and a held move (which would write it again) made idle unless this tick already decided its task."""
+    stop = MovementCandidateSelector.tracked_move_completion_update(entity)
+    task = stop.task if ent_upd.task is None and entity.task.work_kind == "ENTITY_MOVE" else ent_upd.task
+    return replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_clear=True), task=task)
 
 
 def _score_scale_max(kind) -> float:
@@ -302,7 +315,7 @@ class StrategicIntelligenceSystem:
                             if active_obj.kind in ("craft", "collect") and has_item(pending_inventory, active_obj.target, 1):
                                 proj_resolved = True
                             target_pos = getattr(active_obj, 'target_position', None)
-                            if target_pos and entity.navigation.target != target_pos and not is_rest_here(active_obj):
+                            if _walk_left_over(entity, active_obj) if is_rest_here(active_obj) else (target_pos and entity.navigation.target != target_pos):
                                 nav_changed = True
                 if not nav_changed and not proj_resolved:
                     if not is_lodged(entity) and not (active_obj and gives_direction(active_obj) and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's unfinished objective with a point OR an entity target owns the direction; the slow path asks for status ACTIVE, so an UNRESOLVED one owns it here only
@@ -559,8 +572,12 @@ class StrategicIntelligenceSystem:
                         # creation-time `target_position` snapshot here dragged the entity back to a stale point one
                         # strategic pass after its pursuit ended. The objective still owns the direction, so the
                         # "no other navigation update" fallbacks below stay suppressed, but no point is set.
-                        if getattr(active_obj, 'target_entity_id', None) is not None or is_rest_here(active_obj):  # a rest-here step owns the direction too, and names no point
+                        if getattr(active_obj, 'target_entity_id', None) is not None:
                             has_nav_update = True
+                        elif is_rest_here(active_obj):  # owns the direction, names no point, and ends the walk the body was on
+                            has_nav_update = True
+                            if _walk_left_over(entity, active_obj):
+                                ent_upd = _end_walk(entity, ent_upd)
                         else:
                             target_pos = getattr(active_obj, 'target_position', None)
                             purpose = purpose_of(entity, _staged())
