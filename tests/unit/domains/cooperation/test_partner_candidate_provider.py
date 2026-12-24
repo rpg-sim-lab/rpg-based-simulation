@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_partner_candidate_provider.py
+tests/unit/domains/cooperation/test_partner_candidate_provider.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests for PartnerCandidateProvider.
 """

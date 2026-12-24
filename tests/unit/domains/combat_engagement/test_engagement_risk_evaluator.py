@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_engagement_risk.py
+tests/unit/domains/combat_engagement/test_engagement_risk_evaluator.py
 
 Phase 4 — EngagementRiskEvaluator unit tests.
 Verifies subjective risk evaluations, uncertainty penalty, and personality tolerance.

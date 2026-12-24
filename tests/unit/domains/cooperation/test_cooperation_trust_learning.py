@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_cooperation_learning.py
+tests/unit/domains/cooperation/test_cooperation_trust_learning.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests for CooperationOutcomeLearning.
 """

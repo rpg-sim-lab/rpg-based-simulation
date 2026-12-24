@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_cooperation_intent_bridge.py
+tests/unit/domains/cooperation/test_cooperation_intent_bridge.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests for CooperationIntentBridge mapping chosen postures to Contract/Strategic Updates.
 """

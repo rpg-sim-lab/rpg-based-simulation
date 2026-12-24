@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_self_combat_estimate.py
+tests/unit/domains/combat_engagement/test_self_combat_estimate.py
 
 Phase 4 — SelfCombatEstimateService unit tests.
 Verifies derived actor capability estimates under various HP/durability states.

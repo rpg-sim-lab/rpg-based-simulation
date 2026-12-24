@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_information_response_normalizer.py
+tests/unit/domains/information/test_information_response_normalizer.py
 
 Phase 5 — InformationResponseNormalizer unit tests.
 """

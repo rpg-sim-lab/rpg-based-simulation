@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_combat_postures.py
+tests/unit/domains/combat_engagement/test_combat_posture_definitions.py
 
 Phase 4 — Pre-combat posture enums.
 """

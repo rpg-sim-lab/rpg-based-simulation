@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_party_objective_alignment.py
+tests/unit/domains/cooperation/test_party_objective_alignment.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests for PartyObjectiveAlignmentService.
 """

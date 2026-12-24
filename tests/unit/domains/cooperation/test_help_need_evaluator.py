@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_help_need_evaluator.py
+tests/unit/domains/cooperation/test_help_need_evaluator.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests for HelpNeedEvaluator.
 """

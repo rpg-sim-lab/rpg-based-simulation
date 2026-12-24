@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_combat_reassessment.py
+tests/unit/domains/combat_engagement/test_combat_posture_reassessment.py
 
 Phase 4 — CombatReassessmentService unit tests.
 """

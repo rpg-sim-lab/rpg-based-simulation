@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_cooperation_postures.py
+tests/unit/domains/cooperation/test_cooperation_posture_definitions.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests verifying unique postures and intent mappings.
 """

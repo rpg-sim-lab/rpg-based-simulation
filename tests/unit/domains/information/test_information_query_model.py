@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_information_boundary.py
+tests/unit/domains/information/test_information_query_model.py
 
 Phase 5 — Unified information domain boundary and state check tests.
 """

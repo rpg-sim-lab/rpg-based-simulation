@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_combat_learning.py
+tests/unit/domains/combat_engagement/test_combat_opponent_learning.py
 
 Phase 4 — CombatLearning unit tests.
 Verifies estimate updates, skill learning, and outcome logs.

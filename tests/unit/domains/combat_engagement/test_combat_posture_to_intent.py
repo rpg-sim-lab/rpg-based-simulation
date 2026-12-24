@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_posture_to_intent.py
+tests/unit/domains/combat_engagement/test_combat_posture_to_intent.py
 
 Phase 4 — Posture-to-Intent Bridge unit tests.
 Verifies mappings from posture to ActionIntent.

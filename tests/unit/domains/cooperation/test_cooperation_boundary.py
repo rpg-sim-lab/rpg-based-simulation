@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_cooperation_boundary.py
+tests/unit/domains/cooperation/test_cooperation_boundary.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests verifying the immutable domain boundary and mutations constraints.
 """

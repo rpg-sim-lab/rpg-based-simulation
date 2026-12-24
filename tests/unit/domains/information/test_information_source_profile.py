@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_information_source_profile.py
+tests/unit/domains/information/test_information_source_profile.py
 
 Phase 5 — InformationSourceProfile unit tests.
 Verifies semantic constraints of blacksmith, guide, and scope matching.

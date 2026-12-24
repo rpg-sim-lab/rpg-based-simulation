@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_cooperation_events.py
+tests/unit/domains/cooperation/test_cooperation_events.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests verifying cooperation trace events.
 """

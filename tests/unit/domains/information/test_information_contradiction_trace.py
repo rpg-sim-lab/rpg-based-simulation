@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_information_events.py
+tests/unit/domains/information/test_information_contradiction_trace.py
 
 Phase 5 — Trace event payloads unit tests.
 Verifies diagnostics payload outputs for Information Need, considered sources,

@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_observation_belief_bridge.py
+tests/unit/domains/information/test_observation_belief_bridge.py
 
 Phase 5 — ObservationBeliefBridge unit tests.
 """

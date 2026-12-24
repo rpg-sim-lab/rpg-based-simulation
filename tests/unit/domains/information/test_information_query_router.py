@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_information_query_router.py
+tests/unit/domains/information/test_information_query_router.py
 
 Phase 5 — InformationQueryRouter unit tests.
 """

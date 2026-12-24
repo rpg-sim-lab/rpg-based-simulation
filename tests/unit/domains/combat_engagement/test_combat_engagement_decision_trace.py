@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_combat_engagement_events.py
+tests/unit/domains/combat_engagement/test_combat_engagement_decision_trace.py
 
 Phase 4 — Observability and event trace mapping unit tests.
 Verifies selected event triggers and telemetry updates when combat postures are determined.

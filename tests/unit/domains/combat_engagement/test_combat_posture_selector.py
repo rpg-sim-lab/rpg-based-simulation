@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_posture_selector.py
+tests/unit/domains/combat_engagement/test_combat_posture_selector.py
 
 Phase 4 — CombatPostureSelector unit tests.
 Verifies risk-to-posture mappings, retreats, and vengeance options.

@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_source_trust_update.py
+tests/unit/domains/information/test_source_trust_update.py
 
 Phase 5 — SourceTrustUpdateService unit tests.
 """

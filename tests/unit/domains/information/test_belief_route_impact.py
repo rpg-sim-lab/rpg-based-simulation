@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_belief_route_impact.py
+tests/unit/domains/information/test_belief_route_impact.py
 
 Phase 5 — BeliefRouteImpactService unit tests.
 """

@@ -1,5 +1,5 @@
 """
-tests/unit/domains/cooperation/test_phase7_party_cohesion_service.py
+tests/unit/domains/cooperation/test_party_cohesion_service.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 unit tests for PartyCohesionService.
 """

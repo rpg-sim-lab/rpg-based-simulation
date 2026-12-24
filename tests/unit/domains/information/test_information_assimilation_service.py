@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_information_assimilation.py
+tests/unit/domains/information/test_information_assimilation_service.py
 
 Phase 5 — InformationAssimilationService unit tests.
 """
