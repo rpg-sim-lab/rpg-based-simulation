@@ -199,16 +199,17 @@ def test_the_same_body_not_lodged_or_holding_an_unserved_rest_is_given_one():
 
 
 def test_a_lodger_with_an_active_rest_objective_still_ends_its_project_once_rested():
-    body = _at_the_bed(ObjectiveStatus.ACTIVE, payload={"action": "REST", "target_id": BED_ID}, debt=20.0)
+    body = _at_the_bed(ObjectiveStatus.ACTIVE, payload=SERVED, debt=20.0)
     k = kernel([body], extra_buildings={BED_ID: BuildingState(id=BED_ID, kind="home", position=FAR, functional=True, beds=1)})
     try:
         seen = []
         for _ in range(400):
-            k.tick_once()
             e = k._state.entities[1]
             project = e.strategic.projects.get("p1")
-            seen.append((k._state.tick, e.navigation.lodged_in, None if project is None else project.status, round(e.biological.sleep_debt, 1), e.inventory.gold))
-        assert any(row[1] == BED_ID for row in seen), "non-vacuity: never lodged"
-        assert seen[-1][2] != ProjectStatus.ACTIVE, seen[::40]
+            seen.append((k._state.tick, e.navigation.lodged_in, e.task.payload == SERVED, None if project is None else project.objectives[0].status,
+                         None if project is None else project.status, round(e.biological.sleep_debt, 1), e.inventory.gold))
+            k.tick_once()
+        assert any(row[1] == BED_ID and row[2] and row[3] == ObjectiveStatus.ACTIVE for row in seen), ("non-vacuity: no served rest under an ACTIVE objective", seen[:5])
+        assert seen[-1][4] == ProjectStatus.COMPLETED, seen[::40] + seen[-3:]
     finally:
         k.shutdown()
