@@ -31,7 +31,7 @@ engine's broader Progressive Degradation design.
 ## Manifest and sink-pressure law
 1. **Atomic Manifest Updates**: All updates to `manifest.json` MUST use a temporary-write-then-rename strategy to ensure manifest integrity during crashes.
 2. **Sink-Pressure Resilience**: If the `ReplaySink` (disk/IO) slows down, the `ReplayManager` MUST respond by increasing event shedding (degrading richness) or dropping events according to the buffer policy. It MUST NOT block the kernel on IO.
-3. **Persistence Truth**: The manifest MUST accurately reflect the status of every chunk (In-progress, Persisted, or Failed).
+3. **Persistence Truth**: The manifest MUST accurately reflect the status of every chunk (In-progress, Persisted, or Failed). A chunk whose write failed, or that finalize had no budget to write, is listed in `unwritten_chunks` (replay contract, "Lost ticks and chunks"; `TCK-20261224-REPLAY-CHUNKS-SKIP-SURVIVAL-TICKS-AND-THE-MANIFEST-REPORTS-NO-LOSS`).
 
 ## Startup validation law
 1. **Profile Integrity**: All `RuntimeProfile` fields MUST be valid and internally consistent before the kernel initializes.
