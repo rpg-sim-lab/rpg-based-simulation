@@ -119,6 +119,7 @@ class EntityCarryForward:
                        carry-forward records serialized before this field existed won't have
                        it; a survivor missing last_position falls back to a deterministic
                        per-entity search origin at reconstruction, never a shared constant.
+      learned       <- entity.self_model.knowledge.learned (M1 item 2): what the body learned from its own fights.
       kind          <- entity.kind (TCK-20260911-CAMPAIGN-SURVIVOR-IDENTITY-NOT-RESTORED-ON-
                        RECONSTRUCTION). The species id (M1 step 4). Empty string for pre-existing records
                        serialized before this field existed; reconstruction refuses such a record
@@ -179,6 +180,7 @@ class EntityCarryForward:
     veterancy_rank: int = 0
     known_recipes: Tuple[str, ...] = ()
     occupation: Optional[str] = None  # M1: the role label (IdentityComponent.occupation); None = none
+    learned: Tuple[dict, ...] = ()  # M1 item 2: the learned ratings (LearnedRating.to_canonical_dict), in key order; () = none
 
     def to_dict(self) -> dict:
         res = {
@@ -206,6 +208,8 @@ class EntityCarryForward:
         }
         if self.occupation is not None:  # omitted while None: the serialised form of a record without a label is unchanged
             res["occupation"] = self.occupation
+        if self.learned:  # omitted while empty, like occupation
+            res["learned"] = list(self.learned)
         return res
 
     @classmethod
@@ -234,6 +238,7 @@ class EntityCarryForward:
             veterancy_rank=d.get("veterancy_rank", 0),
             known_recipes=tuple(sorted(d.get("known_recipes", []))),
             occupation=d.get("occupation"),
+            learned=tuple(d.get("learned", [])),
         )
 
 

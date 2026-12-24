@@ -16,6 +16,7 @@ from src.core.enums import ReasonCode
 
 from src.engine.felt_swing import felt_lethal_attacker
 from src.engine.building_services import SERVICE_KINDS
+from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, came_into_reach, waits_for_claim
 from src.engine.legality import LegalityServiceV2
 from src.engine.service_reach import service_tile
 from src.systems.world_systems.navigation import NavigationSystem
@@ -135,9 +136,11 @@ def _place_occupied(target_tile: Tuple[int, int], entity: EntityState, state_or_
 class SlidingTick:
     """What the movement phase knows about the tick so far, handed to `MovementSystem.resolve_move` beside the tick-start mover: `defender` is the mover's body with
     its merged update applied (None: nothing merged for it), so an opportunity attack on it is judged on the health it has left after the hits already resolved this tick;
-    `dead` is the set of bodies this tick's merged updates (and the earlier steps of this pass) already left dead: none of them strikes. Defaults keep every other caller as it was."""
+    `dead` is the set of bodies this tick's merged updates (and the earlier steps of this pass) already left dead: none of them strikes; `quarry` is where the body a closing move
+    is after stands now (``quarry_of``). Defaults keep every other caller as it was."""
     defender: Optional[EntityState] = None
     dead: frozenset = frozenset()
+    quarry: Optional[Quarry] = None
 
 
 def _resolve_opportunity_group(updates: Dict[int, EntityUpdate], entity: EntityState, engaged_hostiles: Any, state_or_context: Any, sliding: Optional[SlidingTick]) -> None:
@@ -431,8 +434,11 @@ class MovementSystem:
         sliding: Optional[SlidingTick] = None,
     ) -> Dict[int, EntityUpdate]:
         """Evaluate a move intent (`_resolve_move_ladder`) and note, in the same update, that the body is ARRIVED at its stored target (ruling 476631fe, owner #715 7130852946: "arrived this attempt").
+        A closing body whose quarry has already moved into its reach this tick does not step at all (an arrival, not congestion: no update).
         The arrival is measured from the position the body holds BEFORE the step (never from the proposed step: occupancy can reject the move yet keep the navigation update), against the walk's own nav target
         (`has_arrived`, `src/core/arrival.py`), and only while the flag is not already set; the navigation patch stores it with the target it keeps and clears it with any other target."""
+        if sliding is not None and came_into_reach(entity, sliding.quarry, state_or_context):
+            return {}
         result = MovementSystem._resolve_move_ladder(state_or_context, entity, target_pos, mode, sliding=sliding)
         nav = entity.navigation
         if not entity.lifecycle.active or nav.target is None or nav.arrived_this_attempt or tuple(nav.target) != tuple(target_pos) or not has_arrived(nav.position, target_pos):
@@ -505,7 +511,8 @@ class MovementSystem:
         if not success and MovementSystem._has_arrived_beside_unenterable_target(entity, effective_target, target_pos, reason_code):
             return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True))}
 
-        if not success:
+        # A closing body waits out a same-tick claim beside its quarry: no sidestep and no yield (the reroute rung is not reached below that wait count)
+        if not success and not waits_for_claim(entity, effective_target, None if sliding is None else sliding.quarry, state_or_context):
             # 3.1 Sidestepping (Orthogonal)
             side_tile = MovementSystem._find_sidestep(entity, StepQuery(effective_target, target_pos, move_speed_mult), state_or_context)
             if side_tile is not None:
@@ -520,7 +527,7 @@ class MovementSystem:
                     success = True; reason_code = None
 
             # 3.3 Reroute (If waiting too long)
-            if not success and entity.navigation.wait_count >= 2:
+            if not success and entity.navigation.wait_count >= REROUTE_WAIT_COUNT:
                 neighbors = [(-1,0),(1,0),(0,-1),(0,1)]
                 neighbors.sort(key=lambda d: LegalityServiceV2.get_manhattan_dist((entity.navigation.position[0]+d[0], entity.navigation.position[1]+d[1]), target_pos))
                 for dx_r, dy_r in neighbors:

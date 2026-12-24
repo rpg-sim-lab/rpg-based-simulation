@@ -21,6 +21,7 @@ from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
 from src.content.activity_settings import is_rested_enough
+from src.ai.job_eligibility import may_take_open_job
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +96,6 @@ if TYPE_CHECKING:
 from src.core.state import EntityState, AuthoritativeState
 from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, regroup_to_town_update, suppression_anchors
 from src.core.hold_mode import hold_reset_kwargs
-from src.core.enums import EntityRole
 from src.core.updates import (
     StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate,
     CombatUpdate, BiologicalUpdate, IdentityUpdate
@@ -1218,13 +1218,13 @@ class StrategicIntelligenceSystem:
                         leads_remove=memory_upd.leads_remove
                     )
 
-                # career_change: complete once the entity's role is no longer CITIZEN -- a
+                # career_change: complete once the body may no longer take a job (it has one) -- a
                 # discrete, verifiable, one-shot transition (unlike REGION_STABILIZATION, which
                 # has no completion check anywhere in this scan and is left open-ended
                 # deliberately -- see plan.md Design Decision 6). Without this check the project
                 # would permanently occupy the entity's max_active_projects budget after a
                 # successful transition.
-                if project.kind == ProjectKind.CAREER_CHANGE and entity.identity.role != EntityRole.CITIZEN:
+                if project.kind == ProjectKind.CAREER_CHANGE and not may_take_open_job(entity.identity):
                     return StrategicUpdate(
                         projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
                         current_project_id_set="",

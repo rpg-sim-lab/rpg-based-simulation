@@ -76,7 +76,8 @@ Source: §3-5.
   `HEAD`, `TORSO`, `LEGS`. Broken (0 durability) equipment provides zero stat bonuses.
 - **Kill rewards** (§4): any legal kill pays the killer `kill_xp_bonus × factor(victim, killer)` XP,
   read from level and species power band, never from a role (formula and values: ch.1 §5 "Combat
-  Experience"). No kill creates coin; the dead body's own coin is looted.
+  Experience"). Every body that fought and is alive when the fight closes also gains fight XP. No kill
+  creates coin; the dead body's own coin is looted.
 - **Death** (§4): no role is exempt. 0 HP is `KILL` (lethal attack) or terminal `DEFEAT` (non-lethal
   attack), both final deaths. There is no rebirth and no generation counter.
 - **Wound infliction** (§5): `is_wound = damage > (defender.max_hp * 0.25) and defender.alive`.

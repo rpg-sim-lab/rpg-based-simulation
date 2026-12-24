@@ -41,6 +41,7 @@ def test_levels_stats_and_hp_still_rise_on_a_crossing():
     assert upd.attributes.strength_delta > 0 or upd.attributes.vitality_delta > 0
 
 
-def test_a_hero_still_gains_ability_points_on_a_crossing():
+def test_a_hero_gains_attributes_like_any_body_on_a_crossing():
     upd = _evaluate(_entity("hero", EntityRole.HERO, 9), 1)
-    assert upd.kind_set is None and upd.identity.unspent_ap_delta > 0
+    assert upd.kind_set is None and upd.identity.unspent_ap_delta == 0
+    assert upd.attributes.strength_delta > 0 and upd.attributes.vitality_delta > 0

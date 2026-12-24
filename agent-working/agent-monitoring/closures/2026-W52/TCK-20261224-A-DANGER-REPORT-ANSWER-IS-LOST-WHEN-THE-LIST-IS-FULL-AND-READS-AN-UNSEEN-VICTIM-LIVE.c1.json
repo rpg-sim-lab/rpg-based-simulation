@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "9678a43e74c481e5c311294f946fdf03e540a37a",
+  "close_ts": "2026-12-24T11:38:26Z",
+  "closure_id": "TCK-20261224-A-DANGER-REPORT-ANSWER-IS-LOST-WHEN-THE-LIST-IS-FULL-AND-READS-AN-UNSEEN-VICTIM-LIVE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-A-DANGER-REPORT-ANSWER-IS-LOST-WHEN-THE-LIST-IS-FULL-AND-READS-AN-UNSEEN-VICTIM-LIVE",
+    "claude-TCK-20261224-A-DANGER-REPORT-ANSWER-IS-LOST-WHEN-THE-LIST-IS-FULL-AND-READS-AN-UNSEEN-VICTIM-LIVE-1798112305281"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "256e3b2d-4060-4394-91ab-9e3533656b70": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "256e3b2d-4060-4394-91ab-9e3533656b70"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-DANGER-REPORT-ANSWER-IS-LOST-WHEN-THE-LIST-IS-FULL-AND-READS-AN-UNSEEN-VICTIM-LIVE",
+  "tier": "standard",
+  "writer": "hand"
+}

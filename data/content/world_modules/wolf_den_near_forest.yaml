@@ -29,8 +29,8 @@ regions:
         weight: 3.0
       - terrain: "swamp"
         weight: 1.0
-    # ENV-08 (decision 30): the near edge of the wild is survivable for the people who live beside it. The integer drain
-    # int(level * 10) has no nonzero step a healthy 110-HP human survives a forage visit through (see the d27 divergence), so 0.
+    # ENV-08 (decision 30): the near edge of the wild is survivable for the people who live beside it. Its cost is the
+    # walk, the finite charges and the competition, not health, so 0.
     hazard_level: 0.0
     hazard_kind: "NATURAL_TERRAIN"
     tags: [forest]

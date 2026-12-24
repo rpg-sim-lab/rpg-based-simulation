@@ -34,7 +34,7 @@ other `GoalKind` scorer respects. Eligible entities:
 
 | Criterion | Check |
 |---|---|
-| Cognition eligibility | Resolved `CognitionProfileDefinition.supports_adventure_routing = True`, resolved via (a) explicit `identity.properties["cognition_profile_id"]`, else (b) `identity.properties["role_id"]` → `RoleDefinition.default_cognition_profile`, else (c) legacy `EntityRole.HERO` → the `"hero"` role's own default |
+| Cognition eligibility | Resolved `CognitionProfileDefinition.supports_adventure_routing = True`, resolved via (a) explicit `identity.properties["cognition_profile_id"]`, else (b) the `default_cognition_profile` of the occupation's role, only when that occupation is an adventuring one (`role_family` `adventurer`) |
 | Alive | `entity.combat.alive = True` |
 | Active | `entity.lifecycle.active = True` |
 | Project lock | `tick >= active_project.lock_until_tick`, or the triggering threat has resolved (`_threat_resolved()`), or no active project — enforced inside `StrategicIntelligenceSystem.evaluate_project_switch()`'s shared locked-branch gate, not by a route-generation pre-filter |

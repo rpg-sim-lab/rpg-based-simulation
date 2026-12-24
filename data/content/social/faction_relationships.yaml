@@ -302,8 +302,8 @@
 
 # STATE: ADDITIONAL
 # Contextual, not standing: an attacked townsperson fights back or flees (AGENCY-07, "when to fight back"; M1 item 8, stage 8d).
-# It is wider than self-defence. Tactics count a lizardfolk as hostile within 5 tiles or once in a fight; goal scoring counts any one the
-# townsperson perceives, up to 10 tiles away and before any hit, so a townsperson may choose to go and fight it.
+# It is wider than self-defence: tactics and the choice to fight both count a lizardfolk as hostile within 5 tiles or once in a fight, so a
+# townsperson may start a fight at 5 tiles, and does not walk over from farther away to start one.
 - id: "town_to_swamp_tribe"
   source_faction: "town_council"
   target_faction: "swamp_tribe"

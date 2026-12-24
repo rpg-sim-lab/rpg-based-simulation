@@ -11,7 +11,9 @@ from src.core.update_models.resources import ResourceTransferIntent
 from src.core.conservation import ResourceTransactionResolver
 from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
+from src.engine.pipeline_phases.resources import ResourceTransactionPhase
 from src.engine.world_dynamics import WorldDynamicsSystem
+from src.systems.world_systems.generator import EntityGenerator
 
 
 def _hero(eid=1, gold=0, items=None):
@@ -37,8 +39,9 @@ def test_a_looter_takes_the_coin_the_body_holds():
 
 
 def _decay(state):
-    from src.systems.world_systems.generator import EntityGenerator
-    return WorldDynamicsSystem.resolve_dynamics(state, StateUpdate(), EntityGenerator(1))
+    """The decay, then the resource transactions phase, which leaves the goods of the decayed body once the transfers are settled."""
+    decayed = WorldDynamicsSystem.resolve_dynamics(state, StateUpdate(), EntityGenerator(1))
+    return ResourceTransactionPhase.resolve(state, decayed, None, generator_for_state=EntityGenerator.for_state)
 
 
 def _decay_state(owner=None, gold=7):

@@ -7,8 +7,8 @@ from src.core.enums import EntityRole
 # TCK-20260903-ECONOMIC-VACANCY-SIGNAL. Role set rationale: see plan.md's Occupancy Definition
 # section -- SHOPKEEPER and WORKER (routine.py, HARVESTING) are
 # production-relevant; GUARD is not. Deliberately narrower than
-# OccupationChangeGoalScorer's _CANDIDATE_ROLES (occupation_change_scorer.py:14), which also
-# includes GUARD for retraining purposes unrelated to production.
+# the open jobs OccupationChangeGoalScorer offers (declared on the content roles), which also
+# include GUARD for retraining purposes unrelated to production.
 _PRODUCTION_RELEVANT_ROLES = (EntityRole.SHOPKEEPER, EntityRole.WORKER)
 
 

@@ -223,15 +223,15 @@ traversal. The underlying route relation persists; only current accessibility is
 ## SPC-S16 — The near wild is survivable, the deep wild is not (ENV-08, decision 30) (added 2026-10-08)
 
 A healthy worker walks from its town, across a second town, to the near forest, gathers there and
-walks back alive, losing no health to the land. The same walk continued into the deep forest
-kills it.
+walks back alive, losing no health to the land. If it walks into the deep forest instead and stays
+there, the land kills it. If it goes to the same place and straight home, it loses health and lives.
 
 - **Rules invoked:** ENV-08 (settled land and the near edge of the wild are survivable for the
   people who live beside them), ENV-02 (exposure needs declared conditions; endurance unchanged),
   SURV-06 with decision 29 (wild food in wild land outside settlements).
 - **Kernel spec (`mechanic_scenario`, `tests/mechanic_scenarios/`, through
-  `tests/helpers/scenario.py`).** The same walker runs in two arms, differing only in the
-  destination region:
+  `tests/helpers/scenario.py`).** The same walker runs in three arms, differing only in the
+  route:
   - **Staging:** a compiled world laid out like `frontier_living_world`: the worker's home town,
     a second town on the only path, then a `near_forest` region with a wild-food node, and a
     `deep_forest` region beyond it. Worker W is a `town_council` person (who endures no
@@ -242,8 +242,10 @@ kills it.
     with `hazard_damage` 0 on every tick spent there. It reaches the node, gathers, walks home,
     and is alive at the end. It takes `hazard_damage` 0 in `near_forest` too, since the near edge's
     cost is the walk and the competition, not health.
-  - **Control arm (destination: a tile in `deep_forest`, then home):** W dies of HAZARD inside
-    `deep_forest` before it can return.
+  - **Control arm (destination: a tile in `deep_forest`, where it stays):** W dies of HAZARD inside
+    `deep_forest`, within 5% of the time computed from the region's level (ch05 Hazard Impacts).
+  - **Visit arm (the same tile, then home at once):** W loses health in `deep_forest` and reaches
+    home alive.
   - **Why the control:** it proves the main arm's survival comes from the near edge being
     survivable, not from the walk being too short to hurt, and that lethal danger is still real
     deeper in.
@@ -252,6 +254,8 @@ kills it.
 - **Result (2026-10-09): covered** since #454 (`0b4f12af7`) by
   `tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py` (4 passed: the main
   arm, the deep-wild control, and a compile assertion over every resolved world).
+- **Restated 2026-12-24** (divergence 2.291): the drain is a share of `max_hp` over hours, so the
+  control arm stays in the deep forest instead of dying on the way back, and the visit arm is new.
 - **Earlier result (2026-10-08): revealed contradiction on main.** The second town (`trading_hometown`,
   0.5) drains 5 HP per tick and W dies in about 20 of the 35 crossing ticks. `near_forest` (1.0)
   kills in 11 ticks (ENV-08's evidence). Expected to be **covered** once Lane B's content data

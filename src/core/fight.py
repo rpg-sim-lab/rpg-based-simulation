@@ -17,10 +17,28 @@ class FightOpponent:
     band: Optional[str]
     dealt: int = 0
     taken: int = 0
+    species: Optional[str] = None  # the opponent's species at the first blow; must stay the LAST field (checkpoint append)
 
     def to_dict(self) -> Dict[str, Any]:
         """The canonical form (hashed inside CombatComponent.to_canonical_dict)."""
-        return {"opponent_id": self.opponent_id, "level": self.level, "band": self.band, "dealt": self.dealt, "taken": self.taken}
+        out = {"opponent_id": self.opponent_id, "level": self.level, "band": self.band, "dealt": self.dealt, "taken": self.taken}
+        if self.species is not None:
+            out["species"] = self.species
+        return out
+
+
+@dataclass(frozen=True, slots=True)
+class FightMove:
+    """The one move this fight has made of the body's danger rating about a species (M1 item 2): the level held before it and the outcome that made it.
+    It ends with the fight, so a fight moves a species once, and a later loss can replace a kill's move."""
+
+    subject: str
+    level_before: str
+    outcome: str
+
+    def to_dict(self) -> Dict[str, Any]:
+        """The canonical form (hashed inside FightRecord.to_dict)."""
+        return {"subject": self.subject, "level_before": self.level_before, "outcome": self.outcome}
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,8 +55,12 @@ class FightRecord:
     last_blow_tick: int
     own_level: int
     own_band: Optional[str]
+    moves: Tuple[FightMove, ...] = ()  # at most one per species; must stay the LAST field (checkpoint append)
 
     def to_dict(self) -> Dict[str, Any]:
         """The canonical form (hashed inside CombatComponent.to_canonical_dict, only while a fight is open)."""
-        return {"opponents": [o.to_dict() for o in self.opponents], "started_tick": self.started_tick, "last_blow_tick": self.last_blow_tick,
-                "own_level": self.own_level, "own_band": self.own_band}
+        out = {"opponents": [o.to_dict() for o in self.opponents], "started_tick": self.started_tick, "last_blow_tick": self.last_blow_tick,
+               "own_level": self.own_level, "own_band": self.own_band}
+        if self.moves:
+            out["moves"] = [m.to_dict() for m in self.moves]
+        return out

@@ -1100,6 +1100,7 @@ class CompileProfileResolver:
                     count=declared_count,
                     spawn_positions=spawn_positions,
                     species_id=getattr(pop_recipe, "species_id", None),  # a recipe with no archetype names its body's species (diet slice of SURV-05)
+                    role_id=pop_spec.role,  # the population's role is the body's occupation, as the classic compiler writes it
                 )
             ctx.register_entity(key, resolved_entity)
 

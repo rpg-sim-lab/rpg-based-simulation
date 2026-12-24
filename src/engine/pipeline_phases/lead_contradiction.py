@@ -148,7 +148,7 @@ class LeadContradictionSystem:
         Returns:
             (updated_state_update, simulation_events)
         """
-        from src.core.self_model import KnowledgeModelComponent, UnknownFact
+        from src.core.self_model import UnknownFact
 
         entity_updates = dict(update.entity_updates)
         providers_update = dict(update.information_providers_update)
@@ -200,8 +200,8 @@ class LeadContradictionSystem:
                     recorded_tick=state.tick,
                     priority=_REPLANNING_PRIORITY,
                 )
-                new_km = KnowledgeModelComponent(
-                    facts=current_km.facts,
+                new_km = replace(
+                    current_km,
                     unknowns=new_unknowns,
                     last_updated_tick=state.tick,
                 )

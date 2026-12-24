@@ -12,7 +12,7 @@ import logging
 
 logger = logging.getLogger(__name__)
 if TYPE_CHECKING:
-    from src.core.updates import InventoryUpdate
+    from src.core.updates import EntityUpdate, InventoryUpdate
     from src.core.update_models.resources import ResourceTransferIntent
 
 class InventoryService:
@@ -146,6 +146,13 @@ class InventoryService:
         if required_slot != slot:
             return False
             
+    @staticmethod
+    def held_after(inventory: InventoryComponent, ent_upd: Optional[EntityUpdate]) -> InventoryComponent:
+        """What a body holds once its pending update of this tick is applied: the inventory it began the tick with, less what it paid, sold or ate, plus what it received."""
+        if ent_upd is None or ent_upd.inventory is None:
+            return inventory
+        return InventoryService.apply_update(inventory, ent_upd.inventory)
+
     @staticmethod
     def apply_update(inventory: InventoryComponent, update: InventoryUpdate) -> InventoryComponent:
         """Apply authoritative updates to inventory, merging stacks and enforcing limits."""

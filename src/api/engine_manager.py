@@ -3,7 +3,7 @@ import dataclasses
 import logging
 import threading
 import time
-from typing import Optional, Any, Dict, List, Callable
+from typing import Optional, Any, Dict, List, Callable, Tuple
 import copy
 
 from src.core.state import AuthoritativeState
@@ -12,7 +12,10 @@ from src.platform.rng import DeterministicRNG
 from src.config.profiles import RuntimeProfile
 from src.api.metrics_port import MetricsPort, start_metrics_port
 from src.api.http_metrics import HttpRequestMetrics, activate, deactivate
+from src.api.death_tally import DeathTally
 from src.api.read_model_cache import ReadModelCache
+from src.observability.live.chronicle_store import ChronicleDayStore, DeathLookup
+from src.observability.lifecycle_payloads import death_cause_name
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 
@@ -44,7 +47,10 @@ class V2EngineManager:
         self._state_lock = threading.Lock()
         
         self._listeners: List[Callable[[Dict[str, Any]], None]] = []
-        self._event_listeners = []
+        # The day chronicle lives for the server's life: its listener is registered once, here, and survives every _build.
+        self._chronicle = ChronicleDayStore()
+        self._death_tally = DeathTally()
+        self._event_listeners: List[Callable[[List[Any]], None]] = [self._chronicle.on_events]
         self._listeners_lock = threading.Lock()
         
         # Observability Metrics Initialization
@@ -61,7 +67,6 @@ class V2EngineManager:
         self._http_metrics = HttpRequestMetrics(self._metrics_registry)
         self._errors_total = 0
         self._total_spawned = 0
-        self._total_deaths = 0
         self._started_at: Optional[float] = None
         
         self._build()
@@ -139,6 +144,8 @@ class V2EngineManager:
 
         self._kernel = Kernel(profile=self._profile, state=state, rng=rng)
         self._kernel._event_listeners = self._event_listeners
+        self._chronicle.clear(state.tick)
+        self._death_tally.seed(state)
         self._update_latest_state(state)
 
     def _update_latest_state(self, state: AuthoritativeState):
@@ -281,7 +288,6 @@ class V2EngineManager:
         self._build()
         with self._state_lock:
             self._total_spawned = 0
-            self._total_deaths = 0
         logger.info("V2EngineManager reset.")
 
     def _run_loop(self):
@@ -301,11 +307,10 @@ class V2EngineManager:
                 self._kernel.tick_once()
                 alive_after = set(self._kernel.state.entities.keys())
                 new_ids = alive_after - alive_before
-                dead_ids = alive_before - alive_after
+                self._after_tick_records(alive_before, self._kernel.state)
                 with self._state_lock:
                     self._tick_times.append(time.time())
                     self._total_spawned += len(new_ids)
-                    self._total_deaths += len(dead_ids)
                 self._update_latest_state(self._kernel.state)
                 if self._latest_delta_payload is not None:
                     self._notify_listeners(self._latest_delta_payload)
@@ -360,7 +365,19 @@ class V2EngineManager:
 
     @property
     def total_deaths(self) -> int:
-        return self._total_deaths
+        return self._death_tally.total
+
+    @property
+    def chronicle(self) -> ChronicleDayStore:
+        """The day chronicle store (read model); routes shape its copies through the chronicle presenter."""
+        return self._chronicle
+
+    def _after_tick_records(self, before_ids: set, state: AuthoritativeState) -> None:
+        """Engine thread, after a tick: count its deaths, list its day and settle late causes of death rows."""
+        with self._state_lock:
+            self._death_tally.observe(before_ids, state)
+        self._chronicle.open_day(state.tick)
+        self._chronicle.settle_pending(state.tick, _death_lookup(state))
 
     @property
     def is_thread_alive(self) -> bool:
@@ -412,3 +429,15 @@ class V2EngineManager:
                 "run_id": run_id,
             },
         }
+
+
+def _death_lookup(state: AuthoritativeState) -> DeathLookup:
+    """(cause, hazard_kind, attacker) of a body's death record in ``state``; None when the body is gone."""
+    def lookup(body_id: int) -> Optional[Tuple[str, Optional[str], Optional[int]]]:
+        entity = state.entities.get(body_id)
+        if entity is None:
+            return None
+        life = getattr(entity, "lifecycle", None)
+        record = getattr(life, "death_record", None)
+        return death_cause_name(life), getattr(record, "hazard_kind", None), getattr(record, "last_attacker_id", None)
+    return lookup

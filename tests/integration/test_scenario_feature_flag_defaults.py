@@ -67,7 +67,7 @@ _ADVENTURE_ROUTING_PERSPECTIVES = frozenset({"hero_guild_perspective"})
 # Explicit, named allowlist of flags deliberately cut over to a live "ON" default — each backed
 # by a real, validated replacement (not speculative rollout), documented in feature_flags.py's own
 # comment block at the flag's definition (TCK-20260807-FEATURE-FLAG-OFF-SHADOW-TEST-STALE).
-# Mirrors tests/unit/config/test_phase10_feature_flags.py::_DELIBERATE_ON_DEFAULT_FLAGS — kept in
+# Mirrors tests/unit/config/test_enhancement_feature_flags.py::_DELIBERATE_ON_DEFAULT_FLAGS — kept in
 # sync with that file (TCK-20260811-PUSH-EVENT-SHAPERS-DEFAULT-DEV002-VIOLATION). Adding a flag
 # here must NOT be done casually — it defeats this test's entire purpose (catching *accidental* ON
 # defaults) unless the flag has the same real-cutover backing these do.

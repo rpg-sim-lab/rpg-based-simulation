@@ -336,6 +336,16 @@ class FactionDefinition(CatalogBaseDefinition):
         return v.upper()
 
 
+class OpenJobSettings(BaseModel):
+    """What a job a body may take up declares about itself (item 6 stage R3c)."""
+    model_config = ConfigDict(extra="forbid")
+
+    order: int = Field(..., description="Position in the job list. It only serves the job change's first-fit pick: the first job in this order with a free slot and enough aptitude wins.")
+    density: float = Field(..., gt=0, description="Target bodies in this job per 100x100 area of a region")
+    aptitude_attribute: Literal["strength", "agility", "vitality", "endurance", "intelligence", "spirit", "wisdom", "perception", "charisma"] = Field(..., description="The attribute a job change asks for")
+    personality_trait: Literal["greed", "bravery", "sociability", "industry"] = Field(..., description="The personality trait that leans a body coming of age towards this job")
+
+
 class RoleDefinition(CatalogBaseDefinition):
     """Schema for Entity Role definitions."""
     role_family: str = Field(..., description="Family class (e.g., combatant, worker, civilian)")
@@ -346,6 +356,17 @@ class RoleDefinition(CatalogBaseDefinition):
     compatible_traits: List[str] = Field(default_factory=list)
     guild_affinity: Optional[str] = Field(None, description="The guild hall (a building catalog id with hosts_guild) this occupation is drawn to: the join scorer reads it, never the occupation id (item 8 JOIN, owner Q1 = A). None = drawn to no guild.")
     open_job: bool = Field(False, description="A body may take this occupation during a run (a job change or coming of age). At most one open job per legacy_engine_role (CAT-REL-021); read through src/content/open_job.py (item 8 stage 8a).")
+    job: Optional[OpenJobSettings] = Field(None, description="Settings of an open job; declared exactly when open_job is true.")
+    fills_job: Optional[str] = Field(None, description="The open_job role whose slots a body of this occupation fills: headcounts and a parent's example count it (CAT-REL-022).")
+    may_take_open_job: bool = Field(False, description="A body of this occupation may change to an open job or take one on coming of age.")
+    goal_utility_boosts: Dict[Literal["harvesting"], float] = Field(default_factory=dict, description="Extra utility this occupation gives a project of that kind")
+
+    @model_validator(mode="after")
+    def validate_job_settings(self) -> "RoleDefinition":
+        """Refuse an open job with no settings, and settings on a role that is not one."""
+        if self.open_job != (self.job is not None):
+            raise ValueError("a role declares 'job' exactly when it declares 'open_job: true'")
+        return self
 
     @field_validator("legacy_engine_role")
     @classmethod
@@ -701,10 +722,8 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     band_weight: Dict[str, float] = Field(..., description="Weight of each species power band (small, medium, large); each > 0")
     band_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of band_weight[opp] / band_weight[own]")
     band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
-    ap_per_level: int = Field(..., ge=0, strict=True, description="Attribute points per level gained (the leveling path and the evolution hero branch)")
-    milestone_every_levels: int = Field(..., ge=1, strict=True, description="The evolution hero branch grants milestone_ap more at every level divisible by this")
-    milestone_ap: int = Field(..., ge=0, strict=True, description="The extra attribute points at a milestone level")
-    attribute_gain_per_level: Dict[str, int] = Field(..., description="The evolution non-hero branch's gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
+    level_up_bravery_weight: float = Field(..., ge=0.0, le=1.0, strict=True, description="How far bravery moves a clever body's strength gain away from the written one, as a share of it")
+    attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
     hp_per_level: int = Field(..., ge=0, strict=True, description="hp_delta per level gained (evolution)")
     skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
 
@@ -773,6 +792,11 @@ class PursuitSettingsDefinition(CatalogBaseDefinition):
         return self
 
 
+class HazardSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the pace of the terrain hazard drain: a one-record family like `defaults`, so the value is part of the catalog fingerprint (the run's identity)."""
+    full_health_ticks: int = Field(..., gt=0, strict=True, description="Ticks in which a level 1.0 region takes a body's whole max_hp, before healing")
+
+
 class DangerSettingsDefinition(CatalogBaseDefinition):
     """Schema for the numbers of the town's answer to an attack: a one-record family like `defaults`, so the values are part of the catalog fingerprint."""
     alarm_hear_radius_tiles: int = Field(..., ge=1, strict=True, description="Outer bound on hearing a cry; not below the sight radius")
@@ -806,6 +830,8 @@ class PowerSettingsDefinition(CatalogBaseDefinition):
     company_min_bodies: int = Field(..., ge=1, strict=True, description="Companions needed to count the other one band higher")
     outmatch_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="Summed weight of the near hostiles (band_step to the band difference each) at which the subject counts itself outmatched")
     avoid_ratio: float = Field(..., gt=0.0, allow_inf_nan=False, description="A refused fight reads AVOID when the other's scaled power exceeds the actor's own times this")
+
+    decisive_hp_fraction: float = Field(..., gt=0.0, le=1.0, description="Damage above this fraction of a max hp is decisive: taken from a species (a loss), or dealt to a body that dies (a kill)")
 
     @field_validator("band_cuts")
     @classmethod
