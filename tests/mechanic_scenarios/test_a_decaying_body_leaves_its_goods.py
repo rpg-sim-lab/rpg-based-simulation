@@ -11,7 +11,7 @@ import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, CorpseState, ItemStack
 from src.core.treasury import total_coin
-from tests.helpers.scenario import run_scenario, run_with_control
+from tests.helpers.scenario import Arm, run_scenario, run_with_control
 
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("scenario")]
 
@@ -40,8 +40,18 @@ def _starving(state):
     return replace(state, entities={i: replace(e, combat=replace(e.combat, hp=1), biological=replace(e.biological, hunger=100.0)) for i, e in state.entities.items()})
 
 
+def _check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+    assert sorted(state.entities) == [HUMAN, WOLF], "the human and the wolf"
+    for body in state.entities.values():
+        carried = sorted((s.item_id, s.quantity) for s in body.inventory.items)
+        assert body.combat.alive and body.inventory.gold == 7 and carried == [("iron_ore", 3), ("wood", 2)], body.id
+        starving = (body.combat.hp == 1, body.biological.hunger == 100.0)
+        assert starving == ((True, True) if arm == "treatment" else (False, False)), "starving in the treatment only"
+    return True
+
+
 def test_a_human_and_a_wolf_that_die_leave_everything_they_carried_once_their_bodies_decay():
-    run = run_with_control(_human_and_wolf, ticks=165, stage_treatment=_starving, observe=_ground,
+    run = run_with_control(_human_and_wolf, ticks=165, stage_treatment=_starving, observe=_ground, check_setup=_check_setup,
                            trace=lambda s: (_count(s, "wood", "iron_ore"), {c.original_entity_id for c in s.corpses.values()}))
     assert {HUMAN, WOLF} in [bodies for _goods, bodies in run.treatment.trace], "both must die and leave a body, or this shows nothing"
     assert {goods for goods, _bodies in run.treatment.trace} == {(14, 4, 6)}
