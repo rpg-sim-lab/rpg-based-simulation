@@ -1,12 +1,13 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261115-SPECIES-HOSTILITY-TEST-EDITS-A-TRACKED-DATA-FILE-IN-PLACE
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
+artifact_type: plan
 ---
 
 # Plan
