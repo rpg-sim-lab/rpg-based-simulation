@@ -93,9 +93,30 @@ Complete the existing runner, write down once what a scenario must prove, and st
 Revert the PR; no existing scenario file is converted in it.
 
 ## Implementation Notes
+- `tests/helpers/scenario.py`: `run_scenario` takes `governor=` and `executor=` factories (default pinned and sequential; None is the kernel's own choice). `run_with_control` requires `check_setup`, stages and checks both arms before either runs, and takes `control_rule_off`.
+- The example's food is a carcass with `raw_meat` one tile away: an orc's and a wolf's body models both take meat, and `eat_at_corpse_in_place_update` eats it where it lies.
+- The pin makes raising `max_tick_budget_ms` unnecessary by reading: the pinned governor zeroes the signals, and a budget overrun is telemetry only.
+- Beyond the plan: the proposal's row in `plans_tracking.md` now says `historical`; the CI check accepts an import alias as planned and has a planted case for each call form.
+- The absorbed ticket's `tools/rpg_measure/README.md` "Scenario first" section was not written (not in the plan; an rpg-owned file).
 
 ## Test Summary
+Result: not run on this host (syntax check and a copy of the AST scan only); CI runs the tests.
 
 ## Files Changed
+- `tests/helpers/scenario.py`
+- `tests/mechanic_scenarios/README.md` (new)
+- `tests/mechanic_scenarios/test_a_hungry_body_eats_food_in_reach.py` (new)
+- `tests/mechanic_scenarios/synthetic_examples/test_scenario_helper_examples.py`
+- `tests/mechanic_scenarios/synthetic_examples/test_staging_examples.py`
+- `tests/tools/test_mechanic_scenarios_use_the_shared_runner.py` (new)
+- `tests/unit/tools/test_scenario_runner_arms_and_pinning.py` (new)
+- `tests/unit/tools/test_scenario_staging.py`
+- `docs/testing/test_taxonomy.md`
+- `docs/plans/mechanic_verification_scenarios_proposal.md`
+- `docs/plans/agent_infrastructure/plans_tracking.md`
+- `agent-working/tickets/done/TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST.md` (moved from todos)
+- this ticket
+- `agent-working/stored_artifacts/TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE/` (`investigation.md`, `plan.md`, `test_plan.md`, written before implementation)
 
 ## Completion Summary
+The shared scenario runner now runs independently of host speed, can switch one rule off in the control arm and requires a setup check. The guide, the CI check against new self-built files (45 listed) and the orc and wolf eating example are written. No file under `src/`, `data/` or `config/` changed; acceptance criteria wait for CI.

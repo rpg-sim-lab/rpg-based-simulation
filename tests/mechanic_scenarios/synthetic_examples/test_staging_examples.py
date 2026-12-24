@@ -26,7 +26,9 @@ def test_example_body_needs_time_and_food_then_occurrence_and_effect():
                   place_food("berry_thicket", here, 2, world_id="frontier_living_world"))
 
     result = run_with_control(lambda: compile_world(WORLD), ticks=3, stage_treatment=scene,
-                              stage_control=at_time(NIGHT_WORLD_TIME), observe=lambda s: len(s.resource_nodes),
+                              stage_control=at_time(NIGHT_WORLD_TIME),
+                              check_setup=lambda s, arm: (s.entities[orc].biological.hunger == 90.0) == (arm == "treatment"),
+                              observe=lambda s: len(s.resource_nodes),
                               trace=lambda s: (s.tick, s.entities[orc].biological.hunger))
 
     assert occurs_within(result.treatment, lambda entry: entry[0] == 2, ticks=3)
