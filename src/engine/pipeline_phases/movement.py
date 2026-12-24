@@ -81,7 +81,7 @@ def _applied_this_tick(entity: EntityState, ent_upd: EntityUpdate | None) -> Ent
     body's own step is judged against it (TCK-20261130-A-BODY-AT-ZERO-HP-STAYS-ALIVE-...)."""
     if ent_upd is None or (ent_upd.combat is None and ent_upd.lifecycle is None):
         return entity
-    return ApplyPath._apply_entity_update(entity, ent_upd)
+    return ApplyPath._apply_mid_tick(entity, ent_upd)
 
 
 def _count_rejection(new_rejections_delta: dict[str, int], u_upd: EntityUpdate) -> None:

@@ -20,6 +20,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from src.ai.goals.kind_group import is_person, kind_group
 from src.core.death_cause import DeathCause, HpLossSource
+from src.core.health_rule import losses_of
 from src.core.state import AuthoritativeState, EntityState
 from src.observability.events import SimulationEvent
 
@@ -92,7 +93,7 @@ class DeathLedger:
             return
         combat = getattr(upd, "combat", None)
         hazard = min(loss, int(getattr(combat, "hazard_damage", 0) or 0))
-        hit = min(loss - hazard, max(0, -int(getattr(combat, "hp_delta", 0) or 0) - hazard))
+        hit = min(loss - hazard, max(0, int(losses_of(combat)) - hazard))  # a heal of the same tick hides no hit
         rest = loss - hazard - hit
         # The passive branch takes hp exactly when the hunger it reads (the post-update hunger) is at the starving line; no update carries it.
         passive = HpLossSource.STARVATION if rest > 0 and entity.biological.hunger >= cls._starving_line else HpLossSource.UNATTRIBUTED
