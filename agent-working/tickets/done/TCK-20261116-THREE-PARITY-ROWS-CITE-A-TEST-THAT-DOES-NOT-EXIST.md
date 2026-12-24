@@ -154,6 +154,7 @@ docs/parity_ledger/world_dynamics.yaml WORLD-120 P2 tests/unit/world/test_natura
 verified rows 2017; with a test_path 813; paths checked 1613; non-path tokens skipped 172; missing 7 in 3 rows
 ```
 - STRAT-271 and WORLD-120: their files were deleted in #1019 (6331ff211). Both are in TCK-20261222-DOCS-AND-PARITY-STILL-DESCRIBE-THE-RETIRED-HUMANOID-REPRODUCTION-PATH-AS-LIVE.
+Known gap: STRAT-271 (P1) and WORLD-120 (P2) are still `verified` and still cite deleted test files, until that ticket is done.
 - INFRA-280: false hits. Its `test_path` is prose; `test/StatsView.test.tsx` is short for `dashboard-frontend/src/test/StatsView.test.tsx`, which exists, and the other two hits are fragments of the prose. No ticket.
 - Ledger writer `--check --base origin/main` on the three edited ledger files: exit 0.
 - Capped runs, one at a time: test_biological_needs.py 27 passed, 2 skipped; test_parity_ledger_schema.py 7 passed; test_parity_ledger_check.py 5 passed; test_parity_ledger_schema_gate.py 33 passed.
