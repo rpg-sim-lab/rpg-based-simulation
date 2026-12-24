@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import type { GameMetadata } from '@/types/metadata';
-import { MetadataContext } from './metadataContext';
+import { MetadataContext } from './gameMetadataContext';
 
 export function useMetadata(): GameMetadata {
   const ctx = useContext(MetadataContext);

@@ -3,7 +3,7 @@ import type {
   GameMetadata, EnumsData, ItemsData, ClassesData, TraitsData,
   AttributesData, BuildingsData, ResourcesData, RecipesData,
 } from '@/types/metadata';
-import { MetadataContext } from './metadataContext';
+import { MetadataContext } from './gameMetadataContext';
 
 // Fallback when /api/v1/metadata/* is unavailable (currently unimplemented backend-side --
 // see TCK-20260825-METADATA-API-BACKEND-MISSING). All-empty, correctly-shaped GameMetadata so
