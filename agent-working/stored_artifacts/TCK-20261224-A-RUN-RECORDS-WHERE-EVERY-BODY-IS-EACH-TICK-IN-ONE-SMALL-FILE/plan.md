@@ -136,3 +136,11 @@ If the added mean tick cost is above 2%, rpg-planner-ubuntu is told before the P
 - Commit 2: the real-kernel arrival is a staged wolf pregnancy due at the first births check; the death is the world's own first death in 40 ticks (a staged starving body at 1 hp did not die within the run: the starving drain is slow by design). The staged hazard, hunger and combat deaths are the unit test's.
 - Commit 2: `EventRecorder.for_run` closes an already open cause record when the review record refuses to start, so a raise still leaves no thread.
 - Commit 2: the criterion-11 fixture was written with `keyframe_every_ticks` 20 (keys at 0, 20, 40 in 40 ticks), not the shipped 100, so the reader tickets get more than one key in a small file.
+
+## Review notes folded (rpg-planner-ubuntu, review of fc38caa95)
+
+- The shared writer counts failed flushes; a record that flushes each drain carries `flush_failures` in its footer (the cause record does not flush each drain, so its footer is unchanged). A new failed write or flush makes the next review row a key.
+- A refused `body` row is sent again on the next tick.
+- Tests added: flushes failing for a while; a refused body row coming again (two kinds); a run that raises then shuts down; the cause record closed when the review record refuses to start; two short runs writing the same rows.
+- Doc lines: default run id, cut last line and missing footer, one fight row per victim, marks lost with a lost tick, the replay folder, the `_2` file, closing can hold the last tick about 1 s.
+- The import scan covers the ai, cognition, domains, engine, strategy, systems and world packages.

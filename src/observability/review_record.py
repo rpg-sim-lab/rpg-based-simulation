@@ -81,6 +81,7 @@ class ReviewRecord:
         self._force_key = False
         self._errors = 0
         self._keys_forced = 0
+        self._lost_seen = 0  # the file's failed writes and flushes at the last tick
         self.file = RowFile(lambda: open_next_free(run_dir, FILE_STEM), QUEUE_SIZE, "review record", flush_each_drain=True,
                             byte_cap=settings.size_cap_mb * BYTES_PER_MB)
 
@@ -102,6 +103,10 @@ class ReviewRecord:
             self.close(SIZE_CAP)
             return
         self._last_tick = current.tick
+        lost = self.file.lost_rows_possible()
+        if lost != self._lost_seen:  # rows may be missing from the file: the next row is a key a reader can restart from
+            self._lost_seen = lost
+            self._force_key = True
         try:
             rows = self._tick_rows(prior, current, update)
         except Exception:
@@ -131,6 +136,8 @@ class ReviewRecord:
             self._seq += 1
             if not self.file.push(row):
                 self._force_key = True
+                if row["type"] == "body":
+                    self._seen.discard(row["id"])  # sent again on the next tick, so the body keeps its kind
 
     def _tick_rows(self, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> List[Dict[str, Any]]:
         """The rows of one tick. The observer's own memory changes only once every row is built, so a raise leaves it as it was."""

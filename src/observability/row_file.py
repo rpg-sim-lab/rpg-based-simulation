@@ -47,6 +47,8 @@ class RowFile:
     """One record's file. ``push`` from the tick, ``close`` once with the footer.
 
     ``bytes_written`` counts the bytes of every row line written. When it passes ``byte_cap`` the writer thread sets ``stopped``; the tick only reads it.
+    ``written`` counts rows handed to the file. With ``flush_each_drain`` a failed flush (a full disk usually fails there, not in the write) is
+    counted in ``flush_failures``: rows counted as written may then be missing, and the footer carries the count.
     """
 
     def __init__(self, path_factory: Callable[[], Tuple[IO[str], str]], queue_size: int, log_label: str, flush_each_drain: bool = False,
@@ -54,6 +56,7 @@ class RowFile:
         self._file, self.path = path_factory()
         self._log_label = log_label
         self._byte_cap = byte_cap
+        self._flush_each_drain = flush_each_drain
         self._lock = threading.Lock()
         self._closed = False
         self._stopped = False
@@ -61,8 +64,9 @@ class RowFile:
         self.written = 0
         self.write_failures = 0
         self.bytes_written = 0
+        self.flush_failures = 0
         self.queue = BoundedObservabilityQueue(max_size=queue_size)
-        self._worker = QueueDrainWorker(queue=self.queue, file_write_fn=self._write, flush_fn=self._file.flush if flush_each_drain else None)
+        self._worker = QueueDrainWorker(queue=self.queue, file_write_fn=self._write, flush_fn=self._flush if flush_each_drain else None)
         self._worker.start()
 
     @property
@@ -93,6 +97,21 @@ class RowFile:
                     logger.exception("%s: a row could not be written", self._log_label)
                 self.write_failures += 1
 
+    def lost_rows_possible(self) -> int:
+        """Failed writes plus failed flushes: when it grows, rows already counted may be missing from the file."""
+        return self.write_failures + self.flush_failures
+
+    def _flush(self) -> None:
+        with self._lock:
+            if self._closed:
+                return
+            try:
+                self._file.flush()
+            except Exception:
+                if not self.flush_failures:
+                    logger.exception("%s: a flush failed; rows counted as written may be missing", self._log_label)
+                self.flush_failures += 1
+
     def close(self, footer: Dict[str, Any], discard_queued: bool = False) -> None:
         """Stop the worker, write what is still queued (or, with ``discard_queued``, count it as dropped), then the footer with the writer's counts as
         the last line, and close the file."""
@@ -107,6 +126,8 @@ class RowFile:
             self._closed = True
             footer.update(rows_enqueued=self.enqueued, rows_written=self.written, write_failures=self.write_failures,
                           dropped=self.queue.dropped_count + discarded)
+            if self._flush_each_drain:
+                footer["flush_failures"] = self.flush_failures
             try:
                 self._file.write(json.dumps(footer, sort_keys=True) + "\n")
             finally:

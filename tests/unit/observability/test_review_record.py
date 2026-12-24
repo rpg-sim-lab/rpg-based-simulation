@@ -24,6 +24,7 @@ from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate
 from src.engine import behavior_consumers
 from src.observability import review_record
 from src.observability.config import ObservabilityConfig
+from src.observability.event_recorder import EventRecorder
 from src.observability.reporting.artifact_repository import RunArtifactRepository
 from src.observability.review_record import ReviewRecord, ReviewSettings, load_review_settings
 from src.observability.review_record_rows import body_fields, goal_of, number, terrain_runs
@@ -172,24 +173,29 @@ def test_a_body_removed_alive_gets_one_gone_mark_and_no_later_rows(tmp_path):
     assert all("2" not in r["bodies"] for r in rows if r["type"] == "tick")
 
 
-def test_a_full_queue_gives_a_count_a_seq_hole_and_a_full_key_next(tmp_path, monkeypatch):
+def test_a_full_queue_gives_a_count_a_seq_hole_and_a_full_key_next_and_refused_body_rows_come_again(tmp_path, monkeypatch):
     monkeypatch.setattr(review_record, "QUEUE_SIZE", 1)
-    bodies = [_body(i) for i in range(1, 6)]
+    bodies = [_body(1), _body(2, species="wolf"), _body(3), _body(4, species="wolf"), _body(5)]
     run = _Run(tmp_path)
     file = run.record.file
-    file._worker.stop()  # a stalled writer: the queue holds one row
-    run.tick(_state(0, bodies), _state(1, bodies))
-    for row in file.queue.drain():  # the writer catches up
-        file._write(row)
-    moved = [_moved(b, (12.0, 10.0)) for b in bodies]
-    run.tick(_state(1, bodies), _state(2, moved))
+    file._worker.stop()  # a stalled writer: the queue holds one row a tick, the writer catches up between ticks
+    prior = _state(0, bodies)
+    for tick in range(1, 8):
+        current = _state(tick, [_moved(b, (10.0 + tick, 10.0)) for b in bodies])
+        run.tick(prior, current)
+        for row in file.queue.drain():
+            file._write(row)
+        prior = current
     rows = run.close()
-    assert [r["type"] for r in rows] == ["header", "key", "footer"]
+    # the header, then one refused body row a tick until each body has its row (with its kind), then the full key no longer refused
+    assert [r["type"] for r in rows] == ["header"] + ["body"] * 5 + ["key", "footer"]
+    assert [(r["id"], r["kind"], r["t"]) for r in rows[1:6]] == [(1, "human", 2), (2, "wolf", 3), (3, "human", 4), (4, "wolf", 5), (5, "human", 6)]
+    key = rows[6]
+    assert key["t"] == 7 and set(key["bodies"]) == {"1", "2", "3", "4", "5"}
     seqs = [r["seq"] for r in rows[:-1]]
     assert seqs[1] - seqs[0] > 1  # the hole a reader finds
-    assert rows[1]["t"] == 2 and set(rows[1]["bodies"]) == {"1", "2", "3", "4", "5"}
     footer = rows[-1]
-    assert footer["dropped"] == seqs[1] - 1 and footer["keys_forced"] == 1 and footer["errors"] == 0
+    assert footer["dropped"] == seqs[-1] + 1 - len(seqs) and footer["keys_forced"] == 6 and footer["errors"] == 0
 
 
 def test_an_error_while_observing_gives_a_count_a_hole_and_a_full_key_next(tmp_path, monkeypatch):
@@ -320,3 +326,29 @@ def test_the_committed_fixture_is_a_whole_record_a_reader_can_play():
     assert [r["t"] for r in rows if r["type"] == "key"] == [0, 20, 40]
     assert {r["kind"] for r in rows if r["type"] == "mark"} >= {"arrival", "death", "fight"}
     assert rows[0]["world"]["terrain"]["names"] and rows[0]["world"]["buildings"]
+
+
+def test_a_failed_flush_makes_the_next_row_a_key_and_the_footer_counts_it(tmp_path, monkeypatch):
+    bodies = [_body(1), _body(2, species="wolf")]
+    run = _Run(tmp_path).tick(_state(0, bodies), _state(1, bodies))
+    file = run.record.file
+    monkeypatch.setattr(file, "flush_failures", 1)  # what the drain worker counts when the disk refuses a flush
+    run.tick(_state(1, bodies), _state(2, bodies))
+    file.flush_failures = 1
+    run.tick(_state(2, bodies), _state(3, bodies))
+    rows = run.close()
+    assert _at(rows, 2)["type"] == "key" and set(_at(rows, 2)["bodies"]) == {"1", "2"}
+    assert _at(rows, 3)["type"] == "tick"  # once per new failure, not on every tick after it
+    assert rows[-1]["flush_failures"] == 1 and rows[-1]["keys_forced"] == 1
+
+
+def test_when_the_review_record_refuses_to_start_the_cause_record_opened_before_it_is_closed(tmp_path, monkeypatch):
+    causes_dir = tmp_path / "causes"
+    monkeypatch.setenv("OBS_CAUSE_RECORD_DIR", str(causes_dir))
+    monkeypatch.setenv("OBS_REVIEW_RECORD", "1")
+    before = set(threading.enumerate())
+    with pytest.raises(ValueError, match="no folder"):
+        EventRecorder.for_run("r_refused", run_dir=None)
+    assert set(threading.enumerate()) == before  # no drain thread left
+    (cause_file,) = causes_dir.iterdir()
+    assert _read(str(cause_file))[-1]["type"] == "footer"

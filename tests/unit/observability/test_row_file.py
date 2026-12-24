@@ -119,3 +119,52 @@ def test_a_close_that_discards_the_queued_rows_counts_them_as_dropped_and_the_fo
     assert len(lines) == 1 and lines[0].endswith("\n")
     footer = json.loads(lines[0])
     assert footer["dropped"] == 3 and footer["rows_enqueued"] == 3 and footer["rows_written"] == 0 and footer["reason"] == "size_cap"
+
+
+class _FlakyFile:
+    """A file whose flush fails while ``failing`` is set, as a full disk does: the write is taken, the flush raises."""
+
+    def __init__(self, real) -> None:
+        self.real = real
+        self.failing = False
+
+    def write(self, text: str) -> int:
+        return self.real.write(text)
+
+    def flush(self) -> None:
+        if self.failing:
+            raise OSError(28, "No space left on device")
+        self.real.flush()
+
+    def close(self) -> None:
+        self.real.close()
+
+
+def test_flushes_that_fail_for_a_while_are_counted_logged_once_and_in_the_footer(tmp_path, caplog):
+    flaky: List[_FlakyFile] = []
+
+    def factory():
+        real, path = open_next_free(str(tmp_path), "rows")
+        flaky.append(_FlakyFile(real))
+        return flaky[0], path
+
+    rows = RowFile(factory, 100, "test rows", flush_each_drain=True)
+    flaky[0].failing = True
+    for seq in range(3):
+        rows.push({"seq": seq})
+        assert _wait_for(lambda s=seq: rows.flush_failures == s + 1)
+    assert rows.written == 3 and rows.lost_rows_possible() == 3  # handed to the file, but maybe not on disk
+    flaky[0].failing = False
+    rows.push({"seq": 3})
+    assert _wait_for(lambda: rows.written == 4)
+    rows.close({"type": "footer"})
+    assert rows.flush_failures == 3
+    assert sum("a flush failed" in r.getMessage() for r in caplog.records) == 1
+    footer = json.loads(_lines(rows.path)[-1])
+    assert footer["flush_failures"] == 3 and footer["rows_written"] == 4
+
+
+def test_a_file_that_does_not_flush_each_drain_has_no_flush_count_in_its_footer(tmp_path):
+    rows = _file(tmp_path)
+    rows.close({"type": "footer"})
+    assert "flush_failures" not in json.loads(_lines(rows.path)[-1])

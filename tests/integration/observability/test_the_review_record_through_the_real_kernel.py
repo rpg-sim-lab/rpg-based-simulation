@@ -278,3 +278,43 @@ def test_switched_off_there_is_no_file_and_no_thread(monkeypatch):
     run = _run("review_off", monkeypatch, on=False, ticks=3, stage=False)
     assert run["rows"] is None
     assert _live_threads() - before == set()
+
+
+def test_a_run_that_raises_and_is_then_shut_down_closes_the_file_and_its_thread(monkeypatch):
+    ObservabilityConfig.set_override_mode(ObservabilityMode.OFF)
+    _switch(monkeypatch, True)
+    before = _live_threads()
+    run_id = f"review_raises_{uuid.uuid4().hex[:8]}"
+    observe = Kernel._phase_observability
+
+    def observe_then_raise(self, *args, **kwargs):
+        observe(self, *args, **kwargs)
+        if self.state.tick >= 2:
+            raise RuntimeError("a phase failed")
+
+    monkeypatch.setattr(Kernel, "_phase_observability", observe_then_raise)  # the kernel has slots: patched on the class, before it is built
+    kernel = build_kernel(WORLD, SEED, run_id)
+    path = _record_path(run_id)
+    try:
+        with pytest.raises(RuntimeError, match="a phase failed"):
+            for _ in range(5):
+                kernel.tick_once()
+    finally:
+        kernel.shutdown()
+    try:
+        rows = _rows(path)
+        assert rows[-1]["type"] == "footer" and rows[-1]["reason"] == "shutdown"
+        assert _live_threads() - before == set()
+    finally:
+        shutil.rmtree(path.parent, ignore_errors=True)
+
+
+def test_two_short_runs_of_the_same_world_and_seed_write_the_same_rows(monkeypatch):
+    ObservabilityConfig.set_override_mode(ObservabilityMode.OFF)
+    a = _run("review_same_a", monkeypatch, on=True, ticks=5, stage=False)
+    b = _run("review_same_b", monkeypatch, on=True, ticks=5, stage=False)
+
+    def without_run_id(rows):
+        return [json.dumps({k: v for k, v in r.items() if k != "run_id"}, sort_keys=True) for r in rows]
+
+    assert without_run_id(a["rows"]) == without_run_id(b["rows"])

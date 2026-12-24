@@ -13,7 +13,7 @@ OBSERVERS = ("src/observability/cause_record.py", "src/observability/tick_facts.
              # the review record (TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE) and the writer both records share
              "src/observability/review_record.py", "src/observability/review_record_rows.py", "src/observability/row_file.py")
 RUN_RECORDS = ("src.observability.cause_record", "src.observability.review_record", "src.observability.review_record_rows", "src.observability.row_file")
-BEHAVIOUR_PACKAGES = ("src/ai", "src/engine", "src/systems")
+BEHAVIOUR_PACKAGES = ("src/ai", "src/cognition", "src/domains", "src/engine", "src/strategy", "src/systems", "src/world")
 FOOD_OBSERVER = "src.ai.goals.food_observation"
 APPLYING = ("src.engine.apply", "src.engine.apply_plan", "src.engine.executor", "src.engine.kernel")
 # ``rows``/``row``/``out`` are the record's own output. ``footer`` is a fresh dict literal built in CauseRecord.close from counts and counters
@@ -156,7 +156,7 @@ def test_the_applying_modules_named_here_exist():
         assert (REPO_ROOT / (dotted.replace(".", "/") + ".py")).is_file(), dotted
 
 
-def test_no_module_under_ai_engine_or_systems_imports_the_food_observer():
+def test_no_decision_or_simulation_module_imports_the_food_observer():
     """C4: a scorer that read it would turn an observation into behaviour."""
     offenders, scanned = _importers_of_food_observer(REPO_ROOT, BEHAVIOUR_PACKAGES)
     assert scanned > 100, f"only {scanned} files scanned under {REPO_ROOT}"
@@ -165,7 +165,7 @@ def test_no_module_under_ai_engine_or_systems_imports_the_food_observer():
     assert offenders == []
 
 
-def test_no_module_under_ai_engine_or_systems_imports_a_run_record():
+def test_no_decision_or_simulation_module_imports_a_run_record():
     """Decision and simulation code never reads the run records or their writer: they are outputs only."""
     offenders, scanned = _importers_of_run_records(REPO_ROOT, BEHAVIOUR_PACKAGES)
     assert scanned > 100, f"only {scanned} files scanned under {REPO_ROOT}"
