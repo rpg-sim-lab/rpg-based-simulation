@@ -8,20 +8,28 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
+import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
+from tools.test_architecture import nightly_batch_checks
 from tools.test_architecture import nightly_batch_compare as compare
+from tools.test_architecture.rpg_gate_harness import RUN_MODULE, doc_name
 
 CONFIG = Path("tools/test_architecture/nightly_batch/config.yaml")
 BATCH_ARTIFACT = "nightly-batch-summary"
 OTHER_ARTIFACT = "nightly-batch-other"
 SUMMARY_FILE = "summary.json"
 SIM_PATHS = ("src", "data", "config")
+METRICS_MODULE = "tools.test_architecture.nightly_batch_metrics"
+ROOT = Path(__file__).resolve().parents[2]
+HASH_TIMEOUT_S = 3000
 
 
 class LookupFailed(RuntimeError):
@@ -54,6 +62,10 @@ class Github:
 def load_settings(path: Path = CONFIG) -> Dict[str, Any]:
     data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     data["known_losses"] = data.get("known_losses") or {}
+    data["known_rule_breaks"] = data.get("known_rule_breaks") or {}
+    for world, entries in data["known_rule_breaks"].items():
+        if any(rule not in nightly_batch_checks.RULES or not ticket for rule, ticket in entries.items()):
+            raise ValueError(f"known_rule_breaks.{world}: each entry is one of {sorted(nightly_batch_checks.RULES)} with its ticket")
     return data
 
 
@@ -137,6 +149,27 @@ def cmd_shard_config(args: argparse.Namespace) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- the hash-seed pair
+
+
+def cmd_hash_cell(args: argparse.Namespace) -> int:
+    """The config's pair cell in its own child under the other hash seed. The harness pins hash seed 0, so it is not used here."""
+    settings = load_settings(args.config)
+    pair = settings["hash_pair"]
+    world, seed = pair["world"], pair["seed"]
+    target = args.out.resolve() / doc_name(world, seed)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    env = {**os.environ, "PYTHONHASHSEED": str(pair["hash_seed"]), "PYTHONPATH": os.pathsep.join(filter(None, [str(ROOT), os.environ.get("PYTHONPATH")]))}
+    command = [sys.executable, "-m", RUN_MODULE, "run", "--world", world, "--seed", str(seed), "--ticks", str(settings["ticks"]),
+               "--metrics-module", METRICS_MODULE, "--sha", args.sha, "--harness-hash", "nightly-batch-hash-pair",
+               "--run-id", f"nightly-batch-hash-{world}-s{seed}-{args.sha[:8]}", "--out", str(target), "--seeds", *map(str, settings["seeds"])]
+    started = time.monotonic()
+    done = subprocess.run(command, cwd=ROOT, env=env, timeout=HASH_TIMEOUT_S)
+    cost = {"wall_seconds": round(time.monotonic() - started, 3)}  # replaces the child's own cost file, which has no wall time
+    target.with_name(target.name + ".cost.json").write_text(json.dumps(cost), encoding="utf-8")
+    return done.returncode
+
+
 # ---------------------------------------------------------------- collect
 
 
@@ -165,6 +198,8 @@ def collect(docs: Path, worlds: Sequence[str], seeds: Sequence[int], sha: str, r
 def cmd_collect(args: argparse.Namespace) -> int:
     settings = load_settings(args.config)
     summary = collect(args.docs, settings["worlds"], parse_seeds(args.seeds, settings["seeds"]), args.sha, args.run_id, args.batch == "true")
+    pair = settings["hash_pair"]
+    summary["hash_pair"] = cell_of(args.hash_docs, pair["world"], pair["seed"], args.sha)
     args.out.write_text(json.dumps(summary, sort_keys=True), encoding="utf-8")
     return 0
 
@@ -198,7 +233,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
     given = [int(part) for part in args.reference_run_ids.replace(",", " ").split()]
     references, problems = find_references(Github(args.repo), compare.cell_keys([summary]), summary["run_id"], given)
-    result = compare.report([summary], references, problems, settings["known_losses"])
+    result = compare.report([summary], references, problems, settings["known_losses"], settings["known_rule_breaks"])
     notes = []
     if "last good batch" in references:
         notes.append(f"Merges since the last good batch: https://github.com/{args.repo}/compare/{references['last good batch'][0]['sha']}...{summary['sha']}")
@@ -237,11 +272,15 @@ def build_parser() -> argparse.ArgumentParser:
     shard.add_argument("--out", type=Path, required=True)
     gather = add("collect", cmd_collect)
     gather.add_argument("--docs", type=Path, required=True)
+    gather.add_argument("--hash-docs", type=Path, required=True)
     gather.add_argument("--sha", required=True)
     gather.add_argument("--seeds", default="")
     gather.add_argument("--run-id", type=int, required=True)
     gather.add_argument("--batch", default="false")
     gather.add_argument("--out", type=Path, required=True)
+    hash_cell = add("hash-cell", cmd_hash_cell)
+    hash_cell.add_argument("--sha", required=True)
+    hash_cell.add_argument("--out", type=Path, required=True)
     report = add("report", cmd_report)
     report.add_argument("--summary", type=Path, required=True)
     report.add_argument("--repo", required=True)
