@@ -12,7 +12,7 @@ tags: []
 
 # Plan: TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
 
-Status: revision 1, for the design-fit review (architecture-reviewer, mode design-fit), then rpg-planner-ubuntu. No code before the planner's yes.
+Status: revision 1 with the design-fit review's five findings folded in (verdict FIT); for (architecture-reviewer, mode design-fit), then rpg-planner-ubuntu. No code before the planner's yes.
 Read at origin/main 9678a43e7. The investigation (stored_artifacts, same id) is the source for size estimates and the reasons; this plan names only what is built.
 
 ## What is added, in one line
@@ -32,7 +32,7 @@ A second opt-in observer on the per-tick hook the cause record already uses, wri
 
 ### Modules (all under src/observability; none imports src/api, decision code imports none of them)
 1. `row_file.py` (new): `RowFile(path_factory, queue_size, log_label, flush_each_drain)` — the cause record's `_RowFile` moved out unchanged in behaviour, with the four things that were fixed made arguments. `push(data) -> bool`, `close(footer)`. When `flush_each_drain` is set it passes `flush_fn=file.flush` to the drain worker, so a reader of the open file sees whole lines up to a recent tick. The cause record builds it with its current name rule, size and label, and no flush: its file is byte-for-byte the same (criterion 8 and a byte test on a fixed run).
-2. `tick_facts.py` (existing, grows): `death_fact(prior, current, eid) -> Optional[DeathFact]` and `removal_fact(...)`, moved out of `CauseRecord._death/_killer/_removal`; a frozen `DeathFact(body_id, tick, cause, hazard_kind, last_attacker_id, killer)` typed record. The cause record calls them and builds its own rows from them, unchanged.
+2. `tick_facts.py` (existing, grows): `death_fact(prior, current, eid) -> Optional[DeathFact]` and `removal_fact(prior, current, eid) -> Optional[DeathFact]` (a body gone from `current` that was alive in `prior`), moved out of `CauseRecord._death/_killer/_removal`; a frozen `DeathFact(body_id, tick, cause, hazard_kind, last_attacker_id, killer)` typed record (`last_attacker_id` is the death record's last body to take hp; `killer` is set only for a COMBAT or DEFEAT death, with that attacker's identity, as the cause record does today). The cause record calls them and builds its own rows from them, unchanged.
 3. `review_record.py` (new): `ReviewRecord`, the observer.
    - `open_for(run_id, run_dir) -> Optional[ReviewRecord]`: None when the switch is off; raises when it is on and cannot start (settings missing or invalid, no run_dir), before any thread starts, as the cause record does.
    - `observe(prior, current, update) -> None`: never raises into the tick (a raise is caught, counted as `errors`, and forces a key row next).
@@ -42,6 +42,8 @@ A second opt-in observer on the per-tick hook the cause record already uses, wri
    - `goal_of(entity) -> Optional[dict]`: `{project_kind, objective_kind, target_body}`; the ONE function that knows where the goal lives (the cognition rework may move it).
    - `static_world(state) -> dict`: terrain run-length coded with its terrain names, buildings, nodes, places.
    Floats that are whole numbers are written as integers.
+   This module is the writer's own definition and the tests' oracle. Readers outside src (the text timeline, the page) read the doc, which is the shared definition, and import nothing from src.
+   A change to the goal's shape (the cognition rework) raises `schema`, so readers can tell old files from new.
 
 ### Wiring (the only edits outside the new modules)
 - `EventRecorder.for_run`: also `ReviewRecord.open_for(run_id, run_dir)` (before the recorder is built, like the cause record); `observe_causes` also calls `review.observe`; `_close_causes` also closes it. No new kernel hook, no kernel edit.
@@ -58,6 +60,8 @@ A second opt-in observer on the per-tick hook the cause record already uses, wri
 - `mark`: `birth` (a body not in prior), `death` (from `death_fact`: cause, hazard_kind, last_attacker, killer), `fight` (from `tick_facts.attacks`: attacker, victim, hit or kill, damage).
 - `footer`: last tick, rows enqueued/written, `dropped`, `errors`, `write_failures`, `keys_forced`, `reason` (`shutdown` or `size_cap`).
 
+Forward compatibility: readers ignore unknown row types, unknown mark kinds and unknown fields; `schema` goes up only for a change that breaks readers. So a later `trade` or `building` mark is additive.
+
 Order within a tick: marks, then the tick row (or a key row on a key tick). One `seq` counter, kept by the observer; a row not queued still uses its `seq`, so the hole shows.
 
 ### Loss rule (criterion 5, 7)
@@ -66,13 +70,13 @@ Order within a tick: marks, then the tick row (or a key row on a key tick). One 
 - Write failures happen on the writer thread and are counted in the footer only (stated in the doc).
 
 ### Size cap (criterion 9)
-The observer counts the bytes it queues (length of each JSON line). When the next row would pass `size_cap_mb`, it closes with reason `size_cap` and observes nothing more for that kernel. Counting queued bytes, not file size, keeps the check off the disk.
+The observer counts the bytes it queues (length of each JSON line). When the next row would pass `size_cap_mb`, it closes with reason `size_cap` and observes nothing more for that kernel. Counting queued bytes, not file size, keeps the check off the disk. At about 100 MB an hour on a live server, the default 200 MB cap ends a live record after about 2 hours; the doc says so, so the live-follow ticket reads the `size_cap` footer as designed, not as a defect.
 
 ### Durable record: key, lifecycle, readers
 - Key: one file per run, `data/runs/<run_id>/review_record.jsonl` (`resolve_path` key `review_record`); a reset of the live server gives a new run id and a new file.
 - Lifecycle: opened at kernel construction when the switch is on; written every tick from the hook; closed at kernel shutdown or the size cap; deleted with its run folder (RetentionManager). Not simulation state, not hashed, not in checkpoints; the clock is the tick, no wall-clock value.
 - Readers: the review page, the text timeline and the follow-a-live-run ticket (all later, read-only, outside src/ simulation code). Nothing in the simulation reads it.
-- Functions called from outside the new modules: `ReviewRecord.open_for/observe/close` (EventRecorder only), `ObservabilityConfig.review_record_enabled` (ReviewRecord, cli), `RowFile` (both records), `death_fact`/`removal_fact` (both records), `review_record_rows.*` (tests and the later reader ticket; pure).
+- Functions called from outside the new modules: `ReviewRecord.open_for/observe/close` (EventRecorder only), `ObservabilityConfig.review_record_enabled` (ReviewRecord, cli), `RowFile` (both records), `death_fact(prior, current, eid)` / `removal_fact(prior, current, eid)` (both records), `review_record_rows.*` (the writer and tests; pure; readers use the doc).
 
 ## Tick cost
 Per tick: one read of ~10 fields per living body compared with the last written values (held in the observer), one dict built, one queue push; JSON encoding happens on the writer thread. The cost counts as tick time and the governor reads it, so equal hashes are promised only for pinned or audit runs (stated in the doc). Criterion 10 measures it.
