@@ -1,0 +1,2 @@
+{"ts":"2026-12-23T02:11:34.670114Z","event":"governing_edit_attempt","seat":"rpg-implementer-3","path":".github/workflows/nightly-batch.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-24T08:38:33.656791Z","event":"governing_edit_attempt","seat":"rpg-implementer-3","path":".github/workflows/test.yml","basis":"mention","attempt":true}
