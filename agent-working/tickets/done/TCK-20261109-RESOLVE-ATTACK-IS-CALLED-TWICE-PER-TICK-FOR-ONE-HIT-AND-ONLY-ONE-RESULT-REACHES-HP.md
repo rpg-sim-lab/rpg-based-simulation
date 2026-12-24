@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-RESOLVE-ATTACK-IS-CALLED-TWICE-PER-TICK-FOR-ONE-HIT-AND-ONLY-ONE-RESULT-REACHES-HP
-phase: open
+phase: done
 date: 2026-11-09
 tags: [combat, determinism]
 ---
@@ -15,7 +15,7 @@ tags: [combat, determinism]
 resolve_attack is called twice per tick for one hit and only one result reaches hp
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -64,4 +64,6 @@ None.
 None.
 
 ## Completion Summary
-Open.
+Answered on main by b602b8305 (#1044, divergence 2.257). An ENTITY_ACT work item runs `execute_action` once as a proposal and the action routing runs it again; those are the two calls. The kept effects were counted twice (weapon wear, quest progress, stamina, combat learning) and no longer are: the proposal keeps only its task, navigation and an interaction without progress. Tests: tests/mechanic_scenarios/test_act_proposal_origin_rule_through_the_real_tick.py. Limits: checked by reading main 69ff85707 on 2026-12-24; the urban s46 trace was not repeated, and no test pins the number of calls, which is still two by design.
+
+Closed by rpg-planner, 2026-12-24.

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "69ff857071bbb471657af0445fd751b703013eeb",
+  "close_ts": "2026-12-24T09:56:55Z",
+  "closure_id": "TCK-20261029-KERNEL-IMPORTS-SIMQ-WIRING-INSTEAD-OF-RECEIVING-IT-FROM-ITS-COMPOSITION-ROOT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261029-KERNEL-IMPORTS-SIMQ-WIRING-INSTEAD-OF-RECEIVING-IT-FROM-ITS-COMPOSITION-ROOT",
+    "claude-TCK-20261029-KERNEL-IMPORTS-SIMQ-WIRING-INSTEAD-OF-RECEIVING-IT-FROM-ITS-COMPOSITION-ROOT-1798106212060"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "dbb96fa8-01df-41a2-9d4d-a9f9748a9e34": "rpg-planner"
+  },
+  "session_ids": [
+    "dbb96fa8-01df-41a2-9d4d-a9f9748a9e34"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261029-KERNEL-IMPORTS-SIMQ-WIRING-INSTEAD-OF-RECEIVING-IT-FROM-ITS-COMPOSITION-ROOT",
+  "tier": "standard",
+  "writer": "hand"
+}
