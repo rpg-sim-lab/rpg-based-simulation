@@ -37,15 +37,15 @@ def test_inventory_limits():
     update = InventoryUpdate(items_add=[
         ItemStack("iron_ore", 1),
         ItemStack("herb", 1),
-        ItemStack("bread", 1)
+        ItemStack("travel_ration", 1)
     ])
     new_inv = InventoryService.apply_update(inv, update)
-    assert len(new_inv.items) == 2
+    assert [s.item_id for s in new_inv.items] == ["iron_ore", "herb"]
     
     # 2. Weight Limit
-    # iron_ore weight is 2.0. max_weight 10.0.
+    # iron_ore weight is 1.0. max_weight 5.0.
     # Add 10 iron_ore. Only 5 should fit.
-    inv_weight = InventoryComponent(max_slots=10, max_weight=10.0, items=[])
+    inv_weight = InventoryComponent(max_slots=10, max_weight=5.0, items=[])
     update_weight = InventoryUpdate(items_add=[ItemStack("iron_ore", 10)])
     new_inv_weight = InventoryService.apply_update(inv_weight, update_weight)
     

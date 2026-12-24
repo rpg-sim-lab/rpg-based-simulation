@@ -121,7 +121,7 @@ def test_xp_rejected_when_inventory_full(base_state):
     
     # Find an intent to inject an item into
     intent = res.resource_transfers[0]
-    intent = replace(intent, items_add=[ItemStack("IRON_ORE", 1)])
+    intent = replace(intent, items_add=[ItemStack("iron_ore", 1)])
     
     # Now verify ResourceTransactionResolver behavior - it should be atomic REJECTED
     from src.core.conservation import ResourceTransactionResolver
