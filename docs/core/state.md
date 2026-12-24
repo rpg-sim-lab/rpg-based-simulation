@@ -66,6 +66,15 @@ To ensure that state snapshots can be shared across machines or saved to disk, e
 - **Combat base terms**: `CombatComponent.base_hp/base_atk/base_def/base_evasion` and `permanent_max_hp_bonus` are canonical fields. `EntityState.to_readonly()` rebuilds `CombatComponent` field by field, so any new component field must be carried there (guarded by `test_every_combat_component_field_survives_to_readonly`).
 - **Comparison**: Two `EntityState` objects are considered bit-identical if their canonical dictionaries are identical.
 
+## Held intent and hits since fleeing
+
+Two saved fields for the scored brain. **Nothing decides on either yet.**
+
+- **`TaskComponent.held_intent`** (`src/core/held_intent.py`): the action a body chose at its last decision (`FLEE`, `KEEP_AWAY`, `STRIKE`, `EAT_HERE`), what it is about (body, place or corpse ids, or item ids) and the tick since which it has been held. Written and cleared only through `TaskUpdate.held_intent_set` / `held_intent_clear` (`None` means unchanged; of a set and a clear in one tick the later wins). It outlives its task, has no expiry and is inert on a dead body. No code writes it yet.
+- **`FightOpponent.hits_since_fleeing`**: blows from this opponent that took hp since the body first held a flight from it, counted by `FightRecordPatch` against the intent held at the start of the tick. It keeps counting after the flight ends and goes away with the fight record. It stays 0 while nothing writes a held intent.
+
+Both are left out of the canonical form when absent or 0, so no state hash moves, and both have a `FIELD_RULES` fill for older checkpoints. The reverse does not hold: a checkpoint written with these fields is refused by a build that lacks them. A `HeldAction` member must land one change before its first writer, because a save that holds a member the build does not know fails to load.
+
 ## Regional State & Trauma
 The world is divided into **Regions**, each with its own:
 - **Hazard Level**: Affects resource drain.

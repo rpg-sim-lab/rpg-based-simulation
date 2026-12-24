@@ -32,8 +32,10 @@ def approach_after(current: Optional[ApproachMemory], new: Optional[ApproachMemo
 
 
 def canonical_task(task: Any) -> Dict[str, Any]:
-    """The hashed form of a ``TaskComponent``; ``approach`` is omitted when None, so a task with none hashes as it did before the field existed."""
+    """The hashed form of a ``TaskComponent``; ``approach`` and ``held_intent`` are omitted when None, so a task with neither hashes as it did before the fields existed."""
     res: Dict[str, Any] = {"work_kind": task.work_kind, "payload": dict(sorted(task.payload.items()))}
     if task.approach is not None:
         res["approach"] = task.approach.to_canonical_dict()
+    if task.held_intent is not None:
+        res["held_intent"] = task.held_intent.to_canonical_dict()
     return res
