@@ -58,20 +58,24 @@ Step 1 — get current timestamp (run end time):
   Run via Bash: date -u +%Y-%m-%dT%H:%M:%SZ
   Save result as END_TS. Replace every literal <END_TS> in the commands below with this value.
 
-Step 2 — compute tool_call_count per agent seq from the real per-branch tools shard:
+Step 2 — compute tool_call_count per agent seq from the real tools rows (git shards and the host store):
   Run via Bash:
     python3 -c "
 import sys
 sys.path.insert(0, 'tools/agent-monitoring')
 import json
 from collections import Counter
-from monitoring_batch_identifier import resolve_write_target
-f = resolve_write_target('tools')
+from pathlib import Path
+from monitoring_shard_paths import read_paths
 counts = Counter()
-if f.exists():
+for f in read_paths(Path('agent-working/agent-monitoring/data'), 'tools'):
     for line in f.read_text().splitlines():
         if not line: continue
-        r = json.loads(line)
+        try:
+            r = json.loads(line)
+        except ValueError:
+            print('WARNING: invalid JSON line skipped in', f.name, file=sys.stderr)
+            continue
         if r.get('run_id') == '${runIdLiteral}' and r.get('seq') is not None:
             counts[r['seq']] += 1
 print(json.dumps(dict(counts)))
@@ -472,7 +476,7 @@ Steps:
    The file MUST begin with a YAML frontmatter block (before the # heading):
    ---
    status: active
-   layer: <infer from scope — registered in registries/layer_registry.jsonl, `python3 tools/layer_registry.py list` to see valid values>
+   layer: <infer from scope — registered in registries/layer_registry.jsonl, \`python3 tools/layer_registry.py list\` to see valid values>
    authority: P1
    audience: agent
    ticket_id: TCK-YYYYMMDD-SHORT-SCOPE
