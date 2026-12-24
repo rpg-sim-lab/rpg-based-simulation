@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-IMPORTLINTER-COMMENT-NAMES-THE-RENAMED-OFF-MODE-TEST
-phase: open
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The import-linter comment names the renamed off-mode test
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -73,9 +73,13 @@ Edit the comment line in place.
 Revert the commit.
 
 ## Implementation Notes
+- Done by codebase-planner by hand with the tighten (PR 2); test paths rechecked on main 20ab251a5+ after #1302: no other stale test path under codebase/.
 
 ## Test Summary
+- `import_contracts ci` (import-linter 2.18): 17 kept, 0 broken.
 
 ## Files Changed
+- codebase/structure/importlinter.toml (one comment line)
 
 ## Completion Summary
+The comment names tests/architecture/test_off_mode_imports_no_heavy_observability.py; the old name no longer appears under codebase/.
