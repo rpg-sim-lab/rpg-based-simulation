@@ -333,6 +333,7 @@ def _left_and_ate(rows: list[Row]) -> int:
 
 
 def test_a_lodger_leaving_unrested_to_eat_walks_back_to_that_bed() -> None:
+    """A lodger that leaves unrested to eat returns to that bed, and the rest completes once."""
     rows = _hungry_in_bed(rested_first=False)
     left = _left_and_ate(rows)
     assert rows[left]["debt"] > 10.0, f"non-vacuity: it left rested: {_changes(rows)}"
@@ -341,6 +342,7 @@ def test_a_lodger_leaving_unrested_to_eat_walks_back_to_that_bed() -> None:
 
 
 def test_a_lodger_control_rested_before_it_leaves_to_eat_does_not_walk_back() -> None:
+    """The control: rested before it leaves, it eats and does not return."""
     rows = _hungry_in_bed(rested_first=True)
     left = _left_and_ate(rows)
     assert not any(r["lodged"] == INN_ID for r in rows[left:]), f"it walked back rested: {_changes(rows)}"
