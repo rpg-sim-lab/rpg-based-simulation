@@ -14,7 +14,7 @@ import pytest
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
-from src.core.state import AuthoritativeState
+from src.core.state import AuthoritativeState, RegionState
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.decision.threat_reading import ThreatTerm, read_threats
@@ -73,11 +73,14 @@ def _hostile(pos, *, targeting=None, last_position=None, **kw):
     return m
 
 
-def _reason(subject, hostile):
-    state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=1, seed=1, entities={subject.id: subject, hostile.id: hostile})
+def _payload(subject, hostile, regions=None):
+    state = AuthoritativeState(world_time=DAY_WORLD_TIME, tick=1, seed=1, entities={subject.id: subject, hostile.id: hostile}, regions=regions or {})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, subject)
-    payload = (update.task.payload_set or {}) if update is not None and update.task is not None else {}
-    return payload.get("reason")
+    return (update.task.payload_set or {}) if update is not None and update.task is not None else {}
+
+
+def _reason(subject, hostile):
+    return _payload(subject, hostile).get("reason")
 
 
 # --- the defect: a trait must not decide flight on sight ------------------------------------------------------
@@ -107,10 +110,27 @@ def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subje
     ("adjacent", _cautious(), _hostile((1.0, 0.0))),
     ("targeted", _struck(_cautious()), _hostile((8.0, 0.0))),
     ("closing", _cautious(), _hostile((4.0, 0.0), last_position=(6.0, 0.0))),
-    ("outmatched", _acquainted(_cautious(), _strong_hostile()), _strong_hostile()),
 ])
 def test_each_present_threat_makes_a_cautious_subject_flee(name, subject, hostile):
     assert _reason(subject, hostile) == "FLEE_THREAT", name
+
+
+# A region gives the subject somewhere to go: without one it is cornered and a stranger that does nothing gets no answer.
+_OPEN_GROUND = {"open": RegionState(id="open", name="open", bounds=(-50, -50, 50, 50))}
+
+
+def test_a_stronger_stranger_standing_idle_is_kept_at_a_distance():
+    subject, hostile = _acquainted(_cautious(), _strong_hostile()), _strong_hostile()
+    payload = _payload(subject, hostile, _OPEN_GROUND)
+    assert payload.get("reason") == "KEEP_DISTANCE"
+    (hx, hy), (sx, sy), (tx, ty) = hostile.navigation.position, subject.navigation.position, payload["target_position"]
+    assert abs(tx - hx) + abs(ty - hy) > abs(sx - hx) + abs(sy - hy)
+
+
+def test_the_same_stranger_closing_is_fled():
+    subject = _acquainted(_cautious(), _strong_hostile())
+    hostile = _hostile((3.0, 0.0), atk=80, max_hp=400, hp=400, last_position=(5.0, 0.0))
+    assert _payload(subject, hostile, _OPEN_GROUND).get("reason") == "FLEE_THREAT"
 
 
 # --- the terms -------------------------------------------------------------------------------------------------
