@@ -98,7 +98,8 @@ Medium+ bodies receive points; nothing spends them. Goblins, orcs and townspeopl
 | `tests/unit/progression/test_level_up_keeps_kind.py:40-46` | yes | yes |
 | `tests/unit/progression/test_phase8_progression.py:12-35`, `test_rpg_advancement.py:139-193` | yes | yes |
 | `tests/unit/quest/test_progression_lifecycle.py:39` (AP 5), `test_progression_regression.py:39` (AP 55) | yes | yes |
-| `test_evolution.py`, `test_leveling.py`, `test_rpg_math.py`, `tests/integration/pipeline/test_recovery_gaps.py:104-180` | check | check |
+| `test_evolution.py`, `test_leveling.py`, `tests/integration/pipeline/test_recovery_gaps.py:104-180` | no (section 6) | no |
+| `tests/unit/core/test_rpg_math.py::test_level_up_mechanics` (calls path B) | if path B stops levelling | same |
 | `tests/integration/progression/test_allocate_ap_dormancy.py` (no body's AP ever falls) | yes, if the spend goes through `unspent_ap` | stays |
 | `tests/architecture/name_switch_allowlist.yaml:318-323` (testing-planner removes) | yes | yes |
 | `progression_settings.yaml` values and comments | new budget | comments |
@@ -115,3 +116,26 @@ The list comes from text search and reading, not a test run, so more may move. S
 2. A only: points per level, and what a body's choice reads.
 3. Do skills follow the wits band, or does every body learn them?
 4. Path B: give it the shared function, or stop it levelling? Stopping it makes evolution's cap 100 the only one, while chapter 01 says 99 (`01_entity_anatomy.md:159`). Caps are out of this ticket's scope.
+
+## 6. Follow-up: the four "check" test files (option A and option B)
+
+Inspected, not run.
+
+- `tests/unit/progression/test_evolution.py`: **no change under A or B.** Kinds `goblin_0` are not declared species, so they read below the band; the asserts are kind, level, gear and the absence of `entity_evolved`.
+- `tests/unit/progression/test_leveling.py`: **no change.** Kind `monster` is undeclared; both tests assert the aptitude growth that both options keep.
+- `tests/integration/pipeline/test_recovery_gaps.py`, both evolution triggers: **no change.** They assert only `kind_set is None` and level 10. (Kinds `hero` and `GOBLIN` are undeclared; role defaults to HERO.)
+- `tests/unit/core/test_rpg_math.py`: the role choice changes nothing. `test_level_up_mechanics` calls `process_progression` (path B) and asserts 5 AP and `power_strike`, so it **changes if path B stops levelling**, under either option. The other tests there do not touch levelling gains.
+
+Note for A: a test body whose kind is not a declared species (`hero`, `HERO`, `monster`) falls below the band. Tests that expect points must declare a species such as `human`.
+
+## 7. Follow-up: can an inactive body hold an XP reward at apply?
+
+**No producer can do it in a normal tick** (inspected; a reading of the code, not a run proof). So path B can stop levelling.
+
+- **What makes a body inactive:** death (`src/systems/lifecycle_systems/lifecycle.py:227-231`), and a spawn with `initial_active=False` (`src/entities/archetype_factory.py:193-195`); the one spawner that sets it passes True (`src/worldassembly/entity_spawner.py:75`). `apply.py:160-182` can reactivate a never-dead spawn.
+- **The death tick:** `lifecycle.active` is still True in `state` when phase `evolution` runs (lifecycle runs later), so path A handles that body and zeroes its reward.
+- **Later ticks:** the only live `xp_gain` producer is a project quest reward (`src/engine/quests.py:258`), emitted only for a body with a quest progress update that tick (`quests.py:173-176`). Progress comes from the body's own actions (`combat_actions.py:79`, `aoe_actions.py:87`, `movement_actions.py:35`), and the scheduler never schedules an inactive body (`src/engine/scheduler.py:148`).
+- **The other reward producer is dead code:** nothing in `src/` constructs a `QuestOpportunityRewardIntent` (`quest_opportunity_rewards.py:88`).
+- **Not guarded:** neither the reward phase nor resource resolution checks `lifecycle.active`, so a new producer could reach path B's case. If B stops levelling, such XP would be dropped silently unless `RewardPatch` still adds it to `evolution_points`.
+
+**Consequence of B stopping:** tests that level through `ApplyPath` with a `RewardUpdate` and no evolution pass would move (`test_rpg_advancement.py:139-193`, `test_progression_settings_in_data.py:157-165`, `test_rpg_math.py`). The level-99 cap row there goes with it.
