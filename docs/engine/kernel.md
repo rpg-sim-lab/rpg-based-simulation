@@ -61,6 +61,8 @@ own (`STALEMATE_BREAK`) ends within one tile of its `target_position` (divergenc
 bounded by this rule; a `SEEK_COVER` move names a live threat and has no tracked kind, so it still stands on its cover point until a wake, an adjacent hostile, collapse or the threat's death (TCK-20261006-SEEK-COVER-LIVE-TRACKED-TOWARD-ITS-THREAT-LATENT-TRIGGER). Ending returns the entity to the idle task so the
 brain decides at its next cadence. Any new task kind that persists across ticks must define how it ends. A held entity-tracking move is also woken for the brain every `redecide_cadence_ticks` while it is held (divergence 2.270), so a pursuit that never completes is still re-decided.
 
+**Events that hand a held task back to the brain.** A held attack or skill that has resolved, hit or miss; the tick after a hit that took health (not a sleeper, nor a body already holding a strike on one of its attackers); the tick after the strategic pass started an engagement (not a sleeper, nor a held shift); a held walk the comparison chose (`CARRY_ON_DECIDED`), on its need-wake cadence turn; a held strike left with no task, where its subject is perceived and in reach or the body stepped on the previous tick (not after the router refused a swing). A held shift is woken only by a threat engaged with or closing on the body.
+
 **A held move whose movement mode is replaced ends** (`TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED`). The held task re-emits its own point, so a mode written over it by anything that
 decides no task (an objective walk, the town `REGROUP`, a retreat pin, the craft-complete `WANDER` in `blacksmith.py`) left the new target overwritten and, the mode no longer naming a tracked kind,
 the move neither woken nor completed. The apply path now ends such a move: an update that changes `movement_mode` on a body holding `ENTITY_MOVE`, and
@@ -76,12 +78,13 @@ extra brain cadence. The movement phase now skips an entity whose update carries
 A held `ATTACK` that comes back `OUT_OF_RANGE` likewise ends (`docs/mechanics/02_combat_laws.md` section 7), since its non-empty payload
 would never be re-decided.
 
-**A dispatch that does nothing must say so.** A gate at the per-execution dispatch point (the action router's combat-posture
+**A dispatch that does nothing must say so.** A gate at the per-execution dispatch point (the action router's held-intent gate, once a combat-posture
 gate) is correct, but if it returns a bare no-op the task is annotated `SUCCESS` and kept, and the scheduler re-dispatches it every
 tick until the target dies (one entity held about 851 ticks). The router instead reports a typed failure
-(`ReasonCode.ACTION_WITHHELD_BY_POSTURE`, `UNSUPPORTED_ACTION`) and `ActionRoutingPhase.route()` ends the task, so the brain
+(`ReasonCode.ACTION_NOT_THE_HELD_INTENT`, `UNSUPPORTED_ACTION`) and `ActionRoutingPhase.route()` ends the task, so the brain
 re-decides (`TCK-20261005-SILENT-NO-OP-RETURNS-IN-ACTIONROUTER-HOLD-THE-TASK-AND-ANNOTATE-FALSE-SUCCESS`,
-`docs/guidelines/intentional_divergences.md` section 2.69).
+`docs/guidelines/intentional_divergences.md` sections 2.69 and 2.296). A held intent that permits no attack, or does not name the
+target, refuses the swing; no held intent refuses nothing.
 
 **Implication for anyone gating a decision-then-task mechanism** (combat, movement, any future
 system with the same shape): a check placed at the decision point only governs the tick a fresh

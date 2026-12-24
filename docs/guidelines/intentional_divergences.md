@@ -4305,3 +4305,23 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (rpg-planner rulings 2026-12-23 and 2026-12-24: walking over to start a fight is standing enmity, which has its own row).
 - **Limits**: nothing detects trespass, so an intruder label starts no fight (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A body that answers a report (2.288) whose attacker is a contextual enemy 6 to 10 tiles off waits around the place until the report is forgotten.
 - **Verification**: `tests/mechanic_scenarios/test_a_border_dispute_starts_no_fight_from_a_distance.py`, `tests/unit/world/test_council_people_and_their_relations.py`, `tests/mechanic_scenarios/test_hunting_kill_to_meat.py`.
+
+### 2.294 No Unprovoked Defence Strike On A Near Hostile (ch02 §7; ch04; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+- **Legacy Behavior**: a perceived hostile in reach was attacked whether or not it had done anything to the body.
+- **New Behavior**: a strike answering danger is aimed only at a body that is engaged or closing; a near one is struck only if the body chose that fight. A body that hit within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. This changes 2.149: its 10-tick term now only breaks ties between bodies of the same standing.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a strike pressed against a body that could eat the attacker is refused until it has cost health in the open fight or can be overcome.
+- **Verification**: `tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py`.
+
+### 2.295 Fleeing Or Striking Is Decided By Comparing Bids, Not By A Reflex List (ch04, "One comparison"; ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+- **Legacy Behavior**: a fixed list decided before the brain, the same for every kind: low-health, panic and safety-disposition retreats, flight from a felt lethal blow, and attack otherwise. A pressing need held against a hostile by rule. The retreat goal had its own score.
+- **New Behavior**: flight or keeping away, the strikes, eating here and carrying on each bid once and the highest wins. A meal competes with a threat by its bid, and the retreat goal bids what flight wins at. A felt lethal free swing sets the chance to get away to zero (2.202 as amended). Numbers: `decision_settings`.
+- **Rationale**: **Unified**.
+- **Limits**: a comparison with no winner leaves a decided walk going. Only the last hit is remembered. A hunter does not switch to a nearer prey.
+- **Verification**: `tests/unit/engine/decision/test_decide.py`, `tests/unit/tactical/test_low_hp_retreat_gate.py`, `tests/mechanic_scenarios/test_a_struck_animal_flees_or_turns_on_its_attacker_through_kernel.py`, `tests/mechanic_scenarios/test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py`.
+
+### 2.296 A Recorded Combat Posture No Longer Refuses A Blow (ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+- **Legacy Behavior**: the action router refused an attack or skill on a target toward which the body had recorded a risk-rejected posture, and the woken brain followed an ignore, watch or avoid verdict.
+- **New Behavior**: the posture is recorded and nothing reads it to refuse or to move. The router refuses a swing only when the body's held intent does not permit it (`ACTION_NOT_THE_HELD_INTENT`); a body with no held intent is refused nothing.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Verification**: `tests/unit/actions/test_action_routing_withheld_action.py::test_a_recorded_posture_no_longer_withholds`, `::test_a_stale_attack_the_held_intent_does_not_permit_clears_the_task_and_is_reported`.
