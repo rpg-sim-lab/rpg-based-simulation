@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A fleeing body decides again on the tick after its flight leg ends
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
