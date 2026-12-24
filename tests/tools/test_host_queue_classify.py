@@ -142,3 +142,123 @@ def test_a_one_line_for_loop_still_scans_its_do_body() -> None:
     a = run(kit("for x in a b; do rpg_host_gate || exit 9; pytest tests/tools; done\n"))
     assert any(s.words[0] == "pytest" and s.heavy for s in a.steps)
     assert any("MemoryMax" in r for r in a.refusals)
+
+
+@pytest.mark.parametrize("cmd", ["python3 -B -m pytest tests/tools 2>&1 < /dev/null", "python3 -B -m pytest tests/tools 2>&1",
+                                 "python3 -B -m pytest tests/tools &>/dev/null", "python3 -B -m pytest tests/tools <&- >&2"])
+def test_an_ampersand_that_belongs_to_a_redirection_does_not_split_the_step(cmd: str) -> None:
+    """An ampersand that belongs to a redirection does not split the step."""
+    a = run(kit(step(cmd)))
+    assert a.refusals == [] and len([s for s in a.steps if s.heavy]) == 1
+
+
+@pytest.mark.parametrize("line", ["true && pytest x", "true & pytest x", "true 2>&1& pytest x", "true 2>&1 && pytest x", "echo a\\>& pytest x"])
+def test_an_ampersand_that_separates_commands_still_splits(line: str) -> None:
+    """An ampersand that separates commands still splits."""
+    assert any("MemoryMax" in r for r in run(kit(line + "\n")).refusals)
+
+
+@pytest.mark.parametrize("line", ["&>/tmp/echo pytest x", ">&/tmp/echo pytest x", ">/tmp/echo pytest x"])
+def test_a_redirection_in_the_command_position_never_passes_as_the_file_name(line: str) -> None:
+    """A redirection in the command position never passes as the file name."""
+    assert run(kit(line + "\n")).refusals
+
+
+@pytest.mark.parametrize("line", ['git -C "$W" rev-parse HEAD', "git -C $W status", "git -C /some/tree log -1", 'git --no-pager -C "$W" diff'])
+def test_the_git_allow_list_applies_to_the_subcommand_after_dash_c_directory(line: str) -> None:
+    """The git allow list applies to the subcommand after -C <dir>."""
+    a = run(kit(line + "\n"))
+    assert a.refusals == [] and a.steps == []
+
+
+@pytest.mark.parametrize("where", ['"$W"', "$W", "/some/tree"])
+@pytest.mark.parametrize("sub", ["push", "checkout"])
+def test_push_and_checkout_after_dash_c_directory_are_still_refused(where: str, sub: str) -> None:
+    """Push and checkout after -C <dir> are still refused."""
+    a = run(kit(f"git -C {where} {sub} origin x\n"))
+    assert any("MemoryMax" in r for r in a.refusals) and any("gate" in r for r in a.refusals)
+
+
+@pytest.mark.parametrize("line", ['git -C "$W"', "git -c core.fsmonitor=x status", 'git -C "$W" -c a.b=c log', "git -C log push"])
+def test_other_git_forms_stay_heavy(line: str) -> None:
+    """Other git forms stay heavy."""
+    assert run(kit(line + "\n")).refusals
+
+
+SIM_COMMANDS = ["python -m src cli", "python -m src sweep", "python -m src serve", "python src/__main__.py cli",
+                "env -i A=1 python -m src.simulation_quality.x", "env -u V python tools/evaluate_simq.py", "nice -n 10 python tools/evaluate_simq.py",
+                "stdbuf -oL python tools/evaluate_simq.py", "python -X dev tools/evaluate_simq.py", "uv run python tools/evaluate_simq.py"]
+
+
+@pytest.mark.parametrize("cmd", SIM_COMMANDS)
+def test_a_simulation_step_with_limits_and_gate_is_rpg_only(cmd: str) -> None:
+    """A simulation step with limits and gate is rpg only."""
+    a = run(kit(step(cmd)))
+    assert a.rpg_only and not a.planner_ok
+
+
+@pytest.mark.parametrize("cmd", ["/usr/bin/env -i python -m src cli", "python -Wignore -Xdev -Bm src cli", "python -msrc cli",
+                                 "uv run --with x python -X dev -m src cli", "uv run -m src cli", "uv run src/__main__.py cli",
+                                 "env --unset=V -C /tmp -- python -m src cli", "nice -10 python -m src cli", "stdbuf -o L python -m src cli",
+                                 'python "$W/src/__main__.py" cli', "python tools/x.py -m rpg_measure"])
+def test_other_spellings_of_a_simulation_step_are_rpg_only(cmd: str) -> None:
+    """Other spellings of a simulation step are rpg only."""
+    assert run(kit(step(cmd))).rpg_only
+
+
+@pytest.mark.parametrize("cmd", ['env -S "python -m src cli"', "env --split-string=x python x.py", "env -v python x.py", "nice --foo python x.py",
+                                 "stdbuf -x python x.py", "setsid -w python x.py", "command -v python", "env -u", "-i python -m pytest"])
+def test_an_unknown_wrapper_option_or_an_option_as_the_command_word_is_refused(cmd: str) -> None:
+    """An unknown wrapper option or an option as the command word is refused."""
+    refusals = run(kit(step(cmd))).refusals
+    assert any("unparsable wrapper" in r or "command word is an option" in r for r in refusals)
+
+
+@pytest.mark.parametrize("target", ["tests/tools -q", "tests/tools/test_simq_scoring.py -q", 'tests/tools -m "not slow"'])
+def test_a_plain_test_kit_under_env_i_passes_with_its_timeout_read(target: str) -> None:
+    """A plain test kit under env -i passes with its timeout read."""
+    line = f"env -i HOME=/h PATH=/usr/bin timeout 300 systemd-run --user --scope -p MemoryMax=2G -- python -m pytest {target}\n"
+    a = run(kit("rpg_host_gate || exit 9\n" + line))
+    assert a.planner_ok and [s.timeout_s for s in a.steps if s.heavy] == [300]
+
+
+def test_env_i_without_a_scope_still_needs_the_memory_limit() -> None:
+    """env -i without a scope still needs the memory limit, and no false `no timeout` is reported."""
+    refusals = run(kit("rpg_host_gate || exit 9\nenv -i PATH=/usr/bin timeout 300 python -m pytest tests/tools\n")).refusals
+    assert len(refusals) == 1 and "MemoryMax" in refusals[0]
+
+
+UNREAD = ["ionice -c3 python -m src cli", "taskset -c 0 python -m src cli", "nohup python -m src cli", "xargs python -m src cli",
+          "flock /l python -m src cli", "time python -m src cli", "coverage run -m src cli", "pypy3 -m src cli", "pypy3 -msrc cli",
+          "nohup pytest tests/tools", "ionice -c3 /x/bin/uv run python x.py"]
+
+
+@pytest.mark.parametrize("cmd", UNREAD)
+def test_a_heavy_step_behind_a_command_the_check_does_not_read_is_refused(cmd: str) -> None:
+    """A heavy step behind a command the check does not read is refused."""
+    assert any("was not read" in r for r in run(kit(step(cmd))).refusals)
+
+
+def test_a_systemd_run_option_with_a_separate_value_does_not_hide_the_step() -> None:
+    """A systemd-run option with a separate value does not hide the step."""
+    line = "timeout 600 systemd-run --user --scope -p MemoryMax=2G --unit x python -m src cli\n"
+    assert any("behind `x`" in r for r in run(kit("rpg_host_gate || exit 9\n" + line)).refusals)
+
+
+@pytest.mark.parametrize("cmd", ["/usr/bin/timeout 300 python -m src cli", "/usr/bin/env -i /usr/bin/timeout 300 python -m src cli"])
+def test_timeout_named_by_its_system_path_is_stripped(cmd: str) -> None:
+    """Timeout named by its system path is stripped."""
+    assert run(kit(step(cmd))).rpg_only
+
+
+def test_systemd_run_named_by_its_system_path_counts_as_the_scope() -> None:
+    """Systemd-run named by its system path counts as the scope."""
+    line = "/usr/bin/timeout 600 /usr/bin/systemd-run --user --scope -p MemoryMax=2G -- python -m pytest tests/tools\n"
+    assert run(kit("rpg_host_gate || exit 9\n" + line)).planner_ok
+
+
+@pytest.mark.parametrize("cmd", ["mypy --python-executable /x/bin/python src", "ruff check tools/python", "python -m pytest tests/tools -k python",
+                                 "coverage report", "grep -m 1 python log.txt"])
+def test_words_after_a_read_or_allowed_command_are_not_taken_for_a_hidden_step(cmd: str) -> None:
+    """Words after a read or allowed command are not taken for a hidden step."""
+    assert run(kit(step(cmd))).planner_ok

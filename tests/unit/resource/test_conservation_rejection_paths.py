@@ -153,7 +153,7 @@ REJECTION_CASES = [
     _case("town_service_insufficient_gold", "TOWN_SERVICE", ReasonCode.ACTION_EXHAUSTION,
           intent={"gold_cost": 5}),
     _case("carried_food_not_carried", "CARRIED_FOOD", ReasonCode.INSUFFICIENT_RESOURCES,
-          intent={"items_remove": [ItemStack("bread", 1)]}),
+          intent={"items_remove": [ItemStack("travel_ration", 1)]}),
     _case("corpse_food_missing", "CORPSE_FOOD", ReasonCode.SOURCE_MISSING),
     _case("corpse_food_locked", "CORPSE_FOOD", ReasonCode.TARGET_LOCKED,
           state={"corpses": {SOURCE_ID: _corpse()}}, reservations={("CORPSE", SOURCE_ID): 1}),

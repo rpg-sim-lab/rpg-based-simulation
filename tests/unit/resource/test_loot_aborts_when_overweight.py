@@ -22,8 +22,8 @@ def _finish_interaction(state):
 
 
 def test_a_ground_item_heavier_than_the_weight_limit_is_not_picked_up():
-    ground = GroundItemState(id=600, item_id="iron_ore", quantity=1, position=(1.0, 1.0))  # iron_ore weighs 2.0
-    state = AuthoritativeState(tick=1, seed=42, entities={1: _looter(600, max_weight=1.5)}, ground_items={600: ground})
+    ground = GroundItemState(id=600, item_id="iron_ore", quantity=1, position=(1.0, 1.0))  # iron_ore weighs 1.0
+    state = AuthoritativeState(tick=1, seed=42, entities={1: _looter(600, max_weight=0.5)}, ground_items={600: ground})
 
     refined = _finish_interaction(state)
 
@@ -42,7 +42,7 @@ def test_the_same_ground_item_is_picked_up_when_the_weight_limit_allows_it():
 
 
 def test_corpse_contents_heavier_than_the_weight_limit_are_not_taken():
-    corpse = CorpseState(id=700, original_entity_id=99, position=(1.0, 1.0), items=[ItemStack("iron_ore", 3)], decay_tick=100)  # 6.0 total
+    corpse = CorpseState(id=700, original_entity_id=99, position=(1.0, 1.0), items=[ItemStack("iron_ore", 3)], decay_tick=100)  # 3.0 total
     state = AuthoritativeState(tick=1, seed=42, entities={1: _looter(700, max_weight=1.5)}, corpses={700: corpse})
 
     refined = _finish_interaction(state)

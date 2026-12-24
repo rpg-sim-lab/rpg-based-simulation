@@ -45,7 +45,7 @@ def test_mutation_boundary_strips_unauthorized_items():
     
     unauthorized_upd = EntityUpdate(
         entity_id=e_id,
-        inventory=InventoryUpdate(items_add=[ItemStack("legendary_sword", 1)])
+        inventory=InventoryUpdate(items_add=[ItemStack("iron_sword", 1)])
     )
     raw_update = StateUpdate(entity_updates={e_id: unauthorized_upd})
     
@@ -181,7 +181,7 @@ def test_mutation_boundary_strips_unauthorized_intents():
     intent = ResourceTransferIntent(
         source_id="QUEST_1",
         source_kind="QUEST",
-        items_add=[ItemStack("gold", 1000)],
+        items_add=[ItemStack("iron_sword", 1)],
         transfer_kind="QUEST_REWARD"
     )
     upd = EntityUpdate(
@@ -192,6 +192,8 @@ def test_mutation_boundary_strips_unauthorized_intents():
     
     refined = AuthoritativeApplyPipeline.refine(state, raw_update)
     assert len(refined.entity_updates[e_id].resource_transfers) == 0
+    # Resolving an intent empties resource_transfers too: only a stripped one leaves no result behind.
+    assert refined.entity_updates[e_id].intent_results == []
 
 def test_mutation_boundary_strips_quest_status():
     from src.core.quests import QuestStatus

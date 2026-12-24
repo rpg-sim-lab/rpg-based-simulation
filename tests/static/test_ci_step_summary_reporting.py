@@ -429,6 +429,8 @@ def test_no_cross_job_aggregate_step_or_job_added() -> None:
         "migration-lanes",
         "typecheck",
         "frontend",
+        # TCK-20261224-CI-BUILDS-AND-TESTS-THE-AGENT-OPS-DASHBOARD-FRONTEND: the dashboard twin of the frontend job (npm, no pytest).
+        "dashboard-frontend",
         # TCK-20261008-CI-BACKEND-IMAGE-BUILD-CHECK: the path-gated backend image build job (plain docker, no pytest).
         "docker-build",
         # TCK-20261003-CODE-HEALTH-RESEED-AND-ADVISORY-CI-JOB: the advisory ratchet job (no pytest, so it is
