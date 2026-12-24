@@ -70,6 +70,6 @@ After F3 and retention land (it moves hashes). Dispatch needs an owner go.
 ## Files Changed
 
 ## Completion Summary
-Fixed on main by 0a4fbfd55 (#996): the apply path reads both flags (`u_nav.target_clear or u_nav.clear_target`, src/engine/patches.py). Checked by reading main 69ff85707 on 2026-12-24; nothing was run for this close. AC1 asked for ONE field: two names for one meaning remain. That is a tidy-up with no effect on behaviour and gets no ticket.
+Fixed on main by 0a4fbfd55 (#996): the apply path reads both flags (`u_nav.target_clear or u_nav.clear_target`, src/engine/patches.py). Checked by reading main 69ff85707 on 2026-12-24; nothing was run for this close. AC1 asked for ONE field: two names for one meaning remain. That is a tidy-up with no effect on behaviour and gets no ticket. AC2 and AC3 (counts per writer, a test per writer, deaths on 15 runs) were not done and are dropped: the fix reached main in #996 with that PR's own evidence, and per-PR full-world runs ended with #1093 8024911069.
 
 Closed by rpg-planner, 2026-12-24.

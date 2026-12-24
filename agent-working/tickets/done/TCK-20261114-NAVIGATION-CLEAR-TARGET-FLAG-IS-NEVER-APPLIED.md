@@ -27,7 +27,7 @@ bug
 P3
 
 ## Request Summary
-Found by lane A while drafting the HOLD plan (TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP, 2026-11-14), verified by rpg-planner on origin/main. NavigationUpdate carries two clear flags: target_clear (applied, src/core/patches.py:284) and clear_target (src/core/updates.py). clear_target is only merged (updates.py:208) and read (src/engine/pipeline_phases/actor_validity.py:76); no patch applies it to state. Its writers therefore clear no stored target: src/engine/movement.py:413 (`clear_target=replan`, the oscillation / wait_count>=5 replan), src/engine/pipeline_phases/actor_validity.py:116, src/engine/blacksmith.py:250.
+Found by lane A while drafting the HOLD plan (TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP, 2026-11-14), verified by rpg-planner on origin/main. NavigationUpdate carries two clear flags: target_clear (applied, src/engine/patches.py:284) and clear_target (src/core/updates.py). clear_target is only merged (updates.py:208) and read (src/engine/pipeline_phases/actor_validity.py:76); no patch applies it to state. Its writers therefore clear no stored target: src/engine/movement.py:413 (`clear_target=replan`, the oscillation / wait_count>=5 replan), src/engine/pipeline_phases/actor_validity.py:116, src/engine/blacksmith.py:250.
 
 Designer (rpg-designer, 2026-11-14, session message): separate ticket, P3 pending a sizing read; raise to P2 if the replan case feeds the reroute F,F,S loops.
 
@@ -53,7 +53,7 @@ Designer (rpg-designer, 2026-11-14, session message): separate ticket, P3 pendin
 - /mnt/data2/rpg-measure/briefs/hold-cells-report.md (off-repo)
 
 ## Related Code Areas
-- src/core/updates.py (NavigationUpdate.clear_target, merge :208), src/core/patches.py:284
+- src/core/updates.py (NavigationUpdate.clear_target, merge :208), src/engine/patches.py:284
 - src/engine/movement.py:413, src/engine/pipeline_phases/actor_validity.py:76/:116, src/engine/blacksmith.py:250
 
 ## Assumptions / Open Questions
