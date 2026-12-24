@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -27,6 +28,7 @@ from src.core.species import species_of
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from src.observability import review_record
 from src.observability.config import ObservabilityConfig, ObservabilityMode
 from src.observability.reporting.artifact_repository import RunArtifactRepository
 from src.observability.review_record_rows import body_fields
@@ -88,6 +90,7 @@ def _followed(prior, current) -> Dict[int, Dict[str, Any]]:
 
 def _run(run_id: str, monkeypatch, on: bool, ticks: int, stage: bool = True, kernel=None, oracle: bool = False) -> Dict[str, Any]:
     _switch(monkeypatch, on)
+    run_id = f"{run_id}_{uuid.uuid4().hex[:8]}"  # no run id or folder shared with another test or a parallel worker
     kernel = kernel or build_kernel(WORLD, SEED, run_id)
     hashes: List[str] = []
     expected: Dict[int, Dict[int, Dict[str, Any]]] = {}
@@ -110,7 +113,7 @@ def _run(run_id: str, monkeypatch, on: bool, ticks: int, stage: bool = True, ker
     path = _record_path(run_id)
     rows = _rows(path) if path.exists() else None
     shutil.rmtree(path.parent, ignore_errors=True)
-    return {"hashes": hashes, "rows": rows, "expected": expected, "staged": staged, "species": species, "people": people}
+    return {"run_id": run_id, "hashes": hashes, "rows": rows, "expected": expected, "staged": staged, "species": species, "people": people}
 
 
 def _replay(rows: List[Dict[str, Any]], from_key_tick: int) -> Dict[int, Dict[int, Dict[str, Any]]]:
@@ -172,12 +175,15 @@ def test_a_real_run_records_arrival_death_and_movement_for_two_kinds_one_not_a_p
     assert moved & people and moved - people, "movement rows for a person and for a kind that is not one"
 
 
-def test_replaying_the_deltas_from_any_key_gives_the_fields_of_every_tick(monkeypatch):
+def test_replaying_the_deltas_from_any_key_gives_the_fields_of_every_tick(monkeypatch, tmp_path):
     ObservabilityConfig.set_override_mode(ObservabilityMode.OFF)
-    run = _run("review_round_trip", monkeypatch, on=True, ticks=120, oracle=True)
+    settings = tmp_path / "review_record.yaml"  # a short key interval keeps three keys inside the test's time budget
+    settings.write_text("keyframe_every_ticks: 20\nsize_cap_mb: 200\n", encoding="utf-8")
+    monkeypatch.setattr(review_record, "SETTINGS_FILE", settings)
+    run = _run("review_round_trip", monkeypatch, on=True, ticks=45, oracle=True)
     rows, expected = run["rows"], run["expected"]
     keys = [r["t"] for r in rows if r["type"] == "key"]
-    assert keys == [0, 100]
+    assert keys == [0, 20, 40]
     for key_tick in keys:
         frames = _replay(rows, key_tick)
         ticks = [t for t in expected if t >= key_tick]
@@ -201,8 +207,9 @@ def test_ticks_the_governor_holds_in_survival_each_have_a_row_and_the_mode_chang
     spec, context = WorldRepository("data/worlds").load_world_with_context(WORLD)
     state, _ = WorldCompiler.compile(spec, SEED, context=context)
     governor = _HeldGovernor()
+    run_id = f"review_survival_{uuid.uuid4().hex[:8]}"
     kernel = Kernel(PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state, DeterministicRNG(SEED), governor=governor,
-                    executor=LocalSequentialExecutor(), flags={"audit_mode": True, "no_frame_pacing": True}, run_id="review_survival")
+                    executor=LocalSequentialExecutor(), flags={"audit_mode": True, "no_frame_pacing": True}, run_id=run_id)
     survival_ticks = []
     try:
         for i in range(30):
@@ -212,7 +219,7 @@ def test_ticks_the_governor_holds_in_survival_each_have_a_row_and_the_mode_chang
                 survival_ticks.append(kernel.state.tick)
     finally:
         kernel.shutdown()
-    path = _record_path("review_survival")
+    path = _record_path(run_id)
     rows = _rows(path)
     shutil.rmtree(path.parent, ignore_errors=True)
     assert len(survival_ticks) >= 10, survival_ticks
@@ -236,8 +243,9 @@ print(json.dumps({"rows": len(whole), "last_t": max((r["t"] for r in whole if r.
 def test_another_process_reads_whole_lines_up_to_a_recent_tick_while_the_run_goes(monkeypatch):
     ObservabilityConfig.set_override_mode(ObservabilityMode.OFF)
     _switch(monkeypatch, True)
-    kernel = build_kernel(WORLD, SEED, "review_live")
-    path = _record_path("review_live")
+    run_id = f"review_live_{uuid.uuid4().hex[:8]}"
+    kernel = build_kernel(WORLD, SEED, run_id)
+    path = _record_path(run_id)
     try:
         for _ in range(10):
             kernel.tick_once()
@@ -259,8 +267,9 @@ def test_two_kernels_in_one_process_write_two_files_and_leave_no_thread(monkeypa
     a = _run("review_two_a", monkeypatch, on=True, ticks=3, stage=False)
     b = _run("review_two_b", monkeypatch, on=True, ticks=3, stage=False)
     assert _live_threads() - before == set()
-    for run, run_id in ((a, "review_two_a"), (b, "review_two_b")):
-        assert run["rows"][0]["run_id"] == run_id and run["rows"][-1]["type"] == "footer"
+    assert a["run_id"] != b["run_id"]
+    for run in (a, b):
+        assert run["rows"][0]["run_id"] == run["run_id"] and run["rows"][-1]["type"] == "footer"
 
 
 def test_switched_off_there_is_no_file_and_no_thread(monkeypatch):
