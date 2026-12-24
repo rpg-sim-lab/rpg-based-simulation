@@ -389,8 +389,42 @@ def _step_out(state: Any, update: Any, leavers: List[Tuple[int, Any]]) -> Any:
             continue
         taken.add(tile)
         leave = EntityUpdate(entity_id=e_id, navigation=NavigationUpdate(lodged_in_clear=True), new_position=(float(tile[0]), float(tile[1])), moved_this_tick=True)
-        refined[e_id] = replace(upd, new_position=None, moved_this_tick=False).merge(leave)
+        refined[e_id] = _leaving_rest_projects(state, e, replace(upd, new_position=None, moved_this_tick=False).merge(leave))
     return replace(update, entity_updates=refined, rejections_delta=rejections)
+
+
+def _is_resting_project(project: Any) -> bool:
+    """A live (ACTIVE or SUSPENDED) fatigue project whose active objective is RESOLVED: the pair `resolve_arrival` writes."""
+    if str(getattr(project.kind, "value", project.kind)).lower() != "fatigue" or project.status not in (ProjectStatus.ACTIVE, ProjectStatus.SUSPENDED) or project.ended_by is not None:
+        return False
+    return any(o.id == project.active_objective_id and o.status == ObjectiveStatus.RESOLVED for o in project.objectives)
+
+
+def _leaving_rest_projects(state: Any, entity: Any, upd: Any) -> Any:
+    """``upd`` with the fatigue projects a leaver takes out of bed unrested, read as this tick has staged them. Leaving on its own: each objective goes back to ACTIVE, so the walk
+    back exists. Ejected (the building gone or not functional): no walk back to it; each project ends WAY_CLOSED. A SUSPENDED project is handled with the current one, because it is
+    later resumed unchanged. An occupancy refusal of the exit keeps the body lodged while this write survives (a named limit)."""
+    staged = upd.strategic
+    projects = dict(entity.strategic.projects)
+    current = entity.strategic.current_project_id
+    if staged is not None:
+        projects.update((p.id, p) for p in staged.projects_add_or_update)   # the last staged record wins, as in the apply path
+        for removed in staged.projects_remove:
+            projects.pop(removed, None)
+        current = staged.current_project_id_set if staged.current_project_id_set is not None else current   # "" means cleared
+    resting = [p for _, p in sorted(projects.items()) if _is_resting_project(p)]
+    if not resting:
+        return upd
+    building = state.buildings.get(entity.navigation.lodged_in)
+    ejected = building is None or not building.functional
+    if not ejected:
+        write = StrategicUpdate(projects_add_or_update=[
+            replace(p, objectives=[replace(o, status=ObjectiveStatus.ACTIVE) if o.id == p.active_objective_id else o for o in p.objectives]) for p in resting])
+    else:
+        ends_current = any(p.id == current for p in resting)
+        write = StrategicUpdate(projects_add_or_update=[end_record(p, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick) for p in resting],
+                                current_project_id_set="" if ends_current else None, current_objective_id_set="" if ends_current else None)
+    return upd.merge(EntityUpdate(entity_id=entity.id, strategic=write))
 
 
 def place_leavers(state: Any, update: Any) -> Any:
