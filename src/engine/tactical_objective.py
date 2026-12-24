@@ -153,8 +153,10 @@ def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", pr
 
 
 def _end_held_sleep(entity: "EntityState", tick: int, update: Optional[EntityUpdate]) -> Optional[EntityUpdate]:
-    """A step that walks keeps no sleep: a held SLEEP or REST ends in the same update, so the body goes (and a lodger leaves its bed). Only the tick after a wake, when the pass
-    has chosen the goal the step belongs to: on the wake tick the sleep stands. A walk names only a destination, so without this the held task stands, the body counts as resting and a lodger's destination is stripped (`lodging.suppress_stayer_movement`)."""
+    """A step that walks keeps no sleep: a held SLEEP or REST ends in the same update, so the body goes (and a lodger leaves its bed).
+    Only on the tick after a wake, when the pass has chosen the goal the step belongs to; on the wake tick the sleep stands.
+    A walk names only a destination, so without this the held task stands, the body counts as resting and a lodger's destination
+    is stripped (`lodging.suppress_stayer_movement`)."""
     if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None:
         return update
     if entity.task.payload.get("action") not in SLEEP_ACTIONS or has_arrived(entity.navigation.position, update.navigation.target_set) or not woke_last_tick(entity, tick):
