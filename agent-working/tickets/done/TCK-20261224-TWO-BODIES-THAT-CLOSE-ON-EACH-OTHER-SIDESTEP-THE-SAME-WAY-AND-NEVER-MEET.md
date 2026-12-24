@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET
-phase: open
+phase: done
 date: 2026-12-24
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Two bodies that close on each other sidestep the same way every tick and never meet, so the fight drifts across the map
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -95,7 +95,12 @@ Two rules in `src/engine/closing_step.py`, for pursuit, intercept and bracketing
 Scope item 3 (frequency counts on standard worlds) is not done: before/after counts are waived (#1093 8024911069).
 
 ## Test Summary
+`tests/unit/engine/test_closing_bodies_meet.py`: the real kernel with default flags, hero against monster, row, column and diagonal pairs and the recorded three-body shape, each with a rules-off control; the arrival pair mirrored so each kind holds once. Run by CI on PR #1312; no full-world run (#1093 8024911069).
 
 ## Files Changed
+- src/engine/closing_step.py (new), src/engine/movement.py, src/engine/pipeline_phases/movement.py
+- tests/unit/engine/test_closing_bodies_meet.py (new)
+- docs/mechanics/02_combat_laws.md, docs/combat/combat_movement_overhaul_spec.md
 
 ## Completion Summary
+Two bodies that close on each other now meet: a body whose target came into reach this tick holds, and a step refused by a claim beside the target is waited out below the reroute wait count. Left for the milestone: parity row COMB-012 and a divergence line. Not filed: the yield rung has no claim check of its own (there before this change). Reviews: two read-only passes up to f0f854c83 and one on f0f854c83..dafd3745a.
