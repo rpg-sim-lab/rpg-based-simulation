@@ -26,6 +26,7 @@ from src.platform.rng import DeterministicRNG
 from src.engine.kernel import Kernel
 from src.entities.checked_builder import species_builder
 from src.content.hero_species import hero_species_id
+from src.content_semantics.personality import build_personality_for_entity, get_action_style_for_bravery
 
 
 class SimulationAnalysisRunner:
@@ -63,7 +64,9 @@ class SimulationAnalysisRunner:
                     trait_keys = list(spec.actors.trait_distribution.keys())
                     traits.add(trait_keys[(i - 1) % len(trait_keys)])
 
-                builder.identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, class_id=class_id, traits=traits, occupation=role)
+                personality = build_personality_for_entity(i, Faction.HERO_GUILD.name.lower(), spec.seed)
+                builder.identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD, class_id=class_id, traits=traits, occupation=role, personality=personality)
+                builder.combat(action_style=get_action_style_for_bravery(personality.bravery))
                 entities[i] = builder.build()
 
             state = AuthoritativeState(tick=0, seed=spec.seed, entities=entities)
