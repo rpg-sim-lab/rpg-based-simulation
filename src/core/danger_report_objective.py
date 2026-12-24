@@ -1,0 +1,29 @@
+"""The reads of a heard or reported answer that need no judgement, in the lowest layer so that systems, ai and engine share one definition of each.
+
+The judgement (would the subject still answer the report) stays in ``src.engine.danger_reports``."""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from src.core.strategic import GoalKind, ObjectiveKind
+
+if TYPE_CHECKING:
+    from src.core.cognition import DangerReport
+    from src.core.state import EntityState
+    from src.core.strategic import ObjectiveState, ProjectState
+
+
+def report_target_id(report: "DangerReport") -> str:
+    """The objective target that stands for ``report``, built only from fields that never change, so an in-place upgrade does not orphan it. Matched by comparing, never parsed."""
+    return f"danger:{report.kind.value}:{report.affected_id}:{report.first_tick}"
+
+
+def is_report_objective(project: "ProjectState", objective: "ObjectiveState") -> bool:
+    """True for the step of a heard or reported answer: an engage project walking to a place, naming no body."""
+    return (project.kind == GoalKind.COMBAT_ENGAGE and objective.kind == ObjectiveKind.REACH_LOCATION
+            and objective.target_entity_id is None and objective.target_position is not None)
+
+
+def has_new_report(entity: "EntityState", tick: int) -> bool:
+    """True on the first tick a new report is in state, which is when the strategic pass weighs it."""
+    return entity.cognition.memory.has_danger_report_from(tick - 1)

@@ -38,3 +38,8 @@ DEFAULT_READINESS_SPEED: float = 10.0
 # (`ProjectState.cleared_since`; a returning threat restarts the window, a suspension restarts it on resume).
 CLEAR_TICKS: int = 200
 RETREAT_ARRIVAL_RADIUS: float = 1.0
+
+# Witnessed-combat's own perception radius -- the same 10.0 units Sec 13.1 already establishes
+# for passive observation (SimulationDomainLogic.get_neighbor_view()), applied here to a
+# real fight's participant positions instead of to the observer's own idle scanning (Sec 13.7).
+WITNESSED_COMBAT_RADIUS = 10.0

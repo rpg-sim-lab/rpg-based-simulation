@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-EACH-OFF-FEATURE-FLAG-GETS-A-VERDICT-ON-RETIRE-REWORK-OR-SWITCH-ON
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,13 @@ tags: []
 Each of the 17 off feature flags gets a recorded verdict: switch on, rework or cut
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Folded into TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS on 2026-12-09 (#1045 7539452891), which is now closed with a verdict for all 17 flags (#1093 8026826158; rows F1 to F17 of its stored verdicts.md, read on commit c5a1ed39c).
 
 ## Tier
 standard
@@ -76,9 +82,13 @@ Evidence, then a designer draft, then the owner's verdicts.
 Docs only.
 
 ## Implementation Notes
+None.
 
 ## Test Summary
+No tests: records only.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed into the wider verdict pass; nothing was done here.
