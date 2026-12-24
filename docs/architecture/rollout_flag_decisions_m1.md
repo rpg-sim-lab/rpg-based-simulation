@@ -583,7 +583,7 @@ final answer, even on a narrowly-scoped "is this dead" question.
 Separately, three independent hardcoded copies of the `_DELIBERATE_ON_DEFAULT_FLAGS` allowlist
 were found across the test suite (`tests/unit/config/test_phase10_feature_flags.py`,
 `tests/integration/test_scenario_feature_flag_defaults.py`,
-`tests/certification/test_phase10_enhanced_determinism_parity.py`) — each explicitly documented as
+`tests/certification/test_enhanced_determinism_parity.py`) — each explicitly documented as
 "kept in sync" with the others, none actually enforced to be in sync by any single source of
 truth. All three were updated to add the 2 new flags; this is a real, disclosed architectural
 smell (three manually-synchronized copies of the same allowlist) worth a future consolidation

@@ -140,13 +140,7 @@ xp = round_half_up(kill_xp_bonus * clamp(victim_level / killer_level) * clamp(ba
 
 Every number is data (`data/content/progression/progression_settings.yaml`); a fight's survivors also gain fight XP when it closes (Bible ch01 §5).
 
-**Gold** is unchanged: `CombatRewardClassificationService.classify_defeated_target()` first tries the faction relation projection via
-`FactionSemanticsService.is_hostile_compat()` with `combat_engaged=True` (hostile by faction: `gold_multiplier=5`), then falls back by `EntityRole`
-(`MONSTER` ×5, `HERO` ×50, other ×0); the classification no longer carries an XP multiplier.
-
-```
-gold_gain = defender.identity.evolution_level * classification.gold_multiplier
-```
+**Gold**: no kill creates coin, an AoE kill included (EXCH-02, decision 38; owner #1093 8025134361); the dead body's own coin is looted.
 
 Outcome: a lethal attack (`is_lethal=True`) is `KILL`; a non-lethal attack (e.g. an opportunity attack) that
 reaches 0 HP is terminal `DEFEAT`. No role is exempt: hero `REBIRTH`/`PERMADEATH` and the `generation`
@@ -160,7 +154,7 @@ counter were retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`
 - **Primary target:** full formula damage (Steps 1–5 above)
 - **Splash victims** (enemy faction, within radius, with LOS from target_pos): `splash_damage = attacker.combat.atk // 2`, minimum 1
 - **Friendly fire:** faction-matched entities are skipped entirely
-- AoE bypasses faction-relation classification in rewards — XP/gold use hardcoded ×10/×5 multipliers, not `CombatRewardClassificationService`
+- **Rewards:** each kill pays the same kill XP as any other kill (`kill_xp`) and no coin
 
 ---
 
@@ -247,7 +241,7 @@ Wound check: 45 > 80 * 0.25 = 20.0? Yes → wound inflicted
 |---|---|
 | `src/engine/combat.py` | `CombatResolutionSystem` — primary damage formula |
 | `src/engine/combat.py:583` | `_get_wound_infliction()` — wound threshold (25%) |
-| `src/engine/combat_rewards.py` | `CombatRewardClassificationService` — XP/gold classification |
+| `src/progression/combat_xp.py` | `kill_xp()` — the kill bonus |
 | `src/engine/rpg_depth.py` | `StaminaService.get_exhaustion_multiplier()` — stamina ATK modifier |
 | `src/progression/leveling.py` | `LevelingService.recalculate_combat_stats()` — broken equipment zero-out |
 

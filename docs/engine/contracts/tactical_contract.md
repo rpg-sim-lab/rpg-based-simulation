@@ -111,6 +111,10 @@ branch (`evaluate_entity_intent`). Resolution order:
    Mirrors `StrategicIntelligenceSystem._resolve_active_objective()`'s own "detour" case, which
    already prefers `target_position` this same way.
 
+**A finished objective gives no direction (`TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT`).**
+A `RESOLVED` or `FAILED` objective resolves to no position, so steps 1-3 and the typed entity target do not apply to it
+(law and limits: `docs/mechanics/04_strategic_cognition.md` §1).
+
 **Typed entity target (`TCK-20261002-COMBAT-OBJECTIVE-TARGETS-ENTITY-VIA-FIXED-POINT-AND-NEVER-TERMINATES`).**
 When `obj.target_entity_id` is set, resolution **precedes** steps 1-3 and replaces them: the position is the
 live entity's `navigation.position` from `state.entities`; a dead or missing entity yields

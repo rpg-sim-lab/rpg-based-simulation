@@ -164,7 +164,7 @@ assert the final hash (and the trail, Mode 3) only.
 
 No events digest was found (a grep of `tests/`, `tests/certification/` and `tools/` by perf-planner; absence from a grep is
 not proof). Events are checked by counts only: the ledger tally `arm_child.py:35-36` (`LEDGER_TALLY`, compared by
-`paired.py`), the gate rows at `rpg_gate_run.py:47`, and `test_phase28_observability_determinism.py`, which checks only the
+`paired.py`), the gate rows at `rpg_gate_run.py:47`, and `test_observability_mode_determinism.py`, which checks only the
 final hash and that the file was written. **Event-content equality is a gap, not a case**: if the suite needs it, it needs a
 new digest, which this design does not propose.
 
