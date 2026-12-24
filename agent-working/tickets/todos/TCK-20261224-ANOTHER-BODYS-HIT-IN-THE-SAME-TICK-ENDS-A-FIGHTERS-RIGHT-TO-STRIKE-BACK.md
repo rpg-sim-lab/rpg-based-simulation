@@ -39,6 +39,8 @@ A person and a wild animal may strike each other when one hunts the other or whe
 
 Seen in a staged scene (real kernel, default flags, seed 42, one tick): two guards beside a wolf, the wolf's record naming both guards for the tick before, all three with a swing ready. The wolf survived the first guard's hit, and the second guard was refused. How often a real world reaches this is not measured.
 
+The record keeps one striker per tick unless the hit was a group hit. The danger reports of #1308 already name every striker of a tick, so the facts are available elsewhere.
+
 ## Scope
 - CONFLICT-03: permission belongs to the pair, so another body's hit must not end it.
 - A group hit already records every attacker (divergence 2.148). Two separate hits in one tick, or a later hit inside the recent-hit window, are the gap.
