@@ -130,13 +130,17 @@ def test_combat_retreat_scorer(base_state):
     score_coward = scorer.score(coward_entity, state)
     
     # A flee bid is the danger, or the share of it that the strike weight leaves: bravery lowers it only where the brave one's strike is the larger.
-    bids = decide(brave_entity, state, read_danger(brave_entity, state)).answers
     assert score_coward.utility > 0
     assert score_coward.utility >= score_brave.utility
-    if bids.strike is not None and bids.strike > bids.flee:
-        assert score_coward.utility > score_brave.utility
     assert score_brave.target_id == "town_center"
     assert score_brave.target_pos == (0.0, 0.0)
+
+    # The same wounded pair, now much the stronger of the two sides, so that the brave one's strike outbids its flight.
+    brave_strong, coward_strong = (replace(e, combat=replace(e.combat, atk=400)) for e in (brave_entity, coward_entity))
+    strong_state = replace(state, entities={1: brave_strong, 2: hostile, 3: coward_strong})
+    bids = decide(brave_strong, strong_state, read_danger(brave_strong, strong_state)).answers
+    assert bids.strike is not None and bids.strike > bids.flee, f"the scene must make the brave one's strike the larger: {bids}"
+    assert scorer.score(coward_strong, strong_state).utility > scorer.score(brave_strong, strong_state).utility
 
 
 def test_recover_scorer(base_state):

@@ -218,12 +218,14 @@ def test_low_safety_pressure_does_not_trigger_retreat():
     warrior = _hero(1, pos=(0.0, 0.0))
     attacker = _monster(2, pos=(1.0, 0.0))
 
-    state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: warrior, 2: attacker})
+    # A way out, so a move away could be chosen: with none the row could not fail.
+    region = RegionState(id="field", name="Field", bounds=(-40, -40, 40, 40))
+    state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: warrior, 2: attacker}, regions={"field": region})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, warrior)
 
     reason = ((update.task.payload_set if update.task else None) or {}).get("reason", "")
-    assert reason != "FLEE_THREAT", \
-        "Low-safety entity should not trigger safety retreat"
+    assert reason not in ("FLEE_THREAT", "KEEP_DISTANCE"), \
+        f"Low-safety entity should not move away from an idle hostile, got {reason!r}"
 
 
 # ---------------------------------------------------------------------------

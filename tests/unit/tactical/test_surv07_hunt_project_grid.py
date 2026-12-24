@@ -112,9 +112,10 @@ def test_combat_engage_project_on_prey_by_a_hungry_hunter_strikes_it_at_one_tile
     assert payload.get("action") == "ATTACK" and payload.get("target_id") == prey.id, f"got {payload}"
 
 
-def test_a_starving_wolf_beside_prey_gets_the_hunt_project_and_strikes_it(world):
-    """Nothing is struck without a chosen fight: the strategic pass gives the wolf the hunger project on the prey, and the brain strikes it."""
-    wolf = _at(_species(world, "wolf"), 30.0, 30.0)
+@pytest.mark.parametrize("sp", ["wolf", "spider"])
+def test_a_starving_meat_eater_beside_prey_gets_the_hunt_project_and_strikes_it(world, sp):
+    """Nothing is struck without a chosen fight: the strategic pass gives the hunter the hunger project on the prey, and the brain strikes it."""
+    wolf = _at(_species(world, sp), 30.0, 30.0)
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=STARVING_HUNGER, sleep_debt=0.0))
     prey = _at(_species(world, "small_plant_eater"), 31.0, 30.0)
     state = replace(world, entities={wolf.id: wolf, prey.id: prey}, world_time=DAY_WORLD_TIME)
@@ -130,7 +131,7 @@ def test_a_starving_wolf_beside_prey_gets_the_hunt_project_and_strikes_it(world)
             struck = struck or (quarry is not None and quarry.combat.last_attacker_id == wolf.id)
     finally:
         kernel.shutdown()
-    assert hunted and struck, f"hunt project on the prey: {hunted}; prey struck by the wolf: {struck}"
+    assert hunted and struck, f"hunt project on the prey: {hunted}; prey struck by the {sp}: {struck}"
 
 
 def test_pressing_sleep_only_with_prey_in_view_does_not_engage_it(world):

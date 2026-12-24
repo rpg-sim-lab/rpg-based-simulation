@@ -79,15 +79,10 @@ def _payload(subject, hostile, regions=None):
     return (update.task.payload_set or {}) if update is not None and update.task is not None else {}
 
 
-def _reason(subject, hostile):
-    return _payload(subject, hostile).get("reason")
-
-
 # --- the defect: a trait must not decide flight on sight ------------------------------------------------------
 
 def test_a_cautious_subject_at_full_health_does_not_flee_a_distant_untargeting_hostile():
-    reason = _reason(_cautious(), _hostile((8.0, 0.0)))
-    assert reason != "FLEE_THREAT"
+    assert _payload(_cautious(), _hostile((8.0, 0.0)), _OPEN_GROUND).get("reason") != "FLEE_THREAT"
 
 
 def _struck(subject, tick=1):
@@ -111,7 +106,7 @@ def test_a_hitter_out_of_its_own_range_and_beyond_threat_range_is_not_fled():
 
 def test_a_still_targeter_at_that_distance_is_not_a_present_threat_and_the_subject_does_not_flee_it():
     """PERC-02b known limit (divergence 2.211): a hostile whose task names the subject but which has neither closed nor struck is not coming for it yet."""
-    assert _reason(_cautious(), _hostile((8.0, 0.0), targeting=1)) != "FLEE_THREAT"
+    assert _payload(_cautious(), _hostile((8.0, 0.0), targeting=1), _OPEN_GROUND).get("reason") != "FLEE_THREAT"
 
 
 @pytest.mark.parametrize("name,subject,hostile,reason", [
