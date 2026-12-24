@@ -72,6 +72,7 @@ Same shape as XP step 2, for gold.
 Revert the PR.
 
 ## Implementation Notes
+- 2026-12-24 (rpg-planner), scope cut after a read by rpg-implementer-ubuntu-3 on main 99249d9f9 (inspected): the gold fields and `combat_rewards.py` have no reader that matters, so they are deleted. The area attack's `evolution_level * 5` (combat.py:471, :532) reads no role or kind name, and nothing in src or data proposes AOE_ATTACK. It is not re-keyed. Deleting it would bring forward the milestone 2 step in the owner's Q8(a) (#715 6937049127), so the owner is asked through the lead. Until the answer it stays as it is, and acceptance criterion 2 does not apply to it.
 
 ## Test Summary
 

@@ -59,6 +59,8 @@ Most are still alive at the end: 3,100 ticks at maximum hunger does not kill the
 3. Group the bodies by cause. Each cause becomes a fix ticket here or is linked to an open one.
 4. Say whether V9's K and the starving damage agree with SURV-02 (staged starvation).
 
+5. Added 2026-12-24 by rpg-planner: include the unresolved crossings of the hunger kit (a body reaches hunger 95 and has no backed meal after it). Read from the table of q92 (rpg-measure/leash-r1/hunger_rows_v2/table.out, sha256 4b3e1110, base f5eabfcb3, 7,200 ticks), equal on base and head: urban_political has 13 humans at seed 123 and 10 at seed 456, with 0 starvation deaths. It is an older main; count again before tracing.
+
 ## Out of Scope
 - Changing K, the starving line or the damage rate to make the row pass.
 - The V3 rows (TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS).

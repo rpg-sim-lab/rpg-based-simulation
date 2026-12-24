@@ -1,0 +1,10 @@
+{"ts":"2026-12-23T03:43:31.982883Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/nightly-batch.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T03:45:38.068583Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T03:45:38.068583Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/slow-regression.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T03:45:38.068583Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/rpg-stage.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T03:45:48.644952Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/slow-regression.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T06:07:25.108397Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T06:07:25.108397Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T18:37:44.963143Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T18:40:05.398509Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/test.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-23T19:40:03.578383Z","event":"governing_edit_attempt","seat":"lead-planner","path":".github/workflows/deploy-docs.yml","basis":"mention","attempt":true}

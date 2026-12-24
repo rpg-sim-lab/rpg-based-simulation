@@ -43,6 +43,7 @@ Restate each place against `src/world/births.py`, and check that every test cite
 - `docs/parity_ledger/social_narrative.yaml` line 4075
 - `docs/parity_ledger/strategic_cognition.yaml` lines 4272-4295, including a `test_path` into the deleted `test_reproduction_humanoid_cadence.py`
 - `docs/parity_ledger/substrate.yaml` line 5283
+- `docs/parity_ledger/world_dynamics.yaml`: WORLD-120, whose two cited nodes are in `tests/unit/world/test_natural_creature_reproduction.py`, deleted in #1019 (6331ff211); restate the row against `src/world/births.py`
 
 Line numbers are as of the R3b branch on 2026-12-22.
 
