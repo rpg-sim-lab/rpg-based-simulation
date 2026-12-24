@@ -94,6 +94,8 @@ Two rules in `src/engine/closing_step.py`, for pursuit, intercept and bracketing
 - B: the step is refused by a same-tick claim on a tile orthogonally beside the target: wait instead of sidestepping, only below wait count 2 (the reroute rung).
 Scope item 3 (frequency counts on standard worlds) is not done: before/after counts are waived (#1093 8024911069).
 
+Tuning-literal ruling (rpg-planner, on the #1312 red): "Class law, reference bible. The value is not new: the congestion ladder on main already reroutes at wait_count >= 2, and your PR gives that number one name that both places read." Condition: the Bible states it (02 combat laws).
+
 ## Test Summary
 `tests/unit/engine/test_closing_bodies_meet.py`: the real kernel with default flags, hero against monster, row, column and diagonal pairs and the recorded three-body shape, each with a rules-off control; the arrival pair mirrored so each kind holds once. Run by CI on PR #1312; no full-world run (#1093 8024911069).
 

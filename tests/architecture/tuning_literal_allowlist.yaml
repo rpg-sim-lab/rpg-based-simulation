@@ -209,6 +209,7 @@ rows:
 - {file: src/engine/checkpoint_fields.py, symbol: fill_missing_fields, value: 5, count: 1, class: unruled}
 - {file: src/engine/checkpoint_schema.py, symbol: check_schema, value: 5, count: 1, class: unruled}
 - {file: src/engine/checkpoint_schema.py, symbol: read_header, value: 4, count: 1, class: unruled}
+- {file: src/engine/closing_step.py, symbol: REROUTE_WAIT_COUNT, value: 2, count: 1, class: law, bible: "02_combat_laws, Two Closing Bodies Meet"}
 - {file: src/engine/cognition.py, symbol: AppraisalSystem.evaluate_emotional_state, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/cognition.py, symbol: AppraisalSystem.evaluate_emotional_state, value: 0.2, count: 1, class: unruled}
 - {file: src/engine/cognition.py, symbol: AppraisalSystem.evaluate_emotional_state, value: 0.4, count: 1, class: unruled}

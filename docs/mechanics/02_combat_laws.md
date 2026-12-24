@@ -256,7 +256,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     `in_attack_reach` with the effective range), the body does not step, and this is an arrival, not congestion (no wait, oscillation or failure count); the
     held move then ends by the completion rule. Second, *wait out a claim*: when the step is refused because another mover claimed the tile this tick, and that
     tile is orthogonally beside the target (so it touches both bodies), the body waits instead of sidestepping. The wait counts in `wait_count`, and from
-    wait count 2 the ladder runs unchanged.
+    wait count 2 the ladder runs unchanged. A blocked body reroutes from its second wait on, and a closing body waits out a same-tick claim
+    only below that count.
 *   **An Action Task Does Not Walk**: movement runs on `navigation.target`, whatever the task kind, so an entity that holds an
     action task (`ENTITY_ACT` with a payload: ATTACK, SKILL, INTERACT, HOLD) must not keep walking on a target an earlier
     decision left behind. The ATTACK and SKILL emissions clear the navigation target (`tactical.py`); an entity holding an action
