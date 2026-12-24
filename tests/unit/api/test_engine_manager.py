@@ -7,8 +7,10 @@ Covers:
 - `is_thread_alive` reflecting the real background thread's lifecycle.
 - `get_health_status()`'s three states: unhealthy (dead thread), degraded (stale tick while
   alive and not paused), ok (healthy, or paused-but-stale which must NOT be degraded).
-- `total_spawned`/`total_deaths` incremented once per tick via a new_ids/dead_ids set-diff on
-  `state.entities.keys()`, and zeroed by `reset()`.
+- `total_spawned` incremented once per tick via a new-ids set-diff on `state.entities.keys()`;
+  `total_deaths` counting each body once, when first seen dead (TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES);
+  both zeroed by `reset()`.
+- the after-tick step settling a chronicle death row's late cause from the body's death record.
 """
 import dataclasses
 import time
@@ -216,7 +218,7 @@ def test_total_deaths_does_not_count_a_removal_without_a_mortality_event():
     assert manager.total_deaths == 0
 
 
-def test_total_deaths_counts_a_living_body_removed_with_a_mortality_event():
+def test_total_deaths_never_counts_a_living_body_removed_even_with_a_mortality_event():
     manager = V2EngineManager(PROD_DEFAULT, seed=42)
     victim = _living_id(manager._kernel._state)
 
@@ -226,7 +228,23 @@ def test_total_deaths_counts_a_living_body_removed_with_a_mortality_event():
         return dataclasses.replace(st, entities={k: v for k, v in st.entities.items() if k != victim})
 
     _run_steps(manager, [remove])
-    assert manager.total_deaths == 1
+    assert manager.total_deaths == 0
+
+
+def test_after_a_tick_an_unknown_death_cause_is_settled_from_the_death_record():
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    victim = _living_id(manager._kernel._state)
+
+    def die(st):
+        manager.chronicle.on_events([SimulationEvent(event_type="body_died", event_category="lifecycle", tick=st.tick + 1, entity_id=victim,
+                                                     severity="INFO", source_system="test", message="", payload={"cause": "unknown"})])
+        body = _kill_in_place(st.entities[victim])
+        body = dataclasses.replace(body, lifecycle=dataclasses.replace(body.lifecycle, death_reason="HAZARD"))
+        return dataclasses.replace(st, entities={**st.entities, victim: body})
+
+    _run_steps(manager, [die])
+    rows = [r for d in manager.chronicle.days()[0] for r in d.rows.values() if r.body_id == victim]
+    assert [r.cause for r in rows] == ["HAZARD"]
 
 
 def test_total_deaths_does_not_count_a_body_already_dead_at_build():

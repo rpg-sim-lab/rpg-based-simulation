@@ -1,8 +1,9 @@
 """The live server's death total: each body counted once, when it dies (TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES).
 
 A body that dies stays in the state as a corpse (``combat.alive`` False), so diffing the entity ids, as the manager used to, missed every death in
-place. This tally counts a body when it is first seen dead; a later removal of a counted body is not counted again; a removed body never seen
-dead is counted only when that tick's ``demographic_mortality`` names it. Bodies already dead in the built world are not deaths of this run.
+place. This tally counts a body when it is first seen dead, and only then: a later removal of a counted body is not counted again, and a body
+removed without ever being seen dead (a living body, or one killed and removed in the same tick) is never counted. Bodies already dead in the
+built world are not deaths of this run.
 
 ``total_deaths`` does not read the DeathLedger: the ledger counts deaths by cause, but a runtime profile can switch it off, so the two are kept apart.
 Read-model state only: it never writes the simulation state.
@@ -29,17 +30,13 @@ class DeathTally:
         self._counted = {eid for eid, ent in state.entities.items() if _is_dead(ent)}
         self.total = 0
 
-    def observe(self, before_ids: Iterable[int], state: Any, mortality_ids: Set[int]) -> int:
-        """Count this tick's deaths from the ids present before it, the state after it and the tick's mortality ids; returns the count added."""
+    def observe(self, before_ids: Iterable[int], state: Any) -> int:
+        """Count the bodies first seen dead in the state after a tick; ``before_ids`` (ids present before it) only lets removed bodies be forgotten."""
         added = 0
         for eid, ent in state.entities.items():
             if eid not in self._counted and _is_dead(ent):
                 self._counted.add(eid)
                 added += 1
-        for eid in set(before_ids) - set(state.entities):
-            if eid in self._counted:
-                self._counted.discard(eid)
-            elif eid in mortality_ids:
-                added += 1
+        self._counted.difference_update(set(before_ids) - set(state.entities))
         self.total += added
         return added

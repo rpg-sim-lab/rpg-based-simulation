@@ -29,7 +29,10 @@ OrdinalKey = Tuple[int, str, int]
 
 @dataclass(frozen=True)
 class ChronicleRow:
-    """One line of a day: a death, a birth or a trade. ``key`` is an identity only; rows sort by ``(tick, seq)``."""
+    """One line of a day: a death, a birth or a trade. ``key`` is an identity only; rows sort by ``(tick, seq)``.
+
+    ``other_is_killer`` says a death's ``other_body_id`` came from a kill event (the attacker of the lethal hit), not the stand-in last attacker.
+    """
 
     key: str
     day: int
@@ -43,6 +46,7 @@ class ChronicleRow:
     parent_ids: Tuple[int, ...] = ()
     source: Optional[str] = None
     side: Optional[str] = None
+    other_is_killer: bool = False
 
 
 @dataclass
@@ -86,8 +90,10 @@ def _row(kind: RowKind, tick: int, seq: int, body_id: int, ordinals: Dict[Ordina
 
 
 def _death_row(death: _Death, body: int, ordinals: Dict[OrdinalKey, int]) -> ChronicleRow:
-    other = death.killer if death.killer is not None else death.last_attacker
-    return _row("death", death.tick, death.seq, body, ordinals, cause=death.cause or UNKNOWN_CAUSE, other_body_id=other, hazard_kind=death.hazard_kind)
+    killer_named = death.killer is not None
+    other = death.killer if killer_named else death.last_attacker
+    return _row("death", death.tick, death.seq, body, ordinals, cause=death.cause or UNKNOWN_CAUSE, other_body_id=other, hazard_kind=death.hazard_kind,
+                other_is_killer=killer_named)
 
 
 def _other_row(event: Any, tick: int, seq: int, body: int, ordinals: Dict[OrdinalKey, int]) -> Optional[ChronicleRow]:

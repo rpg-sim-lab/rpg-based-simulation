@@ -24,17 +24,23 @@ This document defines the supported network and system interfaces for the engine
       the last 3 days' deaths (with cause and killer or last attacker), births (parents or source) and shop trades (bought or sold), as plain
       rows in tick order. A day is `tick // TICKS_PER_DAY`, as `/stats` world_day. Each day's header gives `covers_from_tick` (the build tick on
       the day a world is built or reset), `source` (`off` when observability mode is OFF: no events exist), row counts, `rows_dropped` by kind
-      and `listener_errors`. A full day (2000 rows) drops trades before deaths and births; a day past the third drops the oldest day whole.
-      A cause still `unknown` when a death lands is settled once, from the body's death record, within the next 3 ticks (the record lags by
-      at most a tick); a cause never settled stays `unknown`, and a row never changes at read time. Paging during a full day that evicts a
-      trade shifts later offsets, so a reader can skip or repeat a row.
+      and `listener_errors`; the day list also gives `days_dropped`, the count of whole days dropped since the world was built or reset. A
+      full day (2000 rows) drops trades before deaths and births; a day past the third drops the oldest day whole. A dropped death is still
+      remembered for its body, so a later event for that body neither counts a second drop nor makes a row in a later day.
+      A cause still `unknown` when a death lands is settled once, from the body's death record or a later event for the body, within the
+      next 3 ticks (the record lags by at most a tick); a kill event in that window names the killer over the last attacker. After the window
+      nothing changes the row: a cause never settled stays `unknown`, and a row never changes at read time. Paging during a full day that
+      evicts a trade shifts later offsets, so a reader can skip or repeat a row.
       Known limits (TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES): a push shaper that raises on a tick drops
       that tick's kills, births, removals and trades before any listener sees them; with `ENABLE_PUSH_EVENT_SHAPERS` not ON while
       `ENABLE_PUSH_EVENT_SHAPERS_PHASE2` is ON, neither the shaper nor the extractor's rollback emits births or mortality removals, so the
-      chronicle has none (deaths in place and trades still come); a trade carries only bought or sold, not the shop, item or price.
-    - `GET /api/v1/stats` `total_deaths`: each body counted once, when first seen dead (a corpse stays in the state); a later removal of a
-      counted body is not counted again; a removed living body counts only when that tick's `demographic_mortality` names it, so with
-      observability OFF such a removal is not counted.
+      chronicle has none (deaths in place and trades still come); a trade carries only bought or sold, not the shop, item or price; a living
+      body removed with a `demographic_mortality` event gets a death row with that event's cause (`unknown` when it names none) but is not
+      counted in `total_deaths`; an old-age death leaves `combat.alive` true (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE), so it
+      gets no row and no count, or a row and count later under another cause if the body is seen dead afterwards.
+    - `GET /api/v1/stats` `total_deaths`: each body counted once, when first seen dead (a corpse stays in the state), and only then: a later
+      removal of a counted body is not counted again, and a body removed without being seen dead (a living body, or one killed and removed
+      in the same tick) is never counted. Nothing in `src` fills `entities_remove` today, so no run removes a body yet.
 - **Future Parity**: Full metadata and map routes will be recovered in subsequent phases if required for specific cutover scenarios.
 
 ## 2. WebSocket Protocol (BWS)

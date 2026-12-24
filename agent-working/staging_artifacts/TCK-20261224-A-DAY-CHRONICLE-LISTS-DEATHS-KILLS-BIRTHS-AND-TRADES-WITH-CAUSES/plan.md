@@ -63,9 +63,8 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
   - keep `_counted_dead: set[int]`, seeded in `_build` with every body already dead in the built state (not a death of this run);
   - after each tick, every body with `combat.alive` False that is not in the set is counted and added;
   - a removed id already in the set is not counted again and leaves the set;
-  - a removed id not in the set is counted only if this tick's events hold a `demographic_mortality` for it (the store notes those ids);
-  - any other removal is not a death.
-  - Limit: with observability OFF there is no mortality event, so an alive body removed by mortality is not counted. Nothing writes `entities_remove` today, so this path has no producer yet; the existing records do tell a mortality removal from any other removal.
+  - a removed id never seen dead is not counted, `demographic_mortality` or not (that event fires for any living body removed without a combat update); the store notes no ids for the total.
+  - Limits: a living body removed with a `demographic_mortality` event still gets a death row (cause from the event, else "unknown") but no count; a body killed and removed in the same tick is not counted. Nothing in src fills `entities_remove` today, so no run removes a body yet.
 
 ## Tests
 - Criterion 1, real kernel, read through the route (presenter-shaped rows, no domain object):
@@ -88,8 +87,7 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
 - Criterion 3: the same ticks with and without the store's listener give an equal canonical state hash.
 - Criterion 6, real kernel through `GET /api/v1/stats`:
   - a body that dies in place is counted once;
-  - a body that dies and is removed on a later tick is counted once (removal through a test-built StateUpdate on a real kernel, since nothing writes it in a run);
-  - a removal with no mortality event is not counted;
+  - the real-kernel /stats test covers the death in place; "removed later" (counted once) and "a living body removed, mortality event or not, is not counted" stay unit tests on the manager, because nothing in src fills `entities_remove` today, so no real run can remove a body;
   - a body already dead when the world is built or reset is not counted.
 - Existing: tests/unit/api read-model and route tests, tests/api/test_paged_logic.py.
 
@@ -100,3 +98,12 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
 
 ## Out of scope (from the ticket)
 No simulation, cognition or emitted-event change; no frontend file. Adding a shop id or item to the trade events is an event change, so I report it to rpg-planner instead.
+
+## Review fixes (rpg-planner-ubuntu review of a9d68617f)
+1. `total_deaths` counts a body only when first seen dead; `DeathTally.observe` and the store no longer take or produce mortality ids (the `demographic_mortality` branch counted any living body removed). Chronicle rows from `demographic_mortality` are kept.
+2. `_merge_death` applies the `SETTLE_TICKS` window: a later event for the body past it changes nothing (a cause 490 ticks later had rewritten "unknown").
+3. A manager test fails if `settle_pending` is dropped from `_after_tick_records`.
+4. A death dropped from a full day is still remembered for its body, so its later kill neither counts a second drop nor makes a row in the next day.
+5. A kill event's `killer_id` is the attacker of the lethal hit; `last_attacker_id` is the death record's stand-in. Inside the window a later kill event now names the killer over the stand-in (`ChronicleRow.other_is_killer`, not presented).
+6. Doc limit: an old-age death leaves `combat.alive` true (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE), so no row and no count, or both later under another cause.
+7. `days_dropped` documented; the test_engine_manager.py module docstring no longer describes the old id comparison.

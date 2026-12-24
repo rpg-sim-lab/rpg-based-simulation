@@ -375,7 +375,7 @@ class V2EngineManager:
     def _after_tick_records(self, before_ids: set, state: AuthoritativeState) -> None:
         """Engine thread, after a tick: count its deaths, list its day and settle late causes of death rows."""
         with self._state_lock:
-            self._death_tally.observe(before_ids, state, self._chronicle.mortality_ids(state.tick))
+            self._death_tally.observe(before_ids, state)
         self._chronicle.open_day(state.tick)
         self._chronicle.settle_pending(state.tick, _death_lookup(state))
 

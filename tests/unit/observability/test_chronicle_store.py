@@ -170,7 +170,28 @@ def test_a_body_gone_before_settling_stays_unknown(store):
     assert _rows(store)[0].cause == "unknown"
 
 
-def test_mortality_ids_are_those_of_the_asked_tick(store):
-    store.on_events([_ev("demographic_mortality", 8, 6, kind="human", cause="OLD_AGE")])
-    assert store.mortality_ids(8) == {6}
-    assert store.mortality_ids(9) == set()
+def test_a_later_event_past_the_settle_window_changes_nothing(store):
+    store.on_events([_died(4, 1, cause="unknown")])
+    late = 4 + chronicle_store.SETTLE_TICKS + 1
+    store.on_events([_died(late, 1, cause="STARVATION", attacker=7), CombatKillEvent(tick=late, entity_id=1, killer_id=9)])
+    rows = _rows(store)
+    assert [(r.cause, r.other_body_id) for r in rows] == [("unknown", None)]
+
+
+def test_a_later_kill_event_names_the_killer_over_the_last_attacker(store):
+    store.on_events([_died(4, 1, attacker=7)])
+    store.on_events([CombatKillEvent(tick=5, entity_id=1, killer_id=9)])
+    store.on_events([CombatKillEvent(tick=6, entity_id=1, killer_id=8)])
+    row = _rows(store)[0]
+    assert (row.other_body_id, row.other_is_killer) == (9, True)
+
+
+def test_a_dropped_death_is_remembered_so_a_later_kill_is_neither_dropped_again_nor_moved_to_the_next_day(store, monkeypatch):
+    monkeypatch.setattr(chronicle_store, "MAX_ROWS_PER_DAY", 1)
+    store.on_events([_died(TICKS_PER_DAY - 2, 1)])
+    store.on_events([_died(TICKS_PER_DAY - 1, 2)])
+    store.on_events([CombatKillEvent(tick=TICKS_PER_DAY - 1, entity_id=2, killer_id=3)])
+    store.on_events([CombatKillEvent(tick=TICKS_PER_DAY, entity_id=2, killer_id=3)])
+    assert store.day(0).rows_dropped == {"death": 1}
+    next_day = store.day(1)
+    assert next_day is None or not next_day.rows
