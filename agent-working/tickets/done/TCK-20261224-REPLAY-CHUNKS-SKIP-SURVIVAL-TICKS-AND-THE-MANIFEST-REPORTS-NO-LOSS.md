@@ -95,10 +95,10 @@ Run metadata in the replay manifest only, written at finalize. No simulation sta
 `GovernorPolicy.from_mode(SURVIVAL)` sets `replay_allowed=False`. The kernel then skips both emits, and `ReplayManager.emit` would return early too. The manifest's `dropped_events` is only the buffer's truncation counter, so none of this is reported.
 
 ## Approach
-`ReplayManager.on_tick_end` runs on every tick, also in SURVIVAL. Let it note a tick for which nothing was recorded and extend the current missing range; `finalize` writes the ranges. This covers every cause, not only SURVIVAL.
+`ReplayManager.on_tick_end` runs on every tick, also in SURVIVAL. It notes a tick whose `REFINED_UPDATE` was not kept and extends the current missing range; `finalize` writes the ranges (`ticks_without_replay`), the chunks that were not written (`unwritten_chunks`, with ticks and cause) and `metrics.evicted_events`. This covers every cause, not only SURVIVAL. Manifest ticks become the tick that ran; the rotation points do not move.
 
 ## Revert Path
-Revert the PR. The manifest fields are additions; chunk files do not change.
+Revert the PR. The new manifest fields are additions. Chunk `start_tick`/`end_tick` change meaning in new manifests (now the tick that ran), so ranges in run folders written before and after differ by the label; chunk files do not change.
 
 ## Implementation Notes
 - Design read by rpg-planner-ubuntu on plan 2189fb2ad: OK after five changes, all taken (plan.md, "Design read"): real ranges 100 then 101 ticks per chunk with the rotation points kept; the TICK_END note; recorded means the REFINED_UPDATE was kept; one `unwritten_chunks` list; a complete-stream rule.
