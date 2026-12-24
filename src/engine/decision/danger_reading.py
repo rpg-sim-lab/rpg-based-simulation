@@ -5,12 +5,14 @@ Apart from ``threat_reading`` because the two lists it reads come from modules t
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, List, Tuple
 
 from src.content.decision_settings import decision_settings
 from src.content.power_settings import power_settings
 from src.core.decision_bids import BidRules, ThreatInput, ThreatStanding, danger
+from src.core.held_intent import HeldAction, SubjectKind
 from src.core.state import EntityState
 from src.engine.body_verdicts import source_identity
 from src.engine.decision.threat_reading import ADJACENT_DISTANCE, WOUNDED_HP_RATIO
@@ -62,17 +64,27 @@ class DangerReading:
 
 def read_danger(entity: EntityState, state: "JudgementContext") -> DangerReading:
     """The subject's threats and danger. A threat is a perceived living body that the catalog calls hostile, that the subject regards as hostile, prey,
-    threatening or one to be wary of, or that struck it within the engagement hold and is within reach whatever the relation. Each is judged once here
+    threatening or one to be wary of, that struck it within the engagement hold and is within reach whatever the relation, or that a held flight still
+    holds against. Each is judged once here
     (``judge_power``); a relation that rests on the appraisal also judges inside it."""
     rules = decision_settings()
     perceived = uncapped_perceived(entity, state)
     listed = _listed_ids(entity, perceived, state)
     hold = engagement_hold_ticks()
+    fled = _fled_from(entity)
     threats: List[PerceivedThreat] = []
     for other in sorted(perceived, key=lambda body: body.id):
+        if not other.combat.alive:
+            continue
         struck = attacked_me_recently(other, entity, state.tick, hold)
-        if other.id in listed or (struck and _in_reach(entity, other, rules)):
-            threats.append(_read_threat(entity, other, state, perceived, struck))
+        kept = other.id in listed or (struck and _in_reach(entity, other, rules))
+        if not (kept or other.id in fled):
+            continue
+        threat = _read_threat(entity, other, state, perceived, struck)
+        if other.id in fled and _flight_holds(entity, threat, state.tick):
+            threats.append(replace(threat, standing=ThreatStanding.ENGAGED))
+        elif kept:
+            threats.append(threat)
     hurt = min(1.0, max(0.0, 1.0 - entity.combat.hp / max(1, entity.combat.max_hp)))
     inputs = tuple(ThreatInput(t.body.id, t.standing, t.band_gap) for t in threats)
     return DangerReading(perceived, tuple(threats), hurt, danger(inputs, hurt, rules))
@@ -84,6 +96,22 @@ def _listed_ids(entity: EntityState, perceived: UncappedPerceived, state: "Judge
     hood = classify_neighbours(entity, living, source_identity(entity), state)
     listed = [*perceived_threats(entity, living), *hood.hostiles, *hood.threatening, *hood.wary]
     return frozenset(body.id for body in listed)
+
+
+def _fled_from(entity: EntityState) -> Tuple[int, ...]:
+    """The bodies a held FLEE names (never a held KEEP_AWAY)."""
+    held = entity.task.held_intent
+    if held is None or held.action is not HeldAction.FLEE or held.subject is None or held.subject.kind is not SubjectKind.BODY:
+        return ()
+    return tuple(int(i) for i in held.subject.ids)
+
+
+def _flight_holds(entity: EntityState, threat: PerceivedThreat, tick: int) -> bool:
+    """A decided flight holds (owner #1093 8025134361) while the pursuer took a recent step closer, at any distance it is perceived at, or while it
+    is within ``THREAT_RANGE`` with a term about it. The subject's own wound is not such a term."""
+    if closed_the_distance(threat.body, entity, tick, within=math.inf):
+        return True
+    return threat.distance <= THREAT_RANGE and (threat.adjacent or coming_for(threat.body, entity, tick) or threat.band_gap < 0)
 
 
 def _in_reach(entity: EntityState, other: EntityState, rules: BidRules) -> bool:
