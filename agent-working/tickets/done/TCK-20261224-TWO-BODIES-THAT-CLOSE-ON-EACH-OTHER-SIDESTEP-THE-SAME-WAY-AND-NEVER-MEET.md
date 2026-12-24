@@ -83,26 +83,29 @@ None expected. A rule that needs memory of the last sidestep must use the existi
 Two bodies that want to fight each other can walk side by side, or swap diagonals, for many ticks and never meet, and take their followers with them.
 
 ## Approach
-A closing body does not step when its target has come into reach this tick, and waits out a same-tick claim beside its target instead of sidestepping.
+A closing body does not step when a target that is closing on it has come into reach this tick, and waits out a same-tick claim beside its target instead of sidestepping.
 
 ## Revert Path
 Revert the PR; no stored field changes.
 
 ## Implementation Notes
 Two rules in `src/engine/closing_step.py`, for pursuit, intercept and bracketing only, on the movement phase's working state, nothing stored (approved by rpg-planner):
-- A: the target has already moved this tick and now stands in attack reach: no step, counted as an arrival (no wait, oscillation or failure).
+- A: the target has already moved this tick, its own held move is a closing move on this body, and it now stands in attack reach: no step, counted as an arrival (no wait, oscillation or failure). A target that only passes by, closes on a third body or flees is stepped after as before (narrowed after a traced hunt: the hunter stopped beside prey walking past).
 - B: the step is refused by a same-tick claim on a tile orthogonally beside the target: wait instead of sidestepping, only below wait count 2 (the reroute rung).
 Scope item 3 (frequency counts on standard worlds) is not done: before/after counts are waived (#1093 8024911069).
 
 Tuning-literal ruling (rpg-planner, on the #1312 red): "Class law, reference bible. The value is not new: the congestion ladder on main already reroutes at wait_count >= 2, and your PR gives that number one name that both places read." Condition: the Bible states it (02 combat laws).
 
 ## Test Summary
-`tests/unit/engine/test_closing_bodies_meet.py`: the real kernel with default flags, hero against monster, row, column and diagonal pairs and the recorded three-body shape, each with a rules-off control; the arrival pair mirrored so each kind holds once. Run by CI on PR #1312; no full-world run (#1093 8024911069).
+`tests/unit/engine/test_closing_bodies_meet.py`: the real kernel with default flags, hero against monster, row, column and diagonal pairs and the recorded three-body shape, each with a rules-off control; the arrival pair mirrored so each kind holds once; a passing, a third-body and a fleeing target are stepped after. `tests/unit/engine/test_held_pursuit_redecided.py` turns the two rules off for its release test and controls, which stage the lock from before them. The live-target scenario counts in two chase arenas, one per pursuer, with a frozen-target control, and keeps the meeting arena without a count: two bodies that close on each other now meet in 3 to 7 pursuit ticks a side. Run by CI on PR #1312; no full-world run (#1093 8024911069).
 
 ## Files Changed
 - src/engine/closing_step.py (new), src/engine/movement.py, src/engine/pipeline_phases/movement.py
 - tests/unit/engine/test_closing_bodies_meet.py (new)
 - docs/mechanics/02_combat_laws.md, docs/combat/combat_movement_overhaul_spec.md
+- tests/unit/engine/test_held_pursuit_redecided.py, tests/mechanic_scenarios/test_entity_target_navigation_tracks_live_position_through_kernel.py
+- registries/mechanisms.yaml (`closing_step.py` cited under `movement`), tests/architecture/tuning_literal_allowlist.yaml
+- tests/unit/tools/test_mechanism_registry_completeness_check.py (main's file plus the owner's floor, #1093 8036690460)
 
 ## Completion Summary
-Two bodies that close on each other now meet: a body whose target came into reach this tick holds, and a step refused by a claim beside the target is waited out below the reroute wait count. Left for the milestone: parity row COMB-012 and a divergence line. Not filed: the yield rung has no claim check of its own (there before this change). Reviews: two read-only passes up to f0f854c83 and one on f0f854c83..dafd3745a.
+Two bodies that close on each other now meet: a body whose target came into reach this tick holds, and a step refused by a claim beside the target is waited out below the reroute wait count. Left for the milestone: parity row COMB-012 and a divergence line. Not filed: the yield rung has no claim check of its own (there before this change). Reviews: two read-only passes up to f0f854c83 one on f0f854c83..dafd3745a, and rpg-planner's read of the narrowed rule at c7015b668.
