@@ -530,7 +530,8 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 
 - A comparison with no winner leaves the decided walk going: a body that H had not struck walks on and may take a free swing.
 - Only the last hit is remembered, so a later small hit replaces a lethal one (one-blow-from-death rule).
-- The designer's probe (1 hp merchant and an idle weaker raider, past one goal pass): if the goal pass makes the merchant choose the raider and strike it, that is stated here with the probe's result. Not yet run.
+- Designer's probe (1 hp merchant and an idle weaker raider, and a 5 hp variant with the raider adjacent): no fight was chosen in these two scenes. In one, food at 140 outbid everything; in the other the merchant died before a goal pass.
+- Known limit: the goal that starts a fight still does not read the body's health.
 - Strict xfail marker of `test_real_campaign_episode_makes_deliberate_attacks` removed: the campaign makes these chosen attacks at seed 42 (ten new swings, decisions as made, not all verified as landed hits): t4 30->42 (chosen), t5 42->30 (answer), t8 15->20 (chosen), t20 40->25 (chosen), t39 14->37 (chosen), t39 44->23 (chosen), t40 23->44 (answer), t46 17->18 (chosen), t60 40->25 (chosen), t68 14->37 (chosen).
 - Delayed close: a running engagement that should end closes only when the strategic pass next evaluates the body.
 - Cost step 0 (the company radius is tested before the perception gate, `power_judgement._company`) speeds up main too, so a head-against-main cost figure holds a gain that main would also get from it.
@@ -543,7 +544,8 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 **PR body lines added** (rpg-planner, 2026-12-25, q505):
 
 - S4: a badly hurt hungry body now strikes the prey it hunts. With the hunger project it hunts the prey (its chosen fight); without one it has no bid until the next goal pass, cornered and unattacked (F3).
-- D3: line pending the trace of a strategic pass that finds the body mid-leg, on the scratch merge with db083b40e. No src term is written before that trace.
+- D3: a strategic pass that finds the body mid-leg, traced on the scratch merge with db083b40e: no write in 476 mid-leg passes. No source term was added.
+- Known failing: four cases of `test_a4_a_resolved_objective_gives_no_direction`, `[6-False-small_plant_eater-45]`, `[6-True-small_plant_eater-43]`, `[6-True-small_plant_eater-44]` and `[6-True-small_plant_eater-45]` (a defect of TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS; the test is not edited and no marker is added).
 
 ## Deviations (q505)
 - AC5 and the two "decided flight holds" tickets: their strict xfail markers and both tickets stay; PR 2 does not close them. Recheck on the merge with #1331.
