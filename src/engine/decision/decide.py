@@ -1,5 +1,5 @@
 """The scored brain's one decision: flight, keeping away and the strikes are built here, the caller's ready proposals join them, and ``choose`` compares.
-The tactical pass is its caller; the goal layer and the router do not read it yet.
+The tactical pass decides with it; the goal layer asks it ``flee_bid`` and ``beats_keeping_away``. The router does not read it.
 
 ``decide`` returns a choice, never an update; ``with_intent`` is the one writer of the held intent. The danger reading is the caller's one
 ``read_danger`` of the same entity and state. Other bodies are read only from that reading's perceived set.
@@ -103,9 +103,25 @@ TieBreak = Callable[["EntityState"], Any]
 def decide(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, others: Sequence[Proposal] = (), tie_break: Optional[TieBreak] = None) -> Decision:
     """Add flight (or keeping away) and the strikes to ``others`` and compare them once. ``others`` are ready proposals, already left out where one is not
     offered. ``tie_break`` orders two bodies of equal strike weight (the lower key is taken)."""
-    answers = _answers(entity, state, reading, tie_break)
+    answers = _answers(entity, state, reading, chosen_target(entity), tie_break)
     choice = choose((*answers.proposals, *others), _held_now(entity, reading), decision_settings())
     return Decision(choice, reading, answers.bids)
+
+
+def flee_bid(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> float:
+    """What flight (or keeping away) wins the comparison at, head start included, or 0 when a strike wins or nothing is worth starting."""
+    winner = _compare_answers(entity, state, reading, chosen_target(entity))
+    if winner is None or winner.proposal.action not in (HeldAction.FLEE, HeldAction.KEEP_AWAY):
+        return 0.0
+    return winner.total
+
+
+def beats_keeping_away(entity: "EntityState", other: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> bool:
+    """True when, with ``other`` as the body chosen to fight, the comparison's winner is the strike on ``other``."""
+    winner = _compare_answers(entity, state, reading, other.id)
+    if winner is None or winner.proposal.action is not HeldAction.STRIKE or winner.proposal.subject is None:
+        return False
+    return other.id in winner.proposal.subject.ids
 
 
 def chosen_in_view(entity: "EntityState", reading: DangerReading) -> bool:
@@ -206,16 +222,26 @@ def _active_project(entity: "EntityState") -> Optional[ProjectState]:
     return project if project is not None and project.status == ProjectStatus.ACTIVE else None
 
 
-def _answers(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, tie_break: Optional[TieBreak] = None) -> _Answers:
+def _compare_answers(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, chosen: Optional[int]) -> Optional[ScoredProposal]:
+    """The winner among the answers to danger and the strikes alone, compared as ``decide`` compares them."""
+    answers = _answers(entity, state, reading, chosen)
+    return choose(answers.proposals, _held_now(entity, reading), decision_settings()).winner
+
+
+def _answers(  # noqa: PLR0913 -- the decision's inputs
+    entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, chosen: Optional[int], tie_break: Optional[TieBreak] = None,
+) -> _Answers:
     """Everything about danger beyond the reading: the way out, caution, the hits counted, and the strikes. A strike answers only the danger of the
     kind of threat it is aimed at: the defence strike takes the danger's share, and a chosen target that is another body bids its motive alone."""
     fled = tuple(t for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW)
     body = _body_inputs(entity, state, reading, [t.body for t in fled])
-    chosen = chosen_target(entity)
     candidates = _candidates(entity, state, reading, chosen)
     defence = _defence_candidate(entity, state, reading, candidates, body, chosen, tie_break)
     rules = decision_settings()
     bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, defence, chosen, rules), rules)
+    if defence is not None and bids.chance_to_get_away == 0.0 and not _cornered_by(entity, state, defence):
+        # With no way to get away the body turns only on a threat engaged with it and in reach: any other gets no share of the danger.
+        bids = answer_bids(0.0, body, _strike_inputs(entity, defence, chosen, rules), rules)
     proposals: List[Proposal] = [_flight_proposal(fled, reading.total, bids)] if fled else []
     if defence is not None:
         proposals.append(_strike_proposal(defence.body, bids))
@@ -287,20 +313,24 @@ def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
     return min((c for c in candidates if c.standing is top), key=order, default=None)
 
 
+def _cornered_by(entity: "EntityState", state: "AuthoritativeState", candidate: _Candidate) -> bool:
+    return candidate.standing is ThreatStanding.ENGAGED and in_swing_reach(state, entity, candidate.body)
+
+
 def _strike_inputs(entity: "EntityState", candidate: _Candidate, chosen: Optional[int], rules: BidRules) -> StrikeInputs:
     other_id = candidate.body.id
     record = entity.combat.fight_record
     taken = 0 if record is None else sum(o.taken for o in record.opponents if o.opponent_id == other_id)
     return StrikeInputs(
         target_id=other_id, standing=candidate.standing, band_gap=candidate.band_gap,
-        motive=_chosen_motive(entity, rules) if other_id == chosen else 0.0,
+        motive=_chosen_motive(entity, rules, other_id) if other_id == chosen else 0.0,
         grudge=entity.social.grudge_history.get(other_id, 0.0), taken_share=taken / max(1, entity.combat.max_hp),
     )
 
 
-def _chosen_motive(entity: "EntityState", rules: BidRules) -> float:
+def _chosen_motive(entity: "EntityState", rules: BidRules, chosen: int) -> float:
     """A hunt bids the hunger project's stored score, capped; any other chosen fight bids the engage motive."""
     project = _active_project(entity)
-    if project is not None and same_kind(project, GoalKind.HUNGER):
+    if project is not None and same_kind(project, GoalKind.HUNGER) and chosen == chosen_target(entity):
         return carry_on_bid(project.kind, project.score, rules)
     return engage_motive(entity)

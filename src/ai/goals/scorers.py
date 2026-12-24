@@ -4,7 +4,11 @@ from typing import Any, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
-from src.ai.goals.present_threat import acting_threat_to, present_threat_to
+from src.ai.goals.present_threat import (
+    acting_threat_to,
+    nearest_worth_engaging,
+    still_worth_engaging,
+)
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach
 from src.content.guild_affinity import guild_settings
@@ -19,11 +23,12 @@ from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import flee_bid
 from src.engine.hostility import is_engaged
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,
-    retreat_pull,
     sleep_pull,
     step_travel_tiles,
 )
@@ -232,7 +237,8 @@ class CombatEngageScorer(GoalScorer):
         ]
         
         base = _engage_base(entity)
-        return _seen_or_reported(entity, state, base, _seen_engage(entity, base, hostiles))
+        worth = nearest_worth_engaging(entity, hostiles, state)
+        return _seen_or_reported(entity, state, base, _seen_engage(entity, base, [] if worth is None else [worth]), neighbors)
 
 
 def _engage_base(entity: EntityState) -> float:
@@ -266,9 +272,12 @@ def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
     )
 
 
-def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: float, seen: GoalScore) -> GoalScore:
-    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it."""
-    answers = reported_dangers(entity, state)
+def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: float, seen: GoalScore, neighbors: list) -> GoalScore:
+    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it.
+    A reported source that is now in view must be worth engaging, like a seen one."""
+    in_view = {n.id: n for n in neighbors}
+    answers = [a for a in reported_dangers(entity, state)
+               if a.report.source_id not in in_view or still_worth_engaging(entity, in_view[a.report.source_id], state)]
     if not answers:
         return seen
     best = max(answers, key=lambda a: (a.factor, a.report.last_tick, -a.report.affected_id))
@@ -285,41 +294,10 @@ def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: floa
 
 class CombatRetreatScorer(GoalScorer):
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        from src.engine.cognition import AppraisalSystem
-        from src.engine.domain_logic import SimulationDomainLogic
-        from src.engine.perceived_neighbours import perceived_neighbours
-
-        neighbors = perceived_neighbours(entity, state, 10.0)
-        region_trauma = SimulationDomainLogic.get_region_trauma(state, entity.navigation.position)
-        
-        emotion = AppraisalSystem.evaluate_emotional_state(
-            entity,
-            neighbors,
-            region_trauma=region_trauma,
-            social_context=entity.social
-        )
-        
-        hp_ratio = entity.combat.hp / max(1, entity.combat.max_hp)
-        if hp_ratio >= 0.5 and not emotion.is_fleeing:
+        bid = flee_bid(entity, state, read_danger(entity, state))  # the brain's own winning flight bid: the goal layer compares and adds nothing
+        if bid <= 0:
             return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=0.0)
-        if not present_threat_to(entity, state):  # a retreat begins on the test it ends on (divergence 2.156, amends 2.76): low hp, dread or is_fleeing alone adopt nothing, the hurt subject re-decides to RECOVER
-            return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=0.0)
-            
-        utility = (1.0 - hp_ratio) * 100.0
-        utility += emotion.panic_level * 50.0
-        utility -= entity.identity.personality.bravery * 30.0
-        
-        utility = max(0.0, utility)
-        base = utility
-        if acting_threat_to(entity, state):  # SURV-07 on the one scale (memo row 88): the wound escalates like a need, but only against a hostile that ACTS on the subject
-            utility = retreat_pull(utility, hp_ratio)
-        return GoalScore(
-            kind=GoalKind.COMBAT_RETREAT,
-            utility=utility,
-            escalation=utility - base,
-            target_id="town_center",
-            target_pos=state.town_center
-        )
+        return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=bid, target_id="town_center", target_pos=state.town_center)
 
 
 class RecoverScorer(GoalScorer):

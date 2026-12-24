@@ -35,6 +35,7 @@ from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical_reflex import note_reflex
+from src.engine.work_shift import shift_held
 
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState, TaskComponent
@@ -147,6 +148,11 @@ def _eat(state: "AuthoritativeState", entity: "EntityState", meal: Meal) -> Enti
     reflex = {SubjectKind.ITEM: ReflexId.EAT_CARRIED, SubjectKind.CORPSE: ReflexId.EAT_AT_CORPSE}.get(subject.kind, ReflexId.OBJECTIVE_STEP)
     noted = note_reflex(state, entity, reflex, (ReflexInput("hunger", entity.biological.hunger, None, None),), update)
     return _leave(entity, noted, state.tick, HeldAction.EAT_HERE, subject)
+
+
+def _holds_act_task(entity: "EntityState", state: "AuthoritativeState") -> bool:
+    """A shift still running, or a gathering: carry on leaves it as it is."""
+    return entity.task.work_kind == "ENTITY_ACT" and (entity.task.payload.get("action") == "INTERACT" or shift_held(entity, state))
 
 
 def _carried_on(entity: "EntityState", update: EntityUpdate, under_danger: bool, tick: int) -> EntityUpdate:
@@ -302,6 +308,8 @@ class TacticalDecisionSystem:
                 return _leave(entity, note_reflex(state, entity, reflex, (ReflexInput("danger", reading.total, None, None),), move), state.tick, action, winner.proposal.subject)
             if action is HeldAction.STRIKE:
                 target = decision.target
+            elif _holds_act_task(entity, state) and (winner is not None or may_carry_on(entity, reading)):
+                return _leave(entity, EntityUpdate(entity_id=entity.id), state.tick)  # carrying on is going on with the act in hand
             elif winner is None and not may_carry_on(entity, reading):
                 return _leave(entity, EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True)), state.tick)
 

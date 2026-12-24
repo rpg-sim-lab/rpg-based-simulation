@@ -245,6 +245,9 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
 
 - *Two strikes (designer, 2026-12-25):* `flee_bid` and `beats_keeping_away` must run `choose` over the same two strike proposals `decide` builds (the defence strike and the chosen target's own), or the goal layer and the brain differ. See `rpg-designer-scored-brain-two-enemies-answer.md` beside this plan.
 
+- *Amendment 6a (rpg-planner, 2026-12-25, after the step-3 trace):* on a body's ordinary 10-tick turn, if it perceives a living body it may start a fight with (the existing pair and start tests) and has no live fight or flight project, the pass weighs its goals that same tick. Read only on that due tick, for bodies no other tier took. No stored field. Seam: `weighs_now(entity, tick)` in `work_queue.py`, read by `build()` and by `eval_intents`.
+- *Amendment F3 (same ruling):* with no way out, the strike takes the danger only for an ENGAGED threat in reach; for any other it does not and the body carries on. Rows: an engaged one in reach is fought; an idle one two bands stronger at 3 tiles is not approached.
+
 **Step 2.6 Wakes**
 - *Files:* `scheduler.py`, `candidate_selector.py`, `interruption.py`, `interruption_settings.yaml` (header comment only).
 - *Change:*
@@ -254,6 +257,9 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
   4. A swing whose task the actions phase ended (target dead, out of range, refused by the router) leaves an idle body that waits for its turn, as today, unless it is hit.
   5. A held `CARRY_ON_DECIDED` move is brain work on the body's ordinary turn (`(tick + id) % 10`, a wake on that cadence like the need wake; between turns it keeps walking). Without this a held move runs no brain, while today's carry-on walk (`_walk_to`: a target and no task) decides every 10 ticks.
 - *Verify:* a held swing is not woken until it lands; one decision per swing; a ready blow is not delayed by one or two attackers; a shift advances beside an idle hostile; **a carry-on walk with an enemy that starts closing is decided on its ordinary turn** (a decided walk of 15 tiles, a stronger foe starts closing at tick 3: the body flees by its next ordinary turn, and it steps on the ticks between).
+
+- *Amendment 6b (rpg-planner, 2026-12-25):* a decision just made is acted on the next tick: a body with no held work whose pass changed its current project last tick is brain work now. Use an existing tick on the project; if none tells it, ask before adding one. General for all goals.
+- *Amendment, item 1 (same ruling):* a body that holds STRIKE, has no work left (empty task), with the subject alive and perceived, is brain work that tick (covers a swing that ended out of range). This narrows item 4: only "target dead" and "refused by the router" still wait. Row: the hunger-85 scene lands a blow, or a trace shows why the prey honestly gets away.
 
 **Step 2.7 Trace**
 - *Files:* `tactical_reflex.py`, `core/reflex_id.py`, `docs/observability/goal_choice_trace_contract.md`.
@@ -486,3 +492,15 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - `test_conflict04_movement_layer.py`'s step predicate now passes the weighed hostiles (C6).
 - Not restated: `test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py` pins that a posture stops a timid worker's blow. It is not in the plan's list.
 - Docs that still name `ACTION_WITHHELD_BY_POSTURE` or the posture gate (`docs/engine/kernel.md`, `registries/mechanisms.yaml`) are left to the docs step.
+
+## Deviations (PR 2, step 2.5)
+
+- `weighs_now(entity, tick)` keeps the state-free shape of the other branch (there: a new danger report or a woken sleeper), so amendment 6a, which must perceive, is a second test beside it: `present_threat.sights_a_fight(entity, state)`, asked by `_enqueue_late_urgent` and by `eval_intents`. A live hunt (a chosen target) also counts as a fight project.
+- `present_threat_to` keeps its name and is now `danger_to > 0`, so its four readers and the measurement kits need no change.
+- `beats_keeping_away` is true only when the winner is the strike on that body. A strike on another body (the defence strike) does not count.
+- `still_worth_engaging` (with the victim test) is also the ending test, as the seam list has it, so a chosen engagement ends once its target lands a blow.
+- `intelligence.py` has no resume gate (it is at its line limits): an engagement resumed by the detour path is ended by the next pass's ending test. `live_record_route.py` needs no change: its target comes from the scorer, which already applied the test.
+- F3 is applied whenever the chance to get away is 0 (no way out, a lethal free swing, or five counted hits), in `decide._answers`.
+- A carry-on result leaves a running shift or a gathering as it is (`tactical._holds_act_task`).
+- `retreat_pull`, `_engage_base` and the retreat goal's emotion appraisal are left for step 2.8.
+

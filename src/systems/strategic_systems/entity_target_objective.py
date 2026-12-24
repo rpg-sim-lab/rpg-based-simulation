@@ -14,7 +14,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, NamedTuple, Optional
 
 from src.ai.goals.perceived_view import held_target_perceived
-from src.ai.goals.present_threat import present_threat_to
+from src.ai.goals.present_threat import present_threat_to, still_worth_engaging
 from src.ai.goals.report_answer import report_outcome
 from src.core.combat_constants import (
     CLEAR_TICKS,
@@ -30,6 +30,7 @@ from src.core.strategic import (
     ProjectStatus,
     end_record,
     note_threat_state,
+    same_kind,
 )
 
 if TYPE_CHECKING:
@@ -141,7 +142,16 @@ def objective_outcome(
         reported = report_outcome(hero, state, objective)
         return None if reported is None else ObjectiveOutcome(*reported)
     outcome = entity_target_outcome(hero, state, objective) if objective.target_entity_id is not None else contract_objective_outcome(hero, project)
+    if outcome is None and _engagement_not_worth_it(hero, state, project, objective):
+        outcome = ObjectiveStatus.FAILED, ProjectStatus.ABANDONED
     return None if outcome is None else ObjectiveOutcome(*outcome)
+
+
+def _engagement_not_worth_it(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState") -> bool:
+    """True when an engagement the subject chose has a target that no longer passes ``still_worth_engaging``."""
+    if objective.target_entity_id is None or not same_kind(project, GoalKind.COMBAT_ENGAGE):
+        return False
+    return not still_worth_engaging(hero, state.entities[objective.target_entity_id], state)
 
 
 def project_transition_pending(hero: "EntityState", state: "AuthoritativeState", project: "ProjectState", objective: "ObjectiveState") -> bool:
