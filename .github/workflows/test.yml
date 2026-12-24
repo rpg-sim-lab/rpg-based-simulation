@@ -785,6 +785,28 @@ jobs:
       - name: Build
         run: cd frontend && npm run build
 
+  # ── Agent ops dashboard: vitest + build ───────────────────────────────────
+  # TCK-20261224-CI-BUILDS-AND-TESTS-THE-AGENT-OPS-DASHBOARD-FRONTEND: the second frontend, dashboard-frontend/, had
+  # tests and a build that no job ran. A twin of `frontend`, path-filtered on its own flag. NOT a required check.
+  dashboard-frontend:
+    name: "Agent ops dashboard frontend"
+    runs-on: ubuntu-latest
+    needs: [changed-files, resync-gate]
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_dashboard_frontend == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dashboard-frontend/package-lock.json
+      - name: Install dependencies
+        run: cd dashboard-frontend && npm ci
+      - name: Test
+        run: cd dashboard-frontend && npx vitest run
+      - name: Build
+        run: cd dashboard-frontend && npm run build
+
   # ── Backend image build (path-gated) ─────────────────────────────────────────
   # TCK-20261008-CI-BACKEND-IMAGE-BUILD-CHECK: nothing built docker/backend.Dockerfile in CI, so the image drifted
   # from CI's Python and uv.lock once (TCK-20261008-BACKEND-IMAGE-BUILDS-FROM-UV-LOCK). This job runs Docker's own
@@ -811,7 +833,7 @@ jobs:
           SIZE=$(docker image inspect rpg-backend:ci --format '{{.Size}}')
           echo "Backend image rpg-backend:ci: $((SIZE / 1024 / 1024)) MiB" >> "$GITHUB_STEP_SUMMARY"
 
-  # ── Changed-files gate (path-based skip for perf-cert-arena / migration-lanes / frontend / docker-build) ──
+  # ── Changed-files gate (path-based skip for perf-cert-arena / migration-lanes / frontend / dashboard / docker-build) ──
   # TCK-20260819-CI-NARROW-PATH-FILTERED-JOBS: always runs (no if: of its own -- a
   # gate job that could itself be skipped would cascade-skip both downstream jobs via
   # the needs-success mechanism this ticket exists to avoid). Scoped to pull_request
@@ -825,6 +847,7 @@ jobs:
       run_perf_cert_arena: ${{ steps.diff.outputs.run_perf_cert_arena }}
       run_migration_lanes: ${{ steps.diff.outputs.run_migration_lanes }}
       run_frontend: ${{ steps.diff.outputs.run_frontend }}
+      run_dashboard_frontend: ${{ steps.diff.outputs.run_dashboard_frontend }}
       run_docker_build: ${{ steps.diff.outputs.run_docker_build }}
       run_scenario_lane: ${{ steps.diff.outputs.run_scenario_lane }}
       run_code_lanes: ${{ steps.diff.outputs.run_code_lanes }}
@@ -842,6 +865,7 @@ jobs:
             echo "run_perf_cert_arena=true" >> "$GITHUB_OUTPUT"
             echo "run_migration_lanes=true" >> "$GITHUB_OUTPUT"
             echo "run_frontend=true" >> "$GITHUB_OUTPUT"
+            echo "run_dashboard_frontend=true" >> "$GITHUB_OUTPUT"
             echo "run_docker_build=true" >> "$GITHUB_OUTPUT"
             echo "run_scenario_lane=true" >> "$GITHUB_OUTPUT"
             echo "run_code_lanes=true" >> "$GITHUB_OUTPUT"
@@ -854,6 +878,7 @@ jobs:
             echo "run_perf_cert_arena=true" >> "$GITHUB_OUTPUT"
             echo "run_migration_lanes=true" >> "$GITHUB_OUTPUT"
             echo "run_frontend=true" >> "$GITHUB_OUTPUT"
+            echo "run_dashboard_frontend=true" >> "$GITHUB_OUTPUT"
             echo "run_docker_build=true" >> "$GITHUB_OUTPUT"
             echo "run_scenario_lane=true" >> "$GITHUB_OUTPUT"
             echo "run_code_lanes=true" >> "$GITHUB_OUTPUT"
@@ -876,6 +901,7 @@ jobs:
           PERF_RE='^(tests/(perf|certification|arena)/|src/(?!(?:actions|lab|rendering|runtime|testing|views|worldgeneration)/)|Makefile$|pyproject\.toml$|uv\.lock$|\.github/workflows/test\.yml$)'
           MIG_RE='^(tests/architecture/|tests/(integration|unit)/(content|scenarios|worldassembly|certification|runtime)/|tests/conftest\.py$|src/(core|content|platform|runtime|scenarios|worldassembly|worldbuilding|worldmodules|certification)/|Makefile$|pyproject\.toml$|uv\.lock$|\.github/workflows/test\.yml$)'
           FRONTEND_RE='^(frontend/|visual_assets/|docs/assets/pilot_terrain_m5_criteria\.md$|\.github/workflows/test\.yml$)'
+          DASHBOARD_FRONTEND_RE='^(dashboard-frontend/|\.github/workflows/test\.yml$)'
           DOCKER_RE='^(docker/backend\.Dockerfile$|\.dockerignore$|pyproject\.toml$|uv\.lock$|\.github/workflows/test\.yml$)'
           # grep exits 0 on a match, 1 on none and >=2 on an error (a broken pattern): an error must fail OPEN
           # (run the lane), never skip it silently.
@@ -890,6 +916,7 @@ jobs:
           echo "run_perf_cert_arena=$PERF_COVERS" >> "$GITHUB_OUTPUT"
           echo "run_migration_lanes=$(echo "$CHANGED" | grep -qE "$MIG_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "run_frontend=$(echo "$CHANGED" | grep -qE "$FRONTEND_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "run_dashboard_frontend=$(echo "$CHANGED" | grep -qE "$DASHBOARD_FRONTEND_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "run_docker_build=$(echo "$CHANGED" | grep -qE "$DOCKER_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           # TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS: run_code_lanes is false when EVERY changed path
           # is on the no-code allowlist (tools/test_architecture/ci_no_code_skip.py; fail open) or the PR is a draft.
@@ -1235,12 +1262,12 @@ jobs:
   # conditions, both test-scope floors, the architecture-verdict line and OD-12 to the step summary. Report-only:
   # findings never fail it (it exits non-zero only when the check itself crashes). Required by owner practice
   # while M1 is deferred, never by branch protection. Its code and path list come from the PR itself (§28a
-  # residual). needs: all 21 other jobs, exclusion list empty (the drift test in test_post_close_check.py).
+  # residual). needs: all other jobs, exclusion list empty (the drift test in test_post_close_check.py).
   close-check:
     name: "Post-close check (report-only)"
     runs-on: ubuntu-latest
     needs: [unit-core-world, unit-gameplay, unit-infra, integration, tools-a-e, tools-f-z, api-cli-engine,
-            agent-orchestration, simulation-quality, arch-docs, frontend, docker-build, changed-files, resync-gate,
+            agent-orchestration, simulation-quality, arch-docs, frontend, dashboard-frontend, docker-build, changed-files, resync-gate,
             perf-cert-arena, scenario-lane, migration-lanes, typecheck, code-health,
             code-health-sarif]
     if: always()
