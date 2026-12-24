@@ -55,7 +55,7 @@ def judge_power(
         raise TypeError("judge_power takes perceived= from uncapped_perceived(observer, state), not a capped or hand-built list")
     rules = power_settings() if settings is None else settings
     night, tick = is_night(state.world_time), state.tick
-    seen = perceives(observer, other, night=night, tick=tick)
+    seen = _gated(observer, other, night, tick, perceived)
 
     basis = _basis(observer, other, seen)
     base = believed_danger_rank(observer, other) if basis is PowerBasis.KIND_BELIEF else band_of(true_power(other), rules.band_cuts)
@@ -118,7 +118,7 @@ def _company(
         body for body in perceived
         if body.id not in (observer.id, other.id) and body.combat.alive
         and manhattan_tile_distance(body.navigation.position, other.navigation.position) <= rules.company_radius_tiles  # before the gate: cheaper
-        and perceives(observer, body, night=night, tick=tick)
+        and _gated(observer, body, night, tick, perceived)
     ]
     count = 0
     for body in near:
@@ -126,6 +126,15 @@ def _company(
         if count >= rules.company_min_bodies:
             break
     return count
+
+
+def _gated(observer: "EntityState", body: "EntityState", night: bool, tick: int, perceived: Optional[UncappedPerceived]) -> bool:
+    """``perceives``, asked once per body when the caller holds the observer's perceived set."""
+    if perceived is None:
+        return perceives(observer, body, night=night, tick=tick)
+    if body.id not in perceived.gate:
+        perceived.gate[body.id] = perceives(observer, body, night=night, tick=tick)
+    return perceived.gate[body.id]
 
 
 def _reads_alike(observer: "EntityState", other: "EntityState", body: "EntityState", state: "JudgementContext") -> bool:
