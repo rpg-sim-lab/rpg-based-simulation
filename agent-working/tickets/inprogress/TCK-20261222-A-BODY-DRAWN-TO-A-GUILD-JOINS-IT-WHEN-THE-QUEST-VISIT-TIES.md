@@ -169,7 +169,7 @@ The core change is sound: 26 over 25 settles the tie.
 
 ### SimQ cells that moved: traces, 2026-12-24 (rpg-implementer-ubuntu, on rpg-planner-ubuntu's rulings)
 SimQ head run 51371949153 against base run 51375724299 (282d72a37): 891 cells, 182 rows differ, 61 fail the pillar compare, all in worlds with a guild hall. No key moved in a world without one. Not every cell is explained yet; see Open below.
-Traced pairs: base 282d72a37 against head a8961edb6, per tick, read only. Every 200 and 500 tick arm equals the GitHub rows on all 11 pillars; the 1,000-tick pair has no GitHub row, and its first 200 ticks equal the 200-tick arms. Readers and tables: branch evidence/guild-join-c-trace-kit (d1055a805).
+Traced pairs: base 282d72a37 against head a8961edb6, per tick, read only. Every 200 and 500 tick arm equals the GitHub rows on all 11 pillars; the 1,000-tick pair has no GitHub row, and its first 200 ticks equal the 200-tick arms. Readers and tables: branch evidence/guild-join-c-trace-kit.
 
 **Missed goal turns are a defect of main, not of this change.** With 10 places in the goal queue and the urgent tiers full, the background sweep serves one body (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT).
 
@@ -190,8 +190,18 @@ Normal early returns of the goal pass and dead bodies are not counted as cut. Wi
 
 **unit_selfmodel_pilot, 42, 200 ticks, head only (limit).** The three heroes score the join 25 times and never choose it. It scores 5.2; an adventure route wins the quiet turns with 8.2 to 12.1, and later resolve_blocker, recover or harvesting wins. One profile, one seed, 200 ticks. It fits the hall worlds that did not move, which are the ones with ENABLE_SELF_MODEL_COGNITION on.
 
+**Early long run, 2026-12-24: deaths are not clearly up.** Run 51402597749 (this change plus the queue fix, b1750f2ce) against 51399336349 (the queue fix alone, c25326c88): 3 worlds, seeds 42-49, 7,200 ticks. The rules and the reader were fixed before either was opened. Combat deaths (cause COMBAT or DEFEAT) of bodies by their role at the start; a later change of occupation is not seen.
+
+| World and count | Difference per seed, 42 to 49 | Total | Mean, sd | Smallest mean rise the test could catch |
+|---|---|---|---|---|
+| urban_political, workers, blacksmith, merchants | -5, 0, -13, +12, +11, +1, 0, +2 | 56 to 64 | +1.00, 8.07 | 6.85 |
+| urban_political, the same without merchants | -3, 0, -5, +6, +6, +1, 0, +2 | 22 to 29 | +0.88, 3.87 | 3.28 |
+| crowded_frontier, workers, blacksmith, merchants | -6, +5, 0, +2, -5, +1, -4, 0 | 74 to 67 | -0.88, 3.80 | 3.22 |
+| crowded_frontier, the same without merchants | -6, +5, 0, +2, -5, +1, -4, 0 | 57 to 50 | -0.88, 3.80 | 3.22 |
+
+The last column is 2.4 x sd / sqrt 8; with 7 of 8 seeds up, a total rise of 25% would have been enough. So a rise of a few deaths per seed in urban_political is not shown and cannot be excluded. All deaths: urban_political 118 and 118, crowded_frontier 266 and 249. frontier_living_world has no hall town: records equal 8 of 8. No new people-on-people killing pair, nobody ate a person, no hard-law break.
+
 Open:
-- Whether deaths really rise. Early long run 51402597749 (this change plus the queue fix, evidence/guild-join-c-with-sweep-fix, b1750f2ce) against 51399336349 (the queue fix alone): 3 worlds, seeds 42-49, 7,200 ticks. The rules and the reader were fixed before either was opened.
 - Two stop rules that those records cannot answer, left to the final kit cells: a body that keeps choosing a join and never arrives; visits falling to zero in a world that had them.
 - FACTION in simq_routing_test 456, 500 ticks (3 to 1 events): not explained.
 - The queue fix lands first. Then main is merged here, and SimQ base and head, the long run, the kit cells and the slow tests are taken again. The PR accounts for every cell still moved.
