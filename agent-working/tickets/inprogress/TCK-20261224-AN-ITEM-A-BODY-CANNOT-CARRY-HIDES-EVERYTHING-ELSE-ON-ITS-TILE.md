@@ -15,7 +15,7 @@ tags: []
 A body that cannot carry the last item left on a tile cannot reach the older items or the corpse there
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -47,7 +47,7 @@ Review probe: a looter with a full inventory stood 60 ticks on a tile with a pur
 
 ## Acceptance Criteria
 - A body with no room for the last item on a tile still takes the coin, an older item it has room for, or the corpse's goods there.
-- What a body with room for everything takes does not change.
+- A body with room for everything still gets everything; the order changes only for goods left when an undead rises (rpg-planner, option B, 2026-12-24).
 - The choice does not depend on insertion order alone; two runs of one seed agree.
 
 ## Related Tickets
@@ -57,7 +57,7 @@ Review probe: a looter with a full inventory stood 60 ticks on a tile with a pur
 - `docs/engine/known_limitations.md` (the limits line)
 
 ## Related Stored Artifacts
-None.
+- `agent-working/stored_artifacts/TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE/` (plan.md, investigation.md, test_plan.md)
 
 ## Related Code Areas
 - `src/engine/spatial_query.py`, `src/engine/pipeline_phases/interactions.py`, `src/engine/carcass.py`
@@ -72,7 +72,7 @@ None: the choice is read from the state each tick.
 One item that a body cannot carry makes everything else on that tile unreachable for it.
 
 ## Approach
-To be planned.
+One `can_take` test lifted from `InteractionSystem.enforce`, and one picker in src/engine used by the router and `loot_refusal`: node, then ground items newest first (dropped_tick, purse before items in one tick, then id), then corpses; the first thing the body can take, and a held target is kept. The canonical ground-item record writes dropped_tick and source_entity_id for every item, in its own commit first. Plan: stored_artifacts plan.md.
 
 ## Revert Path
 Revert the commit.
