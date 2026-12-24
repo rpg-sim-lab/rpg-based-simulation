@@ -7,3 +7,8 @@
 {"ts":"2026-12-23T06:48:36.666899Z","category":"handover_recovery","source":"sample","session_id":"ecfc0803-35ad-44a8-b4d2-330298bc7487","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-12-23T14:57:19.444742Z","category":"handover_recovery","source":"sample","session_id":"8f7d9707-6f08-4b68-9b4e-aa736ab802b7","session_role":"lead-planner","batch":null,"count":1}
 {"ts":"2026-12-23T18:32:58.391191Z","category":"handover_recovery","source":"sample","session_id":"300ea92b-046f-46d8-a1ae-4dd783f1195b","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T01:20:19.229662Z","category":"handover_recovery","source":"sample","session_id":"6b76227c-38ab-4db2-b6d3-ae3817f7ccd0","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T03:45:26.660010Z","category":"handover_recovery","source":"sample","session_id":"6b76227c-38ab-4db2-b6d3-ae3817f7ccd0","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T04:11:28.929266Z","category":"handover_recovery","source":"sample","session_id":"59da7bdf-5eb2-4a40-89d8-4ca72697e489","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T07:07:33.763616Z","category":"handover_recovery","source":"sample","session_id":"0ac7e1fe-7057-458e-a10e-37f9bca58df8","session_role":"lead-planner","batch":null,"count":1}
+{"ts":"2026-12-24T07:58:23.941672Z","category":"handover_recovery","source":"sample","session_id":"48f653ed-7ce0-446b-ad7f-8279ca197b6c","session_role":"lead-planner","batch":null,"count":1}
