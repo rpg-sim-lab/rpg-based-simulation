@@ -261,16 +261,16 @@ def broken_checks(rules: BidRules) -> Tuple[str, ...]:
     cautions = [_caution(x, d, rules) for x in unit for d in unit]
     wins = (rules.win_stronger, rules.win_equal, rules.win_one_weaker, rules.win_two_weaker)
     rested = [_resolve(b, 1.0, rules) for b in unit]
-    # The smallest strike weight against a foe one band stronger is what a flight must beat; the largest is what a grudge starts from.
-    closing_stronger = rules.danger_cap * rules.harm_one_stronger
-    grudge_needed = closing_stronger * (1.0 - max(resolves) * rules.win_one_weaker / min(cautions))
+    # A grudge must stay under what a flight has over a held strike, against a foe one band stronger or more; the tighter of the two bands rules.
+    stronger = ((rules.harm_one_stronger, rules.win_one_weaker), (rules.harm_two_stronger, rules.win_two_weaker))
+    grudge_needed = min(min(rules.danger_cap, rules.danger_cap * harm) * (1.0 - max(resolves) * win / min(cautions)) for harm, win in stronger)
     checks = (
         ("cornered_body_fights", min(resolves) * min(wins) > 0 and rules.struck_minimum >= rules.floor),
         ("stronger_rested_body_fights", min(rested) * rules.win_stronger > max(cautions)),
         ("equal_or_weaker_body_flees", max(resolves) * max(wins[1:]) < min(cautions)),
-        ("being_struck_beats_eating", rules.struck_minimum > rules.carry_on_cap + rules.head_start),
+        ("being_struck_beats_eating", min(rules.struck_minimum, rules.danger_cap) > rules.carry_on_cap + rules.head_start),
         ("near_threat_never_beats_pressing_need", rules.near_danger < rules.pressing_need),
-        ("grudge_alone_never_stands_against_stronger", rules.grudge_max < grudge_needed),
+        ("grudge_alone_never_stands_against_stronger", rules.grudge_max + rules.head_start < grudge_needed),
         ("carry_on_cap_below_struck_minimum", rules.carry_on_cap < rules.struck_minimum),
     )
     return tuple(name for name, holds in checks if not holds)

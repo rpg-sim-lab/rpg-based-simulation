@@ -94,8 +94,8 @@ def test_releasing_a_held_task_carries_the_held_intent_change_over(monkeypatch):
 
 
 def test_the_presenter_shows_a_shaped_view_only_when_one_is_held():
-    assert "held_intent" not in StatePresenter.present_entity(_state().entities[1])
-    assert StatePresenter.present_entity(_state(FLEE_WOLVES).entities[1])["held_intent"] == {
+    assert "held_intent" not in StatePresenter.present_entity(_state().entities[1])["strategic"]
+    assert StatePresenter.present_entity(_state(FLEE_WOLVES).entities[1])["strategic"]["held_intent"] == {
         "action": "FLEE", "subject": {"kind": "BODY", "ids": [7, 9]}, "since_tick": 40}
 
 

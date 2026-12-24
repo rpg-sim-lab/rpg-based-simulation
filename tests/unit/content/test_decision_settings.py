@@ -23,6 +23,9 @@ BROKEN = [
     ({"near_danger": 160}, "near_threat_never_beats_pressing_need"),
     ({"grudge_max": 90}, "grudge_alone_never_stands_against_stronger"),
     ({"carry_on_cap": 180}, "carry_on_cap_below_struck_minimum"),
+    ({"danger_cap": 170}, "being_struck_beats_eating"),  # a cap under the struck minimum clips an engaged threat below a meal
+    ({"win_two_weaker": 0.54}, "grudge_alone_never_stands_against_stronger"),  # holds one band up, breaks two bands up
+    ({"grudge_max": 80}, "grudge_alone_never_stands_against_stronger"),  # holds for a new strike, breaks for a held one
 ]
 
 
