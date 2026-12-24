@@ -32,6 +32,7 @@ def _staged_view(entity: EntityState, update: StrategicUpdate) -> EntityState:
     boredom = dict(strat.boredom)
     for kind, delta in (update.boredom_delta or {}).items():
         boredom[kind] = boredom.get(kind, 0.0) + delta
+    turning_points = (*strat.turning_points, *update.turning_points_add)[-getattr(strat.profile, "max_turning_points", 20):]
     view = replace(
         strat,
         projects=_merged(strat.projects, update.projects_add_or_update, update.projects_remove),
@@ -39,6 +40,7 @@ def _staged_view(entity: EntityState, update: StrategicUpdate) -> EntityState:
         leads=_merged(strat.leads, update.leads_add_or_update, update.leads_remove),
         concerns=_merged(strat.concerns, update.concerns_add_or_update, update.concerns_remove),
         boredom=boredom,
+        turning_points=turning_points,
         current_project_id=strat.current_project_id if update.current_project_id_set is None else update.current_project_id_set,
         current_objective_id=strat.current_objective_id if update.current_objective_id_set is None else update.current_objective_id_set,
     )
