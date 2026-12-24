@@ -41,33 +41,39 @@ if TYPE_CHECKING:
     from src.engine.policy import GovernorPolicy
 
 
-def danger_to(entity: "EntityState", state: "AuthoritativeState") -> float:
-    """The scored brain's one danger number for ``entity`` now."""
-    return read_danger(entity, state).total
+def danger_to(entity: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None) -> float:
+    """The scored brain's one danger number for ``entity`` now. ``reading``, here and below, is ``entity``'s ``read_danger`` of this ``state``, for a
+    caller that already holds it; None reads it."""
+    return (read_danger(entity, state) if reading is None else reading).total
 
 
-def present_threat_to(entity: "EntityState", state: "AuthoritativeState") -> bool:
+def present_threat_to(entity: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None) -> bool:
     """True while there is danger to `entity`: the test a retreat begins and ends on, and the one an escalated need gives way to."""
-    return danger_to(entity, state) > 0
+    return danger_to(entity, state, reading) > 0
 
 
-def still_beats_keeping_away(entity: "EntityState", target: "EntityState", state: "AuthoritativeState") -> bool:
+def still_beats_keeping_away(
+    entity: "EntityState", target: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None
+) -> bool:
     """True while striking ``target`` still wins the comparison: the test a running engagement ends on. A blow from the target does not end it."""
-    return beats_keeping_away(entity, target, state, read_danger(entity, state))
+    return beats_keeping_away(entity, target, state, read_danger(entity, state) if reading is None else reading)
 
 
-def still_worth_engaging(entity: "EntityState", target: "EntityState", state: "AuthoritativeState") -> bool:
+def still_worth_engaging(
+    entity: "EntityState", target: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None
+) -> bool:
     """True when ``entity`` may start, resume or go on engaging ``target``: a body that has landed a blow on it in the open fight earns no engagement
     unless it is already the chosen one."""
     if target.id != chosen_target(entity) and _landed_a_blow(entity, target.id):
         return False
-    return still_beats_keeping_away(entity, target, state)
+    return still_beats_keeping_away(entity, target, state, reading)
 
 
-def nearest_worth_engaging(entity: "EntityState", hostiles: Iterable["EntityState"], state: "AuthoritativeState") -> Optional["EntityState"]:
+def nearest_worth_engaging(
+    entity: "EntityState", hostiles: Iterable["EntityState"], state: "AuthoritativeState", reading: Optional[DangerReading] = None
+) -> Optional["EntityState"]:
     """The nearest of ``hostiles`` that passes ``still_worth_engaging``, or None. Danger is read once for all of them, and only if one needs it."""
     x, y = entity.navigation.position
-    reading: Optional[DangerReading] = None
     chosen = chosen_target(entity)
     for other in sorted(hostiles, key=lambda n: abs(n.navigation.position[0] - x) + abs(n.navigation.position[1] - y)):
         if other.id != chosen and _landed_a_blow(entity, other.id):

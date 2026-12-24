@@ -26,7 +26,11 @@ from src.engine.decision.strike_candidates import chosen_target
 from src.engine.policy import GovernorPolicy
 from src.engine.scheduler import DeterministicScheduler
 from src.engine.work_wake import held_work_is_threatened
-from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, objective_outcome
+from src.systems.strategic_systems.entity_target_objective import (
+    close_entity_target_project,
+    objective_outcome,
+    project_transition_pending,
+)
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
 from tests.unit.engine.decision.helpers import DAY, FOE, ME, fighter, scene, struck
@@ -132,6 +136,41 @@ def test_a_losing_fight_is_weighed_on_the_brain_turn_and_after_a_hit_only(world,
     closed = close_entity_target_project(me, state, project)
     assert (objective_outcome(me, state, project, objective) is not None) is ends
     assert (closed is not None and closed.status is ProjectStatus.ABANDONED) is ends
+
+
+def _counted_reads(monkeypatch):
+    """The ids ``read_danger`` was asked for, through every binding the strategic pass uses."""
+    reads = []
+
+    def counted(entity, state):
+        reads.append(entity.id)
+        return read_danger(entity, state)
+
+    for target in ("src.ai.goals.present_threat.read_danger", "src.ai.goals.scorers.read_danger",
+                   "src.systems.strategic_systems.entity_target_objective.read_danger"):
+        monkeypatch.setattr(target, counted)
+    for scorer in (CombatEngageScorer, CombatRetreatScorer):
+        monkeypatch.setattr(scorer, "danger_reader", staticmethod(counted))
+    return reads
+
+
+def test_the_close_and_both_combat_scorers_share_one_reading_in_a_pass(world, templates, monkeypatch):
+    _listed(monkeypatch)
+    me, _, _ = _fighting(_me(templates), FOE)
+    state = replace(scene(world, me, fighter(templates, FOE, 11, band=0)), tick=TURN)
+    reads = _counted_reads(monkeypatch)
+    StrategicIntelligenceSystem.evaluate_strategic_intent(state, me, force=True)
+    assert reads == [ME]
+
+
+def test_the_work_queues_test_of_a_retreat_reads_danger_once(world, templates, monkeypatch):
+    _listed(monkeypatch, FOE)
+    me, project, objective = _fighting(_me(templates), FOE)
+    project = replace(project, kind=GoalKind.COMBAT_RETREAT)
+    state = replace(scene(world, me, fighter(templates, FOE, 11)), tick=TURN)
+    reads = _counted_reads(monkeypatch)
+    project_transition_pending(me, state, project, objective)
+    assert reads == [ME]
 
 
 def test_a_bitten_body_that_chose_nothing_starts_no_engagement(world, templates, monkeypatch):

@@ -515,3 +515,9 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - The hit wake leaves sleepers to `is_interrupted`, so the sleep hold still decides for them.
 - The wakes are `scheduler._is_fight_woken`; a hit or swing wake skips the readiness gate and the throttle, like the other wakes.
 
+
+## Cost steps (2026-12-25, coordinator and rpg-planner)
+
+- The ending test of a running engagement is asked only on the brain turn, the tick before it and the tick after a hit. The close itself still runs only when the strategic pass evaluates the body.
+- One danger reading per body per strategic pass, handed to the close and both combat scorers. The work queue's test reads separately.
+- The company count tests distance before perception; the threat listing hands its perceived set to the appraisal.

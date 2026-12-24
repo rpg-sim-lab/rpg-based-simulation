@@ -129,7 +129,7 @@ from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
-from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, contract_project_id
+from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, closing_reading, contract_project_id
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
 from src.systems.strategic_systems.work_queue import sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
@@ -1052,13 +1052,12 @@ class StrategicIntelligenceSystem:
 
         current_tick = state.tick
         strat = entity.strategic
-        
+        held: tuple = ()  # the danger reading the close took, handed on to the scorers
         boredom_upd: Dict[str, float] = {}
         if strat.current_project_id:
             proj = strat.projects.get(strat.current_project_id)
             if proj and proj.status == ProjectStatus.ACTIVE:
                 boredom_upd[proj.kind] = 0.1
-        
         # 1. Detour Completion & Project Resumption
         active_or_completed_detour = None
         if strat.current_project_id:
@@ -1144,7 +1143,8 @@ class StrategicIntelligenceSystem:
 
                 # Entity-targeted objective (typed target_entity_id): ends when its target dies, is
                 # gone, or leaves perception, instead of holding the project slot forever.
-                _closed_project = close_entity_target_project(entity, state, project, policy)
+                held = closing_reading(entity, state, project, policy)
+                _closed_project = close_entity_target_project(entity, state, project, policy, *held)
                 if _closed_project is not None:
                     return StrategicUpdate(
                         projects_add_or_update=[_closed_project],
@@ -1289,7 +1289,7 @@ class StrategicIntelligenceSystem:
                             return final_detour
         
         # 4. Goal Scoring & Routine Biasing
-        all_scores = GoalRegistry.get_all_scores(entity, state)
+        all_scores = GoalRegistry.get_all_scores(entity, state, *held)
 
         # TCK-20260812-COMMITTED-INTENTION-SEQUENCE: materialize committed_intentions[0] (when
         # due) as an ordinary tier-5 candidate, injected before routine/role-boost so it is

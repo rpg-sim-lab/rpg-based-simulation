@@ -23,7 +23,7 @@ from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
-from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
 from src.engine.hostility import is_engaged
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
@@ -217,7 +217,9 @@ class TownScorer(GoalScorer):
 
 
 class CombatEngageScorer(GoalScorer):
-    def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
+    danger_reader = staticmethod(read_danger)
+
+    def score(self, entity: EntityState, state: AuthoritativeState, reading: Optional[DangerReading] = None) -> GoalScore:
         from src.engine.perceived_neighbours import perceived_neighbours
 
         # The objective this scorer creates ends when its target leaves this same radius
@@ -237,8 +239,8 @@ class CombatEngageScorer(GoalScorer):
         ]
         
         base = _engage_base(entity)
-        worth = nearest_worth_engaging(entity, hostiles, state)
-        return _seen_or_reported(entity, state, base, _seen_engage(entity, base, [] if worth is None else [worth]), neighbors)
+        worth = nearest_worth_engaging(entity, hostiles, state, reading)
+        return _seen_or_reported(entity, state, _seen_engage(entity, base, [] if worth is None else [worth]), neighbors, reading)
 
 
 def _engage_base(entity: EntityState) -> float:
@@ -272,12 +274,15 @@ def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
     )
 
 
-def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: float, seen: GoalScore, neighbors: list) -> GoalScore:
+def _seen_or_reported(
+    entity: EntityState, state: AuthoritativeState, seen: GoalScore, neighbors: list, reading: Optional[DangerReading]
+) -> GoalScore:
     """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it.
     A reported source that is now in view must be worth engaging, like a seen one."""
+    base = _engage_base(entity)
     in_view = {n.id: n for n in neighbors}
     answers = [a for a in reported_dangers(entity, state)
-               if a.report.source_id not in in_view or still_worth_engaging(entity, in_view[a.report.source_id], state)]
+               if a.report.source_id not in in_view or still_worth_engaging(entity, in_view[a.report.source_id], state, reading)]
     if not answers:
         return seen
     best = max(answers, key=lambda a: (a.factor, a.report.last_tick, -a.report.affected_id))
@@ -293,8 +298,10 @@ def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: floa
 
 
 class CombatRetreatScorer(GoalScorer):
-    def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        bid = flee_bid(entity, state, read_danger(entity, state))  # the brain's own winning flight bid: the goal layer compares and adds nothing
+    danger_reader = staticmethod(read_danger)
+
+    def score(self, entity: EntityState, state: AuthoritativeState, reading: Optional[DangerReading] = None) -> GoalScore:
+        bid = flee_bid(entity, state, read_danger(entity, state) if reading is None else reading)  # the brain's own winning flight bid: the goal layer compares and adds nothing
         if bid <= 0:
             return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=0.0)
         return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=bid, target_id="town_center", target_pos=state.town_center)
