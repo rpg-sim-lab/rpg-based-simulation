@@ -125,6 +125,7 @@ item, **then** lower the gate itself — treated as wiring, not balance.
   1-4's own ~1.4-1.6x growth curve.
 - `ancient_core` registered in `data/content/world/items.yaml` (the authoritative catalog) and in
   `src/core/items.py`'s default dict (for any code path running without a catalog present).
+  (That dict is gone since TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES: the catalog is the only place.)
 
 **These are first-pass, reachability-only numbers, not a tuned balance answer** — chosen to fire
 within the corpus's real 200-5,000 tick range (`state.maturity` reaches 2 by ~tick 2000; measured
@@ -146,7 +147,7 @@ different, region-specific defect (trauma accrual, not the gate's threshold), tr
 see `TCK-20260914-LAIR-REGION-TRAUMA-NEVER-ACCUMULATES` (filed, not built in this batch).
 
 **A found-while-fixing wrinkle worth recording on its own**: `ancient_core` had to be registered in
-*two* places — `data/content/world/items.yaml` (the authoritative catalog) and
+*two* places (one since TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES) — `data/content/world/items.yaml` (the authoritative catalog) and
 `src/core/items.py`'s own hardcoded default dict. Editing only the hardcoded dict would have been
 silently overwritten at import time (`seed_phase1_content()` →
 `CoreItemRegistry.bootstrap(catalog_repo.items)`, which runs automatically on `src.core.registries`

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES
-phase: open
+phase: done
 date: 2026-12-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The item code holds no second table of values
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ refactor
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 6; src S; layers 2
@@ -48,7 +48,7 @@ Split off from TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INST
 - The test table (the ticket above).
 
 ## Acceptance Criteria
-- Per-tick state hashes are equal, base against head, on command-line runs: urban_political 42 1000t, unit_selfmodel_pilot 42 1000t and one world with crafting and shops (frontier_marches 42 200t).
+- Per-tick state hashes are equal, base against head, on one compiled world with crafting and shops (frontier_marches 42 200t). Reduced from three runs by rpg-planner-ubuntu, 2026-12-24 (#1093 8024911069: one scenario).
 - The same on one hand-built state with observability OFF (bench_harness or long_run_harness), from the first tick. If only that one differs, the work stops and the first differing tick and field go to rpg-planner-ubuntu.
 - The kernel import passes the import contracts.
 - The PR body and the docs say that the fallback mode loses steel_sword, stone and ancient_core, and what a process gets when the content cannot be loaded (`src/core/registries.py`, the fallback branch), before and after.
@@ -85,9 +85,19 @@ Empty the second table and load the content explicitly, with equal hashes as pro
 Revert the PR.
 
 ## Implementation Notes
+- **The premise about the first tick is wrong on today's main.** `Kernel.__init__` imports the event recorder whatever the observability mode, and that reaches the registries through world_emergence and the world compiler. So the content was loaded when the kernel was constructed, and no tick read the class-body table. What was open is the time between importing the kernel and constructing it: a state built there saw iron ore at 1 gold and weight 2.0. The kernel module now imports the registries at its top, so the load no longer hangs on that chain.
+- `bootstrap({})` empties the table. The `_backup_items` copy is removed: with an empty class body it would have saved whatever the first load brought.
+- The fallback core table is built from the 20 fallback rows through the same `bootstrap` path; all 20 equal the content in every field.
+- **What a process gets without readable content, main -> here:** no content folder: 19 old items -> 20 fallback items, and a kernel run stops with an error on both. Only `items.yaml` unreadable: 19 old items -> no item. The run went on without a warning on both; TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING, in the same PR, makes the kernel refuse it.
+- Not touched: `ItemRegistry.bootstrap` still names eight items with their own attack, defence or healing numbers.
 
 ## Test Summary
+Result: per-tick state hashes equal main's on all 200 ticks, in frontier_marches 42 (last 72821e4b1a0b; measured again with the other ticket's change after a merge of main and a package update: 8a7f8966a672, equal) and in a hand-built run with observability off (last 3129246a156a). Control: between kernel import and construction, iron ore is 1 gold, weight 2.0 on main and 12 gold, weight 1.0 here.
+- 1392 passed, 1 skipped: tests/unit/{core,content,resource,runtime} and the changed tests. mypy gate clean, import contracts 17 kept, 0 broken. The rest is left to CI.
+- Independent review: no fault in the src change. Applied: true wording about the eight numbers left in the item code, a pin on them, two outdated doc lines. Not reachable today: a worker process started without fork would know no item (src/engine/worker_manager.py).
 
 ## Files Changed
+src/core/{items,registries}.py, src/engine/kernel.py, tests/conftest.py, four tests, a new test of the item code, items_and_inventory.md, the tuning register, one divergence note.
 
 ## Completion Summary
+The content catalog is the only table of item values. No state hash changes on a compiled world or a hand-built one.
