@@ -4,13 +4,13 @@
 #   tests/architecture/test_rpg_gate_validity_rows_have_kernel_positives.py
 # A new V-id PR adds its entry here together with its test. Controls (the same setup with the check satisfied) are not entries.
 V1:
-  - tests/integration/observability/test_v1_counts_an_unbacked_hunger_drop_through_the_real_kernel.py::test_v1_fires_for_an_unbacked_hunger_drop_planted_through_the_real_kernel
+  - tests/integration/observability/test_unbacked_hunger_drop_is_counted_through_the_real_kernel.py::test_v1_fires_for_an_unbacked_hunger_drop_planted_through_the_real_kernel
 V2:
   - tests/integration/observability/test_gate_validity_checks_fire_through_the_real_kernel.py::test_v2_fires_when_a_body_with_meat_decays_and_the_decay_sink_is_silent
 V3:
   - tests/integration/observability/test_gate_validity_checks_fire_through_the_real_kernel.py::test_v3_fires_for_a_starvation_death_beside_an_open_way_even_when_the_dying_entity_had_no_update
 V4:
-  - tests/integration/observability/test_v4_counts_a_forbidden_meal_through_the_real_kernel.py::test_a_meat_only_body_that_eats_plant_food_in_a_real_run_fires_the_v4_row
+  - tests/integration/observability/test_forbidden_meal_is_counted_through_the_real_kernel.py::test_a_meat_only_body_that_eats_plant_food_in_a_real_run_fires_the_v4_row
 V5:
   - tests/integration/observability/test_gate_validity_checks_fire_through_the_real_kernel.py::test_v5_fires_for_an_alive_entity_that_acts_outside_the_world_extent
 V6:

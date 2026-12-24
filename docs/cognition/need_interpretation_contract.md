@@ -112,7 +112,7 @@ Events are collected in a `trace_events_collector` list during `SelfModelUpdateP
 ## Regression tests
 
 - `tests/unit/cognition/test_need_interpretation_service.py` — each need's trigger conditions, urgency levels, survival-outranks-growth deflation, dominant_need selection
-- `tests/integration/scenarios/test_phase2_self_model_scenarios.py` — event emission on dirty-check trigger, needs_summary format
+- `tests/integration/scenarios/test_self_model_scenarios.py` — event emission on dirty-check trigger, needs_summary format
 
 ---
 

@@ -1,5 +1,5 @@
 """
-tests/integration/scenarios/test_phase7_social_cooperation_scenarios.py
+tests/integration/scenarios/test_social_cooperation_scenarios.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 Scenario-Driven Integration Tests.
 """

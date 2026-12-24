@@ -147,7 +147,7 @@ Both events are collected by the orchestrator and routed to the warehouse/histor
 - `tests/unit/cognition/test_capability_estimate_service.py` — combat/travel/gather/craft formulas, scoped context, None context → empty
 - `tests/unit/combat/test_capability_driven_targeting.py` — `TacticalDecisionSystem.target_score()`'s ad-hoc capability-driven consumption of `CapabilityEstimateService.estimate()` (COMB-316)
 - `tests/unit/cognition/test_knowledge_model_service.py` — assimilation by answer_kind, accumulation (no removal), certainty propagation, insufficient_gold no-op
-- `tests/integration/scenarios/test_phase2_self_model_scenarios.py` — KnowledgeFactLearnedEvent emitted on fact update, trace event emission coverage
+- `tests/integration/scenarios/test_self_model_scenarios.py` — KnowledgeFactLearnedEvent emitted on fact update, trace event emission coverage
 
 ---
 

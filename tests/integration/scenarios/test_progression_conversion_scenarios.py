@@ -1,5 +1,5 @@
 """
-tests/integration/scenarios/test_phase6_progression_conversion_scenarios.py
+tests/integration/scenarios/test_progression_conversion_scenarios.py
 
 Phase 6 — Scenario integration tests (Scenario 6.1 to 6.7).
 """

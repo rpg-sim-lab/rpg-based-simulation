@@ -1,5 +1,5 @@
 """
-tests/integration/scenarios/test_phase3_adventure_decision_scenarios.py
+tests/integration/scenarios/test_adventure_decision_scenarios.py
 
 Phase 3 — Integrated scenario tests for Adventure Decision Layer.
 Verifies standard gameplay scenarios 3.1 through 3.5.

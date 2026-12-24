@@ -210,7 +210,7 @@ This is the **read-phase direct update pattern**: the phase owns a narrow, bound
 | `tests/unit/domains/perception/test_attention_focus_service.py` | Focus tag derivation from need, project, fear, curiosity; deduplication |
 | `tests/unit/domains/perception/test_perception_filter_service.py` | Budget clamping, signal classification by kind, ignored signal recording |
 | `tests/integration/domains/perception/test_phase12_perception_phase.py` | Full phase run over entity list; dead/inactive skip; PerceptionModel construction |
-| `tests/integration/scenarios/test_phase12_perception_attention_scenarios.py` | Scenario-level: need-driven attention, fear-amplified threat salience, curiosity-novelty bonus |
+| `tests/integration/scenarios/test_perception_attention_scenarios.py` | Scenario-level: need-driven attention, fear-amplified threat salience, curiosity-novelty bonus |
 | `tests/unit/world/test_sense_perception_gate.py` | PerceptionGate: sense channel scoring, profile fallback, threshold gating |
 | `tests/unit/engine/test_pressure_perception_consumers.py` | Downstream consumers reading perception outputs |
 

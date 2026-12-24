@@ -1,5 +1,5 @@
 """
-tests/integration/scenarios/test_phase2_self_model_scenarios.py
+tests/integration/scenarios/test_self_model_scenarios.py
 
 Phase 2 — Integrated scenario tests for bottom-up self-model.
 Verifies standard gameplay scenarios 2.1 through 2.5.

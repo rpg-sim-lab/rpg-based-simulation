@@ -1,5 +1,5 @@
 """
-tests/integration/scenarios/test_phase4_combat_engagement_scenarios.py
+tests/integration/scenarios/test_combat_engagement_scenarios.py
 
 Phase 4 — Scenario-driven integration tests for Combat Engagement Cognition.
 Verifies Scenarios 4.1 to 4.6.

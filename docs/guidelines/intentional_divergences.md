@@ -4197,7 +4197,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Behaviour change**: an equal-band loss no longer pushes AVOID (it reads PROBE). Fight frequency may shift; the measured change is in the ticket and PR body.
 - **Removed**: the weapon power term, the noise and the blend in the decision, `SelfCombatEstimate.estimated_power` and its condition modifiers (dead state), the combat term of the capability estimate with `combat_capability_against`, `CapabilityContext.for_combat` and `select_best_target`.
 - **Rationale**: **Unified** (one scale, one reader) and **Intentional Gameplay Change** (rpg-planner rulings on plan v3, 2026-12-20).
-- **Verification**: `tests/unit/engine/test_power_reads_go_through_the_seam.py`, `tests/unit/engine/test_power_judgement.py`, `tests/integration/scenarios/test_phase4_combat_engagement_scenarios.py`.
+- **Verification**: `tests/unit/engine/test_power_reads_go_through_the_seam.py`, `tests/unit/engine/test_power_judgement.py`, `tests/integration/scenarios/test_combat_engagement_scenarios.py`.
 
 ### 2.282 A Job Change And Coming Of Age Write The Occupation (ch01 Identity Fields; ch04 section 9; ID-02; STRAT-375; TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION)
 - **Legacy Behavior**: `occupation` was written only when a body was built. A job change and coming of age wrote the legacy `role_set` alone, so the label went stale: a citizen that became a guard was still labelled `citizen`, and a grown newborn had no label.

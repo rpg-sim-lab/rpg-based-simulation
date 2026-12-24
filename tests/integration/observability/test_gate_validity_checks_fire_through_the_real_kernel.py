@@ -2,7 +2,7 @@
 
 A real ``build_kernel`` run of a few ticks, the real events file and the real ``compute`` (the ``run_gate_metrics`` helper below); each test forces ONE violation
 by seeding state or opening a path and asserts ``violations > 0`` on the emitted row. V1 and V4 have theirs elsewhere (V1: Lane B's tests, V4:
-test_v4_counts_a_forbidden_meal_through_the_real_kernel.py); V2, V3, V5, V6, V7 and V8 are here.
+test_forbidden_meal_is_counted_through_the_real_kernel.py); V2, V3, V5, V6, V7 and V8 are here.
 """
 from __future__ import annotations
 
