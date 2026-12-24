@@ -272,10 +272,12 @@ def test_stats_counters_non_decreasing_across_ticks():
     try:
         with patch.object(Kernel, "tick_once", side_effect=_side_effect):
             manager.start()
-            samples = []
-            for _ in range(3):
-                last = samples[-1] if samples else -1
-                assert _poll_until(lambda: manager.total_spawned > last)
+            # Sample until all three spawns are counted, under one timeout. The engine thread can
+            # spawn two bodies between two polls, so waiting for three separate rises could hang.
+            samples = [manager.total_spawned]
+            deadline = time.time() + 2.0
+            while samples[-1] < 3 and time.time() < deadline:
+                time.sleep(0.01)
                 samples.append(manager.total_spawned)
             assert samples == sorted(samples)
             assert samples[-1] == 3
