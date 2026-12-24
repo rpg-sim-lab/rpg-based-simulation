@@ -183,6 +183,42 @@ Both runs are partial and older than the branch head. The commits after 7918d91a
 - tests/unit/tactical/test_surv07_hunt_project_grid.py
 - tests/unit/tactical/test_surv07_precedence_grid.py
 - agent-working/tickets/todos/TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY.md
+- agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA/rpg-designer-scored-brain-two-enemies-answer.md
+- agent-working/tickets/todos/TCK-20261223-A-RECRUITMENT-OFFER-PASSES-ONLY-BETWEEN-BODIES-THAT-UNDERSTAND-EACH-OTHER.md
+- agent-working/tickets/todos/TCK-20261225-A-BODY-THAT-NEVER-LEFT-ITS-TILE-PAYS-FREE-SWINGS.md
+- data/content/strategy/interruption_settings.yaml
+- src/ai/goals/base.py
+- src/ai/goals/present_threat.py
+- src/ai/goals/scorers.py
+- src/core/decision_bids.py
+- src/engine/candidate_selector.py
+- src/engine/decision/danger_reading.py
+- src/engine/decision/motive.py
+- src/engine/decision/strike_candidates.py
+- src/engine/domain/action_router.py
+- src/engine/hostility.py
+- src/engine/interruption.py
+- src/engine/observed_acts.py
+- src/engine/pipeline_phases/actions.py
+- src/engine/work_wake.py
+- src/systems/strategic_systems/entity_target_objective.py
+- src/systems/strategic_systems/work_queue.py
+- tests/mechanic_scenarios/test_combat_judgement_withdrawal.py
+- tests/mechanic_scenarios/test_town_answers_an_attack.py
+- tests/unit/actions/test_action_routing_withheld_action.py
+- tests/unit/combat/test_capability_driven_targeting.py
+- tests/unit/engine/canonical_reference.py
+- tests/unit/engine/decision/__init__.py
+- tests/unit/engine/decision/helpers.py
+- tests/unit/engine/decision/test_caution_safety.py
+- tests/unit/engine/decision/test_fight_wakes.py
+- tests/unit/engine/decision/test_flight_hold.py
+- tests/unit/engine/decision/test_read_danger.py
+- tests/unit/engine/decision/test_strike_candidates.py
+- tests/unit/engine/decision/test_two_enemies.py
+- tests/unit/engine/test_engaged_adjacent_hostile_takes_no_stored_step.py
+- tests/unit/engine/test_power_judgement.py
+- tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py
 
 ## Completion Summary
 Not complete. PR 2 steps 2.3 to 2.6 are implemented locally. Steps 2.7 and 2.8, the flight-leg wake, most PR 2 docs and a green test run remain.
