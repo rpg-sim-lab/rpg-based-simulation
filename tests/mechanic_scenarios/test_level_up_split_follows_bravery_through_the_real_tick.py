@@ -1,0 +1,57 @@
+"""
+TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
+
+Through a real Kernel tick: two goblins (medium wits) of bravery 0.1 and 0.9 gain the same level and receive the same 12 points, split
+differently. Control, only the kind differs: a wolf (small wits) of bravery 0.9 grows 5/5/2.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import replace
+
+from src.config.profiles import PROD_SMALL
+from src.core.state import TaskComponent
+from src.engine.kernel import Kernel
+from src.platform.rng import DeterministicRNG
+from src.worldbuilding.compiler import WorldCompiler
+from src.worldbuilding.repository import WorldRepository
+
+WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
+ATTACKER_ID = 1
+TARGET_ID = 2
+SEED = 42
+
+
+def _gains(*, kind: str, bravery: float) -> tuple[int, int, int]:
+    """(strength, vitality, endurance) gained by the attacker over the tick in which its kill takes it to level 2."""
+    spec, context = WorldRepository(os.path.join("data", "worlds")).load_world_with_context(WORLD_ID)
+    state, _report = WorldCompiler.compile(spec, SEED, context=context)
+    attacker, target = state.entities[ATTACKER_ID], state.entities[TARGET_ID]
+    attacker = replace(
+        attacker,
+        kind=kind,
+        navigation=replace(attacker.navigation, position=(0.0, 0.0)),
+        identity=replace(attacker.identity, evolution_points=95, personality=replace(attacker.identity.personality, bravery=bravery)),
+        task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": TARGET_ID}),
+    )
+    target = replace(target, navigation=replace(target.navigation, position=(1.0, 0.0)), combat=replace(target.combat, hp=1))
+    object.__setattr__(state, "entities", {**state.entities, ATTACKER_ID: attacker, TARGET_ID: target})
+
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True})
+    try:
+        kernel.tick_once()
+        after = kernel._state.entities[ATTACKER_ID]
+    finally:
+        kernel.shutdown()
+    assert after.identity.evolution_level == 2, f"the staged kill did not cross level 2: {after.identity.evolution_level}"
+    before = attacker.attributes
+    return tuple(getattr(after.attributes, name) - getattr(before, name) for name in ("strength", "vitality", "endurance"))
+
+
+def test_bravery_splits_the_points_of_a_medium_wits_body():
+    assert _gains(kind="goblin", bravery=0.1) == (3, 7, 2)
+    assert _gains(kind="goblin", bravery=0.9) == (7, 3, 2)
+
+
+def test_a_small_wits_body_grows_as_written_whatever_its_bravery():
+    assert _gains(kind="wolf", bravery=0.9) == (5, 5, 2)

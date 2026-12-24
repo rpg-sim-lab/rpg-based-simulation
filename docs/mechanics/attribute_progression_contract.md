@@ -22,7 +22,7 @@ Define the complete attribute progression law: how entities accumulate XP, when 
 
 ## RPG Meaning
 
-Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain 5 Attribute Points and unlock specific skills at milestone levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
+Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (split by bravery for bodies of medium wits or more) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
 
 ---
 
@@ -41,7 +41,7 @@ Entities grow through experience. XP is earned by surviving fights, by killing (
 
 ## Core Rules
 
-The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; AP 5 per level; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the evolution system's milestone AP (+5 at every 5th level), attribute gains (5/5/2 x aptitude) and HP per level (20). The caps in rule 3 and the evolution system's cap 100 are code.
+The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (5/5/2 x aptitude), the bravery weight (0.6) and HP per level (20). The cap in rule 3 is code.
 
 1. **XP accumulates in `identity.evolution_points`.** It is granted via the authoritative conservation path (`source_kind="COMBAT"` or `"QUEST"`) as an `IdentityUpdate(evolution_points_delta=xp_reward)`.
 
@@ -51,13 +51,13 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
    ```
    Edge case: `level <= 0` returns 100.
 
-3. **Level cap is 99.** At `current_level >= 99`, XP still accumulates but no level-up fires.
+3. **Level cap is 100**, in the evolution phase, which is the one place that grants levels. (This rule stated 99, which only the removed second path enforced.)
 
-4. **Level-up does not chain.** `_execute_level_up` fires once per call. Excess XP carries over, but if the carry-over XP meets the next threshold, a second level-up does not fire in the same call — it fires on the next evaluation.
+4. **Level-ups chain.** The evolution phase grants every level the accumulated XP pays for in one evaluation; XP applied outside it is only counted.
 
-5. **+5 Attribute Points per level, always.** `unspent_ap_delta = 5` on every level-up regardless of level.
+5. **Attribute points per level** are 5 strength, 5 vitality and 2 endurance, times aptitude, spent as given (`unspent_ap` is unchanged). A body whose species has wits of medium or more splits the 10 strength and vitality points by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength`. No role or kind name is read.
 
-6. **Skill unlocks are level-gated:**
+6. **Skill unlocks are level-gated** and, until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, go to hero-role bodies only:
    - Level 2: `power_strike`
    - Level 5: `swift_reflexes`
    - Level 10: `fireball`

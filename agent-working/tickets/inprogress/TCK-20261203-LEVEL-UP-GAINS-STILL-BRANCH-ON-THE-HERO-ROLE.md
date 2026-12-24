@@ -15,7 +15,7 @@ tags: [progression]
 Level-up gains still branch on the HERO role: a hero gets AP, and every other body gets attributes
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ refactor
 
 ## Priority
 P2
+
+## Route
+R3
+
+## Estimate
+files 18; src medium; layers 3
 
 ## Request Summary
 Filed by rpg-planner from levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; lane A plan 458859f5 §5). Step 2 makes XP grants read properties. This branch is the remaining role read in levelling.
@@ -40,9 +46,9 @@ Filed by rpg-planner from levelling step 2 (TCK-20261203-A-BODY-GAINS-XP-FOR-SUR
 XP grants (step 2); pace (step 3); the caps, chaining and well-rested (parity triage).
 
 ## Acceptance Criteria
-1. No level-up gain reads a role or kind name.
+1. No level-up gain of points or attributes reads a role or kind name. (Amended 2026-12-24: the skill grant keeps its role read until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, which also carries the allowlist entry. Owner #1093 8028119382.)
 2. One rule across both level-up paths, or a stated reason for two.
-3. Expectation changes go as owner asks. The name_switch_allowlist entry for EvolutionSystem.evaluate is removed by testing-planner.
+3. Expectation changes go as owner asks. The name_switch_allowlist entry for EvolutionSystem.evaluate stays for the follow-on ticket.
 
 ## Related Tickets
 TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA; TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES; TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE.

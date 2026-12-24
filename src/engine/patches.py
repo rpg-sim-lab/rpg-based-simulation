@@ -758,11 +758,7 @@ class RewardPatch(ComponentPatch):
         if self.reward and self.reward.xp_gain > 0:
             new_id = changes.get("identity", entity.identity)
             prog_upd = LevelingService.process_progression(new_id, self.reward.xp_gain)
-            changes["identity"] = replace(new_id,
-                evolution_level=prog_upd.evolution_level_set if prog_upd.evolution_level_set is not None else new_id.evolution_level,
-                evolution_points=new_id.evolution_points + prog_upd.evolution_points_delta,
-                unspent_ap=new_id.unspent_ap + prog_upd.unspent_ap_delta
-            )
+            changes["identity"] = replace(new_id, evolution_points=new_id.evolution_points + prog_upd.evolution_points_delta)
 
 
 @dataclass(frozen=True, slots=True)

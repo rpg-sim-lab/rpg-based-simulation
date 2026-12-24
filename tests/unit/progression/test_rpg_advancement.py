@@ -154,9 +154,10 @@ def test_xp_accumulation_and_level_up():
     new_state = ApplyPath.apply_generation(state, state_upd)
 
     new_hero = new_state.entities[1]
-    assert new_hero.identity.evolution_level == 2
-    assert new_hero.identity.evolution_points == 0
-    assert new_hero.identity.unspent_ap == 5
+    # Apply only counts the XP; the evolution phase is the one place that grants a level.
+    assert new_hero.identity.evolution_level == 1
+    assert new_hero.identity.evolution_points == 100
+    assert new_hero.identity.unspent_ap == 0
 
 
 def test_level_99_cap_enforcement():
