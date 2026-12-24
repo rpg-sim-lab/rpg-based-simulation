@@ -4,7 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261224-RENAME-TEST-PHASE-FILES-CITED-BY-THE-PARITY-LEDGER-AND-ENGINE-DOCS
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Rename the test_phase files that the parity ledger or engine docs cite
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
