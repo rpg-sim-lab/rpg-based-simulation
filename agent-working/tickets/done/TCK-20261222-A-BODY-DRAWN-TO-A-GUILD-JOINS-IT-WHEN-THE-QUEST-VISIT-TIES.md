@@ -207,6 +207,16 @@ Open:
 - The queue fix lands first. Then main is merged here, and SimQ base and head, the long run, the kit cells and the slow tests are taken again. The PR accounts for every cell still moved.
 
 ## Test Summary
+Result: final head d8eb2f1bc, no red outside the known list in units, architecture, slow scenarios, corpus diversity and behavioral_5k; mypy gate, code health and import contracts exit 0.
+Known gap: in the one behavioral_5k run average alive falls from 21.32 to 7.38 (28 deaths against 10, 26 by bandit scouts); whether the join causes it is not shown.
+
+Final head d8eb2f1bc, 2026-12-24, this host, synced .venv.
+- src differs from the measured head b1750f2ce in docstrings only (tree proof), and a 200-tick run of crowded_frontier 42 gives equal hashes on every tick.
+- Slow mechanic scenarios: 9 passed, 1 xfailed. Corpus diversity: 7 passed, 4 failed, all on the known-red list. mypy gate, code health and import contracts (17 kept): exit 0.
+- behavioral_5k, a known red on both arms: average alive 21.32 on base, 7.38 on head (urban_political 42, 5000 ticks). The same average over the 8 long-run seeds does not fall: 17.24 -> 17.07 (4 down, 3 up, 1 equal).
+
+- behavioral_5k traced once per arm, criteria fixed by rpg-planner-ubuntu before the runs: none holds. Deaths 10 on base, 28 on head, all in combat; bandit_company scouts kill 6 and 26. On base the town kills all four scouts by tick 421; on head three live on. The three guild members die fighting scouts (ticks 206, 372, 468); on base those heroes live. That they die because they joined is not shown, and not excluded. The full table is in the PR body.
+
 GitHub, b26e82664, test.yml run 51241976223: every job green except two tests of tests/unit/observability/test_event_extractor_characterization.py [lifecycle_full_coverage_world], which compare with the recorded event rows that PR #1240 removes. No fixture was regenerated.
 
 This host, 77ec4d010, 2026-12-23, on rpg-planner-ubuntu's go:
@@ -265,13 +275,6 @@ Independent review (#1093 7607385666), 2026-12-24: no fault found in the shipped
 | 6 | No upper bound on the utilities | the ticket of finding 1 |
 
 Changed by this ticket beyond the guild pair: a catalog that the engagement hold check refuses is no longer installed; before, it stayed installed.
-
-Final head d8eb2f1bc, 2026-12-24, this host, synced .venv.
-- src differs from the measured head b1750f2ce in docstrings only (tree proof), and a 200-tick run of crowded_frontier 42 gives equal hashes on every tick.
-- Slow mechanic scenarios: 9 passed, 1 xfailed. Corpus diversity: 7 passed, 4 failed, all on the known-red list. mypy gate, code health and import contracts (17 kept): exit 0.
-- behavioral_5k, a known red on both arms: average alive 21.32 on base, 7.38 on head (urban_political 42, 5000 ticks). The same average over the 8 long-run seeds does not fall: 17.24 -> 17.07 (4 down, 3 up, 1 equal).
-
-- behavioral_5k traced once per arm, criteria fixed by rpg-planner-ubuntu before the runs: none holds. Deaths 10 on base, 28 on head, all in combat; bandit_company scouts kill 6 and 26. On base the town kills all four scouts by tick 421; on head three live on. The three guild members die fighting scouts (ticks 206, 372, 468); on base those heroes live. That they die because they joined is not shown, and not excluded. The full table is in the PR body.
 
 ## Files Changed
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/integration/content/test_kernel_with_a_refused_catalog.py (new); tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
