@@ -122,7 +122,8 @@ def test_views_and_queries_never_write_to_the_data_root(data_root):
     con = dv.connect(data_root)
     for sql in dv.NAMED_QUERIES.values():
         con.execute(sql).fetchall()
-    assert dv.main(["--data-root", str(data_root), "query", "SELECT count(*) FROM runs"], out=io.StringIO(), err=io.StringIO()) == 0
+    err = io.StringIO()
+    assert dv.main(["--data-root", str(data_root), "query", "SELECT count(*) FROM runs"], out=io.StringIO(), err=err) == 0, err.getvalue()
     assert _tree_digest(data_root) == before
 
 
@@ -133,7 +134,7 @@ def test_views_and_queries_never_write_to_the_data_root(data_root):
 def test_query_refuses_anything_but_one_read_statement(data_root, sql):
     pytest.importorskip("duckdb")
     err = io.StringIO()
-    assert dv.main(["--data-root", str(data_root), "query", sql], out=io.StringIO(), err=err) == 2
+    assert dv.main(["--data-root", str(data_root), "query", sql], out=io.StringIO(), err=err) == 2, err.getvalue()
     assert "only a single read statement" in err.getvalue()
 
 
