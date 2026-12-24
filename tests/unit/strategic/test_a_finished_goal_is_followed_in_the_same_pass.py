@@ -8,10 +8,11 @@ from dataclasses import replace
 
 import pytest
 
-from src.ai.goals.base import GoalScore
 from src.ai.goals import GoalRegistry
+from src.ai.goals.base import GoalScore
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
+from src.core.intent_result import IntentResult
 from src.core.models.inventory import ItemStack
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
@@ -28,7 +29,6 @@ from src.core.strategic import (
     end_record,
 )
 from src.core.update_models.strategic import StrategicUpdate
-from src.core.intent_result import IntentResult
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.cadence import SystemCadence
@@ -48,8 +48,8 @@ EAT = _score(GoalKind.HUNGER, "99")
 
 
 def _project(kind, *, pid="p1", created=T0 - 1, objective_kind=ObjectiveKind.REACH_LOCATION, target="elsewhere", position=(30.0, 30.0),
-             entity_target=None, blocker_ids=()) -> ProjectState:
-    objective = ObjectiveState(id=f"o_{pid}", kind=objective_kind, target=target, target_position=position, target_entity_id=entity_target,
+             entity_target=None, blocker_ids=(), oid=None) -> ProjectState:
+    objective = ObjectiveState(id=oid or f"o_{pid}", kind=objective_kind, target=target, target_position=position, target_entity_id=entity_target,
                                blocker_ids=list(blocker_ids), status=ObjectiveStatus.ACTIVE)
     return ProjectState(id=pid, kind=kind, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id, created_tick=created)
 
@@ -95,13 +95,13 @@ ENDINGS = {
     "detour_reaches_its_place": (lambda: _hero(_project("detour", position=HERE)), REST),
     "too_many_rejections": (lambda: _rejected(_hero(_failing())), REST),
     "target_is_gone": (lambda: _hero(_project(GoalKind.COMBAT_ENGAGE, objective_kind=ObjectiveKind.DEFEAT_ENEMY, target="99", entity_target=99)), REST),
-    "harvest_node_not_open": (lambda: _hero(_project("harvesting", target="node_77")), REST),
+    "harvest_node_not_open": (lambda: _hero(_project("harvesting", target="node_77", oid="harvesting_77")), REST),   # the end rule reads the node from the objective id
     "fed": (lambda: _hero(_project("hunger"), hunger=5.0), REST),
     "rested": (lambda: _hero(_project("fatigue"), sleep_debt=0.0), EAT),
     "career_change_no_longer_open": (lambda: _hero(_project(ProjectKind.CAREER_CHANGE)), REST),
     "blocker_timeout": (lambda: _hero(_project("resolve_blocker", created=T0 - 60, target="b1"),
                                       blockers=[BlockerState(id="b1", kind="access", subject="congestion", severity=0.5)]), REST),
-    "shop_gone": (lambda: _hero(_project("shopping", target="shop_5")), REST),
+    "shop_gone": (lambda: _hero(_project("shopping", target="shop_5", oid="shopping_5")), REST),   # the end rule reads the building from the objective id
 }
 
 
@@ -120,7 +120,7 @@ def test_the_pass_that_ends_a_goal_chooses_the_next_one(monkeypatch, ending):
 
 
 @pytest.mark.parametrize("ending", ENDINGS)
-def test_the_view_the_second_choice_reads_is_what_the_authoritative_apply_stores(monkeypatch, ending):
+def test_the_view_the_second_choice_reads_matches_what_the_authoritative_apply_stores(monkeypatch, ending):
     build, winner = ENDINGS[ending]
     hero = build()
     _winner(monkeypatch, winner)
@@ -130,7 +130,9 @@ def test_the_view_the_second_choice_reads_is_what_the_authoritative_apply_stores
     first = _decide(hero)
 
     assert goal_end._ended_record(hero, first) is not None
-    assert goal_end._staged_view(hero, first).strategic == _applied(hero, first)
+    view, stored = goal_end._staged_view(hero, first).strategic, _applied(hero, first)
+    for field in ("projects", "blockers", "leads", "concerns", "boredom", "current_project_id", "current_objective_id"):
+        assert getattr(view, field) == getattr(stored, field), field
 
 
 @pytest.mark.parametrize("ending", ENDINGS)
@@ -239,7 +241,7 @@ def _fused(hero):
 def test_the_project_of_this_pass_survives_the_capacity_trim_at_the_limit(monkeypatch, ended, parked_status, winner):
     """The trim reads the body as it was before the pass: the ended record still counts and the new one does not."""
     parked = replace(_project(ProjectKind.EXPLORATION, pid="parked"), status=parked_status, suspended_since=T0 - 5)
-    current = _project(ended, position=HERE, target="shop_5")
+    current = _project(ended, position=HERE, target="shop_5", oid=f"{ended}_5")
     hero = _hero(current, others=[parked])
     hero = replace(hero, strategic=replace(hero.strategic, profile=replace(hero.strategic.profile, max_active_projects=2)))
     _winner(monkeypatch, winner)

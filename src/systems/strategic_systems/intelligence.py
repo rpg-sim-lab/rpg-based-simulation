@@ -16,7 +16,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Any, TYPE_CHECKING
 import ast
-from functools import partial
 import logging
 from src.core.cognition import known_place
 
@@ -973,7 +972,9 @@ class StrategicIntelligenceSystem:
         if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
             return StrategicUpdate()
         expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
-        evaluate = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, state, force=force, cadence=cadence)   # both choices of a pass get the same arguments
+        def evaluate(view: EntityState) -> StrategicUpdate:   # both choices of a pass get the same arguments
+            return StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, cadence=cadence)
+
         if expiry is None:
             return choose_after_end(entity, evaluate(entity), evaluate)
         ended = {p.id: p for p in expiry.projects_add_or_update}

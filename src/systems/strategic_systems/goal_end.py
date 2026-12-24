@@ -1,7 +1,7 @@
 """A goal pass that ends the current project chooses the next one in the same pass.
 
 Without this the body holds no goal until its next goal pass, a whole cadence later. Pure: nothing here writes state. The second choice is
-made on the subject as the next pass would see it (the staged update applied by the authoritative `StrategicPatch`), and its writes are
+made on the subject as the next pass would see it (the staged update overlaid on the strategic fields that pass reads), and its writes are
 merged behind the first ones. Only `intelligence.py` imports this module.
 """
 from __future__ import annotations
@@ -12,16 +12,36 @@ from typing import Callable, Optional
 from src.core.state import EntityState
 from src.core.strategic import ProjectState, ProjectStatus, project_target_matches
 from src.core.updates import StrategicUpdate
-from src.engine.patches import StrategicPatch
 
 _ENDED = (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
 
 
+def _merged(current, written, removed) -> dict:
+    merged = dict(current)
+    merged.update((item.id, item) for item in written)
+    for item_id in removed:
+        merged.pop(item_id, None)
+    return merged
+
+
 def _staged_view(entity: EntityState, update: StrategicUpdate) -> EntityState:
-    """``entity`` with ``update`` applied to its strategic state, by the same function the authoritative apply uses."""
-    changes: dict = {}
-    StrategicPatch(entity_id=entity.id, strategic=update).apply(entity, changes)
-    return replace(entity, strategic=changes.get("strategic", entity.strategic))
+    """``entity`` as the next goal pass would read it: the strategic fields that pass reads, with ``update`` overlaid. A test holds these fields
+    equal to what the authoritative apply stores, for every way a pass ends a goal."""
+    strat = entity.strategic
+    boredom = dict(strat.boredom)
+    for kind, delta in (update.boredom_delta or {}).items():
+        boredom[kind] = boredom.get(kind, 0.0) + delta
+    view = replace(
+        strat,
+        projects=_merged(strat.projects, update.projects_add_or_update, update.projects_remove),
+        blockers=_merged(strat.blockers, update.blockers_add_or_update, update.blockers_remove),
+        leads=_merged(strat.leads, update.leads_add_or_update, update.leads_remove),
+        concerns=_merged(strat.concerns, update.concerns_add_or_update, update.concerns_remove),
+        boredom=boredom,
+        current_project_id=strat.current_project_id if update.current_project_id_set is None else update.current_project_id_set,
+        current_objective_id=strat.current_objective_id if update.current_objective_id_set is None else update.current_objective_id_set,
+    )
+    return replace(entity, strategic=view)
 
 
 def _ended_record(entity: EntityState, update: StrategicUpdate) -> Optional[ProjectState]:
