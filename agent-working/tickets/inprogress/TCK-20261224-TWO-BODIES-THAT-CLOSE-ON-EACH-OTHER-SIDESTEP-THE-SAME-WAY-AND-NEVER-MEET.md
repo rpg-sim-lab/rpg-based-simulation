@@ -15,7 +15,7 @@ tags: [combat]
 Two bodies that close on each other sidestep the same way every tick and never meet, so the fight drifts across the map
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -35,7 +35,7 @@ files 4; src 5-20; layers 1
 ## Request Summary
 Found by rpg-implementer-3 in host job q375 (2026-12-24, frontier_living_world seed 123, head c25326c88, executed). Bodies 13 and 14 pursue each other two tiles apart, at (34, y) and (36, y). From tick 43 to tick 63 both take one step south per tick, side by side, and never close. They end in old_mine, whose terrain drain then kills 13 and eight others who followed. The movement code is the same on main; main's run of this cell has no such drift of 4 ticks or more among the ten bodies recorded.
 
-Likely cause (inspected, not proved): `MovementSystem._find_sidestep` lists `(x, y + 1)` before `(x, y - 1)`, and sorts by engaged hostiles, then by distance to the target. When the two stand on the same row, both sidesteps are equally far, so the first one listed wins for both bodies. Both go to y + 1, stand on the same row again, and repeat. Why the direct step to the free tile between them is refused is not known yet.
+Traced cause (executed: host jobs q410, q411, same events as the recorded run; q413 for two bodies alone). Body 5, an ally also chasing 14, has the lower id, is routed first and steps onto the middle tile (35, y) every tick. That claim refuses 13's and 14's direct step (IDEMPOTENCY_VIOLATION), and both sidestep to y + 1: 13 by the listed-first tie, 14 because the sort counts hostiles at tick-start positions, where 5 touches (36, y - 1) (inspected). Two bodies alone that hold pursuits and start diagonal dance with no refused step at all: each steps onto the other diagonal.
 
 ## Scope
 1. Trace the refusal of the direct step in the recorded case: the reason code each body gets for (35, y), per tick, ticks 40 to 64.
@@ -80,15 +80,19 @@ Host files, not tracked: /mnt/data2/rpg-measure/goal-sweep/out_hazard1 (cells/he
 None expected. A rule that needs memory of the last sidestep must use the existing navigation fields.
 
 ## Problem
-Two bodies that want to fight each other can walk side by side for 20 ticks instead of meeting, and take their followers with them.
+Two bodies that want to fight each other can walk side by side, or swap diagonals, for many ticks and never meet, and take their followers with them.
 
 ## Approach
-Find out why the direct step is refused, then fix the rule that keeps both bodies in step.
+A closing body does not step when its target has come into reach this tick, and waits out a same-tick claim beside its target instead of sidestepping.
 
 ## Revert Path
 Revert the PR; no stored field changes.
 
 ## Implementation Notes
+Two rules in `src/engine/closing_step.py`, for pursuit, intercept and bracketing only, on the movement phase's working state, nothing stored (approved by rpg-planner):
+- A: the target has already moved this tick and now stands in attack reach: no step, counted as an arrival (no wait, oscillation or failure).
+- B: the step is refused by a same-tick claim on a tile orthogonally beside the target: wait instead of sidestepping, only below wait count 2 (the reroute rung).
+Scope item 3 (frequency counts on standard worlds) is not done: before/after counts are waived (#1093 8024911069).
 
 ## Test Summary
 

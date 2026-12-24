@@ -47,7 +47,6 @@ class StepQuery:
     step: Tuple[float, float]
     target_pos: Tuple[float, float]
     move_speed_mult: float
-    quarry: Optional[Quarry] = None  # the body a closing move is after (``src/engine/closing_step.py``); None for every other move
 
 
 def is_evasive_flight(mode: MovementMode, style: int) -> bool:
@@ -219,10 +218,8 @@ class MovementSystem:
         state_or_context: Any,
         refusals: Optional[List[ReasonCode]] = None,
     ) -> Optional[Tuple[float, float]]:
-        """The first legal orthogonal sidestep around a rejected step (3.1 of the congestion ladder), or None. A closing body waits out a same-tick claim beside its quarry."""
+        """The first legal orthogonal sidestep around a rejected step (3.1 of the congestion ladder), or None."""
         effective_target, target_pos, move_speed_mult = query.step, query.target_pos, query.move_speed_mult
-        if waits_for_claim(entity, effective_target, query.quarry, state_or_context):
-            return None
         x, y = entity.navigation.position
         dx = effective_target[0] - x
         dy = effective_target[1] - y
@@ -514,9 +511,10 @@ class MovementSystem:
         if not success and MovementSystem._has_arrived_beside_unenterable_target(entity, effective_target, target_pos, reason_code):
             return {entity.id: EntityUpdate(entity_id=entity.id, navigation=NavigationUpdate(target_clear=True))}
 
-        if not success:
+        # A closing body waits out a same-tick claim beside its quarry: no sidestep and no yield (the reroute rung is not reached below that wait count)
+        if not success and not waits_for_claim(entity, effective_target, None if sliding is None else sliding.quarry, state_or_context):
             # 3.1 Sidestepping (Orthogonal)
-            side_tile = MovementSystem._find_sidestep(entity, StepQuery(effective_target, target_pos, move_speed_mult, None if sliding is None else sliding.quarry), state_or_context)
+            side_tile = MovementSystem._find_sidestep(entity, StepQuery(effective_target, target_pos, move_speed_mult), state_or_context)
             if side_tile is not None:
                 effective_target = side_tile
                 success = True; reason_code = None

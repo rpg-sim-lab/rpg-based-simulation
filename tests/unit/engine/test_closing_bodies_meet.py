@@ -14,8 +14,9 @@ from src.core.enums import EntityRole, Faction
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, TaskComponent
+from src.core.updates import EntityUpdate
 from src.engine import movement
-from src.engine.closing_step import REROUTE_WAIT_COUNT
+from src.engine.closing_step import REROUTE_WAIT_COUNT, Quarry, quarry_of, waits_for_claim
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
@@ -86,6 +87,11 @@ def _three():
     return [_pursuing(ally, far), _pursuing(near, far), _pursuing(far, near)]
 
 
+def _apart(bodies):
+    (x1, y1), (x2, y2) = bodies[1].navigation.position, bodies[2].navigation.position
+    return abs(x1 - x2) + abs(y1 - y2)
+
+
 def _hurt(seen):
     return {eid for eid, body in seen[-1].items() if body.combat.hp < MAX_HP}
 
@@ -114,20 +120,24 @@ def test_control_without_the_rules_the_pair_never_meets(monkeypatch, geometry):
     seen = _run(_pair(*PAIRS[geometry]))
 
     assert not _hurt(seen)
+    assert all(_apart(tick) >= 2 for tick in seen), "the control pair became adjacent"
+    assert len({tick[1].navigation.position for tick in seen}) > 1, "the control pair never walked"
 
 
 def test_a_body_whose_quarry_came_into_reach_holds_as_an_arrival_and_its_pursuit_ends_next_tick():
     seen = _run(_pair(*PAIRS["diagonal"]), ticks=2)
 
+    assert seen[0][1].navigation.position == (10.0, 11.0), "the quarry did not come"
     held = seen[0][2]
     assert held.navigation.position == (11.0, 11.0)
     assert (held.navigation.wait_count, held.navigation.oscillation_count, held.navigation.last_failure_reason) == (0, 0, None)
-    assert seen[1][2].task.work_kind != "ENTITY_MOVE" or seen[1][2].task.payload.get("action") is not None
+    assert seen[1][2].task.work_kind == "ENTITY_ACT"
 
 
 def test_three_bodies_the_claimed_middle_tile_is_waited_out_and_a_blow_lands():
     seen = _run(_three())
 
+    assert [seen[0][i].navigation.wait_count for i in (2, 3)] == [1, 1], "the pair did not wait out the claim"
     assert _hurt(seen), "no blow landed"
     assert max(body.navigation.wait_count for tick in seen for body in tick.values()) <= REROUTE_WAIT_COUNT
 
@@ -136,6 +146,54 @@ def test_control_three_bodies_without_the_rules_no_blow_lands(monkeypatch):
     _rules_off(monkeypatch)
 
     assert not _hurt(_run(_three()))
+
+
+def test_control_three_bodies_without_the_claim_wait_alone_the_pair_sidesteps(monkeypatch):
+    monkeypatch.setattr(movement, "waits_for_claim", lambda *args: False)
+
+    seen = _run(_three(), ticks=1)
+
+    assert seen[0][2].navigation.position != (10.0, 10.0)
+    assert seen[0][3].navigation.position != (12.0, 10.0)
+
+
+def test_a_wounded_waiter_does_not_displace_a_body_onto_whose_tile_the_claim_was_made():
+    """A swap or an earlier phase can claim a tile that was occupied at tick start: a waiter must not reach the yield rung with it."""
+    waiter = _pursuing(_fighter(2, (10.0, 10.0), Faction.HERO_GUILD), _fighter(3, (12.0, 10.0), Faction.MONSTER_HORDE))
+    waiter = replace(waiter, combat=replace(waiter.combat, hp=10))
+    leaving = _fighter(4, (11.0, 10.0), Faction.HERO_GUILD)
+    state = AuthoritativeState(tick=1, seed=42, entities={2: waiter, 4: leaving})
+    object.__setattr__(state, "transient_claims", {(11, 10)})
+
+    result = movement.MovementSystem.resolve_move(state, waiter, (11.0, 10.0), mode=MovementMode.PURSUE,
+                                                  sliding=movement.SlidingTick(quarry=Quarry((12, 10), False)))
+
+    assert 4 not in result
+    assert result[2].new_position is None and result[2].navigation.wait_count_delta == 1
+
+
+def test_the_claim_wait_ends_at_the_reroute_wait_count():
+    body = _fighter(2, (10.0, 10.0), Faction.HERO_GUILD)
+    state = AuthoritativeState(tick=1, seed=42, entities={2: body})
+    object.__setattr__(state, "transient_claims", {(11, 10)})
+    waited = replace(body, navigation=replace(body.navigation, wait_count=REROUTE_WAIT_COUNT))
+
+    assert waits_for_claim(body, (11.0, 10.0), Quarry((12, 10), False), state)
+    assert not waits_for_claim(waited, (11.0, 10.0), Quarry((12, 10), False), state)
+
+
+@pytest.mark.parametrize(("mode", "reason", "closing"), [
+    (MovementMode.PURSUE, None, True), (MovementMode.INTERCEPT, None, True), (MovementMode.REPOSITION, "BRACKETING", True),
+    (MovementMode.REPOSITION, None, False), (MovementMode.RETREAT, "KITING", False), (MovementMode.RETREAT, "FLEE_THREAT", False),
+])
+def test_only_a_closing_move_on_a_living_body_has_a_quarry(mode, reason, closing):
+    target = _fighter(3, (12.0, 10.0), Faction.MONSTER_HORDE)
+    body = _holding(_fighter(2, (10.0, 10.0), Faction.HERO_GUILD), (12.0, 10.0), 3, mode, reason)
+    entities = {2: body, 3: target}
+    updates = {3: EntityUpdate(entity_id=3, new_position=(11.0, 10.0))}
+
+    assert quarry_of(body, mode, entities, updates) == (Quarry((11, 10), True) if closing else None)
+    assert quarry_of(body, mode, entities, updates, dead={3}) is None
 
 
 def test_a_fleeing_body_whose_step_is_claimed_still_sidesteps():
