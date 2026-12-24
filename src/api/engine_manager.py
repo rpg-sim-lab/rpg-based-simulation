@@ -50,7 +50,7 @@ class V2EngineManager:
         # The day chronicle lives for the server's life: its listener is registered once, here, and survives every _build.
         self._chronicle = ChronicleDayStore()
         self._death_tally = DeathTally()
-        self._event_listeners = [self._chronicle.on_events]
+        self._event_listeners: List[Callable[[List[Any]], None]] = [self._chronicle.on_events]
         self._listeners_lock = threading.Lock()
         
         # Observability Metrics Initialization

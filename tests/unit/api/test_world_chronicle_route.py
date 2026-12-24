@@ -29,6 +29,7 @@ from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.observability.live.chronicle_store import SETTLE_TICKS
 from src.platform.rng import DeterministicRNG
+from src.world.environment import hazard_full_health_ticks
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
@@ -53,12 +54,14 @@ def _kill_world():
 def _two_kinds_world():
     """The kill world with the goblin also at hp DRAIN and its arena region given the hazard world's ARCANE_CORRUPTION kind (its authored
     NATURAL_TERRAIN at the same level 1.0 drained nothing here), so in the first tick the goblin kills the orc (combat) and then dies of the drain
-    (hazard). Two kinds, goblin and orc, two causes. DRAIN and the hazard kind from tests/mechanic_scenarios/test_hazard_same_tick_death_attribution.py."""
+    (hazard). Two kinds, goblin and orc, two causes. DRAIN and the hazard kind from tests/mechanic_scenarios/test_hazard_same_tick_death_attribution.py.
+    The drain is a share of max_hp per tick over the configured full-health ticks, so the level is set from that setting to drain twice DRAIN."""
     state = _kill_world()
     goblin = state.entities[GOBLIN_ID]
     assert goblin.kind != state.entities[ORC_ID].kind  # the rule needs two different kinds
     arena = state.regions["judgement_arena"]
-    return replace(state, regions={**state.regions, "judgement_arena": replace(arena, hazard_level=1.0, hazard_kind="ARCANE_CORRUPTION")},
+    level = 2 * DRAIN * hazard_full_health_ticks() / goblin.combat.max_hp
+    return replace(state, regions={**state.regions, "judgement_arena": replace(arena, hazard_level=level, hazard_kind="ARCANE_CORRUPTION")},
                    entities={**state.entities, GOBLIN_ID: replace(goblin, combat=replace(goblin.combat, hp=DRAIN))})
 
 

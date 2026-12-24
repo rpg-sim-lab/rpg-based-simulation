@@ -113,7 +113,7 @@ class ChronicleDayStore:
             for item in self._pending:
                 day = self._days.get(item.day)
                 row = day.rows.get(item.key) if day is not None else None
-                if row is None or row.cause != UNKNOWN_CAUSE:
+                if day is None or row is None or row.cause != UNKNOWN_CAUSE:
                     continue
                 found = lookup(item.body_id)
                 if found is not None and found[0] != UNKNOWN_CAUSE:
