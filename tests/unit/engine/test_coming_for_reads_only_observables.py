@@ -24,7 +24,9 @@ OBSERVABLE_ONLY = {
     ("src/engine/tactical_threat.py", "hostile_acts_on"): set(),
     ("src/engine/tactical_threat.py", "_hit_acts_on"): set(),
     ("src/engine/observed_acts.py", "attacked_me_recently"): set(),
-    ("src/engine/tactical_threat.py", "present_threat_terms"): set(),
+    ("src/engine/decision/threat_reading.py", "read_threats"): set(),
+    ("src/engine/decision/threat_reading.py", "_facts"): set(),
+    ("src/engine/decision/threat_reading.py", "_is_closing"): set(),
     ("src/engine/tactical_threat.py", "need_yields"): set(),
     ("src/engine/appraisal.py", "appraise"): set(),
     ("src/engine/body_verdicts.py", "is_engaged"): {"entity"},  # the subject's own task is its own intent

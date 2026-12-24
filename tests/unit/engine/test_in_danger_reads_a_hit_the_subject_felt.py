@@ -1,7 +1,7 @@
 """PERC-02b (designer ruling on risk 1): `tactical_rest.in_danger` takes the tick, so a body hit within the window by a STATIONARY hostile is in danger.
 
 The closing step acts only within THREAT_RANGE; a hit the subject felt is observable at any distance. A resting or eating subject struck by an archer that stands still, or by an
-adjacent stationary attacker, must not carry on resting or eating (the hit half of `coming_for`, reached through `present_threat_terms(..., tick)`).
+adjacent stationary attacker, must not carry on resting or eating (the hit half of `coming_for`, reached through `read_threats(..., tick)`).
 """
 from __future__ import annotations
 
