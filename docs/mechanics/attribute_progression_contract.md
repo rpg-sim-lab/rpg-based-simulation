@@ -31,7 +31,7 @@ Entities grow through experience. XP is earned by surviving fights, by killing (
 | Field | Type | Description |
 |---|---|---|
 | `entity.identity.evolution_points` | `int` | Accumulated XP |
-| `entity.identity.evolution_level` | `int` | Current level (1–99) |
+| `entity.identity.evolution_level` | `int` | Current level (1–100) |
 | `entity.identity.unspent_ap` | `int` | Unspent attribute points |
 | `entity.combat.attributes` | `AttributeAspect` | STR, AGI, VIT, INT, WIS, SPI, END |
 | `entity.equipment` | `EquipmentAspect` | Equipped items by slot, with durability |
@@ -93,24 +93,17 @@ Each combat XP transfer carries its terms (`ResourceTransferIntent.xp_grant`: pe
 | 10 → 11 | 3,162 |
 | 20 → 21 | 8,944 |
 | 50 → 51 | 35,355 |
-| 98 → 99 | ~969,440 |
+| 99 → 100 | 98,503 |
 
-### Level-Up Execution (`_execute_level_up`)
+### Level-Up Execution (`EvolutionSystem.evaluate`)
 
 ```
-1. new_level = identity.evolution_level + 1
-2. rem_xp = total_xp - int(100 * (current_level ** 1.5))  # carry excess XP
-3. ap_gain = 5
-4. unlocked = []
-   if new_level == 2: unlocked.append("power_strike")
-   if new_level == 5: unlocked.append("swift_reflexes")
-   if new_level == 10: unlocked.append("fireball")
-5. return IdentityUpdate(
-       evolution_level_set=new_level,
-       evolution_points_delta=rem_xp - identity.evolution_points,
-       unspent_ap_delta=5,
-       learned_skills=unlocked
-   )
+1. while level < 100 and points >= XP_required(level): points -= XP_required(level); level += 1
+2. growth = choose_level_up_growth(body)          # one level's strength, vitality, endurance (rule 5)
+3. attribute deltas = int(growth x aptitude x levels gained)
+4. hp_delta = hp_per_level x levels gained
+5. hero-role bodies learn the skill unlocks of every level passed (rule 6)
+6. the identity update carries level_growth, which the level_up event reports
 ```
 
 ### Attribute Point Allocation Gates
@@ -276,7 +269,7 @@ Progression evaluation runs in the **lifecycle systems phase** after combat reso
 
 | Scenario | Behavior |
 |---|---|
-| Entity at level cap (99) gains XP | `evolution_points_delta` recorded, no level-up fires |
+| Entity at level cap (100) gains XP | `evolution_points_delta` recorded, no level-up fires |
 | XP carry-over meets next threshold | Second level-up fires on next evaluation cycle, not in same call |
 | Attribute reaches cap (100) + AP spend attempted | Gate PROG-070 rejects; unspent AP unchanged |
 | Equipment breaks during combat | `durability <= 0` → stat contribution zeroed on next `recalculate_combat_stats()` call |
@@ -373,7 +366,7 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 ## Extension Rules
 
 To add a new skill unlock:
-1. Add the level and skill ID to the conditional in `_execute_level_up` in `src/progression/leveling.py`
+1. Add the level and skill ID to `skill_unlocks` in `data/content/progression/progression_settings.yaml`
 2. Register the skill in the skill registry with correct `SkillKind` (PASSIVE or ACTIVE)
 3. If PASSIVE: add stat contribution logic to Step 3 of `recalculate_combat_stats()`
 4. If ACTIVE: add to `SkillScalingService` with the correct type formula
