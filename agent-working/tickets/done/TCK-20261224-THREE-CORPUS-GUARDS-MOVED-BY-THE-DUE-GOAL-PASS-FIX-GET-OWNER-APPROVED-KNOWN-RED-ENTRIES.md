@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THREE-CORPUS-GUARDS-MOVED-BY-THE-DUE-GOAL-PASS-FIX-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Three corpus guards moved by the due-goal-pass fix get owner-approved known-red entries until 2027-01-31
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -82,13 +82,15 @@ Three exact-id broken entries under the re-pin ticket, pinned by a test to the o
 Revert the PR; the three guards become unowned reds.
 
 ## Implementation Notes
-(to fill)
+Three entries appended to the yaml. In the test file, the three guards left the two "stays unowned" lists, and two parametrized tests pin the new owners and three unowned neighbours. #1264 merged as 44fa51f775eddd33d47aaae7d26f6bc16816ee89 and was brought in by merge.
 
 ## Test Summary
-(to fill)
+- Owner per test, main against this branch, all 28 tests of test_corpus_diversity.py: only the three named guards changed; `lint_known_reds` returns no problem.
+- CI run 51489567608 on 0b6db8043 (ready for review): all jobs green; `tests/unit/tools` 1721 passed / 1 skipped, three more than the 1718 / 1 of PR #1266's run (six new cases, three removed list entries).
 
 ## Files Changed
-(to fill)
+- tools/test_architecture/slow_known_reds.yaml
+- tests/unit/tools/test_slow_regression_report.py
 
 ## Completion Summary
-(to fill)
+The three corpus guards moved by #1264 have exact-id broken entries under the re-pin ticket until 2027-01-31 (owner #1093 8017110746). Each entry hides any other failure of the same test while it stands.
