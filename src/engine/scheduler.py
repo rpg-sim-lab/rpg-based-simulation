@@ -3,14 +3,18 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
+from src.core.enums import ReasonCode
+from src.core.held_intent import HeldAction
+from src.core.calendar import is_night
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState
 from src.core.work import WorkClass, WorkItem
 from src.engine.appraisal import can_eat_item
+from src.engine.body_verdicts import perceives
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
-from src.engine.interruption import is_interrupted
+from src.engine.interruption import hit_wakes, is_interrupted, swing_is_over
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -115,6 +119,28 @@ class DeterministicScheduler:
                 and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
 
     @staticmethod
+    def _is_fight_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
+        """The events of a fight that hand a body back to its brain: a hit it took, its swing resolving, and a held STRIKE left with no work."""
+        if hit_wakes(ent, state.tick) or (work_kind == "ENTITY_ACT" and swing_is_over(ent)):
+            return True
+        return work_kind == "ENTITY_ACT" and not ent.task.payload and DeterministicScheduler._has_idle_strike(ent, state)
+
+    @staticmethod
+    def _has_idle_strike(ent: "EntityState", state: AuthoritativeState) -> bool:
+        """True when the body holds STRIKE on a living body it perceives (a swing that ended out of reach, or an approach that arrived). Not after the
+        router refused a swing: that body waits for its turn."""
+        held = ent.task.held_intent
+        if held is None or held.action is not HeldAction.STRIKE or held.subject is None:
+            return False
+        if ent.navigation.last_failure_reason == ReasonCode.ACTION_NOT_THE_HELD_INTENT:
+            return False
+        night = is_night(state.world_time)
+        return any(
+            (other := state.entities.get(int(i))) is not None and other.combat.alive and perceives(ent, other, night=night, tick=state.tick)
+            for i in held.subject.ids
+        )
+
+    @staticmethod
     def _is_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str, wake_index: Dict[Any, List[int]]) -> bool:
         """Decision 32: True when an entity that holds no action has a perceived hostile it is not engaged with within its attack reach (2.270) and
         this is one of its wake ticks (every ADJACENCY_WAKE_COOLDOWN ticks, staggered by id). An action holder is not interrupted."""
@@ -165,7 +191,7 @@ class DeterministicScheduler:
         is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload)
         woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
                 or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
-                or self._is_decided_walk_turn(ent, state, work_kind)
+                or self._is_decided_walk_turn(ent, state, work_kind) or self._is_fight_woken(ent, state, work_kind)
                 or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 

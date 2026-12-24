@@ -504,3 +504,11 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - A carry-on result leaves a running shift or a gathering as it is (`tactical._holds_act_task`).
 - `retreat_pull`, `_engage_base` and the retreat goal's emotion appraisal are left for step 2.8.
 
+## Deviations (PR 2, step 2.6)
+
+- Item 2 is not done: `MovementCandidateSelector.flight_leg_done` (pre-core PR (c), branch `rpg-flight-leg-redecides`) is not on this branch. `KEEP_DISTANCE` legs still end as an idle task that waits for its turn. It needs PR (c) merged in first.
+- Amendment 6b is not done, and needs a ruling: no tick on a project tells "became current". `created_tick` covers only a newly created record; a resume, a record made current again and a won switch to an existing record write none (`lock_until_tick` is a lock, not a clock).
+- Item 1 of the ruling: "refused by the router" is read off `navigation.last_failure_reason == ACTION_NOT_THE_HELD_INTENT`, which stays until the body's next successful step.
+- The hit wake leaves sleepers to `is_interrupted`, so the sleep hold still decides for them.
+- The wakes are `scheduler._is_fight_woken`; a hit or swing wake skips the readiness gate and the throttle, like the other wakes.
+

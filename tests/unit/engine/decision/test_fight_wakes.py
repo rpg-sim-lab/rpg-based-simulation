@@ -1,0 +1,64 @@
+"""The events of a fight that hand a body back to its brain (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, step 2.6): a swing
+resolving, a hit taken, and a held STRIKE left with no work. Asked of the scheduler's own predicate."""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.core.enums import ReasonCode
+from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
+from src.engine.scheduler import DeterministicScheduler
+from tests.unit.engine.decision.helpers import DAY, FOE, ME, OTHER, fighter, scene, struck
+from tests.unit.engine.test_power_judgement import templates, world  # noqa: F401 (fixtures)
+
+
+def _holding(body, target=FOE):
+    held = HeldIntent(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (target,)), DAY - 1)
+    return replace(body, task=replace(body.task, work_kind="ENTITY_ACT", payload={}, held_intent=held))
+
+
+def _tasked(body, payload, work_kind="ENTITY_ACT"):
+    return replace(body, task=replace(body.task, work_kind=work_kind, payload=payload, held_intent=None))
+
+
+def _woken(world, me, *others):
+    state = scene(world, me, *others)
+    return DeterministicScheduler._is_fight_woken(me, state, me.task.work_kind)
+
+
+@pytest.mark.parametrize("payload, woken", [
+    ({"action": "ATTACK", "target_id": FOE}, False),
+    ({"action": "ATTACK", "target_id": FOE, "outcome": "SUCCESS"}, True),
+    ({"action": "SKILL", "target_id": FOE, "outcome": "FAILURE", "reason": "TARGET_DODGED"}, True),
+    ({"action": "ATTACK", "target_id": FOE, "outcome": "FAILURE", "reason": ReasonCode.INSUFFICIENT_READINESS.value}, False),
+])
+def test_a_resolved_swing_is_brain_work_and_a_held_one_is_not(world, templates, payload, woken):
+    me = _tasked(fighter(templates, ME, 10), payload)
+    assert _woken(world, me, fighter(templates, FOE, 11)) is woken
+
+
+@pytest.mark.parametrize("attacker, woken", [(FOE, False), (OTHER, True)])
+def test_a_hit_wakes_a_body_unless_it_is_already_striking_that_attacker(world, templates, attacker, woken):
+    me = struck(_holding(fighter(templates, ME, 10)), attacker, ago=1)
+    me = replace(me, task=replace(me.task, payload={"action": "ATTACK", "target_id": FOE}))
+    assert _woken(world, me, fighter(templates, FOE, 11), fighter(templates, OTHER, 9)) is woken
+
+
+def test_a_hit_wakes_a_body_that_is_moving(world, templates):
+    me = struck(_tasked(fighter(templates, ME, 10), {"reason": "FLEE_THREAT"}, "ENTITY_MOVE"), FOE, ago=1)
+    assert _woken(world, me, fighter(templates, FOE, 11)) is True
+
+
+@pytest.mark.parametrize("alive, woken", [(True, True), (False, False)])
+def test_a_held_strike_with_no_work_wakes_while_its_subject_lives(world, templates, alive, woken):
+    me = _holding(fighter(templates, ME, 10))
+    foe = fighter(templates, FOE, 13)
+    foe = replace(foe, combat=replace(foe.combat, alive=alive))
+    assert _woken(world, me, foe) is woken
+
+
+def test_a_refused_swing_waits_for_its_turn(world, templates):
+    me = _holding(fighter(templates, ME, 10))
+    me = replace(me, navigation=replace(me.navigation, last_failure_reason=ReasonCode.ACTION_NOT_THE_HELD_INTENT.value))
+    assert _woken(world, me, fighter(templates, FOE, 11)) is False
