@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "4bb166c53217c14a5063c283639e3fd590a6bed6",
+  "close_ts": "2026-12-24T10:09:39Z",
+  "closure_id": "TCK-20261224-COMBAT-SKILL-STATES-RETIRED-REWARDS-REBIRTH-AND-WOUND-RULES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-COMBAT-SKILL-STATES-RETIRED-REWARDS-REBIRTH-AND-WOUND-RULES",
+    "claude-TCK-20261224-COMBAT-SKILL-STATES-RETIRED-REWARDS-REBIRTH-AND-WOUND-RULES-1798106977959"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7d233868-6fbc-4206-ad45-fe175f764b31": "agent-working-planner"
+  },
+  "session_ids": [
+    "7d233868-6fbc-4206-ad45-fe175f764b31"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-COMBAT-SKILL-STATES-RETIRED-REWARDS-REBIRTH-AND-WOUND-RULES",
+  "tier": "hotfix",
+  "writer": "hand"
+}

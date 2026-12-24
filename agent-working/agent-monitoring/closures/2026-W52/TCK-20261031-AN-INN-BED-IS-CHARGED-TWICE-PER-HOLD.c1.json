@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "69ff857071bbb471657af0445fd751b703013eeb",
+  "close_ts": "2026-12-24T09:54:38Z",
+  "closure_id": "TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD",
+    "claude-TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD-1798106075444"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "dbb96fa8-01df-41a2-9d4d-a9f9748a9e34": "rpg-planner"
+  },
+  "session_ids": [
+    "dbb96fa8-01df-41a2-9d4d-a9f9748a9e34"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD",
+  "tier": "standard",
+  "writer": "hand"
+}

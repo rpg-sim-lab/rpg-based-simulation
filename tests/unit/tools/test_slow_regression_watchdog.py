@@ -25,16 +25,17 @@ def test_no_runs_dispatches():
     assert decide([], NOW)[0] == DISPATCH
 
 
-def test_just_under_ten_hours_skips():
-    assert decide([_run(timedelta(hours=9, minutes=59))], NOW)[0] == SKIP
+def test_fifteen_hours_skips():
+    assert decide([_run(timedelta(hours=15))], NOW)[0] == SKIP
 
 
-def test_just_over_ten_hours_dispatches():
-    assert decide([_run(timedelta(hours=10, minutes=1))], NOW)[0] == DISPATCH
+def test_just_under_sixteen_hours_skips():
+    assert decide([_run(timedelta(hours=15, minutes=59))], NOW)[0] == SKIP
 
 
-def test_exactly_ten_hours_dispatches():
-    assert decide([_run(timedelta(hours=10))], NOW)[0] == DISPATCH
+def test_sixteen_hours_dispatches():
+    assert decide([_run(timedelta(hours=16))], NOW)[0] == DISPATCH
+    assert decide([_run(timedelta(hours=16, minutes=1))], NOW)[0] == DISPATCH
 
 
 @pytest.mark.parametrize("status", ["queued", "in_progress", "waiting"])
@@ -48,12 +49,12 @@ def test_active_run_skips_even_when_a_newer_completed_run_exists():
 
 
 def test_manual_dispatch_run_counts_as_newest():
-    runs = [_run(timedelta(hours=14), run_id=1), _run(timedelta(hours=2), event="workflow_dispatch", run_id=2)]
+    runs = [_run(timedelta(hours=20), run_id=1), _run(timedelta(hours=2), event="workflow_dispatch", run_id=2)]
     assert decide(runs, NOW)[0] == SKIP
 
 
 def test_newest_is_chosen_by_time_not_list_order():
-    runs = [_run(timedelta(hours=2), run_id=2), _run(timedelta(hours=14), run_id=1)]
+    runs = [_run(timedelta(hours=2), run_id=2), _run(timedelta(hours=20), run_id=1)]
     assert decide(runs, NOW)[0] == SKIP
 
 
@@ -69,9 +70,9 @@ def test_failed_run_still_counts_as_a_run():
 
 
 def test_budget_as_designed_schedule_never_dispatches():
-    # A 6 h gap and a slot running 3.5 h late (9.5 h since the previous run) both skip.
-    assert decide([_run(timedelta(hours=6))], NOW)[0] == SKIP
-    assert decide([_run(timedelta(hours=9, minutes=30))], NOW)[0] == SKIP
+    # A 12 h gap and a slot running 3.5 h late (15.5 h since the previous run) both skip.
+    assert decide([_run(timedelta(hours=12))], NOW)[0] == SKIP
+    assert decide([_run(timedelta(hours=15, minutes=30))], NOW)[0] == SKIP
 
 
 @pytest.mark.parametrize("bad", [None, "", "not-a-time", "2026-10-08T05:00:00"])
@@ -100,7 +101,7 @@ def test_cli_prints_decision_and_reason(tmp_path, capsys):
     path = tmp_path / "runs.json"
     path.write_text('[{"databaseId": 7, "event": "schedule", "status": "completed", '
                     '"headBranch": "main", "createdAt": "2026-10-08T00:00:00Z"}]')
-    assert main([str(path), "--now", "2026-10-08T12:00:00Z"]) == 0
+    assert main([str(path), "--now", "2026-10-08T17:00:00Z"]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[0] == "decision=dispatch"
     assert out[1].startswith("reason=newest run 7")
@@ -119,8 +120,8 @@ def _tested_run(age, *, tested=True, event="schedule", run_id=1, sha=HEAD):
 
 
 def test_stale_schedule_but_head_tested_under_a_day_ago_does_not_dispatch():
-    # newest run is 11 h old (over the 10 h staleness bar) and tested the head: the gate would skip a new run.
-    decision, reason = decide([_tested_run(timedelta(hours=11))], NOW, head_sha=HEAD)
+    # newest run is 17 h old (over the 16 h staleness bar) and tested the head: the gate would skip a new run.
+    decision, reason = decide([_tested_run(timedelta(hours=17))], NOW, head_sha=HEAD)
     assert decision == SKIP
     assert "tested" in reason
 
@@ -130,25 +131,25 @@ def test_stale_schedule_and_head_tested_over_a_day_ago_dispatches():
 
 
 def test_head_untested_still_dispatches_when_stale():
-    assert decide([_tested_run(timedelta(hours=11), sha="d" * 40)], NOW, head_sha=HEAD)[0] == DISPATCH
+    assert decide([_tested_run(timedelta(hours=17), sha="d" * 40)], NOW, head_sha=HEAD)[0] == DISPATCH
 
 
 def test_gate_skipped_newest_run_counts_as_the_slot_firing_but_not_as_coverage():
     # A tested run 30 h ago, then a gate-skipped scheduled run 3 h ago: the slot fired (staleness skips) ...
     runs = [_tested_run(timedelta(hours=30), run_id=1), _tested_run(timedelta(hours=3), tested=False, run_id=2)]
     assert decide(runs, NOW, head_sha=HEAD)[0] == SKIP
-    # ... and 11 h after a gate-skipped run the staleness bar is crossed, but only a skipped run is at hand, so the
+    # ... and 17 h after a gate-skipped run the staleness bar is crossed, but only a skipped run is at hand, so the
     # head is not covered and a dispatch is allowed.
-    runs = [_tested_run(timedelta(hours=11), tested=False, run_id=2)]
+    runs = [_tested_run(timedelta(hours=17), tested=False, run_id=2)]
     assert decide(runs, NOW, head_sha=HEAD)[0] == DISPATCH
 
 
 def test_without_head_sha_the_behaviour_is_unchanged():
-    assert decide([_tested_run(timedelta(hours=11))], NOW)[0] == DISPATCH
+    assert decide([_tested_run(timedelta(hours=17))], NOW)[0] == DISPATCH
 
 
 def test_cli_head_sha_flag_applies_the_tested_head_rule(tmp_path, capsys):
     path = tmp_path / "runs.json"
-    path.write_text(__import__("json").dumps([_tested_run(timedelta(hours=11))]))
+    path.write_text(__import__("json").dumps([_tested_run(timedelta(hours=17))]))
     assert main([str(path), "--now", "2026-10-08T12:00:00Z", "--head-sha", HEAD]) == 0
     assert "decision=skip" in capsys.readouterr().out

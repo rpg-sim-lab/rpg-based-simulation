@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "69ff857071bbb471657af0445fd751b703013eeb",
+  "close_ts": "2026-12-24T09:55:49Z",
+  "closure_id": "TCK-20261114-NAVIGATION-CLEAR-TARGET-FLAG-IS-NEVER-APPLIED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261114-NAVIGATION-CLEAR-TARGET-FLAG-IS-NEVER-APPLIED",
+    "claude-TCK-20261114-NAVIGATION-CLEAR-TARGET-FLAG-IS-NEVER-APPLIED-1798106147037"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "dbb96fa8-01df-41a2-9d4d-a9f9748a9e34": "rpg-planner"
+  },
+  "session_ids": [
+    "dbb96fa8-01df-41a2-9d4d-a9f9748a9e34"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261114-NAVIGATION-CLEAR-TARGET-FLAG-IS-NEVER-APPLIED",
+  "tier": "standard",
+  "writer": "hand"
+}

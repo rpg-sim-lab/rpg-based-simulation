@@ -4361,7 +4361,7 @@
     (so every scorer that publishes nothing is unchanged). CombatEngageScorer publishes
     DEFEAT_ENEMY and selects its targets with the same content-catalog hostility test
     the tactical layer uses (content_semantics.faction.are_entities_hostile, real
-    distance, combat_engaged=True) rather than the raw four-value Faction enum. ProjectState.kind
+    distance and real engagement, STRAT-381) rather than the raw four-value Faction enum. ProjectState.kind
     stays the GoalKind and score stays the 100-scale utility.
   status: verified
   priority: P1
@@ -5030,3 +5030,13 @@
   test_path: tests/unit/engine/test_danger_reports.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.288.
   support_boundary: 'Unit rows and one hand-built kernel scenario. No world-scale measurement. No occlusion.'
+- id: STRAT-381
+  text: 'Choosing a fight reads the pair''s real engagement (TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT): CombatEngageScorer counts a contextual enemy only in a fight or within 5 tiles, and one a perspective calls an intruder only in a fight. A plainly hostile row counts at the whole radius of 10 tiles. The sites that only notice a danger, confirm a lead or leave out a partner keep asking as if a fight were on.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/ai/goals/scorers.py (CombatEngageScorer.score), src/engine/body_verdicts.py (is_engaged), docs/mechanics/04_strategic_cognition.md (Whom a body goes to fight, and what it only watches).'
+  proof_type: regression
+  test_path: tests/unit/world/test_council_people_and_their_relations.py, tests/mechanic_scenarios/test_a_border_dispute_starts_no_fight_from_a_distance.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.293.
+  support_boundary: 'Trespass is not detected, so an intruder label never starts a fight (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS).'

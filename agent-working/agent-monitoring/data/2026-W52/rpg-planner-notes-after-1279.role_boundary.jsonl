@@ -1,0 +1,1 @@
+{"ts":"2026-12-24T09:22:38.401029Z","event":"role_boundary","kind":"message_class_mismatch","session_id":"e04a5d8c-6869-43a7-a255-9e4b654ce0cb","session_role":"rpg-planner","function":"planner","domain":"rpg","tool":"SendMessage","target":"rpg-planner-ubuntu","message_class":"dispatch","accepts_dispatch_from":["user","rpg-designer-ubuntu"]}
