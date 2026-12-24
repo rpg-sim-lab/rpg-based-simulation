@@ -65,3 +65,11 @@ def governing_sink(tmp_path_factory, monkeypatch):
 
     monkeypatch.setattr(_boundary, "write_event", redirected)
     return sink
+
+
+@pytest.fixture
+def git_shard_rows(monkeypatch):
+    """Hook-written rows stay in the tmp clone's git shards, as in a cloud clone, so a test can read them there.
+    The default `store` path is tested in test_monitoring_store_only.py."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("SESSION_DISK_THRESHOLD_GB", "0")  # no low-disk advisory row beside the row under test
