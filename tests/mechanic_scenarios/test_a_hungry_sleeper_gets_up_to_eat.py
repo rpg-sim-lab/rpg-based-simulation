@@ -34,7 +34,7 @@ def _sleeper(species: str, *, lodges: bool):
                    strategic=replace(body.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id="o1"))
 
 
-def _staged(species: str, *, lodges: bool, hunger: float, food: bool, bed: str = "inn", debt: float = 40.0):
+def _staged(species: str, *, lodges: bool, hunger: float, food: bool, bed: str = "inn", debt: float = 40.0, gold: int | None = None):
     """The body asleep (lodged at an inn or a home, or rough on open ground), one known berry bush six tiles away when `food`, then `hunger` set.
     The body has exactly the price of a bed, so after paying for an inn bed it cannot buy a meal there: eating means walking to food."""
     place = BuildingState(id=INN_ID, kind=bed, position=INN_AT, functional=lodges, beds=1)
@@ -53,7 +53,8 @@ def _staged(species: str, *, lodges: bool, hunger: float, food: bool, bed: str =
         k.shutdown()
     body = state.entities[1]
     biological = replace(body.biological, hunger=hunger, sleep_debt=max(body.biological.sleep_debt, debt))
-    return replace(state, entities={1: replace(body, biological=biological)})
+    inventory = body.inventory if gold is None else replace(body.inventory, gold=gold)  # the purse after the bed is paid for
+    return replace(state, entities={1: replace(body, biological=biological, inventory=inventory)})
 
 
 def _row(state):
@@ -160,18 +161,44 @@ def test_a_collapsed_body_with_no_way_to_food_sleeps_on(species):
     assert at_bush, f"with a known bush it does not get up and go: {run.control.trace[-1]}"
 
 
-def test_a_woken_lodger_that_picks_rest_again_sleeps_unbroken():
-    def row(state):
-        e = state.entities[1]
-        return (e.navigation.lodged_in, e.navigation.position, e.biological.sleep_debt, e.inventory.gold, dict(e.task.payload))
+def _bed_row(state):
+    e = state.entities[1]
+    return (e.navigation.lodged_in, e.navigation.position, e.biological.sleep_debt, e.inventory.gold, dict(e.task.payload))
 
-    def check_setup(state, arm):
-        e = state.entities[1]
-        ranked = _rank_tier5_candidates(e, state, GoalRegistry.get_all_scores(e, state))
-        assert ranked[0].kind == GoalKind.FATIGUE, f"{arm}: rest must win the ranked list: {[(x.kind, x.utility) for x in ranked[:3]]}"
-        return e.navigation.lodged_in == INN_ID and e.inventory.gold == 0
 
-    run = run_with_control(lambda: _staged("human", lodges=True, hunger=PRESSING, food=False, debt=TIRED), ticks=100, observe=row, trace=row, stage_treatment=lambda state: state,
-                           stage_control=lambda _: _staged("human", lodges=True, hunger=MILD, food=False, debt=TIRED), check_setup=check_setup)
+def _rest_wins(state, arm) -> bool:
+    e = state.entities[1]
+    ranked = _rank_tier5_candidates(e, state, GoalRegistry.get_all_scores(e, state))
+    assert ranked[0].kind == GoalKind.FATIGUE, f"{arm}: rest must win the ranked list: {[(x.kind, x.utility) for x in ranked[:3]]}"
+    return e.navigation.lodged_in == INN_ID
+
+
+@pytest.mark.parametrize("bed", ["inn", "home"])
+def test_a_woken_lodger_that_picks_rest_again_sleeps_unbroken(bed):
+    def staged(hunger):
+        return _staged("human", lodges=True, bed=bed, hunger=hunger, food=False, debt=TIRED, gold=0)
+
+    run = run_with_control(lambda: staged(PRESSING), ticks=100, observe=_bed_row, trace=_bed_row, stage_treatment=lambda state: state,
+                           stage_control=lambda _: staged(MILD), check_setup=_rest_wins)
 
     assert run.treatment.trace == run.control.trace, next((a, b) for a, b in zip(run.treatment.trace, run.control.trace) if a != b)
+
+
+@pytest.mark.parametrize("bed", ["inn", "home"])
+def test_a_woken_lodger_with_gold_that_picks_rest_again_pays_no_second_time(bed):
+    purse = 3 * REST_PRICE_GOLD
+    chosen = []
+
+    def row(state):
+        e = state.entities[1]
+        chosen.append((e.biological.hunger >= PRESSING, e.strategic.current_project_id or ""))
+        return _bed_row(state)
+
+    run = run_with_control(lambda: _staged("human", lodges=True, bed=bed, hunger=PRESSING, food=False, debt=TIRED, gold=purse), ticks=100, observe=row, trace=row,
+                           stage_treatment=lambda state: state,
+                           stage_control=lambda _: _staged("human", lodges=True, bed=bed, hunger=MILD, food=False, debt=TIRED, gold=purse), check_setup=_rest_wins)
+
+    assert any(pressing and project.startswith("proj_fatigue") for pressing, project in chosen), "no rest was chosen again after a wake"
+    trace = run.treatment.trace
+    changed = next((r for r in trace if r[0] != INN_ID or r[3] != purse or r[4] != trace[0][4]), None)
+    assert changed is None, f"the paid rest did not stand: {trace[0]} -> {changed}"
