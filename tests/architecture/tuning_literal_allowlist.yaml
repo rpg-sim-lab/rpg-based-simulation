@@ -228,7 +228,7 @@ rows:
 - {file: src/engine/faction_decision.py, symbol: _CRITICAL_SEVERITY_THRESHOLD, value: 0.8, count: 1, class: unruled}
 - {file: src/engine/governor.py, symbol: ResourceGovernor._get_indicated_mode, value: 0.7, count: 2, class: unruled}
 - {file: src/engine/governor.py, symbol: ResourceGovernor._get_indicated_mode, value: 0.9, count: 2, class: unruled}
-- {file: src/engine/interaction.py, symbol: InteractionSystem.enforce, value: 10, count: 1, class: unruled}
+- {file: src/engine/interaction.py, symbol: _interrupted, value: 10, count: 1, class: unruled, renamed_from: {file: src/engine/interaction.py, symbol: InteractionSystem.enforce}}
 - {file: src/engine/kernel.py, symbol: Kernel._tick_once_inner, value: 5.0, count: 2, class: unruled}
 - {file: src/engine/legality.py, symbol: LegalityServiceV2.check_flanking, value: 3, count: 1, class: unruled}
 - {file: src/engine/legality.py, symbol: LegalityServiceV2.get_entity_priority, value: 0.3, count: 1, class: unruled}
