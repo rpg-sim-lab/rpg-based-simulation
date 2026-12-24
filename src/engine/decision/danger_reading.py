@@ -34,7 +34,7 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True, slots=True)
-class PerceivedThreat:
+class DangerThreat:
     """One threat of a ``DangerReading``: the body as perceived, what it is doing, my power band minus its band, and the acts behind the standing."""
 
     body: EntityState
@@ -52,7 +52,7 @@ class DangerReading:
     body id, the share of max hp the body has lost, and ``total``, the one danger number."""
 
     perceived: UncappedPerceived
-    threats: Tuple[PerceivedThreat, ...]
+    threats: Tuple[DangerThreat, ...]
     hurt_share: float
     total: float
 
@@ -72,7 +72,7 @@ def read_danger(entity: EntityState, state: "JudgementContext") -> DangerReading
     listed = _listed_ids(entity, perceived, state)
     hold = engagement_hold_ticks()
     fled = _fled_from(entity)
-    threats: List[PerceivedThreat] = []
+    threats: List[DangerThreat] = []
     for other in sorted(perceived, key=lambda body: body.id):
         if not other.combat.alive:
             continue
@@ -106,7 +106,7 @@ def _fled_from(entity: EntityState) -> Tuple[int, ...]:
     return tuple(int(i) for i in held.subject.ids)
 
 
-def _flight_holds(entity: EntityState, threat: PerceivedThreat, tick: int) -> bool:
+def _flight_holds(entity: EntityState, threat: DangerThreat, tick: int) -> bool:
     """A decided flight holds (owner #1093 8025134361) while the pursuer took a recent step closer, at any distance it is perceived at, or while it
     is within ``THREAT_RANGE`` with a term about it. The subject's own wound is not such a term."""
     if closed_the_distance(threat.body, entity, tick, within=math.inf):
@@ -119,7 +119,7 @@ def _in_reach(entity: EntityState, other: EntityState, rules: BidRules) -> bool:
     return distance_to(entity, other.navigation.position) <= max(rules.engaged_distance_tiles, other.combat.range)
 
 
-def _read_threat(entity: EntityState, other: EntityState, state: "JudgementContext", perceived: UncappedPerceived, struck: bool) -> PerceivedThreat:
+def _read_threat(entity: EntityState, other: EntityState, state: "JudgementContext", perceived: UncappedPerceived, struck: bool) -> DangerThreat:
     judgement = judge_power(entity, other, state, settings=power_settings(), perceived=perceived)
     band_gap = judgement.own_band - judgement.perceived_band
     distance = distance_to(entity, other.navigation.position)
@@ -133,7 +133,7 @@ def _read_threat(entity: EntityState, other: EntityState, state: "JudgementConte
         standing = ThreatStanding.NEAR
     else:
         standing = ThreatStanding.IN_VIEW
-    return PerceivedThreat(other, standing, band_gap, distance, adjacent, closing, struck)
+    return DangerThreat(other, standing, band_gap, distance, adjacent, closing, struck)
 
 
 def _is_near(entity: EntityState, other: EntityState, tick: int, *, adjacent: bool, stronger_near: bool) -> bool:

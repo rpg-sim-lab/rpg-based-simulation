@@ -176,7 +176,7 @@ def _answers(entity: "EntityState", state: "AuthoritativeState", reading: Danger
     if fled:
         acting = any(t.standing in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING) for t in fled)
         subject = IntentSubject(SubjectKind.BODY, tuple(t.body.id for t in fled))
-        terms = (("danger", reading.total), ("weight", bids.flee_weight), ("chance", bids.chance_to_get_away))
+        terms: Tuple[Tuple[str, float], ...] = (("danger", reading.total), ("weight", bids.flee_weight), ("chance", bids.chance_to_get_away))
         proposals.append(Proposal(HeldAction.FLEE if acting else HeldAction.KEEP_AWAY, subject, bids.flee, terms))
     if target is not None and bids.strike is not None:
         terms = (("weight", bids.strike_weight), ("win", bids.win_chance), ("motive", bids.motive_term), ("grudge", bids.grudge_term))
