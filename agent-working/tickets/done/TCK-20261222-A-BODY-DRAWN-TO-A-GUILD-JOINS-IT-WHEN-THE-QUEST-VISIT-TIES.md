@@ -208,14 +208,15 @@ Open:
 
 ## Test Summary
 Result: final head d8eb2f1bc, no red outside the known list in units, architecture, slow scenarios, corpus diversity and behavioral_5k; mypy gate, code health and import contracts exit 0.
-Known gap: in the one behavioral_5k run average alive falls from 21.32 to 7.38 (28 deaths against 10, 26 by bandit scouts); whether the join causes it is not shown.
+Known gap: a small cost of joining is not excluded. behavioral_5k (seed 42) loses 28 bodies against 10; 8 other seeds show no general rise.
+The 8 seeds (43 to 50, 1500 ticks, rule fixed before the runs): deaths outside bandit_company 114 on base, 97 on head, mean -2.1 per seed, 4 of 8 up; +16 in seed 42 lies outside all eight. In seed 42 hero 24 joins, waits at the guild hall on the bandit scouts' way, walks out to fight three of them and dies at tick 206; the scouts live on. No broken rule seen, but joining starts it. Tables: evidence/behavioral_5k_deaths.txt and behavioral_5k_seeds_43_to_50.txt.
 
 Final head d8eb2f1bc, 2026-12-24, this host, synced .venv.
 - src differs from the measured head b1750f2ce in docstrings only (tree proof), and a 200-tick run of crowded_frontier 42 gives equal hashes on every tick.
 - Slow mechanic scenarios: 9 passed, 1 xfailed. Corpus diversity: 7 passed, 4 failed, all on the known-red list. mypy gate, code health and import contracts (17 kept): exit 0.
 - behavioral_5k, a known red on both arms: average alive 21.32 on base, 7.38 on head (urban_political 42, 5000 ticks). The same average over the 8 long-run seeds does not fall: 17.24 -> 17.07 (4 down, 3 up, 1 equal).
 
-- behavioral_5k traced once per arm, criteria fixed by rpg-planner-ubuntu before the runs: none holds. Deaths 10 on base, 28 on head, all in combat; bandit_company scouts kill 6 and 26. On base the town kills all four scouts by tick 421; on head three live on. The three guild members die fighting scouts (ticks 206, 372, 468); on base those heroes live. That they die because they joined is not shown, and not excluded. The full table is in the PR body.
+- behavioral_5k traced once per arm, criteria fixed by rpg-planner-ubuntu before the runs: none holds. Deaths 10 on base, 28 on head, all in combat; bandit_company scouts kill 6 and 26. On base the town kills all four scouts by tick 421; on head three live on. The three guild members die fighting scouts (ticks 206, 372, 468); on base those heroes live. The 8 further seeds show no general rise (see Known gap). The full table is in the PR body.
 
 GitHub, b26e82664, test.yml run 51241976223: every job green except two tests of tests/unit/observability/test_event_extractor_characterization.py [lifecycle_full_coverage_world], which compare with the recorded event rows that PR #1240 removes. No fixture was regenerated.
 
@@ -280,4 +281,4 @@ Changed by this ticket beyond the guild pair: a catalog that the engagement hold
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/integration/content/test_kernel_with_a_refused_catalog.py (new); tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
 
 ## Completion Summary
-A body drawn to a guild joins it before its first quest visit: the join scores 26, the visit 25, both in content, checked when a catalog is installed. All 5 join goals of the measured runs completed. A hero whose hall cannot be reached no longer visits (strict xfail, TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE). Open and disclosed: more people die in the one behavioral_5k run; the 8 long-run seeds show no rise in town deaths that is clear.
+A body drawn to a guild joins it before its first quest visit: the join scores 26, the visit 25, both in content, checked when a catalog is installed. All 5 join goals of the measured runs completed. A hero whose hall cannot be reached no longer visits (strict xfail, TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE). Open and disclosed: more people die in behavioral_5k (seed 42); 8 other seeds of that setup show no general rise, and a small cost of joining is not excluded.
