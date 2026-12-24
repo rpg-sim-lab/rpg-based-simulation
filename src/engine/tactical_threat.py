@@ -36,6 +36,7 @@ from src.engine.starvation import STARVING_LINE
 if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
 
+
 def perceived_threats(entity: EntityState, neighbors: List[EntityState]) -> List[EntityState]:
     """Perceived LIVING neighbors the entity's appraisal counts as hostile (same predicate as
     AppraisalSystem.evaluate_emotional_state), so a retreat flees what the panic gate saw. A dead body is in the neighbour view but is not a threat."""
