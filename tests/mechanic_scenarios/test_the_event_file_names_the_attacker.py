@@ -60,6 +60,8 @@ def test_the_event_file_names_the_attacker(tmp_path: Path, monkeypatch: pytest.M
     )
     engaged = [row for row in treatment if row["event_type"] == "combat_engagement_started"]
 
-    assert [(row["entity_id"], row.get("target_id")) for row in engaged] == [(ORC_ID, GOBLIN_ID)]
+    # The orc strikes back on the same tick, so each body is once the defender and each row names the other one.
+    sides = sorted((row["entity_id"], row.get("target_id")) for row in engaged)
+    assert sides == [(GOBLIN_ID, ORC_ID), (ORC_ID, GOBLIN_ID)]
     assert not [row for row in control if row["event_type"] == "combat_engagement_started"]
     assert all(row["target_id"] is not None for row in treatment + control if "target_id" in row)
