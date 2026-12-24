@@ -72,8 +72,13 @@ Same shape as XP step 2, for gold.
 Revert the PR.
 
 ## Implementation Notes
+- `src/engine/combat_rewards.py` and the `REWARD_SOURCE` / `REWARD_CATEGORY` trace keys are deleted. Nothing in `src`, `frontend`, the dashboard or `tools` read them.
+- The area-attack coin (`evolution_level * 5`) is unchanged by ruling; whether it goes now is an open owner question (plan.md, "Rulings").
 
 ## Test Summary
+- Real kernel, default flags, seed 42, 60 ticks, one staged goblin attack on an orc, against main 99249d9f9. Orc at 1 hp: it dies in tick 1 on both trees; killer XP 18 then 78, coin 5, same items, total coin 17012, one corpse; the 60 per-tick state hashes are identical. Orc at 25 hp: no kill, XP 0, hashes identical. The killer did not pick up the corpse's coin on either tree in 60 ticks.
+- 527 passed: combat, progression, event shaper, content matrix, the relation test and the two mechanic scenarios.
+- Architecture and ledger gates: 265 passed, 3 failed. The 3 are the pinned rows that name the deleted file; testing-planner removes them.
 
 ## Files Changed
 

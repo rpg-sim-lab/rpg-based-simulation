@@ -11,7 +11,12 @@ tags: [progression]
 
 # plan — TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE
 
-Sent to rpg-planner-ubuntu before any code. Two decisions are open; see `investigation.md` for the evidence.
+## Rulings (2026-12-24)
+- **Decision 1, rpg-planner through rpg-planner-ubuntu: neither option.** The area-attack coin (`evolution_level * 5`, two sites in `combat.py`) stays exactly as it is. It reads no role or kind name, so acceptance 1 holds without touching it. The owner is being asked whether that coin may go now. A yes before this PR merges adds the deletion here; otherwise it stays for M2.
+- **Decision 2, rpg-planner-ubuntu: delete the service** and its two trace keys. This is the whole PR.
+- Acceptance 2 ("the values live in data") is met only by removal: the unread per-role values are gone, and the area-attack 5 stays in code by the first ruling.
+
+The two decisions below are kept as they were sent.
 
 ## Decision 1: does an area-attack kill still mint coin?
 
@@ -43,12 +48,12 @@ Small kinds keep their old gold; medium pays 1.5 times and large 2.25 times. Thi
 
 **Recommended: delete `src/engine/combat_rewards.py` and the `REWARD_CATEGORY` / `REWARD_SOURCE` trace keys.** Without the gold fields it only writes two trace keys nobody reads, using a role read and a faction read. The narrow alternative removes the two fields only; then no gate row disappears and acceptance 3 is not met.
 
-## Steps after the ruling
-1. Code: the chosen option in `combat.py`. For A, also the settings record, schema, yaml and `matrix.py` text.
-2. `combat_rewards.py` as ruled, with its three call sites in `combat.py`.
-3. Docs: Bible ch02 "Kill Rewards", `damage_formula_contract.md` step 6 and "AoE Splash". For A, the yaml comment.
-4. Parity: only COMB-280 (P0), because deleting the service removes the symbol and the test file it cites. Everything else waits for the milestone pass.
-5. Gate rows, to testing-planner if the service goes: `name_switch_allowlist.yaml` (`_CLASSIFICATIONS`, `EntityRole.MONSTER` and `EntityRole.HERO`) and `faction_verdict_sites.yaml` (`classify_defeated_target`). `test_legacy_enum_usage_boundaries.py:67` also lists the file.
+## Steps
+1. Delete `src/engine/combat_rewards.py`, its three call sites in `combat.py` and its two test files.
+2. Drop the module from the import and loop of `test_retired_rebirth_surface_is_absent` (approved); correct two texts in `test_relation_combat_integration.py`.
+3. Docs that describe current behaviour: Bible ch02 "Kill Rewards", the damage formula, attribute progression and content usage contracts.
+4. Parity: COMB-280, whose cited test and symbol go, and the passages in COMB-294, PROG-064, SUB-384 and the tactical-modifier row that describe the service as live.
+5. Gate rows by testing-planner: `name_switch_allowlist.yaml` (two entries), `faction_verdict_sites.yaml` (one), `test_legacy_enum_usage_boundaries.py:67`.
 
 ## Out of scope
 XP. Which attacks pay coin (never widened). Whether anything should use the area attack at all.

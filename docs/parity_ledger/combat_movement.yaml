@@ -3009,18 +3009,14 @@
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: "`src/engine/combat_rewards.py` (`CombatRewardClassificationService.classify_defeated_target()`\
-    \ \u2014 step 1: `FactionSemanticsService.is_hostile_compat()` via relation projection;\
-    \ step 2: legacy `EntityRole` fallback for non-hostile-faction cases; `classify()`\
-    \ retained as compatibility wrapper), `src/engine/combat.py` (`resolve_attack`,\
-    \ `resolve_skill_usage`, `resolve_multi_attack`). TCK-20260610-REWARD-RELATION-CLASSIFY."
+  v2_evidence: "Every kill site in `src/engine/combat.py` (`resolve_attack`, `resolve_skill_usage`,\
+    \ `resolve_multi_attack`, `resolve_aoe_attack`) emits a KILL_REWARD transfer whose XP is `src/progression/combat_xp.py::kill_xp`,\
+    \ read from level and power band, never from a role or a faction. The role- and relation-keyed reward classification\
+    \ (`src/engine/combat_rewards.py`) and its REWARD_SOURCE/REWARD_CATEGORY trace keys were deleted: nothing in src read them\
+    \ (TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE)."
   proof_type: null
-  test_path: tests/unit/combat/test_combat_rewards.py
-  divergence_note: 'MONSTER_HORDE faction shortcut replaced with FactionSemanticsService.is_hostile_compat().
-    Behavior change: MONSTER_HORDE attacker defeating HERO_GUILD defender now gives
-    HOSTILE_CREATURE (source=relation_projection) instead of HERO_KILL (source=EntityRole.HERO).
-    HERO_KILL is still reachable via EntityRole fallback when attacker faction is
-    not hostile (e.g. NEUTRAL).'
+  test_path: tests/unit/combat/test_kill_xp_sites.py::test_resolve_attack_pays_kill_xp_and_records_the_blow; tests/unit/combat/test_kill_xp_sites.py::test_resolve_skill_usage_pays_kill_xp; tests/unit/combat/test_kill_xp_sites.py::test_a_multi_attack_kill_pays_the_first_attacker_and_records_one_blow_per_attacker
+  divergence_note: 'The reward class of a kill (MONSTER_KILL / HERO_KILL / HOSTILE_CREATURE) no longer exists; the behaviour this row states, the reward itself, is unchanged by its removal.'
   support_boundary: null
 - id: COMB-281
   text: Combat result can trigger social/narrative consequence when applicable.
@@ -3188,8 +3184,8 @@
     \ RelationProjectionService.project_relation() (src/content_semantics/relation.py)\
     \ and FactionSemanticsService.is_hostile_compat() (src/content_semantics/faction.py),\
     \ which gate LegalityServiceV2.verify_attack_legality() (src/engine/legality.py,\
-    \ Friendly Fire law) and CombatRewardClassificationService.classify_defeated_target()\
-    \ (src/engine/combat_rewards.py, see COMB-280). For factions without a perspectives.yaml\
+    \ Friendly Fire law). The second consumer described below, combat_rewards.py's reward classification, was deleted by\
+    \ TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE (see COMB-280), so only the legality verdict remains live. For factions without a perspectives.yaml\
     \ entry, a new relationship entry flips each consumer's own gate (has_perspective\
     \ OR has_relationship for the exact directed pair) from False to True. The two\
     \ consumers diverge on the \"gate False\" fallback: is_hostile_compat() (combat_rewards.py's\
@@ -3782,7 +3778,7 @@
     first real tactical-modifier key present in real_combat.trace (deterministic mechanics-bible
     table order, via the new _select_tactical_modifier() helper) into combat_damage''s
     own tactical_modifier payload field, when one is present. FINAL_ATK_MULT/FINAL_DEF_MULT
-    (aggregate multipliers)/REWARD_SOURCE/REWARD_CATEGORY (reward classification)/
+    (aggregate multipliers)/
     WOUND_INFLICTED (wound tracking) deliberately excluded -- real trace keys, none
     a tactical modifier in the mechanics-bible sense. Real corpus re-verification
     (2000-tick live Kernel.tick_once() loop, dungeon_crawl_seed42, corpus-default
