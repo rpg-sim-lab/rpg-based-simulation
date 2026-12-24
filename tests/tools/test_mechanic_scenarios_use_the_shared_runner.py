@@ -46,6 +46,7 @@ KNOWN_SELF_BUILT = {
     "tests/mechanic_scenarios/test_guild_join_through_kernel.py": OLDER,
     "tests/mechanic_scenarios/test_hungry_wolf_meets_a_wounded_person.py": OLDER,
     "tests/mechanic_scenarios/test_hunting_kill_to_meat.py": OLDER,
+    "tests/mechanic_scenarios/test_level_up_split_follows_bravery_through_the_real_tick.py": OLDER,
     "tests/mechanic_scenarios/test_natural_aging_old_age_dispatch.py": OLDER,
     "tests/mechanic_scenarios/test_near_wild_is_survivable_deep_wild_is_not.py": OLDER,
     "tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py": OLDER,
