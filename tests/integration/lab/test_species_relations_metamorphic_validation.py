@@ -13,8 +13,9 @@ input the kernel reads for the pair (the faction-semantics verdict `hostility.fa
 and that neither member is a wild creature. If a later rule takes the pair out of `species_relations`, the test fails loudly instead of passing for
 the wrong reason. The hungry-wolf appraisal check lives in its own unit test (tests/unit/engine/test_hungry_wolf_hunts_prey_it_out_bands.py).
 
-Hand-orchestrated, as before: `MutationLabOrchestrator` cannot target content-catalog files, so the test swaps the on-disk
-`data/content/social/species_relations.yaml` between the two variants, runs the real world via `ScenarioLabOrchestrator.run_lab()` for each, counts
+Hand-orchestrated, as before: `MutationLabOrchestrator` cannot target content-catalog files, so the test copies `data/` into `tmp_path`, runs from
+there (every content, world and lab path the run reads is relative), swaps the copy's `content/social/species_relations.yaml` between the two variants
+and never writes the tracked file. It runs the real world via `ScenarioLabOrchestrator.run_lab()` for each, counts
 `combat_engagement_started` events between the two factions' humans from each run's `simulation_events.jsonl`, and calls the real
 `MetamorphicRuleEngine.evaluate_rules()`. The governor is pinned to NORMAL (`PinnedNormalGovernor`) so host speed does not decide the outcome. The
 assertion keeps its form (pooled high rate >= pooled baseline rate, no tolerance band); the engagement counts per seed are printed.
@@ -22,7 +23,7 @@ assertion keeps its form (pooled high rate >= pooled baseline rate, no tolerance
 import json
 import os
 import shutil
-from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -34,26 +35,15 @@ from src.lab.schema import ScenarioSpec, ExperimentSpec, ExpectedRelationshipSpe
 from src.lab.metamorphic import MetamorphicRuleEngine
 import src.engine.governor as governor_module
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
-from tests.named_run_dirs import remove_named_run_dirs  # noqa: F401
 from src.core.species import species_of
 
-# Run ids this module's test names, removed by name before and after it (see tests/named_run_dirs.py).
-RUN_ID_PREFIXES = {
-    "test_species_hostility_increase_does_not_decrease_combat_engagement_rate": ("species_hostility_baseline", "species_hostility_high"),
-}
-pytestmark = pytest.mark.usefixtures("remove_named_run_dirs")
-
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SPECIES_RELATIONS_PATH = "data/content/social/species_relations.yaml"
 SCENARIO_ID = "species_hostility_metamorphic_check"
 EXPERIMENT_ID = "species_hostility_metamorphic_check_experiment"
 GUARD_SEED = 301  # the seed whose compiled entities the input guard reads
 SEEDS = list(range(301, 311))  # fixed in advance; see the module docstring for the sizing
 TICKS = 200
-
-SCENARIO_DIR = f"data/scenarios/{SCENARIO_ID}"
-EXPERIMENT_DIR = f"data/experiments/{EXPERIMENT_ID}"
-LAB_RUN_BASELINE = "data/lab_runs/species_hostility_baseline"
-LAB_RUN_HIGH = "data/lab_runs/species_hostility_high"
 
 
 def _set_human_pair_high(content: str) -> str:
@@ -121,40 +111,23 @@ def _engagements_per_seed(lab_run_id: str) -> dict:
     return counts
 
 
-def _cleanup_created_dirs():
-    for d in (SCENARIO_DIR, EXPERIMENT_DIR, LAB_RUN_BASELINE, LAB_RUN_HIGH):
-        if os.path.exists(d):
-            shutil.rmtree(d)
-    # ScenarioRepository/ExperimentRepository/LabRunRepository each write their own
-    # top-level index JSON (scenario_index.json / experiment_index.json /
-    # lab_runs_index.json) directly under data/scenarios, data/experiments,
-    # data/lab_runs -- one level up from the per-item directories removed above.
-    # None of data/scenarios/, data/experiments/, data/lab_runs/ existed before this
-    # test ran (confirmed: not gitignored, no git history, absent from the main
-    # checkout), so remove the leftover index files and the now-empty parent
-    # directories this test alone created.
-    for parent_dir in ("data/scenarios", "data/experiments", "data/lab_runs"):
-        if os.path.isdir(parent_dir) and not os.listdir(parent_dir):
-            os.rmdir(parent_dir)
-        elif os.path.isdir(parent_dir):
-            for leftover in os.listdir(parent_dir):
-                if leftover.endswith("_index.json"):
-                    os.remove(os.path.join(parent_dir, leftover))
-            if not os.listdir(parent_dir):
-                os.rmdir(parent_dir)
-
-
 @pytest.mark.slow
 @pytest.mark.resource_budget_large
-def test_species_hostility_increase_does_not_decrease_combat_engagement_rate(monkeypatch):
+def test_species_hostility_increase_does_not_decrease_combat_engagement_rate(monkeypatch, tmp_path):
     # Test-scoped: Kernel.__init__ imports its default governor from this module lazily, and the lab
     # orchestrator loads its world through WorldRepository.load_world (see the module docstring).
     monkeypatch.setattr(governor_module, "ResourceGovernor", PinnedNormalGovernor)
 
+    # The run reads and writes under tmp_path: a copy of data/ (no earlier run output) and the read-only config/ tree. A killed run
+    # leaves the tracked file as it was.
+    tracked_file = REPO_ROOT / SPECIES_RELATIONS_PATH
+    tracked_bytes = tracked_file.read_bytes()
+    shutil.copytree(REPO_ROOT / "data", tmp_path / "data", ignore=shutil.ignore_patterns("runs", "lab_runs", "scenarios", "experiments"))
+    (tmp_path / "config").symlink_to(REPO_ROOT / "config", target_is_directory=True)
+    monkeypatch.chdir(tmp_path)
+
     with open(SPECIES_RELATIONS_PATH, "r", encoding="utf-8") as f:
         original_content = f.read()
-
-    _cleanup_created_dirs()
 
     world_repo = WorldRepository("data/worlds")
     scenario_repo = ScenarioRepository("data/scenarios")
@@ -192,66 +165,57 @@ def test_species_hostility_increase_does_not_decrease_combat_engagement_rate(mon
     )
     experiment_repo.save_experiment(experiment_spec)
 
-    try:
-        # Baseline variant: the file as authored (no human<->human row).
-        baseline_hostile = _pair_hostility_input(GUARD_SEED)
+    # Baseline variant: the file as authored (no human<->human row).
+    baseline_hostile = _pair_hostility_input(GUARD_SEED)
 
-        baseline_orchestrator = ScenarioLabOrchestrator(world_repo, scenario_repo, experiment_repo, lab_run_repo)
-        baseline_orchestrator.run_lab(EXPERIMENT_ID, lab_run_id="species_hostility_baseline")
-        baseline_per_seed = _engagements_per_seed("species_hostility_baseline")
-        baseline_engagements = sum(baseline_per_seed.values())
-        baseline_rate = baseline_engagements / (TICKS * len(SEEDS))
+    baseline_orchestrator = ScenarioLabOrchestrator(world_repo, scenario_repo, experiment_repo, lab_run_repo)
+    baseline_orchestrator.run_lab(EXPERIMENT_ID, lab_run_id="species_hostility_baseline")
+    baseline_per_seed = _engagements_per_seed("species_hostility_baseline")
+    baseline_engagements = sum(baseline_per_seed.values())
+    baseline_rate = baseline_engagements / (TICKS * len(SEEDS))
 
-        # Compared variant: a human<->human row of hostility "high".
-        with open(SPECIES_RELATIONS_PATH, "w", encoding="utf-8") as f:
-            f.write(_set_human_pair_high(original_content))
-        high_hostile = _pair_hostility_input(GUARD_SEED)
-        # Non-vacuity guard: the 'high' variant must change the hostility input the kernel reads for this pair.
-        assert (baseline_hostile, high_hostile) == (False, True), (
-            f"The 'high' variant no longer changes the hostility input for the town_council/merchant_league human pair "
-            f"(baseline {baseline_hostile}, high {high_hostile}): species_relations does not govern this pair any more, so the "
-            f"engagement comparison below would hold for the wrong reason. Pick a pair species_relations still governs."
-        )
+    # Compared variant: a human<->human row of hostility "high".
+    with open(SPECIES_RELATIONS_PATH, "w", encoding="utf-8") as f:
+        f.write(_set_human_pair_high(original_content))
+    high_hostile = _pair_hostility_input(GUARD_SEED)
+    # Non-vacuity guard: the 'high' variant must change the hostility input the kernel reads for this pair.
+    assert (baseline_hostile, high_hostile) == (False, True), (
+        f"The 'high' variant no longer changes the hostility input for the town_council/merchant_league human pair "
+        f"(baseline {baseline_hostile}, high {high_hostile}): species_relations does not govern this pair any more, so the "
+        f"engagement comparison below would hold for the wrong reason. Pick a pair species_relations still governs."
+    )
 
-        high_orchestrator = ScenarioLabOrchestrator(world_repo, scenario_repo, experiment_repo, lab_run_repo)
-        high_orchestrator.run_lab(EXPERIMENT_ID, lab_run_id="species_hostility_high")
-        high_per_seed = _engagements_per_seed("species_hostility_high")
-        high_engagements = sum(high_per_seed.values())
-        high_rate = high_engagements / (TICKS * len(SEEDS))
+    high_orchestrator = ScenarioLabOrchestrator(world_repo, scenario_repo, experiment_repo, lab_run_repo)
+    high_orchestrator.run_lab(EXPERIMENT_ID, lab_run_id="species_hostility_high")
+    high_per_seed = _engagements_per_seed("species_hostility_high")
+    high_engagements = sum(high_per_seed.values())
+    high_rate = high_engagements / (TICKS * len(SEEDS))
 
-        variant_metrics = {
-            "baseline": {"combat_engagement_rate": baseline_rate, "run_count": len(SEEDS)},
-            "high_hostility": {"combat_engagement_rate": high_rate, "run_count": len(SEEDS)},
-        }
-        spec = ExpectedRelationshipSpec(
-            id="species_hostility_engagement_check",
-            type="monotonic_non_decreasing",
-            metric="combat_engagement_rate",
-            baseline_variant="baseline",
-            compared_variant="high_hostility",
-        )
-        results = MetamorphicRuleEngine.evaluate_rules([spec], variant_metrics)
+    variant_metrics = {
+        "baseline": {"combat_engagement_rate": baseline_rate, "run_count": len(SEEDS)},
+        "high_hostility": {"combat_engagement_rate": high_rate, "run_count": len(SEEDS)},
+    }
+    spec = ExpectedRelationshipSpec(
+        id="species_hostility_engagement_check",
+        type="monotonic_non_decreasing",
+        metric="combat_engagement_rate",
+        baseline_variant="baseline",
+        compared_variant="high_hostility",
+    )
+    results = MetamorphicRuleEngine.evaluate_rules([spec], variant_metrics)
 
-        assert len(results) == 1
-        result = results[0]
-        print(f"species metamorphic per-seed engagements: baseline={baseline_per_seed} high={high_per_seed}")
-        # The input guard above is the non-vacuity guard. This only stops a hollow metric (no engagement of the pair in either variant).
-        assert not (baseline_rate == 0.0 and high_rate == 0.0), (
-            "Zero engagements of the pair in both variants even though the hostility input differs: the pair never meets in this layout, "
-            "so the comparison carries no evidence. Re-check spawn and perception for town_council and merchant_league."
-        )
-        assert result.status == "PASSED", (
-            f"Increasing human<->human species hostility decreased combat_engagement_rate: "
-            f"baseline={baseline_rate}, high_hostility={high_rate}, message={result.message}; "
-            f"per seed baseline={baseline_per_seed}, high={high_per_seed}"
-        )
-    finally:
-        with open(SPECIES_RELATIONS_PATH, "w", encoding="utf-8") as f:
-            f.write(original_content)
-        with open(SPECIES_RELATIONS_PATH, "r", encoding="utf-8") as f:
-            restored_content = f.read()
-        assert restored_content == original_content, (
-            "data/content/social/species_relations.yaml was not restored to its authored state "
-            "after the metamorphic validation run."
-        )
-        _cleanup_created_dirs()
+    assert len(results) == 1
+    result = results[0]
+    print(f"species metamorphic per-seed engagements: baseline={baseline_per_seed} high={high_per_seed}")
+    # The input guard above is the non-vacuity guard. This only stops a hollow metric (no engagement of the pair in either variant).
+    assert not (baseline_rate == 0.0 and high_rate == 0.0), (
+        "Zero engagements of the pair in both variants even though the hostility input differs: the pair never meets in this layout, "
+        "so the comparison carries no evidence. Re-check spawn and perception for town_council and merchant_league."
+    )
+    assert result.status == "PASSED", (
+        f"Increasing human<->human species hostility decreased combat_engagement_rate: "
+        f"baseline={baseline_rate}, high_hostility={high_rate}, message={result.message}; "
+        f"per seed baseline={baseline_per_seed}, high={high_per_seed}"
+    )
+
+    assert tracked_file.read_bytes() == tracked_bytes, "the test must not edit the tracked species_relations.yaml"

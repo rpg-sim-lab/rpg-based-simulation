@@ -4,7 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261115-SPECIES-HOSTILITY-TEST-EDITS-A-TRACKED-DATA-FILE-IN-PLACE
-phase: open
+phase: inprogress
 date: 2026-11-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The slow species-hostility metamorphic test rewrites the tracked data/content/social/species_relations.yaml in place, so a killed run leaves the repo dirty and breaks the next run
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -61,7 +61,17 @@ tests/integration/lab/test_species_relations_metamorphic_validation.py; the spec
 ## Assumptions / Open Questions
 Q1: does the lab orchestrator take a content root, or only read repo-relative paths? That decides between the temp-copy and monkeypatch approaches.
 
+## Problem
+tests/integration/lab/test_species_relations_metamorphic_validation.py:206 writes the tracked species_relations.yaml; only a `finally` puts it back.
+
+## Approach
+Copy data/ to tmp_path and run from there; every path the run reads or writes is relative. No src/ change.
+
+## Revert Path
+Revert the one test commit.
+
 ## Implementation Notes
+Allowed by the owner, #1093 8015742335. Dispatched by testing-planner.
 Slow test, about 5 min per run, so verifying it needs a slot: cores 4-5 under the usual run rules. Unscheduled; dispatch needs a go.
 
 ## Test Summary
