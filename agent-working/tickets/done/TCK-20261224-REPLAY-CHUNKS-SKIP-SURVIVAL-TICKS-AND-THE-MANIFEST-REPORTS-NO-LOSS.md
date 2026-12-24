@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-REPLAY-CHUNKS-SKIP-SURVIVAL-TICKS-AND-THE-MANIFEST-REPORTS-NO-LOSS
-phase: open
+phase: done
 date: 2026-12-24
 tags: [observability, engine]
 ---
@@ -15,7 +15,7 @@ tags: [observability, engine]
 Replay chunks skip every tick the governor spends in SURVIVAL, and the manifest reports no loss
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -75,7 +75,7 @@ No gap and no SURVIVAL period is left over.
 - docs/engine/matrices/replay_mode_matrix.md
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20261224-REPLAY-CHUNKS-SKIP-SURVIVAL-TICKS-AND-THE-MANIFEST-REPORTS-NO-LOSS/ (investigation.md, plan.md, test_plan.md)
 
 ## Related Code Areas
 - src/engine/replay_manager.py
@@ -101,9 +101,24 @@ Run metadata in the replay manifest only, written at finalize. No simulation sta
 Revert the PR. The manifest fields are additions; chunk files do not change.
 
 ## Implementation Notes
+- Design read by rpg-planner-ubuntu on plan 2189fb2ad: OK after five changes, all taken (plan.md, "Design read"): real ranges 100 then 101 ticks per chunk with the rotation points kept; the TICK_END note; recorded means the REFINED_UPDATE was kept; one `unwritten_chunks` list; a complete-stream rule.
+- Manifest ticks are now the tick that ran. The rotation state keeps its post-advance label, so the rotation points and the chunk files are unchanged; only the manifest ranges move (no code reads them).
+- `persist_chunk` catches its own write errors and returns False, so `write_failed` is recorded from that return; a manifest write failure after a written chunk is not listed.
+- Flag only (#715 7277753834): each chunk is still serialised twice, once to write it and once for the size average.
+- Not in this PR (rpg-planner-ubuntu raises it with testing-planner): the cognition gate's `replay_problem` reads only `dropped_events`.
 
 ## Test Summary
+- New tests/unit/engine/test_replay_manifest_reports_lost_ticks.py: 20 tests, all 20 fail on the old code. Manager level (gaps, a gap over a rotation, a gap open at finalize, a filtered or truncated update, eviction, a refused and a real failed write, a manifest write failure, a skipped final rotation, ranges over four chunks against the REFINED_UPDATE ticks in the files, a run starting at tick 1) and real kernel (SURVIVAL forced for ticks 10..19, control without it, `no_replay`).
+- Existing replay tests pass: test_replay_chunk_rotation, test_replay_pressure, test_non_blocking_io, test_replay_digest_cadence, test_replay_chunks_are_reproducible, test_replay_chunks_are_equal_across_hash_seeds.
+- Evidence, frontier_living_world, seed 42, 250 ticks, PYTHONHASHSEED=0, pinned kernel, main 3e984abd1 as control: the 3 chunk files' sha256 and the final state hash (31823a101cce383c) are equal on main and the branch. With SURVIVAL forced for ticks 120..149, both runs hold 220 REFINED_UPDATE ticks; main's manifest says COMPLETED, dropped_events 0 and nothing else; the branch's lists ticks_without_replay [[120, 149]], total 30.
+- ruff rule counts and mypy errors on both src files are unchanged against main; complexipy passes (highest `_execute_persistence` 10).
 
 ## Files Changed
+- src/engine/replay_manager.py, src/engine/replay_buffer.py
+- tests/unit/engine/test_replay_manifest_reports_lost_ticks.py (new)
+- docs/engine/contracts/replay_contract.md (label rule, loss fields, complete stream, Limit line rewritten)
+- agent-working/stored_artifacts/TCK-20261224-REPLAY-CHUNKS-SKIP-SURVIVAL-TICKS-AND-THE-MANIFEST-REPORTS-NO-LOSS/
 
 ## Completion Summary
+The replay manifest now names the ticks with no kept REFINED_UPDATE (`ticks_without_replay`), lists unwritten chunks with their ticks and cause, counts evicted events, labels every tick as the tick that ran, and ends the last chunk at its last tick. Chunk bytes and the state hash are unchanged. Capture in SURVIVAL stays off.
+
