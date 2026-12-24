@@ -1,7 +1,7 @@
 """What a kernel does today when its content is refused at the install, here a guild join that is not above the visit.
 
-This pins the present behaviour, not a wish: TCK-20261224-A-REFUSED-CATALOG-LETS-THE-KERNEL-START-AND-FAIL-AT-ITS-FIRST-TICK
-asks whether such a kernel should stop when it is built, and its ruling may change what is right here.
+This pins the present behaviour, not a wish: TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING
+is to stop such a kernel when it is built, and changes these tests with it.
 """
 import logging
 

@@ -257,7 +257,7 @@ Final evidence, 2026-12-24. Base c25326c88 (main with the due-goal-pass fix), he
 Independent review (#1093 7607385666), 2026-12-24: no fault found in the shipped pair in ordinary play; 6 findings, ruled by rpg-planner-ubuntu.
 | # | Finding | Disposition |
 |---|---|---|
-| 1 | A refused catalog does not leave the kernel running: with none installed before, the first tick raises; with one installed, the old one is used. Three texts said otherwise | texts corrected, both cases pinned in tests/integration/content/test_kernel_with_a_refused_catalog.py; TCK-20261224-A-REFUSED-CATALOG-LETS-THE-KERNEL-START-AND-FAIL-AT-ITS-FIRST-TICK |
+| 1 | A refused catalog does not leave the kernel running: with none installed before, the first tick raises; with one installed, the old one is used. Three texts said otherwise | texts corrected, both cases pinned in tests/integration/content/test_kernel_with_a_refused_catalog.py; TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING |
 | 2 | A suspended join is resumed over a locked visit without the switch check (not seen in play) | docstring; TCK-20261224-A-SUSPENDED-JOIN-IS-RESUMED-OVER-A-RUNNING-VISIT-WITHOUT-THE-SWITCH-CHECK |
 | 3 | The load check compares the values before the score modifiers | docstring |
 | 4 | The strict xfail could hide a broken setup | an assertion before the claim now raises SetupError |
