@@ -89,7 +89,7 @@ When triggered, a calamity:
 
 ### Calamity intensity accumulation
 
-Superseded by ENV-06 (owner decision 10, 2026-10-05): calamity intensity is the escalation of sustained instability; no single event (a hero's death, a boss defeat) changes it directly. The ENV-06 producer is not built yet; in current play calamity_intensity is 0.0 in every region (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES). CalamityService.apply_calamity_consequences (+0.05 per hero death) is unwired legacy, kept only behind its architecture pin.
+Superseded by ENV-06 (owner decision 10, 2026-10-05): calamity intensity is the escalation of sustained instability; no single event (a hero's death, a boss defeat) changes it directly. The ENV-06 producer is not built yet; in current play calamity_intensity is 0.0 in every region (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES). The former uncalled hero-death method is deleted (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED).
 
 Intensity decays naturally if the region stabilises (no hazard deaths for many ticks). (ENV-06; not built: no decay code exists, and in current play intensity is 0.0 everywhere.)
 

@@ -68,7 +68,7 @@ def test_regional_ownership_flip():
     final_state = ApplyPath.apply_generation(state_2, refined_update_2, next_tick=3)
     
     assert final_state.regions["forest"].influence >= 100.0
-    assert final_state.regions["forest"].owner_faction_id == Faction.HERO_GUILD
+    assert final_state.regions["forest"].owner_faction_id == Faction.TOWN_COUNCIL
 
 def test_governance_taxation_and_vaults():
     """
@@ -231,6 +231,6 @@ def test_ownership_reevaluated_for_region_with_no_death_that_tick():
     refined = AuthoritativeApplyPipeline.refine(state, update)
     final = ApplyPath.apply_generation(state, refined, next_tick=8)
 
-    assert final.regions["forest"].owner_faction_id == Faction.HERO_GUILD, (
+    assert final.regions["forest"].owner_faction_id == Faction.TOWN_COUNCIL, (
         "ownership was not re-evaluated for a region with no death that tick"
     )

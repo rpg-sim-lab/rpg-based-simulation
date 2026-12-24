@@ -13,3 +13,6 @@
   default_faction_starting_gold: 1000.0
   # EXCH-02, owner decision 58 (2026-10-09): a tenth of a sale or a wage, rounded down per transaction, the same for outsiders. Tax is declared here once.
   default_tax_share: 0.1
+  # Who holds a town region that declares no `controlling_faction` (world/runtime_regions.yaml), and a region with no town when it is liberated
+  # (politics-authority.md, "a town is held by its own council").
+  default_town_owner: "town_council"

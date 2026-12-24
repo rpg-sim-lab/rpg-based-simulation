@@ -1583,9 +1583,7 @@
     during implementation, not in the original ticket scope)
   proof_type: parity
   test_path: tests/unit/core/test_calendar.py, tests/unit/world/test_demographics.py::test_age_bracket_returns_correct_bracket,
-    tests/unit/strategic/test_life_stage_transitions.py::test_get_stage_for_age_boundaries,
-    tests/integration/optimization/test_component_patch_apply_parity.py::test_natural_creature_spawn_commits_through_authoritative_apply_path,
-    tests/unit/world/test_natural_creature_reproduction.py::test_natural_creature_offspring_short_maturation_clock
+    tests/unit/strategic/test_life_stage_transitions.py::test_get_stage_for_age_boundaries
   divergence_note: "TCK-20260904-TEMPORAL-FANTASY-YEAR-AGING-MIGRATION. The gap predates\
     \ this fix -- TCK-20260829-TEMPORAL-CALENDAR-AUTHORITY decided the migration approach\
     \ but explicitly deferred implementation. Numeric targets were confirmed with\

@@ -3,34 +3,44 @@
 These pin what ``extract`` emits today, so that moving its code (TCK-20261028-EVENT-EXTRACTOR-SPLIT-BY-DOMAIN) can be shown to change nothing.
 They are not a statement that the pinned behavior is right.
 
-What is pinned, per config (default flags, each of the 4 ``ENABLE_PUSH_EVENT_SHAPERS*`` rollback flags off alone, all four off under LIGHT
-and under NORMAL): for every ``extract`` call, the number of events and a SHA-256 prefix over the ordered canonical lines. A canonical line is one event
-as sorted-key JSON with ``timestamp``, ``created_at`` and ``event_id`` left out (wall clock / random). Emission order is part of the digest.
+Configs: default flags, each of the 4 ``ENABLE_PUSH_EVENT_SHAPERS*`` rollback flags off alone, all four off under LIGHT and under NORMAL.
+For every ``extract`` call a row holds, per config, the number of events and a SHA-256 prefix over the ordered canonical lines. A canonical line is one
+event as sorted-key JSON with ``timestamp``, ``created_at`` and ``event_id`` left out (wall clock / random). Emission order is part of the digest.
 
 Two sources of calls:
 - the corpus: every ``extract`` call made by the existing ``test_event_extractor_*.py`` unit tests, recorded by a pytest plugin
-  (extractor_characterization/recorder_plugin.py) that evaluates each call under every config and leaves the test's own call unchanged;
-- two seeded real-Kernel runs under ``audit_mode`` (extractor_characterization/kernel_scenario.py).
+  (extractor_characterization/recorder_plugin.py) and compared with a committed fixture,
+  tests/fixtures/event_extractor_characterization/unit_corpus.jsonl. Pinned rows must match exactly; a new unit test adds rows without a failure.
+- two seeded real-Kernel runs under ``audit_mode`` (extractor_characterization/kernel_scenario.py), run live, with no committed rows
+  (TCK-20261223-THE-KERNEL-RUNS-FIXTURE-IS-REPLACED-BY-LIVE-CHECKS). They check that a run finishes, that two hash seeds give the same rows,
+  that the configs with real content still emit, and that the built-in flags equal the default flags.
 
-Hash seed: set-listing events used to follow the process hash seed; the emit-order fix (#790) sorts them. Recordings still pin seed 0 and
-the ``*_under_a_second_hash_seed`` tests prove a second seed gives the same rows as the pinned seed-0 fixtures.
+So a change of event output that shows only in real runs is NOT caught here. A refactor of the extractor compares the real runs by hand: at base
+and at head, for both worlds, with ``PYTHONHASHSEED=0`` and the four rollback flags unset, run
+    python -m tests.unit.observability.extractor_characterization.kernel_scenario <world> 42 200
+and diff the outputs. A differing row names the tick and the config, not the event. For the unit corpus only, ``EXTRACTOR_RECORD_FULL=<path>``
+records full event lines (the pytest plugin in recorder_plugin.py reads it; the kernel scenario does not).
+
+Hash seed: set-listing events used to follow the process hash seed; the emit-order fix (#790) sorts them.
 
 Modes: ``OFF`` returns ``[]``. LIGHT and LONG_RUN are treated alike and any other mode differently, in the four mode checks inside the
 rollback branches; ``all_off_light`` vs ``all_off_normal`` pin both sides.
 
-Fixtures: tests/fixtures/event_extractor_characterization/*.jsonl. Pinned rows must match exactly; a new unit test adds rows without a failure.
-To see which events moved, record full lines at both commits with ``EXTRACTOR_RECORD_FULL=<path>`` (see recorder_plugin.py) and diff them.
-
-Regenerating (only for an intentional change of extract()'s output, agreed with rpg-planner first):
+Regenerating the corpus fixture (only for an intentional change of extract()'s output, agreed with rpg-planner first):
     python -m tests.unit.observability.extractor_characterization.corpus
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
+from src.core.state import AuthoritativeState, EntityState
+from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate
 from src.observability.config import ObservabilityMode
 from src.observability.divergence_episode import DivergenceEpisodes
 from src.observability.event_extractor import EventExtractor
+from tests.helpers.entities import make_entity, make_state
 from tests.unit.observability import test_event_extractor_cognition as cognition
 from tests.unit.observability import test_event_extractor_progression as progression
 from tests.unit.observability.extractor_characterization import corpus
@@ -103,23 +113,31 @@ def test_emit_once_events_are_pinned_across_ticks_in_the_corpus():
         assert counts[-1] == 0 and not any(counts[first + 1:]), f"{suffix}: expected an emission, then silence, got {counts}"
 
 
-@pytest.mark.parametrize("world,seed,ticks", corpus.KERNEL_SCENARIOS, ids=[s[0] for s in corpus.KERNEL_SCENARIOS])
-def test_kernel_scenario_matches_pinned_fixture(world, seed, ticks):
-    expected = [r for r in corpus.load_rows(corpus.KERNEL_FIXTURE) if r["test"] == f"{world}:{seed}"]
-    assert len(expected) == ticks, f"fixture holds {len(expected)} ticks for {world}, expected {ticks}"
-    problems = corpus.differences(expected, corpus.run_kernel_scenario(world, seed, ticks))
-    assert not problems, f"{len(problems)} pinned extract() outputs moved; first: {problems[:5]}"
-
-
 def test_corpus_recording_is_identical_under_a_second_hash_seed():
     """Emit order no longer follows the process hash seed (emit-order fix), so a recording at another seed must equal the one pinned at seed 0, row for row."""
     assert corpus.run_corpus(corpus.ALT_HASH_SEED) == corpus.load_rows(corpus.CORPUS_FIXTURE)
 
 
+# -- the two live kernel runs --
+
+# Rollback-path and both-modes configs: the ones that emit on most ticks of a real run. The others emit a handful of events in 200 ticks, so no count is asserted for them.
+_CONFIGS_WITH_CONTENT = ("all_off_normal", "all_off_light", "off_ENABLE_PUSH_EVENT_SHAPERS_PHASE2")
+_MIN_EMITTING_TICKS = 50
+
+
+# One test per world holds every check on its runs: each test then needs no fixture another test shares, so the split of tests over
+# parallel workers cannot make a run happen twice, and the two runs of a world go side by side inside the per-test time limit (tests/conftest.py).
 @pytest.mark.parametrize("world,seed,ticks", corpus.KERNEL_SCENARIOS, ids=[s[0] for s in corpus.KERNEL_SCENARIOS])
-def test_kernel_recording_is_identical_under_a_second_hash_seed(world, seed, ticks):
-    expected = [r for r in corpus.load_rows(corpus.KERNEL_FIXTURE) if r["test"] == f"{world}:{seed}"]
-    assert corpus.run_kernel_scenario(world, seed, ticks, corpus.ALT_HASH_SEED) == expected
+def test_kernel_run(world: str, seed: int, ticks: int) -> None:
+    """Both runs finish with one LIGHT row per tick, two hash seeds agree, the configs with real content emit, and built-in flags equal the default flags."""
+    rows, other_seed_rows = corpus.run_kernel_scenario_at_seeds(world, seed, ticks)
+    assert len(rows) == ticks, f"not one row per tick: {len(rows)} rows for {ticks} ticks"
+    assert {r["mode"] for r in rows} == {ObservabilityMode.LIGHT.value}, "a row in a mode other than LIGHT"
+    assert other_seed_rows == rows, "rows differ between the two hash seeds"
+    emitting = {config: sum(r["results"][config][0] > 0 for r in rows) for config in _CONFIGS_WITH_CONTENT}
+    assert all(n >= _MIN_EMITTING_TICKS for n in emitting.values()), f"a config with real content went quiet: {emitting}"
+    differing = [r["call"] for r in rows if r["results"]["as_built"] != r["results"]["default_flags"]]
+    assert differing == [], "built-in flags differ from the default flags"
 
 
 # -- emitting blocks that neither the unit corpus nor the kernel scenarios reach (found by the coverage run in this ticket's test_plan.md) --
@@ -154,3 +172,32 @@ def test_progression_plateau_skill_silence_fires_at_level_five_with_no_skills(cl
     assert len(plateau) == 1
     assert plateau[0].payload == {"type": "skill_silence", "level": 5}
     assert 1 in EventExtractor._emitted_plateau
+
+
+def _state_with_flags_off(body: EntityState) -> AuthoritativeState:
+    return replace(make_state(entities=[body], tick=10), feature_flags={flag: "OFF" for flag in FLAGS})
+
+
+def _dead(body: EntityState) -> EntityState:
+    return replace(body, combat=replace(body.combat, hp=0, alive=False))
+
+
+def test_all_off_light_emits_one_body_died_on_the_alive_to_dead_step_only(clean_run_state: None) -> None:
+    """One ``body_died`` on the step the body dies, none on the next step."""
+    alive = make_entity(1, hp=100, max_hp=100)
+    dead = _dead(alive)
+    events = EventExtractor.extract(_state_with_flags_off(alive), _state_with_flags_off(dead), StateUpdate(), ObservabilityMode.LIGHT)
+    died = [e for e in events if e.event_type == "body_died"]
+    assert [(e.entity_id, e.event_category) for e in died] == [(1, "lifecycle")]
+    again = EventExtractor.extract(_state_with_flags_off(dead), _state_with_flags_off(dead), StateUpdate(), ObservabilityMode.LIGHT)
+    assert [e for e in again if e.event_type == "body_died"] == []
+
+
+@pytest.mark.parametrize("hp_after,expected", [(0, [(1, 2, 100, True)]), (80, [])], ids=["lethal", "not_lethal"])
+def test_all_off_light_emits_combat_damage_for_a_lethal_hit_only(clean_run_state: None, hp_after: int, expected: list[tuple[int, int, int, bool]]) -> None:
+    """The rollback path under LIGHT reports a lethal hit and drops a routine one."""
+    before = make_entity(1, hp=100, max_hp=100)
+    after = replace(before, combat=replace(before.combat, hp=hp_after, alive=hp_after > 0))
+    update = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, combat=CombatUpdate(attacker_id=2, hp_delta=hp_after - 100))})
+    events = EventExtractor.extract(_state_with_flags_off(before), _state_with_flags_off(after), update, ObservabilityMode.LIGHT)
+    assert [(e.entity_id, e.attacker_id, e.damage, e.is_lethal) for e in events if e.event_type == "combat_damage"] == expected

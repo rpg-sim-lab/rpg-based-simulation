@@ -1,18 +1,18 @@
 {
-  "manifest_id": "prov_deeea98442ae2acf",
+  "manifest_id": "prov_0f05116a2ae4e7b6",
   "world_id": "urban_political",
   "source_schema_version": "provenancemanifest.v1",
-  "catalog_fingerprint": "0857e8adb24e997a19374574a90f1ce49bd720c2c6755ffb7c133ce5d516ae7a",
+  "catalog_fingerprint": "8504a9263b589394f9b4043f73d501b3ff4ef06d4640ae7d5fab4d25e2d7bc56",
   "module_fingerprints": {
     "frontier_village_core": "3ef51465da6b68679ecacc3493851ce19353bd132303533efaaa7839a8544c7b",
     "bandit_road_trade_pressure": "4ae8426fbe50b5bd020144afb56aa707b7230b9988544b64a9840105b08912f2",
-    "hero_adventurers": "6a69482428801f4ec418eba722efb6f120c19404a7030f1e11d66899f60c9314",
+    "hero_adventurers": "503b573ddd611eb2f17e3444c00548d5bab5eab7f249e5ff9963b9ed679fc288",
     "trading_company_hub": "555572694bcb8ad723476f31abb84a62d8889e2098b585d434a48fdec6aac28c"
   },
   "composition_fingerprint": "ced42d55377d4ee33e9cece157899dfd69c04756479299d419cd55b2c57a63b3",
   "resolver_version": "1.0.0",
-  "content_fingerprint": "deeea98442ae2acf7d768634dd22a5c72df62ae66be8d7372dfa65b000bbbebb",
-  "created_at": "2026-12-17T08:12:37.274651Z",
+  "content_fingerprint": "0f05116a2ae4e7b6b885686ab43555502b288d47971e59913812130c63dafe13",
+  "created_at": "2026-12-23T08:19:42.478410Z",
   "records": {
     "hero_guild": {
       "element_id": "hero_guild",
@@ -720,7 +720,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {
@@ -736,7 +736,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {
@@ -752,7 +752,7 @@
       "parameters": {},
       "profiles": {
         "role": "hero",
-        "faction": "hero_guild",
+        "faction": "town_council",
         "stats_profile": null
       },
       "details": {

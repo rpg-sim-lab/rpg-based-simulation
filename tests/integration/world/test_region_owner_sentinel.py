@@ -105,7 +105,7 @@ def test_liberated_region_survives_a_later_tax_tick_without_keyerror():
     refined_2 = AuthoritativeApplyPipeline.refine(mid, StateUpdate(), cadence=cadence)
     final = ApplyPath.apply_generation(mid, refined_2, next_tick=201, cadence=cadence)
 
-    # The region is legitimately re-conquered to HERO_GUILD here: it is now unowned with
+    # The region is legitimately re-taken for TOWN_COUNCIL here: it is now unowned with
     # influence >= +50, so world_dynamics' unconditional sweep claims it. That is correct
     # and not what this test guards. The invariant is that the owner is never the raw
     # sentinel and that reaching a tax tick does not raise.

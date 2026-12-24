@@ -52,6 +52,7 @@ from writer import write_lines  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from working_log_writer import consolidate_pending_rows  # noqa: E402
 from monitoring_shard_paths import per_identifier_shard_paths  # noqa: E402
+from monitoring_store import is_store_export  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -71,7 +72,7 @@ def consolidate_jsonl_kind(week_dir: Path, kind: str) -> int:
     # widening shard_paths() (this glob is deliberately per-identifier-only; it must never also
     # match the canonical file it folds INTO). Migrated for proliferation reasons, not because it
     # was broken: this was already correctly narrow by design.
-    per_ticket_files = per_identifier_shard_paths(week_dir, kind)
+    per_ticket_files = [p for p in per_identifier_shard_paths(week_dir, kind) if not is_store_export(p)]
     if not per_ticket_files:
         return 0
 

@@ -169,16 +169,15 @@ def test_quest_opportunity_none_quest_id_uses_no_match():
     assert scored.score >= 0.0
 
 
-def test_non_hero_quest_opportunity_uses_half_benefit():
-    """Non-HERO entity receives benefit * 0.5 for QUEST_OPPORTUNITY routes."""
+def test_non_hero_quest_opportunity_keeps_its_own_benefit():
+    """A non-HERO quest route keeps its expected benefit: no occupation halves it."""
     npc = _build_entity(EntityRole.MONSTER, traits={"combat"})
     registry = _make_registry(("combat:threat:1",))
 
     route = _quest_route(benefit=1.0)
     scored = AdventureRouteScorer.score(npc, route, quest_registry=registry)
 
-    # benefit = 1.0 * 0.5 = 0.5 (before risk/urgency adjustments)
-    assert scored.benefit_score == pytest.approx(0.5, abs=1e-4)
+    assert scored.benefit_score == pytest.approx(1.0, abs=1e-4)
 
 
 def test_no_regression_existing_families_unaffected():

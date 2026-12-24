@@ -29,6 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 from duration_utils import PAUSE_THRESHOLD_SECONDS
+from monitoring_shard_paths import read_week_dirs, read_week_paths
 
 MIN_CLAIMED_ROWS = 3
 DECLARED, TOOL_ACTIVITY, UNKNOWN = "declared", "tool_activity", "unknown"
@@ -72,14 +73,14 @@ def _read_jsonl(path: Path) -> list[dict]:
 
 
 def _week_dirs(data_dir: Path) -> list[Path]:
-    return sorted(p for p in Path(data_dir).glob("*") if p.is_dir())[-_WEEKS_READ:]
+    return read_week_dirs(Path(data_dir))[-_WEEKS_READ:]
 
 
 def session_tool_rows(session_id: str, data_dir: Path) -> list[dict]:
     """The session's unattributed tool rows (`run_id` null: a row with a sidecar `run_id` keeps that attribution), oldest first."""
     if not session_id:
         return []
-    rows = [r for week in _week_dirs(data_dir) for path in sorted(week.glob("*tools.jsonl")) for r in _read_jsonl(path)
+    rows = [r for week in _week_dirs(data_dir) for path in read_week_paths(week, "tools") for r in _read_jsonl(path)
             if r.get("session_id") == session_id and r.get("run_id") is None and _parse(r.get("ts"))]
     return sorted(rows, key=lambda r: r["ts"])
 

@@ -256,6 +256,17 @@ except the file `--json` names.
   named; other sessions are one `(other sessions)` row.
 - `--compare-at ISO` shows that table as before / after a cut: `--days` up to the cut, then the cut to
   `--until`. `--json FILE` writes its numbers as one line, so a later run can be compared with a saved one.
+- Tokens by class and a cost line. The cost is **modelled** from the weights in
+  `tools/agent-monitoring/token_cost_weights.json`; there is no billing source.
+- Headless workers are named from their run records (`<git-common-dir>/session-roles/_runs`, `--runs-dir` to
+  override): a "Headless runs" table gives role, slot, ticket and phase, and a turn the planner started counts as
+  `planner_dispatch`, shown beside the peer share. A headless session with no record counts as before.
+- "Cut metrics": changed lines on `origin/main`, PRs merged per day, tokens and cost per src PR and per changed
+  line, peer share and start context (a session's first message, so base prompt plus start pack). With
+  `--compare-at` it shows before, after and change, and one sentence says whether the RPG seats' cost per src PR
+  and per changed src+data line moved by more than the noise band (`noise_band` in the weights file). "After"
+  runs from the cut to `--until`, so the two windows can differ in length; compare the per-day, per-PR and
+  per-line rows, not the totals.
 
 ## Seat context size
 
@@ -269,7 +280,8 @@ the limit to reset at its next non-critical stop, once per crossing, and writes 
 ([schema.md](schema.md)). It is silent for subagents and on any error. It runs only once the owner has added it to
 `.claude/settings.json`; the block is in `TCK-20261213-SEAT-CONTEXT-SIZE-CHECK-AND-WARNING`.
 
-The pilot seats of `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS` also get a note line at
+The compaction-window seats (`COMPACTION_PILOT_SEATS`, from
+`TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`) also get a note line at
 225k and, on `PreCompact`, a note check that steers the compaction summary and writes a `precompact` row; the rules are in
 `docs/guides/agent_session_reset_boundaries.md`, "Over 250k context".
 
@@ -390,22 +402,62 @@ label. "No gate failures" prints only when the ledger has no FAIL row and no run
 no ledger keeps the run-status table, labelled so. Limit: a verdict with several failing sub-checks counts once in each,
 so the per-part counts can add up to more than the blocking total.
 
+## Closing a ticket by hand in one command
+
+Move the ticket to `agent-working/tickets/done/`, then run
+`python3 tools/gate_checks/close_ticket.py --ticket-id <TCK-ID> [--review-ref <PR#>#<comment id>]` followed by any
+`record_hand_orchestrated_closure.py` arguments (`--tier`, `--title`, `--log-summary`, `--events`, `--path-reason`).
+It records the closure (skipped when already recorded), records the review, and runs done-checker, the mechanism-registry
+changed-code check and the docs search. It also validates the frontmatter of the ticket and its artifacts folder, and
+checks that the ticket's status and phase match its folder (done-checker skips this for a ticket in `done/`); a failure
+there exits 1. It also exits 1 when a record or done-checker fails, or a tool crashes; report-only findings are `WARN`. Each tool still runs on its own. Limit: any earlier hand-close run for the ticket id counts as
+already recorded, so record the second closure of a reopened ticket with `record_hand_orchestrated_closure.py` itself.
+
 ## Host store for hook-written rows (parallel run)
 
 The kinds that hooks write continually (`tools`, `manual_actions`, `context_over`, `precompact`, `reset_boundary`,
 `role_boundary`, `governing_edits`) are also written to `<git-common-dir>/agent-monitoring/data/<week>/`, with the same
 file names. One clone has one store, shared by its worktrees. Git still gets every row and every reader still reads git.
-The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), or `shards` to stop writing the store.
-Do not set `store` before TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD.
+The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), `shards` to stop writing the store, or
+`store` (set only by TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY; see "Store-only rows" below).
 
 ```
 python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]
 ```
 
 It counts the rows of each kind on both sides, prints each differing file and the store size, and exits 1 on a
-difference. A git file with no store file (another host's rows) is listed apart and fails only when its branch is
-checked out in a worktree of this clone; such a checkout with code older than the dual write fails that way. Run it
-before a week is closed: after the fold, a row the store lost no longer shows, and the command only warns.
+difference. A store row that no worktree has but that is committed on a local or remote-tracking ref counts as in git
+and is listed apart with that ref (the command does not fetch). A git file with no store file (another host's rows)
+is listed apart and fails only when its branch is checked out in a worktree of this clone; such a checkout with code
+older than the dual write fails that way. Run it before a week is closed: after the fold, a row the store lost no
+longer shows, and the command only warns.
+
+### Store-only rows
+
+In `store` mode a row of those kinds is written only to `<git-common-dir>/agent-monitoring/only/<week>/<kind>.jsonl`.
+If that write fails it goes to the git shard instead, and a cloud session (`CLAUDE_CODE_REMOTE=true`, whose clone is
+thrown away) always writes the git shard. So every row is in one place, whatever mix of old and new trees wrote it.
+
+```
+python3 tools/agent-monitoring/monitoring_store_export.py --week <YYYY-Www>   # or --all, the current week included
+```
+
+It copies the store rows into `data/<week>/<host-id>@store.<kind>.jsonl` (host id: `<git-common-dir>/agent-monitoring/host-id`);
+commit those files. The week close runs it for the week it closes. The export files are never folded into the weekly
+file or deleted: folding drops exact duplicates, and two hosts would rewrite one file on two branches. Two branches that
+export one week conflict (`.gitattributes` turns union merge off for them): run the export again. A git file that is not
+a prefix of the store file is refused and reported.
+
+Readers take a tree's files plus the store rows its export files do not hold yet (`monitoring_shard_paths.read_paths()`),
+so a row counts once with or without the export commit. These see a store row only after it is exported and committed:
+readers of a git ref (`--ref` modes), `main_integrity_report.py`, the ops dashboard
+(`src/api/agent_ops_dashboard/ingest.py`), `tools/agent_replay*`, and every reader on the other host.
+
+Rollback: set `MODE` back to `both`, run the export with `--all`, commit.
+
+**Who closes the week.** ubuntu: agent-working-planner (decided by the ubuntu lead, 2026-12-23). u24:
+agent-working-planner-u24, committed by its implementer. A missed close loses nothing: the rows wait in that host's
+store, SessionStart names the finished week, and a later close exports them.
 
 ## Closing a finished week
 

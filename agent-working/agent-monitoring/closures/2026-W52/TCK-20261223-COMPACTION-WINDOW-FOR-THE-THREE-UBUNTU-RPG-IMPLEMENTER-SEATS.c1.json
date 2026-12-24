@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "282d72a37d19d125516e628bd49e1b80ef1cec9c",
+  "close_ts": "2026-12-23T16:02:50Z",
+  "closure_id": "TCK-20261223-COMPACTION-WINDOW-FOR-THE-THREE-UBUNTU-RPG-IMPLEMENTER-SEATS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-COMPACTION-WINDOW-FOR-THE-THREE-UBUNTU-RPG-IMPLEMENTER-SEATS",
+    "claude-TCK-20261223-COMPACTION-WINDOW-FOR-THE-THREE-UBUNTU-RPG-IMPLEMENTER-SEATS-1798041769206"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b72634d4-3365-454d-a9a7-c357b1d834d3": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "b72634d4-3365-454d-a9a7-c357b1d834d3"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-COMPACTION-WINDOW-FOR-THE-THREE-UBUNTU-RPG-IMPLEMENTER-SEATS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

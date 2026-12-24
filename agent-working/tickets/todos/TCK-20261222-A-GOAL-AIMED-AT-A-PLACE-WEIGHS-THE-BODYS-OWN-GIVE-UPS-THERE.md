@@ -1,0 +1,113 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE
+phase: open
+date: 2026-12-22
+tags: [cognition]
+---
+
+# TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE
+
+## Title
+A goal aimed at a place weighs the body's own give-ups there
+
+## Status
+BLOCKED
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P2
+
+## Route
+R2
+
+## Estimate
+files 8; src 51-150; layers 2
+
+## Request Summary
+Found by the reading task of TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES. A body remembers that it gave up on a place, and that memory stops it from walking there again too soon. It does not lower the score of the goal that wants the place. So the goal can win again at the next decision, and lower goals are shut out while the body stands still.
+
+The design is ruled (rpg-designer, 2026-12-22, by reading on d4b3f3b4c, relayed by rpg-planner). BLOCKED: the guild fix lands first, and this is a behaviour change that needs its own landing window.
+
+## Scope
+rpg-designer's ruling, 2026-12-22:
+1. Reuse the walk's question. Goal choice asks `destination_suppressed`; `due_reason` decides when a place is open again. No second rule.
+2. It closes the PLACE, not the want.
+   - A scorer with several places takes the next one.
+   - A need with no other place keeps its value and reports no open step. Hunger is never set to 0.
+   - A plain want with no other place scores 0.
+3. OCCUPIED records are left out: they are a 10-tick wait, not a failure.
+4. The current project is compared at its closed value. Dropping only the candidate would leave the join holding at its stored 26 + 9, because ch04 keeps a stored score.
+5. The worst case, a wall, is tested: a static-only record comes due only once the body is more than 5 tiles from where it gave up.
+6. The memory fades. The short rule for one more try stays, and a longer one is added: after `access_giveup_limit` (4) real give-ups at one place for one purpose, the place is closed to goal choice for a window held in data (start at 600, as `place_recheck_ticks`), then tried again. Moving away does not reopen it. A severe need that the place serves does.
+7. That count runs across projects; today it restarts with each project. It is probably a new durable count, so the plan needs the design-fit review.
+8. Fixed places only. Goals aimed at a creature keep their own end rules. Existing delays do not change.
+
+## Out of Scope
+- The utilities of the guild join and the guild visit (their own ticket).
+- How the walker goes around obstacles, and why particular tiles are given up on (TCK-20261121-TWO-ANCHOR-TILES-ARE-GIVEN-UP-ON-BY-MANY-SUBJECTS-FOR-THOUSANDS-OF-TICKS).
+
+## Acceptance Criteria
+- Kernel scenario, the wall: a body whose guild hall is walled off gives up on it and then takes a goal it can act on (a quest visit to a reachable town hall), also when it has not moved more than 5 tiles.
+- The strict xfail "a hero whose hall cannot be reached still visits", left by the guild fix, is removed and passes. The limits line in ch07 that names it is removed.
+- The join does not hold on its stored score: with the join as the CURRENT project and its place closed, another goal can replace it.
+- After 4 real give-ups across more than one project, the place stays closed for the window even when the body moves away; after the window the goal can win again.
+- A severe need served at the place reopens it.
+- OCCUPIED records neither close a place to goal choice nor count toward the 4.
+- A scorer with a second place turns to it. A need with no other place keeps its value and reports no open step. A plain want with no other place scores 0.
+- The same rule holds for one goal that is not a guild goal, through the same code path.
+- A body with no give-up record scores exactly as before. Goals aimed at a creature do not change.
+- The window is in data; no scorer reads the world's true reachability.
+
+## Related Tickets
+- TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES (found there)
+- TCK-20261117-A-SUBJECT-RE-CHOOSES-THE-TARGET-IT-JUST-GAVE-UP-ON (the give-up memory, divergence 2.220)
+- TCK-20261123-A-SUBJECT-REMEMBERS-WHY-A-PLACE-FAILED-AND-RECONSIDERS-IT-BY-THAT-REASON (when a place is due again)
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md (a way-round give-up is remembered as a navigation experience)
+- docs/guidelines/intentional_divergences.md (2.213, 2.220)
+- docs/plans/systemic_world/experience_memory_design.md
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- src/strategy/destination_suppression.py, src/strategy/experience_due.py
+- src/ai/goals/ (no scorer there reads a give-up record or an experience)
+- src/systems/strategic_systems/intelligence.py, src/systems/strategic_systems/blocker_lifecycle.py (`giveup_project_end_update`)
+
+## Assumptions / Open Questions
+1. For the plan: the record is kept per place AND purpose, and the purpose comes from the current project. A scorer runs before there is one, so the plan must say which purpose it asks about.
+2. For the plan: where the count across projects lives, how it is bounded, and when it ends (`navigation_experience_cap` is 8 records today).
+3. A rule for all goals aimed at a fixed place moves many runs. It needs a full behaviour kit.
+
+## Durable state, lifecycle and clocks
+The navigation experience exists, is hashed and is checkpointed. New: probably a count of real give-ups per place and purpose that outlives a project, and the tick its closed window ends. The plan gives its typed model, location, lifecycle, checkpoint fields and inspection view, and goes to the design-fit review (docs/guides/delivery_process.md).
+
+## Problem
+`destination_suppressed` is asked before a walk target is written, not when a goal is scored. After repeated give-ups the project ends (`giveup_project_end_update`), and the next decision can choose the same goal, with a new project whose count starts at zero.
+
+Seen by reading only. No run has shown it for a guild hall. In the shipped worlds a static check found no hall that cannot be reached: 10 worlds have eligible bodies, and over seeds 42 to 46 all 155 body and hall pairs, and all 155 body and town hall pairs, are connected and are walked by the real movement code with the body alone in the world. No open tile of any shipped world is cut off from its hall. The check does not cover other bodies in the way, or walls and buildings that appear during a run.
+
+## Approach
+Per the ruling in Scope. Lands after the guild fix.
+
+## Revert Path
+Revert the fix commit; no data migration is expected.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

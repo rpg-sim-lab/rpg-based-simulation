@@ -88,10 +88,8 @@ Merged into the tick's `StateUpdate` only if `not displacement_update.is_noop()`
 same `if not X_update.is_noop(): update = update.merge(X_update)` pattern already used for every
 other optional per-tick sub-update in that file.
 
-`DisplacementService.DISPLACEMENT_THRESHOLD` (0.6) is a new, independent constant, deliberately
-one tier above `CalamityService.apply_calamity_consequences()`'s existing `hazard_level > 0.5`
-threshold — that threshold gates calamity_intensity *growth*, this one gates its *consequence*
-(displacement). They are distinct events on the same underlying signal, not a shared threshold.
+`DisplacementService.DISPLACEMENT_THRESHOLD` (0.6) is an independent constant: the
+calamity_intensity above which a region displaces its living population.
 
 ## Replay Fingerprint Coverage
 

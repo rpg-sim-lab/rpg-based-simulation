@@ -5,9 +5,8 @@ Build a derived, read-only SQLite index over agent-working/agent-monitoring/{run
 Reads all 3 source JSONL files exactly once each (strictly read-only — never
 writes back to them) and writes runs/events/tools tables into a gitignored
 SQLite database at agent-working/.index/agent-monitoring-index/monitoring.db. Full-rebuild-only,
-on-demand only: mirrors tools/knowledge_search.py::cmd_build()'s unconditional
-"delete existing db, recreate from scratch" shape, not its cmd_build_incremental()
-counterpart — no incremental-build mode exists here, ever.
+on-demand only: every build starts from scratch in a temporary file and replaces the index with
+os.replace — no incremental-build mode exists here, ever.
 
 Normalization is reused by import, not reimplementation: resolved_status and
 completeness on the runs table call generate_retro.py's _resolve_status() and
@@ -24,9 +23,12 @@ Usage:
   make agent-monitoring-index
 """
 import argparse
+import contextlib
 import json
+import os
 import sqlite3
 import sys
+import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -182,28 +184,31 @@ def _ingest_tools(conn: sqlite3.Connection, records: list) -> tuple:
 
 
 def build(args) -> int:
-    runs_path = Path(args.runs_file)
-    events_path = Path(args.events_file)
-    tools_path = Path(args.tools_file)
+    """Build the index beside `args.db_path` and move it into place, so a parallel reader sees the old
+    index, no index or a complete one, never a half-built one."""
     db_path = Path(args.db_path)
-
-    runs = _load_source(runs_path, "runs")
-    events = _load_source(events_path, "events")
-    tools = _load_source(tools_path, "tools")
-
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    if db_path.exists():
-        db_path.unlink()
+    tmp_path = db_path.with_name(f"{db_path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    tmp_path.touch()
+    # The finished index takes the build's start time (same file system clock as the sources), so a row
+    # added to a source while this build runs still leaves the index stale.
+    started_ns = tmp_path.stat().st_mtime_ns
+    try:
+        runs = _load_source(Path(args.runs_file), "runs")
+        events = _load_source(Path(args.events_file), "events")
+        tools = _load_source(Path(args.tools_file), "tools")
 
-    conn = sqlite3.connect(str(db_path))
-    _create_schema(conn)
+        with contextlib.closing(sqlite3.connect(str(tmp_path))) as conn:
+            _create_schema(conn)
+            n_runs = _ingest_runs(conn, runs)
+            n_events = _ingest_events(conn, events)
+            n_tools, n_skipped = _ingest_tools(conn, tools)
+            conn.commit()
 
-    n_runs = _ingest_runs(conn, runs)
-    n_events = _ingest_events(conn, events)
-    n_tools, n_skipped = _ingest_tools(conn, tools)
-
-    conn.commit()
-    conn.close()
+        os.utime(tmp_path, ns=(started_ns, started_ns))
+        os.replace(tmp_path, db_path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
     print(
         f"runs: {n_runs} rows, events: {n_events} rows, tools: {n_tools} rows ({n_skipped} skipped)",

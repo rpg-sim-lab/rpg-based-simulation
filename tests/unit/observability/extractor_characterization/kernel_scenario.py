@@ -62,6 +62,6 @@ def record_kernel_run(world: str, seed: int, ticks: int) -> list[dict[str, Any]]
 
 
 if __name__ == "__main__":
-    # python -m ...kernel_scenario <world> <seed> <ticks>: one digest row per line on stdout (corpus.run_kernel_scenario reads it).
+    # python -m ...kernel_scenario <world> <seed> <ticks>: one digest row per line on stdout (corpus.run_kernel_scenario_at_seeds reads it).
     for row in record_kernel_run(sys.argv[1], int(sys.argv[2]), int(sys.argv[3])):
         sys.stdout.write(json.dumps(row, sort_keys=True, separators=(",", ":")) + "\n")
