@@ -116,6 +116,19 @@ def _hunger_took_the_last_health(hp: int, losses: int, drain: int) -> bool:
     return hp > losses and hp - losses <= drain
 
 
+def _without_a_late_heal(new_hp: int, hp: int, losses: int) -> int:
+    """The health after the passive step, less its natural heal when ``losses`` (the hits and the land that still wait in the update) take all of ``hp``: such a body ends this tick."""
+    if losses >= hp:
+        return min(new_hp, hp)
+    return new_hp
+
+
+def _health_after_refill(comb: Any, hp_before: int) -> Any:
+    """The combat component with its health settled after a level-up's refill: never above ``max_hp``, and no refill for a body the tick's losses ended."""
+    hp = min(comb.hp, comb.max_hp) if comb.alive else min(comb.hp, comb.max_hp, hp_before)
+    return comb if hp == comb.hp else replace(comb, hp=hp)
+
+
 class ApplyPath:
     """
     The authoritative state application pipeline.
@@ -152,10 +165,9 @@ class ApplyPath:
                 new_age = life.age_ticks + 1
                 bio = changes.get("biological", entity.biological)
                 comb = changes.get("combat", entity.combat)
-                new_hp, total_passive_dmg = _passive_health_step(entity, comb, bio, tick, cadence.lifecycle)
                 losses = losses_of(u_ent.combat) if u_ent is not None else 0
-                if losses >= comb.hp:
-                    new_hp = min(new_hp, comb.hp)  # the update below ends this body: a natural heal of the same tick does not count
+                new_hp, total_passive_dmg = _passive_health_step(entity, comb, bio, tick, cadence.lifecycle)
+                new_hp = _without_a_late_heal(new_hp, comb.hp, losses)
                 if total_passive_dmg > 0 or new_age != life.age_ticks:
                     if new_hp != comb.hp:
                         changes["combat"] = replace(comb, hp=new_hp, alive=(new_hp > 0))
@@ -636,17 +648,6 @@ class ApplyPath:
         return ApplyPath._fast_replace_entity(entity, changes)
 
     @staticmethod
-    def _apply_mid_tick(entity: EntityState, update: EntityUpdate) -> EntityState:
-        """The body as a later step of the SAME tick must judge it: the update applied, but with the health its losses leave.
-
-        Heals wait for the end of the tick (`settle_health`), so a hit that takes the last health is seen as fatal, with its cause and its reward, by the step that lands it."""
-        after = ApplyPath._apply_entity_update(entity, update)
-        if after is entity or not after.combat.alive:
-            return after
-        left = min(after.combat.max_hp, entity.combat.hp - losses_of(update.combat))
-        return after if left == after.combat.hp else ApplyPath._fast_replace_entity(after, {"combat": replace(after.combat, hp=left)})
-
-    @staticmethod
     def _apply_entity_update_to_dict(entity: EntityState, update: EntityUpdate, changes: dict) -> dict:
         """
         Authoritative mapping from EntityUpdate to changes dict.
@@ -713,13 +714,7 @@ class ApplyPath:
                 new_com = replace(new_com, hp=derived["max_hp"])
                 new_stam = changes.get("stamina", entity.stamina)
                 changes["stamina"] = replace(new_stam, current=new_stam.max_stamina)
-            else:
-                if new_com.hp > new_com.max_hp:
-                    new_com = replace(new_com, hp=new_com.max_hp)
-            if not new_com.alive:  # a body the tick's losses ended gets no refill
-                new_com = replace(new_com, hp=min(new_com.hp, hp_before_refill))
-            
-            changes["combat"] = new_com
+            changes["combat"] = _health_after_refill(new_com, hp_before_refill)
 
         return changes
 

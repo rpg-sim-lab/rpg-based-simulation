@@ -15,8 +15,8 @@ from src.core.updates import (
 )
 from src.core.state import EntityState, _readonly_mapping
 from src.engine.domain_logic import SimulationDomainLogic
+from src.engine.killed_this_tick import apply_mid_tick
 from src.engine.legality import LegalityServiceV2
-from src.engine.apply import ApplyPath
 from src.engine.sleep_debt import SLEEP_ACTIONS, is_rested_enough
 from src.engine.work_shift import shift_done
 
@@ -258,7 +258,7 @@ class ActionRoutingPhase:
         for eid in sorted(update.entity_updates.keys()):
             ent_upd = update.entity_updates[eid]
             if eid in working_entities:
-                working_entities[eid] = ApplyPath._apply_mid_tick(working_entities[eid], ent_upd)
+                working_entities[eid] = apply_mid_tick(working_entities[eid], ent_upd)
 
         # Create a sliding state proxy that updates its entity map.
         sliding_state = replace(state, entities=working_entities)
@@ -387,7 +387,7 @@ class ActionRoutingPhase:
                 refined_entity_updates[action_eid] = merged
                 # Update sliding entities for later actors
                 if action_eid in working_entities:
-                    working_entities[action_eid] = ApplyPath._apply_mid_tick(working_entities[action_eid], action_upd)
+                    working_entities[action_eid] = apply_mid_tick(working_entities[action_eid], action_upd)
                     try:
                         object.__setattr__(sliding_state, "entities", _readonly_mapping(working_entities))
                         object.__setattr__(sliding_state, "_spatial_grid_cache", None)

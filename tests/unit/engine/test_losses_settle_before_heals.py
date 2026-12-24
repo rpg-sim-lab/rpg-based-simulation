@@ -13,6 +13,7 @@ from src.core.state import AuthoritativeState, RegionState
 from src.core.update_models.combat import CombatUpdate
 from src.core.updates import EntityUpdate, IdentityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
+from src.engine.killed_this_tick import apply_mid_tick
 from src.engine.natural_healing import hp_gain
 from src.engine.pipeline_phases.hardening import NearDeathHardeningPhase
 from src.engine.starvation import hp_loss
@@ -109,9 +110,9 @@ def test_a_life_ended_with_health_left_ends_at_zero() -> None:
 
 def test_a_later_step_of_the_tick_judges_the_health_the_losses_leave() -> None:
     """A vitality point spent earlier in the actions pass must not hide that the next hit is fatal, or the death would have no cause and no reward."""
-    healed = ApplyPath._apply_mid_tick(_body(5), HEALS["vitality"])
+    healed = apply_mid_tick(_body(5), HEALS["vitality"])
     assert (healed.combat.hp, healed.combat.max_hp) == (5, MAX_HP + 10)
-    struck = ApplyPath._apply_mid_tick(healed, EntityUpdate(BODY, combat=_hit(5, 2)))
+    struck = apply_mid_tick(healed, EntityUpdate(BODY, combat=_hit(5, 2)))
     assert (struck.combat.hp, struck.combat.alive) == (3, True)
 
 

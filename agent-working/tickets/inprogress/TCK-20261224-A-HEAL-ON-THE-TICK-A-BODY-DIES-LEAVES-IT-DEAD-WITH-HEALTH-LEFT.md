@@ -94,7 +94,7 @@ Revert the PR.
 
 ## Implementation Notes
 - `health_rule.py`: `losses_of` (hits plus land, or a larger net loss) and `settle_health` (0 when the losses reach the health, else the heals up to `max_hp`). `CombatPatch`, hunger and natural healing in the apply step, the land step, near-death hardening and the death ledger use them.
-- `ApplyPath._apply_mid_tick` gives the actions and movement passes the body with its losses taken and its heal held back, so a hit is judged on what the losses leave.
+- `apply_mid_tick` (`killed_this_tick.py`) gives the actions and movement passes the body with its losses taken and its heal held back, so a hit is judged on what the losses leave.
 - `alive_set` False ends a life at 0 HP; True never revives and does not outrank the losses. Its six writers are the five hit builders in `combat.py` and the land step. A later resurrection needs its own declared path.
 - Observers: the attack rows (`tick_facts.attacks`) and the death ledger read the hit's own damage; the ledger books hits before the land, so health lost per source shifts a little for dying bodies.
 - Hunger's death is known only at the apply step, so groups and clans see it on the next tick, as before.
