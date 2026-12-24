@@ -13,10 +13,8 @@ Covers:
 - Part 1 §Strategic: Current project gets reservation/retention priority
 """
 from __future__ import annotations
-
-import functools
 from dataclasses import dataclass, field, replace
-from typing import Callable, Dict, List, Optional, Any, TYPE_CHECKING
+from typing import Dict, List, Optional, Any, TYPE_CHECKING
 import ast
 import logging
 from src.core.cognition import known_place
@@ -149,21 +147,6 @@ _COMMITTED_INTENTION_ELIGIBLE_KINDS = frozenset({
     GoalKind.TOWN_RETURN, GoalKind.COMBAT_ENGAGE, GoalKind.COMBAT_RETREAT,
     GoalKind.RECOVER, GoalKind.RESOLVE_BLOCKER, GoalKind.GUILD,
 })
-
-
-def _refreshes_current_score(evaluate: Callable[..., StrategicUpdate]) -> Callable[..., StrategicUpdate]:
-    """Stage this pass's score of the current project on whatever `evaluate` returns, so that no return after the goals are
-    scored can miss it. `evaluate` puts its scores in `scored`; a return before scoring leaves it empty and writes nothing."""
-    @functools.wraps(evaluate)
-    def with_refresh(state: AuthoritativeState, entity: EntityState, force: bool = False, cadence: SystemCadence | None = None) -> StrategicUpdate:
-        scored: List[LiveScore] = []
-        update = evaluate(state, entity, force=force, cadence=cadence, scored=scored)
-        refreshed = live_current_score(entity, scored)
-        if refreshed is None:
-            return update
-        project_id, score = refreshed
-        return replace(update, project_scores_set={**update.project_scores_set, project_id: score})
-    return with_refresh
 
 
 def _score_scale_max(kind) -> float:
@@ -1024,18 +1007,35 @@ class StrategicIntelligenceSystem:
         )
 
     @staticmethod
-    @_refreshes_current_score
     def evaluate_strategic_intent(
         state: AuthoritativeState,
         entity: EntityState,
         force: bool = False,
-        cadence: SystemCadence | None = None,
-        *,
-        scored: List[LiveScore],
+        cadence: SystemCadence | None = None
     ) -> StrategicUpdate:
         """
         Produce a collection of strategic intent updates for the next tick.
+
+        The refresh of the current goal project's score is staged here, on whatever the pass returns, so no return after the
+        goals are scored can miss it. A return before scoring leaves `scored` empty and writes nothing.
         """
+        scored: List[LiveScore] = []
+        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, cadence, scored)
+        refreshed = live_current_score(entity, scored)
+        if refreshed is None:
+            return update
+        project_id, score = refreshed
+        return replace(update, project_scores_set={**update.project_scores_set, project_id: score})
+
+    @staticmethod
+    def _evaluate_strategic_intent(
+        state: AuthoritativeState,
+        entity: EntityState,
+        force: bool,
+        cadence: SystemCadence | None,
+        scored: List[LiveScore],
+    ) -> StrategicUpdate:
+        """The pass itself; puts the goal scores in `scored`."""
         # Phase 5: Bounded frequency and early exit (Hardening)
         if not entity.lifecycle.active or not entity.combat.alive:
             return StrategicUpdate()

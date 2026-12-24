@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-SCORE-A-BODY-KEEPS-ON-ITS-CURRENT-GOAL-IS-THIS-PASSS-SCORE
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 The score a body keeps on its current goal is this pass's score, not the one from its creation
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
