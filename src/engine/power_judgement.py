@@ -117,8 +117,8 @@ def _company(
     near = [
         body for body in perceived
         if body.id not in (observer.id, other.id) and body.combat.alive
+        and manhattan_tile_distance(body.navigation.position, other.navigation.position) <= rules.company_radius_tiles  # before the gate: cheaper
         and perceives(observer, body, night=night, tick=tick)
-        and manhattan_tile_distance(body.navigation.position, other.navigation.position) <= rules.company_radius_tiles
     ]
     count = 0
     for body in near:

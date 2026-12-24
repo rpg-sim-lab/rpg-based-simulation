@@ -168,6 +168,23 @@ def test_dead_lodged_and_out_of_sight_bodies_are_not_company(world, templates):
     assert judge(world, observer, other, dead, lodged, mate, unseen).company_count == 1
 
 
+def test_a_mixed_crowd_counts_only_near_living_alike_bodies_in_either_order(world, templates):
+    rules = replace(RULES, company_min_bodies=8)
+    observer, other = watched(world, templates)  # the other stands at x 12, the radius is 4
+    dead = body(templates["human"], 7, 13)
+    crowd = [
+        body(templates["human"], 3, 13), body(templates["human"], 4, 16),  # in: near, and exactly on the radius
+        body(templates["human"], 5, 17),  # perceived, past the radius
+        body(templates["wolf"], 6, 13, faction="wild_beast_pack"),  # near, reads unlike
+        replace(dead, combat=replace(dead.combat, alive=False, hp=0)),
+        body(templates["human"], 8, 200),  # out of sight
+    ]
+    forward = judge(world, observer, other, *crowd, settings=rules)
+    backward = judge(world, observer, other, *reversed(crowd), settings=rules)
+    assert forward == backward
+    assert forward.company_count == 2
+
+
 def test_company_shares_the_others_faction_or_species(world, templates, monkeypatch):
     # Both verdicts are held equal for every body, so only the faction-or-species clause can tell them apart.
     monkeypatch.setattr(power_judgement, "faction_hostile_in", lambda observer_, x, context, **_: False)
