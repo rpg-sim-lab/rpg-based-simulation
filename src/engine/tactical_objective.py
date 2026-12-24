@@ -180,6 +180,16 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
     return None
 
 
+def _meal_at_corpse(
+    state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState"
+) -> Optional["Meal"]:
+    """The arrived meal when the objective names a carcass rather than a building."""
+    update = eat_at_hunger_corpse(entity, state, project, obj)
+    if update is None or update.task is None or update.task.payload_set is None:
+        return None
+    return IntentSubject(SubjectKind.CORPSE, (update.task.payload_set["corpse_id"],)), update
+
+
 def arrived_meal(state: "AuthoritativeState", entity: "EntityState", resolve: Resolver) -> Optional[Meal]:
     """The meal the subject's hunger project has arrived at, as (what it eats, the eat update), or None: the served meal of the building in reach, or
     the carcass its objective names. No line of its own: the comparison's floor is the only one."""
@@ -194,11 +204,8 @@ def arrived_meal(state: "AuthoritativeState", entity: "EntityState", resolve: Re
     if not target_pos or node_id is not None or not has_arrived(entity.navigation.position, target_pos):
         return None
     if building_id is None:
-        update = eat_at_hunger_corpse(entity, state, project, obj)
-        if update is None or update.task is None:
-            return None
-        return IntentSubject(SubjectKind.CORPSE, (update.task.payload_set["corpse_id"],)), update
+        return _meal_at_corpse(state, entity, project, obj)
     step = building_arrival_update(state, entity, project, building_id)
     if step is None or step.task is None or (step.task.payload_set or {}).get("action") != "EAT":
         return None
-    return IntentSubject(SubjectKind.PLACE, (building_id,)), release_held_task(entity, project, obj, step)
+    return IntentSubject(SubjectKind.PLACE, (building_id,)), release_held_task(entity, project, obj, step) or step
