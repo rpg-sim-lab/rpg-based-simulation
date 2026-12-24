@@ -3787,13 +3787,14 @@ mechanisms:
     state: partial
     implemented_by:
       - src/engine/corpse_goods.py::corpse_remains
+      - src/engine/corpse_goods.py::leave_decayed_goods
     verified:
       instrument: code_trace
       verdict: observed
       date: "2026-11-18"
       note: >-
-        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND. Partial until TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK switches _decay_corpses to the helper. Today only the rising path
-        uses it. It must never be called at world_dynamics time (a loot or meal may still undo the decay): a guard test pins that.
+        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND and TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK. Both ways a corpse ends, rising and decay, leave its goods through the helper.
+        Decay does so in the resource transactions phase, after that tick's loots and meals. The helper must never be called at world_dynamics time, because a loot or meal may still undo the decay.
 
   - id: role_model_imitation
     layer: entity
@@ -3861,7 +3862,7 @@ mechanisms:
       instrument: scenario
       verdict: observed
       date: "2026-12-24"
-      note: "Real kernel, default flags, seed 42 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): on a flat line two guards answer and close on the attack and do neither without the attacker; in a town region they hear it, and their walking is not shown to come from it. Guards do not strike a stronger attacker."
+      note: "Real kernel, default flags, seed 42 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): on a flat line two guards answer and close on the attack and do neither without the attacker; in a town region they hear it, and their walking is not shown to come from it. Guards do not strike a stronger attacker. A second scenario (TCK-20261224, PR #1308): the report a body is answering is not evicted when its list is full, and every body that struck the victim in the tick is reported."
 
   - id: known_places
     layer: entity
