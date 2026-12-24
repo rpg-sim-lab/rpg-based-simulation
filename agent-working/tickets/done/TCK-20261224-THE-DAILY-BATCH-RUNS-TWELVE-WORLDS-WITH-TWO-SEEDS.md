@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-DAILY-BATCH-RUNS-TWELVE-WORLDS-WITH-TWO-SEEDS
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily batch runs about twelve normal worlds with two seeds, and lists deaths instead of raising alarms on them
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -96,13 +96,40 @@ Change the config and the job split, cut the alarms to the ones the owner kept, 
 Revert the PR: the batch goes back to 3 worlds x 8 seeds.
 
 ## Implementation Notes
-Not started.
+- Alarms are now a failed cell, a person eating from a person's body and a hard-law ERROR. The extinction rule, the deaths and person-days
+  t-test and the spread table are removed. Deaths, extinctions and person-days are one table; known losses are listed from the config.
+- One job per world holds both seeds. The last good batch must hold the same world and seed cells; the 3-world batches are never compared.
+- The behaviour kit's default test marker is `not slow and not extra_slow`; a job config can set `not extra_slow`.
+- `hero_guild_routing` stays the spare; no world needed it.
+- Push of `testing-daily-batch`, PR #1280 and the branch dispatch: decided by testing-planner (plan approval, 2026-12-24).
 
 ## Test Summary
-Not started.
+CI on PR #1280 at 388c15805: 22 checks passed, 5 skipped. Branch dispatch 51546643261 at the same commit (2026-12-24, 08:34Z to 09:14Z):
+24 of 24 cells ran, report green, "nothing to compare with yet". Longest cell 1228 s of the 3000 s limit; longest job 21 minutes.
+
+| world | wall s, seeds 42 / 43 | species with no body left, seeds 42 / 43 |
+|---|---|---|
+| crowded_frontier | 233 / 281 | goblin / none |
+| frontier_extended | 592 / 977 | elf, human, orc, small_plant_eater, wolf / elf, goblin, orc, small_plant_eater |
+| frontier_living_world | 537 / 1228 | human, small_plant_eater, wolf / goblin, small_plant_eater |
+| frontier_marches | 935 / 1081 | goblin, human, small_plant_eater, spider / goblin, orc, small_plant_eater |
+| generated_frontier_3_42 | 283 / 588 | goblin, orc / orc |
+| highland_traverse | 44 / 67 | human, wolf / human, wolf |
+| lifecycle_full_coverage_world | 469 / 396 | orc, small_plant_eater / orc, small_plant_eater |
+| resource_dense_basin | 425 / 368 | spider / orc |
+| sandbox_world | 553 / 640 | small_plant_eater / small_plant_eater |
+| swamp_border_world | 1063 / 729 | small_plant_eater / small_plant_eater |
+| urban_political | 221 / 298 | none / none |
+| wilderness_survival | 221 / 190 | small_plant_eater / small_plant_eater |
+
+Changed after the dispatch: the known-loss line no longer repeats "no ticket" (report text only).
 
 ## Files Changed
-None yet.
+- `.github/workflows/nightly-batch.yml`
+- `tools/test_architecture/nightly_batch/config.yaml`, `nightly_batch_compare.py`, `nightly_batch_runs.py`
+- `tools/test_architecture/behaviour_kit/config.py`, `default.yaml`, `README.md`
+- `tests/unit/tools/test_nightly_batch_compare.py`, `test_nightly_batch_runs.py`
+- `docs/testing/nightly_batch_runbook.md`, `docs/plans/test_architecture/standard_behaviour_kit.md`
 
 ## Completion Summary
-Not started.
+The daily batch runs 12 worlds on seeds 42 and 43, lists deaths and extinctions and alarms only on defects.

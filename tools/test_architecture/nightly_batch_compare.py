@@ -153,8 +153,11 @@ def cell_table(new: Side) -> List[str]:
 
 def known_loss_lines(known: Mapping[str, Mapping[str, Any]]) -> List[str]:
     """Losses already on record, listed beside their tickets; never flagged."""
-    return [f"- {world}: {', '.join(entry.get('tickets') or []) or 'no ticket'}" + (f" ({entry['note']})" if entry.get("note") else "")
-            for world, entry in sorted(known.items())]
+    lines = []
+    for world, entry in sorted(known.items()):
+        tickets, note = ", ".join(entry.get("tickets") or []), entry.get("note") or ""
+        lines.append(f"- {world}: " + (f"{tickets} ({note})" if tickets and note else tickets or note or "no ticket"))
+    return lines
 
 
 def townspeople_halved(side: Side, world: str) -> str:

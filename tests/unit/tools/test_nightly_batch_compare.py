@@ -57,7 +57,7 @@ def test_known_losses_are_listed_with_their_tickets_and_change_nothing():
     known = {"w": {"tickets": ["TCK-A", "TCK-B"]}, "x": {"note": "real hazards"}}
     result = compare.report(_side([_cell(42, alive=0)]), {}, known=known)
     assert not result["red"]
-    assert "### Known losses\n- w: TCK-A, TCK-B\n- x: no ticket (real hazards)" in result["markdown"]
+    assert "### Known losses\n- w: TCK-A, TCK-B\n- x: real hazards" in result["markdown"]
 
 
 def test_a_new_pair_is_listed_with_its_fields_and_the_report_stays_green():

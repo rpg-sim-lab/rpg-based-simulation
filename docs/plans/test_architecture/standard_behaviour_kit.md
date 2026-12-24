@@ -8,9 +8,10 @@ tags: [testing, architecture, planning]
 
 # Standard behaviour kit: one reusable base-vs-head run per PR (plan)
 
-Status: APPROVED_WITH_NOTES by lead-planner-u24 on 2026-12-18 (see "Lead rulings"); ticket 1 filed. Basis: owner #1093 7836193209 (delivery speed-ups; a frozen-list exception because it is a speed-up), relayed by lead-planner-u24 on 2026-12-18. Standing owner rules it must meet:
+Status: APPROVED_WITH_NOTES by lead-planner-u24 on 2026-12-18 (see "Lead rulings"); ticket 1 filed. Basis: owner #1093 7836193209 (delivery speed-ups; a frozen-list exception because it is a speed-up), relayed by lead-planner-u24 on 2026-12-18. **Owner rule #1093 8024911069 (2026-12-24) replaced the per-PR run this plan was written for:** before a behaviour PR merges it needs green CI, one
+real-kernel scenario and one review, with no full-world run. The kit is run when a planner asks for it. Rules it was written to meet:
 
-- the four per-day hunger rows before a food-touching merge (#715 6999193768, 6999218200);
+- the four per-day hunger rows before a food-touching merge (#715 6999193768, 6999218200; no longer required, 8024911069);
 - @slow tests: no sweep per PR (#1093 8024911069, which replaced 7709730784); a job config can still ask for them;
 - every host run takes a slot.
 
