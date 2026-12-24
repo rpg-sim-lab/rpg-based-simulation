@@ -62,6 +62,7 @@ Filed with the lead's yes (#715, lead-planner-u24 record of 2026-11-24, item 4).
 ## Assumptions / Open Questions
 - This lands after #996 merges.
 - The data file's home is the designer's call.
+- 2026-12-23 (rpg-planner): src/core/need_lines.py now also holds WEAKENED_LINE = 85.0. It is in scope with the other two, value unchanged, and criterion 1 covers it.
 
 ## Durable state, lifecycle and clocks
 No new durable state. These are content settings loaded once.

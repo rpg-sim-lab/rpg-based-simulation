@@ -223,23 +223,15 @@
   divergence_note: null
   support_boundary: null
 - id: TOWN-019
-  text: Inn/home/class-hall visits have distinct progression or recovery semantics.
+  text: "An inn and a home serve the same paid bed (REST); only an inn serves a meal (EAT)."
   status: verified
   priority: P0
   legacy_evidence: null
-  v2_evidence: '`src/engine/town_resolution.py` (checks `building_type in ("inn",
-    "home")` and `action == "REST"`)'
+  v2_evidence: "src/engine/building_services.py (SERVICE_KINDS, service_delta); src/engine/lodging.py (_bed)"
   proof_type: parity
-  test_path: tests/unit/world/test_building_interaction_contract.py::test_building_interaction_inn_rest_recovery;
-    tests/unit/world/test_recovery_class_hall.py::test_class_hall_inn_rest_recovery;
-    tests/unit/world/test_recovery_class_hall.py::test_home_upgrade_blocker
+  test_path: tests/unit/world/test_building_interaction_contract.py::test_building_interaction_inn_rest_recovery; tests/unit/world/test_building_services_land_with_their_action.py::test_every_building_service_payment_is_credited_to_the_building_that_served_it; tests/unit/engine/test_biological_needs.py::test_eat_is_served_by_the_inn_when_a_home_is_nearer_in_reach; tests/unit/engine/test_biological_needs.py::test_a_home_serves_no_meal_but_the_same_paid_bed_as_an_inn
   divergence_note: null
-  support_boundary: 'TCK-20260913-PARITY-LEDGER-CLASS2-CLASS4-RESIDUAL: original test_path
-    used 2 semicolon-joined backtick-wrapped citations, each with a trailing `(inn)`
-    / `(class-hall, home)` parenthetical annotation breaking the full-string backtick
-    match, and the second citation used a bare-comma shorthand for its 2 methods (both
-    confirmed real via grep). Normalized to a plain multi-citation; the inn/class-hall/home
-    category labels are preserved in this entry''s own text field above.'
+  support_boundary: "Class-hall visits are not covered: no class-hall building service exists (docs/engine/known_limitations.md; training is TOWN-027). Home upgrade was removed in #472. No shipped world places a home building, so the home bed runs only in unit tests."
 - id: TOWN-020
   text: Building interactions are explicit gameplay slices, not generic proximity
     triggers.
@@ -354,14 +346,14 @@
 - id: TOWN-029
   text: "`test_visit_home_upgrade_resolution`: Visit home upgrade resolution \u2014\
     \ Verify that home storage upgrade emits a strategic resolution for home maintenance.."
-  status: verified
+  status: unsupported
   priority: P0
   legacy_evidence: null
-  v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
+  v2_evidence: "No live code implements home upgrade (deleted in #472)."
   proof_type: null
   test_path: null
   divergence_note: null
-  support_boundary: null
+  support_boundary: "The home upgrade action was deleted in #472; src has no upgrade action and no home-maintenance blocker. Only the home_storage container remains."
 - id: TOWN-030
   text: "`test_detour_suggestion_lifecycle_awareness`: Detour suggestion lifecycle\
     \ awareness \u2014 Verify DetourSuggestionService ignores exhausted leads and\
