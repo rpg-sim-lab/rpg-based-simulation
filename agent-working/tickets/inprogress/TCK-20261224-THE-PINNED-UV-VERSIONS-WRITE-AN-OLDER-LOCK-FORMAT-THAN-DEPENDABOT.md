@@ -87,10 +87,18 @@ Revert the commit: the old pins and the old lock file return together.
 - `rpg-stage.yml` is not in this change (rpg-planner, 2026-12-24): it follows the u24 host's uv and moves together with it as a later step. It is the named exception in the one-version test, and its comment about the other workflows' version is corrected then. Before the u24 update rpg-planner gives a slot: no kit may be running, and the update must not re-sync `/mnt/data/venv-ci-lock` or `/mnt/data/venv-sync2`.
 - Until a host has uv 0.14.0, nobody relocks there. Measured with 0.11.21 on the new lock: `lock --check` passes, a plain `lock` of the unchanged project keeps revision 5, and `lock --refresh` writes revision 3. A lock after a dependency change on 0.11.21 was not tried. The revision test turns a lock of revision 3 red.
 - Relock (host job q426, uv 0.14.0, main 0818fa933): a plain `lock` leaves the satisfied revision-3 lock as it is, so `lock --refresh` was needed. Names and versions of all 168 packages are unchanged. Besides the revision line, 10 packages have other markers on the same dependency edges (nvidia-*, pycparser, idna, typing-extensions), and `default-groups = ["dev", "lint"]` is new in the project's metadata.
-- Host update, after the merge, one host at a time through the two leads, with no job running:
-  - u24: `uv self update 0.14.0 --system-certs`, then `uv --version`.
-  - ubuntu: `uv self update 0.14.0`, then `uv --version`.
-  - If `self update` refuses (uv not from the standalone installer), the lead reports it.
+- Host update, after the merge, one host at a time, sent to both leads by testing-planner:
+
+  ```
+  # Before: no job running on this host (the queue is empty and no kit or measurement is running).
+  # u24 only: get rpg-planner's slot first.
+  uv self update 0.14.0 --system-certs     # ubuntu: uv self update 0.14.0
+  uv --version                             # must print uv 0.14.0
+  # Do not: sync any venv (on u24 above all /mnt/data/venv-ci-lock and /mnt/data/venv-sync2),
+  #         run `uv lock` in any checkout, or update while a job is running.
+  # If `uv self update` refuses (uv not from the standalone installer), report it to testing-planner and change nothing.
+  ```
+- `.github/workflows/rpg-stage.yml` (its two pins and the comment that names the other workflows' version) moves together with the u24 host's uv.
 
 ## Test Summary
 
