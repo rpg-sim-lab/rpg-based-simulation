@@ -369,8 +369,8 @@ rows:
 - {file: src/systems/strategic_systems/blocker_lifecycle.py, symbol: infer_blockers, value: 5, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/detour.py, symbol: DetourSuggestionSystem.suggest_detours, value: 3, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/detour.py, symbol: DetourSuggestionSystem.suppress_exhausted_leads, value: 3, count: 1, class: unruled}
-- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 20.0, count: 1, class: unruled}
-- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 50.0, count: 3, class: unruled}
+- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 20.0, count: 1, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
+- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 50.0, count: 3, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.process_project_outcome, value: 15.0, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: _ADVENTURE_ROUTE_SCORE_MAX, value: 2.9, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: _COMMITTED_INTENTION_BASE_UTILITY, value: 50.0, count: 1, class: unruled}
