@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT
-phase: inprogress
+phase: done
 date: 2026-12-23
 tags: [strategy]
 ---
@@ -15,7 +15,7 @@ tags: [strategy]
 A body whose goal pass is due can miss it many times in a row, because the background sweep gives one slot and does not look at who is due
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -49,11 +49,11 @@ So main has the weakness too, and which body is missed depends on who else is in
 - Any change to the test that is red on step A, or to its expectation.
 
 ## Acceptance Criteria
-- [ ] A unit test builds a queue with more urgent bodies than the budget and several due bodies in the sweep: each due body is served within the stated bound, for sweep sizes that share a factor with the cadence. It fails on the old code.
-- [ ] With this change merged into the step A branch, the hungry-blacksmith integration case passes unedited. Run it before the long evidence.
-- [ ] Equal hash on two runs under two `PYTHONHASHSEED` values.
-- [ ] The PR body says how often a due body misses its goal pass, base against head, and gives the goal-pass count per tick (cost).
-- [ ] Bible chapter 04, parity STRAT-PERF-001 and a divergence row state the rule; the behaviour evidence for a risk-list PR is in the PR body.
+- [x] A unit test builds a queue with more urgent bodies than the budget and several due bodies in the sweep: each due body is served within the stated bound, for sweep sizes that share a factor with the cadence. It fails on the old code.
+- [x] With this change merged into the step A branch, the hungry-blacksmith integration case passes unedited. Run it before the long evidence.
+- [x] Equal hash on two runs under two `PYTHONHASHSEED` values.
+- [x] The PR body says how often a due body misses its goal pass, base against head, and gives the goal-pass count per tick (cost).
+- [x] Bible chapter 04, parity STRAT-PERF-001 and a divergence row state the rule; the behaviour evidence for a risk-list PR is in the PR body.
 
 ## Related Tickets
 - TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT (its step A waits for this)
@@ -65,6 +65,7 @@ So main has the weakness too, and which body is missed depends on who else is in
 - docs/world_rules/life-body/survival-needs.md
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT/
 
 ## Related Code Areas
 - src/systems/strategic_systems/work_queue.py
@@ -101,7 +102,10 @@ Kit `/mnt/data2/rpg-measure/goal-sweep/test_kit_v1.sh` (executed through the hos
   No head pass served fewer due bodies than the base queue on the same state (passes_head_due_short 0). Missed due goal passes: base 785/16428 (4.8%), head 148/15277 (1.0%). Goal passes per tick 1.30 -> 1.26.
   Longest run of missed due passes per body: in urban_political s43 base left two bodies 78 and 80 due passes in a row without one; head's longest run in any cell is 2. On head's states the base queue comparison gives due gained 256, due lost 35, not-due lost 228 (concern due 66).
   Limits: that the 35 due lost are swaps is an inference (no pass was short); the two arms' trajectories differ; the concern cost is read from queue membership, not measured; the max(1, N-s+1) bound is proved by the unit test, not by this run (no per-body N recorded).
-- No own 7,200-tick run: the risk-list run is one nightly-batch.yml run on the PR head.
+- No own 7,200-tick run: the risk-list run is one nightly-batch.yml run on the code head (run 51399336349 on c25326c88, 3 worlds x seeds 42-49 x 7,200 ticks, no alarm rule fired; hazard deaths 2 -> 7 crowded_frontier, 90 -> 100 frontier_living_world). SimQ run 51399343220: 399 of 891 cells moved.
+- q365 due-pass split, lifecycle_full_coverage seed 42: without a goal competition 155 of 469 (main) -> 63 of 467; cut for lack of a sweep slot 138 -> 37.
+- q375 read-only probe, frontier_living_world seed 123: the nine new hazard deaths come from chasing a hazard-immune bandit into old_mine; every goal pass that chose the fight is one main's queue also serves. Owner yes to go on: #1093 8015963503 (this PR only). The long-run hazard rises were counted, not traced.
+- q376 final kit on 04bd65ffe: unit 13536 passed, 4 failed (SimQ NARRATIVE grade anchors, no pin edited), 13 skipped; integration 1295; mechanic scenarios 258; architecture 402; queue 34; other 48; mypy and code health clean.
 
 ## Files Changed
 - src/systems/strategic_systems/work_queue.py, src/systems/strategic_systems/intelligence.py (one argument)
@@ -109,3 +113,4 @@ Kit `/mnt/data2/rpg-measure/goal-sweep/test_kit_v1.sh` (executed through the hos
 - docs/mechanics/04_strategic_cognition.md, docs/engine/performance_contract.md, docs/guidelines/intentional_divergences.md, docs/parity_ledger/strategic_cognition.yaml
 
 ## Completion Summary
+Due bodies are served first in the background sweep and rotated by their own due passes. It does not show fewer starvation deaths, and it exposes more of the known hazard defect (H1; TCK-20261020, TCK-20261204) without repairing it. Acceptance criteria met: bound unit test (25 fail on the old code), hungry-blacksmith case (q316), equal hash under two hash seeds (q323), miss rates in the PR body, Bible chapter 04, parity and divergence rows.
