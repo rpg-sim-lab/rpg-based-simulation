@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d95a7f16cfc0e7cddaa24a7b119c5c967a5eadc0",
+  "close_ts": "2026-12-24T04:29:53Z",
+  "closure_id": "TCK-20261224-RE-CLOSE-WEEK-47-WITH-142-STRANDED-TOOL-ROWS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-RE-CLOSE-WEEK-47-WITH-142-STRANDED-TOOL-ROWS",
+    "claude-TCK-20261224-RE-CLOSE-WEEK-47-WITH-142-STRANDED-TOOL-ROWS-1798086591681"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "39c0e2e2-3206-4e3d-9a95-b6aae0529c0b": "agent-working-planner"
+  },
+  "session_ids": [
+    "39c0e2e2-3206-4e3d-9a95-b6aae0529c0b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-RE-CLOSE-WEEK-47-WITH-142-STRANDED-TOOL-ROWS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

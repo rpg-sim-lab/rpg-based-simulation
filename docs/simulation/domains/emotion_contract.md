@@ -201,10 +201,10 @@ Updates are **not** routed through `EntityUpdate` or the authoritative mutation 
 
 | Test file | What it covers |
 |---|---|
-| `tests/unit/domains/emotion/test_phase16_emotion_update_service.py` | Delta rules per event_kind; clamping to [0.0, 1.0]; no-mutation of input |
-| `tests/unit/domains/emotion/test_phase16_habit_bias_service.py` | record_outcome shift ±0.1; apply_habit_bias additive formula; neutral baseline 0.5 |
-| `tests/unit/domains/emotion/test_phase16_recovery_readiness_service.py` | register_near_death window assignment; is_ready_to_retry tick boundary; readiness threshold |
-| `tests/unit/domains/emotion/test_phase16_emotional_model.py` | EmotionalModel schema; field clamping; immutability |
+| `tests/unit/domains/emotion/test_emotion_update_service.py` | Delta rules per event_kind; clamping to [0.0, 1.0]; no-mutation of input |
+| `tests/unit/domains/emotion/test_habit_bias_service.py` | record_outcome shift ±0.1; apply_habit_bias additive formula; neutral baseline 0.5 |
+| `tests/unit/domains/emotion/test_recovery_readiness_service.py` | register_near_death window assignment; is_ready_to_retry tick boundary; readiness threshold |
+| `tests/unit/domains/emotion/test_emotional_model.py` | EmotionalModel schema; field clamping; immutability |
 | `tests/integration/scenarios/test_phase16_emotion_recovery_habit_scenarios.py` | Scenario-level: near_death cascade, habit reinforcement across multiple outcomes, stagnation boredom accumulation |
 | `tests/integration/scenarios/test_phase17_decision_trace_scenarios.py` | Downstream: confidence affects route scoring; recovery window blocks route eligibility |
 | `tests/unit/strategic/test_cognition_immediate_fixes.py` | Cognition model integration with emotion state |

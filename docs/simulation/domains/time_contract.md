@@ -114,7 +114,7 @@ This map is not persisted — it is recalculated each tick and passed directly t
 
 ## Regression tests
 
-- `tests/unit/domains/time/test_phase13_temporal_pressure_service.py` — deadline scaling boundary (ticks_left=0, 1, 100, 500), cooldown blocked/ready states, staleness growth rate, empty input → empty output
+- `tests/unit/domains/time/test_temporal_pressure_service.py` — deadline scaling boundary (ticks_left=0, 1, 100, 500), cooldown blocked/ready states, staleness growth rate, empty input → empty output
 
 ---
 
