@@ -125,10 +125,9 @@ def test_mapping_covers_exactly_73_of_the_atlas_carded_mechanisms():
         "guild_membership",
         # 2026-12-23 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, rpg-planner approves): registered from code, no atlas card fits it.
         "attack_reports",
-        # 2026-12-24, rpg-planner approves: not yet called by any decision; gets its card when PR 2 of the scored brain switches the brain over.
-        "scored_decision",
-    }, f"expected exactly these 45 to be unmapped (no atlas card), got {unmapped}"
-    assert len(mapped) == 72  # 73 until `xp_leveling` merged into `evolution` (two cards, one id)
+        # 2026-12-25 (rpg-planner): `scored_decision` left this set when the scored brain's switch-over gave it an atlas card (73 mapped).
+    }, f"expected exactly these 44 to be unmapped (no atlas card), got {unmapped}"
+    assert len(mapped) == 73  # 72 until `scored_decision` got its card; 73 until `xp_leveling` merged into `evolution` (two cards, one id)
 
 
 # --- compute_diffs on a synthetic fixture ------------------------------------------------------
