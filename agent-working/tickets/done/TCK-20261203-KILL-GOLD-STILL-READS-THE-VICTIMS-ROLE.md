@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P2
 audience: agent
 ticket_id: TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE
-phase: inprogress
+phase: done
 date: 2026-12-03
 tags: [progression]
 ---
@@ -15,7 +15,7 @@ tags: [progression]
 Kill gold still reads the victim's role, and the AOE gold multiplier is hard-coded
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -80,6 +80,8 @@ Revert the PR.
 - Real kernel, default flags, seed 42, 60 ticks, one staged goblin attack on an orc, against main 99249d9f9. Orc at 1 hp: it dies in tick 1 on both trees; killer XP 18 then 78, coin 5, same items, total coin 17012, one corpse; the 60 per-tick state hashes are identical. Orc at 25 hp: no kill, XP 0, hashes identical. The killer did not pick up the corpse's coin on either tree in 60 ticks.
 - Area attack through the real tick (`test_A2_an_aoe_kill_of_the_target_and_of_a_splash_victim_pays_xp_and_creates_no_coin`, local and worker route): two level-1 kills pay 16 XP and the world's coin is unchanged. Control: the same test on main 99249d9f9 fails with coin +10 and the same 16 XP.
 - 701 passed, 1 expected failure: combat, progression, event shaper, content matrix, trust boundary, legality, the mechanic scenarios and the ledger checks. All of `tests/architecture`: 402 passed.
+- After merging main 4f5276267 and c5a1ed39c: 1077 passed across the same areas plus all of `tests/architecture` and `tests/integration/pipeline`.
+- An independent review compared old and new `combat.py` on 4,000 random fights through the attack, skill and multi-attack paths: no difference except the two trace keys. It also put each deleted coin block back, and the new area test failed both times.
 - The four gate rows naming the deleted file are removed with testing-planner's yes.
 
 ## Files Changed
