@@ -93,7 +93,7 @@ class WorldDynamicsSystem:
             if entity.combat and entity.combat.alive and entity.lifecycle and entity.lifecycle.active:
                 region = WorldDynamicsSystem._get_region_for_pos(state, entity.navigation.position)
                 if region:
-                    hazard_dmg = EnvironmentService.calculate_hazard_drain(region, entity)
+                    hazard_dmg = EnvironmentService.calculate_hazard_drain(region, entity, state.tick)
                     if hazard_dmg > 0:
                         e_upd = refined_entity_updates.get(e_id, EntityUpdate(entity_id=e_id))
                         c_upd = e_upd.combat or CombatUpdate()

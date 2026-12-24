@@ -98,9 +98,18 @@ peace (not before M3).
 
 ### Hazard Impacts
 As `Hazard Level` increases, entities within the region suffer (`Hazard Level` is open-ended: authored values run to 4.0 and the generator authors above 1.0; owner decision 12):
-*   **Passive HP Drain**: Health is lost every tick based on the hazard's intensity.
+*   **Passive HP Drain**: a body loses a share of its `max_hp`, so how long it lasts depends on the land and not on its size. The loss is `r = level * (1 + calamity) * (1.5 if MIASMA) * max_hp / D` HP per tick, with `D` = 1200 ticks (12 hours; `full_health_ticks` in `data/content/world/hazard_settings.yaml`; a record whose value is not above 0 stops the kernel from being built). It is paid in whole HP: on tick `t` = world tick + entity id the body loses `floor((t + 1) * r) - floor(t * r)`, with no stored remainder. The total is exact while the hazard level is constant. While it changes (trauma above 50 raises it every tick), the time to die can be off by about a third for a body of 60 max health and by about 13% at 120. No tick takes more than the rate rounded up. Natural healing (ch01) keeps running. From full health a body that is not weakened lasts `1 / (level/D - 1/9600)` ticks awake and `1 / (level/D - 1/4800)` resting:
+
+    | level | awake | resting |
+    |---|---|---|
+    | 1.0 | 1371 | 1600 |
+    | 2.0 | 640 | 686 |
+    | 3.0 | 417 | 436 |
+    | 4.0 | 310 | 320 |
+
+    So deep land kills by staying in it (3 to 16 hours at these levels), not on contact. An awake, unweakened body out-heals levels up to 0.125, and there is no cut to zero for low levels.
 *   **Environmental Fatigue**: Sleep Debt increases by **+1.0** (extra exhaustion) due to extreme conditions.
-*   **Settled land and the near wild are survivable** (owner decision 30, rule ENV-08): towns, settlements, camps and the near edge of the wild carry no standing ambient hazard (`trading_hometown`, `survivor_outpost` and the `wolf_den_near_forest` `near_forest` are 0.0 in content); lethal ambient danger belongs to deep or cursed land. The drain is `int(level * 10)` whole HP per tick, so the smallest nonzero level (0.1) already costs a healthy 110-HP human a two-gather forage visit.
+*   **Settled land and the near wild are survivable** (owner decision 30, rule ENV-08): towns, settlements, camps and the near edge of the wild carry no standing ambient hazard (`trading_hometown`, `survivor_outpost` and the `wolf_den_near_forest` `near_forest` are 0.0 in content); lethal ambient danger belongs to deep or cursed land. A visit to deep land and back costs health and does not kill a healthy body; staying there does.
 *   **Suppression**: If a region is "Suppressed," entities lose **-5.0 Readiness** per tick, significantly slowing down their action frequency.
 
 #### Native Endurance to a Region's Hazard Kind
