@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import { useRef, useState, useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import { ZoomIn, ZoomOut, Maximize2, ChevronDown, ChevronRight, MapPin } from 'lucide-react';
 import type { Entity, EntitySlim, GroundItem, Building, ResourceNode, Region, Manifest } from '@/types/api';
 import type { DecodedMapData } from '@/hooks/useSimulation';
@@ -100,7 +100,10 @@ export function GameCanvas({ mapData, entities, selectedEntity, groundItems, bui
   const mmContainerRef = useRef<HTMLDivElement>(null);
   const mmTerrainCacheRef = useRef<HTMLCanvasElement | null>(null);
   const selectedEntRef = useRef(selectedEntity);
-  selectedEntRef.current = selectedEntity;
+  // Written after commit, before any passive effect of this commit reads it (the minimap effects).
+  useLayoutEffect(() => {
+    selectedEntRef.current = selectedEntity;
+  }, [selectedEntity]);
 
   // State — zoom declared before useCanvas so it can be passed
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -141,12 +144,28 @@ export function GameCanvas({ mapData, entities, selectedEntity, groundItems, bui
   const mmFitScale = mmW > 0 && mmH > 0 ? Math.min(mmSize.w / mmW, mmSize.h / mmH) : 1;
   const mmTotalScale = mmFitScale * mmZoom;
 
+  // The container's size, measured after commit and before paint (a ref is not read during render),
+  // whenever an input of the minimap offset below changes. Setting an unchanged number does not render again.
+  const [outerW, setOuterW] = useState<number | null>(null);
+  const [outerH, setOuterH] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const outer = containerRef.current;
+    setOuterW(outer ? outer.clientWidth : null);
+    setOuterH(outer ? outer.clientHeight : null);
+  }, [mapData, pan, zoom, mmZoom, mmSize, mmW, mmH, mmTotalScale]);
+
+  // The cursor follows the drag flag as of each commit, as the style prop did when it read the
+  // flag during render.
+  useLayoutEffect(() => {
+    const outer = containerRef.current;
+    if (outer) outer.style.cursor = isDraggingRef.current ? 'grabbing' : 'crosshair';
+  });
+
   // Minimap pan offset — center on viewport when zoomed
   const mmOffset = useMemo(() => {
     if (!mapData || mmZoom <= 1) return { x: 0, y: 0 };
-    const outer = containerRef.current;
-    const vCenterTX = outer ? (-pan.x + outer.clientWidth / 2) / (CELL_SIZE * zoom) : mapData.width / 2;
-    const vCenterTY = outer ? (-pan.y + outer.clientHeight / 2) / (CELL_SIZE * zoom) : mapData.height / 2;
+    const vCenterTX = outerW !== null ? (-pan.x + outerW / 2) / (CELL_SIZE * zoom) : mapData.width / 2;
+    const vCenterTY = outerH !== null ? (-pan.y + outerH / 2) / (CELL_SIZE * zoom) : mapData.height / 2;
     const vcCX = vCenterTX * MINIMAP_SCALE;
     const vcCY = vCenterTY * MINIMAP_SCALE;
     let tx = mmSize.w / (2 * mmTotalScale) - vcCX;
@@ -154,7 +173,7 @@ export function GameCanvas({ mapData, entities, selectedEntity, groundItems, bui
     tx = Math.min(0, Math.max(mmSize.w / mmTotalScale - mmW, tx));
     ty = Math.min(0, Math.max(mmSize.h / mmTotalScale - mmH, ty));
     return { x: tx, y: ty };
-  }, [mapData, pan, zoom, mmZoom, mmSize, mmW, mmH, mmTotalScale]);
+  }, [mapData, pan, zoom, mmZoom, mmSize, mmW, mmH, mmTotalScale, outerW, outerH]);
 
   // Compute locations from map data + buildings
   const locations = useMemo<LocationEntry[]>(() => {
@@ -436,7 +455,6 @@ export function GameCanvas({ mapData, entities, selectedEntity, groundItems, bui
     <div
       ref={containerRef}
       className="relative flex-1 overflow-hidden bg-bg-primary"
-      style={{ cursor: isDraggingRef.current ? 'grabbing' : 'crosshair' }}
       onWheel={handleWheel}
     >
       {!mapData ? (

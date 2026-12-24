@@ -36,13 +36,12 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 2. The event-driven self-model with built_tick and the can-beat table.
 3. The revision table, key-checked.
 4. Cut the old turning-point goal bias.
-5. The flag ENABLE_COG_GROWTH_LOOP.
 
 ## Out of Scope
 - The judge_power internals (C5b).
 
 ## Acceptance Criteria
-- Turning points are non-zero on the gate worlds with the flag on.
+- Turning points are non-zero on the gate worlds.
 - Measure M6 (divergence over time) is read.
 - The bias cut is measured separately.
 
@@ -65,7 +64,7 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 ## Assumptions / Open Questions
 - Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
 - Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
-- Behaviour ships behind its default-OFF flag (design §15.6). Only the owner switches it ON on main, after a measured read.
+- **No off switch** (owner #1093 8024911069, 2026-12-24): this ships without a default-OFF flag. A broken step is fixed forward or reverted in git. This replaces design section 15.6 and every flag line in this ticket's earlier text.
 - Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
 - Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
 - Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.
@@ -77,10 +76,10 @@ Turning points, tp_watermark, built_tick (design §15.2).
 The growth loop never feeds back.
 
 ## Approach
-Event-driven writers behind a flag.
+Event-driven writers.
 
 ## Revert Path
-Flag off.
+Revert the PR.
 
 ## Implementation Notes
 

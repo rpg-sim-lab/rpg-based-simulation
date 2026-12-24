@@ -79,7 +79,7 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 ## Assumptions / Open Questions
 - Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
 - Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
-- Behaviour ships behind its default-OFF flag (design §15.6). Only the owner switches it ON on main, after a measured read.
+- **No off switch** (owner #1093 8024911069, 2026-12-24): this ships without a default-OFF flag. A broken step is fixed forward or reverted in git. This replaces design section 15.6 and every flag line in this ticket's earlier text.
 - Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
 - Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
 - Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.

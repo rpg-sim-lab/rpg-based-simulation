@@ -37,14 +37,13 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 3. Telling in a belief_exchange phase, with certainty dropping one grade per hop.
 4. Type the existing beliefs dict as Dict[str, BeliefEntry].
 5. This replaces C2's stub resolvers.
-6. The flag ENABLE_COG_BODY_BELIEFS.
 
 ## Out of Scope
 - Lies and deception.
 
 ## Acceptance Criteria
 - Measure M7 (belief reach) is read against the baseline.
-- The leads golden hash is unchanged with the flag off.
+- The leads golden hash moves only for the new lead kinds; the PR names the cause.
 
 ## Related Tickets
 - TCK-20261207-COGNITION-MILESTONE-AMBITIONS-PLANS-BELIEFS-AND-GROWTH-AFTER-M1
@@ -65,7 +64,7 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 ## Assumptions / Open Questions
 - Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
 - Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
-- Behaviour ships behind its default-OFF flag (design §15.6). Only the owner switches it ON on main, after a measured read.
+- **No off switch** (owner #1093 8024911069, 2026-12-24): this ships without a default-OFF flag. A broken step is fixed forward or reverted in git. This replaces design section 15.6 and every flag line in this ticket's earlier text.
 - Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
 - Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
 - Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.
@@ -77,10 +76,10 @@ BodyBelief and the extended leads (design §12, §15.2).
 Creatures know nothing about one another beyond grudges.
 
 ## Approach
-Typed beliefs and telling behind a flag.
+Typed beliefs and telling.
 
 ## Revert Path
-Flag off.
+Revert the PR.
 
 ## Implementation Notes
 

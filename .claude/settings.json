@@ -253,6 +253,21 @@
             "command": "python3 tools/sessions/session_start_hook.py 2>/dev/null || true"
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" 2>/dev/null || true"
+          },
+          {
+            "type": "command",
+            "timeout": 5,
+            "command": "R=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0; test -f \"$R/tools/sessions/seat_hook.py\" || exit 0; python3 \"$R/tools/sessions/seat_hook.py\" --rules-part 2 2>/dev/null || true"
+          }
+        ]
       }
     ],
     "PostToolUseFailure": [

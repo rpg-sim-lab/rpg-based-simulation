@@ -58,7 +58,7 @@ export function MapHarness({ manifestText, urlFor, decode, rasterize = browserRa
     const count = imageCtx ? drawMapScene(imageCtx, view, 'image', { borders, rasterize }).fringed.length : 0
     const flatCtx = flat.current?.getContext('2d')
     if (flatCtx) drawMapScene(flatCtx, view, 'flat')
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the status line reports the drawing just made
+    // the status line reports the drawing just made
     setFringed(count)
   }, [settled, view, borders, rasterize])
 

@@ -4920,7 +4920,7 @@
   legacy_evidence: null
   v2_evidence: 'src/engine/tactical_flight_guard.py (flight_weighs_free_swing, FlightSite), src/engine/tactical.py (call sites), src/engine/movement.py (is_evasive_flight, live_action_style), src/engine/patches.py (CombatPatch), src/core/updates.py (hit_damage_set), src/engine/combat.py (the five resolution sites). Cross-reference: COMB-009.'
   proof_type: regression
-  test_path: tests/unit/tactical/testflight_weighs_free_swing.py
+  test_path: tests/unit/tactical/test_flight_weighs_free_swing.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.202.
   support_boundary: Last felt blow only; non-flight moves off engagement, KITING and
     KEEP_DISTANCE are not covered; a multi-attacker swing is the sum of the shares

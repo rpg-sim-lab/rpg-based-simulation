@@ -3292,8 +3292,10 @@
     ("Law: A worker must receive a compact, bounded, and read-only context", src/core/worker_protocol.py).
     Detects arrival independently (mirrors _resolve_active_objective''s own "detour"
     pattern), calls GuildAction.visit(), marks the project COMPLETED. Gated behind
-    new flag ENABLE_GUILD_QUEST_GENERATION (default OFF -- new gameplay behavior,
-    not a validated replacement, per DEV-002).
+    flag ENABLE_GUILD_QUEST_GENERATION (default ON since 2026-09-13, and the kernel copies
+    the default into the run''s flags, so a kernel run has the visit ON unless its profile
+    or state sets it OFF). The visit''s utility is `visit_utility` in data/content/strategy/guild_settings.yaml,
+    below the guild join''s `join_utility`, checked when a catalog is installed (divergence 2.287; TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES).
 
     Two deeper blockers found and resolved during investigation, both surfaced to
     and confirmed by the user before implementation: (1) TownScorer''s own target_id="town_center"
@@ -3320,7 +3322,7 @@
     GuildNeedScorer; src/ai/goals/__init__.py -- GoalRegistry registration; src/engine/pipeline_phases/guild_visit.py
     -- GuildVisitPhase; src/engine/pipeline.py -- run_phase("guild_visit", ..., "ENABLE_GUILD_QUEST_GENERATION");
     src/domains/optimization/feature_flags.py -- ENABLE_GUILD_QUEST_GENERATION (default
-    OFF). Real-kernel verification: a synthetic entity placed exactly at the real
+    ON); data/content/strategy/guild_settings.yaml -- visit_utility. Real-kernel verification: a synthetic entity placed exactly at the real
     town_hall building (hero_guild_routing) produced a genuine QuestState ("Survey
     the Woods", EXPLORE) via GuildVisitPhase in a single tick, proving the mechanism
     correct end-to-end. Natural (unmodified) real-kernel runs: sandbox_world_seed42
@@ -3340,8 +3342,7 @@
     the QuestGenerator metadata gap (quests generate but can''t progress to completion),
     the region-coverage scarcity gap (filed separately), or the TOWN_RETURN/RECOVER/RESOLVE_BLOCKER
     target-resolution bug (filed separately, sidestepped not fixed here). `grade_anchors.json`
-    not recalibrated -- flag defaults OFF, no behavior change in any unmodified/default-flag
-    run.
+    not recalibrated when this landed -- the flag defaulted OFF then.
 
 
     TCK-20260913-PARITY-LEDGER-CLASS2-CLASS4-RESIDUAL: original test_path had a line-wrap
@@ -4525,7 +4526,7 @@
     / 15.8 / 12.2 (crowded_frontier t=1000 is a failed cell). docs/guidelines/intentional_divergences.md
     2.81; docs/mechanics/04_strategic_cognition.md section 1'
   proof_type: regression
-  test_path: tests/unit/ai/test_need_pull.py
+  test_path: tests/unit/engine/test_need_pull.py; tests/unit/engine/test_rest_in_place.py; tests/unit/ai/test_starvation_is_a_present_threat_weighed_in_goal_selection.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.81.
   support_boundary: 'Part of the starvation gain is free meals (the EAT action takes
     no gold and needs no building; closed in TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL

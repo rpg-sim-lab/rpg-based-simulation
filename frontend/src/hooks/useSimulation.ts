@@ -332,7 +332,7 @@ export function useSimulation(): SimulationState {
                  });
              }
          }
-      } catch (err) {
+      } catch {
         // quiet fail
       } finally {
         pollingStatus = false;
