@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261114-NAVIGATION-CLEAR-TARGET-FLAG-IS-NEVER-APPLIED
-phase: open
+phase: done
 date: 2026-11-14
 tags: [engine]
 ---
@@ -15,7 +15,7 @@ tags: [engine]
 NavigationUpdate.clear_target is never applied, so three writers that mean to drop a stored target drop nothing
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -63,3 +63,6 @@ Designer (rpg-designer, 2026-11-14, session message): separate ticket, P3 pendin
 ## Test Summary
 ## Files Changed
 ## Completion Summary
+Duplicate of TCK-20261101-CLEAR-TARGET-IS-NEVER-APPLIED, same defect and same writers, fixed on main by 0a4fbfd55 (#996). Checked by reading main 69ff85707 on 2026-12-24; nothing was run for this close. The sizing was never made and is no longer needed.
+
+Closed by rpg-planner, 2026-12-24.
