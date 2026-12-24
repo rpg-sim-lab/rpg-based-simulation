@@ -36,7 +36,7 @@ files 8; src small; layers 3
 Found while planning TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE; dispatched by rpg-planner 2026-12-24. The world compiler, the archetype factory, births and the entity spawner seed a personality; `EntityGenerator` and the campaign runner did not.
 
 ## Scope
-Also (second defect, found by the scenario): `EntityState.to_readonly()` carries `territory_maturity`, and a guard test covers every init field of each rebuilt component.
+Also (second defect, found by the scenario): `EntityState.to_readonly()` carries `territory_maturity` and the inventory's `max_weight` (found by the review), and a guard test covers every init field of each rebuilt component.
 
 Every `EntityGenerator` builder and the campaign runner's heroes get `build_personality_for_entity` (world seed, faction id) and the action style from it. A guard test fails when a live builder sets no personality.
 

@@ -88,3 +88,24 @@ def test_the_fast_navigation_copy_keeps_every_field():
 def test_the_fast_stamina_copy_keeps_every_field():
     component = _filled(StaminaComponent())
     _assert_kept(component, ApplyPath._fast_replace_stamina(component, 1.0), replaced=("current",))
+
+
+_REBUILT = ("identity", "inventory", "combat", "equipment")
+
+
+def _marked_body() -> EntityState:
+    """A body whose every init field other than the hand-rebuilt components carries a value of its own."""
+    body = EntityState(id=1, kind="goblin")
+    for name in _names(EntityState):
+        if name not in _REBUILT:
+            object.__setattr__(body, name, object())
+    return body
+
+
+@pytest.mark.parametrize("copy", [EntityState.to_readonly, lambda body: ApplyPath._fast_replace_entity(body, {})], ids=["read_only", "fast_copy"])
+def test_a_rebuilt_body_keeps_every_field(copy):
+    body = _marked_body()
+    after = copy(body)
+    assert after is not body
+    lost = [name for name in _names(EntityState) if name not in _REBUILT and getattr(after, name) is not getattr(body, name)]
+    assert not lost, f"EntityState rebuild loses {lost}"

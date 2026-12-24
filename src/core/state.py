@@ -984,6 +984,7 @@ class EntityState:
         if type(inv_comp.items) is not tuple:
             inv_comp = InventoryComponent(
                 max_slots=inv_comp.max_slots,
+                max_weight=inv_comp.max_weight,
                 items=tuple(inv_comp.items),
                 gold=inv_comp.gold
             )
