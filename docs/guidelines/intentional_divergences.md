@@ -1886,6 +1886,7 @@ untouched by §2.57's fix (out of that ticket's scope).
      or higher (confirmed via exhaustive grep), so this is scoped exactly to boss/Lair spawning.
   2. `ancient_core` registered in `data/content/world/items.yaml` (the authoritative catalog) and
      `src/core/items.py`'s default dict (for any path running without a catalog present).
+     (That dict is gone since TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES; the catalog is the only place.)
   3. `BossService.BOSS_SPAWN_THRESHOLD`: `50.0` → `2.0`. `BossService.BOSS_SPAWN_TRAUMA_THRESHOLD`
      (new named constant, replacing an inline `20.0` literal duplicated at both call sites):
      `20.0` → `8.0`.
@@ -4247,7 +4248,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.287 The Guild Join Outscores The Quest Visit (ch07 section 7; ORG-05; SOC-282; TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES)
 - **Legacy Behavior**: the join and the quest visit both scored 25. On the exact tie the goal kind's name decided, and `guild` sorts before `guild_join`, so with `ENABLE_GUILD_QUEST_GENERATION` ON (the default of a kernel run) a body drawn to a guild took the visit each time and never joined.
-- **New Behavior**: `join_utility` is 26. The visit keeps 25, now as `visit_utility` beside it in `data/content/strategy/guild_settings.yaml` instead of a number in `GuildNeedScorer`. A catalog whose join is not above its visit is refused when it is installed, with both values named; the catalog installed before, or none, stays. A kernel logs a warning about it when it is built; with no catalog installed before, its first tick raises, and with one installed its ticks go on with the old one (TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING makes the kernel stop instead). The same now holds for a catalog the engagement hold check refuses: before, that one stayed installed. The check compares the two values before the score modifiers. There is no general tie rule.
+- **New Behavior**: `join_utility` is 26. The visit keeps 25, now as `visit_utility` beside it in `data/content/strategy/guild_settings.yaml` instead of a number in `GuildNeedScorer`. A catalog whose join is not above its visit is refused when it is installed, with both values named; the catalog installed before, or none, stays. A kernel with such a catalog is not built (2.292). The same now holds for a catalog the engagement hold check refuses: before, that one stayed installed. The check compares the two values before the score modifiers. There is no general tie rule.
 - **Behaviour change**: a body that can join does so before its first visit, however far the hall is (about 230 tiles for one body of `frontier_marches`), then visits. 26 also beats any other goal scoring between 25 and 26. A visit already under way is finished first, because the current project keeps its retention margin.
 - **Rationale**: **Bug Fix** (rpg-designer ruling C, 2026-12-22, copied into the ticket). ORG-05 says people join a guild by their own decision; a name order is not a decision.
 - **Verification**: `tests/mechanic_scenarios/test_guild_join_through_kernel.py`, `tests/unit/content/test_guild_settings.py`, `tests/unit/ai/test_guild_need_scorer.py`.
@@ -4266,3 +4267,11 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (owner point 1, #715 7076062275).
 - **Verification**: `tests/unit/engine/test_a_finished_objective_gives_no_direction.py`, `tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py` (A4).
 - **Limits**: those of chapter 04 section 1. Flight holding (A3) is NOT fixed by this change (TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS), nor is a need step's route past a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).
+
+### 2.292 A Refused Catalog Stops The Kernel (docs/engine/kernel.md, Content Hot-Path Guard; INFRA-202; TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING)
+- **Legacy Behavior**: `Kernel.__init__` logged a failed content warmup as non-fatal and went on. A run then used a catalog installed earlier in the process, or died in its first tick with an error that did not name the file. A record its schema rejected was dropped with no message at all.
+- **New Behavior**: the content is loaded strictly and the error stops the kernel from being built. It names the file when the file is missing or unreadable or its schema rejects a record. The behaviour consumers get one catalog together or none.
+- **Measured** (items file unreadable, 200 ticks, seed 42): before, the run went on, with the 19 items then written in the item code; now no kernel is built. Without this entry, and with that second table gone, it would have gone on with no item at all. On the shipped content every per-tick state hash is unchanged.
+- **Rationale**: **Hardened**.
+- **Verification**: `tests/integration/content/test_kernel_with_a_refused_catalog.py`.
+- **Limits**: listed in docs/engine/kernel.md, Content Hot-Path Guard.
