@@ -52,12 +52,15 @@ def _kernel(bodies):
 def _after_one_tick(*, newcomer):
     others = [_hostile(WEIGHED, (18.0, 15.0))] + ([_hostile(NEWCOMER, (14.0, 15.0))] if newcomer else [])
     k = _kernel([_walker(struck=newcomer), *others])
-    state = k._state
-    me = state.entities[WALKER]
-    assert (state.tick + WALKER) % 10 != 0, "the body's ordinary turn would decide without any event"
-    assert all(perceives(me, state.entities[o.id], night=is_night(state.world_time), tick=state.tick) for o in others)
-    k.tick_once()
-    return k._state.entities[WALKER]
+    try:
+        state = k._state
+        me = state.entities[WALKER]
+        assert (state.tick + WALKER) % 10 != 0, "the body's ordinary turn would decide without any event"
+        assert all(perceives(me, state.entities[o.id], night=is_night(state.world_time), tick=state.tick) for o in others)
+        k.tick_once()
+        return k._state.entities[WALKER]
+    finally:
+        k.shutdown()
 
 
 def test_a_second_hostile_engaging_mid_walk_is_decided_on():
