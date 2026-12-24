@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: frontend
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The live map shows every living body from the first message and drops a body that dies
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -102,3 +102,4 @@ Revert the PR.
 - docs/engine/contracts/frontend.md, docs/engine/contracts/api_protocol_contract.md, docs/parity_ledger/infrastructure.yaml (INFRA-388)
 
 ## Completion Summary
+A body that dies in place now leaves the live map once (read-model only), and the map holds every living body from connect and reconnect through the paged list. Acceptance 1-3 met (API test, frontend test, live check on dungeon_crawl seed 42 before and after); acceptance 4 is CI on the PR plus the fresh-eyes review (APPROVE_WITH_NOTES, its should-fix items fixed here). Known limits are in docs/engine/contracts/frontend.md.

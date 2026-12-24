@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: frontend
 authority: P1
 audience: agent
+artifact_type: test_plan
 ticket_id: TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---
