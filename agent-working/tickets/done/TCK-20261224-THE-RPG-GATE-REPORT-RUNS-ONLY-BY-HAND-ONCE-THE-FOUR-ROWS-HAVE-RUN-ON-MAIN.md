@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-RPG-GATE-REPORT-RUNS-ONLY-BY-HAND-ONCE-THE-FOUR-ROWS-HAVE-RUN-ON-MAIN
-phase: open
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The RPG gate report runs only by hand, once the batch's four hard-rule rows have run on main
 
 ## Status
-BLOCKED
+DONE
 
 ## Tier
 hotfix
@@ -81,13 +81,21 @@ Remove the schedule once the batch has the hard-rule rows on main.
 Revert the commit: the daily schedule returns.
 
 ## Implementation Notes
-Not started.
+Only the `schedule` trigger is removed. The steps that test for a `schedule` event stay, so that reverting brings the daily run back whole.
+Setup steps are untouched (`rpg-measure-stage.yml` copies them). The workflow header, its shape test and the roadmap's cadence cell follow.
 
 ## Test Summary
-Not started.
+Host job q513 at 922cb69f9: `tests/static` and `tests/unit/tools/test_rpg_gate_workflow_support.py`, 243 passed. q511 was refused by the queue (the kit's command word was a variable).
 
 ## Files Changed
-None yet.
+- `.github/workflows/rpg-gate-report.yml`
+- `tests/static/test_ci_rpg_gate_workflow_shape.py`
+- `docs/plans/test_architecture/roadmap.md`
 
 ## Completion Summary
-Not started.
+The gate report has no schedule and starts by hand (AC1). AC2: daily batch run 51674504298 (scheduled, main d1641d699, green, 24 cells) has
+V1 food source, V2 meat books, V6 minted coin and V8 undeclared spawns in its report, 0 breaks in every cell.
+
+Two effects, both following from owner decision #1093 8024911069: the rolling `rpg-gate-report` issue and the goal-variety post on the rolling issues
+need a `schedule` event, so they get no more posts (the goal-variety diff still runs on a manual start and goes into the step summary). The recent-run
+gate step does not run either. Main's newest report, which a rerun-only-new-rows run reads, now ages past its bound more often; that gives a fuller rerun.
