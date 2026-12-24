@@ -174,7 +174,7 @@ The world automatically replenishes consumed resources and removes "Simulation T
 *   **Chests**: Once looted, chests enter a long cooldown before they can be searched again.
 
 ### Decay Laws
-*   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed.
+*   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed; the coin and items left on the body stay on the ground where it lay (ch. 03 section 4).
 *   **Ground Items**: Items dropped on the floor also decay over time to prevent simulation clutter.
 
 ### Derived Scarcity Ratio (Consumer-Facing)
