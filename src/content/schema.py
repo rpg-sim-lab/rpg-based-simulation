@@ -701,10 +701,8 @@ class ProgressionSettingsDefinition(CatalogBaseDefinition):
     band_weight: Dict[str, float] = Field(..., description="Weight of each species power band (small, medium, large); each > 0")
     band_factor_min: float = Field(..., gt=0.0, strict=True, description="Lower clamp of band_weight[opp] / band_weight[own]")
     band_factor_max: float = Field(..., gt=0.0, strict=True, description="Upper clamp of band_weight[opp] / band_weight[own]")
-    ap_per_level: int = Field(..., ge=0, strict=True, description="Attribute points per level gained (the leveling path and the evolution hero branch)")
-    milestone_every_levels: int = Field(..., ge=1, strict=True, description="The evolution hero branch grants milestone_ap more at every level divisible by this")
-    milestone_ap: int = Field(..., ge=0, strict=True, description="The extra attribute points at a milestone level")
-    attribute_gain_per_level: Dict[str, int] = Field(..., description="The evolution non-hero branch's gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
+    level_up_bravery_weight: float = Field(..., ge=0.0, le=1.0, strict=True, description="How far bravery moves a clever body's strength gain away from the written one, as a share of it")
+    attribute_gain_per_level: Dict[str, int] = Field(..., description="Attribute gain per level, times aptitude: vitality, strength, endurance; each an integer >= 0")
     hp_per_level: int = Field(..., ge=0, strict=True, description="hp_delta per level gained (evolution)")
     skill_unlocks: Dict[int, List[str]] = Field(..., description="Level -> the skill ids learned on reaching it")
 

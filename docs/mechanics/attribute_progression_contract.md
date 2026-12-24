@@ -22,7 +22,7 @@ Define the complete attribute progression law: how entities accumulate XP, when 
 
 ## RPG Meaning
 
-Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain 5 Attribute Points and unlock specific skills at milestone levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
+Entities grow through experience. XP is earned by surviving fights, by killing (a bonus on top) and by completing quests. Each level requires progressively more XP (power law). On level-up, entities gain attribute points that are spent at once (split by bravery for bodies of medium wits or more) and hero-role bodies unlock specific skills at set levels. All derived stats (HP, ATK, DEF, evasion, readiness_speed, move cost, tactical role) are recalculated deterministically whenever attributes or equipment change.
 
 ---
 
@@ -31,7 +31,7 @@ Entities grow through experience. XP is earned by surviving fights, by killing (
 | Field | Type | Description |
 |---|---|---|
 | `entity.identity.evolution_points` | `int` | Accumulated XP |
-| `entity.identity.evolution_level` | `int` | Current level (1–99) |
+| `entity.identity.evolution_level` | `int` | Current level (1–100) |
 | `entity.identity.unspent_ap` | `int` | Unspent attribute points |
 | `entity.combat.attributes` | `AttributeAspect` | STR, AGI, VIT, INT, WIS, SPI, END |
 | `entity.equipment` | `EquipmentAspect` | Equipped items by slot, with durability |
@@ -41,7 +41,7 @@ Entities grow through experience. XP is earned by surviving fights, by killing (
 
 ## Core Rules
 
-The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; AP 5 per level; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the evolution system's milestone AP (+5 at every 5th level), attribute gains (5/5/2 x aptitude) and HP per level (20). The caps in rule 3 and the evolution system's cap 100 are code.
+The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's base 100, exponent 1.5 and level-0 value 100; the skill unlocks; the combat XP values: fight_xp_base, fight_quiet_ticks, fight_xp_max_opponents, fight_xp_max_factor_sum, kill_xp_bonus, the level and band factor clamps and the band weights) are data: `data/content/progression/progression_settings.yaml`, read through the warmed catalog by `src/content/progression_settings.py`, with no code default (TCK-20261203-THE-XP-CURVE-KILL-GRANTS-AND-LEVEL-UP-GAINS-LIVE-IN-DATA). So are the attribute gains (5/5/2 x aptitude), the bravery weight (0.6) and HP per level (20). The cap in rule 3 is code.
 
 1. **XP accumulates in `identity.evolution_points`.** It is granted via the authoritative conservation path (`source_kind="COMBAT"` or `"QUEST"`) as an `IdentityUpdate(evolution_points_delta=xp_reward)`.
 
@@ -51,13 +51,13 @@ The numbers in rules 2, 5 and 6 and in the XP Gain Sources table (the curve's ba
    ```
    Edge case: `level <= 0` returns 100.
 
-3. **Level cap is 99.** At `current_level >= 99`, XP still accumulates but no level-up fires.
+3. **Level cap is 100**, in the evolution phase, which is the one place that grants levels. (This rule stated 99, which only the removed second path enforced.)
 
-4. **Level-up does not chain.** `_execute_level_up` fires once per call. Excess XP carries over, but if the carry-over XP meets the next threshold, a second level-up does not fire in the same call — it fires on the next evaluation.
+4. **Level-ups chain.** The evolution phase grants every level the accumulated XP pays for in one evaluation; XP applied outside it is only counted.
 
-5. **+5 Attribute Points per level, always.** `unspent_ap_delta = 5` on every level-up regardless of level.
+5. **Attribute points per level** are 5 strength, 5 vitality and 2 endurance, times aptitude, spent as given (`unspent_ap` is unchanged). A body whose species has wits of medium or more splits the 10 strength and vitality points by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength`. No role or kind name is read.
 
-6. **Skill unlocks are level-gated:**
+6. **Skill unlocks are level-gated** and, until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE, go to hero-role bodies only:
    - Level 2: `power_strike`
    - Level 5: `swift_reflexes`
    - Level 10: `fireball`
@@ -93,24 +93,17 @@ Each combat XP transfer carries its terms (`ResourceTransferIntent.xp_grant`: pe
 | 10 → 11 | 3,162 |
 | 20 → 21 | 8,944 |
 | 50 → 51 | 35,355 |
-| 98 → 99 | ~969,440 |
+| 99 → 100 | 98,503 |
 
-### Level-Up Execution (`_execute_level_up`)
+### Level-Up Execution (`EvolutionSystem.evaluate`)
 
 ```
-1. new_level = identity.evolution_level + 1
-2. rem_xp = total_xp - int(100 * (current_level ** 1.5))  # carry excess XP
-3. ap_gain = 5
-4. unlocked = []
-   if new_level == 2: unlocked.append("power_strike")
-   if new_level == 5: unlocked.append("swift_reflexes")
-   if new_level == 10: unlocked.append("fireball")
-5. return IdentityUpdate(
-       evolution_level_set=new_level,
-       evolution_points_delta=rem_xp - identity.evolution_points,
-       unspent_ap_delta=5,
-       learned_skills=unlocked
-   )
+1. while level < 100 and points >= XP_required(level): points -= XP_required(level); level += 1
+2. growth = choose_level_up_growth(body)          # one level's strength, vitality, endurance (rule 5)
+3. attribute deltas = int(growth x aptitude x levels gained)
+4. hp_delta = hp_per_level x levels gained
+5. hero-role bodies learn the skill unlocks of every level passed (rule 6)
+6. the identity update carries level_growth, which the level_up event reports
 ```
 
 ### Attribute Point Allocation Gates
@@ -251,7 +244,7 @@ Bonus *application* (this section) is independent of bonus *granting* and does n
 
 Progression evaluation runs in the **lifecycle systems phase** after combat resolution:
 - XP grants are emitted as `IdentityUpdate(evolution_points_delta=...)` from combat/quest resolution
-- `LevelingService` evaluates accumulated XP against threshold — level-up fires if threshold crossed
+- The evolution phase (`src/engine/evolution.py`) evaluates accumulated XP against the threshold; no other place grants a level
 - `recalculate_combat_stats()` is triggered by the apply path (`ApplyPath._apply_entity_update_to_dict`'s `stats_dirty` gate) after any `IdentityUpdate` that modifies `evolution_level`, `attributes`, equipment, `learned_skills`, `traits_add`/`traits_remove`, `breakthroughs_add`, or `class_id_set` (TCK-20260831-CLASS-TIER-BRANCHING — `class_id_set` mutates `class_id` via `IdentityPatch.apply()`, and `ClassTierService.apply_bonuses()` live-recomputes any matching class-tier `attribute_bonuses` on every `get_effective_stats()` call, mirroring `BreakthroughService.apply_bonuses()`)
 
 ---
@@ -259,14 +252,14 @@ Progression evaluation runs in the **lifecycle systems phase** after combat reso
 ## Mutation Rules
 
 **What changes on level-up:**
-- `identity.evolution_level` (incremented by 1)
+- `identity.evolution_level` (raised by one for each threshold crossed)
 - `identity.evolution_points` (carry-over XP only)
-- `identity.unspent_ap` (+5)
+- Strength, vitality and endurance (the split of rule 5, times aptitude)
 - `identity.learned_skills` (new unlocks appended)
 - All derived combat stats (via `recalculate_combat_stats()`)
 
 **What does not change on level-up:**
-- Base attributes (STR, VIT, etc.) — these change only when AP is spent
+- `identity.unspent_ap` (no points are granted; points a saved body already holds stay)
 - Equipment (unchanged by level-up)
 - Biological pressure accumulators (hunger, sleep_debt, stamina)
 
@@ -276,8 +269,8 @@ Progression evaluation runs in the **lifecycle systems phase** after combat reso
 
 | Scenario | Behavior |
 |---|---|
-| Entity at level cap (99) gains XP | `evolution_points_delta` recorded, no level-up fires |
-| XP carry-over meets next threshold | Second level-up fires on next evaluation cycle, not in same call |
+| Entity at level cap (100) gains XP | No level-up fires; the evolution phase keeps no XP above the cap |
+| XP carry-over meets next threshold | Level-ups chain: every threshold crossed is granted in the same evaluation |
 | Attribute reaches cap (100) + AP spend attempted | Gate PROG-070 rejects; unspent AP unchanged |
 | Equipment breaks during combat | `durability <= 0` → stat contribution zeroed on next `recalculate_combat_stats()` call |
 | Passive skill (`swift_reflexes`) equipped before level-up | Evasion bonus applies in Step 3 of recalc on the next stat recalculation |
@@ -300,10 +293,11 @@ Threshold for level 4: int(100 * 3**1.5) = int(100 * 5.196) = 519
 523 > 519 → level-up fires
 new_level = 4
 rem_xp = 523 - 519 = 4 XP carry-over
-ap_gain = 5
+growth = strength 5, vitality 5, endurance 2 (no bravery choice), times aptitude
 unlocked = []  (level 4 has no skill unlock)
 
-IdentityUpdate(evolution_level_set=4, evolution_points_delta=4-523=-519, unspent_ap_delta=5)
+IdentityUpdate(evolution_level_set=4, evolution_points_delta=4-523=-519, level_growth=growth)
+AttributeUpdate(strength_delta=5, vitality_delta=5, endurance_delta=2)   # aptitude 1.0
 ```
 
 ### Stat recalculation after leveling STR to 20 (vitality=15, agility=10, endurance=8)
@@ -341,12 +335,14 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 
 | Module | Role |
 |---|---|
-| `src/progression/leveling.py` | `LevelingService` — threshold formula, level-up execution, stat recalc |
+| `src/progression/leveling.py` | `LevelingService` — threshold formula, XP accounting, skill unlock table |
+| `src/engine/evolution.py` | The evolution phase: the one place that grants levels |
+| `src/engine/level_up_choice.py` | `choose_level_up_growth` — one level's attribute split |
 | `src/engine/rpg_depth.py` | `SkillScalingService` — attribute-driven skill power scaling |
 | `src/progression/breakthroughs.py` | `BreakthroughService` — registry + `apply_bonuses()` (implemented) |
 | `src/progression/class_tiers.py` | `ClassTierService` — `CLASS_TIER_REGISTRY` lookup + `apply_bonuses()`, live-recomputed from `class_id` every `get_effective_stats()` call (mirrors `BreakthroughService`) |
 | `src/progression/evolution.py` | Entity evolution on level cap events |
-| `src/systems/lifecycle_systems/` | Lifecycle system invoking LevelingService per tick |
+| `src/systems/lifecycle_systems/` | Lifecycle systems |
 
 ---
 
@@ -373,7 +369,7 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 ## Extension Rules
 
 To add a new skill unlock:
-1. Add the level and skill ID to the conditional in `_execute_level_up` in `src/progression/leveling.py`
+1. Add the level and skill ID to `skill_unlocks` in `data/content/progression/progression_settings.yaml`
 2. Register the skill in the skill registry with correct `SkillKind` (PASSIVE or ACTIVE)
 3. If PASSIVE: add stat contribution logic to Step 3 of `recalculate_combat_stats()`
 4. If ACTIVE: add to `SkillScalingService` with the correct type formula
