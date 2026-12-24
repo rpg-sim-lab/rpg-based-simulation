@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-TRIAL-RUNS-WITH-EVERY-OFF-FEATURE-FLAG-ON-ONE-GROUP-AT-A-TIME
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,13 @@ tags: []
 Trial runs on the gate worlds with every off feature flag on, one flag group at a time, measured with the three-view review and the goal-variety metrics
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The owner dropped the trial runs on 2026-12-24 (#1093 8026826158, answer 8; replaces #1045 7471392508 and 7471418804). They were meant to inform switching flags on, and no flag is switched on (verdicts.md stored with TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS, read on commit c5a1ed39c). The world emergence and magical reproduction flags get their own check when the world track starts.
 
 ## Tier
 standard
@@ -97,9 +103,13 @@ Group trials measured with A1 and A2, one S9 per arm. Flags are set through the 
 Nothing lands in main; delete nothing without the owner's yes.
 
 ## Implementation Notes
+None: no trial arm was run.
 
 ## Test Summary
+No tests: records only.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without running; the owner withdrew the need.
