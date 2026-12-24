@@ -163,3 +163,20 @@ def test_a_hit_sleeper_with_an_enemy_beside_it_still_acts_on_the_wake_tick():
     acts = None if update.task is None else update.task.payload_set.get("action")
     moves = None if update.navigation is None else update.navigation.target_set
     assert acts not in (None, "REST", "SLEEP") or moves not in (None, FAR), update
+
+
+@pytest.mark.parametrize("gold", [0, 30])
+def test_a_lodger_keeps_the_rest_it_paid_for_and_starts_one_only_when_it_holds_none(gold):
+    def decide(payload):
+        body = _sleeper(_objective(target=str(BED_ID)), goal=GoalKind.FATIGUE, debt=90.0, payload=payload, hunger=0.0)
+        project = body.strategic.projects["p1"]
+        resolved = replace(project, objectives=[replace(project.objectives[0], status=ObjectiveStatus.RESOLVED)])
+        body = replace(body, navigation=replace(body.navigation, position=FAR, lodged_in=BED_ID), inventory=replace(body.inventory, gold=gold),
+                       strategic=replace(body.strategic, projects={"p1": resolved}))
+        state = _state([body], WAKE_TICK)
+        return TacticalDecisionSystem.evaluate_entity_intent(state.to_readonly(), state.entities[1], [], 0.0)
+
+    holding, without = decide({"action": "REST", "target_id": BED_ID, "outcome": "SUCCESS"}), decide({})
+
+    assert holding.task is None and not holding.resource_transfers
+    assert without.task is not None and without.task.payload_set["action"] == "REST"
