@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261124-FRONTEND-LINT-IS-RED-ON-MAIN-AND-CI-DOES-NOT-RUN-IT
-phase: inprogress
+phase: done
 date: 2026-11-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Frontend lint is red on main (17 errors, 4 warnings), and CI's Frontend job does not run it
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -96,11 +96,20 @@ Re-measured 2026-12-24 (rpg-implementer-ubuntu-2, ubuntu host) on origin/main d9
 - unused eslint-disable directive (1 warning): visualAssets/MapHarness.tsx:61 (react-hooks/set-state-in-effect).
 
 - 2026-12-24 (rpg-implementer-ubuntu-2): this host has Node 20.19.4; vitest 5 cannot start its workers there ("Failed to start forks worker"). Local vitest, tsc and eslint ran under Node 24.24.0 fetched with `npx -p node@24` (no change to the shared .venv or system packages). CI uses Node 24.
+- 2026-12-24: testing-planner approved the lint step via rpg-planner-ubuntu: only that step, placed last after Build, no change to the job's name, `if` or `needs`, same PR, main merged before the planted error, both run ids in the PR body, and the PR body states the job runs only when files under frontend/ change.
 - 2026-12-24, rulings of rpg-planner-ubuntu: the Sidebar fix is accepted. Same triggers open the same tab; only the one-frame flash of the old tab goes (the one visible difference). The minimap offset now uses the real container size from the first painted frame; the old code used the map centre while the container was not yet mounted (matters only when the minimap is zoomed in). The test.yml step waits for testing-planner's answer via lead-planner.
 - Fixes by rule: react-hooks/refs, GameCanvas.tsx selectedEntRef written in a layout effect, container size measured in a layout effect with the offset memo's deps, cursor written to the element on each commit; InspectPanel.tsx FixedTooltip placed from the trigger's box in a layout effect; useCanvas.ts unused selectedEntRef deleted. exhaustive-deps: App.tsx destructures selectEntity; useCanvas.ts adds selectedEnt and isDraggingRef. set-state-in-effect: Sidebar.tsx adjusts state during render. only-export-components: contexts/gameMetadataContext.ts (context), contexts/useMetadata.ts (hook), MetadataContext.tsx (provider). no-unused-vars: `catch {`. no-explicit-any: typed in the test. MapHarness.tsx: the unused eslint-disable directive removed.
 
 ## Test Summary
+- `npx eslint .` in frontend/: 0 problems (was 21). `npx tsc -b --noEmit`: 0. vitest, one worker, the test files of the touched components: 7 files, 80 passed. All under Node 24.24.0.
+- tests/static files that read .github/workflows/test.yml: 170 passed.
+- Acceptance 3: with a planted `any` (frontend/src/lintProbe.ts, commit b06a97ad0) the Frontend job of run 51508373178 failed at "Lint" while "Test" and "Build" passed; reverted in 911d8e5a2. The green run on the final head is cited in the PR body.
+- CI on the PR runs the full vitest suite and the build (acceptance 2).
 
 ## Files Changed
+- frontend/src/App.tsx, components/{GameCanvas,InspectPanel,Sidebar,BuildingPanel,ClassHallPanel,LootPanel}.tsx, contexts/MetadataContext.tsx, new contexts/gameMetadataContext.ts and contexts/useMetadata.ts, hooks/{useCanvas,useSimulation}.ts, test/{MetadataContext,useSimulation}.test.tsx, visualAssets/MapHarness.tsx
+- .github/workflows/test.yml (Frontend job: Lint step, last)
 
 ## Completion Summary
+- Frontend lint exits 0: the 21 problems are fixed in the code, with no rule changed and no eslint-disable added. CI's Frontend job runs `npm run lint` last, after Build, and fails on a lint error (shown once, reverted). The job is path-filtered: it runs, and so checks lint, only when files under frontend/ change.
+- Visible differences, accepted by rpg-planner-ubuntu: the sidebar's one-frame flash of the old tab is gone; the minimap offset uses the real container size from the first painted frame.
