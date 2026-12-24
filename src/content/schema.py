@@ -336,6 +336,16 @@ class FactionDefinition(CatalogBaseDefinition):
         return v.upper()
 
 
+class OpenJobSettings(BaseModel):
+    """What a job a body may take up declares about itself (item 6 stage R3c)."""
+    model_config = ConfigDict(extra="forbid")
+
+    order: int = Field(..., description="Position in the job list. It only serves the job change's first-fit pick: the first job in this order with a free slot and enough aptitude wins.")
+    density: float = Field(..., gt=0, description="Target bodies in this job per 100x100 area of a region")
+    aptitude_attribute: Literal["strength", "agility", "vitality", "endurance", "intelligence", "spirit", "wisdom", "perception", "charisma"] = Field(..., description="The attribute a job change asks for")
+    personality_trait: Literal["greed", "bravery", "sociability", "industry"] = Field(..., description="The personality trait that leans a body coming of age towards this job")
+
+
 class RoleDefinition(CatalogBaseDefinition):
     """Schema for Entity Role definitions."""
     role_family: str = Field(..., description="Family class (e.g., combatant, worker, civilian)")
@@ -346,6 +356,17 @@ class RoleDefinition(CatalogBaseDefinition):
     compatible_traits: List[str] = Field(default_factory=list)
     guild_affinity: Optional[str] = Field(None, description="The guild hall (a building catalog id with hosts_guild) this occupation is drawn to: the join scorer reads it, never the occupation id (item 8 JOIN, owner Q1 = A). None = drawn to no guild.")
     open_job: bool = Field(False, description="A body may take this occupation during a run (a job change or coming of age). At most one open job per legacy_engine_role (CAT-REL-021); read through src/content/open_job.py (item 8 stage 8a).")
+    job: Optional[OpenJobSettings] = Field(None, description="Settings of an open job; declared exactly when open_job is true.")
+    fills_job: Optional[str] = Field(None, description="The open_job role whose slots a body of this occupation fills: headcounts and a parent's example count it (CAT-REL-022).")
+    may_take_open_job: bool = Field(False, description="A body of this occupation may change to an open job or take one on coming of age.")
+    goal_utility_boosts: Dict[Literal["harvesting"], float] = Field(default_factory=dict, description="Extra utility this occupation gives a project of that kind")
+
+    @model_validator(mode="after")
+    def validate_job_settings(self) -> "RoleDefinition":
+        """Refuse an open job with no settings, and settings on a role that is not one."""
+        if self.open_job != (self.job is not None):
+            raise ValueError("a role declares 'job' exactly when it declares 'open_job: true'")
+        return self
 
     @field_validator("legacy_engine_role")
     @classmethod

@@ -99,7 +99,7 @@ def _build_hero_with_active_system_b_lock(current_score: float, current_resistan
     b.replace_combat(CombatComponent(hp=90, max_hp=100, atk=10, def_stat=2))
     b.replace_biological(BiologicalComponent(hunger=0.0, sleep_debt=0.0))
     p = PersonalityComponent(greed=0.5, bravery=0.5, sociability=0.5, industry=0.5)
-    b.identity(evolution_level=1, personality=p)
+    b.identity(evolution_level=1, personality=p, occupation="hero")
 
     obj = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target=None, target_position=None, status=ObjectiveStatus.UNRESOLVED, blocker_ids=[])
     proj = ProjectState(
@@ -238,23 +238,19 @@ def test_zero_regression_human_practical_humanoid_hero_archetype_native():
 
 def test_zero_regression_human_practical_humanoid_hero_legacy_guard_shape():
     """TCK-20260810-COGNITION-PROFILE-ADVENTURE-ELIGIBILITY Step 7: a hero spawned via the
-    hero_adventurers world module's real shape (WorldEntitySpawner._spawn_legacy_guard,
-    src/worldassembly/entity_spawner.py:118-127) has NO cognition_profile_id key and an
-    explicitly-None role_id in identity.properties -- the confirmed real-corpus gap
-    (investigation.md Risk 1). This is the single highest-value zero-regression test: it fails
-    loudly if the Tier-3 EntityRole.HERO -> 'hero' role default fallback is missing or wrong,
-    since both of the only two real corpus worlds with ENABLE_ADVENTURE_ROUTING on today spawn
-    heroes through exactly this shape.
+    hero_adventurers world module's real shape (WorldEntitySpawner._spawn_legacy_guard) has NO cognition_profile_id key: its profile is the default of its
+    occupation, which is adventuring (item 6 stage R3c).
 
     Migrated (see test_zero_regression_human_practical_humanoid_hero_archetype_native's own
     migration note for the last_defer_reason -> metadata rationale)."""
     b = V2EntityBuilder(1)
     b.identity(
         role=0,  # EntityRole.HERO
+        occupation="hero",
         properties={
             "archetype_id": None,
             "species_id": None,
-            "role_id": None,
+            "role_id": "hero",
             "faction_id": None,
         },
     )

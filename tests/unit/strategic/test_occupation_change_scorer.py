@@ -38,7 +38,8 @@ def _citizen(eid: int = 1, pos: tuple = (5.0, 5.0), **identity_kwargs):
 
 
 def _worker_entity(eid: int, role: int, pos: tuple = (2.0, 2.0)):
-    return V2EntityBuilder(eid).kind("npc").location(*pos).identity(role=role).build()
+    occupation = {EntityRole.SHOPKEEPER: "shopkeeper", EntityRole.WORKER: "worker", EntityRole.GUARD: "guard"}[role]
+    return V2EntityBuilder(eid).kind("npc").location(*pos).identity(role=role, occupation=occupation).build()
 
 
 def _state(entities=None, regions=None, tick=0):

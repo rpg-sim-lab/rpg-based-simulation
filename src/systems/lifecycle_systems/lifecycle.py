@@ -1,13 +1,13 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Dict, List, Optional
 from dataclasses import replace
+from src.ai.job_eligibility import may_take_open_job
 from src.content.open_job import open_job_of
 from src.core.updates import StateUpdate, EntityUpdate, LifecycleUpdate, InventoryUpdate, IdentityUpdate
 from src.core.update_models.strategic import StrategicUpdate
 from src.core.strategic import end_live_on_death, ended_blocker_stamps
 from src.core.state import LifeStage
 from src.core.death_cause import DeathCause, DeathRecord, death_cause_of
-from src.core.enums import EntityRole
 from src.core.region_resolution import resolve_region_among
 from src.ai.life_stage import LifeStageService
 from src.ai.coming_of_age import choose_archetype, is_excluded_no_birth_record
@@ -292,17 +292,15 @@ class LifecycleSystem:
                         ent_upd = ent_upd.merge(elder_update)
 
                 # Coming of Age archetype-choice roll (TCK-20260902-COMING-OF-AGE-ARCHETYPE-
-                # CHOICE, idea 34). The entity.identity.role == EntityRole.CITIZEN gate is
-                # required, not optional: without it this branch would also fire for a
-                # MONSTER-role CHILD (a newborn of a MONSTER mother, build_newborn in
-                # src/entities/archetype_factory.py), which has a birth record and so is not
-                # excluded by is_excluded_no_birth_record() -- overwriting role_set there
-                # would produce an incoherent MONSTER_HORDE-faction entity with a citizen
-                # occupation.
+                # CHOICE, idea 34). may_take_open_job is required, not optional: without it this
+                # branch would also fire for a MONSTER-role CHILD (a newborn of a MONSTER
+                # mother), which has a birth record and so is not excluded by
+                # is_excluded_no_birth_record() -- a job would make it an incoherent
+                # MONSTER_HORDE-faction entity with a citizen occupation.
                 if (
                     target_stage == LifeStage.ADULT
                     and entity.identity.life_stage == LifeStage.CHILD
-                    and entity.identity.role == EntityRole.CITIZEN
+                    and may_take_open_job(entity.identity)
                 ):
                     if not is_excluded_no_birth_record(entity):
                         ent_upd = _with_first_job(ent_upd, choose_archetype(entity, state))

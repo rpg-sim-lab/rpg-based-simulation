@@ -3,25 +3,16 @@ from typing import Optional, Tuple
 
 from src.ai.goals.base import GoalScorer, GoalScore
 from src.core.state import EntityState, AuthoritativeState
-from src.core.enums import EntityRole
+from src.ai.job_eligibility import may_take_open_job
+from src.content.occupation_roles import job_filled_by, open_job_candidates
 from src.core.strategic import GoalKind, ProjectKind, ObjectiveKind
-from src.world.occupation_config import BASE_OCCUPATION_DENSITY, MIN_OCCUPATION_SLOTS
-
-# TCK-20260824-OCCUPATION-CHANGE-TRIGGER, Design Decision #2: role -> attribute family mapping,
-# one work family per role (trade for SHOPKEEPER, labour for WORKER, fighting for GUARD) rather than
-# an arbitrary pairing. Fixed evaluation order also doubles as the destination-role priority order.
-_CANDIDATE_ROLES: Tuple[int, ...] = (EntityRole.SHOPKEEPER, EntityRole.WORKER, EntityRole.GUARD)
-_ROLE_APTITUDE_ATTR = {
-    EntityRole.SHOPKEEPER: "charisma",
-    EntityRole.WORKER: "endurance",
-    EntityRole.GUARD: "strength",
-}
+from src.world.occupation_config import MIN_OCCUPATION_SLOTS
 
 
 class OccupationChangeGoalScorer(GoalScorer):
     """
-    GoalScorer for a CITIZEN entity taking an open, skill-matched civilian job
-    (SHOPKEEPER/WORKER/GUARD), registered under GoalKind.OCCUPATION_CHANGE as one candidate among
+    GoalScorer for a body whose occupation may take up work, taking an open, skill-matched job
+    (the roles the catalog declares open_job), registered under GoalKind.OCCUPATION_CHANGE as one candidate among
     many in tier 5 of StrategicIntelligenceSystem.evaluate_strategic_intent()
     (src/systems/strategic_systems/intelligence.py). Structured to mirror
     RegionStabilizationGoalScorer exactly -- see plan.md TCK-20260824-OCCUPATION-CHANGE-TRIGGER,
@@ -29,7 +20,7 @@ class OccupationChangeGoalScorer(GoalScorer):
     """
 
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        if entity.identity.role != EntityRole.CITIZEN:
+        if not may_take_open_job(entity.identity):
             return GoalScore(kind=GoalKind.OCCUPATION_CHANGE, utility=0.0, target_id=None)
 
         from src.engine.legality import LegalityServiceV2
@@ -38,30 +29,30 @@ class OccupationChangeGoalScorer(GoalScorer):
         if region is None:
             return GoalScore(kind=GoalKind.OCCUPATION_CHANGE, utility=0.0, target_id=None)
 
-        # Single pass over all entities, tallying live headcount per candidate role whose own
-        # region matches this entity's region -- bounds the scan to one pass regardless of how
-        # many of the 3 roles are checked (same per-entity-per-tick cost class as
-        # RegionStabilizationGoalScorer/spawn.py's own region lookups).
-        counts = {role: 0 for role in _CANDIDATE_ROLES}
+        # Single pass over all entities, tallying the live headcount per open job in this body's
+        # own region -- bounds the scan to one pass however many jobs are checked (same
+        # per-entity-per-tick cost class as RegionStabilizationGoalScorer).
+        jobs = open_job_candidates()
+        counts = {job.role_id: 0 for job in jobs}
         for other in state.entities.values():
-            if not other.combat.alive or other.identity.role not in counts:
+            if not other.combat.alive:
+                continue
+            filled = job_filled_by(other.identity.occupation)
+            if filled not in counts:
                 continue
             other_region = LegalityServiceV2.get_region_for_position(other.navigation.position, state)
             if other_region is not None and other_region.id == region.id:
-                counts[other.identity.role] += 1
+                counts[filled] += 1
 
         xmin, ymin, xmax, ymax = region.bounds
         area = (xmax - xmin) * (ymax - ymin)
 
         dest_role: Optional[int] = None
-        for role in _CANDIDATE_ROLES:
-            target_count = max(
-                MIN_OCCUPATION_SLOTS,
-                int((area / 10000.0) * BASE_OCCUPATION_DENSITY[role]),
-            )
-            skill_ok = getattr(entity.attributes, _ROLE_APTITUDE_ATTR[role]) >= 5
-            if counts[role] < target_count and skill_ok:
-                dest_role = role
+        for job in jobs:
+            target_count = max(MIN_OCCUPATION_SLOTS, int((area / 10000.0) * job.density))
+            skill_ok = getattr(entity.attributes, job.aptitude_attribute) >= 5
+            if counts[job.role_id] < target_count and skill_ok:
+                dest_role = job.legacy_role
                 break
 
         if dest_role is None:

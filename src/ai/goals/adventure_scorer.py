@@ -2,11 +2,11 @@ from __future__ import annotations
 from typing import Dict, Optional, Tuple
 
 from src.ai.goals.base import GoalScorer, GoalScore
+from src.content.occupation_roles import is_adventuring, role_of
 from src.core.state import EntityState, AuthoritativeState
-from src.core.enums import EntityRole
 from src.core.strategic import GoalKind
 from src.domains.adventure.schema import RouteFamily
-from src.engine.behavior_consumers import get_cognition_profile_definition, get_role_definition
+from src.engine.behavior_consumers import get_cognition_profile_definition
 from src.observability.active_decision_trace import get_active_writer as _get_active_writer
 
 # Per-process cache of cognition_profile_id -> supports_adventure_routing, shared across all
@@ -40,31 +40,14 @@ def _resolve_cognition_profile_id(entity: EntityState) -> Optional[str]:
 
     Tier 1: explicit identity.properties["cognition_profile_id"] (archetype-native spawn path,
     ArchetypeEntityFactory.build_entity, src/entities/archetype_factory.py:56-57) always wins.
-    Tier 2: identity.properties["role_id"] -> RoleDefinition.default_cognition_profile, mirroring
-    EntityArchetypeResolver._resolve_from_definition's own archetype-or-role-default pattern
-    (src/content/resolver.py:460-462).
-    Tier 3: entities spawned via the hero_adventurers world module (WorldEntitySpawner
-    ._spawn_legacy_guard, src/worldassembly/entity_spawner.py:101-141, fed by the no-archetype_id
-    else-branch of ProfileResolutionEngine.resolve(), src/worldassembly/resolver.py:1020-1032)
-    have BOTH cognition_profile_id and role_id absent/None in identity.properties -- confirmed by
-    direct read this session (ResolvedEntityProfile.role_id defaults to None, and the else-branch
-    never sets it). identity.role (the legacy EntityRole enum) is still reliably HERO for these
-    entities (RoleSemanticsService.get_legacy_entity_role), so fall back through the enum for
-    this one evidenced real-corpus gap only.
+    Tier 2: the default cognition profile of the entity's occupation, only when that occupation
+    is an adventuring one. A body with another occupation, or none, gets no profile here.
     """
-    props = entity.identity.properties  # always a dict, never None: src/core/state.py:490
-    explicit = props.get("cognition_profile_id")
+    explicit = entity.identity.properties.get("cognition_profile_id")  # always a dict, never None
     if explicit:
         return explicit
-    role_id = props.get("role_id")
-    if role_id:
-        role_def = get_role_definition(role_id)
-        if role_def and role_def.default_cognition_profile:
-            return role_def.default_cognition_profile
-    if entity.identity.role == EntityRole.HERO:
-        role_def = get_role_definition("hero")
-        if role_def and role_def.default_cognition_profile:
-            return role_def.default_cognition_profile
+    if is_adventuring(entity.identity.occupation):
+        return role_of(entity.identity.occupation).default_cognition_profile
     return None
 
 
@@ -120,15 +103,6 @@ class AdventureGoalScorer(GoalScorer):
         # _supports_adventure_routing() above -- not gated behind ENABLE_ADVENTURE_ROUTING or
         # any other flag (see docs/parity_ledger/strategic_cognition.yaml STRAT-252).
         #
-        # faction_directives is NOT threaded through here: unlike the deleted phase's apply(),
-        # which received it as a pipeline-level artifact computed earlier in the same tick by
-        # FactionDecisionPhase.execute() (pipeline.py:181), there is no `state.faction_directives`
-        # attribute for this GoalScorer.score(entity, state) call signature to read.
-        # decide()'s own faction_directives parameter already defaults to None (service.py:36),
-        # so passing None here is a disclosed, intentional simplification -- live and current,
-        # not a placeholder awaiting a follow-up wiring ticket. See
-        # docs/mechanics/04_strategic_cognition.md §6.10 and docs/systems/faction_contract.md
-        # for the full disclosure of what this means for faction-directive urgency scoring.
         opportunities = (
             ResourceOpportunityProvider.get_opportunities(entity, state)
             + ServiceOpportunityProvider.get_opportunities(entity, state)
@@ -167,7 +141,6 @@ class AdventureGoalScorer(GoalScorer):
             candidates,
             tick=state.tick,
             resource_nodes=known_nodes_view(state, entity),  # M1 item 4 S2a: the nodes this subject knows, never the world's map
-            faction_directives=None,
             culture_state=culture_state,
             legend_fact=legend_fact,
             belief_institutions=belief_institutions,

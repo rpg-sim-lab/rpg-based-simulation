@@ -10,7 +10,7 @@ import pytest
 
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.open_job import open_job_of
-from src.content.schema import RoleDefinition
+from src.content.schema import OpenJobSettings, RoleDefinition
 from src.content.validator import open_job_issues
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
@@ -24,7 +24,8 @@ DESTINATIONS = (EntityRole.SHOPKEEPER, EntityRole.WORKER, EntityRole.GUARD)
 
 
 def _role(role_id: str, legacy: str, open_job: bool = True) -> RoleDefinition:
-    return RoleDefinition(id=role_id, display_name=role_id, role_family="labor", legacy_engine_role=legacy, open_job=open_job)
+    return RoleDefinition(id=role_id, display_name=role_id, role_family="labor", legacy_engine_role=legacy, open_job=open_job,
+                          job=OpenJobSettings(order=1, density=1.0, aptitude_attribute="strength", personality_trait="bravery") if open_job else None)
 
 
 def _catalog(*roles: RoleDefinition) -> SimpleNamespace:
