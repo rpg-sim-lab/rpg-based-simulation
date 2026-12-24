@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
-phase: open
+phase: done
 date: 2026-12-24
 tags: [observability, reporting]
 ---
@@ -15,7 +15,7 @@ tags: [observability, reporting]
 A run writes where every body is, each tick, to one small file (the review record)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -157,4 +157,4 @@ Commit 1: tests/unit/observability (not slow) 1460 passed, 2 failed (same duckdb
 - agent-working/agent-monitoring/data/2026-W52/ (monitoring shard)
 
 ## Completion Summary
-An opt-in review record (`OBS_REVIEW_RECORD` or `--review-record`) writes `data/runs/<run_id>/review_record.jsonl` from the cause record's per-tick hook in every governor and observability mode: a header with the static world, a body row per body, full keys every 100 ticks and after any loss, a changed-fields row every tick, typed arrival/death/gone/fight marks, and a footer with counts and the close reason (shutdown or size_cap). It shares the cause record's writer and death logic (commit 1), writes no state and is read by nothing in the simulation. Criterion 10 (cost on a gate world) is still to be measured before the PR.
+An opt-in review record (`OBS_REVIEW_RECORD` or `--review-record`) writes `data/runs/<run_id>/review_record.jsonl` from the cause record's per-tick hook in every governor and observability mode: a header with the static world, a body row per body, full keys every 100 ticks and after any loss, a changed-fields row every tick, typed arrival/death/gone/fight marks, and a footer with counts and the close reason (shutdown or size_cap). It shares the cause record's writer and death logic (commit 1), writes no state and is read by nothing in the simulation. Criterion 10: no cost found; the on-off difference is smaller than the host's own drift of about 5%, so a cost under that would not show; 1.05 MB per 1,000 ticks on a 74-body world (Test Summary).
