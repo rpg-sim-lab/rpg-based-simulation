@@ -231,6 +231,8 @@ mechanisms:
       - src/engine/decision/threat_reading.py::ThreatReading
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::in_place_survival_update
+      - src/strategy/resting_in_place.py::walk_left_over
+      - src/strategy/resting_in_place.py::end_walk
       - src/engine/tactical_avoid.py::avoid_what_can_eat_me
       - src/engine/tactical_hold.py::leash_return_update
       - src/engine/sleep_debt.py::collapse_update
