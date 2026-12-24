@@ -72,7 +72,7 @@ tools/delivery/pr_render.py, tests/tools/test_delivery_pr_render.py
 None.
 
 ## Problem
-A PR body names tickets the PR does not touch. `--check` agrees with the wrong text, because it uses the same functions.
+A PR body names tickets the PR does not touch (`tools/delivery/pr_render.py:120`, `:138` and `:147` at 6d9c776a4). `--check` agrees with the wrong text, because it uses the same functions.
 
 ## Approach
 Take the paths that are in both diffs.
