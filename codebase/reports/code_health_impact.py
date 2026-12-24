@@ -111,7 +111,7 @@ ARCHITECTURE_RULE_PATH_PREFIXES = {
         "src/worldbuilding",
         "src/worldmodules",
     ),
-    "test_phase18_cognition_migration_linter.py": (
+    "test_cognition_state_has_no_flat_fields.py": (
         "src/cognition",
         "src/core/state.py",
     ),
@@ -121,8 +121,8 @@ ARCHITECTURE_RULE_PATH_PREFIXES = {
         "src/observability",
         "src/systems",
     ),
-    "test_phase19_hot_path_safety_contract.py": ("src/engine", "src/observability"),
-    "test_phase19_observability_boundaries.py": ("src/engine", "src/observability"),
+    "test_hot_path_safety_contract.py": ("src/engine", "src/observability"),
+    "test_observability_import_boundaries.py": ("src/engine", "src/observability"),
     "test_phase_domain_permissions.py": ("src/engine", "src/domains"),
 }
 

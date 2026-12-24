@@ -194,7 +194,7 @@ All other services return computed scalars or classification dicts — they prod
 | `tests/unit/domains/commitment/test_reputation_update_service.py` | Label deltas per event_kind; clamping to [0.0, 1.0]; unrecognised event no-op; immutability |
 | `tests/unit/domains/commitment/test_commitment_route_impact.py` | Route bias boost formula; partner fit penalty with betrayer/reliable labels; max(0.0) floor |
 | `tests/integration/scenarios/test_phase15_commitment_reputation_scenarios.py` | Scenario-level: greedy desertion cascade → betrayal reputation → partner fit penalty; survival abandonment with no penalty; `QuestKind.ESCORT` completion → `successful_escort` reputation update via `QuestResolutionSystem.enforce()`; regression guard that this write preserves `MemoryUpdatePhase`'s same-tick `cognition_bundle_set` staging |
-| `tests/integration/scenarios/test_phase18_cognition_hierarchy_e2e.py` | End-to-end: commitment pressure gating cooperation decisions in full cognition hierarchy |
+| `tests/integration/scenarios/test_cognition_hierarchy_e2e.py` | End-to-end: commitment pressure gating cooperation decisions in full cognition hierarchy |
 
 ---
 

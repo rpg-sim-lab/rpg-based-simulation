@@ -536,6 +536,12 @@ class CatalogRepository(ProfileLookups):
                     setattr(self, spec.repository_index, results)
                 record_counts[spec.family] = len(results)
 
+        if strict:  # before the cross-checks below: they would report a family that did not load as an undeclared reference, and hide the file
+            if missing_required_files:
+                raise ValueError(f"Missing required catalog files: {missing_required_files}")
+            if schema_errors:
+                raise ValueError(f"Schema validation errors found: {schema_errors}")
+
         check_reproduction_profiles(self)
         check_risen_profiles(self)
 
@@ -565,10 +571,6 @@ class CatalogRepository(ProfileLookups):
 
         # Strict checks
         if strict:
-            if missing_required_files:
-                raise ValueError(f"Missing required catalog files: {missing_required_files}")
-            if schema_errors:
-                raise ValueError(f"Schema validation errors found: {schema_errors}")
             if duplicate_ids:
                 raise ValueError(f"Duplicate IDs detected: {duplicate_ids}")
             if ignored_files:

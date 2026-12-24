@@ -5,7 +5,7 @@ Architecture guard (TCK-20260811-THREAT-RESOLVED-ARBITER-RELOCATION): all real p
 call sites of StrategicIntelligenceSystem.evaluate_project_switch() must thread `state`
 through, so the STRAT-236 threat-resolved early-release check can run wherever it's called.
 Mirrors the AST-walk pattern already used in
-tests/unit/domains/adventure/test_phase3_project_switch_routing_guard.py.
+tests/unit/domains/adventure/test_adventure_project_switch_routing_guard.py.
 
 Migrated by TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE (plan.md Step 5 item 3):
 AdventureDecisionPhase.apply() no longer exists, so only evaluate_strategic_intent()'s own

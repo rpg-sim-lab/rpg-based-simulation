@@ -100,7 +100,7 @@ def _no_hard_law_violation(caplog):
     assert not [r.getMessage() for r in caplog.records if "Hard Law Violation" in r.getMessage()]
 
 
-@pytest.mark.xfail(strict=True, reason="TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT invariant A7: a need path yields to a present threat; today the gold-0 worker's forage walk leads it into the hitter it was avoiding (its `_preconditions` fail: the raider is within reach)")
+@pytest.mark.xfail(strict=True, reason="TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE (first filed as invariant A7): a need path yields to a present threat; today the gold-0 worker's forage walk leads it into the hitter it was avoiding (its `_preconditions` fail: the raider is within reach). It fails at a precondition (`_preconditions`: the raider is within reach, t24), not yet at this claim")
 def test_a_starving_wounded_worker_with_no_gold_is_not_fed_and_does_not_walk_into_the_hitter_it_was_avoiding(caplog):
     """Owner-approved claim (#715 answer 7080142180 to ask 7079540676, item ii): "A starving body with no gold beside an inn is NOT served a meal: there is no free relief (D73, #781). Its hunger pull goes to
     its next open way (SURV-07: earn, or seek work), and it still weighs the threat as before. It does not eat for free, and it does not walk into a hitter it was already avoiding to get there."

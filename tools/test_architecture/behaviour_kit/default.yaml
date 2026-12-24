@@ -15,7 +15,7 @@ cells:
     repeats: 3
 anchor_sample: []      # SimQ anchor keys; empty until the SimQ stage ticket
 tests:                 # the tests stage; a change here is a reviewed data edit, like the cell matrix
-  marker: "not extra_slow"   # @slow runs; only extra_slow stays out (owner #1093 7709730784)
+  marker: "not slow and not extra_slow"   # no @slow sweep per PR (owner #1093 8024911069); a job config may set "not extra_slow"
   workers: 1                 # pytest -n; the standing host rule is 1, rpg-planner may raise it per run
   pytest_args: [--resource-budget, large]
   red_rerun_cap: 40          # red ids classified against base; more than this is a STOP with the rest listed
