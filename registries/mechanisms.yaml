@@ -3857,6 +3857,7 @@ mechanisms:
       - src/ai/goals/report_answer.py::report_outcome
       - src/core/danger_report_objective.py::is_report_objective
       - src/core/danger_report_objective.py::has_new_report
+      - src/engine/side_defence.py::attacked_my_side
     verified:
       instrument: scenario
       verdict: observed
