@@ -99,6 +99,13 @@ def test_only_the_attacker_that_dealt_more_than_half_learns_the_kill(templates):
     assert _learned(after, A) == {"danger.wolf": ("low", "killed")} and _learned(after, C) == {}
 
 
+@pytest.mark.parametrize("first, second", [(A, C), (C, A)])
+def test_a_blow_counts_only_the_hp_the_victim_still_had_when_it_landed(templates, first, second):
+    state = _state(_body(templates, A), _body(templates, C), _body(templates, B, "wolf"))
+    after = _tick(state, (first, B, 60), (second, B, 60), dead=(B,))
+    assert _learned(after, first) == {"danger.wolf": ("low", "killed")} and _learned(after, second) == {}
+
+
 def test_a_costly_win_moves_the_level_up(templates):
     state = _state(_body(templates, A), _body(templates, B, "wolf"))
     after = _tick(state, (A, B, 100), (B, A, 60), dead=(B,))

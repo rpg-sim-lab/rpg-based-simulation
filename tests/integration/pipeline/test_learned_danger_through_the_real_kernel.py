@@ -12,13 +12,14 @@ from src.core.enums import Faction
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
+from src.engine.power_judgement import PowerBasis, judge_power
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 pytestmark = pytest.mark.integration
 
-WOLF, PERSON, TICKS = 1, 2, 10
+WOLF, PERSON, STRANGER, TICKS = 1, 2, 3, 10
 
 
 def _first_rating(concurrent: bool, person_hp: int):
@@ -50,6 +51,12 @@ def test_a_kill_moves_the_killers_belief_down_and_the_judgement_reads_it(concurr
     rating = after.entities[WOLF].self_model.knowledge.learned["danger.human"]
     assert rating.outcome == "killed"
     assert believed_danger_level(after.entities[WOLF], "human") == before - 1
+    # A stranger of the species: of the body it fought, a witted observer would read the true band instead of the belief.
+    stranger = replace(start.entities[PERSON], id=STRANGER)
+    held = judge_power(start.entities[WOLF], stranger, start)
+    learnt = judge_power(after.entities[WOLF], stranger, start)
+    assert held.basis is PowerBasis.KIND_BELIEF and learnt.basis is PowerBasis.KIND_BELIEF
+    assert learnt.base_band == held.base_band - 1 and learnt.perceived_band < held.perceived_band
     assert not after.entities[PERSON].combat.alive and not after.entities[PERSON].self_model.knowledge.learned
 
 

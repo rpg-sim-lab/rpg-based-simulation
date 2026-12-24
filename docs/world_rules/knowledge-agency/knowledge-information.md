@@ -291,14 +291,16 @@ seeding moved to the content layer by #420 (`753f98ea9`, no behaviour change). R
   `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER` (Lane A, later). Both are under the
   decision-core epic.
 
-**Scenarios:** two, one covered and one owed:
+**Scenarios:** two, both covered:
 - a subject facing a kind with no declared common knowledge records a neutral, uninformed
   estimate, and the record says so. **Covered** since #412 by
   `tests/unit/cognition/test_common_knowledge.py` (folk belief moves the estimate; an uninformed
   kind is neutral, with basis `UNINFORMED`);
 - a farmhand who has never fought sees a wolf and rates it dangerous at low confidence, then
   revises the rating after beating one. The first half is covered by the same tests. The
-  revision is **owed** with `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`.
+  revision is covered by `tests/unit/engine/test_kind_experience.py` and, through the real
+  kernel, `tests/integration/pipeline/test_learned_danger_through_the_real_kernel.py`
+  (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`).
 
 - **Amendment, how experience outweighs the prior (ruled by rpg-designer, 2026-11-17, Milestone 1's
   appraisal item).** A decisive encounter with a member of a kind (a kill, or losing more than half
@@ -306,6 +308,8 @@ seeding moved to the content layer by #420 (`753f98ea9`, no behaviour change). R
   that kind one level toward what happened, clamped to the declared levels; provenance
   "experience" outweighs "common knowledge". One fact per kind, the latest. This is the mechanism
   `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER` found missing. M1 items 2-6 rule text, drafts/rpg-designer-m1-items-2-6-rule-text.md sha256 800027b5; kernel spec docs/plans/systemic_world/m1_kernel_spec_items_2_6.md.
+  *As built, 2026-12-24 (Mechanics Bible ch04 §13.6):* the move goes no further than one band from the learner's own power. A kill counts only when the other dies of
+  combat and the learner's own damage against it in that fight is above half its max health, counting no damage beyond the health it had left.
 
 ---
 

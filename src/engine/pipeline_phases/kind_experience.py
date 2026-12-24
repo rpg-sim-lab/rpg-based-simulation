@@ -4,7 +4,8 @@ The single writer of EntityUpdate.learned_set, called by FightRecordPhase. It re
 no fight, mutates nothing and returns typed moves.
 
 - Loss: the damage taken from all opponents of one species in this fight is above ``decisive_hp_fraction`` of the learner's max hp.
-- Kill: an opponent dies of combat this tick and the learner's own damage against it in this fight is above that fraction of its max hp.
+- Kill: an opponent dies of combat this tick and the learner's own damage against it in this fight is above that fraction of its max hp. A blow of this
+  tick counts only the hp the victim still had when it landed, over all attackers, in the order FightRecordPhase applies them.
 - A kill moves the level one down while it is at or above the learner's own power band; a loss one up while it is at or below it.
 - One move per species per fight. A loss replaces a kill's move, from the level held before it.
 """
@@ -31,19 +32,34 @@ KILLED = "killed"
 HURT_BY = "hurt_by"
 
 
-def _killed_decisively(opponent: "FightOpponent", dealt_now: int, state: "AuthoritativeState", updates: Mapping[int, "EntityUpdate"],
-                       fraction: float) -> bool:
-    """True when ``opponent`` dies of combat this tick and the learner dealt more than ``fraction`` of its max hp to it in this fight.
+def _landed(me: int, victim: int, hp: int, blows: Tuple["FightBlow", ...]) -> int:
+    """The damage of ``me``'s blows on ``victim`` that found hp left, taking every attacker's blows in their order from ``hp``.
 
-    ``dealt_now`` is the learner's own damage against it this tick, already counted in ``opponent.dealt``."""
+    Blows resolve against start-of-tick hp; the tick's heals and hazard drain come from later phases, so none lands between two blows."""
+    left, mine = max(0, hp), 0
+    for blow in blows:
+        if blow.defender_id != victim:
+            continue
+        counted = min(blow.damage, left)
+        left -= counted
+        if blow.attacker_id == me:
+            mine += counted
+    return mine
+
+
+def _killed_decisively(me: int, opponent: "FightOpponent", dealt_now: int, state: "AuthoritativeState",
+                       updates: Mapping[int, "EntityUpdate"], fraction: float) -> bool:
+    """True when ``opponent`` dies of combat this tick and the learner ``me`` dealt more than ``fraction`` of its max hp to it in this fight.
+
+    ``dealt_now`` is the learner's own raw damage against it this tick, already counted in ``opponent.dealt``."""
     body = state.entities.get(opponent.opponent_id)
     upd = updates.get(opponent.opponent_id)
     if body is None or not body.combat.alive or upd is None or upd.combat is None:
         return False
     if upd.combat.alive_set is not False or upd.combat.outcome_kind not in TERMINAL_COMBAT_OUTCOME_KINDS:
         return False
-    # Blow damage is not capped at the target's hp, so this tick's damage to a dying body counts as at most the hp it had.
-    dealt = opponent.dealt - dealt_now + min(dealt_now, max(0, body.combat.hp))
+    # Blow damage is not capped at the target's hp, so this tick's part is replaced by what each blow found left.
+    dealt = opponent.dealt - dealt_now + _landed(me, body.id, body.combat.hp, upd.combat.fight_blows)
     return dealt > fraction * body.combat.max_hp
 
 
@@ -89,7 +105,7 @@ def _body_moves(learner: "EntityState", record: "FightRecord", state: "Authorita
         prior = next((m for m in record.moves if m.subject == species), None)
         # A loss is only crossed by a blow, so a tick with none teaches no loss.
         lost = bool(blows) and sum(o.taken for o in opponents) > fraction * learner.combat.max_hp
-        killed = any(_killed_decisively(o, dealt_now.get(o.opponent_id, 0), state, updates, fraction) for o in opponents)
+        killed = any(_killed_decisively(learner.id, o, dealt_now.get(o.opponent_id, 0), state, updates, fraction) for o in opponents)
         outcome = _outcome(None if prior is None else prior.outcome, lost, killed)
         if outcome is None:
             continue

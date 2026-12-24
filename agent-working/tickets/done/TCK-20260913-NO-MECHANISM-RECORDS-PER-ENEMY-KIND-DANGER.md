@@ -248,6 +248,9 @@ Test sweep on the host queue (executed, q385, head 9172badd6): unit, integration
 Pre-PR run (executed, q390, head 0c4de78fe, main merged): 163 passed, 0 failed. Scenario: `tests/integration/pipeline/test_learned_danger_through_the_real_kernel.py`
 (real kernel, no feature flags, both executors) with a control where blows under the decisive fraction teach nothing; plus the five changed unit test files.
 
+Review notes fixed (PR #1275, comment 8025906028): a blow counts toward a kill only for the hp the victim still had when it landed, over all attackers in apply
+order (new unit test, both orders); the real-kernel kill test now checks that the judgement of a stranger of the species drops one band.
+
 ## Files Changed
 - `data/content/strategy/power_settings.yaml`
 - `docs/cognition/capability_and_knowledge_contract.md`

@@ -1814,7 +1814,7 @@ mechanisms:
         `InformationBeliefPhase` belongs to `belief_cycle`, not here. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/
   - id: knowledge_model
     layer: entity
-    summary: "What a creature knows about the world and its dangers. Starting knowledge is given at spawn; keeping it up to date over time is switched off for now."
+    summary: "What a creature knows about the world and its dangers. Starting knowledge is given at spawn; a body's own decisive fights then change how dangerous it thinks a species is. Other knowledge is not kept up to date yet."
     systems: [cognition]
     depends_on: []
     state: gated
