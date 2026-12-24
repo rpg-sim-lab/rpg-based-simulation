@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3bafb548b8a73d1d42ad24c2a150259dc14e61ac",
+  "close_ts": "2026-12-24T14:44:15Z",
+  "closure_id": "TCK-20261224-THE-PINNED-UV-VERSIONS-WRITE-AN-OLDER-LOCK-FORMAT-THAN-DEPENDABOT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THE-PINNED-UV-VERSIONS-WRITE-AN-OLDER-LOCK-FORMAT-THAN-DEPENDABOT",
+    "claude-TCK-20261224-THE-PINNED-UV-VERSIONS-WRITE-AN-OLDER-LOCK-FORMAT-THAN-DEPENDABOT-1798123453756"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "57015d8c-8517-4633-8675-b4b1602ef50a": "testing-implementer-2"
+  },
+  "session_ids": [
+    "57015d8c-8517-4633-8675-b4b1602ef50a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-PINNED-UV-VERSIONS-WRITE-AN-OLDER-LOCK-FORMAT-THAN-DEPENDABOT",
+  "tier": "standard",
+  "writer": "hand"
+}

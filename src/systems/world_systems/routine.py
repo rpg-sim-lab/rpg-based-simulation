@@ -3,6 +3,7 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import List, Optional
+from src.content.occupation_roles import role_of
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import ConcernState
 from src.core.enums import ReasonCode
@@ -110,16 +111,10 @@ class RoutineService:
     @staticmethod
     def get_role_utility_boost(entity: EntityState, project_kind: str) -> float:
         """
-        Returns a utility boost based on the entity's role identity.
+        Returns the utility boost the entity's occupation declares for this kind of project.
         """
-        from src.core.enums import EntityRole
-        role = entity.identity.role
-        pk = project_kind.upper()
-        
-        if role == EntityRole.WORKER and pk == "HARVESTING":
-            return 15.0
-            
-        return 0.0
+        role = role_of(entity.identity)
+        return role.goal_utility_boosts.get(project_kind.lower(), 0.0) if role is not None else 0.0
 
     @staticmethod
     def apply_role_based_biasing(entity: EntityState, projects: List[ProjectState], world_time: int) -> List[ProjectState]:

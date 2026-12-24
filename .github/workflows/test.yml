@@ -38,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
         run: |
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
         run: |
@@ -174,7 +174,7 @@ jobs:
       - name: Fetch the pre-record arm trees arm_child's controls need
         run: git fetch --no-tags --depth=1 origin 5ba65854c02ec9d132adb985a30b945fa8525d29 96db1f5e8ddedc685d4bf56aa367cec512045bb6
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # Split into one step per test directory, each with if: always(), so a failure names its
       # own directory via step conclusions alone -- readable even when raw logs are unreachable
@@ -337,7 +337,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
         run: |
@@ -382,7 +382,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project
       # TCK-20261003-CI-SPLIT-API-TOOLS-JOB: tests/tools (211 flat files, about 275-340 s of the old
       # 440-520 s `api-tools` job) is cut in two by file name. The two --ignore-glob patterns are
@@ -435,7 +435,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # Sibling of `tools-a-e` (TCK-20261003-CI-SPLIT-API-TOOLS-JOB); see the comment there for why
       # the two --ignore-glob patterns must stay complementary and how to rebalance them.
@@ -484,7 +484,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # Split into one step per test directory, each with if: always(), so a failure names its
       # own directory via step conclusions alone -- readable even when raw logs are unreachable
@@ -595,7 +595,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
         run: |
@@ -663,7 +663,7 @@ jobs:
       # `lint` group (ruff, complexipy), which the code-health tests invoke; the rest pass
       # --no-group lint.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
         run: |
@@ -701,7 +701,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
         run: |
@@ -999,7 +999,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # Perf, certification and arena stay serial (parallel load changes timings); the scenarios run in parallel. The second step runs even when the
       # first fails, and each writes its own junit file, merged below into the path the "Job summary" step reads.
@@ -1109,7 +1109,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - id: started
         run: echo "t=$(date +%s)" >> "$GITHUB_OUTPUT"
@@ -1134,7 +1134,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Fast lanes
         run: make lane-all-fast
@@ -1151,7 +1151,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # TCK-20261003-MYPY-BASELINE-ADVISORY, blocking since TCK-20261003-CODE-HEALTH-GATES-FLIP-BLOCKING: runs
       # `mypy src/ --config-file pyproject.toml` through mypy-baseline (codebase/baselines/mypy_baseline.txt) so only
@@ -1183,7 +1183,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project
       # jscpd runs through `npx` (version pinned by JSCPD_VERSION in the Makefile); same Node as the frontend job.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -1249,7 +1249,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project
       # The list is written to a temporary name and moved into place only when git succeeds: the shell creates the
       # redirect target before git runs, so a failed `git diff` would otherwise leave an empty file that reads as
@@ -1314,7 +1314,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: uv sync --locked --no-install-project --no-group lint
       - name: Post-close check

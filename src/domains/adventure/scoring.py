@@ -17,10 +17,10 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Any, Dict, Optional
 
+from src.content.occupation_roles import is_adventuring
 from src.cognition.capability_estimate import CapabilityContext, CapabilityEstimateService
 from src.core.state import EntityState, ResourceNodeState
 from src.domains.adventure.schema import RouteFamily, AdventureRouteOption
-from src.engine.faction_constants import COMMISSION_QUEST
 
 if TYPE_CHECKING:
     from src.core.models.quests import QuestOpportunity
@@ -64,7 +64,6 @@ class AdventureRouteScorer:
         resource_nodes: Optional[Dict[int, ResourceNodeState]] = None,
         quest_registry: Optional[Dict[str, "QuestOpportunity"]] = None,
         group: Optional["GroupRecord"] = None,
-        faction_directives: Optional[list] = None,
         progression_plan: Optional["ProgressionPlan"] = None,
         culture_state: Optional["CultureState"] = None,
         legend_fact: Optional["LegendFact"] = None,
@@ -107,7 +106,7 @@ class AdventureRouteScorer:
 
         Optional group context enables class-synergy multipliers (SOC-229):
           - WARRIOR + MAGE both present in group.roles → HUNT_WEAK_ENEMY score ×1.15
-          - Entity is EntityRole.HERO                 → QUEST_OPPORTUNITY score ×1.10
+          - Entity has an adventuring occupation     → QUEST_OPPORTUNITY score ×1.10
 
         For GATHER_RESOURCE/CRAFT_UPGRADE routes with a resolvable capability key,
         confidence_bonus is computed from CapabilityEstimateService.estimate() instead
@@ -184,15 +183,6 @@ class AdventureRouteScorer:
             if key in needs:
                 urgency = max(urgency, needs[key].urgency)
 
-        # ── 2b. Faction Directive Urgency Adjustments ─────────────────────────
-        # Additive boosts applied when directives are provided (None = no boost).
-        if faction_directives is not None:
-            from src.core.enums import EntityRole as _ER
-            # HERO + quest: boost when any COMMISSION_QUEST directive active
-            if entity.identity.role == _ER.HERO and route.family == RouteFamily.QUEST_OPPORTUNITY:
-                if any(d.directive_kind == COMMISSION_QUEST for d in faction_directives):
-                    urgency += 3.0
-
         # ── 3. Expected Benefit & Risk Calculations ─────────────────────────
         benefit = route.expected_benefit
 
@@ -208,12 +198,9 @@ class AdventureRouteScorer:
                     benefit = benefit * depletion_fraction
 
         # ── QUEST_OPPORTUNITY capability matching ─────────────────────────────
-        # HERO entities score quests proportional to their capability match; every other body takes the route's own benefit.
+        # A body with an adventuring occupation scores quests by its capability match; every other body takes the route's own benefit.
         if route.family == RouteFamily.QUEST_OPPORTUNITY:
-            from src.core.enums import EntityRole
-            is_hero = entity.identity.role == EntityRole.HERO
-
-            if is_hero:
+            if is_adventuring(entity.identity):
                 capability_match = 0.0
                 opportunity = None
                 if quest_registry is not None and route.quest_id is not None:
@@ -421,7 +408,6 @@ class AdventureRouteScorer:
         # ── 8. Class-Synergy Multipliers (SOC-229) ───────────────────────────
         # Applied only when group context is provided.  Read-only — no mutation.
         if group is not None:
-            from src.core.enums import EntityRole
             roles_set = set(group.roles.values())
 
             # WARRIOR + MAGE pair: boost combat (HUNT_WEAK_ENEMY) routes by 15 %
@@ -432,10 +418,10 @@ class AdventureRouteScorer:
             ):
                 final_score = round(final_score * 1.15, 4)
 
-            # HERO entity: boost quest-opportunity routes by 10 %
+            # Adventuring occupation: boost quest-opportunity routes by 10 %
             if (
                 route.family == RouteFamily.QUEST_OPPORTUNITY
-                and entity.identity.role == EntityRole.HERO
+                and is_adventuring(entity.identity)
             ):
                 final_score = round(final_score * 1.10, 4)
 
@@ -455,7 +441,7 @@ class AdventureRouteScorer:
         # ── 9b. Personal Dependents Route Bias (SOC-262) ─────────────────────────
         # Reads entity.lifecycle.dependent_entity_ids directly (never a new optional scorer
         # parameter) -- entity is the only argument confirmed unconditionally passed at every
-        # live call site (service.py:74, adventure_scorer.py:138); group/faction_directives are
+        # live call site (service.py:74, adventure_scorer.py:138); group is
         # not always threaded through and must not be the read source (see plan.md Decision 2).
         dependent_bias = 0.0
         if entity.lifecycle.dependent_entity_ids:
