@@ -9,7 +9,7 @@ from src.core.state import BuildingState, ResourceNodeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.interruption import wakes_now
 from src.engine.known_places import with_known_places
-from src.engine.service_prices import REST_PRICE_GOLD
+from src.engine.service_prices import EAT_PRICE_GOLD, REST_PRICE_GOLD
 from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
 from src.systems.strategic_systems.intelligence import _rank_tier5_candidates
 from tests.helpers.scenario import run_with_control
@@ -204,7 +204,7 @@ def test_a_woken_lodger_that_picks_rest_again_sleeps_unbroken(bed):
 
 
 @pytest.mark.parametrize("bed", ["inn", "home"])
-def test_a_woken_lodger_with_gold_that_picks_rest_again_pays_no_second_time(bed):
+def test_a_woken_lodger_with_gold_is_charged_only_when_it_lies_down_again(bed):
     purse = 3 * REST_PRICE_GOLD
     run = run_with_control(lambda: _staged("human", lodges=True, bed=bed, hunger=PRESSING, food=False, debt=TIRED, gold=purse), ticks=100, observe=_bed_row, trace=_bed_and_wake,
                            stage_treatment=lambda state: state,
@@ -212,5 +212,11 @@ def test_a_woken_lodger_with_gold_that_picks_rest_again_pays_no_second_time(bed)
 
     assert _rests_again_after_a_wake(run.treatment.trace), "no rest was kept or chosen again after a wake"
     trace = [r[0] for r in run.treatment.trace]
-    changed = next((r for r in trace if r[0] != INN_ID or r[3] != purse or r[4] != trace[0][4]), None)
-    assert changed is None, f"the paid rest did not stand: {trace[0]} -> {changed}"
+    in_bed = [(a, b) for a, b in zip(trace, trace[1:]) if a[0] == INN_ID and b[0] == INN_ID and a[3] != b[3]]
+    assert not in_bed, f"gold left the purse in bed: {in_bed[0]}"
+    if bed == "home":   # no meal is sold at home: it stays where it lies and pays nothing more
+        assert all(r[0] == INN_ID and r[3] == purse for r in trace), trace[-1]
+    else:               # the inn is itself a way to food: up, one meal, one new bed
+        hunger = [r[1][1] for r in run.treatment.trace]
+        assert any(r[0] is None for r in trace) and hunger[0] and not hunger[-1], "it never got up and ate"
+        assert trace[-1][3] == purse - EAT_PRICE_GOLD - REST_PRICE_GOLD and trace[-1][0] == INN_ID, trace[-1]
