@@ -75,6 +75,7 @@ N/A: file names carry only a build-phase number, against #715 7181423761; no one
 Revert the commit of a batch.
 
 ## Implementation Notes
+CI at b415861e5 was red in Unit · infra: tests/mutation/baselines/src_systems_social_appraisal_v1.json listed a renamed file. With testing-planner's approval, the record's measurement is unchanged; two path lists (tests.files, selection.rule_files) follow a file rename.
 Left as written: docs/audits, docs/plans/archive, docs/brainstorm and docs/compliance/checklist.md (history), and the comment at codebase/structure/importlinter.toml:321 (testing-planner asked to leave the linter config alone). Also changed, on testing-planner's ask: "ignore_imports edges" to "ignored_imports edges" in the off-mode import test's docstring.
 
 ## Test Summary
