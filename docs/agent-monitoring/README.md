@@ -423,13 +423,13 @@ checks that the ticket's status and phase match its folder (done-checker skips t
 there exits 1. It also exits 1 when a record or done-checker fails, or a tool crashes; report-only findings are `WARN`. Each tool still runs on its own. Limit: any earlier hand-close run for the ticket id counts as
 already recorded, so record the second closure of a reopened ticket with `record_hand_orchestrated_closure.py` itself.
 
-## Host store for hook-written rows (parallel run)
+## Host store for hook-written rows
 
 The kinds that hooks write continually (`tools`, `manual_actions`, `context_over`, `precompact`, `reset_boundary`,
-`role_boundary`, `governing_edits`) are also written to `<git-common-dir>/agent-monitoring/data/<week>/`, with the same
-file names. One clone has one store, shared by its worktrees. Git still gets every row and every reader still reads git.
-The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `both` (now), `shards` to stop writing the store, or
-`store` (set only by TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY; see "Store-only rows" below).
+`role_boundary`, `governing_edits`) are written to a host store under `<git-common-dir>/agent-monitoring/`. One clone has
+one store, shared by its worktrees. The mode is `MODE` in `tools/agent-monitoring/monitoring_store.py`: `store` (now; see
+"Store-only rows" below), `both` (git shard plus a mirror under `data/`, the parallel run before the flip), or `shards`
+(git only). The command below compares the two sides of the `both` mode.
 
 ```
 python3 tools/agent-monitoring/monitoring_store_compare.py --since <ISO time the dual write reached this host> [--week <YYYY-Www>]

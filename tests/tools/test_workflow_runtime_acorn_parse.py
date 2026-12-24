@@ -76,12 +76,12 @@ def test_acorn_parse_status_matches_pilot_recorded_baseline():
     # time (TCK-20260929-CREATE-TICKETS-WORKFLOW-RUNTIME-PILOT AC7's "one-line acorn parse status
     # for all .claude/workflows/*.js"), so a future silent regression or fix is visible here first.
     # implement-ticket.js parses since TCK-20260930-IMPLEMENT-TICKET-PARSE-AND-NONDETERMINISM-FIX;
-    # simq-audit.js is still out of scope — this pins today's known status so drift is visible.
+    # simq-audit.js parses since TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY (criterion 9).
     results = _acorn_parse_all_workflows()
     assert results["create-tickets.js"]["ok"] is True
     assert results["implement-epic.js"]["ok"] is True
     assert results["implement-ticket.js"]["ok"] is True
-    assert results["simq-audit.js"]["ok"] is False
+    assert results["simq-audit.js"]["ok"] is True
 
 
 def test_implement_ticket_js_has_no_nondeterministic_calls():

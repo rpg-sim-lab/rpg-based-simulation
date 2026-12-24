@@ -8,8 +8,8 @@ committed files. `writer.py` asks `targets()` where a row goes, so no writer nam
 `MODE`: `shards` writes git only, `both` writes git and the mirror under `data/`, `store` writes only
 `<git-common-dir>/agent-monitoring/only/<week>/<kind>.jsonl`. Rows under `only/` exist nowhere else: readers take
 them through `monitoring_shard_paths.read_paths()` and `monitoring_store_export.py` copies them into git as
-`data/<week>/<host-id>@store.<kind>.jsonl`. The mirror is never read by a reader. Do not set `store` before
-TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY.
+`data/<week>/<host-id>@store.<kind>.jsonl`. The mirror is never read by a reader. `store` has been the mode since
+TCK-20261223-MONITORING-STORE-FLIP-TO-STORE-ONLY; a cloud session's clone still writes git shards.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[2]))  # the hooks run a script from tools/agent-monitoring
 from tools.agent_working_paths import AGENT_MONITORING  # noqa: E402
 
-MODE = "both"
+MODE = "store"
 MODES = ("shards", "both", "store")
 MOVED_KINDS = ("tools", "manual_actions", "context_over", "precompact", "reset_boundary", "role_boundary",
                "governing_edits")
