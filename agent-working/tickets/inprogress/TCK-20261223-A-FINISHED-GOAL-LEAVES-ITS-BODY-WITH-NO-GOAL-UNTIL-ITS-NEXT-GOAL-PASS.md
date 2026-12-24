@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS
-phase: open
+phase: inprogress
 date: 2026-12-23
 tags: [strategy]
 ---
@@ -15,7 +15,7 @@ tags: [strategy]
 The goal pass that ends a finished goal chooses no new one, so the body has no goal until its next goal pass
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

@@ -1,0 +1,225 @@
+"""TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS: a goal pass that ends the current project chooses the next one in that pass.
+
+One row per way a pass ends a goal. The goal competition is replaced by one fixed winner, so each row tests only that the ending is followed by a choice.
+"""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.ai.goals.base import GoalScore
+from src.ai.goals.registry import GoalRegistry
+from src.core.builder import V2EntityBuilder
+from src.core.enums import EntityRole, Faction
+from src.core.models.inventory import ItemStack
+from src.core.state import AuthoritativeState
+from src.core.strategic import (
+    REST_HERE_TARGET_ID,
+    BlockerState,
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectEnd,
+    ProjectKind,
+    ProjectState,
+    ProjectStatus,
+    end_record,
+)
+from src.core.update_models.strategic import StrategicUpdate
+from src.core.updates import EntityUpdate, IntentResult, StateUpdate
+from src.engine.apply import ApplyPath
+from src.engine.cadence import SystemCadence
+from src.systems.strategic_systems import goal_end
+from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
+
+T0 = 1000
+HERE = (10.0, 10.0)
+
+
+def _score(kind: GoalKind, target: str) -> GoalScore:
+    return GoalScore(kind=kind, utility=80.0, target_id=target, target_pos=HERE)
+
+
+REST = _score(GoalKind.FATIGUE, REST_HERE_TARGET_ID)
+EAT = _score(GoalKind.HUNGER, "99")
+
+
+def _project(kind, *, pid="p1", created=T0 - 1, objective_kind=ObjectiveKind.REACH_LOCATION, target="elsewhere", position=(30.0, 30.0),
+             entity_target=None, blocker_ids=()) -> ProjectState:
+    objective = ObjectiveState(id=f"o_{pid}", kind=objective_kind, target=target, target_position=position, target_entity_id=entity_target,
+                               blocker_ids=list(blocker_ids), status=ObjectiveStatus.ACTIVE)
+    return ProjectState(id=pid, kind=kind, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id, created_tick=created)
+
+
+def _hero(project: ProjectState, *, blockers=(), others=(), hunger=50.0, sleep_debt=50.0):
+    hero = (
+        V2EntityBuilder(1).kind("hero").location(*HERE).identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
+        .combat(hp=100, max_hp=100, attack_range=1, readiness=100.0, alive=True).lifecycle(active=True).build()
+    )
+    strategic = replace(hero.strategic, blockers={b.id: b for b in blockers}, projects={p.id: p for p in (project, *others)},
+                        current_project_id=project.id, current_objective_id=project.active_objective_id)
+    return replace(hero, strategic=strategic, biological=replace(hero.biological, hunger=hunger, sleep_debt=sleep_debt))
+
+
+def _state(hero) -> AuthoritativeState:
+    return AuthoritativeState(tick=T0, seed=1, world_time=T0, entities={hero.id: hero})
+
+
+def _winner(monkeypatch, score: GoalScore) -> None:
+    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: (score,)))
+
+
+def _decide(hero) -> StrategicUpdate:
+    return StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(_state(hero), hero, force=True)
+
+
+def _applied(hero, update: StrategicUpdate):
+    state = ApplyPath.apply_partial(_state(hero), StateUpdate(entity_updates={hero.id: EntityUpdate(entity_id=hero.id, strategic=update)}))
+    return state.entities[hero.id].strategic
+
+
+def _rejected(hero):
+    result = IntentResult(entity_id=hero.id, work_kind="ENTITY_MOVE", accepted=False, reason="blocked")
+    return replace(hero, identity=replace(hero.identity, latest_intent_results=[result]))
+
+
+def _failing() -> ProjectState:
+    return replace(_project(ProjectKind.EXPLORATION), failure_count=19)
+
+
+#: ending -> (the body as the pass finds it, the winner of the goal competition)
+ENDINGS = {
+    "detour_reaches_its_place": (lambda: _hero(_project("detour", position=HERE)), REST),
+    "too_many_rejections": (lambda: _rejected(_hero(_failing())), REST),
+    "target_is_gone": (lambda: _hero(_project(GoalKind.COMBAT_ENGAGE, objective_kind=ObjectiveKind.DEFEAT_ENEMY, target="99", entity_target=99)), REST),
+    "harvest_node_not_open": (lambda: _hero(_project("harvesting", target="node_77")), REST),
+    "fed": (lambda: _hero(_project("hunger"), hunger=5.0), REST),
+    "rested": (lambda: _hero(_project("fatigue"), sleep_debt=0.0), EAT),
+    "career_change_no_longer_open": (lambda: _hero(_project(ProjectKind.CAREER_CHANGE)), REST),
+    "blocker_timeout": (lambda: _hero(_project("resolve_blocker", created=T0 - 60, target="b1"),
+                                      blockers=[BlockerState(id="b1", kind="access", subject="congestion", severity=0.5)]), REST),
+    "shop_gone": (lambda: _hero(_project("shopping", target="shop_5")), REST),
+}
+
+
+@pytest.mark.parametrize("ending", ENDINGS)
+def test_the_pass_that_ends_a_goal_chooses_the_next_one(monkeypatch, ending):
+    build, winner = ENDINGS[ending]
+    hero = build()
+    _winner(monkeypatch, winner)
+
+    update = _decide(hero)
+
+    after = _applied(hero, update)
+    assert after.projects["p1"].status in (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
+    assert after.current_project_id not in (None, "", "p1")
+    assert after.projects[after.current_project_id].kind == winner.kind
+
+
+@pytest.mark.parametrize("ending", ENDINGS)
+def test_the_view_the_second_choice_reads_is_what_the_authoritative_apply_stores(monkeypatch, ending):
+    build, winner = ENDINGS[ending]
+    hero = build()
+    _winner(monkeypatch, winner)
+    monkeypatch.setattr(goal_end, "choose_after_end", lambda entity, first, evaluate: first)
+    monkeypatch.setattr("src.systems.strategic_systems.intelligence.choose_after_end", lambda entity, first, evaluate: first)
+
+    first = _decide(hero)
+
+    assert goal_end._ended_record(hero, first) is not None
+    assert goal_end._staged_view(hero, first).strategic == _applied(hero, first)
+
+
+@pytest.mark.parametrize("ending", ENDINGS)
+def test_without_the_second_choice_the_body_is_left_with_no_goal(monkeypatch, ending):
+    build, winner = ENDINGS[ending]
+    hero = build()
+    _winner(monkeypatch, winner)
+    monkeypatch.setattr("src.systems.strategic_systems.intelligence.choose_after_end", lambda entity, first, evaluate: first)
+
+    assert _applied(hero, _decide(hero)).current_project_id in (None, "")
+
+
+@pytest.mark.parametrize("repeat", [
+    pytest.param(_score(GoalKind.HUNGER, "elsewhere"), id="same_kind_and_target"),
+    pytest.param(EAT, id="same_kind_other_target_but_the_same_id"),
+])
+def test_a_goal_does_not_end_and_return_in_one_pass(monkeypatch, repeat):
+    """The ids are built from kind and tick, so a record made on this tick and a new choice of its kind would share one key and the ended record would be lost."""
+    pid = f"proj_hunger_{T0}" if repeat is EAT else "p1"
+    hero = _hero(_project(GoalKind.HUNGER, pid=pid, created=T0), hunger=5.0)
+    _winner(monkeypatch, repeat)
+
+    after = _applied(hero, _decide(hero))
+
+    assert after.current_project_id in (None, "")
+    assert after.projects[pid].status == ProjectStatus.COMPLETED
+
+
+def test_the_second_choice_sees_the_timed_out_blocker_suppressed_and_the_abandoned_kind_frustrated(monkeypatch):
+    seen = []
+
+    def scores(entity, state):
+        seen.append(entity.strategic)
+        return (REST,)
+
+    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(scores))
+    build, _ = ENDINGS["blocker_timeout"]
+
+    update = _decide(build())
+
+    assert seen[-1].blockers["b1"].suppression_until_tick > T0
+    assert seen[-1].current_project_id in (None, "")
+    assert [b.id for b in update.blockers_add_or_update] == ["b1"]
+    build, _ = ENDINGS["too_many_rejections"]
+    hero = build()
+    _decide(hero)
+    assert seen[-1].boredom[ProjectKind.EXPLORATION] >= 0.5
+
+
+def test_a_reached_detour_resumes_the_suspended_project_in_the_same_pass(monkeypatch):
+    parked = replace(_project(GoalKind.HUNGER, pid="parked"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 5)
+    hero = _hero(_project("detour", position=HERE), others=[parked])
+    _winner(monkeypatch, REST)
+
+    after = _applied(hero, _decide(hero))
+
+    assert after.current_project_id == "parked"
+    assert after.projects["parked"].status == ProjectStatus.ACTIVE
+
+
+def test_the_fused_pass_chooses_when_its_own_first_half_ended_the_goal(monkeypatch):
+    """A collect step whose item is held is closed by the pass before the goal pass runs."""
+    project = _project(ProjectKind.CRAFTING, objective_kind="collect", target="iron_ore")
+    hero = _hero(project)
+    hero = replace(hero, inventory=replace(hero.inventory, items=[ItemStack("iron_ore", 1)]))
+    _winner(monkeypatch, REST)
+
+    update = StrategicIntelligenceSystem.fused_strategic_pass(_state(hero), StateUpdate(), SystemCadence(strategic_intelligence=1))
+
+    after = ApplyPath.apply_partial(_state(hero), update).entities[hero.id].strategic
+    assert after.projects["p1"].status == ProjectStatus.COMPLETED
+    assert after.projects[after.current_project_id].kind == GoalKind.FATIGUE
+
+
+def test_the_fused_passes_view_drops_a_goal_the_give_up_limit_ended():
+    hero = _hero(_project(GoalKind.HUNGER))
+    ended = end_record(hero.strategic.projects["p1"], ProjectStatus.ABANDONED, ProjectEnd.DESTINATION_GIVEN_UP, T0)
+    staged = StrategicUpdate(projects_add_or_update=[ended], current_project_id_set="", current_objective_id_set="")
+
+    view = goal_end.goal_pass_view(hero, staged)
+
+    assert view.strategic.current_project_id in (None, "")
+    assert view.strategic.projects["p1"].status == ProjectStatus.ABANDONED
+
+
+def test_the_fused_passes_view_keeps_only_the_blocker_overlay_when_nothing_ended():
+    hero = _hero(_project(GoalKind.HUNGER))
+    blocker = BlockerState(id="b1", kind="access", subject="congestion", severity=0.5)
+
+    view = goal_end.goal_pass_view(hero, StrategicUpdate(blockers_add_or_update=[blocker]))
+
+    assert view.strategic == replace(hero.strategic, blockers={"b1": blocker})
+    assert goal_end.goal_pass_view(hero, StrategicUpdate()) is hero
