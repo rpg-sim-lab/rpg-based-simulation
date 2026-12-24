@@ -22,7 +22,7 @@ from src.core.calendar import is_night
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.cognition_write import read_through_cognition
 from src.core.combat_constants import WITNESSED_COMBAT_RADIUS
-from src.core.danger_report_objective import is_report_objective, report_target_id  # noqa: F401  (report_target_id: read as dr.report_target_id)
+from src.core.danger_report_objective import is_report_objective, report_target_id
 from src.core.lodging_rules import is_lodged
 from src.core.species import species_of
 from src.core.updates import EntityUpdate, TaskUpdate
@@ -42,6 +42,7 @@ from src.engine.tile_distance import manhattan_tile_distance
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.strategic import ObjectiveState, ProjectState
+    from src.core.update_models.combat import CombatUpdate
     from src.core.updates import StateUpdate
 
 # Held actions a new report may pull a body off: a shift and a harvest run no brain of their own. A swing, a meal or a sleep is left to end by its own rules.
@@ -93,7 +94,7 @@ class DangerReportPhase:
                 cognition = replace(base, memory=replace(base.memory, dangers=reports))
                 new_updates[entity_id] = replace(prior or EntityUpdate(entity_id=entity_id), cognition_bundle_set=cognition)
                 changed = True
-        if not changed:
+        if not changed and not ends:  # a new report can itself be the one evicted: nothing changes, but the eviction still counts
             return update
         counters = dict(update.metric_counters)
         for cause, count in ends.items():
@@ -109,12 +110,21 @@ def _attacks(state: "AuthoritativeState", update: "StateUpdate") -> List[_Attack
         victim = state.entities.get(victim_id)
         if victim is None or combat is None or combat.hit_tick_set is None:
             continue
-        attacks.append(_Attack(victim, tuple(combat.hit_attackers_set or (attacker_id,))))
+        attacks.append(_Attack(victim, _attackers(victim_id, combat, attacker_id)))
     return attacks
+
+
+def _attackers(victim_id: int, combat: "CombatUpdate", attacker_id: int) -> Tuple[int, ...]:
+    """Everyone who struck the victim this tick, once each: the last hit's attackers first (a witness who could name one of them still names the same one), then those of the
+    tick's earlier hits in the order they landed. A merged update keeps only the last hit's set, and every blow in ``fight_blows``."""
+    last_hit = combat.hit_attackers_set or (attacker_id,)
+    return tuple(dict.fromkeys((*last_hit, *(blow.attacker_id for blow in combat.fight_blows if blow.defender_id == victim_id))))
 
 
 def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tuple[DangerReport, ...], attacks: Sequence[_Attack], ends: Dict[str, int]) -> Tuple[DangerReport, ...]:
     settings = danger_settings()
+    step = _answering_step(holder)
+    answered = None if step is None else step.target
     reports: List[DangerReport] = []
     for report in held:
         cause = _end_cause(state, holder, report, settings)
@@ -125,8 +135,17 @@ def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tup
     for attack in attacks:
         incoming = _learnt(state, holder, attack)
         if incoming is not None:
-            _merge(reports, incoming, settings, ends)
+            _merge(reports, incoming, settings, ends, answered)
     return tuple(reports)
+
+
+def _answering_step(holder: "EntityState") -> Optional["ObjectiveState"]:
+    """The report step the holder's current project is on, or None when it answers no report now."""
+    project = holder.strategic.projects.get(holder.strategic.current_project_id or "")
+    if project is None:
+        return None
+    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    return objective if objective is not None and is_report_objective(project, objective) else None
 
 
 def _end_cause(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> Optional[str]:
@@ -196,8 +215,8 @@ def _match(reports: Sequence[DangerReport], incoming: DangerReport, radius: int)
     return None
 
 
-def _merge(reports: List[DangerReport], incoming: DangerReport, settings: DangerSettings, ends: Dict[str, int]) -> None:
-    """Fold ``incoming`` into ``reports`` (in place), evicting the oldest ``last_tick`` over the bound."""
+def _merge(reports: List[DangerReport], incoming: DangerReport, settings: DangerSettings, ends: Dict[str, int], answered: Optional[str]) -> None:
+    """Fold ``incoming`` into ``reports`` (in place), evicting the oldest ``last_tick`` over the bound, never the report ``answered`` stands for."""
     index = _match(reports, incoming, settings.report_merge_radius_tiles)
     if index is None:
         reports.append(incoming)
@@ -207,7 +226,8 @@ def _merge(reports: List[DangerReport], incoming: DangerReport, settings: Danger
         source_id = held.source_id if incoming.source_id is None else incoming.source_id
         reports[index] = replace(held, place=incoming.place, last_tick=incoming.last_tick, sense=sense, source_id=source_id)
     while len(reports) > settings.danger_reports_max:
-        reports.remove(min(reports, key=lambda r: (r.last_tick, r.first_tick, r.affected_id, -1 if r.source_id is None else r.source_id)))
+        droppable = [r for r in reports if report_target_id(r) != answered]
+        reports.remove(min(droppable, key=lambda r: (r.last_tick, r.first_tick, r.affected_id, -1 if r.source_id is None else r.source_id)))
         ends["evicted"] = ends.get("evicted", 0) + 1
 
 
@@ -239,7 +259,7 @@ def _relation(holder: "EntityState", other: Optional["EntityState"], at: Tuple[f
 
 def _victim_relation(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> Tuple[float, bool, bool]:
     victim = state.entities.get(report.affected_id)
-    return _relation(holder, victim, report.place if victim is None else victim.navigation.position, settings)
+    return _relation(holder, victim, report.place, settings)
 
 
 def _against_attacker(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> bool:
@@ -311,11 +331,8 @@ def report_wants_brain(entity: "EntityState") -> bool:
     A body whose report did not win the switch keeps working."""
     if entity.task.work_kind not in ("ENTITY_ACT", "ENTITY_MOVE"):
         return False
-    project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
-    if project is None:
-        return False
-    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    return objective is not None and is_report_objective(project, objective) and _held_task_ignores(entity, objective)
+    step = _answering_step(entity)
+    return step is not None and _held_task_ignores(entity, step)
 
 
 def release_held_task(entity: "EntityState", project: "ProjectState", objective: "ObjectiveState", update: Optional[EntityUpdate]) -> Optional[EntityUpdate]:

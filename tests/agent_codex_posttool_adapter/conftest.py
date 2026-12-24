@@ -35,6 +35,12 @@ def _snapshot_monitoring_hashes() -> dict[str, str]:
     }
 
 
+@pytest.fixture(autouse=True)
+def _monitoring_rows_stay_in_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guard here reads git shards, so the code under test writes there, as in a cloud clone, not to the host store."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _no_real_side_effects_across_suite():
     pre_monitoring_hashes = _snapshot_monitoring_hashes()

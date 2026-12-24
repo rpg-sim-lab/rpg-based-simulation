@@ -13,7 +13,8 @@ continues; deaths and extinctions are listed and reviewed once per milestone. Th
 
 ## What a run does
 
-12 worlds x 2 seeds (42, 43) x 7,200 ticks, one job per world. The report lists, per world and seed, people's deaths, all deaths, person-days,
+12 worlds x 2 seeds (42, 43) x 7,200 ticks, one job per world, and one job that runs `hash_pair`'s cell again under another `PYTHONHASHSEED`.
+The report lists, per world and seed, people's deaths, all deaths, person-days,
 species with no body left and the run time, then the known losses with their tickets and new person-on-person pairs. None of these is flagged.
 
 | Finding | Report | What follows |
@@ -21,6 +22,11 @@ species with no body left and the run time, then the known losses with their tic
 | A cell's run failed (`run_error`, `metric_error` or `harness_error`, which includes a timeout) | red, alarm | ticket, P0; merging stops only if main cannot run |
 | A person ate from a person's body | red, alarm | ticket, P0 |
 | A hard-law ERROR | red, alarm | ticket, P0 |
+| The pair cell's final state differs between the two hash seeds (the report names the fields) | red, alarm | ticket, P0 |
+| A hard rule broken: V1 food source, V2 meat books, V6 minted coin, V8 undeclared spawns (the RPG gate's own checks) | red, alarm | ticket |
+| The same break named in `known_rule_breaks` | listed with its ticket | remove the entry when it reads "no longer breaks" |
+| A check with no data | red, "not read" | read the reason; it is never a pass |
+| Repeated moves (a body over 100 ticks on one move without getting closer) and ms per tick | listed | repeated moves go to rpg-planner after the first week; a clear slowdown becomes a ticket |
 | A cell with no document, or one of another commit | red, "not run" | dispatch again; never read as zero deaths |
 | A reference that should be there and could not be read | red | fix the lookup or give `reference_run_ids` |
 | Deaths, extinctions, person-days, changed final hashes, new person pairs | listed | read; reviewed once per milestone |
@@ -33,6 +39,13 @@ since the last completed batch.
 
 `known_losses` in the config names losses already on record, with their tickets or the reason there is none. They are listed in the report and
 change nothing else. File no new balance ticket for them.
+
+## The added checks
+
+- `known_rule_breaks: {world: {V6: TCK-...}}` names an open ticket given by rpg-planner. It starts empty.
+- A dispatch with `seeds` that leave out the pair's seed has no first run to compare with, so the report says "not compared" for the hash check, stays green and the extra job does not run. A batch with a side missing is red.
+- Tick time is wall time minus the metric module's own time, divided by ticks. It includes compile and imports, and runner speed varies.
+- Repeated moves do not look at kiting or guarding. Pursuit, intercept and bracketing are measured to the target body, other moves to their target position.
 
 ## Worlds
 

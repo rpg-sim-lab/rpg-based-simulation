@@ -20,6 +20,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 _REPO_ROOT = Path(__file__).parent.parent.parent
 _TOOLS_DIR = _REPO_ROOT / "tools"
 if str(_TOOLS_DIR) not in sys.path:
@@ -33,6 +35,12 @@ _REAL_FIXTURE_PATH = (
     _REPO_ROOT / "tests" / "fixtures" / "agent_replay" / "TCK-20260721-ORCHESTRATION-CONTRACT-ADR.yaml"
 )
 _WATCHED_GIT_PATHSPECS = [f"{posix(TICKETS)}/", f"{posix(AGENT_MONITORING)}/data/"]
+
+
+@pytest.fixture(autouse=True)
+def _monitoring_rows_stay_in_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guard here reads git shards, so the code under test writes there, as in a cloud clone, not to the host store."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
 
 
 def _porcelain_snapshot() -> str:

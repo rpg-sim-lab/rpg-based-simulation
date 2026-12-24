@@ -16,10 +16,10 @@ from src.engine.world_dynamics import WorldDynamicsSystem
 from src.systems.lifecycle_systems.lifecycle import LifecycleSystem
 from src.systems.world_systems.generator import EntityGenerator
 
-DRAIN = 10  # hazard_level 1.0 -> int(1.0 * 10)
+DRAIN = 10  # hazard_level 120 on 100 max_hp: 120 * 100 / 1200 HP on every tick, so one tick is enough to stage a same-tick death
 
 
-def _state(hp, hazard_level=1.0, tick=5):
+def _state(hp, hazard_level=120.0, tick=5):
     ent = (
         V2EntityBuilder(1).kind("goblin").location(0.0, 0.0)
         .identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE)

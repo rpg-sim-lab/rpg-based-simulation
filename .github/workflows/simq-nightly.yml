@@ -12,7 +12,7 @@ name: SimQ nightly
 
 on:
   schedule:
-    # Off the hour, after test.yml (03:00), slow-regression (02:41) and rpg-gate-report (05:23).
+    # Off the hour, and clear of the other scheduled runs: test.yml, slow-regression.yml and rpg-gate-report.yml hold their own times.
     - cron: "37 6 * * *"
   workflow_dispatch:
     inputs:

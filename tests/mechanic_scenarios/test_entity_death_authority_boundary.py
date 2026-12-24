@@ -50,9 +50,10 @@ def _pinned_kernel(state, seed: int = SEED) -> Kernel:
     return Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(seed),
                   flags={"no_frame_pacing": True}, governor=PinnedNormalGovernor(), executor=LocalSequentialExecutor())
 
-# The arena's own compiled hazard_level. Pinned so the differential below changes exactly one
-# field (hazard_kind) -- changing the level too would confound the comparison.
-ARENA_HAZARD_LEVEL = 1.0
+# The same level in both arms, so the differential below changes exactly one field (hazard_kind).
+# Far above any authored level: the drain is a share of max_hp over many ticks (Bible ch05), and
+# this staging needs a loss on the very tick of the kill, from a body staged at 1 max_hp.
+ARENA_HAZARD_LEVEL = 1200.0
 # orc_clan declares NATURAL_TERRAIN endurance, so the arena's own compiled hazard_kind drains 0.
 IMMUNE_KIND = "NATURAL_TERRAIN"
 # A real catalog hazard_kind (data/worlds/) that orc_clan does NOT endure.
@@ -100,7 +101,7 @@ def _run(kind, ticks):
     orc = state.entities[ORC_ID]
     region = WorldDynamicsSystem._get_region_for_pos(state, orc.navigation.position)
     assert region is not None, "staging sanity: the orc must stand inside a real region"
-    drain = EnvironmentService.calculate_hazard_drain(region, orc)
+    drain = EnvironmentService.calculate_hazard_drain(region, orc, state.tick)
 
     kernel = _pinned_kernel(state)
     try:
