@@ -73,7 +73,7 @@ None.
 None new expected: `DangerReport.last_tick` already dates the news.
 
 ## Problem
-`src/engine/danger_reports.py:175` ends a report by the age of its last attack on the victim. `src/engine/danger_reports.py:122` onward writes news only from attacks on other bodies, so neither the defender's blows nor its wounds count.
+`src/engine/danger_reports.py:175` ends a report by the age of its last attack on the victim. `src/engine/danger_reports.py:126` onward writes news only from attacks on other bodies, so neither the defender's blows nor its wounds count.
 
 ## Approach
 To be planned after the owner's answer.
