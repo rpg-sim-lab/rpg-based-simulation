@@ -8,7 +8,7 @@ TCK-20260912-CAMPAIGN-CHRONICLE-API-REGISTRY-NEVER-POPULATED-IN-PRODUCTION: both
 fully built and tested but have no real production data source. Gated off by default
 (`RuntimeProfile.enable_behavior_analytics_api`/`enable_campaign_chronicle_api`) rather than
 removed or wired, per peer-routed decision. This file proves the gate itself, not the underlying
-route logic (already covered by test_phase27_behavior_query_api.py, test_campaign_history_api.py,
+route logic (already covered by test_behavior_query_api.py, test_campaign_history_api.py,
 test_chronicle_api.py, which call the handlers directly and are unaffected by router registration
 either way).
 """

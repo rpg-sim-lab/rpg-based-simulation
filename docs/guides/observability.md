@@ -211,7 +211,7 @@ exact set, and expanding it requires updating both the test and this note togeth
 silent addition. Hot-path-specific restrictions (no importing heavy
 `observability.anomaly`/`observability.cognition`/`observability.reporting` submodules into
 `src/engine/`, `config.py`, `event_extractor.py`, or `event_recorder.py`) are separately
-enforced by `tests/architecture/test_phase19_observability_boundaries.py::
+enforced by `tests/architecture/test_observability_import_boundaries.py::
 test_hot_path_does_not_import_heavy_analyzers`. Observations otherwise flow through state diffs
 passed into `EventExtractor` (legacy path) or through the typed `prior_state`/`update` records
 passed into an `event_shapers.py` shaper (live-default path for most domains) — not through
