@@ -223,3 +223,39 @@ def test_the_fused_passes_view_keeps_only_the_blocker_overlay_when_nothing_ended
 
     assert view.strategic == replace(hero.strategic, blockers={"b1": blocker})
     assert goal_end.goal_pass_view(hero, StrategicUpdate()) is hero
+
+
+def _fused(hero):
+    """One fused strategic pass, applied: the body's strategic state and its navigation target after it."""
+    update = StrategicIntelligenceSystem.fused_strategic_pass(_state(hero), StateUpdate(), SystemCadence(strategic_intelligence=1))
+    return ApplyPath.apply_partial(_state(hero), update).entities[hero.id]
+
+
+@pytest.mark.parametrize("ended,parked_status,winner", [
+    pytest.param("detour", ProjectStatus.SUSPENDED, REST, id="resumed"),
+    pytest.param("shopping", ProjectStatus.SUSPENDED, _score(GoalKind.COMBAT_ENGAGE, "99"), id="chosen"),
+])
+def test_the_project_of_this_pass_survives_the_capacity_trim_at_the_limit(monkeypatch, ended, parked_status, winner):
+    """The trim reads the body as it was before the pass: the ended record still counts and the new one does not."""
+    parked = replace(_project(ProjectKind.EXPLORATION, pid="parked"), status=parked_status, suspended_since=T0 - 5)
+    current = _project(ended, position=HERE, target="shop_5")
+    hero = _hero(current, others=[parked])
+    hero = replace(hero, strategic=replace(hero.strategic, profile=replace(hero.strategic.profile, max_active_projects=2)))
+    _winner(monkeypatch, winner)
+
+    after = _fused(hero).strategic
+
+    assert after.current_project_id not in (None, "", "p1")
+    assert after.projects[after.current_project_id].status == ProjectStatus.ACTIVE
+    assert "parked" in after.projects
+
+
+def test_a_rest_chosen_as_a_walking_goal_ends_does_not_walk_the_old_target(monkeypatch):
+    hero = _hero(_project("shopping", target="shop_5"))
+    hero = replace(hero, navigation=replace(hero.navigation, target=(30.0, 30.0)))
+    _winner(monkeypatch, REST)
+
+    after = _fused(hero)
+
+    assert after.strategic.projects[after.strategic.current_project_id].kind == GoalKind.FATIGUE
+    assert after.navigation.target is None
