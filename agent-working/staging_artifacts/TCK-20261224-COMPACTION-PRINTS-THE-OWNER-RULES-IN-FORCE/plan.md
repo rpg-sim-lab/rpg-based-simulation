@@ -27,3 +27,4 @@ tags: [process-improvement, hooks]
 ## Traps
 - Test sessions: run `env -u SESSION_ROLE -u CLAUDE_CODE_SESSION_ID claude -p ... < /dev/null`. With SESSION_ROLE set, a compaction binds the test session to this seat and overwrites its instance record and lease (happened 2026-12-24 04:19Z, restored).
 - The rules page in the main checkout is the lead's working file: read only.
+- Rule count: 74 joined until #1259 merges, 73 after. 7647520657 was folded into the 7609112756 row by both leads, so it gets no SUPERSEDED row. The lead supersedes no row with a lettered id until this lands.
