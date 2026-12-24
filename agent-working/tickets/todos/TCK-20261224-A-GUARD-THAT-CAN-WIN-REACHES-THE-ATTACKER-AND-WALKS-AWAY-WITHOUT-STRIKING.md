@@ -15,7 +15,7 @@ tags: [combat, cognition]
 A guard never strikes a wild creature that is attacking somebody else, even one it can clearly beat
 
 ## Status
-BLOCKED
+OPEN
 
 ## Tier
 standard
@@ -37,8 +37,9 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 
 ## Scope
 1. The trace is done (Assumptions).
-2. BLOCKED on an owner decision: may a body strike a wild creature it knows is attacking somebody on its own side?
-3. If yes: rpg-designer words the amendment to CONFLICT-03, a plan with a design-fit review follows, and the relation and the attack permission change together, read from one shared answer. If no: this ticket closes and the limit in the Bible becomes the stated rule.
+2. DECIDED by the owner, 2026-12-24 (#1093 8030095425), "Yes, for every kind": a body that knows of an attack on its own side may fight that attacker when it is a wild creature, and the attacker may fight back. Animals that attack nobody are left alone and fights between people do not change.
+3. rpg-designer words the amendment to CONFLICT-03. No code before it.
+4. A plan with a design-fit review (its summary goes to the lead), then code: the relation and the attack permission change together and read one shared answer.
 
 ## Out of Scope
 - A defender counting its companions, and an attacker the guard judges stronger (TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK).
@@ -78,7 +79,8 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 - CONTROLS, changed for the one pair in the script only: relation forced, no strike in 45 ticks; permission forced, no strike; both forced, the guard kills the wolf at tick 28. A 150 hp orc with nothing forced (report seeded by the scene) is struck at tick 18. The first report, that an orc is not struck either, was wrong.
 - NOT CONTROLLED: the steps back and forth look like the victim standing on the reported tile until it dies.
 - Script on the ubuntu host, not committed: /data/vboxuser/rpg3-warm-out/guard_trace.py.
-- RECOMMENDATION to the owner (rpg-planner and rpg-planner-ubuntu): yes, for every kind. Knowing of an attack on one's own side is a reason to fight that attacker. It is a general reason, not a guard exception; wild creatures that attack nobody keep decision 47; permission stays the same from both sides; pairs without a wild creature keep today's answer.
+- It is a general reason to fight, not a guard exception. Permission stays the same from both sides.
+- Told to the owner: towns will defend against wolves, and more wolves will die (disclosed, not a stop).
 - The scored brain's first slice does not fix this: it compares strike with flight only for a target tactics already lists.
 
 ## Durable state, lifecycle and clocks
@@ -88,7 +90,7 @@ None expected.
 Guards come to a wolf attack and watch, even when the wolf is far weaker, so the town has no defence against animals.
 
 ## Approach
-Owner decision first; then one shared answer for both gates.
+The rule text first; then one shared answer for both gates.
 
 ## Revert Path
 The trace changes nothing. A later fix reverts with its PR.
