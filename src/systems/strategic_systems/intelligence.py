@@ -257,7 +257,8 @@ class StrategicIntelligenceSystem:
         candidate_ids = StrategicWorkQueue.build(
             state, update, get_dirty_set(update), 
             budget=policy.strategic_budget, 
-            sweep_interval=policy.background_sweep_interval
+            sweep_interval=policy.background_sweep_interval,
+            due_cadence=cad_val
         )
         for e_id in candidate_ids:
             entity = state.entities[e_id]

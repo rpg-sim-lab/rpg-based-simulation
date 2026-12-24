@@ -51,6 +51,12 @@ One table, `| id | rule | date | status |`. `id` is `#<issue> <comment id>`; `ru
 row stays. `python3 tools/sessions/seat_notes.py rules` checks the format; add `--fetch` when rows are added, to check
 that each comment exists on its issue.
 
+After a compaction a hook prints the rules in force (id and text) into the session, so they need no reread to be known. It
+joins two copies by id: the main checkout's file, where the lead edits, and `origin/main` as last fetched. A rule is printed
+when a copy has it `IN FORCE` and neither has it superseded. Where the wording differs, the copy that changed the row
+since their last common commit wins; if both changed it, both wordings are printed. The newest rules are in one output and those that do not fit are in a second (either can
+come first), which names by id any that still do not fit. A copy that cannot be read, or a row with a format error, gets one line.
+
 ## Status words
 
 Use these words and no others for the three things.

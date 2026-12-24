@@ -7,7 +7,7 @@
     python3 -m codebase.health list [--tool T] [--file PREFIX]
     python3 -m codebase.health delete FILE TOOL RULE [--symbol S]
     python3 -m codebase.health tighten [--from DIR] [--yes]
-    python3 -m codebase.health move OLD_FILE NEW_FILE [--symbol S] [--from DIR]
+    python3 -m codebase.health move OLD_FILE NEW_FILE [--symbol S [--as NEW_S]] [--from DIR]
 
 `check` exits 1 if a violation of a blocking tool is new or worse than its row, 2 if a tool or the registry is
 unusable, 0 otherwise. This is the entry point behind `make code-health` and the blocking `code-health` CI job.
@@ -21,10 +21,16 @@ writes one "could not run" summary line and an error annotation, then exits 2.
 
 A definition moved to another file is still new in its new file (and `check` still fails it) and gone in the old one.
 `check` now also lists a "likely move" for each such pair (same symbol, tool and rule, at or under the row's ceiling;
-never a file-level row, `<module>` or jscpd) with the exact `move` command. `move` re-keys the rows of OLD_FILE that
-now have a finding in NEW_FILE, changing `file` only, so value, ceiling and review data are kept. It scans completely
-like `tighten`, and refuses with exit 2, writing nothing, if a moved finding is above its ceiling, NEW_FILE already
-has the row, `--symbol` names something that did not move, or nothing would move.
+never a file-level row, `<module>` or jscpd) with the exact `move` command. A pair whose symbol differs only in its last
+dotted component (`C.f` -> `C.g`) or in its class prefix (`C.f` -> `f`, `f` -> `D.f`), in the same or another file, is
+listed as "rename?" with a `--as` command; it is a suggestion, and an ambiguous one is tagged so.
+
+`move` re-keys the rows of OLD_FILE that now have a finding in NEW_FILE, changing `file` only (and `symbol` with
+`--symbol S --as NEW_S`, for a renamed definition; NEW_FILE may then be OLD_FILE), so value, ceiling and review data
+are kept. Without `--symbol` it moves the rows whose code moved and lists each row it left in place with the reason;
+with `--symbol` every row of that symbol must have moved. It scans completely like `tighten`, and refuses with exit 2,
+writing nothing, if a moved finding is above its ceiling, the new key already has a row, `--symbol` names something
+that did not move (or `--as` a name with no finding in NEW_FILE), `--as` comes without `--symbol`, or nothing would move.
 """
 
 from __future__ import annotations
@@ -180,13 +186,14 @@ def _cmd_tighten(args: argparse.Namespace, root: Path, path: Path) -> int:
 def _cmd_move(args: argparse.Namespace, root: Path, path: Path) -> int:
     rows = registry.load_rows(path, root, check_files=False)
     try:
-        moved, changes = registry.move_rows(rows, _findings(args, root), args.old_file, args.new_file, args.symbol)
+        request = registry.MoveRequest(args.old_file, args.new_file, args.symbol, args.new_symbol)
+        result = registry.move_rows(rows, _findings(args, root), request)
     except registry.MoveRefusedError as exc:
         print(f"refusing: {exc.reason}. Nothing was written.", file=sys.stderr)
         return 2
-    registry.write_rows(path, moved)
-    print("\n".join(changes))
-    print(f"moved {len(changes)} rows; {len(moved)} remain")
+    registry.write_rows(path, result.rows)
+    print("\n".join(result.moved + result.left))
+    print(f"moved {len(result.moved)} rows, left {len(result.left)} in place; {len(result.rows)} remain")
     return 0
 
 
@@ -218,6 +225,7 @@ def build_parser() -> argparse.ArgumentParser:
             sp.add_argument("old_file")
             sp.add_argument("new_file")
             sp.add_argument("--symbol", help="move only this symbol's rows; every one of them must have moved")
+            sp.add_argument("--as", dest="new_symbol", help="the symbol's new name (needs --symbol); NEW_FILE may be OLD_FILE")
         if name == "tighten":
             sp.add_argument("--yes", action="store_true", help="confirm deleting rows whose violation is gone")
     sub.add_parser("scan").add_argument("--out", type=Path)

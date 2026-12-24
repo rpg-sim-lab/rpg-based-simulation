@@ -8,7 +8,12 @@ the head side, so base and head are measured by identical spies) and defines:
     PATCH_TARGETS   dotted ``pkg.mod.func`` / ``pkg.mod.Class.method`` paths, patch kind only
     MIN_CALLS       a patch spy with fewer calls than this on a cell is BLIND (a STOP); default 1
     EXEMPT_WORLDS   {world: reason}; a silent spy in such a world is a note carrying the reason, never a STOP
+    DATA_FILES      optional: plain names of data files beside the spy that it reads; they are pinned like the spy
+    NEEDS_CAUSE_RECORD  optional bool: the spy reads the run's cause record; the job must set ``cells.cause_record: on``
     make_hooks()    returns an object with ``on_tick(ctx, tick)``, ``on_call(ctx, target, args, kwargs, result)``, ``on_end(ctx) -> rows`` and ``records() -> dict``
+
+``on_end`` is called for reader spies before the kernel shuts down. A spy with NEEDS_CAUSE_RECORD (either kind) gets ``on_end`` after the shutdown instead, with
+``ctx.cause_record`` (the file, None when off) and ``ctx.cause_rows`` (the record read by ``cause_record_reader.load``, which refuses an incomplete one).
 
 Rules (rpg-planner review, 2026-12-20):
 
@@ -17,11 +22,14 @@ Rules (rpg-planner review, 2026-12-20):
 2. A hook copies plain values, ids and kinds only and never keeps a live state object past the hook, so a record cannot change after the fact and the cell json
    never serialises a live object.
 3. Patch spies patch apply-path or main-process functions. ``src/engine/worker_manager.py`` can run a process pool: a target that runs in a worker process shows 0
-   calls in the parent. For predation patch the kill/death apply, not the attack decision (which can be refused).
+   calls in the parent. For predation patch the kill/death apply, not the attack decision (which can be refused). A module-level target that another loaded ``src``
+   module imported by name is blind (the probe names that module): pick a target that sees every call. A reference held elsewhere (a dict, a closure, a default
+   argument) is not seen.
 4. A spy exception is counted per spy and is never swallowed into a pass; ``errors > 0`` is a STOP.
 
-One ``ctx`` shape goes to every hook: ``ctx.kernel``, ``ctx.run_dir``, ``ctx.world``, ``ctx.seed``, ``ctx.ticks``, ``ctx.hasher`` (state -> hash string).
-A ``<name>_summary.py`` next to the spy defines ``summarise(cells) -> List[str]`` (``cells`` maps a cell label to that cell's records); stdlib only, importable on CI.
+One ``ctx`` shape goes to every hook: ``ctx.kernel``, ``ctx.run_dir``, ``ctx.world``, ``ctx.seed``, ``ctx.ticks``, ``ctx.hasher`` (state -> hash string), ``ctx.cause_record``, ``ctx.cause_rows``.
+A ``<name>_summary.py`` next to the spy defines ``summarise(cells)`` (``cells`` maps a cell label to that cell's records); stdlib only, importable on CI. It returns
+a list of note lines, or a dict with any of the keys ``notes``, ``findings``, ``stops`` (lists of lines). It runs only on a complete base and head matrix.
 """
 from __future__ import annotations
 
@@ -50,6 +58,15 @@ class Ctx:
     seed: int
     ticks: int
     hasher: Callable[[Any], str]
+    cause_record: Optional[Path] = None
+    cause_rows: Any = None
+
+
+@dataclass(frozen=True)
+class SummaryResult:
+    notes: Tuple[str, ...] = ()
+    findings: Tuple[str, ...] = ()
+    stops: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +78,16 @@ class SpyDecl:
     exempt_worlds: Mapping[str, str]
     make_hooks: Callable[[], Any]
     path: Path = field(default=HERE)
+    data_files: Tuple[str, ...] = ()
+    needs_cause_record: bool = False
+
+
+def pinned_extras(decl: SpyDecl) -> Dict[str, Path]:
+    """The files beside the spy that can change a verdict: its summary file and its declared data files."""
+    names = list(decl.data_files)
+    if (decl.path.parent / f"{decl.name}_summary.py").is_file():
+        names.append(f"{decl.name}_summary.py")
+    return {n: decl.path.parent / n for n in sorted(names)}
 
 
 def available(directory: Path = HERE) -> List[str]:
@@ -114,10 +141,25 @@ def load(name: str, directory: Path = HERE) -> SpyDecl:
     factory = getattr(mod, "make_hooks", None)
     if not callable(factory):
         raise SpyError(f"{name}: make_hooks() is required")
-    return SpyDecl(name, kind, targets, min_calls, exempt, factory, path)
+    data_files = tuple(getattr(mod, "DATA_FILES", ()))
+    for item in data_files:
+        if not isinstance(item, str) or Path(item).name != item or not (directory / item).is_file():
+            raise SpyError(f"{name}: DATA_FILES entry {item!r} must be the plain name of a file beside the spy")
+    needs_record = getattr(mod, "NEEDS_CAUSE_RECORD", False)
+    if not isinstance(needs_record, bool):
+        raise SpyError(f"{name}: NEEDS_CAUSE_RECORD must be True or False")
+    return SpyDecl(name, kind, targets, min_calls, exempt, factory, path, data_files, needs_record)
 
 
-def load_summary(name: str, directory: Path = HERE) -> Optional[Callable[[Mapping[str, Any]], List[str]]]:
+def summary_result(name: str, value: Any) -> SummaryResult:
+    """A summary's return value as a ``SummaryResult``: a list is notes; a dict may hold ``notes``, ``findings`` and ``stops``. Anything else is refused."""
+    parts = {"notes": value} if isinstance(value, list) else value
+    if not isinstance(parts, dict) or set(parts) - {"notes", "findings", "stops"} or any(not isinstance(v, list) or any(not isinstance(x, str) for x in v) for v in parts.values()):
+        raise SpyError(f"{name}_summary: summarise must return a list of lines, or a dict of notes, findings and stops lists")
+    return SummaryResult(**{k: tuple(v) for k, v in parts.items()})
+
+
+def load_summary(name: str, directory: Path = HERE) -> Optional[Callable[[Mapping[str, Any]], Any]]:
     path = directory / f"{name}_summary.py"
     if not path.is_file():
         return None

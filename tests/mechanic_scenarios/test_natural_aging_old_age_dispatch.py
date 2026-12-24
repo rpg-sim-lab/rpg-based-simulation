@@ -41,7 +41,7 @@ def _build_aging_world():
         .kind("HERO")
         .location(0.0, 0.0)
         .lifecycle(active=True, age_ticks=0, max_age_ticks=MAX_AGE_TICKS, heir_entity_id=2)
-        .inventory(items=[ItemStack(item_id="iron_sword", quantity=1), ItemStack(item_id="healing_potion", quantity=3)])
+        .inventory(items=[ItemStack(item_id="iron_sword", quantity=1), ItemStack(item_id="small_potion", quantity=3)])
         .build()
     )
     heir = (
@@ -88,10 +88,11 @@ def test_natural_aging_death_is_recorded_as_old_age_and_dispatches_succession():
         "the persisted age) if it reproduces as None"
     )
 
+    # The heir takes all of the estate or none of it (docs/mechanics/03_economic_laws.md, Inheritance: "atomically"; LifecycleSystem._estate_transfers).
     final_heir = final_state.entities[2]
     heir_item_ids = {stack.item_id for stack in final_heir.inventory.items}
     assert "iron_sword" in heir_item_ids, "heir must inherit the deceased's iron_sword"
-    assert "healing_potion" in heir_item_ids, "heir must inherit the deceased's healing_potion"
+    assert "small_potion" in heir_item_ids, "heir must inherit the deceased's small_potion"
 
 
 def test_no_tick_leaves_the_subject_inactive_without_a_death_reason():

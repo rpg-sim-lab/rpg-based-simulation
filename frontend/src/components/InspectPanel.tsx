@@ -1,9 +1,9 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useLayoutEffect } from 'react';
 import { X, ChevronDown, ChevronRight, Swords, BookOpen, ScrollText, Brain, BarChart3, Sparkles } from 'lucide-react';
 import type { Entity, GameEvent } from '@/types/api';
 import type { DecodedMapData } from '@/hooks/useSimulation';
 import { KIND_COLORS, STATE_COLORS, hpColor, RARITY_COLORS } from '@/constants/colors';
-import { useMetadata } from '@/contexts/MetadataContext';
+import { useMetadata } from '@/contexts/useMetadata';
 
 const HERO_CLASS_COLORS: Record<string, string> = {
   none: '#888', warrior: '#f87171', ranger: '#34d399', mage: '#818cf8', rogue: '#fbbf24',
@@ -1009,18 +1009,33 @@ function FixedTooltip({ triggerRef, show, width, children }: {
   width?: string;
   children: React.ReactNode;
 }) {
-  if (!show || !triggerRef.current) return null;
-  const rect = triggerRef.current.getBoundingClientRect();
-  const tooltipWidth = parseInt(width || '200', 10);
-  let left = rect.left;
-  if (left + tooltipWidth > window.innerWidth) {
-    left = window.innerWidth - tooltipWidth - 8;
-  }
-  if (left < 4) left = 4;
+  const tipRef = useRef<HTMLDivElement>(null);
+  // Placed from the trigger's box after every commit and before paint (a ref is not read during render).
+  useLayoutEffect(() => {
+    const tip = tipRef.current;
+    if (!tip) return;
+    const trigger = triggerRef.current;
+    if (!trigger) {
+      tip.style.display = 'none';
+      return;
+    }
+    const rect = trigger.getBoundingClientRect();
+    const tooltipWidth = parseInt(width || '200', 10);
+    let left = rect.left;
+    if (left + tooltipWidth > window.innerWidth) {
+      left = window.innerWidth - tooltipWidth - 8;
+    }
+    if (left < 4) left = 4;
+    tip.style.display = '';
+    tip.style.top = `${rect.top - 4}px`;
+    tip.style.left = `${left}px`;
+  });
+  if (!show) return null;
   return (
     <div
+      ref={tipRef}
       className="fixed p-2 rounded-md border border-border bg-bg-primary shadow-xl text-[10px] leading-relaxed pointer-events-none"
-      style={{ top: rect.top - 4, left, width: width || '200px', transform: 'translateY(-100%)', zIndex: 9999 }}
+      style={{ width: width || '200px', transform: 'translateY(-100%)', zIndex: 9999 }}
     >
       {children}
     </div>

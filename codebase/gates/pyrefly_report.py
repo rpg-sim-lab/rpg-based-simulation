@@ -34,8 +34,10 @@ from typing import Any, Sequence
 from codebase.health import registry
 
 # The interpreter that runs this module is the one whose site-packages Pyrefly resolves imports against (as for mypy), so the
-# result does not depend on which `python` happens to be first on PATH.
-PYREFLY_ARGS = ("check", "--output-format", "json", "--python-interpreter-path", sys.executable)
+# result does not depend on which `python` happens to be first on PATH. `--min-severity error` keeps the report and its
+# baseline to errors, as they were at 1.3.2: Pyrefly 1.5 also prints warn-severity diagnostics, which `--update-baseline`
+# does not store, so without it every warning would read as a new error (TCK-20261120-PYREFLY-BASELINE-DRIFT-AFTER-THE-1-4-1-BUMP).
+PYREFLY_ARGS = ("check", "--output-format", "json", "--min-severity", "error", "--python-interpreter-path", sys.executable)
 DEFAULT_BASELINE = "codebase/baselines/pyrefly_baseline.json"
 # `pyrefly check` exits 0 for no errors and 1 for errors; anything else (crash, bad config) is "could not run".
 OK_EXIT_CODES = (0, 1)

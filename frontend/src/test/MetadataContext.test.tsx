@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { MetadataProvider, useMetadata } from '../contexts/MetadataContext'
+import { MetadataProvider } from '../contexts/MetadataContext'
+import { useMetadata } from '../contexts/useMetadata'
 
 const mockFetch = vi.fn()
 globalThis.fetch = mockFetch

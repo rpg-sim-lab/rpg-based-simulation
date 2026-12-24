@@ -17,7 +17,7 @@ def test_heir_inherits_deceased_inventory_on_old_age_death():
         V2EntityBuilder(1)
         .location(0.0, 0.0)
         .lifecycle(active=True, age_ticks=999_999_999, max_age_ticks=1, heir_entity_id=2)
-        .inventory(items=[ItemStack(item_id="iron_sword", quantity=1), ItemStack(item_id="healing_potion", quantity=3)])
+        .inventory(items=[ItemStack(item_id="iron_sword", quantity=1), ItemStack(item_id="small_potion", quantity=3)])
         .build()
     )
     heir = (
@@ -42,6 +42,7 @@ def test_heir_inherits_deceased_inventory_on_old_age_death():
     assert final_deceased.lifecycle.active is False
     assert final_deceased.lifecycle.death_reason == "OLD_AGE"
 
+    # The heir takes all of the estate or none of it (docs/mechanics/03_economic_laws.md, Inheritance: "atomically"; LifecycleSystem._estate_transfers).
     heir_item_ids = {stack.item_id for stack in final_heir.inventory.items}
     assert "iron_sword" in heir_item_ids, "heir must inherit the deceased's iron_sword"
-    assert "healing_potion" in heir_item_ids, "heir must inherit the deceased's healing_potion"
+    assert "small_potion" in heir_item_ids, "heir must inherit the deceased's small_potion"
