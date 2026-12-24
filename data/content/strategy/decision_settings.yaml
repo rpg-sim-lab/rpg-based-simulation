@@ -1,0 +1,49 @@
+# data/content/strategy/decision_settings.yaml
+# The numbers of the scored brain's one comparison (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, design v3, slice 1). NO DECISION READS THEM YET: only the start-up check does.
+# Balance values, not law. A one-record catalog family, so they are part of the catalog fingerprint; read through the warmed catalog by src/content/decision_settings.py, which refuses numbers that
+# break the design's checks (src/core/decision_bids.py::broken_checks). The 21-tick engagement hold stays in engagement_settings.yaml and is not copied here.
+# Some values here exist in src too until the switch-over deletes the src ones (hunger pull, engage score, score ceilings).
+#
+# floor: a bid below this starts nothing. danger_cap: the top of the danger scale. struck_minimum: the least danger of an engaged threat. near_danger: a near threat bids this times its harm.
+# harm_*: harm from the other's power band against mine, plus hurt_share_weight x the share of my health lost, at most 1. engaged_distance_tiles: how close a body that struck me must be to stay engaged.
+# caution = caution_base + caution_safety_weight x safety pressure, plus at most dread_caution_max from regional dread. flight_chance_lost_per_hit: each counted hit lowers the chance to get away.
+# resolve = (resolve_bravery_base + weight x bravery) x (resolve_stamina_base + weight x stamina share). win_*: chance to win by my bands against theirs.
+# head_start: added to the held action's bid. grudge_max: the most a grudge adds to a strike. carry_on_cap: the most carrying on bids (the top of the need scale).
+# pressing_need: the hunger pull at the hunger line. at_hand_food_line: the least bid for eating food the body happens to have at hand (a meal its hunger project arrived at needs only the floor).
+# engage_motive_*: how much a body wants a fight it picks. score_scale_*: the score ceilings of goal projects and adventure routes.
+- id: "decision_settings"
+  display_name: "Decision settings"
+  description: "The numbers of the scored brain's comparison"
+  schema_version: "decisionsettings.v1"
+  floor: 20
+  danger_cap: 200
+  struck_minimum: 180
+  near_danger: 50
+  harm_weaker: 0.15
+  harm_equal: 0.75
+  harm_one_stronger: 0.9
+  harm_two_stronger: 1.0
+  hurt_share_weight: 0.5
+  engaged_distance_tiles: 4
+  caution_base: 0.8
+  caution_safety_weight: 0.4
+  dread_caution_max: 0.1
+  flight_chance_lost_per_hit: 0.2
+  resolve_bravery_base: 0.6
+  resolve_bravery_weight: 0.8
+  resolve_stamina_base: 0.7
+  resolve_stamina_weight: 0.3
+  win_stronger: 2.2
+  win_equal: 0.55
+  win_one_weaker: 0.3
+  win_two_weaker: 0.15
+  head_start: 15
+  grudge_max: 40
+  carry_on_cap: 160
+  pressing_need: 155
+  at_hand_food_line: 40
+  engage_motive_base: 40
+  engage_motive_bravery_weight: 40
+  engage_motive_stamina_weight: 20
+  score_scale_goal: 100
+  score_scale_adventure: 2.9

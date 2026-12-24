@@ -78,6 +78,7 @@ from src.content.schema import (
     HazardSettingsDefinition,
     PowerSettingsDefinition,
     DangerSettingsDefinition,
+    DecisionSettingsDefinition,
     PursuitSettingsDefinition,
     DefaultCompileProfile,
     ItemDefinition,
@@ -166,6 +167,7 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("world.hazard_settings", "world/hazard_settings.yaml", HazardSettingsDefinition, "hazard_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("perception.danger_settings", "perception/danger_settings.yaml", DangerSettingsDefinition, "danger_settings", required=False),  # town defence step A: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("strategy.decision_settings", "strategy/decision_settings.yaml", DecisionSettingsDefinition, "decision_settings", required=False),  # scored brain slice 1: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.guild_settings", "strategy/guild_settings.yaml", GuildSettingsDefinition, "guild_settings", required=False),  # item 8 JOIN: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
@@ -391,6 +393,7 @@ class CatalogRepository(ProfileLookups):
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
         self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
         self.danger_settings: Dict[str, DangerSettingsDefinition] = {}
+        self.decision_settings: Dict[str, DecisionSettingsDefinition] = {}
 
     def _yaml_rel_paths(self) -> Iterator[str]:
         """The yaml files under the content directory, as paths relative to it with forward slashes."""
@@ -729,6 +732,7 @@ class CatalogRepository(ProfileLookups):
             "power_settings": self.power_settings,
             "hazard_settings": self.hazard_settings,
             "danger_settings": self.danger_settings,
+            "decision_settings": self.decision_settings,
             "legacy_enemy_projection": self.legacy_enemy_projections,
         }
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional, Tuple
 
 from src.content.common_knowledge_seed import install_warm_catalog_provider
+from src.content.decision_settings import DECISION_SETTINGS_ID, decision_settings
 from src.content.guild_affinity import GUILD_SETTINGS_ID, guild_settings
 from src.core.species import species_of
 from src.engine.engagement_hold import (
@@ -36,6 +37,7 @@ def configure_behavior_consumers(catalog: Any) -> None:
     resolver = MotivationPressureResolver(catalog)
     _validate_engagement_hold(catalog)
     _validate_guild_settings(catalog)
+    _validate_decision_settings(catalog)
     _catalog, _perception_gate, _pressure_resolver = catalog, gate, resolver
 
 
@@ -51,6 +53,12 @@ def _validate_guild_settings(catalog: Any) -> None:
     """Check, when a catalog is installed, that the guild join is above the guild visit: a catalog that carries the record with a bad pair is refused here. One with no guild record (a test fixture catalog) is not: the accessor refuses when a value is read."""
     if getattr(catalog, "guild_settings", {}).get(GUILD_SETTINGS_ID) is not None:
         guild_settings(catalog)
+
+
+def _validate_decision_settings(catalog: Any) -> None:
+    """Check, when a catalog is installed, the scored brain's numbers: a catalog that carries a record breaking a design check is refused here, not in the middle of the first tick. One with no record (a test fixture catalog) is not: the accessor refuses when the rules are read."""
+    if getattr(catalog, "decision_settings", {}).get(DECISION_SETTINGS_ID) is not None:
+        decision_settings(catalog)
 
 
 def reset_behavior_consumers() -> None:
