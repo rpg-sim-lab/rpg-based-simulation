@@ -4,7 +4,7 @@ layer: combat
 authority: P2
 audience: agent
 ticket_id: TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE
-phase: open
+phase: inprogress
 date: 2026-12-03
 tags: [progression]
 ---
@@ -15,7 +15,7 @@ tags: [progression]
 Kill gold still reads the victim's role, and the AOE gold multiplier is hard-coded
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
