@@ -4361,7 +4361,7 @@
     (so every scorer that publishes nothing is unchanged). CombatEngageScorer publishes
     DEFEAT_ENEMY and selects its targets with the same content-catalog hostility test
     the tactical layer uses (content_semantics.faction.are_entities_hostile, real
-    distance and real engagement, STRAT-378) rather than the raw four-value Faction enum. ProjectState.kind
+    distance and real engagement, STRAT-381) rather than the raw four-value Faction enum. ProjectState.kind
     stays the GoalKind and score stays the 100-scale utility.
   status: verified
   priority: P1
