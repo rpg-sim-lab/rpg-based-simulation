@@ -13,7 +13,7 @@ from src.engine import appraisal, power_judgement
 from src.engine.decision import decide as decide_module
 from src.engine.decision import danger_reading
 from src.engine.decision.decide import carry_on_proposal, comparison_row, decide, with_held_intent
-from src.engine.decision.strike_candidates import chosen_target
+from src.engine.decision.strike_candidates import chosen_target, pair_permitted
 from src.engine.decision.danger_reading import read_danger
 from tests.unit.engine.decision.helpers import FOE, ME, OTHER, fighter, scene, struck
 from tests.unit.engine.test_power_judgement import DAY, RULES, templates, world  # noqa: F401 (fixtures)
@@ -137,3 +137,15 @@ def test_of_two_equal_foes_the_held_one_stays_the_target_though_a_tile_further(w
     near, far = fighter(templates, FOE, 11), fighter(templates, OTHER, 8)
     state = scene(world, me, near, far)
     assert decide(me, state, read_danger(me, state)).target.id == target
+
+
+def test_a_chosen_target_the_law_forbids_is_neither_struck_nor_carried_on(world, templates):
+    """Nothing is bid at danger 0: carrying on is withheld while the target is perceived, and the friendly-fire law leaves no strike. What ends the
+    project is the engage goal's own rule: its next pass must drop a target it may not attack (step 2.5)."""
+    me = _project(_calm(fighter(templates, ME, 10)), GoalKind.COMBAT_ENGAGE, ObjectiveKind.DEFEAT_ENEMY)
+    foe = fighter(templates, FOE, 11)
+    state = scene(world, me, foe)
+    reading = read_danger(me, state)
+    assert chosen_target(me) == FOE and not pair_permitted(me, foe, state) and reading.total == 0.0
+    assert carry_on_proposal(me, reading) is None
+    assert decide(me, state, reading).choice.winner is None

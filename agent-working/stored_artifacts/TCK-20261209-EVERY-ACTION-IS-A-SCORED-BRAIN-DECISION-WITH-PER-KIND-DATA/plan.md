@@ -241,6 +241,7 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
 - *Retreat:* the winning flee bid as `choose` returns it (so with the head start, added there once) when flee beats strike, else 0. The goal layer never compares or adds by itself: `flee_bid` and `beats_keeping_away` run `choose`. Unit row: a held flight's bid is the same number in the goal layer and in the brain. `present_threat_to` becomes `danger_to(entity, state) > 0` for the scorer, `retreat_outcome`, `retreat_window_update` and `escalated_need_takes_switch`, so a retreat ends on the test it began on (C9, divergence 2.156).
 - *Shifts (C10):* `held_work_is_threatened` means an engaged or closing threat, for all four readers. A carry-on result leaves a held act task untouched.
 - *Verify:* engage rows; both ends of the retreat; a victim gains no motive by any of the four routes; shift readers.
+- *From the uncalled parts:* the engage goal must drop a chosen target the law forbids (`pair_permitted` false) at its next pass. Until then `carry_on_proposal` withholds the project and no strike is offered, so nothing is bid at danger 0.
 
 **Step 2.6 Wakes**
 - *Files:* `scheduler.py`, `candidate_selector.py`, `interruption.py`, `interruption_settings.yaml` (header comment only).
