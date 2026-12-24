@@ -170,6 +170,10 @@ After any run, artifacts land in `data/runs/<run_id>/`:
 | `cognition_graph_snapshots.jsonl` | Strategic cognition graphs |
 | `hard_law_violations.jsonl` | Hard-law violation records |
 
+### Event log rows
+
+A row has a `target_id` key only when the event has a target. In the engagement and kill events `entity_id` is the body the event happened to and `target_id` is the other side: for `combat_engagement_started`, the defender and the attacker. `combat_engagement_started` is written once for a defender at full health, not once per attack.
+
 ### Export and analysis
 
 ```bash
