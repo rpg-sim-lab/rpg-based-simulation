@@ -28,6 +28,9 @@ def _within_a_tile(position: tuple, target: object) -> bool:
 # fled or kept its distance and then stood frozen in the held move would never forage again (measured: a plant-eater starved 1900 ticks after one flight).
 ARRIVAL_ENDS_MOVE_REASONS = frozenset({"KEEP_DISTANCE", "FLEE_THREAT"})
 
+# The payload reason of a walk that won the brain's comparison; the ids of the hostiles weighed there ride beside it in ``weighed_ids``.
+CARRY_ON_DECIDED = "CARRY_ON_DECIDED"
+
 
 class MoveMoment(NamedTuple):
     """What a held move is judged against: the tick, and the context that carries the clock, the bodies and the weather."""
@@ -151,6 +154,45 @@ class MovementCandidateSelector:
         return MovementCandidateSelector._adjacent_hostile(entity, entities, index, True, context)
 
     @staticmethod
+    def _engaged_hostile_stops_walk(
+        entity: "EntityState",
+        entities: Mapping[int, "EntityState"],
+        index: Optional[dict[tuple[int, int], list[int]]],
+        past: frozenset,
+        context: "JudgementContext",
+    ) -> bool:
+        """``engaged_adjacent_hostile``, not counting ``past``: the hostiles a decided walk was weighed against (it leaves them and takes the free swing)."""
+        if past:
+            if index is None:
+                index = MovementCandidateSelector.position_index(entities)
+            x, y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
+            index = {tile: [i for i in index.get(tile, ()) if i not in past] for tile in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))}
+        return MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, context=context)
+
+    @staticmethod
+    def weighed_hostiles(entity: "EntityState") -> frozenset:
+        """The ids a held ``CARRY_ON_DECIDED`` walk may pass; empty for every other task."""
+        payload = entity.task.payload
+        if entity.task.work_kind != "ENTITY_MOVE" or payload.get("reason") != CARRY_ON_DECIDED:
+            return frozenset()
+        return frozenset(payload.get("weighed_ids", ()))
+
+    @staticmethod
+    def as_decided_walk(entity: "EntityState", step: EntityUpdate, weighed_ids: Iterable[int]) -> EntityUpdate:
+        """``step`` as a held ``CARRY_ON_DECIDED`` move when it is a plain walk (a target and no work of its own), else ``step`` unchanged. Unchanged too
+        for a lodger, and beside a held action the step leaves alone."""
+        nav, task = step.navigation, step.task
+        if nav is None or nav.target_set is None or nav.target_purpose_set is None or entity.navigation.lodged_in is not None:
+            return step
+        if task is not None and task.payload_set:
+            return step
+        held_action = entity.task.payload.get("action") if entity.task.work_kind == "ENTITY_ACT" else None
+        if task is None and held_action not in (None, "ATTACK", "SKILL", "EAT"):
+            return step
+        payload = {"target_position": nav.target_set, "reason": CARRY_ON_DECIDED, "weighed_ids": sorted(weighed_ids)}
+        return replace(step, task=replace(task or TaskUpdate(), work_kind_set="ENTITY_MOVE", payload_set=payload))
+
+    @staticmethod
     def unengaged_adjacent_hostile(
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
@@ -193,7 +235,7 @@ class MovementCandidateSelector:
 
         CONFLICT-04: leaving an engagement is a decision. An entity with an engaged, perceived, hostile entity orthogonally adjacent
         steps only on a target a decision sets this tick (a target set together with an ``ENTITY_MOVE`` task update: flight, panic
-        retreat, a declared ability). A stored target (a held move, an idle walk toward an objective) or a bare per-tick reaffirm of
+        retreat, a declared ability), or on a held ``CARRY_ON_DECIDED`` walk past the hostiles that decision weighed. A stored target (a held move, an idle walk toward an objective) or a bare per-tick reaffirm of
         a held move's target (the executor's, which carries no task update) takes no step, so no step provokes an opportunity attack."""
         nav = ent_upd.navigation if ent_upd else None
         if nav and nav.target_set is not None and ent_upd and ent_upd.task is not None and ent_upd.task.work_kind_set == "ENTITY_MOVE":
@@ -207,8 +249,10 @@ class MovementCandidateSelector:
             return None
         else:
             target = MovementCandidateSelector.resolve_live_tracking_target(entity, entities, entity.navigation.target)
+        replaced = ent_upd is not None and ent_upd.task is not None and ent_upd.task.work_kind_set is not None
+        past = frozenset() if replaced else MovementCandidateSelector.weighed_hostiles(entity)
         if (target is not None and not MovementCandidateSelector.is_decided_flight(entity)
-                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, context=context)):
+                and MovementCandidateSelector._engaged_hostile_stops_walk(entity, entities, index, past, context)):
             return None
         return target
 
@@ -260,7 +304,8 @@ class MovementCandidateSelector:
         if MovementCandidateSelector.arrived_in_area(entity):
             return True  # a move ends on arriving (divergences 2.113, 2.274)
         return (not MovementCandidateSelector.is_decided_flight(entity)
-                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, context=context))
+                and MovementCandidateSelector._engaged_hostile_stops_walk(
+                    entity, entities, index, MovementCandidateSelector.weighed_hostiles(entity), context))
 
     @staticmethod
     def holds_action_task(entity: "EntityState") -> bool:

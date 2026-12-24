@@ -17,7 +17,7 @@ from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
 from src.core.skills import SKILL_REGISTRY, SkillDefinition
 from src.content.decision_settings import decision_settings
-from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.rpg_depth import WoundService
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import carry_on_proposal, comparison_due, decide, eat_here_proposal, may_carry_on, with_intent
@@ -123,12 +123,12 @@ def _suspension_for(entity: "EntityState", struck: Optional[int], hostiles: List
 
 
 def _is_decided_task(task: "TaskComponent") -> bool:
-    """True for a held task one of the brain's four actions issued: a swing, a meal, or a move at or away from a body."""
+    """True for a held task the brain's comparison issued: a swing, a meal, a move at or away from a body, or the walk that won over them."""
     payload = task.payload
     if payload.get("action") in ("ATTACK", "SKILL", "EAT"):
         return True
     reason = payload.get("reason")
-    return task.work_kind == "ENTITY_MOVE" and (payload.get("target_id") is not None or reason == "KEEP_DISTANCE" or reason in MovementCandidateSelector.FLIGHT_REASONS)
+    return task.work_kind == "ENTITY_MOVE" and (payload.get("target_id") is not None or reason in ("KEEP_DISTANCE", CARRY_ON_DECIDED) or reason in MovementCandidateSelector.FLIGHT_REASONS)
 
 
 def _leave(entity: "EntityState", update: EntityUpdate, tick: int, action: Optional[HeldAction] = None, subject: Optional[IntentSubject] = None) -> EntityUpdate:
@@ -307,12 +307,15 @@ class TacticalDecisionSystem:
 
         # 3. Carry on: the leash, rest in place, the objective step, then the group's own steps.
         if target is None:
+            weighed = [t.body.id for t in reading.threats] if due else None
             if leash is not None:
                 return _leave(entity, note_reflex(state, entity, ReflexId.LEASH_RETURN, (), leash), state.tick)
             hostiles = classify_neighbours(entity, neighbors, source_identity(entity), state).hostiles
             if (rest := rest_in_place_update(state, entity, hostiles)) is not None:
                 return _leave(entity, note_reflex(state, entity, ReflexId.REST_IN_PLACE, (ReflexInput("sleep_debt", entity.biological.sleep_debt, SLEEP_DEBT.wake_line, ">="),), rest), state.tick)
             if (objective_update := pursue_objective(state, entity, neighbors, TacticalDecisionSystem._resolve_target_position, hostiles)) is not None:
+                if weighed is not None:
+                    objective_update = MovementCandidateSelector.as_decided_walk(entity, objective_update, weighed)
                 return _carried_on(entity, note_reflex(state, entity, ReflexId.OBJECTIVE_STEP, (), objective_update), under_danger, state.tick)
 
             # 4.1 Role-Based Obligation (Phase 7)

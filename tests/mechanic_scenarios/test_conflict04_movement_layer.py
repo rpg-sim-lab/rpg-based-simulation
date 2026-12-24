@@ -83,7 +83,8 @@ def is_step_without_a_decision(entity, decided_this_tick, entities, when=(False,
     A decided flight steps and pays the opportunity attack (CONFLICT-04, divergence 2.89): the same predicate the rule uses. ``when`` is (is_night, tick), the clock the rule reads
     (PERC-02b, divergence 2.211: a hit the entity felt inside the window engages the pair; the default clock has no tick, so only the closing half of the engaged test reads)."""
     return (not decided_this_tick and not MovementCandidateSelector.is_decided_flight(entity)
-            and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, context=clock(*when)))
+            and MovementCandidateSelector._engaged_hostile_stops_walk(
+                entity, entities, None, MovementCandidateSelector.weighed_hostiles(entity), clock(*when)))
 
 
 def test_the_invariant_predicate_exempts_a_held_decided_flight_and_counts_every_other_undecided_step():

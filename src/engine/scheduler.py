@@ -8,7 +8,7 @@ from src.core.state import AuthoritativeState
 from src.core.work import WorkClass, WorkItem
 from src.engine.appraisal import can_eat_item
 from src.engine.cadence import should_run
-from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
 from src.engine.interruption import is_interrupted
 from src.engine.legality import LegalityServiceV2
@@ -109,6 +109,12 @@ class DeterministicScheduler:
                 and should_run(state.tick, ent.id, pursuit_settings().redecide_cadence_ticks))
 
     @staticmethod
+    def _is_decided_walk_turn(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
+        """A held ``CARRY_ON_DECIDED`` walk is brain work on the body's ordinary turn, so an enemy that starts closing is decided on; between turns it walks."""
+        return (work_kind == "ENTITY_MOVE" and ent.task.payload.get("reason") == CARRY_ON_DECIDED
+                and should_run(state.tick, ent.id, NEED_WAKE_CADENCE))
+
+    @staticmethod
     def _is_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str, wake_index: Dict[Any, List[int]]) -> bool:
         """Decision 32: True when an entity that holds no action has a perceived hostile it is not engaged with within its attack reach (2.270) and
         this is one of its wake ticks (every ADJACENCY_WAKE_COOLDOWN ticks, staggered by id). An action holder is not interrupted."""
@@ -159,6 +165,7 @@ class DeterministicScheduler:
         is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload)
         woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
                 or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
+                or self._is_decided_walk_turn(ent, state, work_kind)
                 or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 

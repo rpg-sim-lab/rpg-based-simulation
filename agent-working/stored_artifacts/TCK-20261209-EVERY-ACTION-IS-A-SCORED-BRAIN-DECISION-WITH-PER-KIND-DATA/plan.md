@@ -477,3 +477,12 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - "Highest standing present" is read over the whole danger reading, candidates or not.
 - Divergence 2.149 is kept; its text changes to this form and its 10-tick window becomes the engagement hold (21). `target_score` still reads 10 ticks, as a tie-break only. A group member hit by an equal enemy leaves more often than under v2.2 until companions count (slice 2): disclose it.
 - The Mechanics Bible and divergence text go in PR 2's docs step, not in this commit.
+
+## Deviations (PR 2, step 2.4)
+
+- Item 5 of step 2.6 (a held `CARRY_ON_DECIDED` move is brain work on the body's ordinary turn) is done here: without it the new held move would run no brain. The rest of 2.6 is not.
+- Only the plain objective walk (a target and no work) becomes `CARRY_ON_DECIDED`. Regroup, the contract guard and the leash keep their own reasons. A lodger, and a body holding an action other than a swing or a meal, keep today's update.
+- The weighed ids are every threat of that decision's reading, in the payload as `weighed_ids`.
+- `test_conflict04_movement_layer.py`'s step predicate now passes the weighed hostiles (C6).
+- Not restated: `test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py` pins that a posture stops a timid worker's blow. It is not in the plan's list.
+- Docs that still name `ACTION_WITHHELD_BY_POSTURE` or the posture gate (`docs/engine/kernel.md`, `registries/mechanisms.yaml`) are left to the docs step.

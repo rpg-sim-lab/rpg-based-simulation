@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 # Failure reasons the action router reports for a dispatched action that did nothing; retrying can never help.
 _UNRECOVERABLE_ANY_ACTION_REASONS = frozenset({
-    ReasonCode.ACTION_WITHHELD_BY_POSTURE.value,
+    ReasonCode.ACTION_NOT_THE_HELD_INTENT.value,
     ReasonCode.UNSUPPORTED_ACTION.value,
 })
 
@@ -142,8 +142,8 @@ def _is_unrecoverable_action_failure(action: str, outcome: str, reason_value: ob
     swing every few ticks while the pair stays put never closes the range (a diagonal melee pair held 267 swings in
     one run, TCK-20261006-HELD-ATTACK-TASK-AGAINST-AN-OUT-OF-RANGE-TARGET-IS-NEVER-RE-DECIDED). Clearing it hands the
     entity back to the brain, whose tactical pass pursues whenever an attack is not legal. The router's
-    ``ACTION_WITHHELD_BY_POSTURE`` / ``UNSUPPORTED_ACTION`` end the task for ANY action: the router reports
-    them when it dispatched an action that did nothing (the combat-posture gate, an unrecognised action).
+    ``ACTION_NOT_THE_HELD_INTENT`` / ``UNSUPPORTED_ACTION`` end the task for ANY action: the router reports
+    them when it dispatched an action that did nothing (a swing the held intent does not permit, an unrecognised action).
     Left as a payload-bearing ``ENTITY_ACT`` the scheduler re-dispatches the same do-nothing action every
     tick -- measured holding one entity ~851 ticks until its target died
     (TCK-20261005-SILENT-NO-OP-RETURNS-IN-ACTIONROUTER-HOLD-THE-TASK-AND-ANNOTATE-FALSE-SUCCESS).
