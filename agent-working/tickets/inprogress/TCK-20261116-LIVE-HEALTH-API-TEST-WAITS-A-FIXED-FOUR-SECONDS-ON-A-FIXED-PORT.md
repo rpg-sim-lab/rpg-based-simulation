@@ -4,9 +4,9 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261116-LIVE-HEALTH-API-TEST-WAITS-A-FIXED-FOUR-SECONDS-ON-A-FIXED-PORT
-phase: open
+phase: inprogress
 date: 2026-11-16
-tags: []
+tags: [testing]
 ---
 
 # TCK-20261116-LIVE-HEALTH-API-TEST-WAITS-A-FIXED-FOUR-SECONDS-ON-A-FIXED-PORT
@@ -15,7 +15,7 @@ tags: []
 The live-health API test starts uvicorn on fixed port 8021, waits a fixed 4 s and then requests, and deletes its own server log even on failure, so an xdist failure leaves no evidence
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

@@ -4,9 +4,9 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-THE-NON-BLOCKING-REPLAY-TEST-WAITS-A-FIXED-0-7-S-FOR-A-0-5-S-BACKGROUND-WRITE
-phase: open
+phase: inprogress
 date: 2026-11-16
-tags: []
+tags: [testing]
 ---
 
 # TCK-20261116-THE-NON-BLOCKING-REPLAY-TEST-WAITS-A-FIXED-0-7-S-FOR-A-0-5-S-BACKGROUND-WRITE
@@ -15,7 +15,7 @@ tags: []
 The non-blocking replay test waits a fixed 0.7 s for a 0.5 s background write, so a loaded CI runner fails it
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
