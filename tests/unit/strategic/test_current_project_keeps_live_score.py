@@ -111,6 +111,8 @@ def _route(update: object = None, orphan: object = None) -> Callable:
 
 
 _NO_BANDWIDTH = SimpleNamespace(leads_remove=[], concerns_remove=[], overload_source_set=None, overload_tick_set=None)
+# A pass that falls through the return under test reaches the bandwidth check, so this tells the two apart.
+_TRIMS = lambda *_a: SimpleNamespace(leads_remove=["stale"], concerns_remove=[], overload_source_set="leads", overload_tick_set=500)  # noqa: E731
 _CONTEST = {
     "route_live_record": _route(), "has_project_capacity": lambda *_a: True, "supersede_on_win": lambda up, *_a: up,
     "system__evaluate_project_switch": lambda *_a, **_k: None, "detour__enforce_bandwidth": lambda *_a: _NO_BANDWIDTH,
@@ -119,13 +121,14 @@ _CONTEST = {
 _RETURNS = {
     "route_update": ([_HUNGRY, _TIRED], {**_CONTEST, "route_live_record": _route(StrategicUpdate(current_project_id_set="routed"))},
                      lambda up: up.current_project_id_set == "routed"),
-    "no_capacity": ([_HUNGRY, _TIRED], {**_CONTEST, "has_project_capacity": lambda *_a: False, "escalated_need_wins": lambda *_a: False},
-                    lambda up: up.current_project_id_set is None and not up.projects_add_or_update),
+    "no_capacity": ([_HUNGRY, _TIRED], {**_CONTEST, "has_project_capacity": lambda *_a: False, "escalated_need_wins": lambda *_a: False,
+                                         "detour__enforce_bandwidth": _TRIMS},
+                    lambda up: not up.projects_add_or_update and not up.leads_remove),
     "switch": ([_HUNGRY, _TIRED], {**_CONTEST, "system__evaluate_project_switch": lambda *_a, **_k: StrategicUpdate(current_project_id_set="won")},
                lambda up: up.current_project_id_set == "won"),
-    "orphan": ([_HUNGRY, _TIRED], {**_CONTEST, "route_live_record": _route(orphan="gone")}, lambda up: not up.projects_add_or_update),
-    "bandwidth": ([_HUNGRY, _TIRED], {**_CONTEST, "detour__enforce_bandwidth": lambda *_a: SimpleNamespace(
-        leads_remove=["stale"], concerns_remove=[], overload_source_set="leads", overload_tick_set=500)},
+    "orphan": ([_HUNGRY, _TIRED], {**_CONTEST, "route_live_record": _route(orphan="gone"), "detour__enforce_bandwidth": _TRIMS},
+               lambda up: not up.projects_add_or_update and not up.leads_remove),
+    "bandwidth": ([_HUNGRY, _TIRED], {**_CONTEST, "detour__enforce_bandwidth": _TRIMS},
                   lambda up: up.leads_remove == ["stale"]),
     "memory": ([replace(_TIRED, target_id=None, target_pos=None)],
                {"detour__suppress_exhausted_leads": lambda *_a: StrategicUpdate(leads_remove=["old"])}, lambda up: up.leads_remove == ["old"]),
