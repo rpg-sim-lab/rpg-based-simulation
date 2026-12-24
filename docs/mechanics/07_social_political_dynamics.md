@@ -432,6 +432,12 @@ cross-import from a domain into `src/systems/social_systems/` violates this boun
 
 ---
 
+## 11. Who Answers a Cry For Help
+
+When a body is hit in the open, those who see or hear it may come. The rule is in chapter 04 section 14; the social part of it is who the victim is to the hearer: a member of the same faction counts fully, a trusted faction (catalog row with hostility none and trust high) counts `trusted`, one with a catalog row of hostility none and some lower trust counts `other`, and every other victim counts nothing (hostile, no row, or trust none). A hearer that knows the attacker and is not hostile to it does not come. The factors are data (`data/content/perception/danger_settings.yaml`). A merchant of another faction is therefore answered weakly.
+
+---
+
 ## Related Contracts
 
 Cross-episode and narrative-adjacent social behavior is documented separately, not duplicated here:

@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6d9c776a4e433eca134aa93a6a67c3d4cd1a39fa",
+  "close_ts": "2026-12-24T08:40:34Z",
+  "closure_id": "TCK-20261224-IMPORT-LINTER-IGNORED-IMPORTS-KEY-RENAME#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-237838d98dfe4fd6",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261224-IMPORT-LINTER-IGNORED-IMPORTS-KEY-RENAME",
+    "claude-TCK-20261224-IMPORT-LINTER-IGNORED-IMPORTS-KEY-RENAME-1798101632759"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "73507ee1-5faf-42f0-a378-5c8560d7f667": "codebase-implementer"
+  },
+  "session_ids": [
+    "73507ee1-5faf-42f0-a378-5c8560d7f667"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-IMPORT-LINTER-IGNORED-IMPORTS-KEY-RENAME",
+  "tier": "hotfix",
+  "writer": "hand"
+}

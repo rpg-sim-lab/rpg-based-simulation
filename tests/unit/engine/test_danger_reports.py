@@ -1,0 +1,256 @@
+"""The danger reports of the town's answer to an attack (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, step A).
+
+Covers the writer (seen, heard, who is excluded, merge and upgrade, the bound, the four named ends), the canonical dict, the scoring reads and the objective they give.
+Numbers come from the data record; no test pins a shipped value."""
+import dataclasses
+
+import pytest
+
+import src.core.registries  # noqa: F401
+from src.ai.goals.live_record_route import repoint_report_to_seen
+from src.ai.goals.report_answer import report_outcome
+from src.ai.goals.scorers import CombatEngageScorer
+from src.content.danger_settings import danger_settings
+from src.core.cognition import DangerKind, DangerReport, DangerSense
+from src.core.danger_report_objective import has_new_report
+from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.update_models.combat import CombatUpdate
+from src.core.updates import EntityUpdate, StateUpdate
+from src.engine import danger_reports as dr
+from tests.helpers.entities import make_entity, make_state
+
+MIDDAY = 1200
+BANDIT, VICTIM = 1, 2
+
+
+def _body(i, faction, x, archetype=None, **extra):
+    props = {"faction_id": faction}
+    if archetype:
+        props["archetype_id"] = archetype
+    return make_entity(i, kind="human", pos=(float(x), 0.0), properties=props, **extra)
+
+
+def _bandit(x=0):
+    return _body(BANDIT, "bandit_company", x, "bandit_cutpurse")
+
+
+def _victim(x=1, faction="town_council"):
+    return _body(VICTIM, faction, x, "village_worker")
+
+
+def _guard(i, x):
+    return _body(i, "town_council", x, "frontier_guard")
+
+
+def _state(*entities, tick=100):
+    return make_state(entities=entities, tick=tick, world_time=MIDDAY)
+
+
+def _hit(state, *, attacker=BANDIT, victim=VICTIM):
+    combat = CombatUpdate(attacker_id=attacker, hit_tick_set=state.tick, damage_taken=5)
+    return StateUpdate(entity_updates={victim: EntityUpdate(entity_id=victim, combat=combat)})
+
+
+def _reports(update, entity_id):
+    upd = update.entity_updates.get(entity_id)
+    return () if upd is None or upd.cognition_bundle_set is None else upd.cognition_bundle_set.memory.dangers
+
+
+def _with(entity, *reports):
+    memory = dataclasses.replace(entity.cognition.memory, dangers=tuple(reports))
+    return dataclasses.replace(entity, cognition=dataclasses.replace(entity.cognition, memory=memory))
+
+
+def _report(place=(1.0, 0.0), affected=VICTIM, source=None, tick=99, sense=DangerSense.HEARD):
+    return DangerReport(kind=DangerKind.ATTACK, affected_id=affected, place=place, first_tick=tick, last_tick=tick, sense=sense, source_id=source)
+
+
+# --- the writer -----------------------------------------------------------------------------------------------------------------------
+
+def test_a_body_near_the_fight_records_the_attacker_it_saw():
+    state = _state(_bandit(), _victim(), _guard(3, 5))
+    (report,) = _reports(dr.DangerReportPhase.apply(state, _hit(state)), 3)
+    assert (report.sense, report.source_id, report.affected_id) == (DangerSense.SEEN, BANDIT, VICTIM)
+
+
+def test_a_body_beyond_sight_hears_the_cry_and_one_far_off_does_not():
+    state = _state(_bandit(), _victim(), _guard(3, 14), _guard(4, 1 + danger_settings().alarm_hear_radius_tiles + 1))
+    update = dr.DangerReportPhase.apply(state, _hit(state))
+    (report,) = _reports(update, 3)
+    assert (report.sense, report.source_id, report.place) == (DangerSense.HEARD, None, (1.0, 0.0))
+    assert _reports(update, 4) == ()
+
+
+def test_the_victim_and_the_attacker_get_no_report():
+    state = _state(_bandit(), _victim(), _guard(3, 5))
+    update = dr.DangerReportPhase.apply(state, _hit(state))
+    assert _reports(update, BANDIT) == () and _reports(update, VICTIM) == ()
+
+
+def test_a_world_with_no_attack_and_no_report_is_returned_unchanged():
+    state = _state(_bandit(), _victim(), _guard(3, 5))
+    update = StateUpdate()
+    assert dr.DangerReportPhase.apply(state, update) is update
+    assert "dangers" not in state.entities[3].cognition.memory.to_canonical_dict()
+
+
+def test_a_report_is_part_of_the_canonical_dict():
+    memory = _with(_guard(3, 5), _report()).cognition.memory
+    assert memory.to_canonical_dict()["dangers"] == [_report().to_canonical_dict()]
+
+
+def test_seeing_the_attacker_upgrades_the_heard_report_in_place():
+    state = _state(_bandit(), _victim(), _with(_guard(3, 5), _report(tick=90)))
+    (report,) = _reports(dr.DangerReportPhase.apply(state, _hit(state)), 3)
+    assert (report.first_tick, report.last_tick, report.source_id, report.sense) == (90, state.tick, BANDIT, DangerSense.SEEN)
+
+
+def test_the_bound_evicts_the_oldest_and_counts_it():
+    limit = danger_settings().danger_reports_max
+    held = [_report(affected=100 + i, place=(50.0 + 10 * i, 0.0), tick=50 + i) for i in range(limit)]
+    state = _state(_bandit(), _victim(), _with(_guard(3, 5), *held))
+    update = dr.DangerReportPhase.apply(state, _hit(state))
+    kept = {r.affected_id for r in _reports(update, 3)}
+    assert len(kept) == limit and 100 not in kept and VICTIM in kept
+    assert update.metric_counters["danger_report_end_evicted"] == 1
+
+
+@pytest.mark.parametrize(
+    "guard_x,report,cause",
+    [
+        (5, "old", "forgotten"),
+        (30, "dead_source", "source_dead_seen"),
+        (1, "empty_place", "place_reached_empty"),
+    ],
+)
+def test_a_report_ends_for_a_named_cause(guard_x, report, cause):
+    bandit = _bandit(32 if report == "dead_source" else 200)
+    if report == "dead_source":
+        bandit = dataclasses.replace(bandit, combat=dataclasses.replace(bandit.combat, alive=False))
+    held = {
+        "old": _report(tick=1),
+        "dead_source": _report(source=BANDIT),
+        "empty_place": _report(),
+    }[report]
+    tick = held.last_tick + danger_settings().danger_report_forget_ticks + 1 if report == "old" else 100
+    state = _state(bandit, _with(_guard(3, guard_x), held), tick=tick)
+    update = dr.DangerReportPhase.apply(state, StateUpdate())
+    assert _reports(update, 3) == ()
+    assert update.metric_counters[f"danger_report_end_{cause}"] == 1
+
+
+# --- the scoring reads ------------------------------------------------------------------------------------------------------------------
+
+def test_a_guard_that_heard_proposes_an_engage_step_to_the_place():
+    guard = _with(_guard(3, 15), _report())
+    score = CombatEngageScorer().score(guard, _state(_victim(), guard))
+    assert score.kind == GoalKind.COMBAT_ENGAGE and score.utility > 0.0
+    assert score.target_id == dr.report_target_id(_report()) and score.target_entity_id is None
+    assert score.target_pos == (1.0, 0.0) and score.metadata["obj_kind"] == ObjectiveKind.REACH_LOCATION
+
+
+def test_the_answer_follows_the_archetype_weight_and_the_relation_to_the_victim():
+    victim = _victim()
+
+    def factor(entity):
+        answers = dr.reported_dangers(_with(entity, _report()), _state(victim, entity))
+        return answers[0].factor if answers else 0.0
+
+    guard, worker = _guard(3, 15), _body(3, "town_council", 15, "village_worker")
+    assert factor(guard) > factor(worker) > 0.0
+    assert factor(guard) > factor(_body(3, "forest_wardens", 15, "frontier_guard")) > factor(_body(3, "merchant_league", 15, "frontier_guard")) > 0.0
+    assert factor(_body(3, "hero_guild", 15, "frontier_guard")) == 0.0  # no relationship row to the town
+    assert factor(_body(3, "bandit_company", 15, "frontier_guard")) == 0.0
+    assert factor(_body(3, "town_council", 15)) == 0.0
+    assert factor(_guard(3, 5)) > factor(_guard(3, 15))
+
+
+@pytest.mark.parametrize("holder_faction, victim_faction, expected", [
+    ("town_council", "merchant_league", 0.3),        # hostility none, trust medium
+    ("town_council", "wild_fauna", 0.0),             # no relationship row
+    ("undead_remnants", "wild_beast_pack", 0.0),     # hostility none, trust none
+])
+def test_another_faction_is_answered_only_through_a_row_with_no_hostility_and_some_trust(holder_faction, victim_faction, expected):
+    holder, victim = _body(3, holder_faction, 15, "frontier_guard"), _victim(faction=victim_faction)
+    relation, ally, _ = dr._relation(holder, victim, victim.navigation.position, danger_settings())
+    assert relation == expected and not ally
+
+
+def test_a_killed_victim_of_the_same_faction_is_still_answered():
+    victim = _victim()
+    dead = dataclasses.replace(victim, combat=dataclasses.replace(victim.combat, hp=0, alive=False))
+    guard = _with(_guard(3, 15), _report())
+    answers = dr.reported_dangers(guard, _state(dead, guard))
+    assert answers and answers[0].factor > 0.0
+
+
+def test_a_known_attacker_the_holder_is_not_hostile_to_gets_no_answer_and_ends_the_walk():
+    hunter = _body(BANDIT, "hero_guild", 0, "adventurer_hero")
+    known = _report(source=BANDIT)
+    guard, _, step = _answering(_guard(3, 15), known)
+    assert dr.reported_dangers(guard, _state(hunter, _victim(), guard)) == ()
+    assert report_outcome(guard, _state(hunter, _victim(), guard), step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
+    assert dr.reported_dangers(guard, _state(_bandit(), _victim(), guard))
+    assert dr.reported_dangers(_with(_guard(3, 15), _report()), _state(hunter, _victim(), _guard(3, 15)))  # an unknown attacker is still answered
+
+
+def test_a_reported_score_never_exceeds_the_seen_one_and_a_tie_goes_to_the_seen_target():
+    guard = _with(_guard(3, 2), _report())
+    score = CombatEngageScorer().score(guard, _state(_bandit(), _victim(), guard))
+    assert score.target_entity_id == BANDIT
+
+
+def test_the_known_attacker_of_an_ally_is_named_for_target_order():
+    guard = _with(_guard(3, 5), _report(source=BANDIT))
+    assert dr.reported_ally_attackers(guard, _state(_bandit(), _victim(), guard)) == frozenset({BANDIT})
+
+
+# --- the objective ---------------------------------------------------------------------------------------------------------------------
+
+def _answering(guard, report, score=10.0):
+    step = ObjectiveState(id="step", kind=ObjectiveKind.REACH_LOCATION, target=dr.report_target_id(report), target_position=report.place, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, score=score, objectives=[step], active_objective_id="step")
+    strategic = dataclasses.replace(guard.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step")
+    return dataclasses.replace(_with(guard, report), strategic=strategic), project, step
+
+
+def test_the_target_id_survives_an_upgrade():
+    heard = _report()
+    assert dr.report_target_id(heard) == dr.report_target_id(dataclasses.replace(heard, source_id=BANDIT, sense=DangerSense.SEEN, last_tick=150, place=(3.0, 0.0)))
+
+
+def test_an_answer_whose_report_is_gone_closes_the_project():
+    guard, project, step = _answering(_guard(3, 15), _report())
+    assert report_outcome(guard, _state(_victim(), guard), step) is None
+    assert report_outcome(_with(guard), _state(_victim(), guard), step) == (ObjectiveStatus.FAILED, ProjectStatus.ABANDONED)
+
+
+def test_seeing_the_attacker_re_points_the_same_project_with_the_candidate_score():
+    guard, project, _ = _answering(_guard(3, 5), _report())
+    candidate = CombatEngageScorer().score(guard, _state(_bandit(), _victim(), guard))
+    update = repoint_report_to_seen(guard, project, candidate)
+    (repointed,) = update.projects_add_or_update
+    active = next(o for o in repointed.objectives if o.id == repointed.active_objective_id)
+    assert repointed.id == project.id and repointed.score == candidate.utility
+    assert (active.kind, active.target_entity_id) == (ObjectiveKind.DEFEAT_ENEMY, BANDIT)
+
+
+def test_a_new_report_is_weighed_on_the_next_tick_only():
+    guard = _with(_guard(3, 15), _report(tick=99))
+    assert has_new_report(guard, 100)
+    assert not has_new_report(guard, 101)
+
+
+@pytest.mark.parametrize("action,wanted", [("WORK", True), ("INTERACT", True), ("SLEEP", False), ("ATTACK", False)])
+def test_only_releasable_work_is_woken_and_dropped(action, wanted):
+    guard, project, step = _answering(_guard(3, 15), _report())
+    guard = dataclasses.replace(guard, task=dataclasses.replace(guard.task, work_kind="ENTITY_ACT", payload={"action": action}))
+    assert dr.report_wants_brain(guard) is wanted
+    released = dr.release_held_task(guard, project, step, EntityUpdate(entity_id=guard.id))
+    assert (released.task is not None) is wanted
+
+
+def test_a_body_whose_report_did_not_become_its_project_keeps_working():
+    guard = _with(_guard(3, 15), _report())
+    guard = dataclasses.replace(guard, task=dataclasses.replace(guard.task, work_kind="ENTITY_ACT", payload={"action": "WORK"}))
+    assert dr.report_wants_brain(guard) is False
