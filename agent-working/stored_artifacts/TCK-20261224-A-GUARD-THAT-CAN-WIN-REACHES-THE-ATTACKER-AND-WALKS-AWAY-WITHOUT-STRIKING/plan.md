@@ -39,7 +39,7 @@ A new leaf module `src/engine/side_defence.py`. It imports `body_verdicts` and t
 - `other` is not on the holder's own side in the narrow sense (`same_group` below).
 
 Two pure helpers in the same module:
-- `on_own_side(holder, victim) -> bool`: whom the holder stands up for. For a wild holder: its own kind within its faction. For any other holder: its own faction, or a faction at peace and trusted, but never a wild creature.
+- `on_own_side(holder, victim) -> bool`: whom the holder stands up for. For a wild holder: its own kind within its faction. For any other holder: its own faction, or a faction whose catalog row gives a report's victim a factor above 0 (hostility "none" and any trust: low, low_medium, medium or high), but never a wild creature.
 - `same_group(holder, other) -> bool`: whom the holder never strikes for this reason. Its own faction; for a wild holder, its own kind within the faction. Peace protects a victim, not an attacker.
 
 So a tribe at peace with wolves answers the wolf that bit a tribesman, that tribe's guard does not defend a wolf, and a wolf may answer a boar that hurt a wolf.
@@ -65,7 +65,7 @@ Step 3 must also run for pairs where neither eats the other, which `relation()` 
 | reader | today | change |
 |---|---|---|
 | `hostility.relation` | eating and danger only | the order above |
-| `hostility.attack_allowed` | recent hit, or `PREDATION` either way | also when either side has the reason and perceives the other. The attacker gets permission only, no reason and no target |
+| `hostility.attack_allowed` | recent hit, or `PREDATION` either way | also when either side has the REASON (the shared answer) and perceives the other. It reads the reason itself, never the `SIDE_ATTACKER` relation: "can win" decides only whether the holder gets a target. The attacker gets permission only, no reason and no target |
 | `danger_reports._against_attacker` | the faction verdict | for a pair with a wild creature: the shared answer, without perception, because the holder is still far away. This is what makes the GOAL answer: without it a guard of a faction at peace with animals gets the permission but never sets out |
 | `danger_reports._hostile_source_in_view` | the catalogue's hostile list | also keeps the report while its named attacker is in view and the shared answer is yes |
 
@@ -150,7 +150,7 @@ Controls, no strike:
 - a guard at peace with wolves, when another wild creature hurts a wolf;
 - two factions of people with no quarrel, one of whom hit the other's friend: the same result as main.
 
-Unit tests: each condition of the shared answer alone; a holder that cannot win gets no `SIDE_ATTACKER`, whether or not the attacker can eat it; a wolf answers a boar that hurt a wolf; permission from both sides; perception lost; a small plant eater and an ordinary wolf that cannot win keep `WARY` or `THREATENING`; the report ends and so does the reason; a kill by `SIDE_ATTACKER` is not a feeding kill; the fourth reader. The guard's hunger stays under 40 in every scene, because above that it may hunt the wolf today.
+Unit tests: each condition of the shared answer alone; a holder that cannot win gets no `SIDE_ATTACKER`, whether or not the attacker can eat it; a holder that cannot win, with no recent hit and neither hunting the other, still has permission, both ways, and neither gets a target; a victim whose faction the catalog trusts "low" counts as own side, and one with trust "none" does not; a wolf answers a boar that hurt a wolf; permission from both sides; perception lost; a small plant eater and an ordinary wolf that cannot win keep `WARY` or `THREATENING`; the report ends and so does the reason; a kill by `SIDE_ATTACKER` is not a feeding kill; the fourth reader. The guard's hunger stays under 40 in every scene, because above that it may hunt the wolf today.
 
 Existing files to run: attack permission, appraisal, engagement candidates, judgement context, danger reports, tactical and scheduler wake tests.
 
@@ -163,6 +163,9 @@ Existing files to run: attack permission, appraisal, engagement candidates, judg
 ## Limits stated in the PR and the ticket
 - The fixed order and "no target when it cannot win", both until slice 2 (see the order above).
 - A kind cannot declare that it always flees (answer 4).
+- A body with any attack target stops avoiding a second animal that threatens it. Prey and faction targets already work this way; slice 2 weighs it.
+- "Can win" is judged afresh each time, so a guard close to the line can gain and lose its target during a fight.
+- A guard that cannot win may still set out: the goal multiplies its score by `cannot_win_factor` (0.5), and this stays. The goal may pull it in while wariness holds it about 5 tiles off. In the "cannot win" scene I count how often it turns back and how long it stays, and give both numbers in the PR. If it goes back and forth, that is a limit until slice 2, with no extra code.
 - State hashes move: a winning body that is threatened now wakes and acts as a fighter, so the wake order changes.
 - An animal does not walk to an attack it only heard.
 - A pack of ordinary wolves does not defend against a healthy person: an equal fight counts as "cannot win" until slice 2.
