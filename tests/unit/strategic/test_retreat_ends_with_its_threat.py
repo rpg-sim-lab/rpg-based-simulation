@@ -1,8 +1,9 @@
 """TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT, commit 2: a COMBAT_RETREAT project completes when its threat is gone AND the subject is clear of it.
 
 The end is `objective_outcome`'s retreat branch (shared by the evaluator and the strategic work queue): COMPLETED with the typed end THREAT_CLEARED once `present_threat_to` is false
-and the subject has reached the destination or stayed clear for CLEAR_TICKS (the window itself is tested in test_retreat_clear_window.py; here a project whose window has run is built with `_clear`). The retreat here is created through the real selection path (a wounded hero beside a hostile), never hand-built, so a
+and the subject has reached the destination or stayed clear for CLEAR_TICKS (the window itself is tested in test_retreat_clear_window.py; here a project whose window has run is built with `_clear`). The retreat here is created through the real selection path (a wounded hero a hostile has struck), never hand-built, so a
 GoalKind-vs-ProjectKind or string-vs-enum mismatch cannot skip the branch unseen.
+An idle hostile does not start a retreat, so the path is given a blow from it; the blow is taken off again afterwards, so the hostile of the returned scene is idle unless a row makes it act.
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ from src.core.strategic import (
     is_live_project,
 )
 from src.engine.need_wake import NEED_WAKE_CADENCE
+from src.engine.tactical import TacticalDecisionSystem
 from src.systems.strategic_systems.entity_target_objective import (
     ObjectiveOutcome,
     close_entity_target_project,
@@ -54,13 +56,19 @@ def _state(*entities, tick=TICK):
     return AuthoritativeState(tick=tick, seed=42, world_time=tick, entities={e.id: e for e in entities}, regions=_OPEN_GROUND)
 
 
+def _struck(body, tick=TICK):
+    """``body`` as hit by entity 2 on the tick before ``tick``."""
+    return replace(body, combat=replace(body.combat, last_hit_tick=tick - 1, last_attacker_id=2, last_hit_attackers=(2,), last_hit_damages=(1,), last_hit_damage=1))
+
+
 def _hero(foe_pos=(10.0, 11.0)):
-    """A wounded hero with a retreat project the real selection path created beside a hostile, plus that hostile."""
+    """A wounded hero with a retreat project the real selection path created when a hostile struck it, plus that hostile, idle again."""
     hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=10)
     foe = _entity(2, Faction.MONSTER_HORDE, foe_pos)
-    update = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(hero, foe), hero, force=True)
+    struck = _struck(hero)
+    update = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(struck, foe), struck, force=True)
     retreats = [p for p in update.projects_add_or_update if p.kind == GoalKind.COMBAT_RETREAT]
-    assert retreats, "a wounded hero beside a hostile must adopt a retreat (non-vacuous setup)"
+    assert retreats, "a wounded hero struck by a hostile must adopt a retreat (non-vacuous setup)"
     project = retreats[0]
     strategic = replace(hero.strategic, projects={project.id: project}, current_project_id=project.id, current_objective_id=project.active_objective_id)
     return replace(hero, strategic=strategic), foe, project
@@ -74,6 +82,16 @@ def test_the_retreat_the_selection_path_creates_is_a_combat_retreat_project_with
     _hero_with_project, _foe, project = _hero()
     assert project.kind == GoalKind.COMBAT_RETREAT and project.status == ProjectStatus.ACTIVE
     assert _objective(project).target_entity_id is None
+
+
+def test_beside_an_idle_hostile_the_pass_adopts_recover_and_the_brain_keeps_away():
+    """No retreat starts for a hostile that does nothing. Both readings are of the body as the pass finds it, before the RECOVER project is applied to it."""
+    hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=10)
+    foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
+    adopted = _projects_adopted(hero, foe)
+    assert GoalKind.RECOVER in adopted and GoalKind.COMBAT_RETREAT not in adopted
+    update = TacticalDecisionSystem.evaluate_entity_intent(_state(hero, foe), hero)
+    assert update.task.payload_set["reason"] == "KEEP_DISTANCE"
 
 
 def test_it_holds_while_a_hostile_is_adjacent():
@@ -126,7 +144,7 @@ def test_a_returning_threat_gets_a_new_retreat_through_the_scorer_not_the_old_re
     hero, foe, project = _hero()
     closed = close_entity_target_project(hero, _state(hero), _clear(project))
     strategic = replace(hero.strategic, projects={closed.id: closed}, current_project_id="", current_objective_id="")
-    hero_after = replace(hero, strategic=strategic)
+    hero_after = _struck(replace(hero, strategic=strategic), tick=TICK + 5)  # the threat is back and strikes
     update = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(hero_after, foe, tick=TICK + 5), hero_after, force=True)
     new = [p for p in update.projects_add_or_update if p.kind == GoalKind.COMBAT_RETREAT and p.status == ProjectStatus.ACTIVE]
     assert new and all(p.ended_by is None for p in new)
