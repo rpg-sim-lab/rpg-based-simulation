@@ -133,6 +133,36 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
     **Alternatives not taken:** every non-people kind at once in the hunting batch (the undead, slimes and spirits had no diet
     and would have ignored people until a drive existed); wild animals only, for good (monsters would stay enemies by a label).
 
+**Amendment, defending one's own side (decided by the owner, 2026-12-24: #1093 8030095425; wording by rpg-designer):**
+
+> A body that knows a creature has attacked one of its own side has a reason to fight that attacker, when
+> the attacker or the body itself is a wild creature. This holds for every kind: a guard may strike the
+> wolf that bites a villager, and a wolf may strike the guard that strikes its packmate.
+>
+> - **Its own side** is every body whose attack it would answer: its own faction, and a faction it is at
+>   peace with and trusts at least a little. For a wild creature a faction is only a label, so its own side
+>   is its own kind within its faction, and no other body counts a wild creature as its own side. A body
+>   never gains this reason against one of its own side.
+> - **It knows** the attacker only if it saw that creature strike, or holds a report that names it. A cry
+>   with no named attacker tells it where, not who: a creature found standing there, even beside the
+>   victim, is not the attacker until it is seen to strike.
+> - **An attack** is a strike that hurt. Why it was struck, and who struck first, are not asked: a hunt for
+>   food is an attack on the prey's side, and a defender that strikes becomes an attacker to the other side.
+> - **The reason lasts** as long as the body's own report of that attack, and ends with it.
+> - **Permission belongs to the pair:** while either of the two has this reason and perceives the other,
+>   each may strike the other. Knowledge stays with the one that has it. Being allowed to strike tells the
+>   other nothing and gives it no reason; it answers from what it perceives itself.
+> - **A reason is not a duty and removes no caution.** Whether the body strikes, waits or leaves stays its
+>   own choice (AGENCY-07), and a creature it was wary of or threatened by is still that.
+>
+> A wild creature that has hurt nobody gains no enemy by this. Pairs without a wild creature are untouched.
+
+"Wild creature" is decision 47's test: a body that eats, in a faction of the wild alignment.
+
+- **Decided by the owner with it, 2026-12-24:** the attacker may still be struck after it stopped attacking, while the report lasts (at most 300 ticks after its last known strike); and a creature that only struck back also counts as an attacker.
+- **Alternatives not taken:** decision 47 unchanged, so that only the victim itself fights an animal; asking who started a fight, which needs a lasting record of it.
+- **Evidence: MISSING.** Today a guard that can win stands beside the wolf without a blow, because neither the relation, nor the permission, nor the goal's own hostility test knows this reason. Ticket: TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING.
+
 **Disposition: ACCEPT — decided by world-rule-catalog-design under owner delegation, 2026-10-06**
 (row 18 of `docs/plans/systemic_world/owner_decision_memo.md`; the owner confirmed the
 delegation directly the same day). Passes the admission test: no earlier Rule said whether
@@ -406,7 +436,7 @@ a stalemate; a two-tile control still trips the breaker). Both are kernel-level 
 - **Whom a body will not eat is declared data** (`food_taboos`): a species defaults to `own_species` and a faction adds its own (the people factions declare `own_faction` and `any_people`). A body in the taboo is never prey, and never wary or threatening for the same reason (the diet gate). There is no people branch: `any_people` is one declared taboo that reads one body fact, filled from the declared `person` trait (2.278). This replaces "a faction does not hunt its own" and "the same species is never a target" (divergence 2.277, owner #1093 7835337051).
 - **No declared reason: the kind starts no fight by itself;** what it does when attacked is its declared way of fighting (AGENCY-07). Every non-people kind states the field, as a list that may be empty: an empty list is a visible choice (a plant-eater, the slime), a missing field is a content error. The check refuses a value outside the closed set. (Owner 2026-12-02, #1045 7332882672, E A: the load check requires the field, not a reason in it, for every kind, archetype or not.)
 - **One source of hostility for a monster pair (species relations).** For any pair where either side is a non-people kind, the declared reason is the
-  only hostility source. `species_relations` keeps people-people pairs only; a load-time check refuses an entry naming a non-people kind; the existing
+  only hostility source. One reason comes from an event and not from a declaration: defending one's own side against or as a wild creature (CONFLICT-03's amendment). `species_relations` keeps people-people pairs only; a load-time check refuses an entry naming a non-people kind; the existing
   monster entries are removed in the same change, each listed in the ticket with its current effect.
 - **Alternatives not taken:** the reason as a drive weight (a band, not a vocabulary); derive it from a trait name (a name check, decision 46);
   keep the invader verdict for monsters (a label decides); defence and appraisal only for people (the largest unmeasured behaviour change); coexisting species relations (two sources for one fact).
