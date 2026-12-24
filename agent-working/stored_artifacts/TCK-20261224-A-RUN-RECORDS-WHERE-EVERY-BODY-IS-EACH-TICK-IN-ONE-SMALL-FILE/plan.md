@@ -113,3 +113,12 @@ As in the ticket: no page, route or text timeline; no goal scores, beliefs, item
 1. Shared writer as a module in src/observability (not src/platform): both users are observers. Fine?
 2. `death_fact` moves into `tick_facts` as a typed record; the cause record keeps its row shapes. Fine?
 3. A separate settings file (reason above) rather than the cause record's.
+
+## Approval and its points (rpg-planner yes, relayed by rpg-planner-ubuntu, 2026-12-24, on revision 2)
+1. Cap: the footer (reason `size_cap`) is still the last row and a whole line; rows still queued at that moment count as dropped. The simulation thread only reads the writer's "stopped" flag.
+2. After a loss, the next key lists every body then present; the doc's reader rule says a body missing from a key is gone, not standing still.
+3. An arrival with no typed source is `unknown`; never inferred from place or faction.
+4. Commit order: first the writer move and the death logic move to tick_facts (cause record tests unchanged, its file byte-equal), then the recorder. Same PR.
+5. The real-kernel test uses at least two kinds, one of them not a person, for the arrival, death and movement rows; the control is the switch off.
+6. The plan and the design-fit result go in the PR body.
+If the added mean tick cost is above 2%, rpg-planner-ubuntu is told before the PR asks for a merge; rpg-planner decides.
