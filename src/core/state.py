@@ -982,12 +982,7 @@ class EntityState:
 
         inv_comp = self.inventory
         if type(inv_comp.items) is not tuple:
-            inv_comp = InventoryComponent(
-                max_slots=inv_comp.max_slots,
-                max_weight=inv_comp.max_weight,
-                items=tuple(inv_comp.items),
-                gold=inv_comp.gold
-            )
+            inv_comp = replace(inv_comp, items=tuple(inv_comp.items))  # type: ignore[arg-type]  # frozen in the read-only view; replace() keeps every other field
             
         combat_comp = self.combat
         if type(combat_comp.wounds) is not tuple or type(combat_comp.scars) is not tuple:
