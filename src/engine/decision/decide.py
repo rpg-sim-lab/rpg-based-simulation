@@ -7,7 +7,7 @@ No caller yet: the tactical pass, the goal layer and the router do not read any 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Iterable, List, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from src.content.decision_settings import decision_settings
 from src.content.power_settings import power_settings
@@ -113,6 +113,35 @@ def with_held_intent(entity: "EntityState", update: EntityUpdate, decision: Deci
         return update
     task = update.task or TaskUpdate()
     return replace(update, task=replace(task, held_intent_set=new, held_intent_clear=new is None))
+
+
+def comparison_row(entity_id: int, tick: int, decision: Decision) -> Dict[str, Any]:
+    """The trace row of one comparison, as plain values. Nothing writes it yet."""
+    winner = decision.choice.winner
+    return {
+        "tick": tick,
+        "entity_id": entity_id,
+        "danger": decision.reading.total,
+        "threats": [{"id": t.body.id, "standing": t.standing.value, "band_gap": t.band_gap} for t in decision.reading.threats],
+        "proposals": [_proposal_row(scored) for scored in decision.choice.scored],
+        "winner": None if winner is None else _action_name(winner.proposal),
+    }
+
+
+def _action_name(proposal: Proposal) -> str:
+    return "CARRY_ON" if proposal.action is None else proposal.action.value
+
+
+def _proposal_row(scored: ScoredProposal) -> Dict[str, Any]:
+    proposal = scored.proposal
+    return {
+        "action": _action_name(proposal),
+        "subject": None if proposal.subject is None else {"kind": proposal.subject.kind.value, "ids": list(proposal.subject.ids)},
+        "terms": dict(proposal.terms),
+        "bid": proposal.bid,
+        "head_start": scored.head_start,
+        "total": scored.total,
+    }
 
 
 def _intent_of(winner: Optional[ScoredProposal], held: Optional[HeldIntent], tick: int) -> Optional[HeldIntent]:

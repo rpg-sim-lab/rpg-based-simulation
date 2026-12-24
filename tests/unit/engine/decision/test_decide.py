@@ -11,7 +11,7 @@ from src.core.updates import EntityUpdate
 from src.engine import appraisal, power_judgement
 from src.engine.decision import decide as decide_module
 from src.engine.decision import danger_reading
-from src.engine.decision.decide import carry_on_proposal, decide, with_held_intent
+from src.engine.decision.decide import carry_on_proposal, comparison_row, decide, with_held_intent
 from src.engine.decision.strike_candidates import chosen_target
 from src.engine.decision.danger_reading import read_danger
 from tests.unit.engine.decision.helpers import FOE, ME, fighter, scene, struck
@@ -118,3 +118,11 @@ def test_one_brain_turn_judges_a_person_threat_once(world, templates, monkeypatc
     me, state, reading = _attacked(world, templates)
     decide(me, state, reading, others=())
     assert calls == [FOE]
+
+
+def test_the_trace_row_names_each_threat_proposal_and_the_winner(world, templates):
+    me, state, reading = _attacked(world, templates)
+    row = comparison_row(ME, DAY, decide(me, state, reading))
+    assert row["threats"] == [{"id": FOE, "standing": "ENGAGED", "band_gap": 0}]
+    assert [p["action"] for p in row["proposals"]] == ["FLEE", "STRIKE"]
+    assert row["winner"] == "FLEE"
