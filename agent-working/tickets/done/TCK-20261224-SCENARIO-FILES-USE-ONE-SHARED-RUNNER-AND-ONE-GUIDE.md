@@ -115,6 +115,7 @@ CI green on PR #1306 at 1586ae631 (21 pass, 5 skipped; Scenario lane included). 
 - `docs/plans/mechanic_verification_scenarios_proposal.md`
 - `docs/plans/agent_infrastructure/plans_tracking.md`
 - `agent-working/tickets/done/TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST.md` (moved from todos)
+- `tests/mechanic_scenarios/test_a_decaying_body_leaves_its_goods.py` and `test_deep_land_kills_two_kinds_in_the_same_time.py` (arrived on main; setup checks added)
 - this ticket
 - `agent-working/stored_artifacts/TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE/` (`investigation.md`, `plan.md`, `test_plan.md`, written before implementation)
 
