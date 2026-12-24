@@ -22,12 +22,12 @@ def _state(hunted):
     return arena._arena(left=hunter, distance=arena.CHASE_DISTANCE, right_hp=arena.FLEEING_HP)
 
 
-def _walled_in(hunted):
-    """The same hunt with every tile around the hunted body blocked: it has nowhere to step."""
+def _cornered(hunted):
+    """The same hunt with no region to flee inside and no home: the retreat has no destination, so a fleeing body holds its own tile."""
     state = _state(hunted)
-    x, y = (int(v) for v in state.entities[hunted].navigation.position)
-    walls = [(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
-    return replace(state, blocked_tiles=list(state.blocked_tiles) + walls)
+    body = state.entities[hunted]
+    body = replace(body, strategic=replace(body.strategic, home_region_id=None))
+    return replace(state, regions={}, entities={**state.entities, hunted: body})
 
 
 def _run(state, hunted):
@@ -76,9 +76,17 @@ def test_control_without_the_wake_the_hunted_body_stands_between_legs(hunted, mo
 
 @pytest.mark.parametrize("hunted", HUNTED)
 def test_control_a_cornered_body_keeps_its_cadence(hunted, monkeypatch):
-    with_the_rule = _run(_walled_in(hunted), hunted)
-    _without_the_wake(monkeypatch)
+    real, asked = MovementCandidateSelector.flight_leg_done, []
 
-    start = _state(hunted).entities[hunted].navigation.position
-    assert {row[3] for row in with_the_rule if row is not None} == {start}, "the setup does not corner the body"
-    assert _run(_walled_in(hunted), hunted) == with_the_rule
+    def spy(entity, tick):
+        answer = real(entity, tick)
+        if entity.id == hunted:
+            holds_own_tile = MovementCandidateSelector.is_decided_flight(entity) and entity.navigation.target == entity.navigation.position
+            asked.append((holds_own_tile, answer))
+        return answer
+
+    monkeypatch.setattr(MovementCandidateSelector, "flight_leg_done", staticmethod(spy))
+    _run(_cornered(hunted), hunted)
+
+    assert any(held for held, _ in asked), "the setup never gave a flight that holds the body's own tile"
+    assert not any(answer for _, answer in asked), "a cornered body was woken"
