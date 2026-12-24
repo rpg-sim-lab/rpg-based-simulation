@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-PRESENT-THREAT-TEST-IS-READ-IN-ONE-PLACE-AND-SAYS-WHAT-EACH-THREAT-DOES
-phase: open
+phase: done
 date: 2026-12-24
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 The present-threat test is read in one place, and says what each threat is doing
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ refactor
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 8; src medium; layers 2
@@ -82,7 +82,7 @@ See Scope.
 none.
 
 ## Problem
-the test is one function over a list, but its callers ask it in five modules and get back a flat list of terms. The scored brain needs the facts per body.
+`present_threat_terms` (src/engine/tactical_threat.py): the test is one function over a list, but its callers ask it in five modules and get back a flat list of terms. The scored brain needs the facts per body.
 
 ## Approach
 As in Scope; one PR with its own tests, before the scored brain switches over.
@@ -91,9 +91,34 @@ As in Scope; one PR with its own tests, before the scored brain switches over.
 revert the PR.
 
 ## Implementation Notes
+- AC1: the grid was committed and run on the old code (q446 at 17ae93619: 11 passed), with two rows added on rpg-planner review for the order of all five terms. Its old-code fallback import was then dropped (rpg-planner); rows and expected lists unchanged.
+- Other tests that imported the two removed functions call `read_threats` instead; no expectation changed.
 
 ## Test Summary
+- tests/unit/engine/test_threat_terms_grid.py (AC1); tests/unit/engine/test_threat_reading_is_the_one_place.py: counts the `judge_power` calls (AC3: one per hostile within 4 tiles, none without), the per-body facts, and scans that nothing else in src builds the term list (AC4).
+- Run locally: the grid on the old code only, and code-health. The tests on the new code were not run locally; CI is the result.
 
 ## Files Changed
+- docs/engine/contracts/tactical_contract.md
+- docs/mechanics/04_strategic_cognition.md
+- registries/mechanisms.yaml
+- src/ai/goals/present_threat.py
+- src/engine/decision/__init__.py
+- src/engine/decision/threat_reading.py
+- src/engine/tactical.py
+- src/engine/tactical_rest.py
+- src/engine/tactical_threat.py
+- src/engine/work_wake.py
+- tests/unit/combat/test_flight_uses_the_present_threat_test.py
+- tests/unit/engine/test_acting_hostile_is_an_act_not_a_state.py
+- tests/unit/engine/test_biological_needs.py
+- tests/unit/engine/test_closing_is_an_act_only_while_recent.py
+- tests/unit/engine/test_coming_for_reads_only_observables.py
+- tests/unit/engine/test_in_danger_reads_a_hit_the_subject_felt.py
+- tests/unit/engine/test_present_threat_weights.py
+- tests/unit/engine/test_safety_retreat_needs_present_threat.py
+- tests/unit/engine/test_threat_reading_is_the_one_place.py
+- tests/unit/engine/test_threat_terms_grid.py
 
 ## Completion Summary
+The present-threat test is read by one function, `read_threats`, which also says what each body is doing. No behaviour changes; each caller passes the list it passed before. No pinned hash is edited.

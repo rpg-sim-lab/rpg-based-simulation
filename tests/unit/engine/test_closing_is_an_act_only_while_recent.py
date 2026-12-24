@@ -17,7 +17,8 @@ from src.engine.behavior_consumers import configure_behavior_consumers, reset_be
 from src.engine.candidate_selector import MovementCandidateSelector as MCS
 from src.engine.engagement_hold import closing_recent_ticks
 from src.engine.hostility import is_engaged
-from src.engine.tactical_threat import ThreatTerm, closed_the_distance, coming_for, hostile_acts_on, need_yields, present_threat_terms
+from src.engine.decision.threat_reading import ThreatTerm, read_threats
+from src.engine.tactical_threat import closed_the_distance, coming_for, hostile_acts_on, need_yields
 from tests.helpers.judgement import clock
 
 NOW = 100
@@ -52,7 +53,7 @@ def _all_four_read(subject, hostile, tick=NOW):
         "acts": hostile_acts_on(hostile, subject, tick),
         "need_yields": need_yields(subject, [hostile], tick),
         "engaged": is_engaged(subject, hostile, tick),
-        "targeted": ThreatTerm.TARGETED in present_threat_terms(subject, [hostile], clock(tick=tick)),
+        "targeted": ThreatTerm.TARGETED in read_threats(subject, [hostile], clock(tick=tick)).terms,
     }
 
 
@@ -125,4 +126,4 @@ def test_8_no_tick_reads_no_closing():
     assert not closed_the_distance(closer, _subject(), None)
     assert not coming_for(closer, _subject(), None)
     assert not is_engaged(_subject(), closer, None)
-    assert ThreatTerm.TARGETED not in present_threat_terms(_subject(), [closer], clock())
+    assert ThreatTerm.TARGETED not in read_threats(_subject(), [closer], clock()).terms
