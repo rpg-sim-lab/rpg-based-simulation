@@ -138,6 +138,17 @@ def test_a_body_whose_quarry_came_into_reach_holds_as_an_arrival_and_its_pursuit
     assert seen[1][2].task.work_kind == "ENTITY_ACT"
 
 
+@pytest.mark.parametrize("factions", [HERO_FIRST, MONSTER_FIRST], ids=["the_monster_holds", "the_hero_holds"])
+def test_control_without_the_rules_the_body_whose_quarry_came_into_reach_does_not_hold(monkeypatch, factions):
+    _rules_off(monkeypatch)
+
+    seen = _run(_pair(*PAIRS["diagonal"], factions), ticks=1)
+
+    assert seen[0][1].navigation.position == (10.0, 11.0), "the quarry did not come"
+    held = seen[0][2].navigation
+    assert (held.position, held.wait_count, held.last_failure_reason) != ((11.0, 11.0), 0, None)
+
+
 def test_three_bodies_the_claimed_middle_tile_is_waited_out_and_a_blow_lands():
     seen = _run(_three())
 
