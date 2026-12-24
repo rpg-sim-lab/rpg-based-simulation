@@ -32,7 +32,7 @@ Filed by rpg-planner per the owner's caravan-guard answer (#1045 7410095274, opt
 `EnvironmentService.calculate_hazard_drain` is int(hazard_level × (1 + calamity) × 10), applied every tick by world_dynamics (must_run_every_tick). A hazard_level 2.0 region drains 20 HP per tick and kills a 120-HP body in 6 ticks; a 3.0 region kills it in 4 (lane B's caravan traces, executed: logs 198739c7 and 7dc98309, 30 of 30 escorts). Divergence 2.30 and docs/mechanics/05_world_evolution.md §3 describe non-native exposure as attrition over a long campaign, but no per-tick number was ever set against HP. rpg-designer's read (drafts e6470b39) calls it lethal within seconds.
 
 ## Scope
-- A design read (rpg-designer) on the intended drain scale and cadence against body HP, e.g. per day or per N ticks, or a smaller per-tick scale, with every value in data/.
+- (Done 2026-12-24, see the design ruling below.) A design read (rpg-designer) on the intended drain scale and cadence against body HP, e.g. per day or per N ticks, or a smaller per-tick scale, with every value in data/.
 - Then a plan, a corpus-wide measurement, the Bible ch05 law text, the WORLD-029/WORLD-060 parity entries, and a divergence entry.
 
 ## Out of Scope
@@ -91,3 +91,34 @@ rpg-planner's label: a known defect on main, not caused by R3b. crowded_frontier
 | 49 | 7 | 4992 | chases body 34 |
 
 Seed 43 body 10 (tick 329) dies the same way on main too. Rate: 4 of 8 seeds at that commit, 2 of 16 on main. Fight, follow and reposition steps do not weigh the ground they step on, so a smaller drain alone would not stop them from walking in.
+
+### Design ruling, 2026-12-24 (rpg-designer, asked by rpg-planner; permission: owner #1093 8016021588)
+The times below are arithmetic, nothing was run. Work starts only after the due-goal-pass fix and guild join C have merged, and lands before the combined SimQ re-pin, as its own PR with the owner's merge. No tuning loop: if the measurement is a surprise, the counts go to rpg-designer before D changes.
+
+- **Shape**: the loss is a share of `max_hp`. r = level x (1 + calamity) x 1.5 if MIASMA x max_hp / D HP per tick; HP lost on tick t = floor((t + 1) x r) - floor(t x r), with t = world tick + entity id. No new state; the world tick, not the life-due ordinal. Do not round a period per HP as starvation does.
+- **D = 1200 ticks** (12 hours at level 1.0 before healing), one value in `data/`, load check D > 0. No authored level changes. `near_forest` stays 0.0 and `bandit_road` stays 0.
+- **Natural healing keeps running.** Time to death from full health: 1 / (level/D - 1/9600) ticks awake, 1 / (level/D - 1/4800) resting.
+
+| level | awake | resting |
+|---|---|---|
+| 1.0 | 1371 | 1600 |
+| 2.0 | 640 | 686 |
+| 3.0 | 417 | 436 |
+| 4.0 | 310 | 320 |
+
+- **Side effect to state in the Bible**: levels up to 0.125 are out-healed by an awake, unweakened body; the old cut to zero below level 0.1 goes away (trauma growth raises levels in 0.01 steps).
+
+**Docs that change in the same PR**
+- Bible ch05 Hazard Impacts and ENV-08: the "smallest nonzero level kills" sentences become false. The ENV-08 rule text stands and now reads as staying there, not as a short visit.
+- Divergence 2.92: a dated note, value not reopened. Divergence 2.30: a pointer to the new entry. A new divergence entry. WORLD-029 and WORLD-060 (both P0): new evidence.
+
+**Tests**
+- New: time to death per level 1.0 to 4.0, for a small and a large `max_hp`, within 5% of the formula; an enduring faction takes 0; the D > 0 load check.
+- SPC-S16 control arm (`test_near_wild_is_survivable_deep_wild_is_not.py`): restated, not loosened. The same worker walks into `deep_forest` and stays; it dies of HAZARD inside it within the computed time. New arm: a there-and-back visit costs health and does not kill a healthy body. The scenario text changes the same way.
+- `test_calamity_intensity_scales_regional_drain.py`: restated as the total over a window, same (1 + calamity) scaling.
+
+**PR body and merge ask**
+- Deep land now kills by staying (3 to 14 hours), not on contact.
+- Some deaths move from HAZARD to combat or hunger, and townspeople can gather in deep land.
+- Count HAZARD deaths whose last task was REST or SLEEP; if that is common it is its own ticket.
+- The SimQ world-dynamics pillar is expected to move (`hazard_drain_applied` fires less often).

@@ -404,6 +404,25 @@ on the text in #715 7078497229, which replaces the earlier text approved in #715
 - **Repository evidence: NOT YET SUPPORTED.** It lands as a rule first. Its implementation is Step B,
   after decision 62's slice 1.
 
+**Amendment, standing for another (decided by the owner, 2026-12-23: wording "approved as worded"
+#1093 7990181556):**
+
+> A subject that has come to defend another weighs standing against leaving, as an attacked subject does. How strongly it is bound to defend, how brave it is and who stands with it count toward standing. The attacker's strength, its own wounds and being alone count toward leaving. No duty makes it stand, and no caution makes it leave, by itself.
+
+- **Why:** the Rule above lets a present threat decide flight, and the amendment on fighting back
+  covers only a subject that is itself attacked. Nothing said how a subject that came to help
+  another chooses between standing and leaving. In the town-defence runs the guards came and left
+  without striking.
+- **Engineering, not this Rule:** how the terms are measured and weighed, how a subject is known to
+  have come to defend another, and how near a companion must be to count. The weighing is the one
+  used for an attacked subject, not a second one. Companions count for a subject's own side by the
+  same rule as for the other side (same owner decision).
+- Kind-neutral: decided from the subject's own properties and situation, never from a kind or a role
+  name.
+- **Repository evidence: NOT YET SUPPORTED.** It lands as a rule first. Its implementation is town
+  defence step B (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT), after the flight
+  and fight-back steps.
+
 ## AGENCY-08 — A subject's standing drive comes from who it is: the most specific declared source wins, and a default is visible
 
 > A subject's standing drive (its ordinary motivations, AGENCY-02) belongs to the person, not the
@@ -598,7 +617,8 @@ mechanism never built at all).
   AGENCY-06 (its companion for ambient dread); Conflict/Combat (`conflict-combat.md`, being
   outmatched as a present threat). Its 2026-11-22 amendments (flight holds once decided; when to
   fight back) → Conflict/Combat (`conflict-combat.md`'s CONFLICT-03 symmetric permission and
-  appraisal amendment, and CONFLICT-04's leaving an engagement as flight)
+  appraisal amendment, and CONFLICT-04's leaving an engagement as flight). Its 2026-12-23
+  amendment (standing for another) → the same CONFLICT-03 appraisal amendment
 
 ## Open questions carried forward
 

@@ -321,6 +321,35 @@ class KnownPlace:
         return data
 
 
+class DangerKind(str, Enum):
+    """What sort of danger a report is of. A later kind of danger is a new value here, not a new record."""
+    ATTACK = "attack"
+
+
+class DangerSense(str, Enum):
+    """How the holder learnt of it: it saw the attacker, or it only heard the cry."""
+    SEEN = "seen"
+    HEARD = "heard"
+
+
+@dataclass(frozen=True, slots=True)
+class DangerReport:
+    """A danger a subject learnt of (step A of the town's answer): what kind, who it was done to, where, when first and last, and by which sense.
+    ``source_id`` is None while the attacker is not known. Written only by ``DangerReportPhase``; read only through ``src.engine.danger_reports``."""
+    kind: DangerKind
+    affected_id: int
+    place: Tuple[float, float]
+    first_tick: int
+    last_tick: int
+    sense: DangerSense
+    source_id: Optional[int] = None
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        """The record as plain data, for the state hash and inspection."""
+        return {"kind": self.kind.value, "affected_id": int(self.affected_id), "place": list(self.place), "first_tick": int(self.first_tick),
+                "last_tick": int(self.last_tick), "sense": self.sense.value, "source_id": self.source_id}
+
+
 class SearchIntentKind(str, Enum):
     """What sort of thing an area search is for. It picks the policy in ``src.engine.lead_search``; the search lifecycle never reads it."""
     MATERIAL = "material"
@@ -472,10 +501,15 @@ class MemoryModel:
     habit: HabitMemory = field(default_factory=HabitMemory)
     combat: CombatMemory = field(default_factory=CombatMemory)
     social: SocialMemory = field(default_factory=SocialMemory)
-    navigation: NavigationExperienceMemory = field(default_factory=NavigationExperienceMemory)  # the #996 rework (design section 2.2): the subject's own failed approaches, scoped to the purpose they were made for; written only by its strategic consume step; LAST
+    navigation: NavigationExperienceMemory = field(default_factory=NavigationExperienceMemory)  # the #996 rework (design section 2.2): the subject's own failed approaches, scoped to the purpose they were made for; written only by its strategic consume step
+    dangers: Tuple[DangerReport, ...] = ()  # the dangers the subject learnt of, bounded by data; written only by DangerReportPhase; LAST
+
+    def has_danger_report_from(self, tick: int) -> bool:
+        """True when a held danger report was first learnt of at ``tick``."""
+        return any(report.first_tick == tick for report in self.dangers)
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        res = {
+        res: Dict[str, Any] = {
             "experience": self.experience.to_canonical_dict(),
             "causal": self.causal.to_canonical_dict(),
             "spatial": self.spatial.to_canonical_dict(),
@@ -485,6 +519,8 @@ class MemoryModel:
         }
         if self.navigation.records:
             res["navigation"] = self.navigation.to_canonical_dict()  # present only while the subject holds a navigation experience, so the form of one that never gave up is unchanged
+        if self.dangers:
+            res["dangers"] = [report.to_canonical_dict() for report in self.dangers]  # present only while the subject holds a report
         return res
 
 

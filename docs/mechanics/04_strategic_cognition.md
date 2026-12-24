@@ -2064,3 +2064,30 @@ this section deliberately does not copy), `src/worldassembly/resolver.py:947`
 consideration-weighting driver) (`TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`,
 2026-09-13)
 
+---
+
+## 14. Answering a Reported Attack (step A of the town's answer)
+
+An attack is something bodies can see or hear. They remember it as a typed report, and their own goal scoring decides whether to answer. Nothing forces an answer and no role, kind or name is compared. Numbers: `data/content/perception/danger_settings.yaml`, `defend_weight` on each entity archetype, `cries_out` on each body model.
+
+**Report.** `MemoryModel.dangers` holds `DangerReport` records (kind, victim, place, first and last tick, sense SEEN or HEARD, source when known). `DangerReportPhase` is the one writer and runs after the tick's combat. Only a damaging hit makes a report. The victim and the attackers get none; a sleeping or lodged body gets none.
+
+- **Seen:** a body within 10 of the victim or the attacker that perceives the attacker records it as the source.
+- **Heard:** otherwise, when the victim's body cries out, a body within `alarm_hear_radius_tiles` whose senses hear a `cry_noise_level` noise at that distance records the place with no source. With the shipped numbers a medium-hearing body hears at about 16 tiles. There is no occlusion: a cry carries through walls.
+- A report about the same victim and attacker is refreshed; a heard one is upgraded in place when the attacker is seen. A body holds at most `danger_reports_max`; the oldest is evicted.
+- **A report ends** for one named cause, counted as `danger_report_end_<cause>`: the source seen dead, the place reached with no perceived hostile source, not refreshed for `danger_report_forget_ticks`, or evicted.
+
+**Scoring.** A report adds a `COMBAT_ENGAGE` candidate worth the seen-hostile base score times `defend_weight` x closeness x relation to the victim x can-win. Every factor is in [0, 1], so a reported target never outscores a seen one, and a tie goes to the seen one. Closeness falls linearly to `defend_far_factor` at the hearing edge. Relation is same faction, trusted (a catalog row with hostility none and trust high), other (a row with hostility none and any lower trust above none), or nothing (0): hostile to the victim, no row, a row that says otherwise, or a victim no longer in the world. A report whose known attacker the body is not hostile to gets no answer (this can only remove one; an unknown attacker is still answered), and a walk already under way ends once its report would no longer be answered. Can-win is 1.0 for an unknown source; a known source the body judges it cannot overcome (`judge_power`, section 13.2) counts `cannot_win_factor`. Limit: an attacker the holder has fought before is judged by its true base band even when the holder does not perceive it now; its hp and company are not read.
+
+**Acting.** The step walks to the place. Seeing the attacker re-points the same project to `DEFEAT_ENEMY` with the new score and no switch check. A new report is weighed on the next tick by the ordinary project switch; only when it wins does a body drop a shift, a harvest or an unrelated walk (the shift pays nothing). In target order, after self-defence, the known attacker of an ally comes first.
+
+**Limits of the shipped numbers** (arithmetic, not measured):
+
+- A `defend_weight` of 0.1 peaks at 10, under the winner floor of 20, so workers, merchants and healers never answer.
+- A guard answers a merchant only within about 6-7 tiles.
+- No relationship row means no answer: `town_council` has none to `forest_wardens`, `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` none to `arcane_circle` or `dwarven_mine_clan`.
+- Only `frontier_guard` (1.0), `adventurer_hero` (0.8), `village_blacksmith` (0.3), `village_worker`, `traveling_merchant` and `town_healer` (0.1) have a weight. Every other archetype is at 0 and never answers: the wolves, goblins, `cave_spider`, `swamp_troll`, `wild_small_plant_eater`, `apprentice_mage`, `arcane_mage`, `forest_ranger`, `forest_druid`, `bandit_scout`, `bandit_cutpurse`, `orc_brute`, `orc_warchief`, `undead_sentinel`, `spirit_guardian`, `dragon_cult_champion`, the lizardfolk, `moon_cult_sorcerer` and `dwarven_hunter` (TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK).
+
+**Not in step A:** nobody flees because of a cry, no guard duty or patrol, no occlusion, no reports passed on by talking.
+
+**Source:** `src/engine/danger_reports.py`, `src/core/cognition.py` (`DangerReport`), `src/ai/goals/scorers.py` (`CombatEngageScorer`), `src/ai/goals/live_record_route.py` (`repoint_report_to_seen`).

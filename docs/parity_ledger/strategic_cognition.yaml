@@ -4516,7 +4516,7 @@
   priority: P1
   legacy_evidence: null
   v2_evidence: 'src/engine/need_pull.py, src/ai/goals/scorers.py (SleepScorer, EatScorer),
-    src/ai/goals/present_threat.py, src/ai/goals/scorers_support.py, src/engine/tactical_rest.py
+    src/ai/goals/present_threat.py, src/engine/perceived_neighbours.py (perceived_hostiles), src/engine/tactical_rest.py
     (rest_in_place_update, called from src/engine/tactical.py). Corpus (Kernel.tick_once(),
     seeds 42-46, 1500 ticks, audit_mode, budget off, governor pinned NORMAL, main
     0a03c2448 vs this branch, mean over seeds): starvation deaths 25.0 / 25.8 / 16.0
@@ -4526,7 +4526,7 @@
     / 15.8 / 12.2 (crowded_frontier t=1000 is a failed cell). docs/guidelines/intentional_divergences.md
     2.81; docs/mechanics/04_strategic_cognition.md section 1'
   proof_type: regression
-  test_path: tests/unit/ai/test_need_pull.py
+  test_path: tests/unit/engine/test_need_pull.py; tests/unit/engine/test_rest_in_place.py; tests/unit/ai/test_starvation_is_a_present_threat_weighed_in_goal_selection.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.81.
   support_boundary: 'Part of the starvation gain is free meals (the EAT action takes
     no gold and needs no building; closed in TCK-20261007-EAT-BESIDE-THE-INN-FEEDS-A-SUBJECT-THAT-CANNOT-PAY-FREE-MEAL
@@ -5020,3 +5020,13 @@
   test_path: tests/unit/engine/test_a_finished_objective_gives_no_direction.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.290.
   support_boundary: 'The slow path asks for status ACTIVE, so an UNRESOLVED objective owns the direction in the fast path only. Need and hunt predicates in engine/tactical.py and opening_steps.py still count a finished objective as current. An occupancy refusal of an exit keeps the body lodged while the re-activation write survives. A decided flight does not yet hold (A3, TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS); a need step''s route can still pass a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).'
+- id: STRAT-380
+  text: 'Town defence step A (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): a damaging hit gives each body that sees the attacker, or hears the victim cry within the data radius and its own senses, a typed bounded DangerReport (not the victim or attacker, not a sleeper or lodger) that ends for one named cause; the report adds a COMBAT_ENGAGE candidate scored by defend_weight, closeness, relation to the victim and can-win, never above a seen hostile, and never forces an action.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/danger_reports.py (DangerReportPhase, reported_dangers), src/core/cognition.py (DangerReport), src/ai/goals/scorers.py (CombatEngageScorer), src/ai/goals/live_record_route.py (repoint_report_to_seen), data/content/perception/danger_settings.yaml, docs/mechanics/04_strategic_cognition.md section 14.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_danger_reports.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.288.
+  support_boundary: 'Unit rows and one hand-built kernel scenario. No world-scale measurement. No occlusion.'
