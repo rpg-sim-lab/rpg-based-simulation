@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Any, TYPE_CHECKING
 import ast
+from functools import partial
 import logging
 from src.core.cognition import known_place
 
@@ -972,11 +973,10 @@ class StrategicIntelligenceSystem:
         if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
             return StrategicUpdate()
         expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
-        def evaluate(view: EntityState) -> StrategicUpdate:   # both choices of a pass get the same arguments
-            return StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, cadence=cadence)
-
+        again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, cadence=cadence)   # both choices of a pass get the same arguments
         if expiry is None:
-            return choose_after_end(entity, evaluate(entity), evaluate)
+            first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence)
+            return choose_after_end(entity, first, state, again)
         ended = {p.id: p for p in expiry.projects_add_or_update}
         strat = entity.strategic
         view_strat = replace(
@@ -987,7 +987,8 @@ class StrategicIntelligenceSystem:
             current_objective_id=None if expiry.current_objective_id_set == "" else strat.current_objective_id,
         )
         view = replace(entity, strategic=view_strat)
-        return expiry.merge(choose_after_end(view, evaluate(view), evaluate))
+        first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, cadence=cadence)
+        return expiry.merge(choose_after_end(view, first, state, again))
 
     @staticmethod
     def suspension_expiry_update(entity: EntityState, tick: int) -> Optional[StrategicUpdate]:

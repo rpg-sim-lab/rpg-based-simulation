@@ -18,6 +18,9 @@ from src.core.state import AuthoritativeState
 from src.core.strategic import (
     REST_HERE_TARGET_ID,
     BlockerState,
+    ContractKind,
+    ContractState,
+    ContractStatus,
     GoalKind,
     ObjectiveKind,
     ObjectiveState,
@@ -82,7 +85,7 @@ def _applied(hero, update: StrategicUpdate):
 
 
 def _rejected(hero):
-    result = IntentResult(entity_id=hero.id, work_kind="ENTITY_MOVE", accepted=False, reason="blocked")
+    result = IntentResult(transaction_id=None, accepted=False, reason="blocked", source_kind="ENTITY", source_id=hero.id)
     return replace(hero, identity=replace(hero.identity, latest_intent_results=[result]))
 
 
@@ -129,8 +132,8 @@ def test_the_view_the_second_choice_reads_matches_what_the_authoritative_apply_s
     build, winner = ENDINGS[ending]
     hero = build()
     _winner(monkeypatch, winner)
-    monkeypatch.setattr(goal_end, "choose_after_end", lambda entity, first, evaluate: first)
-    monkeypatch.setattr("src.systems.strategic_systems.intelligence.choose_after_end", lambda entity, first, evaluate: first)
+    monkeypatch.setattr(goal_end, "choose_after_end", lambda entity, first, *_: first)
+    monkeypatch.setattr("src.systems.strategic_systems.intelligence.choose_after_end", lambda entity, first, *_: first)
 
     first = _decide(hero)
 
@@ -145,7 +148,7 @@ def test_without_the_second_choice_the_body_is_left_with_no_goal(monkeypatch, en
     build, winner = ENDINGS[ending]
     hero = build()
     _winner(monkeypatch, winner)
-    monkeypatch.setattr("src.systems.strategic_systems.intelligence.choose_after_end", lambda entity, first, evaluate: first)
+    monkeypatch.setattr("src.systems.strategic_systems.intelligence.choose_after_end", lambda entity, first, *_: first)
 
     assert _applied(hero, _decide(hero)).current_project_id in (None, "")
 
@@ -267,3 +270,36 @@ def test_a_rest_chosen_as_a_walking_goal_ends_does_not_walk_the_old_target(monke
 
     assert after.strategic.projects[after.strategic.current_project_id].kind == GoalKind.FATIGUE
     assert after.navigation.target is None
+
+
+def _recruitment(source: int, target: int) -> ContractState:
+    return ContractState(id="c1", kind=ContractKind.RECRUITMENT, source_id=source, target_id=target, status=ContractStatus.ACTIVE, terms={})
+
+
+def _under_contract(hero, contract: ContractState):
+    return replace(hero, strategic=replace(hero.strategic, contracts={contract.id: contract}))
+
+
+def test_a_contract_holder_that_is_its_own_source_does_not_adopt_a_copy_of_the_goal_it_just_ended(monkeypatch):
+    """The party pass reads the leader from the state. With the stored body there, the holder follows the project this pass is ending."""
+    hero = _under_contract(_hero(_project("detour", position=HERE, target="30.0,30.0")), _recruitment(1, 2))
+    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
+
+    after = _applied(hero, _decide(hero))
+
+    assert after.current_project_id in (None, "")
+
+
+def test_a_member_of_a_living_leader_still_takes_the_leaders_objective_in_the_second_choice(monkeypatch):
+    leader = _hero(_project("exploration", pid="lead", target="40.0,40.0"))
+    leader = replace(leader, id=2)
+    hero = _under_contract(_hero(_project("detour", position=HERE)), _recruitment(2, 1))
+    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
+    state = AuthoritativeState(tick=T0, seed=1, world_time=T0, entities={hero.id: hero, leader.id: leader})
+
+    update = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, hero, force=True)
+    after = ApplyPath.apply_partial(state, StateUpdate(entity_updates={hero.id: EntityUpdate(entity_id=hero.id, strategic=update)})).entities[hero.id].strategic
+
+    chosen = after.projects[after.current_project_id]
+    assert chosen.objectives[0].target == "40.0,40.0"
+    assert state.entities[hero.id].strategic.current_project_id == "p1", "the state the pass read is not written"

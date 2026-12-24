@@ -2,14 +2,15 @@
 
 Without this the body holds no goal until its next goal pass, a whole cadence later. Pure: nothing here writes state. The second choice is
 made on the subject as the next pass would see it (the staged update overlaid on the strategic fields that pass reads), and its writes are
-merged behind the first ones. Only `intelligence.py` imports this module.
+merged behind the first ones. A goal pass also reads the subject out of the state (a party follower reads its leader there, and a body can
+be its own leader), so the state it gets holds the same view. Only `intelligence.py` imports this module.
 """
 from __future__ import annotations
 
 from dataclasses import replace
 from typing import Callable, Optional
 
-from src.core.state import EntityState
+from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import ProjectState, ProjectStatus, project_target_matches
 from src.core.updates import StrategicUpdate
 
@@ -72,14 +73,16 @@ def _repeats(ended: ProjectState, chosen: ProjectState) -> bool:
     return chosen.kind == ended.kind and project_target_matches(ended, target, target_entity)
 
 
-def choose_after_end(entity: EntityState, first: StrategicUpdate, evaluate: Callable[[EntityState], StrategicUpdate]) -> StrategicUpdate:
+def choose_after_end(entity: EntityState, first: StrategicUpdate, state: AuthoritativeState,
+                     evaluate: Callable[[AuthoritativeState, EntityState], StrategicUpdate]) -> StrategicUpdate:
     """``first``, followed by the choice ``evaluate`` makes on the subject without its just-ended project. ``first`` alone when it ended
     nothing, or when that choice would repeat what just ended (the subject then waits for its next pass, so a goal cannot end and return at once)."""
     ended = _ended_record(entity, first)
     if ended is None:
         return first
     view = _staged_view(entity, first)
-    second = evaluate(view)
+    # A copy through the constructor: it drops the caches that hold entity objects and keeps those keyed on places. `state` is not written.
+    second = evaluate(replace(state, entities={**state.entities, view.id: view}), view)
     chosen_id = second.current_project_id_set
     if chosen_id:
         chosen = next((p for p in reversed(second.projects_add_or_update) if p.id == chosen_id), None) or view.strategic.projects.get(chosen_id)
