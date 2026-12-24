@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-RESPAWNED-BODIES-AND-BOSSES-ARE-MADE-WITHOUT-A-PERSONALITY
-phase: open
+phase: done
 date: 2026-12-24
 tags: [world, combat]
 ---
@@ -15,7 +15,7 @@ tags: [world, combat]
 Spawned bodies have no personality, and the read-only view loses a creature's territory maturity
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -27,7 +27,7 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 8; src small; layers 3
@@ -52,12 +52,13 @@ The level-up rule itself; survivor records that lack a bravery key; fixture buil
 ## Related Tickets
 - TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
 - TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW (found here, filed, not fixed)
+- overlap scan: TCK-20261222-CAMPAIGN-SURVIVORS-AND-MID-RUN-SPAWNS-START-WITH-NO-COMMON-KNOWLEDGE (common knowledge, not personality) and TCK-20261119-LAIR-SPAWNED-COPIES-LOSE-THE-PARENTS-CATALOG-FACTION (the faction a lair copy gets); neither duplicates this ticket.
 
 ## Related Docs
 docs/mechanics/01_entity_anatomy.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261224-RESPAWNED-BODIES-AND-BOSSES-ARE-MADE-WITHOUT-A-PERSONALITY/ (written at close).
 
 ## Related Code Areas
 src/systems/world_systems/generator.py; src/domains/campaigns/runner.py; src/content_semantics/personality.py; src/core/state.py
@@ -83,8 +84,15 @@ Revert the PR; no saved-format change.
 ## Implementation Notes
 - q409: 1510 of 1511 passed; the camp scenario found no respawn. q412 (staged on a cadence tick) failed the same way. q414, a one-tick probe, showed the parent's maturity at 0.0 where 99.999 was staged.
 
+- q418 (058d03d10): 1952 passed, mypy clean, guard against main's state.py fails as expected, code-health red on the `to_readonly` length (88 > 86). Fixed by rebuilding the inventory with `replace()`. The rerun was withdrawn by rpg-planner: CI is the test result for the pushed head.
+
 ## Test Summary
+- New: tests/unit/world/test_spawned_bodies_have_a_personality.py, tests/mechanic_scenarios/test_camp_respawn_has_a_personality_through_the_real_tick.py (goblin and wolf), tests/unit/core/test_rebuilt_components_keep_every_field.py.
+- Not run locally after 058d03d10: the wolf row, the `replace()` rebuild and the main merge. CI covers them.
+- Review notes left open: the guard's fast-copy case does not check the rebuilt component objects themselves; in the wolf row only bravery depends on the faction, and a high draw would clamp both factions to 1.0.
 
 ## Files Changed
+src/systems/world_systems/generator.py, src/domains/campaigns/runner.py, src/core/state.py, the three test files above, one filed ticket.
 
 ## Completion Summary
+Spawned bodies and campaign-lab heroes get the seeded personality; the read-only view keeps territory maturity and the inventory's weight limit, with a guard over every rebuilt field.
