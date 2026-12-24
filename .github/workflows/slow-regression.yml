@@ -25,7 +25,7 @@ on:
   schedule:
     # Twice a day (owner #1093 8024911069). Off the hour (TCK-20261009-SLOW-REGRESSION-OFF-HOUR-AND-SKIP-UNCHANGED-MAIN): GitHub
     # delays or drops top-of-hour schedules under load.
-    - cron: "41 2,14 * * *"
+    - cron: "41 10,22 * * *"
   workflow_dispatch: {}
 
 concurrency:

@@ -38,7 +38,7 @@ Source: owner decision #1093 8024911069 (2026-12-24), which names testing-planne
 Four slow-regression slots a day and a daily RPG gate report are more than the owner's "once or twice a day". The gate report's floor of 3 worlds x 5 seeds x 5,000 ticks was replaced by the same decision.
 
 ## Scope
-1. `slow-regression.yml`: two slots, 02:41 and 14:41 UTC. Adjust `slow-regression-watchdog.yml` and any test that pins the slots or the expected gap.
+1. `slow-regression.yml`: two slots, 10:41 and 22:41 UTC (17:41 and 05:41 in the owner's time zone, +07). Adjust `slow-regression-watchdog.yml` and any test that pins the slots or the expected gap.
 2. `test.yml`: upload the Integration job's junit report, if it is cheap, so that "did this test run and pass on main" is a lookup.
 
 The former step 3 (the gate report's schedule) is TCK-20261224-THE-RPG-GATE-REPORT-RUNS-ONLY-BY-HAND-ONCE-THE-FOUR-ROWS-HAVE-RUN-ON-MAIN.

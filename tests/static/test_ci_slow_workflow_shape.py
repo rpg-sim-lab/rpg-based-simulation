@@ -125,7 +125,7 @@ def test_triggers_are_schedule_and_dispatch_only_with_no_push() -> None:
     triggers = _triggers()
     assert set(triggers) == {"schedule", "workflow_dispatch"}
     assert "push" not in triggers and "pull_request" not in triggers
-    assert [entry["cron"] for entry in triggers["schedule"]] == ["41 2,14 * * *"]
+    assert [entry["cron"] for entry in triggers["schedule"]] == ["41 10,22 * * *"]
 
 
 def test_concurrency_group_never_cancels_a_running_slow_run() -> None:
