@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-DASHBOARD-BUILD-DOES-NOT-KNOW-THE-JEST-DOM-MATCHERS-UNDER-VITEST-5
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The dashboard build knows the jest-dom matchers under vitest 5
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -73,7 +73,7 @@ None.
 N/A: no src change
 
 ## Problem
-#1197 cannot merge: its dashboard build is red on types only.
+#1197 cannot merge: its dashboard build is red on types only (dashboard-frontend/src/test/setup.ts:1).
 
 ## Approach
 Switch the setup import to the vitest entry, prove it with both version sets, then rebase #1197.
@@ -82,13 +82,16 @@ Switch the setup import to the vitest entry, prove it with both version sets, th
 Revert the commit: the old import returns, and #1197 stays blocked.
 
 ## Implementation Notes
-Not started.
+- `dashboard-frontend/src/test/setup.ts` imports `@testing-library/jest-dom/vitest`. That one line was enough; no casts or ignore lines.
+- The throwaway draft #1287 (#1197 head f20b3f446 plus the change) was closed unmerged; its branch is left, deleting it is the owner's. The Dependabot branch was not pushed to.
 
 ## Test Summary
-Not started.
+Job "Agent ops dashboard frontend", install, tests and build, EXECUTED on GitHub, nothing run on the host:
+- main's versions (vitest 4.1.12): green, 145 of 145 tests, run 51549918977 job 159323362080 (#1288, head 5df654556).
+- #1197's versions (vitest 5.1.2): green, 145 of 145 tests, run 51549899758 job 159327048652 (#1287, head 7ab9db51b).
 
 ## Files Changed
-None yet.
+- dashboard-frontend/src/test/setup.ts
 
 ## Completion Summary
-Not started.
+The dashboard build knows the jest-dom matchers under vitest 4 and 5. #1197 needs a rebase after this merges.

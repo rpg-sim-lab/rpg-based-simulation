@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a8d69118159dd6c086e6af64374ddaf0d69cbb43",
+  "close_ts": "2026-12-24T09:20:12Z",
+  "closure_id": "TCK-20261224-THE-DASHBOARD-BUILD-DOES-NOT-KNOW-THE-JEST-DOM-MATCHERS-UNDER-VITEST-5#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THE-DASHBOARD-BUILD-DOES-NOT-KNOW-THE-JEST-DOM-MATCHERS-UNDER-VITEST-5",
+    "claude-TCK-20261224-THE-DASHBOARD-BUILD-DOES-NOT-KNOW-THE-JEST-DOM-MATCHERS-UNDER-VITEST-5-1798104009784"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "d708bb75-5b14-4cb6-9482-edcba51bbfb3": "testing-implementer-2"
+  },
+  "session_ids": [
+    "d708bb75-5b14-4cb6-9482-edcba51bbfb3"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-DASHBOARD-BUILD-DOES-NOT-KNOW-THE-JEST-DOM-MATCHERS-UNDER-VITEST-5",
+  "tier": "hotfix",
+  "writer": "hand"
+}
