@@ -20,7 +20,6 @@ src.core.updates -> src.engine.policy
 src.domains.adventure.generator -> src.systems.social_systems.party_composition
 src.domains.adventure.generator -> src.world.providers.resources
 src.domains.adventure.resolver -> src.engine
-src.domains.adventure.scoring -> src.engine.faction_constants
 src.domains.adventure.scoring -> src.engine.faction_decision
 src.domains.campaigns.narrative_ledger -> src.observability.event_recorder
 src.domains.campaigns.narrative_ledger -> src.observability.events

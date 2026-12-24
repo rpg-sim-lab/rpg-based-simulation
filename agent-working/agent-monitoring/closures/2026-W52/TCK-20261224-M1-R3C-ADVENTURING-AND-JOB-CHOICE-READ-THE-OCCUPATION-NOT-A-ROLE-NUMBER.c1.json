@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3f796a6de2fbe34622ebb885fe3a8ef6b109ae66",
+  "close_ts": "2026-12-24T12:05:53Z",
+  "closure_id": "TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCUPATION-NOT-A-ROLE-NUMBER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCUPATION-NOT-A-ROLE-NUMBER",
+    "claude-TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCUPATION-NOT-A-ROLE-NUMBER-1798113948974"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9": "rpg-implementer"
+  },
+  "session_ids": [
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCUPATION-NOT-A-ROLE-NUMBER",
+  "tier": "standard",
+  "writer": "hand"
+}

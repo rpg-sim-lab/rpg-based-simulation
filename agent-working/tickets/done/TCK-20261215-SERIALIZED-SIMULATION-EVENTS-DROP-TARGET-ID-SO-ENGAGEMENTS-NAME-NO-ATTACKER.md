@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER
-phase: open
+phase: done
 date: 2026-12-15
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Serialized simulation events drop target_id, so a combat_engagement_started event on disk does not name its attacker
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -68,7 +68,7 @@ Found during TCK-20261215-TRACE-THE-FIVE-SIMQ-CELLS-THE-HELD-PURSUIT-FIX-MOVED-W
 N/A: event serialization only.
 
 ## Problem
-Engagement events on disk name only the defender, so traces misread who attacked.
+Engagement events on disk name only the defender, so traces misread who attacked (the writer's key list, src/observability/event_recorder.py:151).
 
 ## Approach
 Serialize target_id (or put the attacker in the payload), with a test and a doc line.
@@ -78,8 +78,21 @@ One commit in the writer plus a test.
 
 ## Implementation Notes
 
+Checked on main 3bafb548b (2026-12-24): the queue envelope had no `target_id` field, so the writer could not write it. The envelope now carries it from the event; the file writer adds the key only when set; the stream publish passes it on. `event_shapers` is unchanged.
+
+Readers of the file and stream, by reading: SimQ scorers name no `target_id`. The day chronicle reads payload and `killer_id`, not `target_id`. The post-run analyzer now gets `target_id` back on parsed events; its only reader of it, `ResourceNodeCrowdingRule`, looks at resource and gold events, and only combat events set a target. The behavior worker parses a full row into `SimulationEvent`, which already has the field; its minimal-envelope fallback does not copy it. Run report and dataset builders pick named keys or count lines.
+
+SimQ before/after on one anchor world: pending a host job, see the PR.
+
 ## Test Summary
+
+`tests/unit/observability/test_event_target_id_serialization.py`: a set target is written and read back, an unset one leaves no key, the stream keeps it.
+`tests/mechanic_scenarios/test_the_event_file_names_the_attacker.py`: real kernel, goblin ordered to attack an orc; control has the orc out of reach. Run by CI.
 
 ## Files Changed
 
+src/observability/events.py, src/observability/event_recorder.py, docs/observability/how_to_run_simulation.md, the two tests above.
+
 ## Completion Summary
+
+A row in `simulation_events.jsonl` now has `target_id` when its event has one, so an engagement row names the attacker. Rows without a target are unchanged. Old files load as before.

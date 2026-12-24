@@ -170,7 +170,7 @@ def test_memory_term_reads_only_entity_local_state():
 
     score()'s signature already has no `state` parameter; this confirms the memory
     term's logic added in Step 2 is exercised correctly with only entity/route passed,
-    no resource_nodes/quest_registry/group/faction_directives/progression_plan.
+    no resource_nodes/quest_registry/group/progression_plan.
     """
     entry = CausalMemoryEntry(
         event_id="e6",
@@ -189,7 +189,6 @@ def test_memory_term_reads_only_entity_local_state():
         resource_nodes=None,
         quest_registry=None,
         group=None,
-        faction_directives=None,
         progression_plan=None,
     )
 

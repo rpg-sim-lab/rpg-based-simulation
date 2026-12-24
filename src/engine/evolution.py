@@ -4,6 +4,7 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
+from src.engine.level_up_choice import choose_level_up_growth
 from src.core.state import EntityState
 from src.core.updates import EntityUpdate, IdentityUpdate, CombatUpdate, RewardUpdate
 from src.content.progression_settings import ProgressionSettings, progression_settings
@@ -85,7 +86,6 @@ class EvolutionSystem:
             
             # Default state (no level up)
             new_level = current_eval_level
-            total_ap_gain = 0
             new_slots = eq_upd.slot_updates
             
             # Level Up Logic
@@ -95,29 +95,21 @@ class EvolutionSystem:
                 # M1 step 4: the goblin-gear block that stood here matched the substring "goblin" in `kind` and then a tier digit ("1"/"2") in it. No writer
                 # produces a digit (the step-4 inventory, Table 1), so it never assigned a slot; with `kind` now the species id it would have matched "goblin"
                 # and still assigned nothing. It is removed (a goblin evolution tier is not authored in content, so there is nothing to read).
+                from src.core.updates import AttributeUpdate
+                growth = choose_level_up_growth(entity, settings)
+                attr_upd = ent_upd.attributes or AttributeUpdate()
+                ent_upd = replace(ent_upd, attributes=replace(attr_upd,
+                    vitality_delta=attr_upd.vitality_delta + int(growth.vitality * entity.aptitude.vit_apt * levels_gained),
+                    strength_delta=attr_upd.strength_delta + int(growth.strength * entity.aptitude.str_apt * levels_gained),
+                    endurance_delta=attr_upd.endurance_delta + int(growth.endurance * entity.aptitude.end_apt * levels_gained)
+                ))
+                id_upd = replace(id_upd, level_growth=growth)
+
+                # Skills by level are still the hero role's alone, until skill blows respect armour (TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE).
                 from src.core.enums import EntityRole
                 if entity.identity.role == EntityRole.HERO:
-                    total_ap_gain = levels_gained * settings.ap_per_level
-                    skills_to_learn = []
-                    
-                    for lvl in range(old_level + 1, new_level + 1):
-                        if lvl % settings.milestone_every_levels == 0:
-                            total_ap_gain += settings.milestone_ap
-                        skills_to_learn.extend(LevelingService.get_unlocked_skills(lvl, settings))
-                    
-                    id_upd = replace(id_upd, 
-                        unspent_ap_delta=id_upd.unspent_ap_delta + total_ap_gain,
-                        learned_skills=sorted(set(id_upd.learned_skills + skills_to_learn))
-                    )
-                else:
-                    from src.core.updates import AttributeUpdate
-                    attr_upd = ent_upd.attributes or AttributeUpdate()
-                    gain = settings.attribute_gain_per_level
-                    ent_upd = replace(ent_upd, attributes=replace(attr_upd,
-                        vitality_delta=attr_upd.vitality_delta + int(gain["vitality"] * entity.aptitude.vit_apt * levels_gained),
-                        strength_delta=attr_upd.strength_delta + int(gain["strength"] * entity.aptitude.str_apt * levels_gained),
-                        endurance_delta=attr_upd.endurance_delta + int(gain["endurance"] * entity.aptitude.end_apt * levels_gained)
-                    ))
+                    skills_to_learn = [skill for lvl in range(old_level + 1, new_level + 1) for skill in LevelingService.get_unlocked_skills(lvl, settings)]
+                    id_upd = replace(id_upd, learned_skills=sorted(set(id_upd.learned_skills + skills_to_learn)))
                 
                 cb_upd = replace(cb_upd, hp_delta=cb_upd.hp_delta + (settings.hp_per_level * levels_gained))
 

@@ -23,6 +23,7 @@ from src.core.strategic import (
     GoalKind, ProjectKind, ObjectiveKind, ProjectState, ProjectStatus,
     ObjectiveState, ObjectiveStatus,
 )
+from src.world.occupation_config import MIN_OCCUPATION_SLOTS
 from src.systems.strategic import StrategicIntelligenceSystem
 from src.systems.strategic_systems.intelligence import (
     _score_scale_max, _ADVENTURE_ROUTE_SCORE_MAX, _COMMITTED_INTENTION_ELIGIBLE_KINDS,
@@ -38,7 +39,8 @@ def _citizen(eid: int = 1, pos: tuple = (5.0, 5.0), **identity_kwargs):
 
 
 def _worker_entity(eid: int, role: int, pos: tuple = (2.0, 2.0)):
-    return V2EntityBuilder(eid).kind("npc").location(*pos).identity(role=role).build()
+    occupation = {EntityRole.SHOPKEEPER: "shopkeeper", EntityRole.WORKER: "worker", EntityRole.GUARD: "guard"}[role]
+    return V2EntityBuilder(eid).kind("npc").location(*pos).identity(role=role, occupation=occupation).build()
 
 
 def _state(entities=None, regions=None, tick=0):
@@ -168,3 +170,26 @@ def test_career_change_project_completes_once_role_is_no_longer_citizen():
     assert len(completed) == 1
     assert completed[0].status == ProjectStatus.COMPLETED
     assert result.current_project_id_set == ""
+
+
+def test_the_head_count_reads_the_occupation_not_the_role_number():
+    """Bodies whose role number is still citizen but whose occupation is shopkeeper fill the shopkeeper slots."""
+    holders = {i: V2EntityBuilder(i).kind("npc").location(2.0, 2.0).identity(role=EntityRole.CITIZEN, occupation="shopkeeper").build() for i in range(2, 2 + MIN_OCCUPATION_SLOTS)}
+    entity = _citizen()
+    alone = OccupationChangeGoalScorer().score(entity, _state(entities={1: entity}, regions={"town": _REGION}))
+    crowded = OccupationChangeGoalScorer().score(entity, _state(entities={1: entity, **holders}, regions={"town": _REGION}))
+
+    assert alone.metadata["dest_role"] == EntityRole.SHOPKEEPER
+    assert crowded.metadata["dest_role"] == EntityRole.WORKER
+
+
+def test_a_career_change_is_complete_once_the_occupation_may_take_no_open_job():
+    """The role number still says citizen; the worker occupation alone ends the project."""
+    obj = ObjectiveState(id="obj", kind=ObjectiveKind.CHANGE_OCCUPATION, target="role_1", target_position=(5.0, 5.0), status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="career", kind=ProjectKind.CAREER_CHANGE, status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id, lock_until_tick=10, created_tick=0, score=2.61)
+    entity = (V2EntityBuilder(1).kind("npc").location(5.0, 5.0).identity(role=EntityRole.CITIZEN, occupation="worker")
+              .strategic(projects={project.id: project}, current_project_id=project.id).build())
+
+    result = StrategicIntelligenceSystem.evaluate_strategic_intent(_state(entities={1: entity}, regions={"town": _REGION}, tick=5), entity, force=True)
+
+    assert [p.status for p in result.projects_add_or_update if p.id == project.id] == [ProjectStatus.COMPLETED]
