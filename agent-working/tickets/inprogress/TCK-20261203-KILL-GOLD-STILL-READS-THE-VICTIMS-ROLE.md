@@ -60,13 +60,13 @@ src/engine/combat_rewards.py; src/engine/combat.py.
 - Which property gold should read (power band, or something else) is a design question. It waits on the owner's economy timing.
 
 ## Durable state, lifecycle and clocks
-None.
+No new state. An area-attack kill no longer creates coin; every kill pays XP only. Two trace keys nobody read are gone from combat updates.
 
 ## Problem
-Gold on a kill reads a role class, against "code reads no names".
+The kill reward classification keyed on the victim's role (monster or hero), against "code reads no names". Nothing read its gold values or its two trace keys. The area attack also still created coin on a kill, which no other kill does.
 
 ## Approach
-Same shape as XP step 2, for gold.
+Delete `src/engine/combat_rewards.py` and its two trace keys. Delete the coin an area-attack kill created, for the target and for a splash victim (owner #1093 8025134361, item 3). Kill XP and looting the dead body's own coin are untouched.
 
 ## Revert Path
 Revert the PR.
@@ -79,9 +79,11 @@ Revert the PR.
 ## Test Summary
 - Real kernel, default flags, seed 42, 60 ticks, one staged goblin attack on an orc, against main 99249d9f9. Orc at 1 hp: it dies in tick 1 on both trees; killer XP 18 then 78, coin 5, same items, total coin 17012, one corpse; the 60 per-tick state hashes are identical. Orc at 25 hp: no kill, XP 0, hashes identical. The killer did not pick up the corpse's coin on either tree in 60 ticks.
 - Area attack through the real tick (`test_A2_an_aoe_kill_of_the_target_and_of_a_splash_victim_pays_xp_and_creates_no_coin`, local and worker route): two level-1 kills pay 16 XP and the world's coin is unchanged. Control: the same test on main 99249d9f9 fails with coin +10 and the same 16 XP.
-- 527 passed: combat, progression, event shaper, content matrix, the relation test and the two mechanic scenarios.
+- 701 passed, 1 expected failure: combat, progression, event shaper, content matrix, trust boundary, legality, the mechanic scenarios and the ledger checks. All of `tests/architecture`: 402 passed.
 - The four gate rows naming the deleted file are removed with testing-planner's yes.
 
 ## Files Changed
+`src/engine/combat.py`, `src/engine/combat_rewards.py` (deleted), `src/observability/event_shapers.py` (comment), `src/content/matrix.py` (text); five pages in `docs/mechanics/`; rows in three `docs/parity_ledger/` files; `tests/architecture/` rows removed; unit, integration and scenario tests in `tests/`.
 
 ## Completion Summary
+No kill reads the victim's role and no kill creates coin. The unread reward classification is deleted. An ordinary kill ends in exactly the same state as on main.
