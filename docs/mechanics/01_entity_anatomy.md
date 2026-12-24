@@ -160,7 +160,7 @@ XP_Required = int(100 * (level ** 1.5))
     *   A body whose species has wits of medium or more chooses the split by its bravery: `strength = round_half_up(5 x (1 + 0.6 x (2 x bravery - 1)))`, `vitality = 10 - strength` (bravery 0 gives 2/8/2, 0.5 gives 5/5/2, 1 gives 8/2/2). Owner #1045 7332882672 and #1093 8028119382. The choice is made once per level-up (`src/engine/level_up_choice.py`), so several levels at once repeat one split.
     *   Any other body, and an undeclared species, grows 5/5/2.
     *   The points are spent as they are given: a level-up leaves `unspent_ap` unchanged. Points a saved body already holds stay as they are.
-    *   The `level_up` event carries the split and the bravery read.
+    *   The `level_up` event carries the split and the bravery read (the default event path; the rollback extractor reports only the new level).
 *   **One place grants levels**: the evolution phase. XP applied outside it is only counted, and the level follows when that phase next evaluates the body.
 *   **Level Cap**: 100 in the evolution phase. This chapter stated 99, which only the removed second levelling path enforced.
 *   **Skill Unlocks** (hero-role bodies only, until skill blows respect armour; then every body of medium wits or more, owner #1093 8028119382):

@@ -1736,7 +1736,7 @@ true power  →  apparent power  →  observation error (power-gap driven)  → 
   never actually running at all while every test asserting "similar power reads as uncertain"
   passes regardless.
   - **`evolution_level` is deliberately excluded, not merely unweighted.** Levelling grants
-    Attribute Points (`docs/mechanics/01_entity_anatomy.md` § "Level Up Rewards", +5/level), and
+    attribute points (`docs/mechanics/01_entity_anatomy.md` § "Level Up Rewards", attribute growth), and
     those points feed the same `Attack`/`Defense`/`Max_HP` derived-stat formulas this term already
     reads (§`01_entity_anatomy.md` § "Derived Combat Stats": `Attack = base_atk + int(strength *
     0.5) + gear_atk`, similarly for `Defense`/`Max_HP`). A leveled-up entity's greater strength is

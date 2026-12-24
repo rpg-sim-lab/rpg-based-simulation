@@ -90,6 +90,7 @@ Revert the PR.
 - Not run in CI and not re-pinned: five @slow anchors in test_corpus_diversity (old -> new): generated_frontier_3_42_seed123_200t COMBAT 0.3969->0.4818, NARRATIVE 2.8179->2.2010; frontier_extended_seed42 NARRATIVE 2.9766->2.0750; frontier_extended_seed123 COMBAT 0.2196->0.3069; frontier_living_world_seed123 COMBAT 0.2676->0.3333, NARRATIVE 2.4542->3.2172; frontier_marches_seed42 NARRATIVE 3.5275->2.6212.
 
 ## Files Changed
+- docs/mechanics/README.md, docs/mechanics/04_strategic_cognition.md, docs/engine/known_limitations.md (stale level-up and refill statements, found by the review)
 - data/content/progression/progression_settings.yaml
 - docs/mechanics/01_entity_anatomy.md
 - docs/mechanics/attribute_progression_contract.md

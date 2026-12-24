@@ -244,7 +244,7 @@ Bonus *application* (this section) is independent of bonus *granting* and does n
 
 Progression evaluation runs in the **lifecycle systems phase** after combat resolution:
 - XP grants are emitted as `IdentityUpdate(evolution_points_delta=...)` from combat/quest resolution
-- `LevelingService` evaluates accumulated XP against threshold — level-up fires if threshold crossed
+- The evolution phase (`src/engine/evolution.py`) evaluates accumulated XP against the threshold; no other place grants a level
 - `recalculate_combat_stats()` is triggered by the apply path (`ApplyPath._apply_entity_update_to_dict`'s `stats_dirty` gate) after any `IdentityUpdate` that modifies `evolution_level`, `attributes`, equipment, `learned_skills`, `traits_add`/`traits_remove`, `breakthroughs_add`, or `class_id_set` (TCK-20260831-CLASS-TIER-BRANCHING — `class_id_set` mutates `class_id` via `IdentityPatch.apply()`, and `ClassTierService.apply_bonuses()` live-recomputes any matching class-tier `attribute_bonuses` on every `get_effective_stats()` call, mirroring `BreakthroughService.apply_bonuses()`)
 
 ---
@@ -252,14 +252,14 @@ Progression evaluation runs in the **lifecycle systems phase** after combat reso
 ## Mutation Rules
 
 **What changes on level-up:**
-- `identity.evolution_level` (incremented by 1)
+- `identity.evolution_level` (raised by one for each threshold crossed)
 - `identity.evolution_points` (carry-over XP only)
-- `identity.unspent_ap` (+5)
+- Strength, vitality and endurance (the split of rule 5, times aptitude)
 - `identity.learned_skills` (new unlocks appended)
 - All derived combat stats (via `recalculate_combat_stats()`)
 
 **What does not change on level-up:**
-- Base attributes (STR, VIT, etc.) — these change only when AP is spent
+- `identity.unspent_ap` (no points are granted; points a saved body already holds stay)
 - Equipment (unchanged by level-up)
 - Biological pressure accumulators (hunger, sleep_debt, stamina)
 
@@ -269,8 +269,8 @@ Progression evaluation runs in the **lifecycle systems phase** after combat reso
 
 | Scenario | Behavior |
 |---|---|
-| Entity at level cap (100) gains XP | `evolution_points_delta` recorded, no level-up fires |
-| XP carry-over meets next threshold | Second level-up fires on next evaluation cycle, not in same call |
+| Entity at level cap (100) gains XP | No level-up fires; the evolution phase keeps no XP above the cap |
+| XP carry-over meets next threshold | Level-ups chain: every threshold crossed is granted in the same evaluation |
 | Attribute reaches cap (100) + AP spend attempted | Gate PROG-070 rejects; unspent AP unchanged |
 | Equipment breaks during combat | `durability <= 0` → stat contribution zeroed on next `recalculate_combat_stats()` call |
 | Passive skill (`swift_reflexes`) equipped before level-up | Evasion bonus applies in Step 3 of recalc on the next stat recalculation |
@@ -293,10 +293,11 @@ Threshold for level 4: int(100 * 3**1.5) = int(100 * 5.196) = 519
 523 > 519 → level-up fires
 new_level = 4
 rem_xp = 523 - 519 = 4 XP carry-over
-ap_gain = 5
+growth = strength 5, vitality 5, endurance 2 (no bravery choice), times aptitude
 unlocked = []  (level 4 has no skill unlock)
 
-IdentityUpdate(evolution_level_set=4, evolution_points_delta=4-523=-519, unspent_ap_delta=5)
+IdentityUpdate(evolution_level_set=4, evolution_points_delta=4-523=-519, level_growth=growth)
+AttributeUpdate(strength_delta=5, vitality_delta=5, endurance_delta=2)   # aptitude 1.0
 ```
 
 ### Stat recalculation after leveling STR to 20 (vitality=15, agility=10, endurance=8)
@@ -334,12 +335,14 @@ Step 6 (role — STR=20, AGI=10, VIT=15 → VANGUARD leads):
 
 | Module | Role |
 |---|---|
-| `src/progression/leveling.py` | `LevelingService` — threshold formula, level-up execution, stat recalc |
+| `src/progression/leveling.py` | `LevelingService` — threshold formula, XP accounting, skill unlock table |
+| `src/engine/evolution.py` | The evolution phase: the one place that grants levels |
+| `src/engine/level_up_choice.py` | `choose_level_up_growth` — one level's attribute split |
 | `src/engine/rpg_depth.py` | `SkillScalingService` — attribute-driven skill power scaling |
 | `src/progression/breakthroughs.py` | `BreakthroughService` — registry + `apply_bonuses()` (implemented) |
 | `src/progression/class_tiers.py` | `ClassTierService` — `CLASS_TIER_REGISTRY` lookup + `apply_bonuses()`, live-recomputed from `class_id` every `get_effective_stats()` call (mirrors `BreakthroughService`) |
 | `src/progression/evolution.py` | Entity evolution on level cap events |
-| `src/systems/lifecycle_systems/` | Lifecycle system invoking LevelingService per tick |
+| `src/systems/lifecycle_systems/` | Lifecycle systems |
 
 ---
 
