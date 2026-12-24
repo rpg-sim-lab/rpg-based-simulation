@@ -51,7 +51,9 @@ The order of join and visit.
 - Runs on the standard worlds are compared before and after: the branch serves every goal kind, not only the guild.
 
 ## Related Tickets
-TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES
+TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES, TCK-20261021-A-READMITTED-NEED-RESUMES-ITS-LIVE-PROJECT, TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED
+
+overlap scan: the suspend and resume tickets in todos were read, none covers a resume over a locked project of another kind.
 
 ## Related Docs
 docs/mechanics/04_strategic_cognition.md

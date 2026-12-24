@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES
-phase: inprogress
+phase: done
 date: 2026-12-22
 tags: [cognition, social]
 ---
@@ -15,7 +15,7 @@ tags: [cognition, social]
 A body drawn to a guild joins it when the quest visit ties
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -101,7 +101,7 @@ No record is added; two utility values live in content.
 With `ENABLE_GUILD_QUEST_GENERATION` ON (the kernel's default) the quest visit and the join both score 25.0 (src/ai/goals/guild_join_scorer.py:32), and name order decides: `guild` sorts before `guild_join`. The visit won an exact tie with the join 35 times in crowded_frontier (bodies 31, 32) and 23 times in unit_selfmodel_pilot (bodies 15, 14).
 
 ## Approach
-Raise the join above the visit in content and check the order at load. Waits for a landing window.
+The join scores 26 and the visit 25, both in `guild_settings.yaml`. A catalog whose join is not above its visit is refused when it is installed. There is no general tie rule. Text and docs that said otherwise are corrected.
 
 ## Revert Path
 Revert the fix commit and restore the strict xfail.
@@ -266,7 +266,15 @@ Independent review (#1093 7607385666), 2026-12-24: no fault found in the shipped
 
 Changed by this ticket beyond the guild pair: a catalog that the engagement hold check refuses is no longer installed; before, it stayed installed.
 
+Final head d8eb2f1bc, 2026-12-24, this host, synced .venv.
+- src differs from the measured head b1750f2ce in docstrings only (tree proof), and a 200-tick run of crowded_frontier 42 gives equal hashes on every tick.
+- Slow mechanic scenarios: 9 passed, 1 xfailed. Corpus diversity: 7 passed, 4 failed, all on the known-red list. mypy gate, code health and import contracts (17 kept): exit 0.
+- behavioral_5k, a known red on both arms: average alive 21.32 on base, 7.38 on head (urban_political 42, 5000 ticks). The same average over the 8 long-run seeds does not fall: 17.24 -> 17.07 (4 down, 3 up, 1 equal).
+
+- behavioral_5k traced once per arm, criteria fixed by rpg-planner-ubuntu before the runs: none holds. Deaths 10 on base, 28 on head, all in combat; bandit_company scouts kill 6 and 26. On base the town kills all four scouts by tick 421; on head three live on. The three guild members die fighting scouts (ticks 206, 372, 468); on base those heroes live. That they die because they joined is not shown, and not excluded. The full table is in the PR body.
+
 ## Files Changed
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/integration/content/test_kernel_with_a_refused_catalog.py (new); tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
 
 ## Completion Summary
+A body drawn to a guild joins it before its first quest visit: the join scores 26, the visit 25, both in content, checked when a catalog is installed. All 5 join goals of the measured runs completed. A hero whose hall cannot be reached no longer visits (strict xfail, TCK-20261222-A-GOAL-AIMED-AT-A-PLACE-WEIGHS-THE-BODYS-OWN-GIVE-UPS-THERE). Open and disclosed: more people die in the one behavioral_5k run; the 8 long-run seeds show no rise in town deaths that is clear.

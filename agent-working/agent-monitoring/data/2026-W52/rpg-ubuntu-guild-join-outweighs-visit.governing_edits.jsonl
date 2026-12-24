@@ -8,3 +8,4 @@
 {"ts":"2026-12-24T03:19:07.340361Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-24T03:19:43.543286Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
 {"ts":"2026-12-24T03:44:37.305435Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/simq-nightly.yml","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:57:39.424268Z","event":"governing_edit_attempt","seat":"rpg-implementer-ubuntu","path":".github/workflows/test.yml","basis":"mention","attempt":true}
