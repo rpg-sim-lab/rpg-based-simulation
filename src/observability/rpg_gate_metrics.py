@@ -49,6 +49,7 @@ from src.ai.goals.kind_group import (
 from src.core.calendar import TICKS_PER_DAY
 from src.core.death_cause import DeathCause
 from src.core.spawn_source import SpawnKind
+from src.core.treasury import COIN_EPSILON
 from src.observability.run_ledger import (
     LEDGER_LIVE_EVENT,
     LEDGER_TALLY_EVENT,
@@ -64,7 +65,6 @@ from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository, WorldRepositoryError
 
 MAX_EXAMPLES = 5
-COIN_EPSILON = 1e-6
 PEOPLE_CLASS = "prepared"  # the diet class of the inn's free meal (D44): the V4 diet gate. Personhood is NOT this: it is the trade trait (D43), carried as a 0/1 flag
 MEAT_CLASS = "meat"
 FOOD_NODE_SOURCE, INN_SOURCE, BODY_SOURCE = "NODE", "TOWN_SERVICE", "CORPSE_FOOD"
@@ -337,7 +337,10 @@ def _check_diet_gates(ledger: Mapping[str, Any]) -> Tuple[int, List[Any]]:
 
 
 def _check_minted_coin(ledger: Mapping[str, Any]) -> Tuple[int, List[Any]]:
-    """Coin created beyond declared world creation (an added entity's starting purse)."""
+    """Coin created or destroyed beyond declared world creation (an added entity's starting purse): the ticks that leaked, named by the first few, so two leaks that cancel out
+    still count. A tally written before the per-tick record existed is judged by the run's two ends."""
+    if ledger.get("coin_leak_ticks"):
+        return int(ledger["coin_leak_ticks"]), list(ledger["coin_leaks"])
     delta = float(ledger["coin_last"]) - float(ledger["coin_first"]) - float(ledger["declared_coin"])
     if abs(delta) <= COIN_EPSILON:
         return 0, []

@@ -27,7 +27,7 @@ from src.core.need_lines import STARVING_LINE
 from src.core.region_resolution import is_inside_world
 from src.core.spawn_source import SpawnKind
 from src.core.state import AuthoritativeState
-from src.core.treasury import total_coin
+from src.core.treasury import COIN_EPSILON, total_coin
 from src.observability.events import SimulationEvent
 from src.observability.lifecycle_payloads import death_cause_name
 from src.observability.starvation_watch import EAT_SOURCES, WatchSettings, is_meal
@@ -64,6 +64,8 @@ class RunLedger:
     _coin_first: float = 0.0
     _coin_last: float = 0.0
     _declared_coin: float = 0.0  # gold the world creates by declaration: an added entity's starting purse
+    _coin_leak_ticks: int = 0  # ticks on which the world's coin changed by more than that tick declared
+    _coin_leaks: List[Dict[str, Any]] = []  # the first MAX_EXAMPLES of them: the tick and the coin delta (+ created, - destroyed)
     _population: Dict[int, Dict[str, int]] = {}
     _transfers: Dict[str, int] = {}  # group|source_kind|accepted
     _diet_breaches: Dict[str, int] = {}  # group|source_kind|item_id: an accepted EAT of food whose class is outside the eater's diet (a consumption, never a pickup)
@@ -95,6 +97,8 @@ class RunLedger:
         cls._first_tick = None
         cls._last_tick = 0
         cls._coin_first = cls._coin_last = cls._declared_coin = 0.0
+        cls._coin_leak_ticks = 0
+        cls._coin_leaks = []
         cls._population = {}
         cls._transfers = {}
         cls._hunger_drops = {}
@@ -137,14 +141,13 @@ class RunLedger:
         if not cls._header_sent:
             cls._header_sent = True
             cls._first_tick = tick
-            cls._coin_first = total_coin(prior)
+            cls._coin_first = cls._coin_last = total_coin(prior)
             events.append(cls._event(LEDGER_LIVE_EVENT, tick, {"population_sample_every": POPULATION_SAMPLE_EVERY}))
-        cls._coin_last = total_coin(current)
         if cls._first_tick == tick or tick % POPULATION_SAMPLE_EVERY == 0:
             cls._population[tick] = cls._alive_by_group(current)
         cls._count_transfers(prior, current, update)
         cls._count_deaths(prior, current)
-        cls._count_adds(update, tick)
+        cls._count_coin(current, cls._count_adds(update, tick), tick)
         cls._count_world_events(update)
         cls._count_meat(prior, current, update)
         cls._count_positions(current, update)
@@ -238,7 +241,21 @@ class RunLedger:
                 cls._deaths[key] = cls._deaths.get(key, 0) + 1
 
     @classmethod
-    def _count_adds(cls, update: Any, tick: int) -> None:
+    def _count_coin(cls, current: AuthoritativeState, declared: float, tick: int) -> None:
+        """Conservation every tick (EXCH-02): the world's coin changes by the coin this tick ``declared`` and nothing else. A leak is recorded on its own tick, so a later leak
+        the other way cannot hide it. One ``total_coin`` a tick: the last tick's total is the one before."""
+        coin = total_coin(current)
+        delta = coin - cls._coin_last - declared
+        cls._coin_last = coin
+        if abs(delta) > COIN_EPSILON:
+            cls._coin_leak_ticks += 1
+            if len(cls._coin_leaks) < MAX_EXAMPLES:
+                cls._coin_leaks.append({"tick": tick, "delta": delta})
+
+    @classmethod
+    def _count_adds(cls, update: Any, tick: int) -> float:
+        """Count the tick's added bodies by source; returns the coin they bring, which is declared world creation."""
+        declared = 0.0
         sources = getattr(update, "entity_spawn_sources", None) or {}
         for entity in (getattr(update, "entities_add", None) or []):
             source = sources.get(entity.id)
@@ -247,7 +264,9 @@ class RunLedger:
             cls._adds[key] = cls._adds.get(key, 0) + 1
             if kind == UNSOURCED and len(cls._unsourced_examples) < MAX_EXAMPLES:
                 cls._unsourced_examples.append({"entity_id": entity.id, "tick": tick, "kind_group": kind_group(entity), "check": UNSOURCED})
-            cls._declared_coin += float(entity.inventory.gold)
+            declared += float(entity.inventory.gold)
+        cls._declared_coin += declared
+        return declared
 
     @classmethod
     def _count_world_events(cls, update: Any) -> None:
@@ -429,6 +448,7 @@ class RunLedger:
         payload: Dict[str, Any] = {
             "first_tick": cls._first_tick, "last_tick": cls._last_tick,
             "coin_first": cls._coin_first, "coin_last": cls._coin_last, "declared_coin": cls._declared_coin,
+            "coin_leak_ticks": cls._coin_leak_ticks, "coin_leaks": list(cls._coin_leaks),
             "population": {str(t): dict(sorted(g.items())) for t, g in sorted(cls._population.items())},
             "transfers": dict(sorted(cls._transfers.items())), "hunger_drops": dict(sorted(cls._hunger_drops.items())), "diet_breaches": dict(sorted(cls._diet_breaches.items())),
             "deaths": dict(sorted(cls._deaths.items())), "adds": dict(sorted(cls._adds.items())),

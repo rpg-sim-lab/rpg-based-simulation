@@ -20,6 +20,8 @@ from typing import Any, Iterable, Mapping, Optional
 
 from src.core.enums import Faction
 
+COIN_EPSILON = 1e-6  # treasuries hold fractions of a coin: a difference this small is rounding, not coin
+
 _KEY_PREFIX = "faction_"
 _KEY_SUFFIX = "_gold"
 
