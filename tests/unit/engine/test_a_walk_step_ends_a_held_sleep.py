@@ -80,7 +80,14 @@ def test_a_rough_sleeper_whose_bed_became_reachable_stands_up_and_walks_to_it():
 def test_a_walk_toward_a_search_keeps_the_sleep(kind):
     update = _decision(_objective(kind=kind, target=SEARCH_TARGET_ID))
 
-    assert not _ends_the_sleep(update)
+    assert not _ends_the_sleep(update) and (update.navigation is None or update.navigation.target_set is None)
+
+
+@pytest.mark.parametrize("kind", [ObjectiveKind.REACH_LOCATION, ObjectiveKind.REACH_RESOURCE])
+def test_a_body_that_holds_no_sleep_walks_its_search(kind):
+    update = _decision(_objective(kind=kind, target=SEARCH_TARGET_ID), payload={"action": "EAT"})
+
+    assert update.navigation.target_set == FAR
 
 
 def test_a_rest_here_step_keeps_sleeping_and_walks_nowhere():

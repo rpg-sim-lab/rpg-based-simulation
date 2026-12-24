@@ -154,14 +154,18 @@ def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", pr
 
 
 def _end_held_sleep(entity: "EntityState", tick: int, obj: "ObjectiveState", update: Optional[EntityUpdate]) -> Optional[EntityUpdate]:
-    """A step that walks to a known way keeps no sleep: a held SLEEP or REST ends in the same update, so the body goes (and a lodger leaves its bed).
-    A SEARCH has no known food at its end, so the body sleeps on and searches once rested.
-    Only on the tick after a wake, when the pass has chosen the goal the step belongs to; on the wake tick the sleep stands.
-    A walk names only a destination, so without this the held task stands, the body counts as resting and a lodger's destination
-    is stripped (`lodging.suppress_stayer_movement`)."""
-    if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None or obj.target == SEARCH_TARGET_ID:
+    """A step that walks ends a held SLEEP or REST, or the sleep stands and the body stays: a sleeper does not walk.
+    It ends in the same update for a walk to a known way, so the body goes (and a lodger leaves its bed): only on the tick after a wake,
+    when the pass has chosen the goal the step belongs to. A SEARCH has no known food at its end, so the body sleeps on where it lies and
+    searches once rested. A walk names only a destination, so without the end the held task stands, the body counts as resting and a
+    lodger's destination is stripped (`lodging.suppress_stayer_movement`)."""
+    if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None:
         return update
-    if entity.task.payload.get("action") not in SLEEP_ACTIONS or not woke_last_tick(entity, tick) or has_arrived(entity.navigation.position, update.navigation.target_set):
+    if entity.task.payload.get("action") not in SLEEP_ACTIONS:
+        return update
+    if obj.target == SEARCH_TARGET_ID:
+        return EntityUpdate(entity_id=entity.id)
+    if not woke_last_tick(entity, tick) or has_arrived(entity.navigation.position, update.navigation.target_set):
         return update
     return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
 
