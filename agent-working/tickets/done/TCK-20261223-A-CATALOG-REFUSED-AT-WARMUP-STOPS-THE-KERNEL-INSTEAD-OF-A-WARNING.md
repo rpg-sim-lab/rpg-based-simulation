@@ -85,7 +85,7 @@ No new durable state.
 Settings checks are written as "refused at load", but the kernel turns the refusal into a log line and runs on.
 
 ## Approach
-Count the tests that hit the except today, narrow it to those named cases, then let the rest raise.
+Count the tests that hit the except today (2), load the content strictly at the start of the kernel's construction, and remove the except.
 
 ## Revert Path
 Revert the one commit.
