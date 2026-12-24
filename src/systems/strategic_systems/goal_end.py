@@ -7,8 +7,9 @@ be its own leader), so the state it gets holds the same view. Only `intelligence
 """
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import ProjectState, ProjectStatus, project_target_matches
@@ -17,7 +18,7 @@ from src.core.updates import StrategicUpdate
 _ENDED = (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
 
 
-def _merged(current, written, removed) -> dict:
+def _merged(current: Mapping[str, Any], written: Iterable[Any], removed: Iterable[str]) -> dict[str, Any]:
     merged = dict(current)
     merged.update((item.id, item) for item in written)
     for item_id in removed:
