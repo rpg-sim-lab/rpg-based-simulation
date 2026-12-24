@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST
-phase: open
+phase: done
 date: 2026-11-26
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Rename the `test_phase<N>_*` files (and the other bare-code file names) to names that say what they test
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -51,6 +51,7 @@ Archive docs, closed tickets, stored artifacts and monitoring shards (history). 
 - tools/rpg_measure/README.md ("Old names")
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST/ (plan with the name tables, investigation, test_plan)
 
 ## Related Code Areas
 - tests/ and tools/ (file names only); tests/tools/test_file_names_carry_meaning.py
@@ -73,7 +74,10 @@ Revert the commit of a batch.
 ## Implementation Notes
 
 ## Test Summary
+rpg_light tests/tools/test_file_names_carry_meaning.py: 7 passed. Renamed unit and integration tests are not run locally; the proof is CI, per-job passed and skipped against main, table in the PR body (not yet run when this ticket was closed).
 
 ## Files Changed
+85 renames under tests/unit and tests/integration/domains; tests/tools/test_file_names_carry_meaning.py; docs/simulation/domains/{emotion,commitment,time}_contract.md; docs/testing/observability_coverage.md; two new hotfix tickets.
 
 ## Completion Summary
+Batches 1-3 renamed, one commit each. 31 of the 85 differ from R100, each only in its own path in its docstring. Batches 4-8 are the two hotfix tickets.
