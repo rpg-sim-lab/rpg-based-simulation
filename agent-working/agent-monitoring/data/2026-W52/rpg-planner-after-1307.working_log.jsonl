@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-24T16:48:09.344943Z", "ticket_id": "TCK-20261224-THE-MEASUREMENT-STAGE-USES-THE-HOSTS-UV-VERSION", "title": "The measurement stage uses the host's uv version", "status": "DONE", "summary": "rpg-stage.yml pins uv 0.14.0, the version of the host and the other workflows", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
