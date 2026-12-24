@@ -122,3 +122,8 @@ As in the ticket: no page, route or text timeline; no goal scores, beliefs, item
 5. The real-kernel test uses at least two kinds, one of them not a person, for the arrival, death and movement rows; the control is the switch off.
 6. The plan and the design-fit result go in the PR body.
 If the added mean tick cost is above 2%, rpg-planner-ubuntu is told before the PR asks for a merge; rpg-planner decides.
+
+## Deviations
+- Commit 1: `removal_fact` does not require the body to be alive in `prior`. The cause record writes a REMOVED row for every body gone with no death record, alive or not, and only its `removed_alive` counter reads alive; keeping the output identical needs the wider rule.
+- Commit 1: `DeathFact.killer` is set only when the attacker is in `prior`. The cause record's fallback to an attacker it saw on an earlier tick is its own memory, so it stays in the cause record.
+- Commit 1: `RowFile` also takes `byte_cap` (default None) and exposes `bytes_written` and `stopped`, as the dispatch asked; nothing reads `stopped` yet.

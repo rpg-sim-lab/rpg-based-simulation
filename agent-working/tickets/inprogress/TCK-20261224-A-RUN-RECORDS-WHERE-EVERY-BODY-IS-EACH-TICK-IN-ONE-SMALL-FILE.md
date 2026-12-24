@@ -117,9 +117,17 @@ A second small observer on the hook the cause record already uses, with a shared
 Revert the PR. It is off by default, so nothing else depends on it.
 
 ## Implementation Notes
+Commit 1 (approval point 4, behaviour-preserving): `_Row`/`_RowFile` and the next-free-name helper moved from `src/observability/cause_record.py` to `src/observability/row_file.py` as `RowFile(path_factory, queue_size, log_label, flush_each_drain=False, byte_cap=None)` and `open_next_free(directory, stem)`; `RowFile` adds `bytes_written` and a read-only `stopped` flag the writer thread sets once the bytes pass `byte_cap`. `CauseRecord._death/_killer/_removal` now call `death_fact`/`removal_fact` and the frozen `DeathFact` in `src/observability/tick_facts.py`; the cause record keeps its own bookkeeping (`_dead`, `_unrecorded`, the seen-bodies fallback for a killer gone from the prior state, the counters). `removal_fact` returns a fact for any body gone with no death record, alive or not, because the cause record writes a REMOVED row for both (only `removed_alive` needs alive). Byte equality: the same frontier_marches seed 42 300-tick cell_probe run before and after the change gives cause record files that differ only in the pid inside `run_id`.
 
 ## Test Summary
+Result: commit 1 — tests/unit/observability (not slow) 1460 passed, 2 failed, 1 skipped; the 2 failures are test_simulation_mining_pipeline.py duckdb OutOfMemory on this host, untouched code, 12/12 pass alone. tests/architecture -k "observ or cause" 32 passed. test_cause_record.py unchanged, 32 passed; new test_row_file.py + test_tick_facts_death.py 21 passed.
 
 ## Files Changed
+- src/observability/row_file.py (new)
+- src/observability/tick_facts.py
+- src/observability/cause_record.py
+- tests/unit/observability/test_row_file.py (new)
+- tests/unit/observability/test_tick_facts_death.py (new)
+- agent-working/stored_artifacts/TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE/plan.md (Deviations)
 
 ## Completion Summary
