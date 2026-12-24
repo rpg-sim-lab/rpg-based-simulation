@@ -15,7 +15,7 @@ from src.engine.domain.action_router import ActionRouter
 from src.engine.need_paths import need_path_report
 from src.engine.service_reach import service_tile
 from src.core.update_models.resources import ResourceTransferIntent
-from src.engine.service_prices import EAT_PRICE_GOLD, INN_MEAL_HUNGER
+from src.engine.service_prices import EAT_PRICE_GOLD, INN_MEAL_HUNGER, REST_PRICE_GOLD
 from src.engine.town_resolution import TownResolutionSystem
 from tests.helpers.judgement import clock
 
@@ -111,8 +111,27 @@ def test_eat_is_served_by_the_inn_when_a_home_is_nearer_in_reach():
     )
     ent_upd = ActionRouter.execute_action(ent, {"action": "EAT", "target_id": 1}, state.tick, None, state)[1]
     (meal,) = ent_upd.resource_transfers
+    assert meal.source_id == inn.id  # the inn served it, not the nearer home (TOWN-019)
     assert meal.transfer_kind == "EAT" and meal.gold_cost == EAT_PRICE_GOLD  # [TAG B RESHAPE] the price rides gold_cost under ATOMIC (was gold_delta)
     assert meal.biological_upd.hunger_delta == -INN_MEAL_HUNGER == -60.0 and ent_upd.biological is None  # [TAG B] one paid meal: today's 40 + 20 as ONE transfer, relief only with the payment (decision 73, memo row 73)
+
+
+def test_a_home_serves_no_meal_but_the_same_paid_bed_as_an_inn():
+    """TOWN-019: an inn and a home serve the same paid bed (REST); only an inn serves a meal (EAT)."""
+    ent = (V2EntityBuilder(1).kind("human").properties({"species_id": "human"}).location(10.0, 10.0).biological(hunger=80.0)
+           .inventory(gold=50).build())
+
+    def served(kind, action):
+        building = BuildingState(id=2, kind=kind, position=(10, 9))
+        state = AuthoritativeState(tick=1, seed=1, entities={1: ent}, buildings={2: building}, building_tiles={(10, 9): kind}, town_tiles={(10, 10), (10, 9)})
+        return ActionRouter.execute_action(ent, {"action": action, "target_id": 2}, state.tick, None, state)[1].resource_transfers
+
+    assert not served("home", "EAT")
+    assert len(served("inn", "EAT")) == 1  # control: the same body at an inn is served the meal
+    (bed,) = served("home", "REST")
+    assert bed.source_id == 2 and bed.transfer_kind == "REST" and bed.gold_cost == REST_PRICE_GOLD
+    assert bed.combat_upd.hp_delta == 5 and bed.readiness_delta == 10.0
+    assert served("inn", "REST") == [bed]
 
 
 def test_rough_rest_needs_no_building_and_relieves_rest_pressure_while_the_debt_falls_per_tick_asleep():

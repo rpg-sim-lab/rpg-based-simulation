@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261115-THREE-VERIFIED-PARITY-ROWS-CITE-A-TEST-FILE-THAT-DOES-NOT-EXIST
-phase: open
+phase: done
 date: 2026-11-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Three verified parity rows cite a test file that does not exist (TOWN-019, STRAT-280, COMB-351)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -78,7 +78,10 @@ None.
 ## Implementation Notes
 
 ## Test Summary
+See TCK-20261116-THREE-PARITY-ROWS-CITE-A-TEST-THAT-DOES-NOT-EXIST.
 
 ## Files Changed
+none: duplicate
 
 ## Completion Summary
+Closed as a duplicate of TCK-20261116-THREE-PARITY-ROWS-CITE-A-TEST-THAT-DOES-NOT-EXIST; the fix and its evidence are there.
