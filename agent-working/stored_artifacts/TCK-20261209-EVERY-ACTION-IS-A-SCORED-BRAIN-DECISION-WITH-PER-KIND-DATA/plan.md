@@ -523,3 +523,7 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - The ending test of a running engagement is asked only on the brain turn, the tick before it and the tick after a hit. The close itself still runs only when the strategic pass evaluates the body.
 - One danger reading per body per strategic pass, handed to the close and both combat scorers. The work queue's test reads separately.
 - The company count tests distance before perception; the threat listing hands its perceived set to the appraisal.
+
+**PR body limits** (rpg-planner, 2026-12-25):
+- Delayed close: a running engagement that should end closes only when the strategic pass next evaluates the body.
+- Cost step 0 (the company radius is tested before the perception gate, `power_judgement._company`) speeds up main too, so a head-against-main cost figure holds a gain that main would also get from it.
