@@ -73,12 +73,14 @@ Revert the PR.
 
 ## Implementation Notes
 - `src/engine/combat_rewards.py` and the `REWARD_SOURCE` / `REWARD_CATEGORY` trace keys are deleted. Nothing in `src`, `frontend`, the dashboard or `tools` read them.
-- The area-attack coin (`evolution_level * 5`) is unchanged by ruling; whether it goes now is an open owner question (plan.md, "Rulings").
+- The area-attack coin (`evolution_level * 5`, target and splash victim) is deleted by the owner's decision #1093 8025134361, item 3, which changes Q8(a), #715 6937049127, for these two sites only. No kill creates coin now.
+- New replay recordings no longer carry the two trace keys, so their bytes differ from older recordings of the same kill. The state does not: the per-tick state hashes are equal.
 
 ## Test Summary
 - Real kernel, default flags, seed 42, 60 ticks, one staged goblin attack on an orc, against main 99249d9f9. Orc at 1 hp: it dies in tick 1 on both trees; killer XP 18 then 78, coin 5, same items, total coin 17012, one corpse; the 60 per-tick state hashes are identical. Orc at 25 hp: no kill, XP 0, hashes identical. The killer did not pick up the corpse's coin on either tree in 60 ticks.
+- Area attack through the real tick (`test_A2_an_aoe_kill_of_the_target_and_of_a_splash_victim_pays_xp_and_creates_no_coin`, local and worker route): two level-1 kills pay 16 XP and the world's coin is unchanged. Control: the same test on main 99249d9f9 fails with coin +10 and the same 16 XP.
 - 527 passed: combat, progression, event shaper, content matrix, the relation test and the two mechanic scenarios.
-- Architecture and ledger gates: 265 passed, 3 failed. The 3 are the pinned rows that name the deleted file; testing-planner removes them.
+- The four gate rows naming the deleted file are removed with testing-planner's yes.
 
 ## Files Changed
 

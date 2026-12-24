@@ -403,7 +403,7 @@ class CombatResolutionSystem:
         defender: Optional[EntityState] = None,
         is_lethal: bool = True
     ) -> Dict[int, CombatUpdate]:
-        from src.core.updates import CombatIntent, ResourceTransferIntent, SocialUpdate, SocialBondUpdate
+        from src.core.updates import CombatIntent, SocialUpdate, SocialBondUpdate
         from src.engine.legality import LegalityServiceV2
         
         is_legal, reason = LegalityServiceV2.verify_aoe_legality(attacker, target_pos, state)
@@ -448,12 +448,6 @@ class CombatResolutionSystem:
                 
                 if is_kill:
                     all_transfers.append(_kill_transfer(attacker, defender))
-                    all_transfers.append(ResourceTransferIntent(
-                        source_id=defender.id, source_kind="COMBAT",
-                        gold_delta=defender.identity.evolution_level * 5,
-                        transfer_kind="KILL_REWARD",
-                        is_group_required=True
-                    ))
             else:
                 defender = None
 
@@ -509,12 +503,6 @@ class CombatResolutionSystem:
                     
                     if is_kill and other_ent.combat.alive:
                         all_transfers.append(_kill_transfer(attacker, other_ent))
-                        all_transfers.append(ResourceTransferIntent(
-                            source_id=other_id, source_kind="COMBAT",
-                            gold_delta=other_ent.identity.evolution_level * 5,
-                            transfer_kind="KILL_REWARD",
-                            is_group_required=True
-                        ))
 
         # 3. Attacker Update
         updates[attacker.id] = CombatUpdate(

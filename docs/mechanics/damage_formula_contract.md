@@ -140,8 +140,7 @@ xp = round_half_up(kill_xp_bonus * clamp(victim_level / killer_level) * clamp(ba
 
 Every number is data (`data/content/progression/progression_settings.yaml`); a fight's survivors also gain fight XP when it closes (Bible ch01 §5).
 
-**Gold**: a single-target, skill or multi-attack kill mints no coin (EXCH-02, decision 38); the dead body's own coin is looted. An AoE kill still pays
-`evolution_level × 5` (see "AoE Splash"). The role-keyed reward classification, whose gold terms nothing read, was deleted (`TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE`).
+**Gold**: no kill creates coin, an AoE kill included (EXCH-02, decision 38; owner #1093 8025134361); the dead body's own coin is looted.
 
 Outcome: a lethal attack (`is_lethal=True`) is `KILL`; a non-lethal attack (e.g. an opportunity attack) that
 reaches 0 HP is terminal `DEFEAT`. No role is exempt: hero `REBIRTH`/`PERMADEATH` and the `generation`
@@ -155,7 +154,7 @@ counter were retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`
 - **Primary target:** full formula damage (Steps 1–5 above)
 - **Splash victims** (enemy faction, within radius, with LOS from target_pos): `splash_damage = attacker.combat.atk // 2`, minimum 1
 - **Friendly fire:** faction-matched entities are skipped entirely
-- **Rewards:** each kill pays the same kill XP as any other kill (`kill_xp`), plus gold of `evolution_level × 5`, hard-coded in `combat.py`
+- **Rewards:** each kill pays the same kill XP as any other kill (`kill_xp`) and no coin
 
 ---
 

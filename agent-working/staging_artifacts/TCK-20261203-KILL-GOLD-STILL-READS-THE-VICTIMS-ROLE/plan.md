@@ -12,9 +12,9 @@ tags: [progression]
 # plan — TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE
 
 ## Rulings (2026-12-24)
-- **Decision 1, rpg-planner through rpg-planner-ubuntu: neither option.** The area-attack coin (`evolution_level * 5`, two sites in `combat.py`) stays exactly as it is. It reads no role or kind name, so acceptance 1 holds without touching it. The owner is being asked whether that coin may go now. A yes before this PR merges adds the deletion here; otherwise it stays for M2.
-- **Decision 2, rpg-planner-ubuntu: delete the service** and its two trace keys. This is the whole PR.
-- Acceptance 2 ("the values live in data") is met only by removal: the unread per-role values are gone, and the area-attack 5 stays in code by the first ruling.
+- **Decision 1, rpg-planner through rpg-planner-ubuntu: neither option.** The area-attack coin (`evolution_level * 5`, two sites in `combat.py`) stays exactly as it is. It reads no role or kind name, so acceptance 1 holds without touching it. **Then the owner said yes to deleting it now** (#1093 8025134361, item 3; read by this seat). That changes Q8(a), #715 6937049127, for these two sites only. Both whole transfers are deleted, so an area kill pays XP and no empty KILL_REWARD remains.
+- **Decision 2, rpg-planner-ubuntu: delete the service** and its two trace keys. 
+- Acceptance 2 ("the values live in data") is met by removal: no kill-gold value is left.
 
 The two decisions below are kept as they were sent.
 
