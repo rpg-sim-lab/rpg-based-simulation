@@ -3,17 +3,20 @@ from dataclasses import replace
 
 import pytest
 
+from src.ai.goals.base import GoalRegistry
 from src.core.cognition import KnownPlace, PlaceSign
 from src.core.state import BuildingState, ResourceNodeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.known_places import with_known_places
 from src.engine.service_prices import REST_PRICE_GOLD
 from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
+from src.systems.strategic_systems.intelligence import _rank_tier5_candidates
 from tests.helpers.scenario import run_with_control
 from tests.unit.engine.lodging_kernel import INN_AT, INN_ID, REACH, hero, kernel
 
 BUSH = ResourceNodeState(id=1, kind="berry_thicket", position=(9.0, 16.0), yields_item="wild_berries", remaining_charges=5, max_charges=5, required_ticks=2)
 PRESSING = 70.0
+TIRED = 90.0  # a debt at which rest outranks a search for food
 MILD = 20.0
 TICKS = 300
 LODGERS = ["human", "goblin"]  # two kinds that keep coin, so a bed serves them
@@ -31,7 +34,7 @@ def _sleeper(species: str, *, lodges: bool):
                    strategic=replace(body.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id="o1"))
 
 
-def _staged(species: str, *, lodges: bool, hunger: float, food: bool, bed: str = "inn"):
+def _staged(species: str, *, lodges: bool, hunger: float, food: bool, bed: str = "inn", debt: float = 40.0):
     """The body asleep (lodged at an inn or a home, or rough on open ground), one known berry bush six tiles away when `food`, then `hunger` set.
     The body has exactly the price of a bed, so after paying for an inn bed it cannot buy a meal there: eating means walking to food."""
     place = BuildingState(id=INN_ID, kind=bed, position=INN_AT, functional=lodges, beds=1)
@@ -49,7 +52,7 @@ def _staged(species: str, *, lodges: bool, hunger: float, food: bool, bed: str =
     finally:
         k.shutdown()
     body = state.entities[1]
-    biological = replace(body.biological, hunger=hunger)
+    biological = replace(body.biological, hunger=hunger, sleep_debt=max(body.biological.sleep_debt, debt))
     return replace(state, entities={1: replace(body, biological=biological)})
 
 
@@ -163,9 +166,12 @@ def test_a_woken_lodger_that_picks_rest_again_sleeps_unbroken():
         return (e.navigation.lodged_in, e.navigation.position, e.biological.sleep_debt, e.inventory.gold, dict(e.task.payload))
 
     def check_setup(state, arm):
-        return state.entities[1].navigation.lodged_in == INN_ID and state.entities[1].inventory.gold == 0
+        e = state.entities[1]
+        ranked = _rank_tier5_candidates(e, state, GoalRegistry.get_all_scores(e, state))
+        assert ranked[0].kind == GoalKind.FATIGUE, f"{arm}: rest must win the ranked list: {[(x.kind, x.utility) for x in ranked[:3]]}"
+        return e.navigation.lodged_in == INN_ID and e.inventory.gold == 0
 
-    run = run_with_control(lambda: _staged("human", lodges=True, hunger=PRESSING, food=False), ticks=100, observe=row, trace=row, stage_treatment=lambda state: state,
-                           stage_control=lambda _: _staged("human", lodges=True, hunger=MILD, food=False), check_setup=check_setup)
+    run = run_with_control(lambda: _staged("human", lodges=True, hunger=PRESSING, food=False, debt=TIRED), ticks=100, observe=row, trace=row, stage_treatment=lambda state: state,
+                           stage_control=lambda _: _staged("human", lodges=True, hunger=MILD, food=False, debt=TIRED), check_setup=check_setup)
 
     assert run.treatment.trace == run.control.trace, next((a, b) for a, b in zip(run.treatment.trace, run.control.trace) if a != b)
