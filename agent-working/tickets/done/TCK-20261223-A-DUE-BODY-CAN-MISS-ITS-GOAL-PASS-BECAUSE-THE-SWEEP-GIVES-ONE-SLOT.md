@@ -82,7 +82,7 @@ So main has the weakness too, and which body is missed depends on who else is in
 None wanted. A "last served" field would be durable state and needs a design-fit review; try a rule computed from the tick and the cadence first.
 
 ## Problem
-A body can go without a goal choice for many of its due ticks while others take the slot. Hunger becomes urgent only over 80, so until then a hungry body may not start looking for food.
+A body can go without a goal choice for many of its due ticks while others take the slot. Hunger becomes urgent only over 80, so until then a hungry body may not start looking for food. The rotation started at `tick % len(sweep)` (src/systems/strategic_systems/work_queue.py:123 at b14ebe93e).
 
 ## Approach
 Serve due bodies first and rotate them by their due pass, not by the raw tick.
