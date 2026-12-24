@@ -9,6 +9,7 @@ import type { Building, GroundItem } from '@/types/api';
 
 function App() {
   const sim = useSimulation();
+  const { selectEntity } = sim;
   const [inspectedLoot, setInspectedLoot] = useState<GroundItem | null>(null);
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
   const [currentPage, setCurrentPage] = useState<PageView>('simulation');
@@ -16,8 +17,8 @@ function App() {
   const handleBuildingClick = useCallback((building: Building) => {
     setSelectedBuilding(building);
     setInspectedLoot(null);
-    sim.selectEntity(null);
-  }, [sim.selectEntity]);
+    selectEntity(null);
+  }, [selectEntity]);
 
   const handleGroundItemClick = useCallback((x: number, y: number) => {
     const gi = sim.groundItems.find(g => g.x === x && g.y === y);
@@ -26,12 +27,12 @@ function App() {
   }, [sim.groundItems]);
 
   const handleSelectEntity = useCallback((id: number | null) => {
-    sim.selectEntity(id);
+    selectEntity(id);
     if (id !== null) {
       setInspectedLoot(null);
       setSelectedBuilding(null);
     }
-  }, [sim.selectEntity]);
+  }, [selectEntity]);
 
   return (
     <div className="h-screen flex flex-col overflow-hidden">
