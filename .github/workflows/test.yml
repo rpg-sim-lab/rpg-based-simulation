@@ -344,6 +344,13 @@ jobs:
           pytest tests/integration \
                  -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup --durations=15 \
                  --junit-xml=reports/junit/integration.xml
+      - name: Upload JUnit XML
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-junit-${{ github.sha }}
+          path: reports/junit/integration*.xml
+          retention-days: 30
       - name: Fetch base branch for collect-only diff
         if: github.event_name == 'pull_request'
         env:
@@ -982,7 +989,11 @@ jobs:
     # run must fail the job instead of holding the runner. Sizing: the job's p95 over 11 recent successful pull_request runs is 262 s (range 161-262 s);
     # the paired step measured 15 s on a real PR run (run 38414975279: two scenarios, base and head, no retry), so one retry per scenario at most doubles it
     # to 30 s. Worst case 262 + 30 = 292 s; 2 x that = 585 s, so 10 minutes. Both arms measured in that run (perf-tripwire artifact).
-    timeout-minutes: 10
+    # TCK-20261224-THE-PERF-CERT-ARENA-JOB-REACHES-ITS-TIME-CAP-BECAUSE-OF-THE-SCENARIOS: the job outgrew that cap. On 2026-12-24 finished runs took 381 to 587 s;
+    # run 51587938202 was cancelled at 610 s (test step 523 s, tripwire 45 s); push run 51581710604 spent 376 s in the one serial test step (521 tests run). The
+    # mechanic scenarios now run in their own parallel step. The first parallel run (51600137704): job 392 s, serial step 104 s, scenarios 192 s. 15 minutes is temporary: TCK-20261224-THE-PERF-CERT-ARENA-JOB-CAP-IS-SET-FROM-THE-PARALLEL-RUNS-ON-MAIN
+    # takes the raise back after 20 finished runs on main (cap = twice the new p95, at most 15).
+    timeout-minutes: 15
     needs: [changed-files, resync-gate]
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_perf_cert_arena == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
@@ -990,14 +1001,23 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
-      - name: Run
+      # Perf, certification and arena stay serial (parallel load changes timings); the scenarios run in parallel. The second step runs even when the
+      # first fails, and each writes its own junit file, merged below into the path the "Job summary" step reads.
+      - name: "Run: perf, certification, arena"
         run: |
           pytest tests/perf \
                  tests/certification \
                  tests/arena \
-                 tests/mechanic_scenarios \
                  -m "not slow and not extra_slow" --tb=short -q \
-                 --junit-xml=reports/junit/perf-cert-arena.xml
+                 --junit-xml=reports/junit/perf-cert-arena-serial.xml
+      - name: "Run: tests/mechanic_scenarios"
+        if: always()
+        run: |
+          pytest tests/mechanic_scenarios -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
+                 --junit-xml=reports/junit/perf-cert-arena-scenarios.xml
+      - name: Merge JUnit XML
+        if: always()
+        run: python3 tools/ci_junit_merge.py --out reports/junit/perf-cert-arena.xml reports/junit/perf-cert-arena-serial.xml reports/junit/perf-cert-arena-scenarios.xml
       - name: Fetch base branch for collect-only diff
         if: github.event_name == 'pull_request'
         env:

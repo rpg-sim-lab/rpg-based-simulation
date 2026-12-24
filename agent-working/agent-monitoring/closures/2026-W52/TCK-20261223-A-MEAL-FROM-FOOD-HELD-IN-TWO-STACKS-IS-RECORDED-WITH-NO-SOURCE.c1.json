@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "69ff857071bbb471657af0445fd751b703013eeb",
+  "close_ts": "2026-12-24T09:56:10Z",
+  "closure_id": "TCK-20261223-A-MEAL-FROM-FOOD-HELD-IN-TWO-STACKS-IS-RECORDED-WITH-NO-SOURCE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-A-MEAL-FROM-FOOD-HELD-IN-TWO-STACKS-IS-RECORDED-WITH-NO-SOURCE",
+    "claude-TCK-20261223-A-MEAL-FROM-FOOD-HELD-IN-TWO-STACKS-IS-RECORDED-WITH-NO-SOURCE-1798106168456"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "72032500-e11b-44d8-b165-d3b9e35db195": "codebase-implementer"
+  },
+  "session_ids": [
+    "72032500-e11b-44d8-b165-d3b9e35db195"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-A-MEAL-FROM-FOOD-HELD-IN-TWO-STACKS-IS-RECORDED-WITH-NO-SOURCE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

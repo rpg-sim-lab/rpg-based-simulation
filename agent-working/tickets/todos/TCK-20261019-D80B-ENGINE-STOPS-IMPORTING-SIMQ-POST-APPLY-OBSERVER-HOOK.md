@@ -35,6 +35,8 @@ Decision 80 (B). The kernel builds SimQ itself: src/engine/kernel.py:230-272 imp
 - Move the RunLedger onto the same hook if that fits without changing its output.
 - Add an import-linter contract: src.engine must not import src.simulation_quality.
 
+- Taken over from TCK-20261029-KERNEL-IMPORTS-SIMQ-WIRING-INSTEAD-OF-RECEIVING-IT-FROM-ITS-COMPOSITION-ROOT (closed 2026-12-24 as a twin): list every Kernel construction site (src, tools, tests); each site that runs SimQ today still does; delete the one line left in `codebase/structure/import_layers_baseline.txt` (codebase-planner agrees on the PR); the SimQ score file is the same before and after.
+
 ## Out of Scope
 - How SimQ reads events (D80 C).
 - Any change to scorers or grades (D77).

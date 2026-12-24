@@ -1,0 +1,5 @@
+# How fast hazardous land kills (src/world/environment.py, Bible ch05 "Hazard Impacts"). One record; no code default.
+- id: "hazard_settings"
+  display_name: "Hazard settings"
+  schema_version: "hazardsettings.v1"
+  full_health_ticks: 1200   # ticks in which a level 1.0 region takes a body's whole max_hp, before healing (12 hours at 1 tick = 36 s)

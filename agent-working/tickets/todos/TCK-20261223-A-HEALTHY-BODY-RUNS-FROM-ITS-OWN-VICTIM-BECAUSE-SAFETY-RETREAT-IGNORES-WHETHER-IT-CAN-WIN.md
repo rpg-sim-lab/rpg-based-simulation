@@ -36,9 +36,9 @@ files 5; src 1-150; layers 1
 Finding 2 of rpg-designer's town defence step B note (2026-12-23), from the rows of queue job q348 (`out_region_v1`). The orc judges it can overcome the shopkeeper, is healthy, and still makes a `SAFETY_PRESSURE_RETREAT` at tick 2 in every run, away from the shopkeeper next to it. rpg-designer ruled it is neither fight-back nor step B, so it gets its own ticket and is measured first.
 
 ## Scope
-1. Measure first, with no `src/` change: how often a body that is not wounded and chose a fight makes a safety retreat from a hostile it judges it can overcome. Split by kind, by the threat term that held (`ADJACENT`, `TARGETED`, `CLOSING`, `OUTMATCHED`) and by who struck first. Report the count beside all safety retreats.
-2. Report what followed: the fight resumed, the victim got away, or the attacker was hit while leaving.
-3. rpg-designer rules on the fix from those counts. Only then a plan, with a design-fit review.
+Amended by rpg-planner, 2026-12-24. The three-world counts and the separate ruling are dropped: the owner replaced such runs (#1093 8024911069), and the approved scored brain (8026826158) replaces the safety retreat itself.
+1. The scored brain's first slice (PR 2 of TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA) decides this case by comparing striking with fleeing.
+2. This ticket closes with that PR. No code of its own.
 
 ## Out of Scope
 - A defender's choice to stand (town defence step B, #1093 7990181556).
@@ -46,9 +46,7 @@ Finding 2 of rpg-designer's town defence step B note (2026-12-23), from the rows
 - Changing a safety pressure value for one kind.
 
 ## Acceptance Criteria
-1. The counts of scope 1 and 2 on the three corpus worlds, two seeds each, at a named main sha that holds flight step A.
-2. A control: the counter reads at least one such retreat in the q348 scene.
-3. rpg-designer's ruling is recorded here before any `src/` change.
+1. A test row in that PR: the orc beside the shopkeeper it attacked (the q348 scene), healthy and able to win, goes on striking and does not retreat.
 
 ## Related Tickets
 - TCK-20261007-SAFETY-DISPOSITION-TRIGGERS-RETREAT-ON-SIGHT-AGENCY-07 (built the branch)

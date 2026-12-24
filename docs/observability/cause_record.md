@@ -69,6 +69,7 @@ JSON lines with sorted keys, in tick order, then row type, then entity id. Only 
 
 - **`corpse_take`**: a loot row's food is the take rule applied to the state before the tick, not a measured transfer. An inventory-full rejection is excluded by the accepted flag, but a partial fit is not seen.
 - A meal's `ate` lists food items only; other goods that left a pack in that tick do not count.
+- "Left" means the item's total over every stack fell across the tick, and each item is listed once, so food held in two stacks is read like food in one (`TCK-20261223-A-MEAL-FROM-FOOD-HELD-IN-TWO-STACKS-IS-RECORDED-WITH-NO-SOURCE`; before, such a meal could have an empty `ate`, which the run ledger's diet check missed, and a body eaten whole from two stacks listed the item twice).
 - The loot and eat paths on a corpse are both real: arrival at a hunger corpse and eating in place issue an EAT task that names the corpse, while an arrival can also be read as a loot. A kit asking "who was refused a corpse" reads both verbs.
 
 ## Design (D3 to D5)

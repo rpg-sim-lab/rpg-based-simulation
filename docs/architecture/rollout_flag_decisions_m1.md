@@ -581,7 +581,7 @@ worth noting for whoever reviews this precedent: a first grep pass is a starting
 final answer, even on a narrowly-scoped "is this dead" question.
 
 Separately, three independent hardcoded copies of the `_DELIBERATE_ON_DEFAULT_FLAGS` allowlist
-were found across the test suite (`tests/unit/config/test_phase10_feature_flags.py`,
+were found across the test suite (`tests/unit/config/test_enhancement_feature_flags.py`,
 `tests/integration/test_scenario_feature_flag_defaults.py`,
 `tests/certification/test_enhanced_determinism_parity.py`) — each explicitly documented as
 "kept in sync" with the others, none actually enforced to be in sync by any single source of

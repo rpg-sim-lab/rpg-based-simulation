@@ -125,6 +125,7 @@ item, **then** lower the gate itself — treated as wiring, not balance.
   1-4's own ~1.4-1.6x growth curve.
 - `ancient_core` registered in `data/content/world/items.yaml` (the authoritative catalog) and in
   `src/core/items.py`'s default dict (for any code path running without a catalog present).
+  (That dict is gone since TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES: the catalog is the only place.)
 
 **These are first-pass, reachability-only numbers, not a tuned balance answer** — chosen to fire
 within the corpus's real 200-5,000 tick range (`state.maturity` reaches 2 by ~tick 2000; measured
@@ -146,7 +147,7 @@ different, region-specific defect (trauma accrual, not the gate's threshold), tr
 see `TCK-20260914-LAIR-REGION-TRAUMA-NEVER-ACCUMULATES` (filed, not built in this batch).
 
 **A found-while-fixing wrinkle worth recording on its own**: `ancient_core` had to be registered in
-*two* places — `data/content/world/items.yaml` (the authoritative catalog) and
+*two* places (one since TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES) — `data/content/world/items.yaml` (the authoritative catalog) and
 `src/core/items.py`'s own hardcoded default dict. Editing only the hardcoded dict would have been
 silently overwritten at import time (`seed_phase1_content()` →
 `CoreItemRegistry.bootstrap(catalog_repo.items)`, which runs automatically on `src.core.registries`
@@ -465,6 +466,8 @@ make then, against real data.
 **What is genuinely undecided:** all of it (BALANCE). The cuts are placeholders until the designer has read the level-1 `true_power` list of compiled bodies; the band step and the confidences have no reader yet. A kind's declared `danger` (the truth) is not the same thing as the common-knowledge belief about that kind, which may be wrong; the two are not to be merged.
 
 **Accepted outcome:** ships with these values, with no caller of the judgement.
+
+**Added by `TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER`:** `decisive_hp_fraction` (0.5), the share of a max hp above which damage taken from a species, or dealt to a body that dies, teaches that species' danger. A first value (BALANCE), kept apart from `NEAR_DEATH_HP_RATIO` (D-12).
 
 ---
 

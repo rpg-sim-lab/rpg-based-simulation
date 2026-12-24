@@ -966,6 +966,7 @@ class EntityState:
                 veterancy_points=id_comp.veterancy_points,
                 veterancy_rank=id_comp.veterancy_rank,
                 unspent_ap=id_comp.unspent_ap,
+                territory_maturity=id_comp.territory_maturity,
                 class_id=id_comp.class_id,
                 learned_skills=frozenset(id_comp.learned_skills),
                 traits=frozenset(id_comp.traits),
@@ -981,11 +982,7 @@ class EntityState:
 
         inv_comp = self.inventory
         if type(inv_comp.items) is not tuple:
-            inv_comp = InventoryComponent(
-                max_slots=inv_comp.max_slots,
-                items=tuple(inv_comp.items),
-                gold=inv_comp.gold
-            )
+            inv_comp = replace(inv_comp, items=tuple(inv_comp.items))  # type: ignore[arg-type]  # frozen in the read-only view; replace() keeps every other field
             
         combat_comp = self.combat
         if type(combat_comp.wounds) is not tuple or type(combat_comp.scars) is not tuple:

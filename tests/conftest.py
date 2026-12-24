@@ -13,7 +13,6 @@ class _SrcSnapshot(NamedTuple):
 
     item_registry: Any  # src.core.items.ItemRegistry
     items: Dict[str, Any]
-    backup: Dict[str, Any]
     resource_registry: Any
     resources: Dict[str, Any]
     registries_item_registry: Any  # src.core.registries.ItemRegistry, a distinct class from item_registry
@@ -81,7 +80,6 @@ def _take_src_snapshot() -> None:
     _SNAPSHOT = _SrcSnapshot(
         item_registry=ItemRegistry,
         items=dict(ItemRegistry._items),
-        backup=dict(ItemRegistry._backup_items),
         resource_registry=ResourceRegistry,
         resources=dict(ResourceRegistry._resources),
         registries_item_registry=RegistriesItemRegistry,
@@ -308,7 +306,6 @@ def _restore_canonical_registry() -> None:
     snap = _SNAPSHOT
     if snap is not None:
         snap.item_registry._items = dict(snap.items)
-        snap.item_registry._backup_items = dict(snap.backup)
 
 
 @pytest.fixture(autouse=True)
@@ -316,8 +313,7 @@ def _reset_item_registry():
     """Restore ItemRegistry to the game's item table (data/content) before and after each test.
 
     A test that needs an item the content does not have declares it itself, in a function-scoped fixture.
-    `ItemRegistry.bootstrap({})` still brings back the 19 items hardcoded in src/core/items.py, in a test as in the game,
-    until TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES lands; this fixture undoes that after the test.
+    `ItemRegistry.bootstrap({})` leaves an empty table, in a test as in the game; this fixture undoes that after the test.
     """
     _restore_canonical_registry()
     yield

@@ -40,7 +40,8 @@ def test_regional_hazard_impact():
         regions={"r1": region},
     )
 
-    expected_damage = EnvironmentService.calculate_hazard_drain(region, entity)
+    expected_damage = EnvironmentService.calculate_hazard_drain(region, entity, state.tick)
+    assert expected_damage > 0  # level 10 on 100 HP loses 5 HP every 6 ticks; tick 1 is not the free one
 
     refined = AuthoritativeApplyPipeline.refine(state, StateUpdate())
 

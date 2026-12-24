@@ -135,7 +135,7 @@ describe a `src_legacy` comparison that no longer exists. There is no size marke
 | Agent orchestration / codex / replay | all 12 `tests/agent_*` | PR + push |
 | Simulation quality | `tests/simulation_quality` | PR + push |
 | Architecture / docs / static | `tests/{architecture,docs,integrity,static,refactor}` | PR + push |
-| Perf / cert / arena | `tests/{perf,certification,arena,mechanic_scenarios}` | push; on PRs **only if the path filter matches** (below) |
+| Perf / cert / arena | `tests/{perf,certification,arena}` serial, then `tests/mechanic_scenarios` in parallel (`-n auto --dist loadgroup`) | push; on PRs **only if the path filter matches** (below) |
 | Frontend | `frontend/` `vitest run` + build | PR + push |
 | Migration lanes | `make lane-all-fast`, `make gate-expansion` | path-filtered |
 | Type check, SimQ grade-anchor drift | informational | mixed |

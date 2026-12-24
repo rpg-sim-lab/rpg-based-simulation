@@ -22,6 +22,7 @@ from tools.sessions import state as st  # noqa: E402
 
 LIMIT = 250_000
 TEXT = "context 250000 >= 250k: reset at your next non-critical stop; take no new step or task before it"
+pytestmark = pytest.mark.usefixtures("git_shard_rows")
 
 
 def _assistant(context: int, output: int = 999_999, **extra: Any) -> dict[str, Any]:
