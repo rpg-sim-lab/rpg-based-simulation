@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-SCORE-A-BODY-KEEPS-ON-ITS-CURRENT-GOAL-IS-THIS-PASSS-SCORE
 artifact_type: plan
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [cognition]
 ---

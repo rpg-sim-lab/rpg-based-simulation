@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-SCORE-A-BODY-KEEPS-ON-ITS-CURRENT-GOAL-IS-THIS-PASSS-SCORE
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 The score a body keeps on its current goal is this pass's score, not the one from its creation
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -86,9 +86,14 @@ PR body must say: capacity trimming ranks by `score`, so another project may be 
 revert the PR; the last refreshed values stay in saves and load normally.
 
 ## Implementation Notes
+`live_current_score` (core) is the one rule; `with_live_current_score` calls it. `StrategicUpdate.project_scores_set` is staged by `evaluate_strategic_intent`, which adds it to whatever `_evaluate_strategic_intent` returns; `StrategicPatch.apply` sets the score on a live record only. The guard tests, the code-health rows, the tuning-literal allowlist rows (with `renamed_from`) and the place-lookup row follow the body to its new name.
 
 ## Test Summary
+Unit tests for AC1 to AC4 and one kernel scenario with a control for AC5 (tests run in CI). No stored hash went red. A host probe of the scenario showed the stored score go 10.0, 45.9, 46.9 as the pass ran at ticks 19 and 39. The last CI run before this closure had one red, a fixture fault in the orphan-return case, fixed here; the PR's checks give the final verdict. No SimQ run.
+Known gap: `intentional_divergences.md` section 2.79 and parity row STRAT-279 still say nothing is written for a kept project; both are due at the milestone.
 
 ## Files Changed
+src/core/strategic.py, src/core/update_models/strategic.py, src/engine/patches.py, src/systems/strategic_systems/intelligence.py, docs/mechanics/04_strategic_cognition.md, two new test files, four adjusted tests or allowlists, codebase/baselines/code_health_exceptions.jsonl.
 
 ## Completion Summary
+The score a body keeps on its current goal project is this pass's score. Every strategic pass that scores the goals writes it, on a live record only, and writes nothing else on that record. A pass that returns before scoring keeps the last value.

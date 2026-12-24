@@ -127,7 +127,7 @@ _RETURNS = {
                     lambda up: not up.projects_add_or_update and not up.leads_remove),
     "switch": ([_HUNGRY, _TIRED], {**_CONTEST, "system__evaluate_project_switch": lambda *_a, **_k: StrategicUpdate(current_project_id_set="won")},
                lambda up: up.current_project_id_set == "won"),
-    "orphan": ([_HUNGRY, _TIRED], {**_CONTEST, "route_live_record": _route(orphan="gone"), "detour__enforce_bandwidth": _TRIMS},
+    "orphan": ([_HUNGRY, _TIRED], {**_CONTEST, "route_live_record": _route(orphan=_project("gone", status=ProjectStatus.SUSPENDED)), "detour__enforce_bandwidth": _TRIMS},
                lambda up: not up.projects_add_or_update and not up.leads_remove),
     "bandwidth": ([_HUNGRY, _TIRED], {**_CONTEST, "detour__enforce_bandwidth": _TRIMS},
                   lambda up: up.leads_remove == ["stale"]),
