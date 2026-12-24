@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-SLOW-REGRESSION-RUNS-TWICE-A-DAY-AND-THE-RPG-GATE-REPORT-ONLY-BY-HAND
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Slow regression runs twice a day and the RPG gate report runs only by hand
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -83,13 +83,17 @@ Cut the slots now; switch the gate's schedule off once the batch has its hard-ru
 Revert the commit: the old schedules return.
 
 ## Implementation Notes
-Not started.
+Cron `41 10,22 * * *`; watchdog age 16 h (12 h period + 3.5 h lateness + 0.5 h); the 24 h same-commit rule is unchanged, so the second daily slot
+runs when main has moved. The Integration job uploads its junit report, in the form the tools jobs use. The gate report's schedule is left to its
+own ticket.
 
 ## Test Summary
-Not started.
+No local run. Updated: watchdog tests (15 h skips, 16 h dispatches), one gate test for the second daily slot, the cron pin. The PR's CI runs them.
 
 ## Files Changed
-None yet.
+- `.github/workflows/{slow-regression,slow-regression-watchdog,rpg-gate-report,test}.yml`
+- `tools/test_architecture/slow_regression_watchdog.py`
+- `tests/static/test_ci_slow_workflow_shape.py`, `tests/unit/tools/test_slow_regression_{watchdog,gate}.py`
 
 ## Completion Summary
-Not started.
+The slow suite has two slots a day and the Integration junit report is an artifact on every run. The artifact is seen only once main runs with it.
