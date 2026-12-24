@@ -1,15 +1,21 @@
 """TCK-20261115-PAST-THE-STARVING-LINE-THE-TACTICAL-STEP-TURNS-AWAY-FROM-A-MEAL-WITHOUT-WEIGHING-HUNGER (traced shape A: crowded s45 e5, t2155).
 
-Past the starving line a hit acts only while its hitter can still reach the subject. A starving, wounded subject with a held panic whose last hitter has fallen behind
-(out of reach, resting, not pursuing) no longer holds the panic: the tick falls to the need path. With the hitter adjacent the panic stands. Real frontier_living_world
-seed-42 merchant 37 (wounded, gold 0, hunger 100) with raider 24 and a hunger project on inn 20003, as in test_held_panic_falls_through.py.
+A hit keeps its hitter engaged only while the hitter can still reach the subject, on both sides of the starving line. A hitter that can reach is fled; one left behind is
+a near threat (the subject's own wound), answered by the comparison of the bids. Real frontier_living_world seed-42 merchant 37 (wounded, gold 0) with raider 24 and a
+hunger project on inn 20003, as in test_held_panic_falls_through.py.
 """
 from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
+from src.core.decision_bids import ThreatStanding
+from src.core.held_intent import HeldAction
 from src.core.movement_modes import MovementMode
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import carry_on_proposal, comparison_row, decide
 from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.scenario import compile_world
 
@@ -36,14 +42,25 @@ def _reason(update):
     return (update.task.payload_set or {}).get("reason") if update.task else None
 
 
-def test_a_starving_wounded_subject_hit_by_a_hitter_out_of_reach_does_not_hold_a_panic_and_takes_the_need_path():
+def test_a_starving_wounded_subject_hit_by_a_hitter_out_of_reach_is_not_put_to_flight_and_takes_the_need_path():
     state, merchant = _scene((30.0, 25.0))  # five tiles behind, resting
     update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
     assert _reason(update) is None  # no flight reason of any kind
     assert update.navigation is not None and tuple(update.navigation.target_set) == INN  # the need path: the step toward the inn the hunger project points at
 
 
-def test_the_control_with_the_old_ten_tick_hit_window_holds_the_panic(monkeypatch):
+def _assert_the_hitter_is_fled(state, merchant):
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
+    assert update.task is not None and update.task.work_kind == "ENTITY_MOVE"
+    payload = update.task.payload_set or {}
+    assert payload.get("reason") == "FLEE_THREAT" and payload.get("action") != "EAT", payload
+    held = update.task.held_intent_set
+    assert held is not None and held.action is HeldAction.FLEE and HUNTER in held.subject.ids
+    assert tuple(payload["target_position"]) != INN
+    assert update.navigation is None or update.navigation.target_set != INN
+
+
+def test_the_control_with_the_hitter_counted_in_reach_flees_it(monkeypatch):
     import src.engine.decision.danger_reading as danger_reading
 
     in_reach = danger_reading._in_reach
@@ -52,15 +69,20 @@ def test_the_control_with_the_old_ten_tick_hit_window_holds_the_panic(monkeypatc
         return other.id == HUNTER or in_reach(entity, other, rules)
 
     monkeypatch.setattr(danger_reading, "_in_reach", hunter_in_reach)
-    state, merchant = _scene((30.0, 25.0))
-    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(state, merchant)) == "PANIC_RETREAT"
+    _assert_the_hitter_is_fled(*_scene((30.0, 25.0)))
 
 
-def test_the_same_subject_with_the_hitter_adjacent_keeps_the_panic():
-    state, merchant = _scene((30.0, 29.0))
-    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(state, merchant)) == "PANIC_RETREAT"
+def test_the_same_subject_with_the_hitter_adjacent_flees_it():
+    _assert_the_hitter_is_fled(*_scene((30.0, 29.0)))
 
 
-def test_below_the_starving_line_the_hit_window_still_holds_the_panic_with_the_hitter_out_of_reach():
+def test_below_the_starving_line_a_hitter_out_of_reach_is_a_near_threat_and_keeping_away_outbids_carrying_on():
     state, merchant = _scene((30.0, 25.0), hunger=80.0)
-    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(state, merchant)) == "PANIC_RETREAT"
+    reading = read_danger(merchant, state)
+    assert [(t.body.id, t.standing) for t in reading.threats] == [(HUNTER, ThreatStanding.NEAR)]
+    row = comparison_row(MERCHANT, state.tick, decide(merchant, state, reading, (carry_on_proposal(merchant, reading),)))
+    bids = {p["action"]: p["bid"] for p in row["proposals"]}
+    assert bids == {"KEEP_AWAY": pytest.approx(50.0), "CARRY_ON": pytest.approx(0.0)}, bids
+    assert row["winner"] == "KEEP_AWAY"
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
+    assert update.task.work_kind == "ENTITY_MOVE" and _reason(update) == "KEEP_DISTANCE"

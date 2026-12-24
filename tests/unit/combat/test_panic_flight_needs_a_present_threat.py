@@ -17,13 +17,13 @@ def _reason(update):
 def test_a_wounded_subject_with_nothing_in_sight_does_not_flee():
     me = _entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0))
     assert AppraisalSystem.evaluate_emotional_state(me, []).is_fleeing  # the panic itself is unchanged: it is high
-    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(_state(me), me)) != "PANIC_RETREAT"
+    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(_state(me), me)) not in ("FLEE_THREAT", "KEEP_DISTANCE")
 
 
-def test_the_same_subject_with_a_hostile_in_sight_still_flees():
+def test_the_same_subject_with_a_hostile_in_sight_still_keeps_away():
     me = _entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0))
     foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 21.0))
-    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(_state(me, foe), me)) == "PANIC_RETREAT"
+    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(_state(me, foe), me)) == "KEEP_DISTANCE"
 
 
 def test_regional_dread_alone_gives_no_flight_even_when_it_trips_the_panic_line():
@@ -31,13 +31,13 @@ def test_regional_dread_alone_gives_no_flight_even_when_it_trips_the_panic_line(
     trauma = HAZARD_GROWTH_TRAUMA_THRESHOLD * 10
     assert AppraisalSystem.evaluate_emotional_state(me, [], trauma).is_fleeing  # dread (+0.3) and the hp term (+0.2) trip the line
     update = TacticalDecisionSystem.evaluate_entity_intent(_state(me), me, [], trauma)
-    assert _reason(update) != "PANIC_RETREAT"
+    assert _reason(update) not in ("FLEE_THREAT", "KEEP_DISTANCE")
 
 
 def test_a_hostile_beyond_perception_is_not_a_threat():
     me = _entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0))
     far = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 29.0))
-    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(_state(me, far), me, [])) != "PANIC_RETREAT"  # not among the neighbours handed in
+    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(_state(me, far), me, [])) != "FLEE_THREAT"  # an idle foe at nine tiles is at most kept away from
 
 
 def test_a_cornered_subject_with_a_threat_still_holds_its_tile():

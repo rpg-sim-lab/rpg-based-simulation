@@ -54,7 +54,7 @@ def test_retreat_behavior():
 
     update = TacticalDecisionSystem.evaluate_entity_intent(state, attacker)
     assert update.task.work_kind_set == "ENTITY_MOVE"
-    assert update.task.payload_set["reason"] == "PANIC_RETREAT"
+    assert update.task.payload_set["reason"] == "KEEP_DISTANCE"
     # Retreats away from the hostile (it sits at y=11, the attacker at y=10) and stays in-region.
     retreat_to = update.task.payload_set["target_position"]
     assert update.navigation.target_set == retreat_to

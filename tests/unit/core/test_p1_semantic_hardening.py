@@ -18,7 +18,7 @@ P1 Semantic Hardening Tests.
 """
 import pytest
 from dataclasses import replace
-from src.core.state import AuthoritativeState, GroupRecord, EntityState, IdentityComponent, CombatComponent, StrategicComponent, InventoryComponent, SocialComponent, TaskComponent, InteractionComponent, IntentResult
+from src.core.state import AuthoritativeState, RegionState, GroupRecord, EntityState, IdentityComponent, CombatComponent, StrategicComponent, InventoryComponent, SocialComponent, TaskComponent, InteractionComponent, IntentResult
 from src.core.enums import EntityRole, ActionStyle
 from src.core.strategic import ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus, BlockerState, LeadState, LeadCertainty, DirectiveKind
 from src.engine.tactical import TacticalDecisionSystem
@@ -55,14 +55,15 @@ def test_party_agency_panic_override():
     # Add anchor to GroupRecord
     group = GroupRecord(id=100, leader_id=1, member_ids={1, 2}, anchor=(0,0), shared_target_id=99)
     
-    state = AuthoritativeState(tick=1, seed=1, entities={1: h1, 2: h2, 99: m99}, groups={100: group})
+    state = AuthoritativeState(tick=1, seed=1, entities={1: h1, 2: h2, 99: m99}, groups={100: group},
+                               regions={"field": RegionState(id="field", name="Field", bounds=(-10, -10, 20, 20))})  # a way out
     
     # Evaluate Hero 2
     update = TacticalDecisionSystem.evaluate_entity_intent(state, h2)
     
-    # Should be fleeing/retreating, NOT attacking 99
+    # Should be moving away, NOT attacking 99
     assert update.task.work_kind_set == "ENTITY_MOVE"
-    assert update.task.payload_set["reason"] == "PANIC_RETREAT"
+    assert update.task.payload_set["reason"] == "KEEP_DISTANCE"
 
 def test_party_agency_trust_bias():
     """
