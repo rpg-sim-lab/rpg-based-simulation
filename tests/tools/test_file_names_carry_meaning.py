@@ -24,25 +24,8 @@ _SEPARATORS = re.compile(r"[_.\-]")
 KNOWN_OFFENDERS = (
     # stays for now: comments in src/ name it (rename it together with them)
     "tests/architecture/test_phase18_import_boundaries.py",
-    "tests/unit/config/test_phase10_feature_flags.py",
-    "tests/unit/domains/adventure/test_phase3_objective_intent_resolver.py",
-    "tests/unit/domains/adventure/test_phase3_route_generator.py",
-    "tests/unit/domains/adventure/test_phase3_route_scoring.py",
-    "tests/unit/domains/campaigns/test_phase9_semantic_campaign_scorecard.py",
-    "tests/unit/domains/combat_engagement/test_phase4_opponent_perception.py",
-    "tests/unit/domains/commitment/test_phase15_abandonment_evaluator.py",
-    "tests/unit/domains/cooperation/test_phase7_cooperation_decision_service.py",
-    "tests/unit/domains/information/test_phase5_belief_contradiction.py",
-    "tests/unit/domains/information/test_phase5_information_belief_phase.py",
-    "tests/unit/domains/information/test_phase5_information_intent_resolver.py",
     # stays for now: registries/mechanisms.yaml names it (rpg-planner's file)
     "tests/unit/domains/motivation/test_phase14_role_fit_evaluator.py",
-    "tests/unit/domains/progression/test_phase6_growth_gap_evaluator.py",
-    "tests/unit/domains/progression/test_phase6_possession_understanding_service.py",
-    "tests/unit/domains/world_emergence/test_phase8_regional_pressure_model.py",
-    "tests/unit/domains/world_emergence/test_phase8_trauma_concern_bridge.py",
-    "tests/unit/movement/test_phase4_movement.py",
-    "tests/unit/social/test_contract_lifecycle_phase7.py",
 )
 
 

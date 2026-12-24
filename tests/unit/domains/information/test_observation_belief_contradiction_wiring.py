@@ -1,5 +1,5 @@
 """
-tests/unit/domains/information/test_phase5_information_belief_phase.py
+tests/unit/domains/information/test_observation_belief_contradiction_wiring.py
 
 TCK-20260824-LEAD-CONTRADICTION-WIRING — production call-site tests for
 InformationBeliefPhase.apply()'s new observation-synthesis branch (Steps 6/7 of

@@ -1,5 +1,5 @@
 """
-tests/unit/domains/adventure/test_phase3_route_generator.py
+tests/unit/domains/adventure/test_adventure_route_generator.py
 
 Phase 3 — AdventureRouteGenerator unit tests.
 Verifies dynamic generation of candidate route options from state and opportunities.

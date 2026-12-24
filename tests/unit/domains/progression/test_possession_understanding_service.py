@@ -1,5 +1,5 @@
 """
-tests/unit/domains/progression/test_phase6_possession_understanding_service.py
+tests/unit/domains/progression/test_possession_understanding_service.py
 
 Phase 6 — PossessionUnderstandingService tests.
 """

@@ -3697,9 +3697,9 @@
     it now merges (IdentityUpdate.merge), as this entry and ch04 say (divergence 2.261, owner #1045 7376151015,
     TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES).'
   proof_type: parity
-  test_path: tests/unit/domains/cooperation/test_phase7_cooperation_decision_service.py::test_cooperation_offer_retry_blocked_within_cooldown_window;
-    tests/unit/domains/cooperation/test_phase7_cooperation_decision_service.py::test_cooperation_offer_retry_allowed_after_cooldown_expires;
-    tests/unit/social/test_contract_lifecycle_phase7.py::test_reaping_an_expired_recruitment_offer_keeps_the_tick_s_identity_update
+  test_path: tests/unit/domains/cooperation/test_cooperation_decision_service.py::test_cooperation_offer_retry_blocked_within_cooldown_window;
+    tests/unit/domains/cooperation/test_cooperation_decision_service.py::test_cooperation_offer_retry_allowed_after_cooldown_expires;
+    tests/unit/social/test_contract_offer_appraisal_and_expiry.py::test_reaping_an_expired_recruitment_offer_keeps_the_tick_s_identity_update
 - id: SOC-254
   text: 'Cross-reference only: src/engine/military_conflict.py''s GUARD-entity reinforcement
     scan (TCK-20260822-GUARD-SCAN-INDEX-RETROFIT) is canonically tracked at FAC-008
@@ -3738,7 +3738,7 @@
   legacy_evidence: null
   v2_evidence: src/domains/cooperation/services.py:51-56,103 (has_pending_recruitment_offer
     computed and gate applied)
-  test_path: tests/unit/domains/cooperation/test_phase7_cooperation_decision_service.py::test_cooperation_offer_creation_blocked_while_pending_offer_unexpired
+  test_path: tests/unit/domains/cooperation/test_cooperation_decision_service.py::test_cooperation_offer_creation_blocked_while_pending_offer_unexpired
   divergence_note: null
 - id: SOC-256
   text: 'ClanState schema shape: a new frozen, slots dataclass (clan_id, name, member_entity_ids,
@@ -4246,7 +4246,7 @@
     are unchanged by this ticket -- see SOC-269/STRAT-270 (TCK-20260904-LINEAGE-DEATH-DISPATCH)
     for those.
   proof_type: regression
-  test_path: tests/unit/domains/campaigns/test_phase9_semantic_campaign_scorecard.py::test_reputation_inheritance_check_fails_when_seed_unset_after_death_with_heir
+  test_path: tests/unit/domains/campaigns/test_semantic_campaign_scorecard.py::test_reputation_inheritance_check_fails_when_seed_unset_after_death_with_heir
   divergence_note: null
   support_boundary: Covers only CampaignScorecardEvaluator itself. Does not cover
     whether idea 53/55/58/62 are reachable from a real multi-episode CampaignOrchestrator
@@ -4304,7 +4304,7 @@
     \ + AbandonmentClassification(frozen=True dataclass); evaluate_abandonment() annotated\
     \ -> AbandonmentClassification. (TCK-20260627-P1F-ABANDONMENT-TYPE)"
   proof_type: parity
-  test_path: tests/unit/domains/commitment/test_phase15_abandonment_evaluator.py::test_evaluate_abandonment_returns_typed_classification
+  test_path: tests/unit/domains/commitment/test_abandonment_evaluator.py::test_evaluate_abandonment_returns_typed_classification
   divergence_note: null
   support_boundary: 'TCK-20260913-PARITY-LEDGER-CLASS2-CLASS4-RESIDUAL: renamed from
     SOC-ABAND-TYPE-01 (2-digit numeric suffix, violated _ID_PATTERN''s required exactly-3-digit

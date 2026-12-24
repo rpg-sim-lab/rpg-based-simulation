@@ -4494,7 +4494,7 @@
   proof_type: parity
   test_path: 'tests/integration/domains/information/test_information_query_routing_on_real_world_state.py::test_branch_b_query_routing_fails_silently_on_real_urban_political_state;
     tests/integration/domains/information/test_information_belief_pipeline_phase.py::test_information_belief_phase_falls_back_to_next_candidate_on_resolution_failure;
-    tests/unit/domains/information/test_phase5_information_intent_resolver.py::test_intent_resolver_insufficient_gold_produces_signal_not_silent_none;
+    tests/unit/domains/information/test_information_intent_resolver.py::test_intent_resolver_insufficient_gold_produces_signal_not_silent_none;
     tests/unit/observability/test_event_extractor_information2.py::TestRouteNewQuery::test_event_extractor_emits_route_new_query_event;
     tests/integration/domains/information/test_information_belief_pipeline_phase.py::test_ask_information_intent_execution_closes_the_loop;
     tests/simulation_quality/test_grade_regression.py::test_urban_political_selfmodel_cognition_isolated_grade_anchor;
@@ -4506,8 +4506,8 @@
     scope as INFRA-266. Adventure- domain ASK_INFORMATION behavior (ObjectiveIntentResolver,
     src/domains/adventure/resolver.py) is confirmed unchanged: it is not modified
     by this fix and never sets "query_kind" in its intent payload, so it always takes
-    the byte-identical pre-fix branch in action_intent.py -- verified by tests/unit/domains/adventure/test_phase3_route_scoring.py,
-    test_phase3_route_generator.py, and tests/unit/strategic/test_classifier.py passing
+    the byte-identical pre-fix branch in action_intent.py -- verified by tests/unit/domains/adventure/test_adventure_route_scoring.py,
+    test_adventure_route_generator.py, and tests/unit/strategic/test_classifier.py passing
     unmodified. ENABLE_SELF_MODEL_COGNITION and ENABLE_BELIEF_ASSIMILATION remain
     OFF in every shipped config/simulation_quality/profiles/*.yaml and data/worlds/*.yaml
     profile -- this fix does not activate Branch B in any shipped calibration scenario,
@@ -4592,7 +4592,7 @@
   proof_type: parity
   test_path: 'tests/unit/engine/test_information_intent_execution_phase.py; tests/integration/domains/information/test_information_belief_pipeline_phase.py::test_action_intent_execution_phase_fires_in_real_tick_pipeline;
     tests/integration/domains/information/test_information_belief_pipeline_phase.py::test_action_intent_execution_phase_off_by_default_is_a_noop;
-    tests/unit/config/test_phase10_feature_flags.py::test_new_flag_registered_in_feature_flag_manager;
+    tests/unit/config/test_enhancement_feature_flags.py::test_new_flag_registered_in_feature_flag_manager;
     tests/integration/test_world_profile_feature_flag_guardrail.py; tests/simulation_quality/test_grade_regression.py::test_information_intent_execution_fires_through_kernel_tick_once;
     tests/simulation_quality/test_grade_regression.py::test_urban_political_selfmodel_execution_isolated_grade_anchor
 
@@ -8707,7 +8707,7 @@
 
     '
   proof_type: regression
-  test_path: tests/unit/observability/test_event_shapers.py; tests/unit/config/test_phase10_feature_flags.py;
+  test_path: tests/unit/observability/test_event_shapers.py; tests/unit/config/test_enhancement_feature_flags.py;
     tests/unit/kernel/; tests/unit/observability/
   divergence_note: null
   support_boundary: 'SHADOW-mode only -- no live behavior change, no event delivered
@@ -8739,7 +8739,7 @@
     all 6 migrated COMBAT events, hazard/biological-damage exclusion, entity-not-in-prior-state/no-
     combat-field edge cases, SHADOW-mode queue-inertness, hazard-death entity_killed
     exclusion, volumization-rule suppression/override across LIGHT/NORMAL modes and
-    the default-mode check), tests/unit/config/test_phase10_feature_flags.py (12/12
+    the default-mode check), tests/unit/config/test_enhancement_feature_flags.py (12/12
     pass), tests/unit/kernel/ (53/53 pass), tests/unit/observability/ full directory
     (798 passed, 6 skipped -- up from 793 immediately pre-reopen [INFRA-325''s own
     count, itself up from 779 pre-INFRA-324], +5 new tests from this reopen''s fix

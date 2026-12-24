@@ -1,5 +1,5 @@
 """
-tests/unit/domains/combat_engagement/test_phase4_opponent_perception.py
+tests/unit/domains/combat_engagement/test_opponent_perception_service.py
 
 Phase 4 — OpponentPerceptionService unit tests.
 Verifies subjective opponent estimation and uncertainty propagation.

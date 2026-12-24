@@ -1,5 +1,5 @@
 """
-tests/unit/domains/adventure/test_phase3_route_scoring.py
+tests/unit/domains/adventure/test_adventure_route_scoring.py
 
 Phase 3 — Imperfect Decision Scoring unit tests.
 Verifies subjective scoring, need priorities, and personality trait biases.

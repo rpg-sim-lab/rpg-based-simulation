@@ -1,4 +1,4 @@
-# tests/unit/domains/world_emergence/test_phase8_regional_pressure_model.py
+# tests/unit/domains/world_emergence/test_regional_pressure_model.py
 import pytest
 from src.core.state import AuthoritativeState, RegionState
 from src.core.updates import StateUpdate, WorldUpdate

@@ -190,7 +190,7 @@ All other services return computed scalars or classification dicts — they prod
 
 | Test file | What it covers |
 |---|---|
-| `tests/unit/domains/commitment/test_phase15_abandonment_evaluator.py` | All three abandonment types; hp boundary (< 0.2); greedy_desertion conditions; penalty values |
+| `tests/unit/domains/commitment/test_abandonment_evaluator.py` | All three abandonment types; hp boundary (< 0.2); greedy_desertion conditions; penalty values |
 | `tests/unit/domains/commitment/test_reputation_update_service.py` | Label deltas per event_kind; clamping to [0.0, 1.0]; unrecognised event no-op; immutability |
 | `tests/unit/domains/commitment/test_commitment_route_impact.py` | Route bias boost formula; partner fit penalty with betrayer/reliable labels; max(0.0) floor |
 | `tests/integration/scenarios/test_commitment_reputation_scenarios.py` | Scenario-level: greedy desertion cascade → betrayal reputation → partner fit penalty; survival abandonment with no penalty; `QuestKind.ESCORT` completion → `successful_escort` reputation update via `QuestResolutionSystem.enforce()`; regression guard that this write preserves `MemoryUpdatePhase`'s same-tick `cognition_bundle_set` staging |
