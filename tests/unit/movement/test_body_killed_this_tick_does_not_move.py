@@ -14,7 +14,8 @@ from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState
 from src.core.update_models.combat import CombatUpdate
 from src.core.updates import EntityUpdate, StateUpdate
-from src.engine.pipeline_phases.movement import MovementPhase, _killed_this_tick
+from src.engine.killed_this_tick import killed_this_tick
+from src.engine.pipeline_phases.movement import MovementPhase
 
 GOBLIN, ORC = 1, 2
 
@@ -71,10 +72,10 @@ def test_a_mover_whose_update_has_no_combat_part_skips_the_apply_and_still_steps
 
 def test_killed_this_tick_guard():
     orc = _fleeing_orc(5)
-    assert _killed_this_tick(orc, None) is False
-    assert _killed_this_tick(orc, EntityUpdate(entity_id=ORC)) is False
-    assert _killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-4))) is False
-    assert _killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-5))) is True
-    assert _killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-50))) is True
-    assert _killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(alive_set=False))) is True
-    assert _killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-9, alive_set=True))) is False
+    assert killed_this_tick(orc, None) is False
+    assert killed_this_tick(orc, EntityUpdate(entity_id=ORC)) is False
+    assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-4))) is False
+    assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-5))) is True
+    assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-50))) is True
+    assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(alive_set=False))) is True
+    assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-9, alive_set=True))) is False
