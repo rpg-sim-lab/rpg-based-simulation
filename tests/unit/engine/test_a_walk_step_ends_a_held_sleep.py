@@ -113,6 +113,18 @@ def test_a_step_that_has_arrived_walks_nowhere_and_ends_no_sleep():
     assert not _ends_the_sleep(update)
 
 
+def test_a_one_tile_walk_waits_for_the_wake_like_any_walk():
+    beside = (AT[0], AT[1] + 1.0)
+    objective = _objective(kind=ObjectiveKind.RETURN_TOWN, target="11", at=beside)   # arrived by `has_arrived`, so the step is the MOVE_TO adapter's
+
+    at_wake, after = _decision(objective, tick=WAKE_TICK), _decision(objective)
+    on_its_tile = _decision(_objective(kind=ObjectiveKind.RETURN_TOWN, target="11", at=AT), tick=WAKE_TICK)
+
+    assert not _ends_the_sleep(at_wake) and (at_wake.navigation is None or at_wake.navigation.target_set is None)
+    assert after.navigation.target_set == beside and _ends_the_sleep(after)
+    assert on_its_tile.navigation.target_set == AT and not _ends_the_sleep(on_its_tile)
+
+
 @pytest.mark.parametrize("cause", ["hunger", "hit"])
 def test_on_the_wake_tick_the_pass_chooses_and_on_the_next_the_step_follows(cause):
     rate = need_rates(_sleeper(_objective()))[0]

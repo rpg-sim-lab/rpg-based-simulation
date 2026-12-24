@@ -1,4 +1,4 @@
-"""The arrival sites of `tactical_objective.py` ask `src/core/arrival.py` (`has_arrived`, Manhattan distance <= 1.0, boundary included) instead of the literal `> 1.0`: the decisions are the same at 0.5, 1.0 and 1.5. The reach-location
+"""The three arrival sites of `tactical_objective.py` now ask `src/core/arrival.py` (`has_arrived`, Manhattan distance <= 1.0, boundary included) instead of the literal `> 1.0`: the decisions are the same at 0.5, 1.0 and 1.5. The reach-location
 step walks (sets the nav target) only when NOT arrived; the source holds no literal arrival comparison any more."""
 import ast
 import itertools
@@ -48,9 +48,9 @@ def test_no_literal_arrival_comparison_is_left_in_tactical_objective():
     src = Path("src/engine/tactical_objective.py").read_text()
     tree = ast.parse(src)
     literal = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Compare) and any(isinstance(c, ast.Constant) and c.value == 1.0 for c in n.comparators)]
-    assert literal == []  # the four sites ask has_arrived
+    assert literal == []  # the three sites ask has_arrived
     calls = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", None) == "has_arrived"]
-    assert len(calls) == 4
+    assert len(calls) == 3
     # the failing control: the check finds a planted literal comparison
     planted = ast.parse("def f(d):\n    return d > 1.0\n")
     assert [n.lineno for n in ast.walk(planted) if isinstance(n, ast.Compare) and any(isinstance(c, ast.Constant) and c.value == 1.0 for c in n.comparators)] == [2]

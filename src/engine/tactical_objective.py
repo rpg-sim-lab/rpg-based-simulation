@@ -155,18 +155,17 @@ def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", pr
 
 def _end_held_sleep(entity: "EntityState", tick: int, obj: "ObjectiveState", update: Optional[EntityUpdate]) -> Optional[EntityUpdate]:
     """A step that walks ends a held SLEEP or REST, or the sleep stands and the body stays: a sleeper does not walk.
+    Any walk off its own tile counts, one tile included (`has_arrived` would let a sleeper step to the next tile).
     It ends in the same update for a walk to a known way, so the body goes (and a lodger leaves its bed): only on the tick after a wake,
     when the pass has chosen the goal the step belongs to. A SEARCH has no known food at its end, so the body sleeps on where it lies and
     searches once rested. A walk names only a destination, so without the end the held task stands, the body counts as resting and a
     lodger's destination is stripped (`lodging.suppress_stayer_movement`)."""
     if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None:
         return update
-    if entity.task.payload.get("action") not in SLEEP_ACTIONS:
+    if entity.task.payload.get("action") not in SLEEP_ACTIONS or update.navigation.target_set == entity.navigation.position:
         return update
     if obj.target == SEARCH_TARGET_ID:
         return EntityUpdate(entity_id=entity.id)
-    if has_arrived(entity.navigation.position, update.navigation.target_set):
-        return update
     if not woke_last_tick(entity, tick):
         return EntityUpdate(entity_id=entity.id)
     return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))

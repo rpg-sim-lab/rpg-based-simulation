@@ -178,9 +178,17 @@ def test_a_woken_lodger_that_picks_rest_again_sleeps_unbroken(bed):
     def staged(hunger):
         return _staged("human", lodges=True, bed=bed, hunger=hunger, food=False, debt=TIRED, gold=0)
 
-    run = run_with_control(lambda: staged(PRESSING), ticks=100, observe=_bed_row, trace=_bed_row, stage_treatment=lambda state: state,
+    chosen = []
+
+    def row(state):
+        e = state.entities[1]
+        chosen.append((e.biological.hunger >= PRESSING, e.strategic.current_project_id or ""))
+        return _bed_row(state)
+
+    run = run_with_control(lambda: staged(PRESSING), ticks=100, observe=row, trace=row, stage_treatment=lambda state: state,
                            stage_control=lambda _: staged(MILD), check_setup=_rest_wins)
 
+    assert any(pressing and project.startswith("proj_fatigue") for pressing, project in chosen), "no rest was chosen again after a wake"
     assert run.treatment.trace == run.control.trace, next((a, b) for a, b in zip(run.treatment.trace, run.control.trace) if a != b)
 
 
