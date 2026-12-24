@@ -23,7 +23,7 @@ A retreat, avoid, wander, kite, bracket or cover target is a point the body navi
 Three arenas. MEETING is the pair above: both sides pursue, lag holds and they reach each other. It carries no count, because since
 TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in 3 to 7 pursuit ticks a side (the older counts came from the
 two dancing around each other). The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away with 3 hp at t0, its own brain flees, and the
-pursuer follows (measured over 60 ticks: COUNTS; neither quarry dies). Nothing is forced per tick. ``N_FLOOR`` is the owner's number.
+pursuer follows (measured over 60 ticks: the undead 29 plain-pursuit ticks, the human 29 intercept ticks and no plain one, attacking on 22; neither quarry dies). Nothing is forced per tick. ``N_FLOOR`` is the owner's number.
 
 Attacking is asserted only in the human-chaser arena (its chase ends on the quarry). The plain-pursuit targets sampled stay within MAX_LAG of the opponent's live position, which is consistent with the documented single-axis diagonal pursuit limit
 (docs/engine/known_limitations.md section 1.1), not with a frozen target point.
