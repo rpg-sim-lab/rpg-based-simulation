@@ -57,9 +57,9 @@ def test_should_replace():
         .kind("HERO")
         .location(0, 0)
         .identity(class_id="WARRIOR")
-        .equipment(slots={EquipSlot.MAIN_HAND: "wooden_club"})
+        .equipment(slots={EquipSlot.MAIN_HAND: "rusted_sword"})
         .build())
     
-    # iron_sword (ATK 10) vs wooden_club (ATK 3)
+    # iron_sword (ATK 10) vs rusted_sword (ATK 3)
     assert EquipmentService.should_replace(entity, "iron_sword", EquipSlot.MAIN_HAND) == True
-    assert EquipmentService.should_replace(entity, "wooden_club", EquipSlot.MAIN_HAND) == False
+    assert EquipmentService.should_replace(entity, "rusted_sword", EquipSlot.MAIN_HAND) == False

@@ -17,6 +17,7 @@ V5_DIR = Path(__file__).resolve().parent / "v5"
 V6_DIR = Path(__file__).resolve().parent / "v6"
 ENV_FILE = "host_queue_v6.env"
 SCRATCH_MARKER = "host_queue_scratch"
+INSTALLED_MARKER = "host_queue_installed"  # the v6 client scripts refuse to run from a folder without it
 REQUIRED_V6 = ("busy_gate_with_light_jobs.sh", "host_approve.sh", "host_ask.sh", "host_noop_kit.sh", "host_queue_common.sh",
                "host_runner.sh", "host_wait.sh", "rpg_light.sh")
 REQUIRED = ("busy_gate.sh", "busy_gate_with_light_jobs.sh", "host_approve.sh", "host_ask.sh", "host_noop_kit.sh",
@@ -102,6 +103,8 @@ def install(root: Path, force: bool = False, directory: Path = V5_DIR, cfg=None,
             raise InstallError("a v6 install needs the config (settings for the env file)")
         (root / ENV_FILE).write_text(env_text(cfg), encoding="utf-8")
         copied.append(ENV_FILE)
+        (root / INSTALLED_MARKER).write_text("installed queue root: the client scripts run from here\n", encoding="utf-8")
+        copied.append(INSTALLED_MARKER)
         if scratch:
             (root / SCRATCH_MARKER).write_text("test root: the runner skips quiet minutes and the host gate\n", encoding="utf-8")
             copied.append(SCRATCH_MARKER)

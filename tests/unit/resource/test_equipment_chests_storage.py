@@ -20,9 +20,9 @@ def test_auto_equip_ranking():
     
     # 2. Test Ranking
     iron_power = EquipmentService.rank_item("iron_sword")
-    bread_power = EquipmentService.rank_item("bread")
+    ration_power = EquipmentService.rank_item("travel_ration")
     assert iron_power == 10.0
-    assert bread_power == 0.0
+    assert ration_power == 0.0
     
     # 3. Test Auto-equip
     ent_upd = EquipmentService.auto_equip(entity)

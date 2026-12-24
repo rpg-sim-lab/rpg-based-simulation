@@ -1,0 +1,24 @@
+pre 19 post 40 union 50
+ONLY HARDCODED:
+   ORE ItemKind.MATERIAL w 5.0 st 20 v 1 {}
+   WOOD ItemKind.MATERIAL w 1.0 st 20 v 1 {}
+   bread ItemKind.CONSUMABLE w 0.2 st 20 v 1 {'heal_amount': 20, 'hunger_recovery': 30.0, 'food_class': 'prepared'}
+   gold ItemKind.CURRENCY w 0.001 st 999999 v 1 {}
+   gold_coin ItemKind.CURRENCY w 0.001 st 999 v 1 {}
+   healing_potion ItemKind.CONSUMABLE w 0.5 st 20 v 100 {'heal_amount': 50}
+   iron_dagger ItemKind.WEAPON w 1.0 st 1 v 1 {'atk_bonus': 4, 'range': 1, 'slot': <EquipSlot.MAIN_HAND: 'MAIN_HAND'>}
+   iron_plate ItemKind.ARMOR w 12.0 st 1 v 1 {'def_bonus': 15, 'slot': <EquipSlot.TORSO: 'TORSO'>}
+   ore ItemKind.MATERIAL w 5.0 st 20 v 1 {}
+   wooden_club ItemKind.WEAPON w 4.0 st 1 v 1 {'atk_bonus': 3, 'range': 1, 'slot': <EquipSlot.MAIN_HAND: 'MAIN_HAND'>}
+OVERLAP DIFFS (hardcoded -> content)
+   ancient_core | equal
+   herb | weight: 0.1 -> 1.0 ; value: 1 -> 3
+   iron_ore | weight: 2.0 -> 1.0 ; value: 1 -> 12
+   iron_sword | weight: 5.0 -> 3.0 ; value: 1 -> 80
+   leather_armor | value: 1 -> 25
+   steel_sword | weight: 6.0 -> 3.0 ; value: 1 -> 144
+   stone | value: 1 -> 2
+   wood | value: 1 -> 2
+   wooden_staff | value: 1 -> 10
+order of shared ids equal: True
+other registry ItemRegistry: 40

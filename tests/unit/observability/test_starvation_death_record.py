@@ -84,7 +84,7 @@ def _records(events):
 
 
 def test_a_death_with_an_untried_way_in_reach_is_recorded_as_untried():
-    prior = _at_tick(_world(carry=["bread"]), SAMPLE_TICK)
+    prior = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK)
     assert WayKind.CARRIED_FOOD in ways_in_reach(prior.entities[WHO], prior)
     StarvationRecorder.observe(prior, prior, SimpleNamespace(entity_updates={}))  # the re-decision tick: the pull judges its ways
     events = StarvationRecorder.observe(prior, _dying(prior, SAMPLE_TICK + 3), _update())
@@ -95,7 +95,7 @@ def test_a_death_with_an_untried_way_in_reach_is_recorded_as_untried():
 
 
 def test_a_death_with_every_way_tried_has_nothing_untried():
-    prior = _at_tick(_world(carry=["bread"]), SAMPLE_TICK)
+    prior = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK)
     StarvationRecorder.observe(prior, prior, SimpleNamespace(entity_updates={}))
     StarvationRecorder.observe(prior, prior, _update(_result("CARRIED_FOOD", accepted=False)))  # tried, rejected
     (rec,) = _records(StarvationRecorder.observe(prior, _dying(prior, SAMPLE_TICK + 3), _update()))
@@ -104,7 +104,7 @@ def test_a_death_with_every_way_tried_has_nothing_untried():
 
 
 def test_the_union_keeps_a_way_that_was_open_on_an_earlier_decision_but_not_at_death():
-    early = _at_tick(_world(carry=["bread"]), SAMPLE_TICK)
+    early = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK)
     StarvationRecorder.observe(early, early, SimpleNamespace(entity_updates={}))
     later = _at_tick(_world(carry=[]), SAMPLE_TICK + 10)  # the food is gone by the next decision
     (rec,) = _records(StarvationRecorder.observe(later, _dying(later, SAMPLE_TICK + 13), _update()))
@@ -113,7 +113,7 @@ def test_the_union_keeps_a_way_that_was_open_on_an_earlier_decision_but_not_at_d
 
 
 def test_a_meal_resets_the_trail():
-    prior = _at_tick(_world(carry=["bread"]), SAMPLE_TICK)
+    prior = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK)
     StarvationRecorder.observe(prior, prior, SimpleNamespace(entity_updates={}))
     ate = replace(prior.entities[WHO], biological=replace(prior.entities[WHO].biological, hunger=HUNGRY - 30.0))
     after = replace(prior, tick=SAMPLE_TICK + 1)
@@ -126,9 +126,9 @@ def test_a_meal_resets_the_trail():
 
 
 def test_a_diet_restricted_kind_lists_only_its_ways():
-    wolf = _at_tick(_world(carry=["bread"], species="wolf"), SAMPLE_TICK)
-    assert WayKind.CARRIED_FOOD not in ways_in_reach(wolf.entities[WHO], wolf), "a meat-only body cannot eat prepared bread"
-    person = _at_tick(_world(carry=["bread"]), SAMPLE_TICK)
+    wolf = _at_tick(_world(carry=["travel_ration"], species="wolf"), SAMPLE_TICK)
+    assert WayKind.CARRIED_FOOD not in ways_in_reach(wolf.entities[WHO], wolf), "a meat-only body cannot eat a prepared ration"
+    person = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK)
     assert WayKind.CARRIED_FOOD in ways_in_reach(person.entities[WHO], person)
 
 
@@ -162,7 +162,7 @@ def _with_bush(state, *, charges, remembered):
 
 def test_the_judged_set_is_within_the_true_set_while_memory_is_current():
     """Owner #1093 7763943155 (option A): column (b) is the true set again and column (a) is what the subject believed open. With current memory (a) holds nothing (b) lacks."""
-    for carry, species in ((["bread"], None), ([], None), (["bread"], "wolf")):
+    for carry, species in ((["travel_ration"], None), ([], None), (["travel_ration"], "wolf")):
         state = _world(carry=carry, species=species)
         assert set(_judged_ways(state.entities[WHO], state)) <= set(true_ways_in_reach(state.entities[WHO], state))
 
@@ -185,7 +185,7 @@ def test_the_record_is_deterministic_across_two_runs():
     payloads = []
     for _ in range(2):
         _reset()
-        prior = _at_tick(_world(carry=["bread"]), SAMPLE_TICK)
+        prior = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK)
         StarvationRecorder.observe(prior, prior, SimpleNamespace(entity_updates={}))
         (rec,) = _records(StarvationRecorder.observe(prior, _dying(prior, SAMPLE_TICK + 3), _update()))
         payloads.append(rec.payload)
@@ -210,7 +210,7 @@ def test_an_off_mode_run_has_no_header_so_the_channel_reads_as_not_live():
 
 
 def test_reset_run_state_clears_the_trail_the_counts_and_the_header():
-    prior = _at_tick(_world(carry=["bread"]), SAMPLE_TICK)
+    prior = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK)
     StarvationRecorder.observe(prior, prior, SimpleNamespace(entity_updates={}))
     StarvationRecorder.observe(prior, _dying(prior, SAMPLE_TICK + 3), _update())
     _reset()
@@ -249,9 +249,9 @@ def test_a_meal_below_the_escalated_line_updates_the_last_meal_tick():
 
 
 def test_an_attempt_below_the_escalated_line_still_does_not_count():
-    prior = _at_tick(_world(carry=["bread"], hunger=ESCALATION_ONSET * HUNGER_LINE - 10.0), SAMPLE_TICK)
+    prior = _at_tick(_world(carry=["travel_ration"], hunger=ESCALATION_ONSET * HUNGER_LINE - 10.0), SAMPLE_TICK)
     StarvationRecorder.observe(prior, prior, _update(_result("CARRIED_FOOD", accepted=False)))  # tried, rejected, not hungry enough to count
-    later = _at_tick(_world(carry=["bread"]), SAMPLE_TICK + 10)
+    later = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK + 10)
     assert _death_after(SAMPLE_TICK + 10)["ways_attempted"] == [] and later.tick == SAMPLE_TICK + 10
 
 
@@ -322,7 +322,7 @@ def test_a_meat_eater_with_prey_and_a_carcass_in_reach_lists_hunt_and_scavenge_a
 def test_a_profile_with_no_observability_budget_writes_nothing_so_the_channel_reads_as_not_live():
     """The scale profile (zero observability budget) must accumulate no telemetry, not even the header; the channel then reads as not live (no-data)."""
     StarvationRecorder.configure(10, ESCALATION_ONSET * HUNGER_LINE, should_run, live=False)
-    prior = _at_tick(_world(carry=["bread"]), SAMPLE_TICK)
+    prior = _at_tick(_world(carry=["travel_ration"]), SAMPLE_TICK)
     assert StarvationRecorder.observe(prior, prior, SimpleNamespace(entity_updates={})) == []
     assert StarvationRecorder.observe(prior, _dying(prior, SAMPLE_TICK + 3), _update()) == []
     assert StarvationRecorder.closing_event({}) is None

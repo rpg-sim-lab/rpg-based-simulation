@@ -72,3 +72,24 @@ known_reds:
     expires_on: "2027-01-31"
     kind: broken
     note: "Moved by R3b (#1249): COMBAT 0.281 to 0.345 and NARRATIVE 2.763 to 3.030, base d4b3f3b4c to head 3b57a3401 (SimQ runs 51262671299 base, 51262664974 head). Owner #1093 7984251615; removed when the re-pin lands."
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_generated_frontier_3_42_seed123_200t_combat_narrative_grade_stability"
+    ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
+    owner: rpg-planner-ubuntu
+    added_on: "2026-12-24"
+    expires_on: "2027-01-31"
+    kind: broken
+    note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 2.95 on main 282d72a37, 2.21 on the fix 04bd65ffe (pin 2.82; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_extended_seed42_200t_narrative_grade_stability"
+    ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
+    owner: rpg-planner-ubuntu
+    added_on: "2026-12-24"
+    expires_on: "2027-01-31"
+    kind: broken
+    note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 2.98 on main 282d72a37, 2.07 on the fix 04bd65ffe (pin 2.98; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
+  - match: "tests.unit.worldassembly.test_corpus_diversity::test_frontier_marches_seed42_200t_narrative_grade_stability"
+    ticket: TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN
+    owner: rpg-planner-ubuntu
+    added_on: "2026-12-24"
+    expires_on: "2027-01-31"
+    kind: broken
+    note: "Moved by the due-goal-pass fix (#1264): NARRATIVE 3.80 on main 282d72a37, 2.65 on the fix 04bd65ffe (pin 3.53; host job q376). Owner #1093 8017110746; removed when the re-pin lands."
