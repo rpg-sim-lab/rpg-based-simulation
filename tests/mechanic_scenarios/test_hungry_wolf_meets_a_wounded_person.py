@@ -29,7 +29,8 @@ def _species(entity):
     return species_of(entity)
 
 
-def _wolf_attacks_person(*, hunger, person_hp):
+def _run(*, hunger, person_hp):
+    """Whether the wolf attacked the person, and the health the person lost that no attacker of the scene took."""
     state = compile_world(WORLD, SEED)
     wolf = next(e for e in state.entities.values() if _species(e) == "wolf")
     person = next(e for e in state.entities.values() if _species(e) == "human")
@@ -38,7 +39,9 @@ def _wolf_attacks_person(*, hunger, person_hp):
     person = replace(person, navigation=replace(person.navigation, position=(x + 3.0, y), target=None),
                      combat=replace(person.combat, hp=person_hp, max_hp=max(person.combat.max_hp, person_hp)),
                      inventory=replace(person.inventory, items=()))
-    state = replace(state, entities={wolf.id: wolf, person.id: person}, buildings={}, building_tiles={}, resource_nodes={})
+    # The wolf's den drains 20 health a tick from a person: without this the terrain kills the person before the wolf decides anything.
+    calm = {region_id: replace(region, hazard_level=0.0) for region_id, region in state.regions.items()}
+    state = replace(state, entities={wolf.id: wolf, person.id: person}, buildings={}, building_tiles={}, resource_nodes={}, regions=calm)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(SEED),
                     flags={"no_frame_pacing": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
     try:
@@ -46,10 +49,15 @@ def _wolf_attacks_person(*, hunger, person_hp):
             kernel.tick_once()
             w = kernel._state.entities[wolf.id]
             if w.task.payload.get("action") == "ATTACK" and w.task.payload.get("target_id") == person.id:
-                return True
+                return True, 0
     finally:
         kernel.shutdown()
-    return False
+    p = kernel._state.entities[person.id]
+    return False, 0 if p.combat.last_attacker_id == wolf.id else person_hp - p.combat.hp
+
+
+def _wolf_attacks_person(**scene):
+    return _run(**scene)[0]
 
 
 @pytest.mark.xfail(strict=True, reason="M0 kind-prior limit: a tie in kind bands (wolf medium, human medium) resolves to cannot-overcome and the belief never reads the target's "
@@ -60,3 +68,9 @@ def test_a_hungry_wolf_attacks_a_wounded_person_with_nothing_else_in_reach():
 
 def test_control_a_fed_wolf_does_not_attack_the_same_person():
     assert not _wolf_attacks_person(hunger=FED, person_hp=5)
+
+
+@pytest.mark.parametrize("hunger", [HUNGRY, FED])
+def test_the_terrain_does_not_harm_the_person_so_the_two_tests_above_are_about_the_wolf(hunger):
+    _, lost_without_an_attacker = _run(hunger=hunger, person_hp=5)
+    assert lost_without_an_attacker == 0
