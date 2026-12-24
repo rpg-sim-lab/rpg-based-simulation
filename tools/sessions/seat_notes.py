@@ -20,7 +20,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -55,6 +55,8 @@ PRECOMPACT_ROWS_KIND = "precompact"
 PRECOMPACT_TEXT_CAP = 2000
 # Claude Code saves a hook output over 10,000 characters to a file and shows the session only a preview of it
 RULES_TEXT_CAP = 9500
+# The hook entry is stopped after 5 seconds, and it runs three of these commands after finding the main checkout
+RULES_GIT_TIMEOUT_SECONDS = 1.0
 
 
 @dataclass(frozen=True)
@@ -125,8 +127,8 @@ def parse_rules(text: str) -> tuple[list[Rule], list[str]]:
     return rules, errors
 
 
-def _git(root: Path, *args: str) -> str | None:
-    out = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=10)
+def _git(root: Path, *args: str, timeout: float = 10) -> str | None:
+    out = subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=timeout)
     return out.stdout if out.returncode == 0 else None
 
 
@@ -329,14 +331,28 @@ def _copy_rows(text: str | None) -> tuple[list[Rule], int]:
     return rules, len(errors)
 
 
-def _page_text(base: Path, ref: str | None) -> str | None:
-    """The page at `ref`, or the main checkout's file for None. None when it cannot be read; never raises."""
+def _rules_git(base: Path, *args: str) -> str | None:
+    """`_git` for the compaction hook: a short timeout, and None instead of an exception."""
     try:
-        if ref is None:
-            return (base / RULES_REL).read_text(encoding="utf-8", errors="replace")
-        return _git(base, "show", f"{ref}:{RULES_REL.as_posix()}")
+        return _git(base, *args, timeout=RULES_GIT_TIMEOUT_SECONDS)
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def _file_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+
+
+def _newer_row(checkout: Rule, fetched: Rule, old: Rule | None) -> Rule:
+    """The copy that changed since `old`, the row at the copies' merge base; both wordings when that does not decide."""
+    if checkout.text == fetched.text or checkout == old:
+        return fetched
+    if fetched == old:
+        return checkout
+    return replace(checkout, text=f"{checkout.text} [`origin/main` words this rule differently: {fetched.text}]")
 
 
 def rules_in_force(root: Path) -> tuple[list[Rule], list[str]]:
@@ -344,12 +360,12 @@ def rules_in_force(root: Path) -> tuple[list[Rule], list[str]]:
     `origin/main` as last fetched.
 
     The lead edits the page in one checkout and the rows reach main later, so either copy can be the newer one. A rule
-    counts when a copy has it `IN FORCE` and neither has it superseded. Where the two word a row differently, the
-    checkout's wins if that row is an uncommitted edit (it differs from the checkout's `HEAD`), else `origin/main`'s."""
+    counts when a copy has it `IN FORCE` and neither has it superseded. Where the two word a row differently, see
+    `_newer_row`."""
     base = handover_base(root)
     page = RULES_REL.as_posix()
-    checkout, checkout_errors = _copy_rows(_page_text(base, None))
-    fetched, fetched_errors = _copy_rows(_page_text(base, "origin/main"))
+    checkout, checkout_errors = _copy_rows(_file_text(base / RULES_REL))
+    fetched, fetched_errors = _copy_rows(_rules_git(base, "show", f"origin/main:{page}"))
     if not checkout and not fetched:
         return [], [f"The owner rules in force could not be read from the main checkout's {page} or from `origin/main`: "
                     "find and read the page before your next step."]
@@ -360,10 +376,12 @@ def rules_in_force(root: Path) -> tuple[list[Rule], list[str]]:
             notes.append(f"The rules page could not be read from {name}; the rules below are from {other} only.")
         elif errors:
             notes.append(f"The rules page in {name} has {errors} format error(s), so a rule may be missing below: read {page} there.")
-    committed = set(_copy_rows(_page_text(base, "HEAD"))[0])
+    fork = (_rules_git(base, "merge-base", "HEAD", "origin/main") or "").strip()
+    old = {rule.ref: rule for rule in _copy_rows(_rules_git(base, "show", f"{fork}:{page}"))[0]} if fork else {}
     joined = {rule.ref: rule for rule in checkout}
-    edited = {rule.ref for rule in checkout if rule not in committed}
-    joined.update({rule.ref: rule for rule in fetched if rule.ref not in edited})
+    for rule in fetched:
+        mine = joined.get(rule.ref)
+        joined[rule.ref] = _newer_row(mine, rule, old.get(rule.ref)) if mine else rule
     superseded = {rule.ref for rule in (*checkout, *fetched) if rule.superseded}
     in_force = [r for r in joined.values() if r.status == "IN FORCE" and r.ref not in superseded]
     return sorted(in_force, key=lambda r: r.date), notes

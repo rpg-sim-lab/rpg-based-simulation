@@ -80,14 +80,15 @@ Remove the `compact` entries from `.claude/settings.json`; the code is then neve
 
 ## Implementation Notes
 - `seat_notes.rules_in_force` joins the two page copies; `compact_rules_text(payload, part)` prints part 1 (the newest rules that fit in 9,500 characters) or part 2 (the next ones, then the ids that still do not fit). `seat_hook.py --rules-part 2` selects part 2.
-- The newer wording is chosen per row: the checkout's when that row is an uncommitted edit, else `origin/main`'s.
+- The newer wording is chosen per row against the row at the two copies' merge base: the copy that changed it wins, and both wordings are printed when both changed it (review finding 2, 1273#8020903070).
+- Each git command of this check stops after 1 second, because the hook entry stops after 5 (review finding 1).
 - One line says when a copy cannot be read or has format errors; when neither can be read, only that line is printed.
 - The two outputs can reach the session in either order, so each says what it holds.
 - Token cost: 4,265 input tokens per compaction for the real page (68 rules, 11,494 characters), measured with two `claude -p` calls; about 780 of them for the second entry, by share of characters.
 - Real compaction, 2026-12-24, throwaway session 8abce828 in this worktree with both entries: after `/compact` the session counted 68 rule lines in two outputs (50 and 18) and quoted one rule from each without a tool.
 
 ## Test Summary
-`tests/tools/test_compact_rules.py` 25 passed. Every test file that names `settings.json`, 673 passed and 1 skipped; every test file that names `seat_hook` or `seat_notes`, 264 passed.
+`tests/tools/test_compact_rules.py` 27 passed. Every test file that names `settings.json`, 673 passed and 1 skipped; every test file that names `seat_hook` or `seat_notes`, 264 passed.
 
 ## Files Changed
 - `.claude/settings.json`

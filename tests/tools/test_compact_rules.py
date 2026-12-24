@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -127,6 +128,20 @@ def test_a_row_superseded_in_one_copy_is_not_printed(repo: Path, superseded_on_m
     assert _shown(_say(repo)) == [NEW]
 
 
+def test_words_committed_in_the_checkout_but_not_on_main_win(repo: Path) -> None:
+    _commit(repo, _page(_row(OLD, "words not pushed yet")))
+    assert f"{OLD}: words not pushed yet" in _say(repo).splitlines()
+
+
+def test_a_row_changed_in_both_copies_shows_both_wordings(repo: Path) -> None:
+    _commit(repo, _page(_row(OLD, "words on main")))
+    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    _git(repo, "reset", "-q", "--hard", "HEAD~1")
+    _checkout(repo, _page(_row(OLD, "edited words")))
+    text = _say(repo)
+    assert _shown(text) == [OLD] and "edited words" in text and "words on main" in text
+
+
 def test_one_missing_copy_leaves_the_other_and_one_line_says_so(repo: Path) -> None:
     assert "could not be read" not in _say(repo)
     _checkout(repo, None)
@@ -138,13 +153,20 @@ def test_one_missing_copy_leaves_the_other_and_one_line_says_so(repo: Path) -> N
     assert _shown(text) == [NEW] and text.count("could not be read from `origin/main`;") == 1
 
 
-def test_a_git_that_hangs_leaves_the_checkouts_copy(repo: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def hang(_root: Path, *args: str) -> str | None:
-        raise subprocess.TimeoutExpired("git", 10)
-
-    monkeypatch.setattr(sn, "_git", hang)
-    monkeypatch.setattr(sn, "handover_base", lambda _root: repo)
-    assert _shown(_say(repo)) == [OLD]
+def test_a_git_show_that_hangs_leaves_the_checkouts_copy_within_the_hooks_time_limit(repo: Path, tmp_path: Path) -> None:
+    """The settings entry stops the hook after 5 seconds; then nothing at all would be printed."""
+    real = shutil.which("git")
+    fake = tmp_path / "bin" / "git"
+    fake.parent.mkdir()
+    fake.write_text(f'#!/bin/sh\ncase "$1" in show|merge-base) exec sleep 30;; esac\nexec {real} "$@"\n', encoding="utf-8")
+    fake.chmod(0o755)
+    result = subprocess.run(
+        [sys.executable, str(REPO_ROOT / "tools" / "sessions" / "seat_hook.py")],
+        input=json.dumps({"hook_event_name": "SessionStart", "source": "compact", "cwd": str(repo)}),
+        cwd=repo, capture_output=True, text=True, timeout=5,
+        env={**os.environ, "PATH": f"{fake.parent}{os.pathsep}{os.environ['PATH']}"})
+    text = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert _shown(text) == [OLD] and "could not be read from `origin/main`;" in text
 
 
 def test_a_row_the_format_check_rejects_is_reported(repo: Path) -> None:
