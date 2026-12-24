@@ -91,6 +91,10 @@ Count the tests that hit the except today, narrow it to those named cases, then 
 Revert the one commit.
 
 ## Implementation Notes
+2026-12-24, from the independent review of the guild join PR (run, not only read):
+- Join and visit both 25, no catalog installed before: the kernel is built with the warning, and its first tick raises `ContentHotPathViolation`, which names the warmup and not the content file. With a good catalog installed before, ticks go on with the old one. Both are pinned in tests/integration/content/test_kernel_with_a_refused_catalog.py; this ticket changes that file.
+- Before the guild join PR a catalog that the engagement hold check refuses stayed installed; since then it is not.
+- RULING ASKED: is there an upper bound for the guild utilities? `join_utility` 500 passes the schema and the check and would outscore hunger and danger; so does a pair below the floor a winning goal needs, which then never wins. src/content/validator.py has no check of the pair.
 
 ## Test Summary
 

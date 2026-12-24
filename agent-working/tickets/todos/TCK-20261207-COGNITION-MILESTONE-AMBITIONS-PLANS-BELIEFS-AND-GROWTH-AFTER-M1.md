@@ -73,7 +73,7 @@ Children in build order (design §9), each with its own plan:
 ## Assumptions / Open Questions
 - Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
 - Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
-- Behaviour ships behind its default-OFF flag (design §15.6). Only the owner switches it ON on main, after a measured read.
+- **No off switch** (owner #1093 8024911069, 2026-12-24): every slice ships without a default-OFF flag. A broken step is fixed forward or reverted in git. This replaces design section 15.6.
 - Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
 - Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
 - Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.
@@ -85,10 +85,10 @@ Per child.
 Creatures have no lasting goals, no plan longer than 3 steps, no beliefs about others and no growth loop.
 
 ## Approach
-Seven slices behind default-OFF flags.
+Seven slices, with no off switches.
 
 ## Revert Path
-Per child (flag off, or git revert for C0).
+Per child: revert its PR.
 
 ## Implementation Notes
 - 2026-12-12 (lane B, read): SimQ INFORMATION rewards `decision_diverged_by_belief` at weight 30, about 96% of that pillar's positive volume on the 55f37f799 runs. The event means one body holds a vague or exhausted lead while on a project that is not about information. Decide in this milestone whether that deserves a reward, and what good use of information should score instead.

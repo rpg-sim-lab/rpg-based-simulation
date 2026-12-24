@@ -1314,7 +1314,9 @@ Owner rulings, logged on #1093 before this edit; this text only records them.
   campaign.
 - **P2 (the town fights back) may run beside the milestone 1 close**, an exception to the no-pickups rule (#1093
   7609112756) granted in 7836525274 item 3. Nothing else post-M1 starts before the record.
-- **Evidence tiers** for milestone 1 PRs follow #1093 7836193209 item 1 (SMALL, BEHAVIOUR, DESIGN).
+- **Evidence** for milestone 1 PRs follows #1093 8024911069, which replaces 7836193209 item 1: a behaviour PR merges on
+  green CI, one real-kernel scenario with default flags and a control, and one independent review. Deaths, extinctions and
+  SimQ scores are reviewed once, at the milestone 1 record. Design review before code stays (#1093 7800006115).
 
 **Base.** Milestone 1 spans baseline v1 (record commit 341f700d0, simulation e8df8b96d, gate baseline
 `rpg_gate_v1.json`) to the milestone 1 record; 903239fbe is history. Clarified by the owner on 2026-10-23 (#715 6356509993,

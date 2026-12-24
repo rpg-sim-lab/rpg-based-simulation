@@ -304,6 +304,8 @@ genuinely works when actually enabled; it does **not** show the default flip del
 behavior in a real run, and `TCK-20260912-KNOWLEDGE-INVESTIGATION-LAYER-INERT-NO-FACTS-NO-LEADS`
 stays `BLOCKED`, not `DONE`, specifically because of that gap.
 
+**Update, 2026-12-22**: the default reaches kernel runs since `TCK-20260913-FEATURE-FLAG-DEFAULT-DOES-NOT-PROPAGATE-TO-STATE-FEATURE-FLAGS`.
+
 **Measured** (`frontier_living_world`, seed 42, 500 ticks, `tools/calibrate_simq.py`, before/after
 identical except the one flag, set via explicit override):
 
