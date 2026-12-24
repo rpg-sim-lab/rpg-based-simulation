@@ -6,13 +6,16 @@ bravery. Levels are granted in one place, and the level_up event carries what wa
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from src.content.progression_settings import progression_settings
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState, PersonalityComponent
-from src.core.updates import EntityUpdate, IdentityUpdate, LevelGrowth, StateUpdate
+from src.core.updates import EntityUpdate, IdentityUpdate, LevelGrowth, RewardUpdate, StateUpdate
+from src.engine.apply import ApplyPath
 from src.engine.evolution import EvolutionSystem
 from src.engine.level_up_choice import choose_level_up_growth
 from src.observability.event_shapers import ProgressionShaper
@@ -80,3 +83,20 @@ def test_the_level_up_event_carries_the_split_and_the_bravery():
 def test_the_leveling_service_counts_xp_and_grants_no_level():
     update = LevelingService.process_progression(_body("human", 0.5).identity, 10_000)
     assert update == IdentityUpdate(evolution_points_delta=10_000)
+
+
+def test_an_inactive_body_keeps_its_points_and_levels_at_its_next_update_once_active():
+    body = _body("human", 0.5)
+    asleep = replace(body, lifecycle=replace(body.lifecycle, active=False))
+    xp = LevelingService.get_xp_required(1)
+    reward = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, reward=RewardUpdate(xp_gain=xp))})
+    skipped = EvolutionSystem.evaluate(AuthoritativeState(tick=1, seed=1, entities={1: asleep}), reward)
+    kept = ApplyPath._apply_entity_update(asleep, skipped.entity_updates[1])
+    assert (kept.identity.evolution_level, kept.identity.evolution_points) == (1, xp)
+
+    awake = replace(kept, lifecycle=replace(kept.lifecycle, active=True))
+    nothing_new = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, identity=IdentityUpdate())})
+    levelled = EvolutionSystem.evaluate(AuthoritativeState(tick=2, seed=1, entities={1: awake}), nothing_new)
+    after = ApplyPath._apply_entity_update(awake, levelled.entity_updates[1])
+    assert (after.identity.evolution_level, after.identity.evolution_points) == (2, 0)
+

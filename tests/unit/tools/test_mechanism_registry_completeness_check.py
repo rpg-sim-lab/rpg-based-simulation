@@ -364,7 +364,8 @@ def test_wider_scope_numbers_pinned():
     # 442 -> 444 on 2026-12-23 (same ticket, rpg-planner approves, from the check's own output): +src/ai/goals/report_answer.py and +src/core/danger_report_objective.py, both cited under `attack_reports`, so unbound_files stays 285.
     # 440 -> 439 on 2026-12-24 (TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE, rpg-planner-ubuntu decision, pins are a planner decision #1045 7580614369, from the check's own output): -src/engine/combat_rewards.py, deleted: a kill creates no coin.
     # 443 on the merge of main 9fabe2a8c into the kill-coin branch, 2026-12-24, from the check's own output.
-    assert wider["scope_files"] == 443
+    # 443 -> 444 on 2026-12-24 (TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE, rpg-planner): +src/engine/level_up_choice.py, cited under `evolution`, so unbound_files and candidates are unchanged.
+    assert wider["scope_files"] == 444
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).

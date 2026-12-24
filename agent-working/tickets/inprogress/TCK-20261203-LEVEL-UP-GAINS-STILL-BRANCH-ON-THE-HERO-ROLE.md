@@ -79,6 +79,9 @@ Revert the PR.
 
 ## Implementation Notes
 
+- After the first full run (rpg-planner approved): the reward clause of the level-up refill in `src/engine/apply.py` and the test row that isolated it (`test_clause_two_...`) are deleted because their path no longer exists, not because the row was red: a level is granted only by the evolution phase, which zeroes the reward XP, so a reward can no longer raise a level at apply. An inactive body that gets XP keeps the points and levels at its next update once active (unit row in `test_level_up_growth.py`).
+- The real-kernel scenario stages two kinds with enough wits (goblin, dragonkin), each at bravery 0.1 and 0.9, and a small-wits wolf as control (#1093 8030177117).
+
 ## Test Summary
 
 ## Files Changed

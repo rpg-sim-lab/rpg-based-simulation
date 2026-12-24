@@ -1,13 +1,15 @@
 """
 TCK-20261203-LEVEL-UP-GAINS-STILL-BRANCH-ON-THE-HERO-ROLE
 
-Through a real Kernel tick: two goblins (medium wits) of bravery 0.1 and 0.9 gain the same level and receive the same 12 points, split
-differently. Control, only the kind differs: a wolf (small wits) of bravery 0.9 grows 5/5/2.
+Through a real Kernel tick: a goblin (medium wits) and a dragonkin (large wits) gain the same level and receive the same 12 points, split
+by their bravery (0.1 and 0.9 for each kind). Control, only the kind differs: a wolf (small wits) of bravery 0.9 grows 5/5/2.
 """
 from __future__ import annotations
 
 import os
 from dataclasses import replace
+
+import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.core.state import TaskComponent
@@ -48,9 +50,10 @@ def _gains(*, kind: str, bravery: float) -> tuple[int, int, int]:
     return tuple(getattr(after.attributes, name) - getattr(before, name) for name in ("strength", "vitality", "endurance"))
 
 
-def test_bravery_splits_the_points_of_a_medium_wits_body():
-    assert _gains(kind="goblin", bravery=0.1) == (3, 7, 2)
-    assert _gains(kind="goblin", bravery=0.9) == (7, 3, 2)
+@pytest.mark.parametrize("kind", ["goblin", "dragonkin"])
+def test_bravery_splits_the_points_of_a_body_with_enough_wits(kind: str):
+    assert _gains(kind=kind, bravery=0.1) == (3, 7, 2)
+    assert _gains(kind=kind, bravery=0.9) == (7, 3, 2)
 
 
 def test_a_small_wits_body_grows_as_written_whatever_its_bravery():
