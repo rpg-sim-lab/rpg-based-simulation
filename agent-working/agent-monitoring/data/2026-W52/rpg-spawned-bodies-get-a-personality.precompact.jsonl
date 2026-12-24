@@ -1,0 +1,2 @@
+{"ts":"2026-12-24T09:57:28Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"current","reasons":[]}
+{"ts":"2026-12-24T12:08:34Z","session_id":"a7900e13-8848-40e4-abe7-819d7167e0b1","seat":"rpg-implementer-3","trigger":"auto","state":"stale","reasons":["the note is older than your last commit or dispatch"]}

@@ -72,27 +72,24 @@ Order (lead-planner and agent-working-planner-u24, 2026-12-24): the first change
 None.
 
 ## Problem
-The row is outside the monitoring folder, so no commit, reminder or week close picks it up (`tools/agent-monitoring/monitoring_batch_identifier.py:282` to `:286` at 48bcada27).
+The row is outside the monitoring folder, so no commit, reminder or week close picks it up.
 
 ## Approach
-Find the checkout root in the one resolver that names the file, and give the two callers that build the folder themselves the same root.
+Fix the one resolver that names the file, not each caller.
 
 ## Revert Path
 Revert the commit.
 
 ## Implementation Notes
-- `checkout_root()` walks up to the folder that holds `.git`; `data_root()` gives that checkout's monitoring `data` folder. `resolve_batch_identifier()` and `resolve_write_target()` use them, with file reads only.
-- `boundary.py` and `manual_actions.py` built the folder themselves, so the resolver alone was not enough; both now use `data_root()`. `load_refusals()` reads from the same folder, or a refusal recorded in a subfolder would not be found there.
-- `store` mode needed no change: the store finds the repository from the path it is given.
-- `governing_edits` and `role_boundary` rows from a subfolder now also reach the store.
+- `checkout_root()` walks up to the folder holding `.git`; `resolve_batch_identifier()` and `resolve_write_target()` use it.
+- `boundary.write_event` and `manual_actions._write` built their own relative folder, so they now take the resolver's path.
 
 ## Test Summary
-- `tests/tools/test_monitoring_row_from_a_subfolder.py`: three kinds, three store modes, in a main checkout and in a worktree; 22 of 23 cases fail on the old code, all pass now.
-- The 101 test files that use the changed modules: 2698 passed, 1 skipped (11 min 38 s).
+Light runner: every tests/tools and tests/integrity file naming the changed modules (17 files): 417 passed. The new test writes from the root and from a subfolder in `both` and `store` mode.
 
 ## Files Changed
-- `tools/agent-monitoring/monitoring_batch_identifier.py`, `tools/agent-monitoring/manual_actions.py`, `tools/sessions/boundary.py`
-- `tests/tools/test_monitoring_row_from_a_subfolder.py`
+- tools/agent-monitoring/monitoring_batch_identifier.py, tools/agent-monitoring/manual_actions.py, tools/sessions/boundary.py
+- tests/tools/test_monitoring_subfolder_writes.py
 
 ## Completion Summary
-A monitoring row written while the shell is in a subfolder goes to the same file as one written from the checkout's root, in git and in the host store.
+A monitoring row written from a subfolder now lands in the checkout's own file and in the store. Rows already misplaced are not moved.

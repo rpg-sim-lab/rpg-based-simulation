@@ -2,7 +2,7 @@
 
 Static, raw-source-text-parsing tests against `.claude/workflows/implement-ticket.js` and
 `.claude/agents/done-checker.md` — reuses the established pattern from
-tests/tools/test_scope_orphan_fix.py and tests/tools/test_step0_ts_orchestrator.py (the workflow
+tests/tools/test_scope_orphan_fix.py and tests/tools/test_workflow_timestamp_capture.py (the workflow
 file is never executed; no JS test runner exists in this repo for `.claude/workflows/*.js`).
 
 Covers: the Test phase now computes the required test-directory floor via
@@ -45,7 +45,7 @@ def test_expected_test_dirs_computed_via_bash_before_agent_call():
 def test_test_phase_placement_precedes_capturets_like_orphan_call():
     """Mirrors test_scope_orphan_fix.py's test_step1c_orphan_bash_precedes_capturets: the new
     bash() call must precede captureTs()/writeSidecar(), never sit between them and agent() --
-    that placement is what keeps test_step0_ts_orchestrator.py's exact literal-adjacency
+    that placement is what keeps test_workflow_timestamp_capture.py's exact literal-adjacency
     assertion for the Test phase intact."""
     source = _read_implement_ticket()
     adjacency = (

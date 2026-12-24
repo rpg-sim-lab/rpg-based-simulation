@@ -1,7 +1,7 @@
 """Regression tests for the 2026-07-20 agent-orchestration audit's monitoring-bypass findings.
 
 Static, raw-source-text-parsing tests against `.claude/workflows/implement-ticket.js` and
-`.claude/workflows/implement-epic.js` — reuses tests/tools/test_step0_ts_orchestrator.py's and
+`.claude/workflows/implement-epic.js` — reuses tests/tools/test_workflow_timestamp_capture.py's and
 tests/tools/test_current_run_sidecar_orchestrator.py's established pattern of `Path.read_text()`
 against these non-Python source files. The workflow files are never executed (no JS test runner
 exists in this repo for `.claude/workflows/*.js`).

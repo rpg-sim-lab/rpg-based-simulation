@@ -103,11 +103,12 @@ def _write(record: dict, data_dir: Path | None = None) -> bool:
     try:
         from writer import write_line
 
-        from monitoring_batch_identifier import data_root, resolve_write_target  # noqa: PLC0415 - same lazy import as above
+        from monitoring_batch_identifier import resolve_write_target  # noqa: PLC0415 - same lazy import as above
 
-        base = Path(data_dir) if data_dir is not None else data_root()
         week = datetime.now(timezone.utc).strftime("%G-W%V")
-        target = base / week / resolve_write_target("manual_actions", iso_week=week).name
+        target = resolve_write_target("manual_actions", iso_week=week)
+        if data_dir is not None:
+            target = Path(data_dir) / week / target.name
         target.parent.mkdir(parents=True, exist_ok=True)
         return bool(write_line(target, json.dumps(record, separators=(",", ":"))))
     except Exception:  # noqa: BLE001
@@ -186,10 +187,11 @@ def record_refusal(seat: str, host: str, type_: str, refused_at: str, *, kind: s
 def load_refusals(data_dir: Path | None = None) -> list[dict]:
     """One merged record per (seat, type, refused_at), across the week folders' manual_actions files and shards. A later
     row's non-null fields win, except `kind`: the first row's stands, so a close without `--kind` does not move the wait."""
-    from monitoring_batch_identifier import data_root  # noqa: PLC0415 - same lazy import as _write
+    from monitoring_batch_identifier import resolve_write_target  # noqa: PLC0415 - same lazy import as _write
     from monitoring_shard_paths import read_paths  # noqa: PLC0415 - a hook path imports this module
 
-    base = Path(data_dir) if data_dir is not None else data_root()
+    # the `data` folder _write uses, also when the process is in a subfolder
+    base = Path(data_dir) if data_dir is not None else resolve_write_target("manual_actions").parents[1]
     rows: list[dict] = []
     for path in read_paths(base, "manual_actions"):
         for line in path.read_text(encoding="utf-8").splitlines():
