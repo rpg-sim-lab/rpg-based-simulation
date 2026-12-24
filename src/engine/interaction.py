@@ -22,7 +22,8 @@ UNKNOWN_ITEM_REJECTION_KEY = "INTERACTION_UNKNOWN_ITEM"
 
 def _interrupted(entity: EntityState, ent_upd: EntityUpdate) -> bool:
     """True when this tick breaks the body's interaction off: it moved, it turned to another target, or it took significant damage (Law 159)."""
-    held, proposed = entity.interaction.target_node_id, ent_upd.interaction.target_node_id
+    held = entity.interaction.target_node_id
+    proposed = ent_upd.interaction.target_node_id if ent_upd.interaction else None
     if ent_upd.moved_this_tick or (proposed is not None and held is not None and proposed != held):
         return True
     damage = ent_upd.combat.damage_taken if ent_upd.combat else 0

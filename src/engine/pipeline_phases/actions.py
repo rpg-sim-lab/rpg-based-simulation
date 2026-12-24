@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Optional, cast
 
 from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
@@ -268,7 +268,7 @@ class ActionRoutingPhase:
             if not entity or not entity.lifecycle.active:
                 continue
 
-            task_upd = ent_upd.task
+            task_upd = cast(TaskUpdate, ent_upd.task)  # actors_with_tasks holds only bodies with a task
             payload = dict(task_upd.payload_set or {})
             action = payload.get("action")
             if not action:
