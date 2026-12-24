@@ -1,4 +1,4 @@
-# tests/engine/test_phase9_stability.py
+# tests/engine/test_long_run_world_stability.py
 import pytest
 from src.core.state import AuthoritativeState, RegionState, EntityState, IdentityComponent, CombatComponent, AptitudeComponent
 from src.core.updates import StateUpdate

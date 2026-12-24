@@ -1,5 +1,5 @@
 """
-tests/integration/domains/cooperation/test_phase7_cooperation_phase.py
+tests/integration/domains/cooperation/test_cooperation_pipeline_phase.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 Integration Tests for orchestrating CooperationPhase.
 """

@@ -1,4 +1,4 @@
-# tests/engine/test_phase8_progression.py
+# tests/engine/test_level_up_and_stat_scaling.py
 import pytest
 from dataclasses import replace
 from src.core.state import AuthoritativeState, EntityState, IdentityComponent, AttributeComponent, CombatComponent, EquipmentComponent, EquipSlot, AptitudeComponent, InventoryComponent

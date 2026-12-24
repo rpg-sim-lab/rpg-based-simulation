@@ -1,4 +1,4 @@
-# tests/perf/test_phase8_world_emergence_budget.py
+# tests/perf/test_world_emergence_budget.py
 import pytest
 import time
 from src.core.builder import V2EntityBuilder

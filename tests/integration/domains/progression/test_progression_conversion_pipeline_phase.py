@@ -1,5 +1,5 @@
 """
-tests/integration/domains/progression/test_phase6_progression_conversion_phase.py
+tests/integration/domains/progression/test_progression_conversion_pipeline_phase.py
 
 Phase 6 — ProgressionConversionPhase tests.
 """

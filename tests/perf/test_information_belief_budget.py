@@ -1,5 +1,5 @@
 """
-tests/perf/test_phase5_information_belief_budget.py
+tests/perf/test_information_belief_budget.py
 
 Phase 5 — Performance budget gate test.
 Benchmarks 100+ entities with strategic unknowns to verify update overhead is strictly <5ms.

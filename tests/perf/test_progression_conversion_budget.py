@@ -1,5 +1,5 @@
 """
-tests/perf/test_phase6_progression_conversion_budget.py
+tests/perf/test_progression_conversion_budget.py
 
 Phase 6 — Performance Budget Gates verification.
 """

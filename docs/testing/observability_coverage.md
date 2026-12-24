@@ -13,10 +13,10 @@ This document outlines the detailed test coverage audit matrix for the Observabi
 
 - **Observability Safety Boundary & Architectural Isolation**:
   - Validates that behavior metrics are isolated from performance-critical memory records and run asynchronously.
-  - Test File: [test_phase19_observability_boundaries.py](file:///home/vboxuser/Work/rpg-based-simulation/tests/architecture/test_phase19_observability_boundaries.py)
+  - Test File: [test_observability_import_boundaries.py](file:///home/vboxuser/Work/rpg-based-simulation/tests/architecture/test_observability_import_boundaries.py)
 - **Feature Flags & Global Controls**:
   - Toggles behavior logging systems safely across engine configurations.
-  - Test File: [test_phase19_observability_feature_flags.py](file:///home/vboxuser/Work/rpg-based-simulation/tests/unit/config/test_phase19_observability_feature_flags.py)
+  - Test File: [test_observability_mode_flags.py](file:///home/vboxuser/Work/rpg-based-simulation/tests/unit/config/test_observability_mode_flags.py)
 - **Non-Blocking Bounded Queue**:
   - Verifies event buffering, lockless multi-producer single-consumer emission, and drop safety under backpressure.
   - Test File: [test_bounded_observability_queue.py](file:///home/vboxuser/Work/rpg-based-simulation/tests/unit/observability/stream/test_bounded_observability_queue.py)

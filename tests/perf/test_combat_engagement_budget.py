@@ -1,5 +1,5 @@
 """
-tests/perf/test_phase4_combat_engagement_budget.py
+tests/perf/test_combat_engagement_budget.py
 
 Phase 4 — Bounded performance budget gate tests.
 Benchmarks 100+ entities with sensory range evaluation to ensure <5ms update overhead.

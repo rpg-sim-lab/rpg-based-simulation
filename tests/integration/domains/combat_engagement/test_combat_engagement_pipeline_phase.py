@@ -1,5 +1,5 @@
 """
-tests/integration/domains/combat_engagement/test_phase4_combat_engagement_phase.py
+tests/integration/domains/combat_engagement/test_combat_engagement_pipeline_phase.py
 
 Phase 4 — CombatEngagementPhase integration tests.
 Verifies sensory range triggers, target limits, and performance skips.

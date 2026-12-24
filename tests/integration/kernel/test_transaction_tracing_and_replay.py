@@ -1,4 +1,4 @@
-# tests/engine/test_phase10_replay.py
+# tests/engine/test_transaction_tracing_and_replay.py
 import pytest
 from src.core.state import AuthoritativeState, EntityState, ResourceNodeState
 from src.core.updates import StateUpdate, EntityUpdate, ResourceTransferIntent, ItemStack

@@ -99,7 +99,7 @@ code bug — `PRESSURE`/`DEGRADED` sampling is working as designed.
    law), `tests/unit/observability/test_event_recorder.py` and
    `tests/unit/observability/test_observability_hardening.py` (`EventRecorder`/backpressure),
    `tests/integration/observability/test_observability_queue_degradation.py` (mode transitions
-   under real load), `tests/architecture/test_phase19_observability_boundaries.py` (hot-path
+   under real load), `tests/architecture/test_observability_import_boundaries.py` (hot-path
    isolation rules — see `observability_hot_path_safety_contract.md` §§1-4 for what's forbidden in
    the hot path).
 

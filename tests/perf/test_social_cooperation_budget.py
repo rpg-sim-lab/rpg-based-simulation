@@ -1,5 +1,5 @@
 """
-tests/perf/test_phase7_social_cooperation_budget.py
+tests/perf/test_social_cooperation_budget.py
 ───────────────────────────────────────────────────────────────────────────────
 Phase 7 Performance and Strategic Budget Tests.
 """

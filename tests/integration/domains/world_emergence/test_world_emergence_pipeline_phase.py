@@ -1,4 +1,4 @@
-# tests/integration/domains/world_emergence/test_phase8_world_emergence_phase.py
+# tests/integration/domains/world_emergence/test_world_emergence_pipeline_phase.py
 import pytest
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, RegionState
