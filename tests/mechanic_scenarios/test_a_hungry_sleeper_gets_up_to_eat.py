@@ -80,25 +80,33 @@ def _assert_got_up_and_ate_at_the_bush(trace):
     assert max(abs(meals[0][1][0] - BUSH.position[0]), abs(meals[0][1][1] - BUSH.position[1])) <= 1, f"it did not eat at the bush: {meals[0]}"
 
 
+def _assert_stays_in_bed(trace):
+    resting = [row for row in trace if row[5] == ProjectStatus.ACTIVE]
+    assert resting and all(row[0] == INN_ID for row in resting), f"below the hunger onset it stays in bed: {trace[-1]}"
+
+
 @pytest.mark.parametrize("species", LODGERS)
 def test_a_hungry_inn_lodger_gets_up_and_eats(species):
     run = _run(species, lodges=True)
 
     _assert_got_up_and_ate_at_the_bush(run.treatment.trace)
-    assert all(row[0] == INN_ID for row in run.control.trace if row[5] == ProjectStatus.ACTIVE), "below the hunger onset it stays in bed"
+    _assert_stays_in_bed(run.control.trace)
 
 
-def test_a_hungry_lodger_in_a_home_gets_up_and_eats():
-    run = _run("human", lodges=True, bed="home")
+@pytest.mark.parametrize("species", LODGERS)
+def test_a_hungry_lodger_in_a_home_gets_up_and_eats(species):
+    run = _run(species, lodges=True, bed="home")
 
     _assert_got_up_and_ate_at_the_bush(run.treatment.trace)
+    _assert_stays_in_bed(run.control.trace)
 
 
 def test_a_hungry_rough_sleeper_gets_up_and_eats():
     run = _run("human", lodges=False)
 
     _assert_got_up_and_ate_at_the_bush(run.treatment.trace)
-    assert all(row[1] == run.control.trace[0][1] for row in run.control.trace if row[5] == ProjectStatus.ACTIVE), "below the hunger onset it sleeps where it is"
+    resting = [row for row in run.control.trace if row[5] == ProjectStatus.ACTIVE]
+    assert resting and all(row[1] == run.control.trace[0][1] for row in resting), "below the hunger onset it sleeps where it is"
 
 
 def test_a_hungry_lodger_with_no_known_food_and_no_gold_keeps_its_bed_and_rests():

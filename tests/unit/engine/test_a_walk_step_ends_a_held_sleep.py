@@ -73,3 +73,9 @@ def test_a_collapsed_body_at_the_line_still_sleeps_and_below_it_may_walk():
 
     assert at_line.task.payload_set["action"] == "SLEEP"
     assert below.navigation.target_set == FAR and _ends_the_sleep(below)
+
+
+def test_a_step_that_has_arrived_walks_nowhere_and_ends_no_sleep():
+    update = _decision(_objective(at=AT, target="11"))
+
+    assert not _ends_the_sleep(update)

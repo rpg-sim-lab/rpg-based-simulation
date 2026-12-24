@@ -156,7 +156,7 @@ def _end_held_sleep(entity: "EntityState", update: Optional[EntityUpdate]) -> Op
     without this the held task stands, the body counts as resting and a lodger's destination is stripped (`lodging.suppress_stayer_movement`)."""
     if update is None or update.task is not None or update.navigation is None or update.navigation.target_set is None:
         return update
-    if entity.task.payload.get("action") not in SLEEP_ACTIONS:
+    if entity.task.payload.get("action") not in SLEEP_ACTIONS or has_arrived(entity.navigation.position, update.navigation.target_set):
         return update
     return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
 
