@@ -165,21 +165,50 @@ def test_a_hit_sleeper_with_an_enemy_beside_it_still_acts_on_the_wake_tick():
     assert acts not in (None, "REST", "SLEEP") or moves not in (None, FAR), update
 
 
+SERVED = {"action": "REST", "target_id": BED_ID, "outcome": "SUCCESS"}
+
+
+def _at_the_bed(status, *, gold=30, payload=SERVED, lodged=True, debt=90.0):
+    body = _sleeper(_objective(target=str(BED_ID)), goal=GoalKind.FATIGUE, debt=debt, payload=payload, hunger=0.0)
+    project = body.strategic.projects["p1"]
+    project = replace(project, objectives=[replace(project.objectives[0], status=status)])
+    return replace(body, navigation=replace(body.navigation, position=FAR, lodged_in=BED_ID if lodged else None), inventory=replace(body.inventory, gold=gold),
+                   strategic=replace(body.strategic, projects={"p1": project}))
+
+
+def _step(body):
+    state = _state([body], WAKE_TICK)
+    return TacticalDecisionSystem.evaluate_entity_intent(state.to_readonly(), state.entities[1], [], 0.0)
+
+
+def _rest_act(update):
+    return update.task is not None and update.task.payload_set.get("action") == "REST"
+
+
+@pytest.mark.parametrize("status", [ObjectiveStatus.RESOLVED, ObjectiveStatus.ACTIVE])
 @pytest.mark.parametrize("gold", [0, 30])
-def test_a_lodger_keeps_the_rest_it_paid_for_and_starts_one_only_when_it_holds_none(gold):
-    def decide(payload):
-        body = _sleeper(_objective(target=str(BED_ID)), goal=GoalKind.FATIGUE, debt=90.0, payload=payload, hunger=0.0)
-        project = body.strategic.projects["p1"]
-        resolved = replace(project, objectives=[replace(project.objectives[0], status=ObjectiveStatus.RESOLVED)])
-        body = replace(body, navigation=replace(body.navigation, position=FAR, lodged_in=BED_ID), inventory=replace(body.inventory, gold=gold),
-                       strategic=replace(body.strategic, projects={"p1": resolved}))
-        state = _state([body], WAKE_TICK)
-        return TacticalDecisionSystem.evaluate_entity_intent(state.to_readonly(), state.entities[1], [], 0.0)
+def test_a_lodger_keeps_the_served_rest_it_holds(status, gold):
+    update = _step(_at_the_bed(status, gold=gold))
 
-    holding, without = decide({"action": "REST", "target_id": BED_ID, "outcome": "SUCCESS"}), decide({})
+    assert update.task is None and (update.strategic is None or not update.strategic.projects_add_or_update)  # no new act, no way-closed end
 
-    assert holding.task is None
-    if gold:
-        assert without.task is not None and without.task.payload_set["action"] == "REST"
-    else:
-        assert without.task is None  # no rest held and no price: none is started
+
+def test_the_same_body_not_lodged_or_holding_an_unserved_rest_is_given_one():
+    assert _rest_act(_step(_at_the_bed(ObjectiveStatus.ACTIVE, lodged=False)))
+    assert _rest_act(_step(_at_the_bed(ObjectiveStatus.RESOLVED, payload={"action": "REST", "target_id": BED_ID})))
+
+
+def test_a_lodger_with_an_active_rest_objective_still_ends_its_project_once_rested():
+    body = _at_the_bed(ObjectiveStatus.ACTIVE, payload={"action": "REST", "target_id": BED_ID}, debt=20.0)
+    k = kernel([body], extra_buildings={BED_ID: BuildingState(id=BED_ID, kind="home", position=FAR, functional=True, beds=1)})
+    try:
+        seen = []
+        for _ in range(400):
+            k.tick_once()
+            e = k._state.entities[1]
+            project = e.strategic.projects.get("p1")
+            seen.append((k._state.tick, e.navigation.lodged_in, None if project is None else project.status, round(e.biological.sleep_debt, 1), e.inventory.gold))
+        assert any(row[1] == BED_ID for row in seen), "non-vacuity: never lodged"
+        assert seen[-1][2] != ProjectStatus.ACTIVE, seen[::40]
+    finally:
+        k.shutdown()

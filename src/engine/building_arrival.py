@@ -105,6 +105,9 @@ def building_arrival_update(state: Any, entity: Any, project: Any, building_id: 
         return _hunger_arrival(state, entity, project, building_id)
     if kind == "fatigue":
         building = state.buildings.get(building_id)
+        held = entity.task.payload
+        if entity.navigation.lodged_in == building_id and held.get("action") == "REST" and held.get("target_id") == building_id and held.get("outcome") == "SUCCESS":
+            return EntityUpdate(entity_id=entity.id)  # the served rest stands: a new REST act would claim the bed, and charge for it, again
         if no_bed_for(state, entity, building):
             # F3: the bed is taken, or the subject can no longer pay it (the one shared bed-refusal predicate): no REST on the reach tile, the project ends with the typed way-closed end and the subject re-decides.
             return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)], current_project_id_set="", current_objective_id_set=""))

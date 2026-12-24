@@ -150,9 +150,6 @@ def _continue_lodged_rest(state: "AuthoritativeState", entity: "EntityState", pr
     inn = entity.navigation.lodged_in
     if inn is None or obj.status != ObjectiveStatus.RESOLVED or str(getattr(project.kind, "value", project.kind)).lower() != "fatigue":
         return None
-    held = entity.task.payload
-    if held.get("action") == "REST" and held.get("target_id") == inn and held.get("outcome") == "SUCCESS":
-        return EntityUpdate(entity_id=entity.id)  # the served rest stands: a new REST act would claim the bed, and charge for it, again
     return building_arrival_update(state, entity, project, inn)
 
 

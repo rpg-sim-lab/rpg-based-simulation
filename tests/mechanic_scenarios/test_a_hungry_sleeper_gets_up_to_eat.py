@@ -7,6 +7,7 @@ from src.ai.goals.base import GoalRegistry
 from src.core.cognition import KnownPlace, PlaceSign
 from src.core.state import BuildingState, ResourceNodeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.interruption import wakes_now
 from src.engine.known_places import with_known_places
 from src.engine.service_prices import REST_PRICE_GOLD
 from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
@@ -173,40 +174,50 @@ def _rest_wins(state, arm) -> bool:
     return e.navigation.lodged_in == INN_ID
 
 
+def _wake_row(state):
+    e = state.entities[1]
+    project = e.strategic.projects.get(e.strategic.current_project_id or "")
+    resting = project is not None and str(getattr(project.kind, "value", project.kind)).lower() == "fatigue" and project.status == ProjectStatus.ACTIVE
+    return wakes_now(e, state.tick), e.biological.hunger >= PRESSING, resting
+
+
+def _rests_again_after_a_wake(rows):
+    """On some tick the body is woken, and after that tick's pass it still has, or has again, an active rest project while its hunger is pressing."""
+    return any(woken and rows[tick + 1][1] and rows[tick + 1][2] for tick, (woken, _, _) in rows.items() if tick + 1 in rows)
+
+
 @pytest.mark.parametrize("bed", ["inn", "home"])
 def test_a_woken_lodger_that_picks_rest_again_sleeps_unbroken(bed):
     def staged(hunger):
         return _staged("human", lodges=True, bed=bed, hunger=hunger, food=False, debt=TIRED, gold=0)
 
-    chosen = []
+    chosen = {}
 
     def row(state):
-        e = state.entities[1]
-        chosen.append((e.biological.hunger >= PRESSING, e.strategic.current_project_id or ""))
+        chosen[state.tick] = _wake_row(state)
         return _bed_row(state)
 
     run = run_with_control(lambda: staged(PRESSING), ticks=100, observe=row, trace=row, stage_treatment=lambda state: state,
                            stage_control=lambda _: staged(MILD), check_setup=_rest_wins)
 
-    assert any(pressing and project.startswith("proj_fatigue") for pressing, project in chosen), "no rest was chosen again after a wake"
+    assert _rests_again_after_a_wake(chosen), "no rest was kept or chosen again after a wake"
     assert run.treatment.trace == run.control.trace, next((a, b) for a, b in zip(run.treatment.trace, run.control.trace) if a != b)
 
 
 @pytest.mark.parametrize("bed", ["inn", "home"])
 def test_a_woken_lodger_with_gold_that_picks_rest_again_pays_no_second_time(bed):
     purse = 3 * REST_PRICE_GOLD
-    chosen = []
+    chosen = {}
 
     def row(state):
-        e = state.entities[1]
-        chosen.append((e.biological.hunger >= PRESSING, e.strategic.current_project_id or ""))
+        chosen[state.tick] = _wake_row(state)
         return _bed_row(state)
 
     run = run_with_control(lambda: _staged("human", lodges=True, bed=bed, hunger=PRESSING, food=False, debt=TIRED, gold=purse), ticks=100, observe=row, trace=row,
                            stage_treatment=lambda state: state,
                            stage_control=lambda _: _staged("human", lodges=True, bed=bed, hunger=MILD, food=False, debt=TIRED, gold=purse), check_setup=_rest_wins)
 
-    assert any(pressing and project.startswith("proj_fatigue") for pressing, project in chosen), "no rest was chosen again after a wake"
+    assert _rests_again_after_a_wake(chosen), "no rest was kept or chosen again after a wake"
     trace = run.treatment.trace
     changed = next((r for r in trace if r[0] != INN_ID or r[3] != purse or r[4] != trace[0][4]), None)
     assert changed is None, f"the paid rest did not stand: {trace[0]} -> {changed}"
