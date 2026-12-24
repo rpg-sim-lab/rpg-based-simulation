@@ -9,7 +9,10 @@ import ast
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-OBSERVERS = ("src/observability/cause_record.py", "src/observability/tick_facts.py", "src/ai/goals/food_observation.py")
+OBSERVERS = ("src/observability/cause_record.py", "src/observability/tick_facts.py", "src/ai/goals/food_observation.py",
+             # the review record (TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE) and the writer both records share
+             "src/observability/review_record.py", "src/observability/review_record_rows.py", "src/observability/row_file.py")
+RUN_RECORDS = ("src.observability.cause_record", "src.observability.review_record", "src.observability.review_record_rows", "src.observability.row_file")
 BEHAVIOUR_PACKAGES = ("src/ai", "src/engine", "src/systems")
 FOOD_OBSERVER = "src.ai.goals.food_observation"
 APPLYING = ("src.engine.apply", "src.engine.apply_plan", "src.engine.executor", "src.engine.kernel")
@@ -107,6 +110,16 @@ def _importers_of_food_observer(root: Path, packages: tuple[str, ...]) -> tuple[
     return offenders, scanned
 
 
+def _importers_of_run_records(root: Path, packages: tuple[str, ...]) -> tuple[list[str], int]:
+    offenders, scanned = [], 0
+    for package in packages:
+        for path in sorted((root / package).rglob("*.py")):
+            scanned += 1
+            if any(_under(i, RUN_RECORDS) for i in _imports(path, root)):
+                offenders.append(path.relative_to(root).as_posix())
+    return offenders, scanned
+
+
 def _live_state_arguments(source: str) -> list[str]:
     """Calls into the food observer that are handed ``current`` positionally or by keyword."""
     tree = ast.parse(source)
@@ -150,6 +163,20 @@ def test_no_module_under_ai_engine_or_systems_imports_the_food_observer():
     for package in BEHAVIOUR_PACKAGES:
         assert any((REPO_ROOT / package).rglob("*.py")), package
     assert offenders == []
+
+
+def test_no_module_under_ai_engine_or_systems_imports_a_run_record():
+    """Decision and simulation code never reads the run records or their writer: they are outputs only."""
+    offenders, scanned = _importers_of_run_records(REPO_ROOT, BEHAVIOUR_PACKAGES)
+    assert scanned > 100, f"only {scanned} files scanned under {REPO_ROOT}"
+    assert offenders == []
+
+
+def test_control_an_import_of_a_run_record_is_caught(tmp_path):
+    root = _tree(tmp_path, {"src/engine/x.py": "from src.observability.review_record import ReviewRecord\n",
+                            "src/ai/y.py": "from src.observability import review_record_rows\n", "src/systems/z.py": "import os\n"})
+    offenders, scanned = _importers_of_run_records(root, BEHAVIOUR_PACKAGES)
+    assert sorted(offenders) == ["src/ai/y.py", "src/engine/x.py"] and scanned == 3
 
 
 def test_the_record_hands_the_food_observer_only_the_prior_state():

@@ -93,14 +93,20 @@ class RowFile:
                     logger.exception("%s: a row could not be written", self._log_label)
                 self.write_failures += 1
 
-    def close(self, footer: Dict[str, Any]) -> None:
-        """Stop the worker, write what is still queued, then the footer with the writer's counts as the last line, and close the file."""
+    def close(self, footer: Dict[str, Any], discard_queued: bool = False) -> None:
+        """Stop the worker, write what is still queued (or, with ``discard_queued``, count it as dropped), then the footer with the writer's counts as
+        the last line, and close the file."""
         self._worker.stop()
+        discarded = 0
         for row in self.queue.drain():
-            self._write(row)
+            if discard_queued:
+                discarded += 1
+            else:
+                self._write(row)
         with self._lock:
             self._closed = True
-            footer.update(rows_enqueued=self.enqueued, rows_written=self.written, write_failures=self.write_failures, dropped=self.queue.dropped_count)
+            footer.update(rows_enqueued=self.enqueued, rows_written=self.written, write_failures=self.write_failures,
+                          dropped=self.queue.dropped_count + discarded)
             try:
                 self._file.write(json.dumps(footer, sort_keys=True) + "\n")
             finally:

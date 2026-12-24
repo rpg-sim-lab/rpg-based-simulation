@@ -108,3 +108,14 @@ def test_a_taken_name_gets_the_next_suffix(tmp_path):
     first.close({"type": "footer"})
     second.close({"type": "footer"})
     assert first.path.endswith("rows.jsonl") and second.path.endswith("rows_2.jsonl")
+
+
+def test_a_close_that_discards_the_queued_rows_counts_them_as_dropped_and_the_footer_is_still_the_last_line(tmp_path):
+    rows = _file(tmp_path)
+    rows._worker.stop()  # nothing drains: every pushed row is still queued at close
+    assert all(rows.push({"seq": seq}) for seq in range(3))
+    rows.close({"type": "footer", "reason": "size_cap"}, discard_queued=True)
+    lines = _lines(rows.path)
+    assert len(lines) == 1 and lines[0].endswith("\n")
+    footer = json.loads(lines[0])
+    assert footer["dropped"] == 3 and footer["rows_enqueued"] == 3 and footer["rows_written"] == 0 and footer["reason"] == "size_cap"

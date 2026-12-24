@@ -1,6 +1,7 @@
 # Compliance IDs: CLI-001, INFRA-013, INFRA-014, INFRA-017, INFRA-018, INFRA-020, INFRA-031, INFRA-050, INFRA-051, INFRA-059, INFRA-061, INFRA-066, INFRA-070
 from __future__ import annotations
 import argparse
+import os
 import sys
 import logging
 import time
@@ -41,6 +42,7 @@ def _build_parser():
     cli.add_argument("--replay", type=str, default=None)
     cli.add_argument("--world", type=str, default=None, help="Name of custom world specification folder to load and compile")
     cli.add_argument("--log-level", type=str, default="INFO")
+    _add_review_record_flag(srv, cli)
 
     # Inspect mode
     insp = sub.add_parser("inspect", help="Inspect entity state")
@@ -186,10 +188,22 @@ def _build_parser():
 
 
 
+def _add_review_record_flag(*commands: argparse.ArgumentParser) -> None:
+    for command in commands:
+        command.add_argument("--review-record", action="store_true", help="Write where every body is each tick to data/runs/<run_id>/review_record.jsonl")
+
+
+def _switch_review_record(args: argparse.Namespace) -> None:
+    """``--review-record`` switches the review record on for this process before any kernel is built, so each reset of the live server writes its own file."""
+    if args.review_record:
+        os.environ["OBS_REVIEW_RECORD"] = "1"
+
+
 def _run_cli(args):
     # Setup logging
     from src.logging.formatter import setup_v2_logging
     setup_v2_logging(level=args.log_level, json_format=args.json_logs)
+    _switch_review_record(args)
     
     from src.config.loader import ConfigLoader
     cli_overrides = {
@@ -273,6 +287,7 @@ def _run_serve(args):
     # Setup logging
     from src.logging.formatter import setup_v2_logging
     setup_v2_logging(level=args.log_level, json_format=args.json_logs)
+    _switch_review_record(args)
     
     cli_overrides = {
         "max_worker_count": args.workers,

@@ -127,3 +127,12 @@ If the added mean tick cost is above 2%, rpg-planner-ubuntu is told before the P
 - Commit 1: `removal_fact` does not require the body to be alive in `prior`. The cause record writes a REMOVED row for every body gone with no death record, alive or not, and only its `removed_alive` counter reads alive; keeping the output identical needs the wider rule.
 - Commit 1: `DeathFact.killer` is set only when the attacker is in `prior`. The cause record's fallback to an attacker it saw on an earlier tick is its own memory, so it stays in the cause record.
 - Commit 1: `RowFile` also takes `byte_cap` (default None) and exposes `bytes_written` and `stopped`, as the dispatch asked; nothing reads `stopped` yet.
+- Commit 2: `RowFile.close` takes `discard_queued`; the review record's size-cap close uses it, so the rows still queued count as `dropped` (approval point 1) and the footer stays the last whole line.
+- Commit 2: a `key` row also holds a body on its death tick (alive false, hp 0), as a tick row would; the plan said "every living body". Without it a body dying on a key tick would have no row with the place it fell. The reader rule is unchanged: a body missing from a key is gone.
+- Commit 2: within a tick the order is body rows, then marks, then the tick or key row (the plan named marks then the tick row; a new body's `body` row comes first so a mark never names an id the reader has not met).
+- Commit 2: the header has no `world_id`: the state carries none (the plan said "if the state has one"); the run manifest has it. The doc says so.
+- Commit 2: a raise in `observe` also uses up one `seq`, so the hole shows as a missing seq as well as a missing tick.
+- Commit 2: the death mark's `killer` is the attacker's id only (the body row gives its kind); `gone` carries `last_attacker`.
+- Commit 2: the real-kernel arrival is a staged wolf pregnancy due at the first births check; the death is the world's own first death in 40 ticks (a staged starving body at 1 hp did not die within the run: the starving drain is slow by design). The staged hazard, hunger and combat deaths are the unit test's.
+- Commit 2: `EventRecorder.for_run` closes an already open cause record when the review record refuses to start, so a raise still leaves no thread.
+- Commit 2: the criterion-11 fixture was written with `keyframe_every_ticks` 20 (keys at 0, 20, 40 in 40 ticks), not the shipped 100, so the reader tickets get more than one key in a small file.

@@ -1,0 +1,79 @@
+---
+status: active
+layer: observability
+authority: P1
+audience: developer
+---
+
+# Review record
+
+One file per run that says **where every body is on every tick**: its place, target, movement mode, lodging, gold, hp, whether it is alive, its work and its goal, with marks for arrivals, deaths and fights. The review page, the text timeline and the follow-a-live-run view read it (TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE).
+
+The record is an **observation output, not simulation state**. It reads the state before a tick, the state after it and the tick's update, writes nothing to any of them, and is not hashed or checkpointed. Nothing in the simulation reads it. Its clock is the tick; it writes no wall-clock value.
+
+Replay chunks cannot feed it: the kernel emits nothing while the governor is in SURVIVAL. The review record runs on the cause record's per-tick hook (`EventRecorder.observe_causes`), which the kernel calls on every tick, in every governor mode and every observability mode, OFF included.
+
+## Switch, file and settings
+
+- Off by default. On when `OBS_REVIEW_RECORD` (or the `SIM_` or `RPG_` prefixed name) is `1`, `on` or `true`, or with `--review-record` on the `cli` and `serve` commands (the flag sets that value for the process, so each reset of the live server writes its own file).
+- The file is `data/runs/<run_id>/review_record.jsonl` (`RunArtifactRepository.resolve_path(run_id, "review_record")`), in the run folder the kernel uses in every observability mode. It is deleted with the run folder.
+- One record per kernel: two kernels in one process write two files. It closes at kernel shutdown, or at the size cap.
+- Settings in `config/simulation_quality/review_record.yaml`: `keyframe_every_ticks` (100) and `size_cap_mb` (200), positive integers. A missing or invalid file, or a run with no folder, raises when the kernel is built, before tick 0.
+
+## Rows
+
+JSON lines with sorted keys. Every row has `seq` (0, 1, 2, ... with no gap when nothing was lost) and `t` (the tick). Within a tick: body rows, then marks, then the tick row (or a key row on a key tick).
+
+| type | when | what it holds |
+|---|---|---|
+| `header` | first | `schema` (1), `run_id`, `seed`, `keyframe_every`, `world`: terrain, buildings, nodes and places as they were at the start |
+| `body` | a body first seen | `id`, `kind`, `occupation`, `max_hp`, `birth_tick`, `parents` |
+| `key` | after the header (at the start tick, from the state before the first tick), every `keyframe_every` ticks, and after any loss | `mode` and `bodies`: the full fields of every living body, and of a body on its death tick |
+| `tick` | every other tick, even with no change | `bodies`: per body id, only the fields that changed; `mode` only when the governor mode changed |
+| `mark` | as below | `kind` and its fields |
+| `footer` | close | `t`, `seq`, `rows_enqueued`, `rows_written`, `dropped`, `errors`, `write_failures`, `keys_forced`, `reason` (`shutdown` or `size_cap`) |
+
+Body fields: `position` and `target` (`[x, y]`, target null with none), `movement_mode`, `lodged_in` (building id or null), `gold`, `hp`, `max_hp`, `alive`, `work_kind`, `goal`. `goal` is null with no current project, else `{project_kind, objective_kind, target_body}`: the current project's kind and its active objective's kind and target body (null when the objective has none). A float that is a whole number is written as an integer. `mode` is the governor mode by name (`NORMAL`, `CONSTRAINED`, `DEGRADED`, `SURVIVAL`).
+
+Terrain: `{width, height, names, runs}`, row-major from tile (0, 0); `runs` is a flat list of a name index then a run length; index -1 is a tile with no terrain.
+
+Marks:
+
+- `arrival`: a body not in the state before the tick. `how` is the source the update declares (`StateUpdate.entity_spawn_sources`): `{kind: BIRTH, parents}`, `{kind: AUTHORED_ARRIVAL, rule_kind, rule_id}` or `{kind: RISEN, source_corpse, original_body}`, else `"unknown"`. It is never inferred from place or faction.
+- `death`: a body's death record appears (`death_fact`): `cause`, `hazard_kind`, `last_attacker`, `killer` (set only for a COMBAT or DEFEAT death whose attacker was in the state before the tick).
+- `gone`: a body alive before the tick, absent after it, with no death record (`removal_fact`): `last_attacker`. Nothing fills `entities_remove` today.
+- `fight`: every entity-on-entity combat hit of the tick (`tick_facts.attacks`, the gate's attack rows): `attacker`, `victim`, `outcome` (`hit` or `kill`), `damage`.
+
+On its death tick a body's changed fields are written as for any body (`hp` 0, `alive` false, at the place it fell); after that tick it gets no field rows. A `gone` body gets none after its mark.
+
+**Forward compatibility.** Readers ignore unknown row types, unknown mark kinds and unknown fields. `schema` goes up only for a change that breaks readers (for example a new shape of `goal`), so a later `trade` or `building` mark is additive.
+
+## Loss and the reader rule
+
+- If a row cannot be queued (the queue is full), or observing a tick raises, the next observed tick writes a full `key` instead of a delta, counted in `keys_forced`. A raise is logged once and counted in `errors`; it never reaches the tick, and it uses up one `seq`.
+- A row not queued still uses its `seq`. So a loss shows as a missing `seq`, a missing tick, or both.
+- **Reader rule**: a missing `seq` or tick is a gap. Drop the deltas from the hole to the next key and show a gap, never a jump. **A body missing from a key is gone** (dead or removed), not standing still. After a tick row, a body whose `alive` is false, or which has a `gone` mark, is no longer followed.
+- Write failures happen on the writer thread and are counted in the footer only.
+- A run with no tick has only a footer.
+
+## Size cap
+
+The writer thread counts the bytes it writes; when they pass `size_cap_mb` it sets a flag. The simulation thread only reads that flag, at the start of the next tick: when it is set the record writes its footer with reason `size_cap` (the last whole line), counts the rows still queued as `dropped`, and records nothing more for that kernel. The file may pass the cap by the rows written between the flag and that tick.
+
+At about 100 MB an hour for a live server with about 100 bodies, the default cap ends a live record after about 2 hours. A reader of a live run sees the `size_cap` footer as designed, not as a defect.
+
+## Tick cost and the hash promise
+
+Per tick the record reads about 10 fields per living body, compares them with the last written values, builds one dict and queues it; JSON encoding and the file write happen on the writer thread. Writing to the record counts as tick time, and the governor reads tick time. So **equal state hashes with the record on and off are promised only for pinned or audit runs** (pinned governor, sequential executor, audit mode), which a real-kernel test holds in mode OFF and LIGHT. The cost is measured on a gate world and reported in the ticket's PR.
+
+## Limits
+
+- Buildings and nodes that change after the start are not recorded; the header holds them as they were at the start.
+- Goal scores, beliefs, inventory items and trades are not recorded; a change in gold shows, the trade does not.
+- The state carries no world id, so the header has none; the run manifest has it.
+
+## Design
+
+- Modules (`src/observability`): `review_record.py` (the observer: `ReviewRecord.open_for`, `observe`, `close`), `review_record_rows.py` (pure: `body_fields`, `goal_of`, `body_facts`, `arrival_how`, `static_world`; the one place that knows where the goal lives), the shared writer `row_file.py` and the death logic in `tick_facts.py`, both shared with the cause record (`cause_record.md`).
+- An architecture test checks that the record writes no field of any state it is given and that no module under `src/ai`, `src/engine` or `src/systems` imports it.
+- A file from a real run is kept for the reader tickets at `tests/fixtures/review_record/frontier_living_world_42.jsonl`.
