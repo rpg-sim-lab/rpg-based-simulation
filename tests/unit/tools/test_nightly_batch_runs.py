@@ -42,7 +42,7 @@ def test_the_config_is_twelve_worlds_on_two_seeds_and_the_harness_reads_it():
 
     config = load_config(ROOT / runs.CONFIG)
     assert list(config.seeds) == SEEDS and config.ticks == 7200
-    assert len(set(config.worlds)) == 12 and "hero_guild_routing" not in config.worlds
+    assert len(set(config.worlds)) == 12 and "wilderness_survival" not in config.worlds
     assert set(runs.load_settings(ROOT / runs.CONFIG)["known_losses"]) <= set(config.worlds)
 
 

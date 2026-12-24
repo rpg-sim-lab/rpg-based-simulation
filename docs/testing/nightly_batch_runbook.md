@@ -36,7 +36,8 @@ change nothing else. File no new balance ticket for them.
 
 ## Worlds
 
-`hero_guild_routing` is the spare. A world whose cell does not fit the 3,000 s limit is replaced by it, after asking rpg-planner.
+`wilderness_survival` (animals only, no people) is the spare. A world whose cell does not fit the 3,000 s limit is replaced by it, after asking
+rpg-planner. `hero_guild_routing` (16 people, 31 bodies) has not been measured in the batch yet.
 
 ## Dispatches
 

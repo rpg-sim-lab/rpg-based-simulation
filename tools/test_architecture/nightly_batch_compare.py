@@ -6,7 +6,7 @@ alarms. The alarms need no comparison: a cell that crashed, a person eating from
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 SCHEMA = "nightly-batch/v1"
 REMOVED = "REMOVED"

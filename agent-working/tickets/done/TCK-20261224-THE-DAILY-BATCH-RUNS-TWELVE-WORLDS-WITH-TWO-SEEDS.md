@@ -100,29 +100,44 @@ Revert the PR: the batch goes back to 3 worlds x 8 seeds.
   t-test and the spread table are removed. Deaths, extinctions and person-days are one table; known losses are listed from the config.
 - One job per world holds both seeds. The last good batch must hold the same world and seed cells; the 3-world batches are never compared.
 - The behaviour kit's default test marker is `not slow and not extra_slow`; a job config can set `not extra_slow`.
-- `hero_guild_routing` stays the spare; no world needed it.
+- After run 51546643261, `wilderness_survival` (no people at all) was swapped for `hero_guild_routing` (16 people, 31 bodies, read from its
+  resolved world file), agreed by rpg-planner. The 24 cells below are that run's, with the old set. `hero_guild_routing` is not measured yet; the
+  larger worlds, with up to 68 bodies, fit the 3,000 s limit. If it does not fit, `wilderness_survival` comes back and is the spare.
 - Push of `testing-daily-batch`, PR #1280 and the branch dispatch: decided by testing-planner (plan approval, 2026-12-24).
 
 ## Test Summary
 CI on PR #1280 at 388c15805: 22 checks passed, 5 skipped. Branch dispatch 51546643261 at the same commit (2026-12-24, 08:34Z to 09:14Z):
 24 of 24 cells ran, report green, "nothing to compare with yet". Longest cell 1228 s of the 3000 s limit; longest job 21 minutes.
 
-| world | wall s, seeds 42 / 43 | species with no body left, seeds 42 / 43 |
-|---|---|---|
-| crowded_frontier | 233 / 281 | goblin / none |
-| frontier_extended | 592 / 977 | elf, human, orc, small_plant_eater, wolf / elf, goblin, orc, small_plant_eater |
-| frontier_living_world | 537 / 1228 | human, small_plant_eater, wolf / goblin, small_plant_eater |
-| frontier_marches | 935 / 1081 | goblin, human, small_plant_eater, spider / goblin, orc, small_plant_eater |
-| generated_frontier_3_42 | 283 / 588 | goblin, orc / orc |
-| highland_traverse | 44 / 67 | human, wolf / human, wolf |
-| lifecycle_full_coverage_world | 469 / 396 | orc, small_plant_eater / orc, small_plant_eater |
-| resource_dense_basin | 425 / 368 | spider / orc |
-| sandbox_world | 553 / 640 | small_plant_eater / small_plant_eater |
-| swamp_border_world | 1063 / 729 | small_plant_eater / small_plant_eater |
-| urban_political | 221 / 298 | none / none |
-| wilderness_survival | 221 / 190 | small_plant_eater / small_plant_eater |
+| world | seed | people's deaths | all deaths | person-days | species with no body left | wall s |
+|---|---|---|---|---|---|---|
+| crowded_frontier | 42 | 28 | 29 | 57.9 | goblin | 233 |
+| crowded_frontier | 43 | 33 | 33 | 57.2 | none | 281 |
+| frontier_extended | 42 | 36 | 56 | 35.4 | elf, human, orc, small_plant_eater, wolf | 592 |
+| frontier_extended | 43 | 34 | 45 | 48.5 | elf, goblin, orc, small_plant_eater | 977 |
+| frontier_living_world | 42 | 32 | 58 | 16.9 | human, small_plant_eater, wolf | 537 |
+| frontier_living_world | 43 | 18 | 41 | 47.5 | goblin, small_plant_eater | 1228 |
+| frontier_marches | 42 | 42 | 71 | 29.3 | goblin, human, small_plant_eater, spider | 935 |
+| frontier_marches | 43 | 33 | 52 | 51.7 | goblin, orc, small_plant_eater | 1081 |
+| generated_frontier_3_42 | 42 | 37 | 47 | 23.9 | goblin, orc | 283 |
+| generated_frontier_3_42 | 43 | 30 | 36 | 64.9 | orc | 588 |
+| highland_traverse | 42 | 13 | 18 | 5.2 | human, wolf | 44 |
+| highland_traverse | 43 | 13 | 25 | 5.1 | human, wolf | 67 |
+| lifecycle_full_coverage_world | 42 | 17 | 27 | 65.8 | orc, small_plant_eater | 469 |
+| lifecycle_full_coverage_world | 43 | 24 | 32 | 37.0 | orc, small_plant_eater | 396 |
+| resource_dense_basin | 42 | 3 | 8 | 54.4 | spider | 425 |
+| resource_dense_basin | 43 | 12 | 17 | 33.4 | orc | 368 |
+| sandbox_world | 42 | 0 | 8 | 40.8 | small_plant_eater | 553 |
+| sandbox_world | 43 | 0 | 8 | 39.0 | small_plant_eater | 640 |
+| swamp_border_world | 42 | 4 | 14 | 74.5 | small_plant_eater | 1063 |
+| swamp_border_world | 43 | 15 | 27 | 49.6 | small_plant_eater | 729 |
+| urban_political | 42 | 15 | 15 | 49.1 | none | 221 |
+| urban_political | 43 | 8 | 8 | 68.8 | none | 298 |
+| wilderness_survival | 42 | 0 | 14 | 0.0 | small_plant_eater | 221 |
+| wilderness_survival | 43 | 0 | 10 | 0.0 | small_plant_eater | 190 |
 
-Changed after the dispatch: the known-loss line no longer repeats "no ticket" (report text only).
+Changed after the dispatch: the known-loss line no longer repeats "no ticket" (report text only); a missing `Tuple` import; the shard jobs run
+six at a time (`max-parallel: 6`), so the batch leaves CI slots for pull requests.
 
 ## Files Changed
 - `.github/workflows/nightly-batch.yml`

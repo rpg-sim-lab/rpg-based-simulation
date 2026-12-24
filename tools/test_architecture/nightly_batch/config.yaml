@@ -1,8 +1,9 @@
 # Daily batch of long runs on main (.github/workflows/nightly-batch.yml; runbook: docs/testing/nightly_batch_runbook.md; owner #1093 8024911069).
 # The harness reads worlds, seeds, ticks and stale_after_days; known_losses is read by tools/test_architecture/nightly_batch_runs.py.
 worlds: [frontier_living_world, crowded_frontier, urban_political, frontier_extended, frontier_marches, generated_frontier_3_42,
-         lifecycle_full_coverage_world, swamp_border_world, sandbox_world, resource_dense_basin, highland_traverse, wilderness_survival]
-# Spare, when a world does not fit the 3000 s per cell (ask rpg-planner first): hero_guild_routing.
+         lifecycle_full_coverage_world, swamp_border_world, sandbox_world, resource_dense_basin, highland_traverse, hero_guild_routing]
+# hero_guild_routing (16 people, 31 bodies) has not been measured in this batch yet; it is expected to fit the 3000 s per cell.
+# Spare, when a world does not fit (ask rpg-planner first): wilderness_survival (animals only, 0 people).
 seeds: [42, 43]
 ticks: 7200
 stale_after_days: 30
@@ -16,6 +17,10 @@ known_losses:
   frontier_living_world:
     tickets:
       - TCK-20261219-GOBLINS-AND-SMALL-PLANT-EATERS-DIE-OUT-IN-THE-GATE-WORLDS-AT-MAIN
+  frontier_extended:
+    note: "no ticket: reviewed at the milestone (#1093 8024911069)"
+  frontier_marches:
+    note: "no ticket: reviewed at the milestone (#1093 8024911069)"
   generated_frontier_3_42:
     tickets:
       - TCK-20261119-A-GENERATED-FRONTIER-WORLD-FALLS-BELOW-ITS-POPULATION-FLOOR-BY-TICK-800
