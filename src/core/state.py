@@ -30,6 +30,7 @@ from src.core.cognition import CognitionModel
 from src.core.intent_result import IntentResult
 from src.core.pregnancy import PregnancyState
 from src.core.fight import FightRecord
+from src.core.held_intent import HeldIntent
 from src.systems.lifecycle_systems.genetics import GeneticProfile
 from src.core.calendar import TICKS_PER_FANTASY_YEAR
 
@@ -511,7 +512,8 @@ class TaskComponent:
     """Authoritative intent for the next simulation cycle."""
     work_kind: str = "ENTITY_ACT"
     payload: Dict[str, Any] = field(default_factory=dict)
-    approach: Optional[ApproachMemory] = None  # 2.270: the quarry as seen at the last closing move; LAST field (an append needs a FIELD_RULES row)
+    approach: Optional[ApproachMemory] = None  # 2.270: the quarry as seen at the last closing move
+    held_intent: Optional[HeldIntent] = None  # what the brain chose at its last decision (docs/core/state.md); LAST field (an append needs a FIELD_RULES row)
 
 
 @dataclass(frozen=True, slots=True)

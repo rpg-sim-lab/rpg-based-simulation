@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.content.progression_settings import progression_settings
 from src.core.fight import FightMove, FightOpponent, FightRecord
+from src.core.held_intent import HeldAction, SubjectKind
 from src.core.update_models.resources import ResourceTransferIntent
 from src.core.updates import EntityUpdate
 from src.engine.patches import ComponentPatch
@@ -62,9 +63,10 @@ def _sides(blow: "FightBlow", me: int) -> Optional[Tuple[int, int, Optional[str]
     return None
 
 
-def _with_blow(record: Optional[FightRecord], blow: "FightBlow", me: int) -> Optional[FightRecord]:
+def _with_blow(record: Optional[FightRecord], blow: "FightBlow", me: int, fled_from: bool) -> Optional[FightRecord]:
     """``record`` after one blow: opened at the blow's tick with ``me``'s own level and band from it, the opponent appended (level and band from the
-    blow) or its dealt/taken added, and last_blow_tick the latest blow's."""
+    blow) or its dealt/taken added, and last_blow_tick the latest blow's. A blow taken that took hp adds 1 to the opponent's ``hits_since_fleeing``
+    when ``fled_from`` (``me`` held a flight from it at the start of the tick) or the count is already above 0."""
     sides = _sides(blow, me)
     if sides is None:
         return record
@@ -72,14 +74,24 @@ def _with_blow(record: Optional[FightRecord], blow: "FightBlow", me: int) -> Opt
     if record is None:
         record = FightRecord(opponents=(), started_tick=blow.tick, last_blow_tick=blow.tick, own_level=own_level, own_band=own_band)
     species = blow.attacker_species if blow.defender_id == me else blow.defender_species
+    hit = int(blow.defender_id == me and taken > 0)
     opponents = list(record.opponents)
     index = next((i for i, o in enumerate(opponents) if o.opponent_id == opp_id), None)
     if index is None:
-        opponents.append(FightOpponent(opponent_id=opp_id, level=opp_level, band=opp_band, dealt=dealt, taken=taken, species=species))
+        opponents.append(FightOpponent(opponent_id=opp_id, level=opp_level, band=opp_band, dealt=dealt, taken=taken, species=species,
+                                       hits_since_fleeing=hit if fled_from else 0))
     else:
         o = opponents[index]
-        opponents[index] = replace(o, dealt=o.dealt + dealt, taken=o.taken + taken)
+        counted = hit if fled_from or o.hits_since_fleeing > 0 else 0
+        opponents[index] = replace(o, dealt=o.dealt + dealt, taken=o.taken + taken, hits_since_fleeing=o.hits_since_fleeing + counted)
     return replace(record, opponents=tuple(opponents), last_blow_tick=max(record.last_blow_tick, blow.tick))
+
+
+def _fled_from(entity: "EntityState", attacker_id: int) -> bool:
+    """True when the body holds, at the start of the tick, a flight that names ``attacker_id``."""
+    held = entity.task.held_intent
+    return (held is not None and held.action is HeldAction.FLEE and held.subject is not None
+            and held.subject.kind is SubjectKind.BODY and attacker_id in held.subject.ids)
 
 
 def _with_move(record: FightRecord, move: "LearnedMove") -> FightRecord:
@@ -116,7 +128,7 @@ class FightRecordPatch(ComponentPatch):
         combat = changes.get("combat", entity.combat)
         record = None if self.fight_record_clear else combat.fight_record
         for blow in self.fight_blows:
-            record = _with_blow(record, blow, self.entity_id)
+            record = _with_blow(record, blow, self.entity_id, _fled_from(entity, blow.attacker_id))
         if record is not None:  # a cleared record keeps no move: the fight is over
             for move in self.learned_set:
                 record = _with_move(record, move)
@@ -203,7 +215,7 @@ def _projected(body: "EntityState", blows: List["FightBlow"]) -> Optional[FightR
     """The body's open fight as apply will leave it: the record in state plus this tick's routed blows."""
     record = body.combat.fight_record
     for blow in blows:
-        record = _with_blow(record, blow, body.id)
+        record = _with_blow(record, blow, body.id, False)  # a projection for learning, never stored: it starts no count
     return record
 
 

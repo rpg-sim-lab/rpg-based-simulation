@@ -17,13 +17,16 @@ class FightOpponent:
     band: Optional[str]
     dealt: int = 0
     taken: int = 0
-    species: Optional[str] = None  # the opponent's species at the first blow; must stay the LAST field (checkpoint append)
+    species: Optional[str] = None  # the opponent's species at the first blow
+    hits_since_fleeing: int = 0  # its blows that took hp since this body first held a flight from it (docs/core/state.md); must stay the LAST field (checkpoint append)
 
     def to_dict(self) -> Dict[str, Any]:
         """The canonical form (hashed inside CombatComponent.to_canonical_dict)."""
         out = {"opponent_id": self.opponent_id, "level": self.level, "band": self.band, "dealt": self.dealt, "taken": self.taken}
         if self.species is not None:
             out["species"] = self.species
+        if self.hits_since_fleeing:
+            out["hits_since_fleeing"] = self.hits_since_fleeing
         return out
 
 

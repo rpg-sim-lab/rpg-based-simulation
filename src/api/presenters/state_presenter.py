@@ -43,6 +43,15 @@ def _area_searches_field(entity: Any) -> Dict[str, Any]:
     return {"area_searches": [searches[k].to_canonical_dict() for k in sorted(searches)]} if searches else {}
 
 
+def _held_intent_field(entity: Any) -> Dict[str, Any]:
+    """What the body chose at its last decision; absent when it holds nothing."""
+    held = entity.task.held_intent
+    if held is None:
+        return {}
+    subject = None if held.subject is None else {"kind": held.subject.kind.value, "ids": list(held.subject.ids)}
+    return {"held_intent": {"action": held.action.value, "subject": subject, "since_tick": held.since_tick}}
+
+
 def _lead_dto(lead: Any) -> Dict[str, Any]:
     """One lead for the detail view; ``area_region_id`` only on a region lead (M1 item 4 S3)."""
     certainty = lead.certainty.value if hasattr(lead.certainty, "value") else lead.certainty
@@ -212,6 +221,7 @@ class StatePresenter:
                     for l in entity.strategic.leads.values()
                 ],
                 **_area_searches_field(entity),
+                **_held_intent_field(entity),
                 "contracts": [
                     {"id": c.id, "kind": c.kind.value if hasattr(c.kind, 'value') else c.kind, "status": c.status.value if hasattr(c.status, 'value') else c.status, "target_id": c.target_id}
                     for c in detail_contracts
