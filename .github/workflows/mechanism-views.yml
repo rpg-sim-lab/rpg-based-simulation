@@ -1,9 +1,8 @@
 name: Mechanism views
 
-# TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED, stage A (parallel run, retire-contract step 4): build the 5 generated
-# docs/brainstorm/mechanism_* views from registries/mechanisms.yaml and upload them as an artifact. The committed copies
-# and their equality checks stay until stage B untracks them. Report-only: a build failure warns and never fails a PR.
-# Owner #1093 7899328498. Kept out of test.yml, which testing-planner owns.
+# TCK-20261221-MECHANISM-VIEWS-NOT-COMMITTED: the 5 generated docs/brainstorm/mechanism_* views are not committed. This
+# builds them from registries/mechanisms.yaml and uploads them as an artifact. Report-only: a build failure warns and
+# never fails a PR. Owner #1093 7899328498. Kept out of test.yml, which testing-planner owns.
 on:
   pull_request:
     paths:
@@ -27,7 +26,7 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Build the 5 views

@@ -4,7 +4,7 @@
       "column": 17,
       "path": "src/api/agent_ops_dashboard/ingest.py",
       "name": "no-matching-overload",
-      "concise_description": "No matching overload found for function `list.sort` called with arguments: (key=(r: Unknown) -> Unknown, reverse=Literal[True])",
+      "concise_description": "No matching overload found for function `list.sort` called with arguments: (key=(r: dict[str, str | Unknown | None]) -> str | None, reverse=Literal[True])",
       "severity": "error"
     },
     {
@@ -75,6 +75,13 @@
       "path": "src/api/routes/search.py",
       "name": "bad-assignment",
       "concise_description": "`str` is not assignable to dict key `sort` with type `int`",
+      "severity": "error"
+    },
+    {
+      "column": 22,
+      "path": "src/api/routes/search.py",
+      "name": "no-matching-overload",
+      "concise_description": "No matching overload found for function `list.sort` called with arguments: (key=(x: dict[str, dict[Any, Any] | int | str | Any]) -> dict[Any, Any] | int | str | Any)",
       "severity": "error"
     },
     {
@@ -152,13 +159,6 @@
       "path": "src/certification/models.py",
       "name": "bad-function-definition",
       "concise_description": "Default `None` is not assignable to parameter `evidence_level` with type `EvidenceLevel`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/certification/scenarios.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Literal['quest']` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.models.quests.QuestState.__init__`",
       "severity": "error"
     },
     {
@@ -250,13 +250,6 @@
       "path": "src/content/validator.py",
       "name": "missing-attribute",
       "concise_description": "Object of class `NoneType` has no attribute `is_record_used`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "src/content_semantics/faction.py",
-      "name": "bad-return",
-      "concise_description": "Returned type `None` is not assignable to declared return type `str`",
       "severity": "error"
     },
     {
@@ -403,7 +396,7 @@
       "column": 56,
       "path": "src/core/conservation.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `int | str` is not assignable to parameter `node_id` with type `int` in function `src.core.updates.ResourceNodeUpdate.__init__`",
+      "concise_description": "Argument `int | str` is not assignable to parameter `node_id` with type `int` in function `src.core.update_models.world.ResourceNodeUpdate.__init__`",
       "severity": "error"
     },
     {
@@ -418,20 +411,6 @@
       "path": "src/core/conservation.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `int | str` is not assignable to parameter `ground_item_remove` with type `int | None` in function `TransactionResult.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 40,
-      "path": "src/core/conservation.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `int | str` is not assignable to parameter `key` with type `int` in function `dict.get`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/core/conservation.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `int | str` is not assignable to parameter `corpse_remove` with type `int | None` in function `TransactionResult.__init__`",
       "severity": "error"
     },
     {
@@ -494,7 +473,7 @@
       "column": 30,
       "path": "src/core/equipment.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `dict[EquipSlot, str]` is not assignable to parameter `slot_updates` with type `dict[EquipSlot, str | None]` in function `src.core.updates.EquipmentUpdate.__init__`",
+      "concise_description": "Argument `dict[EquipSlot, str]` is not assignable to parameter `slot_updates` with type `dict[EquipSlot, str | None]` in function `src.core.update_models.combat.EquipmentUpdate.__init__`",
       "severity": "error"
     },
     {
@@ -523,20 +502,6 @@
       "path": "src/core/models/world_records.py",
       "name": "bad-argument-type",
       "concise_description": "Keyword argument `source_entity_id` with type `int | None` is not assignable to parameter `**kwargs` with type `int | str | tuple[float, float]` in function `typing.MutableMapping.update`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "src/core/recipes.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/core/recipes.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
       "severity": "error"
     },
     {
@@ -652,87 +617,10 @@
       "severity": "error"
     },
     {
-      "column": 19,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 18,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 19,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 22,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 24,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "src/core/worker_protocol.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Optional`",
-      "severity": "error"
-    },
-    {
       "column": 52,
       "path": "src/domains/belief_institution/deriver.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `int | None` is not assignable to parameter `key` with type `int` in function `dict.get`",
-      "severity": "error"
-    },
-    {
-      "column": 60,
-      "path": "src/domains/belief_institution/deriver.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `object` has no attribute `significance`",
       "severity": "error"
     },
     {
@@ -775,13 +663,6 @@
       "path": "src/domains/campaigns/orchestrator.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `str` is not assignable to parameter `event_category` with type `Literal['anomaly', 'combat', 'economy', 'faction', 'hard_law', 'infrastructure', 'inventory', 'lifecycle', 'movement', 'quest', 'region', 'resource', 'social', 'strategy']` in function `src.observability.events.SimulationEvent.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 51,
-      "path": "src/domains/cooperation/phase.py",
-      "name": "unsupported-operation",
-      "concise_description": "Cannot set item in `dict[str, int]`",
       "severity": "error"
     },
     {
@@ -893,7 +774,7 @@
       "column": 70,
       "path": "src/domains/information/bridge.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `list[LeadState | None]` is not assignable to parameter `leads_add_or_update` with type `list[LeadState]` in function `src.core.updates.StrategicUpdate.__init__`",
+      "concise_description": "Argument `list[LeadState | None]` is not assignable to parameter `leads_add_or_update` with type `list[LeadState]` in function `src.core.update_models.strategic.StrategicUpdate.__init__`",
       "severity": "error"
     },
     {
@@ -901,13 +782,6 @@
       "path": "src/domains/information/bridge.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `Any | None` is not assignable to parameter `subject` with type `str` in function `src.domains.information.schema.InformationQuery.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/domains/information/normalizer.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Literal['location']` is not assignable to parameter `kind` with type `LeadKind` in function `src.core.strategic.LeadState.__init__`",
       "severity": "error"
     },
     {
@@ -932,14 +806,14 @@
       "severity": "error"
     },
     {
-      "column": 41,
+      "column": 56,
       "path": "src/domains/information/resolver.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `int | str` is not assignable to parameter `key` with type `int` in function `dict.get`",
       "severity": "error"
     },
     {
-      "column": 48,
+      "column": 63,
       "path": "src/domains/information/router.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `int | str` is not assignable to parameter `key` with type `int` in function `dict.get`",
@@ -995,20 +869,6 @@
       "severity": "error"
     },
     {
-      "column": 49,
-      "path": "src/domains/world_emergence/phase.py",
-      "name": "unsupported-operation",
-      "concise_description": "Cannot set item in `dict[str, int]`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "src/domains/world_emergence/phase.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[str, float] | dict[str, int]` is not assignable to parameter `metric_counters` with type `dict[str, int]` in function `src.core.updates.StateUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
       "column": 47,
       "path": "src/domains/world_emergence/services.py",
       "name": "unknown-name",
@@ -1019,14 +879,7 @@
       "column": 26,
       "path": "src/engine/apply.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `int | Unknown` is not assignable to parameter `current_mode` with type `RuntimeMode` in function `src.core.state.AuthoritativeState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/engine/appraisal.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `can_perceive`",
+      "concise_description": "Argument `Literal[0] | RuntimeMode | Unknown` is not assignable to parameter `current_mode` with type `RuntimeMode` in function `src.core.state.AuthoritativeState.__init__`",
       "severity": "error"
     },
     {
@@ -1044,157 +897,17 @@
       "severity": "error"
     },
     {
-      "column": 28,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `entities` with type `int | tuple[float, float]`",
+      "column": 48,
+      "path": "src/engine/behavior_consumers.py",
+      "name": "missing-attribute",
+      "concise_description": "Object of class `NoneType` has no attribute `settings`",
       "severity": "error"
     },
     {
-      "column": 27,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `regions` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `places` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `local_scars` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 34,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `resource_nodes` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 29,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `buildings` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `corpses` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 32,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `ground_items` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `chests` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `groups` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 32,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `home_storage` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 25,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[str, Any]]` is not assignable to dict key `camps` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 36,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, float]` is not assignable to dict key `global_resources` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`list[str]` is not assignable to dict key `blocked_tiles` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`list[str]` is not assignable to dict key `town_tiles` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 34,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, str]` is not assignable to dict key `building_tiles` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 43,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, float]` is not assignable to dict key `region_loyalty_pressure` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 41,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[Unknown, Unknown]]` is not assignable to dict key `region_culture_states` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, dict[Unknown, Unknown]]` is not assignable to dict key `entity_legend_facts` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 47,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`list[dict[str, Any]]` is not assignable to dict key `information_source_profiles` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 46,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, list[dict[Unknown, Unknown]]]` is not assignable to dict key `entity_belief_institutions` with type `int | tuple[float, float]`",
-      "severity": "error"
-    },
-    {
-      "column": 34,
-      "path": "src/engine/checkpoint.py",
-      "name": "bad-assignment",
-      "concise_description": "`dict[str, float]` is not assignable to dict key `event_fidelity` with type `int | tuple[float, float]`",
+      "column": 21,
+      "path": "src/engine/body_verdicts.py",
+      "name": "missing-attribute",
+      "concise_description": "Object of class `NoneType` has no attribute `can_perceive`",
       "severity": "error"
     },
     {
@@ -1356,13 +1069,6 @@
       "path": "src/engine/domain/core_actions.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `Any | None` is not assignable to parameter `target_id` with type `int` in function `src.core.strategic.ContractState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/engine/domain/core_actions.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Any | None` is not assignable to parameter `source_id` with type `int | str` in function `src.core.update_models.resources.ResourceTransferIntent.__init__`",
       "severity": "error"
     },
     {
@@ -1562,20 +1268,6 @@
       "severity": "error"
     },
     {
-      "column": 43,
-      "path": "src/engine/domain/movement_actions.py",
-      "name": "unsupported-operation",
-      "concise_description": "Cannot set item in `dict[int, Never]`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "src/engine/domain/movement_actions.py",
-      "name": "bad-return",
-      "concise_description": "Returned type `dict[int, EntityUpdate] | dict[int, Never]` is not assignable to declared return type `dict[int, EntityUpdate]`",
-      "severity": "error"
-    },
-    {
       "column": 56,
       "path": "src/engine/domain/skill_actions.py",
       "name": "bad-function-definition",
@@ -1625,59 +1317,52 @@
       "severity": "error"
     },
     {
-      "column": 16,
-      "path": "src/engine/domain_logic.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `AuthoritativeState`",
-      "severity": "error"
-    },
-    {
       "column": 18,
       "path": "src/engine/executor.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `MappingProxyType[str, Unknown] | MappingProxyType[Unknown, Unknown]` is not assignable to parameter `entities` with type `dict[int, EntityState]` in function `src.core.state.AuthoritativeState.__replace__`",
+      "concise_description": "Argument `MappingProxyType[Unknown, Unknown]` is not assignable to parameter `entities` with type `dict[int, EntityState]` in function `src.core.state.AuthoritativeState.__replace__`",
       "severity": "error"
     },
     {
       "column": 24,
       "path": "src/engine/executor.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `MappingProxyType[str, Unknown] | MappingProxyType[Unknown, Unknown]` is not assignable to parameter `resource_nodes` with type `dict[int, ResourceNodeState]` in function `src.core.state.AuthoritativeState.__replace__`",
+      "concise_description": "Argument `MappingProxyType[Unknown, Unknown]` is not assignable to parameter `resource_nodes` with type `dict[int, ResourceNodeState]` in function `src.core.state.AuthoritativeState.__replace__`",
       "severity": "error"
     },
     {
       "column": 19,
       "path": "src/engine/executor.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `MappingProxyType[str, Unknown] | MappingProxyType[Unknown, Unknown]` is not assignable to parameter `buildings` with type `dict[int, BuildingState]` in function `src.core.state.AuthoritativeState.__replace__`",
+      "concise_description": "Argument `MappingProxyType[Unknown, Unknown]` is not assignable to parameter `buildings` with type `dict[int, BuildingState]` in function `src.core.state.AuthoritativeState.__replace__`",
       "severity": "error"
     },
     {
       "column": 17,
       "path": "src/engine/executor.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `MappingProxyType[str, Unknown] | MappingProxyType[Unknown, Unknown]` is not assignable to parameter `regions` with type `dict[str, RegionState]` in function `src.core.state.AuthoritativeState.__replace__`",
+      "concise_description": "Argument `MappingProxyType[Unknown, Unknown]` is not assignable to parameter `regions` with type `dict[str, RegionState]` in function `src.core.state.AuthoritativeState.__replace__`",
       "severity": "error"
     },
     {
       "column": 17,
       "path": "src/engine/executor.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `MappingProxyType[str, Unknown] | MappingProxyType[Unknown, Unknown]` is not assignable to parameter `terrain` with type `dict[tuple[int, int], str]` in function `src.core.state.AuthoritativeState.__replace__`",
+      "concise_description": "Argument `MappingProxyType[Unknown, Unknown]` is not assignable to parameter `terrain` with type `dict[tuple[int, int], str]` in function `src.core.state.AuthoritativeState.__replace__`",
       "severity": "error"
     },
     {
       "column": 24,
       "path": "src/engine/executor.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `MappingProxyType[str, Unknown] | MappingProxyType[Unknown, Unknown]` is not assignable to parameter `building_tiles` with type `dict[tuple[int, int], str]` in function `src.core.state.AuthoritativeState.__replace__`",
+      "concise_description": "Argument `MappingProxyType[Unknown, Unknown]` is not assignable to parameter `building_tiles` with type `dict[tuple[int, int], str]` in function `src.core.state.AuthoritativeState.__replace__`",
       "severity": "error"
     },
     {
       "column": 26,
       "path": "src/engine/executor.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `MappingProxyType[str, Unknown] | MappingProxyType[Unknown, Unknown]` is not assignable to parameter `global_resources` with type `dict[str, float]` in function `src.core.state.AuthoritativeState.__replace__`",
+      "concise_description": "Argument `MappingProxyType[Unknown, Unknown]` is not assignable to parameter `global_resources` with type `dict[str, float]` in function `src.core.state.AuthoritativeState.__replace__`",
       "severity": "error"
     },
     {
@@ -1716,13 +1401,6 @@
       "severity": "error"
     },
     {
-      "column": 32,
-      "path": "src/engine/executor.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `Tuple`",
-      "severity": "error"
-    },
-    {
       "column": 22,
       "path": "src/engine/governor.py",
       "name": "unknown-name",
@@ -1753,22 +1431,8 @@
     {
       "column": 41,
       "path": "src/engine/intent/action_intent.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `str | Any | None` is not assignable to parameter `recipe_id` with type `str` in function `src.core.registries.RecipeRegistry.get`",
-      "severity": "error"
-    },
-    {
-      "column": 41,
-      "path": "src/engine/intent/action_intent.py",
       "name": "unbound-name",
       "concise_description": "`recipe_id` may be uninitialized",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/engine/intent/action_intent.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `str | Any | None` is not assignable to parameter `source_id` with type `int | str` in function `src.core.update_models.resources.ResourceTransferIntent.__init__`",
       "severity": "error"
     },
     {
@@ -1968,6 +1632,34 @@
       "severity": "error"
     },
     {
+      "column": 23,
+      "path": "src/engine/known_places.py",
+      "name": "missing-attribute",
+      "concise_description": "Object of class `NoneType` has no attribute `can_perceive`",
+      "severity": "error"
+    },
+    {
+      "column": 21,
+      "path": "src/engine/known_places.py",
+      "name": "missing-attribute",
+      "concise_description": "Object of class `NoneType` has no attribute `can_perceive`",
+      "severity": "error"
+    },
+    {
+      "column": 25,
+      "path": "src/engine/known_places.py",
+      "name": "missing-attribute",
+      "concise_description": "Object of class `NoneType` has no attribute `unprofiled_counts`",
+      "severity": "error"
+    },
+    {
+      "column": 41,
+      "path": "src/engine/known_places.py",
+      "name": "missing-attribute",
+      "concise_description": "Object of class `NoneType` has no attribute `unprofiled_counts`",
+      "severity": "error"
+    },
+    {
       "column": 29,
       "path": "src/engine/legality.py",
       "name": "missing-attribute",
@@ -2010,143 +1702,10 @@
       "severity": "error"
     },
     {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `LifecyclePatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `BiologicalPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `InteractionPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `IdentityPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `NavigationPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `CombatPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `StaminaPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `InventoryPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `EquipmentPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `StrategicPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `QuestPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `SocialPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `TaskPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `AttributePatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `RewardPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `WoundPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `StatusEffectPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `SelfModelPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/engine/patches.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `CognitionPatch` is not assignable to parameter `object` with type `KindPatch` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 12,
-      "path": "src/engine/patches.py",
-      "name": "bad-return",
-      "concise_description": "Returned type `list[KindPatch]` is not assignable to declared return type `list[ComponentPatch]`",
+      "column": 34,
+      "path": "src/engine/military_conflict.py",
+      "name": "no-matching-overload",
+      "concise_description": "No matching overload found for function `typing.MutableMapping.setdefault` called with arguments: (str | None, list[@_])",
       "severity": "error"
     },
     {
@@ -2223,7 +1782,7 @@
       "column": 28,
       "path": "src/engine/pipeline_phases/occupancy.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `Literal['OCCUPANCY_CONFLICT']` is not assignable to parameter `reason` with type `ReasonCode` in function `src.core.updates.RejectionEvent.__init__`",
+      "concise_description": "Argument `Literal['OCCUPANCY_CONFLICT']` is not assignable to parameter `reason` with type `ReasonCode` in function `src.core.update_models.social.RejectionEvent.__init__`",
       "severity": "error"
     },
     {
@@ -2237,7 +1796,7 @@
       "column": 32,
       "path": "src/engine/pipeline_phases/trust.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `str` is not assignable to parameter `reason` with type `ReasonCode` in function `src.core.updates.RejectionEvent.__init__`",
+      "concise_description": "Argument `str` is not assignable to parameter `reason` with type `ReasonCode` in function `src.core.update_models.social.RejectionEvent.__init__`",
       "severity": "error"
     },
     {
@@ -2381,13 +1940,6 @@
       "severity": "error"
     },
     {
-      "column": 21,
-      "path": "src/engine/tactical.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `can_perceive`",
-      "severity": "error"
-    },
-    {
       "column": 32,
       "path": "src/engine/tactical.py",
       "name": "missing-attribute",
@@ -2416,52 +1968,178 @@
       "severity": "error"
     },
     {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `target_clear` with type `bool` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `path_set` with type `list[tuple[float, float]] | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `moved_recently_set` with type `bool | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `failure_reason_clear` with type `bool` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `clear_target` with type `bool` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `clear_path` with type `bool` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `wait_count_delta` with type `int` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `oscillation_count_delta` with type `int` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `last_position_set` with type `tuple[float, float] | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `step_ready_tick_set` with type `float | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `lodged_in_set` with type `int | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `lodged_in_clear` with type `bool` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `last_moved_tick_set` with type `int | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `wayround_count_set` with type `int | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `wayround_best_distance_set` with type `int | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `wayround_anchor_set` with type `tuple[int, int] | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `wayround_last_tick_set` with type `int | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `wayround_clear` with type `bool` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `giveup_record_add` with type `GiveUpRecord | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `giveup_records_clear` with type `bool` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `service_refusal_add` with type `ServiceRefusal | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `service_refusal_clear` with type `tuple[str, int] | None` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `target_clear_anchors` with type `tuple[tuple[int, int], ...]` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 135,
+      "path": "src/engine/tactical_hold.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `MovementMode | Any` is not assignable to parameter `arrived_this_attempt_set` with type `bool` in function `src.core.updates.NavigationUpdate.__init__`",
+      "severity": "error"
+    },
+    {
       "column": 56,
       "path": "src/engine/worker_logic.py",
       "name": "unknown-name",
       "concise_description": "Could not find name `List`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerPacket`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerPacket`",
-      "severity": "error"
-    },
-    {
-      "column": 50,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
-      "severity": "error"
-    },
-    {
-      "column": 66,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
-      "severity": "error"
-    },
-    {
-      "column": 15,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
       "severity": "error"
     },
     {
@@ -2479,80 +2157,10 @@
       "severity": "error"
     },
     {
-      "column": 23,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerPacket`",
-      "severity": "error"
-    },
-    {
-      "column": 30,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerPacket`",
-      "severity": "error"
-    },
-    {
-      "column": 50,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
-      "severity": "error"
-    },
-    {
-      "column": 66,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
-      "severity": "error"
-    },
-    {
-      "column": 15,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
-      "severity": "error"
-    },
-    {
-      "column": 23,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerPacket`",
-      "severity": "error"
-    },
-    {
-      "column": 15,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/engine/worker_manager.py",
-      "name": "unknown-name",
-      "concise_description": "Could not find name `WorkerResult`",
-      "severity": "error"
-    },
-    {
-      "column": 86,
-      "path": "src/engine/world_dynamics.py",
-      "name": "bad-assignment",
-      "concise_description": "`str` is not assignable to dict value type `float`",
-      "severity": "error"
-    },
-    {
       "column": 37,
       "path": "src/engine/world_dynamics.py",
       "name": "unbound-name",
       "concise_description": "`BossService` may be uninitialized",
-      "severity": "error"
-    },
-    {
-      "column": 45,
-      "path": "src/lab/cli.py",
-      "name": "no-matching-overload",
-      "concise_description": "No matching overload found for function `str.join` called with arguments: (object)",
       "severity": "error"
     },
     {
@@ -2622,21 +2230,21 @@
       "column": 25,
       "path": "src/lab/workflows/compact_simulation_data.py",
       "name": "no-matching-overload",
-      "concise_description": "No matching overload found for function `sum` called with arguments: (list[bool | dict[Unknown, int] | int | str | Unknown])",
+      "concise_description": "No matching overload found for function `sum` called with arguments: (list[bool | dict[Any, int] | int | str | Any])",
       "severity": "error"
     },
     {
       "column": 25,
       "path": "src/lab/workflows/compact_simulation_data.py",
       "name": "bad-specialization",
-      "concise_description": "`bool | dict[Unknown, int] | int | str | Unknown` is not assignable to upper bound `SupportsDunderGT[Any] | SupportsDunderLT[Any]` of type variable `SupportsRichComparisonT`",
+      "concise_description": "`bool | dict[Any, int] | int | str | Any` is not assignable to upper bound `SupportsDunderGT[Any] | SupportsDunderLT[Any]` of type variable `SupportsRichComparisonT`",
       "severity": "error"
     },
     {
       "column": 25,
       "path": "src/lab/workflows/compact_simulation_data.py",
       "name": "bad-specialization",
-      "concise_description": "`bool | dict[Unknown, int] | int | str | Unknown` is not assignable to upper bound `SupportsDunderGT[Any] | SupportsDunderLT[Any]` of type variable `SupportsRichComparisonT`",
+      "concise_description": "`bool | dict[Any, int] | int | str | Any` is not assignable to upper bound `SupportsDunderGT[Any] | SupportsDunderLT[Any]` of type variable `SupportsRichComparisonT`",
       "severity": "error"
     },
     {
@@ -2650,7 +2258,7 @@
       "column": 41,
       "path": "src/lab/workflows/propose_simulation_enhancements.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `dict[str, list[str] | str | dict[str, str | Unknown]]` is not assignable to parameter `object` with type `dict[str, list[str] | str | Unknown]` in function `list.append`",
+      "concise_description": "Argument `dict[str, list[str] | str | dict[str, str | Any]]` is not assignable to parameter `object` with type `dict[str, list[str] | str | Any]` in function `list.append`",
       "severity": "error"
     },
     {
@@ -2853,21 +2461,21 @@
       "column": 43,
       "path": "src/observability/mining/dataset.py",
       "name": "no-matching-overload",
-      "concise_description": "No matching overload found for function `max` called with arguments: (dict[Unknown, int], key=Overload[\n  (key: Unknown, default: None = None, /) -> int | None\n  (key: Unknown, default: int, /) -> int\n  [_T](key: Unknown, default: _T, /) -> int | _T\n])",
+      "concise_description": "No matching overload found for function `max` called with arguments: (dict[Any, int], key=Overload[\n  (key: Any, default: None = None, /) -> int | None\n  (key: Any, default: int, /) -> int\n  [_T](key: Any, default: _T, /) -> int | _T\n])",
       "severity": "error"
     },
     {
       "column": 37,
       "path": "src/observability/mining/dataset.py",
       "name": "no-matching-overload",
-      "concise_description": "No matching overload found for function `max` called with arguments: (dict[Unknown, int], key=Overload[\n  (key: Unknown, default: None = None, /) -> int | None\n  (key: Unknown, default: int, /) -> int\n  [_T](key: Unknown, default: _T, /) -> int | _T\n])",
+      "concise_description": "No matching overload found for function `max` called with arguments: (dict[Any, int], key=Overload[\n  (key: Any, default: None = None, /) -> int | None\n  (key: Any, default: int, /) -> int\n  [_T](key: Any, default: _T, /) -> int | _T\n])",
       "severity": "error"
     },
     {
       "column": 39,
       "path": "src/observability/mining/dataset.py",
       "name": "no-matching-overload",
-      "concise_description": "No matching overload found for function `max` called with arguments: (dict[Unknown, int], key=Overload[\n  (key: Unknown, default: None = None, /) -> int | None\n  (key: Unknown, default: int, /) -> int\n  [_T](key: Unknown, default: _T, /) -> int | _T\n])",
+      "concise_description": "No matching overload found for function `max` called with arguments: (dict[Any, int], key=Overload[\n  (key: Any, default: None = None, /) -> int | None\n  (key: Any, default: int, /) -> int\n  [_T](key: Any, default: _T, /) -> int | _T\n])",
       "severity": "error"
     },
     {
@@ -2965,14 +2573,14 @@
       "column": 53,
       "path": "src/observability/mining/priority.py",
       "name": "no-matching-overload",
-      "concise_description": "No matching overload found for function `dict.get` called with arguments: (float | list[Unknown] | str | Unknown, Literal[5])",
+      "concise_description": "No matching overload found for function `dict.get` called with arguments: (float | list[Any] | str | Any, Literal[5])",
       "severity": "error"
     },
     {
       "column": 73,
       "path": "src/observability/mining/priority.py",
       "name": "unsupported-operation",
-      "concise_description": "Unary `-` is not supported on `list[Unknown]`",
+      "concise_description": "Unary `-` is not supported on `list[Any]`",
       "severity": "error"
     },
     {
@@ -3060,6 +2668,20 @@
       "severity": "error"
     },
     {
+      "column": 19,
+      "path": "src/observability/stream/consumer.py",
+      "name": "missing-attribute",
+      "concise_description": "Object of class `NoneType` has no attribute `xrange`",
+      "severity": "error"
+    },
+    {
+      "column": 9,
+      "path": "src/observability/stream/consumer.py",
+      "name": "missing-attribute",
+      "concise_description": "Object of class `NoneType` has no attribute `xack`",
+      "severity": "error"
+    },
+    {
       "column": 23,
       "path": "src/observability/stream/consumer.py",
       "name": "missing-attribute",
@@ -3071,20 +2693,6 @@
       "path": "src/observability/stream/consumer.py",
       "name": "missing-attribute",
       "concise_description": "Object of class `NoneType` has no attribute `xclaim`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "src/observability/stream/consumer.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `xrange`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/observability/stream/consumer.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `xack`",
       "severity": "error"
     },
     {
@@ -3284,7 +2892,7 @@
       "severity": "error"
     },
     {
-      "column": 42,
+      "column": 34,
       "path": "src/observability/watchdog.py",
       "name": "bad-assignment",
       "concise_description": "`float` is not assignable to attribute `last_tick` with type `int`",
@@ -3490,7 +3098,7 @@
       "column": 54,
       "path": "src/simulation_quality/worker.py",
       "name": "bad-assignment",
-      "concise_description": "`dict[str, Unknown]` is not assignable to dict key `pillar_event_counts` with type `str`",
+      "concise_description": "`dict[str, Any]` is not assignable to dict key `pillar_event_counts` with type `str`",
       "severity": "error"
     },
     {
@@ -3498,13 +3106,6 @@
       "path": "src/strategy/leads.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `str` is not assignable to parameter `kind` with type `LeadKind` in function `src.core.strategic.LeadState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 68,
-      "path": "src/systems/lifecycle_systems/lifecycle.py",
-      "name": "bad-specialization",
-      "concise_description": "`None` is not assignable to upper bound `DataclassInstance` of type variable `_DataclassT`",
       "severity": "error"
     },
     {
@@ -3568,13 +3169,6 @@
       "path": "src/systems/social_systems/contracts.py",
       "name": "unknown-name",
       "concise_description": "Could not find name `ClanUpdate`",
-      "severity": "error"
-    },
-    {
-      "column": 34,
-      "path": "src/systems/social_systems/guilds.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Literal['danger']` is not assignable to parameter `kind` with type `ConcernKind` in function `src.core.strategic.ConcernState.__init__`",
       "severity": "error"
     },
     {
@@ -3697,220 +3291,10 @@
       "severity": "error"
     },
     {
-      "column": 145,
+      "column": 59,
       "path": "src/systems/strategic_systems/intelligence.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `object | str | Unknown` is not assignable to parameter `key` with type `str` in function `dict.get`",
-      "severity": "error"
-    },
-    {
-      "column": 34,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 31,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-specialization",
-      "concise_description": "`Unknown | None` is not assignable to upper bound `DataclassInstance` of type variable `_DataclassT`",
-      "severity": "error"
-    },
-    {
-      "column": 28,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_remove`",
-      "severity": "error"
-    },
-    {
-      "column": 28,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 66,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `current_project_id_set`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `projects_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 144,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `object | str | Unknown` is not assignable to parameter `key` with type `str` in function `dict.get`",
-      "severity": "error"
-    },
-    {
-      "column": 67,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `current_objective_id_set`",
-      "severity": "error"
-    },
-    {
-      "column": 105,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 34,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 37,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_remove`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `projects_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 38,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 37,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_remove`",
-      "severity": "error"
-    },
-    {
-      "column": 37,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `projects_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 75,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `current_objective_id_set`",
-      "severity": "error"
-    },
-    {
-      "column": 35,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-specialization",
-      "concise_description": "`Unknown | None` is not assignable to upper bound `DataclassInstance` of type variable `_DataclassT`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `object | str | Unknown | None` is not assignable to parameter `current_project_id_set` with type `str | None` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 69,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `current_objective_id_set`",
-      "severity": "error"
-    },
-    {
-      "column": 36,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `concerns_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 40,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `concerns_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 35,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-specialization",
-      "concise_description": "`Unknown | None` is not assignable to upper bound `DataclassInstance` of type variable `_DataclassT`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `blockers_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 28,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `merge`",
-      "severity": "error"
-    },
-    {
-      "column": 28,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `merge`",
-      "severity": "error"
-    },
-    {
-      "column": 69,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `current_project_id_set`",
-      "severity": "error"
-    },
-    {
-      "column": 100,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `tuple[float, ...]` is not assignable to parameter `target_set` with type `tuple[float, float] | None` in function `src.core.updates.NavigationUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `projects_add_or_update`",
-      "severity": "error"
-    },
-    {
-      "column": 147,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `object | str | Unknown` is not assignable to parameter `key` with type `str` in function `dict.get`",
-      "severity": "error"
-    },
-    {
-      "column": 67,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `current_objective_id_set`",
+      "concise_description": "Argument `StrategicUpdate | Unknown | None` is not assignable to parameter `staged` with type `StrategicUpdate` in function `src.systems.strategic_systems.blocker_lifecycle.reinferred_blockers_update`",
       "severity": "error"
     },
     {
@@ -3938,7 +3322,7 @@
       "column": 27,
       "path": "src/systems/strategic_systems/intelligence.py",
       "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
+      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.update_models.strategic.StrategicUpdate.__init__`",
       "severity": "error"
     },
     {
@@ -3946,69 +3330,6 @@
       "path": "src/systems/strategic_systems/intelligence.py",
       "name": "unknown-name",
       "concise_description": "Could not find name `SocialUpdate`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 47,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 39,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 48,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
       "severity": "error"
     },
     {
@@ -4023,300 +3344,6 @@
       "path": "src/systems/strategic_systems/intelligence.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `Literal['detour']` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.strategic.ProjectState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 47,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 40,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 28,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Any | None` is not assignable to parameter `family` with type `RouteFamily` in function `src.domains.adventure.mapper.RouteToProjectMapper.map_to_states`",
-      "severity": "error"
-    },
-    {
-      "column": 62,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Any | None` is not assignable to parameter `kind` with type `ObjectiveKind` in function `src.core.strategic.ObjectiveState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Any | None` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.strategic.ProjectState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Any | None` is not assignable to parameter `kind` with type `ObjectiveKind` in function `src.core.strategic.ObjectiveState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Any | None` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.strategic.ProjectState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Any | None` is not assignable to parameter `kind` with type `ObjectiveKind` in function `src.core.strategic.ObjectiveState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Any | None` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.strategic.ProjectState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Literal[GoalKind.COMBAT_ENGAGE, GoalKind.COMBAT_RETREAT, GoalKind.FATIGUE, GoalKind.GUILD, GoalKind.HARVESTING, GoalKind.HUNGER, GoalKind.RECOVER, GoalKind.RESOLVE_BLOCKER, GoalKind.SOCIAL, GoalKind.TOWN_RETURN] | str` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.strategic.ProjectState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 58,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 35,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `blockers_add_or_update` with type `list[BlockerState]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `blockers_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `directives_add_or_update` with type `list[DirectiveState]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `directives_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `projects_add_or_update` with type `list[ProjectState]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `projects_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `current_project_id_set` with type `str | None` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `current_objective_id_set` with type `str | None` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `concerns_add_or_update` with type `list[ConcernState]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `concerns_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `candidate_zones_add_or_update` with type `list[CandidateZone]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `candidate_zones_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `hypotheses_add_or_update` with type `list[HypothesisState]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `hypotheses_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `source_trust_updates` with type `list[SourceTrustEntry]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `contracts_add_or_update` with type `list[ContractState]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `contracts_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `marriages_add_or_update` with type `list[MarriageState]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `marriages_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `turning_points_add` with type `list[TurningPointState]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `overload_source_set` with type `str | None` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `overload_tick_set` with type `int | None` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `last_routing_family_set` with type `str | None` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `last_routing_tick_set` with type `int | None` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `beliefs_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `committed_intentions_remove` with type `list[str]` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Unpacked keyword argument `list[CommittedIntention]` is not assignable to parameter `home_region_id_set` with type `str | None` in function `src.core.updates.StrategicUpdate.__replace__`",
-      "severity": "error"
-    },
-    {
-      "column": 35,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 50,
-      "path": "src/systems/strategic_systems/intelligence.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[ProjectKind, float]` is not assignable to parameter `boredom_delta` with type `dict[str, float]` in function `src.core.updates.StrategicUpdate.__init__`",
       "severity": "error"
     },
     {
@@ -4376,52 +3403,10 @@
       "severity": "error"
     },
     {
-      "column": 36,
+      "column": 50,
       "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `task`",
-      "severity": "error"
-    },
-    {
-      "column": 40,
-      "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `navigation`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `task`",
-      "severity": "error"
-    },
-    {
-      "column": 16,
-      "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `strategic`",
-      "severity": "error"
-    },
-    {
-      "column": 27,
-      "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `strategic`",
-      "severity": "error"
-    },
-    {
-      "column": 57,
-      "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `strategic`",
-      "severity": "error"
-    },
-    {
-      "column": 36,
-      "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `id`",
+      "name": "bad-argument-type",
+      "concise_description": "Argument `int | tuple[float, float] | Any` is not assignable to parameter `key` with type `int` in function `dict.get`",
       "severity": "error"
     },
     {
@@ -4432,24 +3417,10 @@
       "severity": "error"
     },
     {
-      "column": 56,
-      "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `id`",
-      "severity": "error"
-    },
-    {
       "column": 75,
       "path": "src/systems/world_systems/groups.py",
       "name": "missing-attribute",
       "concise_description": "Object of class `NoneType` has no attribute `social`",
-      "severity": "error"
-    },
-    {
-      "column": 107,
-      "path": "src/systems/world_systems/groups.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `id`",
       "severity": "error"
     },
     {
@@ -4474,7 +3445,7 @@
       "severity": "error"
     },
     {
-      "column": 31,
+      "column": 30,
       "path": "src/systems/world_systems/intake.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `Literal['opportunity']` is not assignable to parameter `kind` with type `ConcernKind` in function `src.core.strategic.ConcernState.__init__`",
@@ -4482,135 +3453,9 @@
     },
     {
       "column": 22,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Literal[QuestKind.EXPLORE]` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `title` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `target_position` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `reward_gold` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `reward_xp` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 43,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "missing-attribute",
-      "concise_description": "Class `Faction` has no class attribute `MONSTER`",
-      "severity": "error"
-    },
-    {
-      "column": 26,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Literal[QuestKind.BOUNTY]` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `title` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `target_id` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `reward_gold` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 21,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `reward_xp` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 22,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "missing-attribute",
-      "concise_description": "Class `QuestKind` has no class attribute `HARVEST`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `title` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `target_item_id` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `target_quantity` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `reward_gold` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 17,
-      "path": "src/systems/world_systems/quest_generator.py",
-      "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `reward_xp` in function `src.core.models.quests.QuestState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 22,
       "path": "src/systems/world_systems/quests.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `str` is not assignable to parameter `kind` with type `ObjectiveKind` in function `src.core.strategic.ObjectiveState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 18,
-      "path": "src/systems/world_systems/quests.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `Literal['quest']` is not assignable to parameter `kind` with type `ProjectKind` in function `src.core.strategic.ProjectState.__init__`",
       "severity": "error"
     },
     {
@@ -4715,7 +3560,7 @@
       "column": 13,
       "path": "src/world/boss.py",
       "name": "unexpected-keyword",
-      "concise_description": "Unexpected keyword argument `trauma_score_delta` in function `src.core.updates.WorldUpdate.__init__`",
+      "concise_description": "Unexpected keyword argument `trauma_score_delta` in function `src.core.update_models.world.WorldUpdate.__init__`",
       "severity": "error"
     },
     {
@@ -4744,41 +3589,6 @@
       "path": "src/world/providers/information.py",
       "name": "bad-argument-type",
       "concise_description": "Argument `Literal['location']` is not assignable to parameter `kind` with type `LeadKind` in function `src.core.strategic.LeadState.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "src/world/regional_sovereignty.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `id`",
-      "severity": "error"
-    },
-    {
-      "column": 44,
-      "path": "src/world/regional_sovereignty.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `float` is not assignable to parameter `gold_delta` with type `int` in function `src.core.update_models.resources.ResourceTransferIntent.__init__`",
-      "severity": "error"
-    },
-    {
-      "column": 20,
-      "path": "src/world/regional_sovereignty.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `BuildingState` has no attribute `is_functional`",
-      "severity": "error"
-    },
-    {
-      "column": 24,
-      "path": "src/world/regional_sovereignty.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `NoneType` has no attribute `id`",
-      "severity": "error"
-    },
-    {
-      "column": 66,
-      "path": "src/world/regional_sovereignty.py",
-      "name": "missing-attribute",
-      "concise_description": "Object of class `BuildingState` has no attribute `pos`",
       "severity": "error"
     },
     {
@@ -4838,31 +3648,66 @@
       "severity": "error"
     },
     {
-      "column": 40,
-      "path": "src/worldassembly/resolver.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[str, str]` is not assignable to parameter `object` with type `dict[str, str | None]` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 33,
-      "path": "src/worldassembly/resolver.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `dict[str, str]` is not assignable to parameter `object` with type `dict[str, str | None]` in function `list.append`",
-      "severity": "error"
-    },
-    {
-      "column": 25,
-      "path": "src/worldassembly/resolver.py",
-      "name": "bad-argument-type",
-      "concise_description": "Argument `NormalizedWorldComposition` is not assignable to parameter `composition` with type `WorldCompositionSpec` in function `WorldAssemblyValidator.validate`",
-      "severity": "error"
-    },
-    {
       "column": 38,
       "path": "src/worldassembly/resolver.py",
       "name": "bad-function-definition",
       "concise_description": "Default `None` is not assignable to parameter `param_vals` with type `dict[str, Any]`",
+      "severity": "error"
+    },
+    {
+      "column": 43,
+      "path": "src/worldbuilding/compiler.py",
+      "name": "unsupported-operation",
+      "concise_description": "Cannot set item in `dict[tuple[int, int], str]`",
+      "severity": "error"
+    },
+    {
+      "column": 30,
+      "path": "src/worldbuilding/compiler.py",
+      "name": "bad-argument-type",
+      "concise_description": "Argument `str | Any | None` is not assignable to parameter `kind` with type `str` in function `src.core.state.CampState.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 25,
+      "path": "src/worldbuilding/compiler.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `float | Any` is not assignable to parameter `active` with type `bool` in function `src.core.state.CampState.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 25,
+      "path": "src/worldbuilding/compiler.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `float | Any` is not assignable to parameter `faction` with type `str` in function `src.core.state.CampState.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 25,
+      "path": "src/worldbuilding/compiler.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `float | Any` is not assignable to parameter `last_raid_tick` with type `int` in function `src.core.state.CampState.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 25,
+      "path": "src/worldbuilding/compiler.py",
+      "name": "bad-argument-type",
+      "concise_description": "Unpacked keyword argument `float | Any` is not assignable to parameter `totem_tier` with type `int` in function `src.core.state.CampState.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 30,
+      "path": "src/worldbuilding/compiler.py",
+      "name": "bad-argument-type",
+      "concise_description": "Argument `float | None` is not assignable to parameter `hazard_level` with type `float` in function `src.core.state.RegionState.__init__`",
+      "severity": "error"
+    },
+    {
+      "column": 29,
+      "path": "src/worldbuilding/compiler.py",
+      "name": "bad-argument-type",
+      "concise_description": "Argument `str | None` is not assignable to parameter `hazard_kind` with type `str` in function `src.core.state.RegionState.__init__`",
       "severity": "error"
     },
     {

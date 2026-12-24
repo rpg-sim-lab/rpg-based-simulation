@@ -30,6 +30,7 @@ class Config:
     rpg_command_names: frozenset[str]
     rpg_command_patterns: tuple[str, ...]
     rpg_module_prefixes: tuple[str, ...]
+    rpg_script_dirs: frozenset[str]
     behaviour_marker: str
     planner_stages: frozenset[str]
     prune_min_age_days: int
@@ -72,6 +73,7 @@ def load_config(root: Path = REPO_ROOT) -> Config:
         rpg_command_names=frozenset(str(x) for x in _get(raw, "rpg_only", "command_names")),
         rpg_command_patterns=tuple(str(x) for x in _get(raw, "rpg_only", "command_patterns")),
         rpg_module_prefixes=tuple(str(x) for x in _get(raw, "rpg_only", "module_prefixes")),
+        rpg_script_dirs=frozenset(str(x) for x in _get(raw, "rpg_only", "script_dirs")),
         behaviour_marker=str(_get(raw, "behaviour_kit", "path_marker")),
         planner_stages=frozenset(str(x) for x in _get(raw, "behaviour_kit", "planner_stages")),
         prune_min_age_days=int(_get(raw, "prune", "min_age_days")),

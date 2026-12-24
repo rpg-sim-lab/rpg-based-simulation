@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "2fc58d3048cb688978b33c4c76e1271d4fe5b787",
+  "close_ts": "2026-12-23T07:17:05Z",
+  "closure_id": "TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED",
+    "claude-TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED-1798010223307"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "81ff8b8e-b353-46f0-8673-eaa45b830198": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "81ff8b8e-b353-46f0-8673-eaa45b830198"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED",
+  "tier": "standard",
+  "writer": "hand"
+}

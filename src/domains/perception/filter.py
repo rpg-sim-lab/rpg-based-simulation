@@ -81,7 +81,7 @@ class PerceptionFilterService:
 
             if perceived_count < budget.max_perceived:
                 # Add to appropriate typed container
-                if signal.kind == "entity" or signal.kind == "HERO" or signal.kind == "MONSTER":
+                if signal.kind == "entity":
                     # Convert id to int securely
                     try:
                         ent_id = int(signal.signal_id)

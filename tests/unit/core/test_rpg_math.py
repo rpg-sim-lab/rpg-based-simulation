@@ -7,6 +7,13 @@ from src.core.state import (
 )
 from src.progression.leveling import LevelingService
 from src.engine.rpg_depth import SkillScalingService, StaminaService, WoundService
+from tests.helpers.invented_items import HEAVY_PLATE, declare_item
+
+
+@pytest.fixture
+def heavy_plate(monkeypatch: pytest.MonkeyPatch) -> str:
+    declare_item(monkeypatch, HEAVY_PLATE)
+    return HEAVY_PLATE.id
 
 def test_level_up_mechanics():
     identity = IdentityComponent(evolution_level=1, evolution_points=0, unspent_ap=0)
@@ -22,7 +29,7 @@ def test_level_up_mechanics():
     
     print("\nSuccessfully verified Level Up mechanics.")
 
-def test_stat_recalculation():
+def test_stat_recalculation(heavy_plate: str) -> None:
     # Base: Str 10, Vit 10, Agi 10, End 10
     # HP: 100 + 10*2 + 10*0.5 = 125
     # ATK: 10 + 10*0.5 = 15
@@ -40,24 +47,24 @@ def test_stat_recalculation():
     assert stats["evasion"] == pytest.approx(0.06)
     assert stats["move_cost"] == 9.0
     
-    # 2. With Gear (Iron Sword + Iron Plate)
-    # Iron Sword: Atk +10, Weight 5.0
+    # 2. With Gear (the content's Iron Sword + an invented Iron Plate)
+    # Iron Sword: Atk +10, Weight 3.0
     # Iron Plate: Def +15, Weight 12.0
-    # Total Weight: 17.0
+    # Total Weight: 15.0
     # HP: 125
     # ATK: 15 + 10 = 25
     # DEF: 8 + 15 = 23
-    # Move Cost: 10 + (17/5) - 1 = 10 + 3.4 - 1 = 12.4
+    # Move Cost (docs/mechanics/01_entity_anatomy.md, Movement): 10 + (15/5) - 1 = 10 + 3.0 - 1 = 12.0
     
     equip = EquipmentComponent(slots={
         EquipSlot.MAIN_HAND: "iron_sword",
-        EquipSlot.TORSO: "iron_plate"
+        EquipSlot.TORSO: heavy_plate
     })
     
     stats_gear = LevelingService.recalculate_combat_stats(attrs, equipment=equip)
     assert stats_gear["atk"] == 25
     assert stats_gear["def_stat"] == 23
-    assert stats_gear["move_cost"] == 12.4
+    assert stats_gear["move_cost"] == 12.0
     
     print("\nSuccessfully verified Stat Recalculation (Attributes + Gear).")
 

@@ -2457,6 +2457,8 @@ mechanisms:
     depends_on: [world_compilation]  # was world_generation, split 2026-10-05
     state: done
     implemented_by: [src/engine/world_dynamics.py::WorldDynamicsSystem, src/world/influence.py::FactionInfluenceService]
+    # 2026-12-23: since item 8 stage 8d (divergence 2.286) a liberated region goes to its holder, TOWN_COUNCIL by default,
+    # not HERO_GUILD. The 2026-10-03 observation below stands as recorded.
     verified:
       instrument: corpus_run
       verdict: observed
@@ -2637,11 +2639,10 @@ mechanisms:
   # with this split.
   - id: calamity_intensity
     layer: world
-    summary: "Would make a disaster in a region grow more severe. The code that raises it is never called, so disasters do not intensify today."
+    summary: "Would make a disaster in a region grow more severe. Nothing raises it today, so disasters do not intensify."
     systems: [world]
     depends_on: []
-    state: orphan
-    implemented_by: [src/world/calamity.py::CalamityService::apply_calamity_consequences]
+    state: gap
     verified:
       instrument: corpus_run
       verdict: observed
@@ -2667,6 +2668,9 @@ mechanisms:
         therefore NOT the producer to wire. When the escalation producer is implemented, rebind
         `implemented_by` to it and move `state`. World-boss emergence is deferred by the owner and is
         not evidence for this entry.
+        **TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED (2026-12-22):** `apply_calamity_consequences` is deleted (owner decision 10, ENV-06: not the producer to
+        wire). The real producer is not built; calamity_intensity stays 0.0. State `orphan` -> `gap`. The verdict above is history.
+
   - id: world_boss_spawn
     layer: world
     summary: "Powerful bosses could spawn in badly scarred regions. This is switched off on purpose for now."
@@ -2675,6 +2679,7 @@ mechanisms:
     state: gated
     implemented_by:
       - src/world/boss.py::BossService::check_for_boss_spawn
+      - src/world/calamity.py::CalamityService::_spawn_world_boss
     verified:
       instrument: code_trace
       verdict: observed
@@ -2689,7 +2694,7 @@ mechanisms:
         RESOLUTION): method-level, since `BossService` also defines `check_for_lair_spawn()`/
         `resolve_boss_death()`, separate concerns this entry's own note does not describe.
         **Deferred and made INERT (owner, 2026-10-05; catalog ENV-06; decision 14):** the boss branches
-        (this method, `check_for_lair_spawn()`, and the calamity-gated spawn at calamity.py:42-53,
+        (this method, `check_for_lair_spawn()`, and the calamity-gated spawn in `CalamityService._spawn_world_boss()`,
         the last confirmed by the owner 2026-10-05) now sit behind `ENABLE_WORLD_BOSS_SPAWN`, default OFF,
         with the code kept. While live, this branch spawned a boss with no hazard endurance at the region
         centre, and it died of drain within ticks every ~100 ticks. That produced 68% of
@@ -2707,6 +2712,9 @@ mechanisms:
         "Fixed" and "proven end-to-end" above are accurate about reachability only; they are not
         evidence that the spawn behaviour is correct. Under owner decision 15 violent-only trauma peaks
         at 4.42, below the 8.0 gate, so the gate does not open on the current corpus whatever the flag.
+        **TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED (2026-12-22):** bound `CalamityService::_spawn_world_boss`, the second of the
+        three boss branches. It is called only when a region's calamity_intensity is above 0.3, and nothing raises
+        that field today, so this branch is not reached even with the flag ON. State stays `gated`.
   # ── World building, SPLIT 2026-10-05 from the former single `world_generation` entry ──────
   # (change taxonomy kind Split, docs/plans/mechanism_identity_and_change_taxonomy.md §2). The
   # former entry bound four classes as one mechanism. These stages failed independently in
@@ -3702,7 +3710,7 @@ mechanisms:
 
   - id: regional_hazard_drain
     layer: region
-    summary: "Harsh land, such as deep or cursed regions, drains health from creatures, with weather and auras changing how much."
+    summary: "Harsh land, such as deep or cursed regions, drains health from creatures. Some groups endure it."
     systems: [world]
     depends_on: []
     state: done
@@ -3835,6 +3843,7 @@ mechanisms:
       note: >-
         TCK-20260920-MECHANISM-COMPLETENESS-CHECK-SCOPE-GAP: registered from the wider-scope completeness sweep (identity call: rpg-feature-planning 2026-09-30). Runtime probe: a positive-controlled per-method call counter wrapped around every method of the class, Kernel.tick_once() over crowded_frontier, quest_dense_frontier and frontier_living_world, seed 42, 1000 ticks each. `DisplacementService.compute_displacement` was called 30 times. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/. Reachability at runtime only; effect size was not measured.
         Moves population out of regions with calamity_intensity >= DISPLACEMENT_THRESHOLD (src/world/displacement.py) and writes each entity's home region (atlas idea 65). **Its only input is `calamity_intensity`, whose sole producer is never invoked (see that entry), so it cannot activate in the current build**; state `partial` records wired-but-input-starved. It becomes live if the producer is fixed (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
+        **TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED (2026-12-23):** that never-called producer is now deleted (see `calamity_intensity`, state `gap`); this entry's behaviour and state are unchanged.
 
   - id: known_places
     layer: entity

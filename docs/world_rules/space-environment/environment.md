@@ -203,10 +203,8 @@ planner and implementer choices, recorded in the mechanics Bible and the parity 
 implemented. This Rule fixes only their direction and what drives them.
 
 **Repository evidence: MISSING (producer), SUPPORTED (consumers), at `405cbd77b`.**
-- *Producer missing:* the only writer, `CalamityService.apply_calamity_consequences()`
-  (`src/world/calamity.py:80`), has zero callers, and its trigger (a `kind == "hero"` death in a
-  region with `hazard_level > 0.5`) is the single-event, classification-keyed shape this Rule
-  excludes, so it is not the producer to wire. Nothing decays the field either, despite the
+- *Producer missing:* nothing writes the field. The one former writer, an uncalled hero-death method, was the single-event,
+  classification-keyed shape this Rule excludes and is deleted (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED). Nothing decays the field either, despite the
   calamity contract's "decays naturally" line.
 - *Consumers live, all reading a value that is always 0.0:* the hazard-drain multiplier
   (`environment.py:36`), refugee displacement (`displacement.py:38`), regional transformation

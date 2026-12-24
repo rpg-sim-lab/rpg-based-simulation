@@ -61,7 +61,6 @@ GENERATOR_CHECKS = (
     "python3 tools/mechanism_registry/mechanism_atlas_regenerate.py --check",
     "python3 tools/mechanism_registry/mechanism_capabilities_regenerate.py --check",
     "python3 tools/mechanism_registry/mechanism_wiring_map_classdef.py --check",
-    "python3 tools/mechanism_registry/generate_mechanism_priority_view.py --check",
     "python3 -m tools.sessions.generate_agents --check",  # imports `tools.*`: does not run as a script
 )
 # Owner #1045 7518204695 Q2: the gate commands and tests/codebase run in a venv of their own. Build it, and rebuild it

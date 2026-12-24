@@ -84,6 +84,8 @@ The arrival adjustment runs over the whole step by which a need's way is reached
 Past the consequence line (hunger 95, sleep debt 98), a badly hurt subject (under 15% health) with a pressing need and nothing acting on it takes the need path, because the panic branch yields there and need_first runs before the low-health retreat (owner reading 3 as corrected, #715 6697215821). Below the line the emotional panic branch holds where the subject has a destination: it flees (row 88 (5)). With no destination it does not freeze against a pressing need while nothing acts on it and no prey is in sight; the tick takes the need path (row 88 (2); TCK-20261028-LOW-HP-RETREAT-BRANCH-HOLDS-A-STARVING-SUBJECT-IN-PLACE-BESIDE-A-NON-ACTING-HOSTILE). The low-health retreat (under 15% health) with nowhere to go is likewise not taken: no PANIC_RETREAT task is stamped: the subject holds its own tile in RETREAT mode and the tick does not become a fight (divergence 2.200, parity STRAT-299). Group defence and predator avoidance are not part of this rule (not taken by the owner now).
 Divergence 2.157, parity STRAT-297. The other sites of the same law (the low-hp retreat's destination rules beyond the none case, town return, the escalated project switch, the flee line's destination) are separate tickets.
 
+**Who gets a goal pass under load (STRAT-PERF-001, STRAT-377, divergence 2.284, TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT).** A body with urgent work (a failed action, a blocker, a project transition, a biological emergency, an expiring contract, a dirty record or a give-up record) is served on every strategic pass. The rest share the background sweep, which gets `max(1, budget - urgent)` slots. A body's goal pass is **due** every `step = cadence x ceil(sweep_interval / cadence)` ticks (the goal cadence of the profile, never more often than the sweep interval). Due bodies take the sweep slots first: with N living bodies sharing a due tick, each has a rank among them, and the first rank served moves by one on every due pass of that group. A body that stays eligible therefore gets a goal pass within `max(1, N - s + 1)` of its own due passes, s being the smallest number of sweep slots over those passes, which is at most `N x step` ticks (at cadence 20, one slot and 5 bodies: 100 ticks). A birth or death in the group, or a change of step, restarts the count; a stun or freeze does not. Bodies that are not due get the slots left over, so their other sweep work (concerns, craft or collect completion, clearing a closed target, the capacity cap, returning to town) can wait until their next due pass.
+
 ## 2. Interruption Resistance
 To prevent "Goal Flickering" (rapidly switching between two similar goals), entities apply an **Interruption Margin**. For adventure-domain project routing specifically, this law only governs entities whose resolved `CognitionProfileDefinition.supports_adventure_routing` is `True` (`src/content/schema.py:100`) — see `docs/simulation/domains/adventure_contract.md` for the full eligibility gate. (System B's general goal-switching via `GoalRegistry` also uses `Switch_Allowed`/`Interruption_Margin`, independent of this eligibility gate.)
 
@@ -725,9 +727,9 @@ model this reads.
 | `HERO` (full match) | 1.0 | `expected_benefit × 2.0` |
 | `HERO` (partial match) | 0.5 | `expected_benefit × 1.5` |
 | `HERO` (no match / no registry) | 0.0 | `expected_benefit × 1.0` |
-| Non-HERO | N/A | `expected_benefit × 0.5` |
+| Non-HERO | N/A | `expected_benefit × 1.0` |
 
-Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 for everyone else is a privilege of the label and goes with it (category 1).
+Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 that everyone else used to take was a privilege of the label and is gone (divergence 2.285).
 
 #### Capability match algorithm
 
@@ -923,15 +925,12 @@ faction-directive-excluded live path this section describes.
 
 | Entity role | Route family | Condition | Urgency delta |
 |---|---|---|---|
-| `GUARD` | `HUNT_WEAK_ENEMY` | Any `DEFEND_BORDER` directive in faction_directives | `+2.0` |
-| `SHOPKEEPER` | `GATHER_RESOURCE`, `SELL_LOOT_FOR_GOLD` | Any faction has `diplomatic_relations[*] == "allied"` | `+1.5` |
 | `HERO` (an adventuring occupation from item 8 stage 8c) | `QUEST_OPPORTUNITY` | Any `COMMISSION_QUEST` directive in faction_directives | `+3.0` |
 
 These are additive urgency boosts on top of the need-urgency baseline. Final scores above 1.0
 are valid and expected when faction pressure compounds with active needs.
 
-`HUNT_WEAK_ENEMY` serves as the patrol proxy for GUARD entities because no `PATROL` RouteFamily
-exists. See `docs/guidelines/v2_intentional_divergences.md` for rationale.
+No directive boost reads the GUARD or SHOPKEEPER role (both were unreachable with `faction_directives=None` and are deleted).
 
 **Parity reference:** `docs/parity_ledger/strategic_cognition.yaml` (FACTION-DIR-001)
 

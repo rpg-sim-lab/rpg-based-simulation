@@ -6,10 +6,10 @@
   "resource_node_count": 9,
   "building_count": 6,
   "quest_count": 12,
-  "distinct_populated_factions": 6,
+  "distinct_populated_factions": 5,
   "warnings": [],
-  "compile_duration_ms": 963.2617439783644,
-  "state_hash": "0ac34a12aa11e08c6ac1337332ba4494",
-  "canonical_state_hash": "db0ac5ed38730e99d5c012bc38b60fe73df059646b97071081d01ffdffe17f67",
+  "compile_duration_ms": 988.8527519942727,
+  "state_hash": "d90ac2552db7979277575e6c9196315f",
+  "canonical_state_hash": "866bcba4f118eb7d969c45bfa032fe4015ee0cdbdc20d477b15ec694bbf1a661",
   "place_count": 2
 }

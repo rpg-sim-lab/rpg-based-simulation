@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-24T01:31:32.681354Z", "ticket_id": "TCK-20261224-CI-BUILDS-AND-TESTS-THE-AGENT-OPS-DASHBOARD-FRONTEND", "title": "CI builds and tests the agent ops dashboard frontend", "status": "DONE", "summary": "Path-filtered job: npm ci, vitest, build; control run red on a type error", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

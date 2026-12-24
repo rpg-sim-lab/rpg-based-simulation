@@ -515,7 +515,7 @@ class TestSourceMutationConservation:
                 resource_transfers=[ResourceTransferIntent(
                     source_id="shop_1",
                     source_kind="SHOP_BUY",
-                    items_add=[ItemStack("healing_potion", 1)],
+                    items_add=[ItemStack("small_potion", 1)],
                     gold_cost=30,
                     transfer_kind="BUY"
                 )]
@@ -527,7 +527,8 @@ class TestSourceMutationConservation:
 
         # Gold should be unchanged
         assert final_state.entities[1].inventory.gold == 50
-        assert not any(i.item_id == "healing_potion" for i in final_state.entities[1].inventory.items)
+        assert not any(i.item_id == "small_potion" for i in final_state.entities[1].inventory.items)
+        assert [r.reason for r in refined.entity_updates[1].intent_results] == ["INVENTORY_FULL"]
 
 
 # ─── 5. Quest Reward Status Atomicity ────────────────────────────────────────
@@ -562,7 +563,7 @@ class TestQuestRewardAtomicity:
         intent = ResourceTransferIntent(
             source_id="q1",
             source_kind="QUEST",
-            items_add=[ItemStack("legendary_sword", 1)],
+            items_add=[ItemStack("iron_sword", 1)],
             gold_delta=100,
             xp_reward=200,
             transfer_kind="QUEST_REWARD"

@@ -2,26 +2,26 @@
 module_id: "hero_adventurers"
 module_type: "settlement"
 display_name: "Hero Adventurers"
-description: "A group of wandering heroes who have established a base in the settlement. Provides WARRIOR, MAGE, and ROGUE class entities for the hero_guild faction."
+description: "A group of wandering heroes who have established a base in the settlement. Provides WARRIOR, MAGE, and ROGUE class entities, townspeople of the town_council faction whose work is adventuring."
 version: "1.0.0"
 provides: ["hero_presence"]
 observability_tags: ["combat", "adventurer"]
-factions: ["hero_guild"]
+factions: ["town_council"]
 buildings:
   guild_hall: 1
 population_recipes:
   - role: "hero"
     species_id: "human"
     count: 1
-    faction: "hero_guild"
+    faction: "town_council"
     spawn_region: "hometown"
   - role: "hero"
     species_id: "human"
     count: 1
-    faction: "hero_guild"
+    faction: "town_council"
     spawn_region: "hometown"
   - role: "hero"
     species_id: "human"
     count: 1
-    faction: "hero_guild"
+    faction: "town_council"
     spawn_region: "hometown"

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "16a5ac86d9dca94ed335dbc7610eff90e9033fb6",
+  "close_ts": "2026-12-24T01:15:29Z",
+  "closure_id": "TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATION-PAIRS-IN-ONE-RUN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATION-PAIRS-IN-ONE-RUN",
+    "claude-TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATION-PAIRS-IN-ONE-RUN-1798074925107"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "6934a86d-4fea-4588-8a02-464bdba8fdc7": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "6934a86d-4fea-4588-8a02-464bdba8fdc7"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261218-THE-BEHAVIOUR-KIT-CELL-PROBES-RECORD-HASHES-HUNGER-ROWS-AND-PREDATION-PAIRS-IN-ONE-RUN",
+  "tier": "standard",
+  "writer": "hand"
+}
