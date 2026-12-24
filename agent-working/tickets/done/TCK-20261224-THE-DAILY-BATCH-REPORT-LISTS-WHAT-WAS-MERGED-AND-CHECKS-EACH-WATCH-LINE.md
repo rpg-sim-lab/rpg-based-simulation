@@ -123,6 +123,8 @@ Slip on record: two smoke runs of the new tests imported `src` on the host witho
 `simq_pillar_compare`; a few seconds each, no simulation). The runner now imports that module only when it walks the merges.
 
 ## Test Summary
+Host job q464 (shared branch head ad6c63f4a) was red on `test_rpg_gate_non_eating`: its fake kernel had no event recorder, which `run()` now reads; I had
+not run the test files that name `rpg_gate_run`. Fixed in that test only; a real kernel without a recorder still fails.
 The cases of `test_nightly_batch_watch.py` passed on this host called directly, without pytest and without `src`; CI has not run. Ruff reports only
 docstring, parameter-count and naming rules on the changed tool modules.
 
