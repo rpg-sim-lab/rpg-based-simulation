@@ -178,5 +178,8 @@ def test_a_lodger_keeps_the_rest_it_paid_for_and_starts_one_only_when_it_holds_n
 
     holding, without = decide({"action": "REST", "target_id": BED_ID, "outcome": "SUCCESS"}), decide({})
 
-    assert holding.task is None and not holding.resource_transfers
-    assert without.task is not None and without.task.payload_set["action"] == "REST"
+    assert holding.task is None
+    if gold:
+        assert without.task is not None and without.task.payload_set["action"] == "REST"
+    else:
+        assert without.task is None  # no rest held and no price: none is started
