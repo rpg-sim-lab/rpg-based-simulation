@@ -33,7 +33,7 @@ R2
 files 8; src medium; layers 2
 
 ## Request Summary
-Small PR (b) before the scored brain's first slice (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA; owner #1093 8025134361, 8026826158). It is correct on its own. **Starts when #1276 and #1289 are merged.** The text below is the approved plan for this PR; the whole slice's plan is in that ticket's artifacts folder.
+Small PR (b) before the scored brain's first slice (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA; owner #1093 8025134361, 8026826158). It is correct on its own. **Starts when #1289 and the small PR (c) are merged** (#1276 is merged, 1789e42cf). The small PRs share files, so they land one after another: (c), this one, (d). The text below is the approved plan for this PR; the whole slice's plan is in that ticket's artifacts folder.
 
 ## Scope
 **Files:** new `src/engine/decision/__init__.py`, new `src/engine/decision/threat_reading.py`; `src/engine/{tactical,tactical_threat,tactical_rest,work_wake}.py`; `src/ai/goals/present_threat.py`; `registries/mechanisms.yaml` (its rows cite `present_threat_terms`, `present_threats`, `safety_retreat_warranted`).
@@ -75,7 +75,7 @@ Small PR (b) before the scored brain's first slice (TCK-20261209-EVERY-ACTION-IS
 See Scope.
 
 ## Assumptions / Open Questions
-- Code facts were read at origin/main 9fabe2a8c and #1276's head 7c33badf3; nothing was run. Read them again on the head you start from.
+- Code facts were read at origin/main 9fabe2a8c; #1276 is merged (1789e42cf) and its files were read again on main at a4c709a03. Nothing was run. Read them again on the head you start from.
 - Hashes and pins: rpg-planner rules on each one that moves. No ledger or divergence edit; name the rows in the PR body.
 
 ## Durable state, lifecycle and clocks

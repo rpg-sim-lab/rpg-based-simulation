@@ -33,13 +33,13 @@ R2
 files 5; src small; layers 1
 
 ## Request Summary
-Small PR (c) before the scored brain's first slice (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA; owner #1093 8025134361, 8026826158). It is correct on its own. **Starts when #1276 is merged.** The text below is the approved plan for this PR; the whole slice's plan is in that ticket's artifacts folder.
+Small PR (c) before the scored brain's first slice (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA; owner #1093 8025134361, 8026826158). It is correct on its own. **May start now: #1276 is merged (1789e42cf).** The small PRs share files, so they land one after another: this one first, then (b), then (d). The text below is the approved plan for this PR; the whole slice's plan is in that ticket's artifacts folder.
 
 ## Scope
 **Files:** `src/engine/candidate_selector.py`, `src/engine/scheduler.py`, `src/engine/domain/cognition.py`, ch04 (scheduling text).
 
 **Change:**
-1. New `MovementCandidateSelector.flight_leg_done(entity, tick) -> bool`: `is_decided_flight`, `arrived_in_area`, and the body moved on the tick just resolved (`navigation.last_moved_tick == tick - 1`). The last part keeps a cornered body, whose target is its own tile, from waking every tick (C18). Confirm the off-by-one in the unit test: a step in tick T stamps T and is seen in T + 1.
+1. New `MovementCandidateSelector.flight_leg_done(entity, tick) -> bool`: `is_decided_flight`, `arrived_in_area`, and the body moved on the tick just resolved (`navigation.last_moved_tick == tick - 1`). The last part keeps a cornered body, whose target is its own tile, from waking every tick (C18). `is_decided_flight` is also true for `LEASH_RETURN` (it is in `FLIGHT_REASONS`), so a finished leash return wakes the brain too; that is intended. Confirm the off-by-one in the unit test: a step in tick T stamps T and is seen in T + 1.
 2. `_critical_item`: `flight_leg_done` joins `woken`, so the item becomes brain work and skips the readiness gate and the throttle.
 3. `execute_brain`: if the held leg is done and the decision sets no task, add the idle task and cleared target of `tracked_move_completion_update`. Otherwise the old move stays held.
 
@@ -47,7 +47,7 @@ Small PR (c) before the scored brain's first slice (TCK-20261209-EVERY-ACTION-IS
 Other moves; `KEEP_DISTANCE`, which is not in `FLIGHT_REASONS` (PR 2 takes it in); `move_ends_here`; any other wake; no new field.
 
 ## Acceptance Criteria
-- AC1, unit: a finished leg is brain work on the next tick, at readiness 0. A cornered flight, a leg still walking, and a finished non-flight move are not woken.
+- AC1, unit: a finished leg is brain work on the next tick, at readiness 0. The same for a finished `LEASH_RETURN` (the body is inside its home area). A cornered flight, a leg still walking, and a finished move whose reason is not in `FLIGHT_REASONS` are not woken.
 - AC2, unit: a decision that issues no task ends the leg.
 - AC3, unit: the sequential executor and the worker give the same result.
 - AC4, one kernel scenario, default flags: a hunted body flees over several legs with no idle tick between them. Control in the same file: the cornered body keeps today's cadence. The parent commit's pause is quoted once in the PR body.
@@ -67,7 +67,7 @@ Other moves; `KEEP_DISTANCE`, which is not in `FLIGHT_REASONS` (PR 2 takes it in
 See Scope.
 
 ## Assumptions / Open Questions
-- Code facts were read at origin/main 9fabe2a8c and #1276's head 7c33badf3; nothing was run. Read them again on the head you start from.
+- Code facts were read at origin/main 9fabe2a8c; #1276 is merged (1789e42cf) and its files were read again on main at a4c709a03. Nothing was run. Read them again on the head you start from.
 - Hashes and pins: rpg-planner rules on each one that moves. No ledger or divergence edit; name the rows in the PR body.
 
 ## Durable state, lifecycle and clocks

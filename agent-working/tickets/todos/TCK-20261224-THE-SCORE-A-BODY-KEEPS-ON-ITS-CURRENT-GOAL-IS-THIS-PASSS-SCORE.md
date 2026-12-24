@@ -33,7 +33,7 @@ R2
 files 7; src medium; layers 3
 
 ## Request Summary
-Small PR (d) before the scored brain's first slice (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA; owner #1093 8025134361, 8026826158). It is correct on its own. **Starts when #1276 and R3c (TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCUPATION-NOT-A-ROLE-NUMBER) are merged.** The text below is the approved plan for this PR; the whole slice's plan is in that ticket's artifacts folder.
+Small PR (d) before the scored brain's first slice (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA; owner #1093 8025134361, 8026826158). It is correct on its own. **Starts when R3c (TCK-20261224-M1-R3C-ADVENTURING-AND-JOB-CHOICE-READ-THE-OCCUPATION-NOT-A-ROLE-NUMBER) and the small PR (b) are merged** (#1276 is merged, 1789e42cf). The small PRs share files, so they land one after another: (c), (b), this one. The text below is the approved plan for this PR; the whole slice's plan is in that ticket's artifacts folder.
 
 ## Scope
 **Files:** `src/core/strategic.py`, `src/core/update_models/strategic.py`, `src/engine/patches.py` (`StrategicPatch.apply`), `src/systems/strategic_systems/intelligence.py`, ch04 ("Project Switching Compares Live Scores").
@@ -68,7 +68,7 @@ The switch rule, modifiers, `ProjectKind` scores, `process_project_outcome` (no 
 See Scope.
 
 ## Assumptions / Open Questions
-- Code facts were read at origin/main 9fabe2a8c and #1276's head 7c33badf3; nothing was run. Read them again on the head you start from.
+- Code facts were read at origin/main 9fabe2a8c; #1276 is merged (1789e42cf) and its files were read again on main at a4c709a03. Nothing was run. Read them again on the head you start from.
 - Hashes and pins: rpg-planner rules on each one that moves. No ledger or divergence edit; name the rows in the PR body.
 
 ## Durable state, lifecycle and clocks
