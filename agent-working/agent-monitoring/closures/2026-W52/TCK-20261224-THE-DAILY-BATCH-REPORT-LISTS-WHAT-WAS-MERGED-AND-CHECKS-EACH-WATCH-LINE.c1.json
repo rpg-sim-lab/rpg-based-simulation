@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e6bb63d0654a7a026c55800c9d69c7941bc96cdc",
+  "close_ts": "2026-12-24T17:01:06Z",
+  "closure_id": "TCK-20261224-THE-DAILY-BATCH-REPORT-LISTS-WHAT-WAS-MERGED-AND-CHECKS-EACH-WATCH-LINE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THE-DAILY-BATCH-REPORT-LISTS-WHAT-WAS-MERGED-AND-CHECKS-EACH-WATCH-LINE",
+    "claude-TCK-20261224-THE-DAILY-BATCH-REPORT-LISTS-WHAT-WAS-MERGED-AND-CHECKS-EACH-WATCH-LINE-1798131664816"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-DAILY-BATCH-REPORT-LISTS-WHAT-WAS-MERGED-AND-CHECKS-EACH-WATCH-LINE",
+  "tier": "standard",
+  "writer": "hand"
+}
