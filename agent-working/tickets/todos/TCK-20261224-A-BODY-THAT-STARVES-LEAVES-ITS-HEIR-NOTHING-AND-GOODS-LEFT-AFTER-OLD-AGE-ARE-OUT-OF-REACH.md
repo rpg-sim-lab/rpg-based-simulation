@@ -1,0 +1,86 @@
+---
+status: active
+layer: economy
+authority: P1
+audience: agent
+ticket_id: TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH
+phase: open
+date: 2026-12-24
+tags: []
+---
+
+# TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH
+
+## Title
+A body that starves leaves its heir nothing, and goods left after a death of old age are out of reach
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P2
+
+## Route
+R1
+
+## Estimate
+files 3; src small; layers 2
+
+## Request Summary
+Found while writing the real-kernel scenario of TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED; filed by rpg-planner-ubuntu, not dispatched. Where the goods of a dead body go depends on how it died, and two of the three ways leave the estate rule (EXCH-02, the heir inherits what the body still holds) unmet. No goods are created or destroyed: they are counted, but in the wrong place or out of reach.
+
+Measured with the real kernel, default flags, frontier_living_world, seed 42, a body holding wood 7, 8 and 13 and 5 coin (28 wood):
+- Old age, heir with room: the heir gets 28 wood and 5 coin (tests/mechanic_scenarios/test_split_stack_transfers_conserve_goods.py, control arm). No corpse is made.
+- Old age, heir with too little room: the INHERIT is refused whole and 28 wood and 5 coin stay on the dead body's own record (same file, treatment arm). Nobody can reach them.
+- Old age, no heir and no bond (so no default heir): 28 wood and 5 coin stay on the dead body's record, no corpse (goblin, 2 ticks). Probably the more common case.
+- Starvation, heir with room: the body dies at tick 150; the corpse holds 28 wood and 5 coin and the heir gets nothing, also 2 ticks later (goblin and goblin heir). The apply step that records the starvation also makes the corpse and empties the bag on that tick; the life step rules the death on the next tick from the recorded cause and settles the estate from an empty bag.
+- Killing, heir with room: the heir gets 28 wood and 5 coin and the corpse is empty (a 1-HP human among goblins, killed at tick 6). The life step rules a combat death on the same tick, before the corpse is made.
+
+## Scope
+1. A starved body's estate is settled like a killed body's: the heir gets what the body held when it died.
+2. Goods no heir takes after a death of old age (refused, or no heir) end up somewhere reachable, by the rule chosen in point 3.
+3. The game rule, open, for rpg-planner (or the owner): should an heir have a claim on goods lying on a corpse, or does whoever reaches the corpse first take them? Suggestion recorded: a death of old age leaves a corpse like any other death, so every death follows one rule and all goods stay reachable.
+
+## Out of Scope
+- Giving a refused estate to a second heir (not asked).
+- Looting itself: nothing in play sends a body to loot a corpse for goods yet.
+
+## Acceptance Criteria
+- A real-kernel scenario with two kinds: a starved body's heir with room receives the estate; a control with a killed body gives the same result.
+- After a death of old age with a refused estate, and with no heir, the goods are on a corpse (or wherever point 3 decides), and world totals are unchanged.
+- The limits line in docs/engine/known_limitations.md is removed.
+
+## Related Tickets
+- TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED (found here)
+- TCK-20261224-A-BODY-THAT-PAYS-AND-DIES-ON-ONE-TICK-LEAVES-ITS-HEIR-COIN-IT-NO-LONGER-HAS (the estate is what the body holds after the tick's own payments)
+- TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE
+
+## Related Docs
+- docs/engine/known_limitations.md
+- docs/mechanics/03_economic_laws.md (EXCH-02)
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- src/systems/lifecycle_systems/lifecycle.py (_apply_death, _estate_transfers, _select_default_heir)
+- src/engine/apply.py (passive starvation cause), src/engine/apply_plan.py (corpse made when a body goes from alive to dead)
+
+## Assumptions / Open Questions
+- Point 3 is a game rule and is not decided here.
+- Hazard deaths were not measured; by the code they are ruled on the same tick like a killing.
+
+## Durable state, lifecycle and clocks
+## Problem
+## Approach
+## Revert Path
+## Implementation Notes
+## Test Summary
+## Files Changed
+## Completion Summary

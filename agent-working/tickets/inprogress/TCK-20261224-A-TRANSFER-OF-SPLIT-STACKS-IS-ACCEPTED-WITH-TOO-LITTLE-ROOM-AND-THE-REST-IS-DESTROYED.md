@@ -15,7 +15,7 @@ tags: []
 A transfer of several stacks of one item is accepted with too little room, and what does not fit is destroyed
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -77,9 +77,27 @@ A second fault in the same check: it looks at the first stack of the item only, 
 No new durable state.
 
 ## Problem
+The room check and the apply step placed goods by different code. The check counted the same free space again for each stack of one transfer and looked only at the first stack of an item, so it accepted goods that did not fit, and the apply step destroyed the rest.
+
 ## Approach
+One placement function, `place_stacks`, places all stacks of a transfer together against one working bag (top up every part-full stack of the item, then open new stacks, unit by unit under one weight rule with a small stated tolerance). The room checks (`can_add_items`, `can_add_item`, `can_add_items_with_removals`) and the apply step (`apply_update`) all use it, and removals use one shared `remove_stacks`. What the check accepts, the apply step stores in full. Entry point and signature of `can_add_items` unchanged.
+
 ## Revert Path
+Revert the PR: the room check and the apply step go back to their own placement code; no data or state shape changes.
+
 ## Implementation Notes
+- Weight: `units_that_fit` is the one rule for how many units fit; a sum of float weights may be up to 1e-6 over the limit and still fit, so an exact fit with weights like 0.2 fits whichever order the sum was built in. A weightless item always fits (the old apply loop divided by zero for a bag already over its limit); a bag over its limit takes nothing with weight, as before.
+- Shop purchase: `can_add_item` said yes with a full stack of the item and no free slot. The purchase is checked again in resolve (`inventory_full` for SHOP_BUY), so the paid item was refused there, not destroyed: the fault was a yes that is refused later. The home storage deposit used the same check; it is now the shared one too.
+- Home storage reads the storage as it was when the tick began, so two deposits or two withdrawals on one tick could pass on the same space or goods. Nothing in the game produces a HOME_STORAGE transfer today (`HomeStorageService.transfer_to_home` and `transfer_from_home` have no caller in src), so it cannot happen now.
+- Estate: the estate goes to one heir only (the named heir, else the default heir by bond). A refused INHERIT is not offered to anyone else: nothing is debited, and all of it stays on the dead body's own inventory. The scenario shows it with a death of old age, the one death where the estate moves today; that death leaves no corpse, so the refused goods are counted but out of reach. A starved body's heir gets nothing (the corpse takes the goods first); a killed body's heir inherits. Both filed as TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH (measured with the real kernel, numbers there).
+- A looter refused at a corpse leaves the corpse as it was; it may try again on a later tick. That retry belongs to TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE.
+- Several transfers of one body in one tick are checked on the running bag and applied once as a merged update, every removal before every add. Where removals take only goods held when the tick began, the merged apply equals the sequence (property test, zero mismatches). Goods received and given away on the same tick can be doubled or lost; that is TCK-20261224-GOODS-A-BODY-RECEIVES-AND-GIVES-AWAY-ON-ONE-TICK-ARE-DOUBLED (lines added there; a strict xfail reproduces it).
+- An apply step called without a check still drops what does not fit, as before (out of scope).
+
 ## Test Summary
+- tests/unit/resource/test_split_stack_room.py: 9 passed, 1 strict xfail (the same-tick receive-and-give case, on its own ticket).
+- tests/mechanic_scenarios/test_split_stack_transfers_conserve_goods.py (real kernel, run_with_control, a human looter and a goblin heir): 2 passed; both fail on the old inventory code (8 wood destroyed).
+- State hashes of frontier_living_world, frontier_marches and simq_scale_stress_seed42, seed 42, 300 ticks: equal to the old code on every tick.
+- Not slow: tests/unit/resource, economy, core, engine, the resource-conservation kernel test and the heir scenarios: 3439 passed; 3 failed under two workers and passed alone (a digest audit test, a guild flag test, the heir scenario).
 ## Files Changed
 ## Completion Summary
