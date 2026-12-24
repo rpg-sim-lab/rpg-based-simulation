@@ -32,8 +32,10 @@ class _WorldRecords:
     entities: Dict[int, EntityUpdate]  # the tick's pending entity updates, only read (what a dead body still holds)
 
     def copy(self) -> "_WorldRecords":
-        """A shallow copy: the dicts and lists are new, their values are shared. That is safe because every value is replaced, never mutated in place. `entities` is shared, as no transfer writes it."""
-        return _WorldRecords(*(v if v is self.entities else type(v)(v) for v in (getattr(self, f.name) for f in fields(self))))
+        """A shallow copy: the dicts and lists are new, their values are shared. That is safe because every value is
+        replaced, never mutated in place. `entities` is shared too, because no transfer writes it."""
+        written = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "entities"}
+        return replace(self, **{name: type(v)(v) for name, v in written.items()})
 
 
 class ResourceTransactionSystem:

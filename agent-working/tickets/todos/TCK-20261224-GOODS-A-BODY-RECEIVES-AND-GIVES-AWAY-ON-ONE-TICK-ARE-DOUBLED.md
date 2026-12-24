@@ -39,6 +39,11 @@ A body that loots 3 wood and puts 3 wood in its home storage on one tick ends wi
 
 Not reachable in play today, as far as read: nothing in the game calls the home storage deposit, and a body does one act a tick. It becomes real with the first pair of a receipt and a gift on one tick.
 
+What would make it reachable: any change that lets a body give away, on one tick, goods it did not hold when the tick began. Today a sale, a craft and a carried meal each pick their goods from the bag as it was at the start of the tick, so the removal always finds them. The traps are:
+- calling the home storage deposit from the game;
+- picking goods for a sale, craft, gift or meal from the tick's running stock instead of the bag at its start;
+- two gifts of the same goods on one tick, with a receipt on that tick that covers the second.
+
 ## Scope
 1. The merged update gives the same result as its parts applied in order. `InventoryUpdate.taking` already does this for an estate.
 2. A test that receives and gives away on one tick, with a control on two ticks.

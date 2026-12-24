@@ -39,6 +39,15 @@ A body with one free slot takes stacks of 7, 8 and 13 wood (28; a stack holds 20
 
 The room check fills each new stack against the inventory, but does not add what it filled to its working copy, so it counts the same free space again for the next stack.
 
+Which paths reach it today (read in code; the first two were also run):
+- Looting a corpse: yes. A bag can hold two part-full stacks of one item, because a sale or a meal takes from the first stack. The corpse keeps those stacks.
+- An estate: yes, for the same reason.
+- A chest or goods on the ground: the same check, when they hold several stacks of one item.
+- Trade, craft, harvest, wages: no. Each hands over one stack per item.
+- Home storage: the same check, but nothing in the game calls it today.
+
+A second fault in the same check: it looks at the first stack of the item only, so a bag with a full stack and a part-full one is refused although it has room.
+
 ## Scope
 1. The room check counts the space an earlier stack of the same transfer already took.
 2. Tests for a looter and an heir, with a control that has room. World totals of the item must match.
