@@ -1,0 +1,2 @@
+{"session_id":"d708bb75-5b14-4cb6-9482-edcba51bbfb3","run_id":null,"seq":null,"phase":null,"agent":null,"ts":"2026-12-24T08:48:12.469822Z","tool":"Bash","input_summary":"git commit -qam \"TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS: M","read_ranged":null,"status":"ok","duration_ms":4754,"execution_id":null,"provider":null,"ticket_id":null}
+{"session_id":"d708bb75-5b14-4cb6-9482-edcba51bbfb3","run_id":null,"seq":null,"tool":"advisory:retro-nudge","status":"emitted","advisory_value":"91","suppressed_since_last":14,"ts":"2026-12-24T08:48:12Z"}
