@@ -30,7 +30,7 @@ def _me(hp=100):
     return _body(1, Faction.HERO_GUILD, 0, hp=hp)
 
 
-def _foe(x, eid=2, *, was_at=None, hit_me=False):
+def _foe(x, eid=2, *, was_at=None):
     foe = _body(eid, Faction.MONSTER_HORDE, x)
     if was_at is not None:
         foe = replace(foe, navigation=replace(foe.navigation, last_position=(float(was_at), 0.0), last_moved_tick=0))
@@ -41,7 +41,12 @@ def _struck(me):
     return replace(me, combat=replace(me.combat, last_hit_tick=1, last_hit_attackers=(2,)))
 
 
+ALL_FIVE = [_foe(1), _foe(4, eid=3, was_at=6)]  # the adjacent one struck the subject, the other is closing, both are near
+
+
 ROWS = [
+    ("all_five", _struck(_me(hp=60)), ALL_FIVE, ["WOUNDED", "ADJACENT", "TARGETED", "CLOSING", "OUTMATCHED"]),
+    ("all_five_reversed_list", _struck(_me(hp=60)), ALL_FIVE[::-1], ["WOUNDED", "ADJACENT", "TARGETED", "CLOSING", "OUTMATCHED"]),
     ("wounded_alone", _me(hp=60), [_foe(8)], ["WOUNDED"]),
     ("idle_far_hostile", _me(), [_foe(8)], []),
     ("adjacent", _me(), [_foe(1)], ["ADJACENT"]),
