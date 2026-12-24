@@ -65,7 +65,7 @@ Q1: does the lab orchestrator take a content root, or only read repo-relative pa
 tests/integration/lab/test_species_relations_metamorphic_validation.py:206 writes the tracked species_relations.yaml; only a `finally` puts it back.
 
 ## Approach
-Copy data/ to tmp_path and run from there; every path the run reads or writes is relative. No src/ change.
+Copy the tracked folders of data/ to tmp_path and run from there; every path the run reads or writes is relative. No src/ change.
 
 ## Revert Path
 Revert the one test commit.
