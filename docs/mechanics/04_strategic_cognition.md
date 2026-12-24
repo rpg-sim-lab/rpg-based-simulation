@@ -2115,6 +2115,8 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 - A body chooses its answer after the tick's reports are written, so a report can still be evicted on the tick it is chosen; from the next tick on it is kept while the body walks to it. Once the body sees the attacker the project turns to the attacker itself, and the report can then go like any other; the fight goes on, but that attacker loses its place ahead of others as the known attacker of an ally.
 - A victim or an attacker that is gone from the world altogether leaves its report with no relation to weigh, so the report is worth nothing until it ends. Nothing removes a body from the world today: the dead stay.
 
+**Known limit:** a guard does not strike a wild creature that attacked somebody else, even one it judges it can beat, unless it is hungry enough to hunt it: its goal names the creature, but tactics gives the pair no relation and legality refuses the strike (TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING).
+
 **Not in step A:** nobody flees because of a cry, no guard duty or patrol, no occlusion, no reports passed on by talking.
 
 **Source:** `src/engine/danger_reports.py`, `src/core/cognition.py` (`DangerReport`), `src/ai/goals/scorers.py` (`CombatEngageScorer`), `src/ai/goals/live_record_route.py` (`repoint_report_to_seen`).
