@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b8a21db1a4954c0d88906d8c7e2c18c10596f220",
+  "close_ts": "2026-12-24T01:37:35Z",
+  "closure_id": "TCK-20261223-HOST-QUEUE-ASKS-NO-RUNNER-READS-AND-TWO-REFUSED-SHELL-FORMS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-HOST-QUEUE-ASKS-NO-RUNNER-READS-AND-TWO-REFUSED-SHELL-FORMS",
+    "claude-TCK-20261223-HOST-QUEUE-ASKS-NO-RUNNER-READS-AND-TWO-REFUSED-SHELL-FORMS-1798076253831"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "2dae79e0-3eb7-4e4e-b834-c64f3e5bc396": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "2dae79e0-3eb7-4e4e-b834-c64f3e5bc396"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-HOST-QUEUE-ASKS-NO-RUNNER-READS-AND-TWO-REFUSED-SHELL-FORMS",
+  "tier": "hotfix",
+  "writer": "hand"
+}
