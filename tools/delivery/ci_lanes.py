@@ -8,8 +8,8 @@ testing-planner (who owns `test.yml`; this module only reads it):
   `runs`, never "not affected". A changed file under one of its pytest step paths is shown as a separate
   *hint* (a relevant test changed); there is no src->test mapping, and picking tests is test-scoper's job.
 - Path-filtered lane: a job whose `if:` reads `needs.changed-files.outputs.<flag>`. The flag comes from the
-  `changed-files` step: the `PERF_RE` / `MIG_RE` / `FRONTEND_RE` / `DOCKER_RE` regexes (read from that step's
-  shell text; Python `re` matches `grep -P` and `grep -E` for all four) and, for `run_scenario_lane`,
+  `changed-files` step: the `PERF_RE` / `MIG_RE` / `FRONTEND_RE` / `DASHBOARD_FRONTEND_RE` / `DOCKER_RE` regexes (read from that step's
+  shell text; Python `re` matches `grep -P` and `grep -E` for all five) and, for `run_scenario_lane`,
   `tools.test_architecture.scenario_lane_paths` run in-process the way CI runs it.
 - Changed files are `git diff --name-only <base>...HEAD`: three dots, committed changes only. Uncommitted files
   are a separate warning.
@@ -49,6 +49,7 @@ OUTPUT_REGEX_VAR = {
     "run_perf_cert_arena": "PERF_RE",
     "run_migration_lanes": "MIG_RE",
     "run_frontend": "FRONTEND_RE",
+    "run_dashboard_frontend": "DASHBOARD_FRONTEND_RE",
     "run_docker_build": "DOCKER_RE",
 }
 SCENARIO_OUTPUT = "run_scenario_lane"

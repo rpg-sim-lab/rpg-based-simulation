@@ -216,6 +216,7 @@ def test_gate_job_fails_open_on_non_pull_request_events() -> None:
     assert "run_perf_cert_arena=true" in branch_text
     assert "run_migration_lanes=true" in branch_text
     assert "run_frontend=true" in branch_text
+    assert "run_dashboard_frontend=true" in branch_text
     assert "run_docker_build=true" in branch_text
     assert "exit 0" in branch_text
 
@@ -236,6 +237,7 @@ def test_gate_job_fails_open_on_diff_command_failure() -> None:
     assert "run_perf_cert_arena=true" in branch_text
     assert "run_migration_lanes=true" in branch_text
     assert "run_frontend=true" in branch_text
+    assert "run_dashboard_frontend=true" in branch_text
     assert "run_docker_build=true" in branch_text
     assert "exit 0" in branch_text
 
@@ -302,6 +304,7 @@ def test_gated_jobs_fail_open_on_gate_job_non_success() -> None:
         ("perf-cert-arena", "run_perf_cert_arena"),
         ("migration-lanes", "run_migration_lanes"),
         ("frontend", "run_frontend"),
+        ("dashboard-frontend", "run_dashboard_frontend"),
         ("docker-build", "run_docker_build"),
     ):
         condition = jobs[job_name]["if"]
@@ -436,3 +439,23 @@ def test_docker_build_job_uses_plain_docker_commands_only() -> None:
     for forbidden in ("docker push", "docker login", "--push", "cache-from", "cache-to"):
         assert forbidden not in runs, forbidden
     assert job["timeout-minutes"] == 15
+
+
+# 15. (TCK-20261224-CI-BUILDS-AND-TESTS-THE-AGENT-OPS-DASHBOARD-FRONTEND) The dashboard job runs for its own directory
+# and the workflow file only, and the two frontends do not trigger each other's job.
+def test_dashboard_path_set_covers_its_directory_and_nothing_else() -> None:
+    run_text = _gate_run_text(_jobs())
+    pattern = re.compile(_extract_re_pattern(run_text, "DASHBOARD_FRONTEND_RE"))
+    for path in ("dashboard-frontend/src/App.tsx", "dashboard-frontend/package-lock.json", ".github/workflows/test.yml"):
+        assert pattern.search(path), f"DASHBOARD_FRONTEND_RE must match {path}"
+    for path in ("frontend/src/App.tsx", "docs/guides/agent_ops_dashboard.md", "src/x.py", "tools/dashboard-frontend/x.py"):
+        assert not pattern.search(path), f"DASHBOARD_FRONTEND_RE must not match {path}"
+    frontend = re.compile(_extract_re_pattern(run_text, "FRONTEND_RE"))
+    assert not frontend.search("dashboard-frontend/src/App.tsx"), "FRONTEND_RE must stay anchored to frontend/"
+
+
+def test_dashboard_job_tests_and_builds_the_dashboard() -> None:
+    job = _jobs()["dashboard-frontend"]
+    assert "run_dashboard_frontend" in job["if"] and "pr_content_unchanged" in job["if"]
+    runs = [step["run"] for step in job["steps"] if "run" in step]
+    assert runs == [f"cd dashboard-frontend && {command}" for command in ("npm ci", "npx vitest run", "npm run build")]

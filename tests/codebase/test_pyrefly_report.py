@@ -140,3 +140,16 @@ def test_the_committed_baseline_is_nonempty_and_never_written_by_suppress() -> N
     entries = pyrefly_report.baseline_entries(ROOT)
     assert entries > 0
     assert "pyrefly: ignore" not in "".join(p.read_text(encoding="utf-8", errors="ignore") for p in (ROOT / "src").rglob("*.py"))
+
+
+def test_the_report_and_the_baseline_update_ask_pyrefly_for_errors_only(root: Path, tmp_path: Path) -> None:
+    """Pyrefly 1.5 also prints warnings, which `--update-baseline` does not store; both runs must pass `--min-severity error`
+    so a warning never reads as a new error (TCK-20261120-PYREFLY-BASELINE-DRIFT-AFTER-THE-1-4-1-BUMP)."""
+    log = tmp_path / "args.log"
+    script = tmp_path / "logging-pyrefly"
+    script.write_text(f'#!/bin/sh\necho "$@" >> {log}\necho \'{{"errors": []}}\'\nexit 0\n')
+    script.chmod(script.stat().st_mode | stat.S_IEXEC)
+    assert pyrefly_report.run(root, executable=str(script)) == 0
+    assert pyrefly_report.update_baseline(root, executable=str(script)) == 0
+    checks = [line for line in log.read_text().splitlines() if line.startswith("check")]
+    assert len(checks) == 2 and all("--min-severity error" in line for line in checks)

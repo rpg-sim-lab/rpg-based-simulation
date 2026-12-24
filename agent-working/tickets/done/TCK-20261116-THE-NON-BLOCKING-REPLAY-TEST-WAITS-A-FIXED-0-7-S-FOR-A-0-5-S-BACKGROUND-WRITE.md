@@ -1,12 +1,12 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-THE-NON-BLOCKING-REPLAY-TEST-WAITS-A-FIXED-0-7-S-FOR-A-0-5-S-BACKGROUND-WRITE
-phase: open
+phase: done
 date: 2026-11-16
-tags: []
+tags: [testing]
 ---
 
 # TCK-20261116-THE-NON-BLOCKING-REPLAY-TEST-WAITS-A-FIXED-0-7-S-FOR-A-0-5-S-BACKGROUND-WRITE
@@ -15,7 +15,7 @@ tags: []
 The non-blocking replay test waits a fixed 0.7 s for a 0.5 s background write, so a loaded CI runner fails it
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -26,7 +26,15 @@ bug
 ## Priority
 P3
 
+## Route
+R1
+
+## Estimate
+files 1; src none; layers 1
+
 ## Request Summary
+Picked up 2026-12-24 by testing-implementer-2, dispatched by testing-planner. Allowed by owner decision #1093 8015742335 (backlog hold lifted on u24 for non-RPG tickets that change no `src/`, `data/` or `config/`).
+
 Filed by rpg-planner on 2026-11-16, from PR #941 (D1) CI run 43864368951, job 133289156607.
 
 `tests/unit/core/test_non_blocking_io.py::test_on_tick_end_is_non_blocking_on_io` failed with `assert 0 == 1 (where 0 = len([]))`:
@@ -64,10 +72,29 @@ None.
 ## Assumptions / Open Questions
 - Dispatch is a later owner ask. It's small: testing or an rpg lane.
 
+## Durable state, lifecycle and clocks
+N/A: test-only change.
+
+## Problem
+`tests/unit/core/test_non_blocking_io.py:40` waited a fixed 0.7 s for a 0.5 s background write; a loaded CI runner needed longer and the test failed.
+
+## Approach
+Poll the manifest for the chunk up to 10 s instead of sleeping. The assertion that rotation returns in under 0.1 s is unchanged.
+
+## Revert Path
+Revert the commit; test-only.
+
 ## Implementation Notes
+The assertion that rotation returns in under 0.1 s is stricter than the 0.5 s the ticket asks and is unchanged.
 
 ## Test Summary
+Host job q380 (head a0c40ff7e, archives of that head, MemoryMax 2G per step):
+- Serial: 1 passed.
+- Three runs in a process holding 1200 MB, with 6 busy processes beside it (one per CPU): 3 of 3 passed; the 0.1 s limit held.
+- Revert check (`_rotate_chunk` writes synchronously): failed, `Rotation blocked for 0.5007s`.
 
 ## Files Changed
+- tests/unit/core/test_non_blocking_io.py
 
 ## Completion Summary
+The replay test now waits for the chunk (up to 10 s) instead of a fixed 0.7 s. No src change.
