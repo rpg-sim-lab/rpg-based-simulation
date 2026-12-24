@@ -17,7 +17,12 @@ from typing import TYPE_CHECKING, Optional, Sequence, Tuple
 from src.content.activity_settings import sleep_numbers
 from src.core.items import food_hunger_recovery
 from src.core.reflex_id import ReflexId, ReflexInput
-from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ProjectStatus
+from src.core.strategic import (
+    REST_HERE_TARGET_ID,
+    GoalKind,
+    ProjectStatus,
+    gives_direction,
+)
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item, refuses_body
 from src.engine.biological_needs import need_rates
@@ -37,7 +42,7 @@ BED_KINDS = frozenset({"inn", "home"})
 
 
 def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[bool, Optional[Tuple[float, float]]]:
-    """(has an active fatigue project, the position its objective walks to, or None when it names no place)."""
+    """(has an active fatigue project that still gives direction, the position its objective walks to, or None when it names no place)."""
     strat = entity.strategic
     project = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
     if project is None or project.status != ProjectStatus.ACTIVE or project.kind != GoalKind.FATIGUE:
@@ -45,6 +50,8 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
     obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
     if obj is None or obj.target == REST_HERE_TARGET_ID:
         return True, None  # rest where the body stands: its recorded position is not a place to walk to
+    if not gives_direction(obj):
+        return False, None  # not (True, None): that would start a REST where the body stands
     target_position = getattr(obj, "target_position", None)
     if target_position is not None:
         return True, (float(target_position[0]), float(target_position[1]))
