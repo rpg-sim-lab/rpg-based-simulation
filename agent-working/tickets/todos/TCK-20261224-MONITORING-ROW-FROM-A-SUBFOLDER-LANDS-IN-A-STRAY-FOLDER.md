@@ -46,7 +46,8 @@ Moving rows already misplaced. The callers' own code, unless one builds its fold
 ## Acceptance Criteria
 1. Test: a row written from a subfolder goes to the same file as one written from the root, for `governing_edits`, `role_boundary` and `manual_actions`, and the store gets the same row.
 2. Test: from the root the returned path is unchanged, and a folder outside any repository behaves as today.
-3. No `git` subprocess is added to the resolver.
+3. Test: in `store` mode a row written from a subfolder reaches the store.
+4. No `git` subprocess is added to the resolver.
 
 ## Related Tickets
 TCK-20260927-MONITORING-BATCH-SIDECAR-UNSEEDED-ON-DETACHED-WORKTREE, TCK-20261219-MONITORING-TOOL-ROWS-STRANDED-OUTSIDE-LAUNCH-WORKTREE, TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD
@@ -62,6 +63,10 @@ tools/agent-monitoring/monitoring_batch_identifier.py, tools/sessions/boundary.p
 
 ## Assumptions / Open Questions
 The host store misses the row as well: `monitoring_store.common_git_dir()` looks for `.git` only in the folder the path names, finds none in `sub/`, and in `store` mode falls back to the same stray file. So the switch (TCK-20261222-MONITORING-STORE-SWITCH-AND-WEEK-FOLD) does not fix this, and `monitoring_store_compare.py` cannot see it, because both copies lack the row. `tools` rows are not affected: that hook changes to the root first.
+
+Checked by agent-working-planner-u24 on 2026-12-24 with the switch build: `both` and `store` mode write the same stray file and no store copy, and `role_boundary` has the bug too. `manual_actions` was only read.
+
+Order (lead-planner and agent-working-planner-u24, 2026-12-24): the first change after the store switch, not before it, because the fix changes the writers that the 7-day store comparison runs on.
 
 ## Durable state, lifecycle and clocks
 None.

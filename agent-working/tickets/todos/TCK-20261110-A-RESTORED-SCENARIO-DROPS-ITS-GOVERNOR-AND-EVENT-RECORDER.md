@@ -69,6 +69,7 @@ None.
 
 ## Assumptions / Open Questions
 - Finding 2026-12-15 (rpg-planner, from the held-pursuit P1's q42, /mnt/data2/rpg-measure/held-pursuit/order_v1, file list gw3_upto_restore.txt). On MAIN b18564299, `tests/integration/scenarios/test_scenario_runtime_service.py::TestCheckpointRestore::test_restore_keeps_the_state_seed_and_the_per_tick_digest[0]` and `[13]` FAIL when run after the files xdist worker gw3 ran before them, and PASS alone (executed: order_main.out, mine_then_restore.out). So the per-tick digest does diverge after restore in a loaded process. That contradicts "authoritative state is not changed" above, or the unpinned governor sheds or reorders work under load. This is a candidate cause, not proven. The fix here (pass the governor on restore) must rerun that file-order repro as its acceptance check. This also blocks a clean final kit for any src PR whose test dirs include tests/integration.
+- Finding 2026-12-23 (rpg-planner, flight change 2's kits on this host): the same restore-digest test, which pins no governor, failed twice under load. Wall-clock mode changes in the unpinned governor are a possible cause, not proven.
 - Dispatch comes after the RPG batch, in a gap. It's small and has no measurement, so it can pair with the equivalence ticket's run slot.
 
 ## Implementation Notes

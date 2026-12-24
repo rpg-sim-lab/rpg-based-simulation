@@ -72,6 +72,8 @@ Delete `src/engine/combat_rewards.py` and its two trace keys. Delete the coin an
 Revert the PR.
 
 ## Implementation Notes
+- 2026-12-24 (rpg-planner), scope cut after a read by rpg-implementer-ubuntu-3 on main 99249d9f9 (inspected): the gold fields and `combat_rewards.py` have no reader that matters, so they are deleted. The area attack's `evolution_level * 5` (combat.py:471, :532) reads no role or kind name, and nothing in src or data proposes AOE_ATTACK. It is not re-keyed. Deleting it would bring forward the milestone 2 step in the owner's Q8(a) (#715 6937049127), so the owner is asked through the lead. Until the answer it stays as it is, and acceptance criterion 2 does not apply to it.
+- The owner answered it in #1093 8025134361, item 3: delete it now.
 - `src/engine/combat_rewards.py` and the `REWARD_SOURCE` / `REWARD_CATEGORY` trace keys are deleted. Nothing in `src`, `frontend`, the dashboard or `tools` read them.
 - The area-attack coin (`evolution_level * 5`, target and splash victim) is deleted by the owner's decision #1093 8025134361, item 3, which changes Q8(a), #715 6937049127, for these two sites only. No kill creates coin now.
 - New replay recordings no longer carry the two trace keys, so their bytes differ from older recordings of the same kill. The state does not: the per-tick state hashes are equal.
