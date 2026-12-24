@@ -38,6 +38,7 @@ def made():
         shutil.rmtree(os.path.join(RUNS, run_id), ignore_errors=True)
 
 
+@pytest.mark.real_data_runs
 def test_two_same_seed_kernels_in_one_second_get_different_ids_and_directories(made):
     with mock.patch.object(run_identity.time, "time", return_value=1_800_000_000.0):
         a, b = _kernel(), _kernel()
@@ -49,6 +50,7 @@ def test_two_same_seed_kernels_in_one_second_get_different_ids_and_directories(m
         a.shutdown(); b.shutdown()
 
 
+@pytest.mark.real_data_runs
 def test_a_default_id_never_reuses_an_existing_directory(made):
     taken = "run_1800000000_1234_1_deadbeef"
     os.makedirs(os.path.join(RUNS, taken), exist_ok=True)

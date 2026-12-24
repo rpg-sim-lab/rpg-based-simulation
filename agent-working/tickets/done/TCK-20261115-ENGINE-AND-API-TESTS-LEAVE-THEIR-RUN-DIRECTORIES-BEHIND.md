@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261115-ENGINE-AND-API-TESTS-LEAVE-THEIR-RUN-DIRECTORIES-BEHIND
-phase: open
+phase: done
 date: 2026-11-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Tests in tests/integration/scenarios, tests/unit/engine and tests/api build real kernels under default run ids and leave every run directory in data/runs
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ bug
 
 ## Priority
 P3
+
+## Route
+R1
+
+## Estimate
+(files 4; src 0; layers 1)
 
 ## Request Summary
 Found during the restore-id hotfix's local test pass on 2026-11-15 (TCK-20261115-A-RESTORED-SCENARIO-SHARES-ONE-RUN-DIRECTORY-PER-SPEC; rpg-implementer-ubuntu, worktree rpg-ubuntu-restore at 943a3323b). Filed by rpg-planner-ubuntu at lead-planner's ask.
@@ -69,9 +75,22 @@ Effects:
 - tools/ and the sim measurement tools, which clean their own runs by run id (owner #715 6893767224).
 
 ## Acceptance Criteria
-1. One serial -m "not slow" pass over the three directories leaves data/runs exactly as it found it.
+1. In one serial -m "not slow" pass over the three directories, no kernel built inside the test process leaves a folder in data/runs; the folders that API server subprocesses leave are listed below.
 2. The same under -n 2 --dist loadgroup.
 3. No test's assertions change. No sim hash changes, since run ids are names only.
+
+testing-planner changed criteria 1 and 2 on 2026-12-24 after the second run (they read "leaves data/runs exactly as it found it"). First run: 352 folders. After the change: 11, all from API server subprocesses:
+
+| file | folders |
+|---|---|
+| tests/api/test_ws_protocol.py | 5 |
+| tests/api/test_rest_parity.py | 2 |
+| tests/api/test_live_entity_inspection.py | 1 |
+| tests/api/test_live_health_api.py | 1 |
+| tests/api/test_live_observability_status.py | 1 |
+| tests/api/test_observability_websocket.py | 1 |
+
+No follow-up ticket (testing-planner's call).
 
 ## Related Tickets
 TCK-20261115-A-RESTORED-SCENARIO-SHARES-ONE-RUN-DIRECTORY-PER-SPEC; TCK-20261115-WORLD-FARM-RUNS-WORLDS-SIDE-BY-SIDE-WITHOUT-CLASHING (tests/named_run_dirs.py); TCK-20261115-AN-EXPLICIT-RUN-ID-DELETES-AN-EXISTING-RUN-DIRECTORY.
@@ -80,7 +99,7 @@ TCK-20261115-A-RESTORED-SCENARIO-SHARES-ONE-RUN-DIRECTORY-PER-SPEC; TCK-20261115
 docs/testing/test_taxonomy.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261115-ENGINE-AND-API-TESTS-LEAVE-THEIR-RUN-DIRECTORIES-BEHIND/
 
 ## Related Code Areas
 tests/unit/engine/lodging_kernel.py; tests/api/test_api_key_auth.py; tests/api/test_admission_control.py; tests/integration/scenarios/; tests/named_run_dirs.py; src/observability/reporting/artifact_repository.py (base_dir)
@@ -88,14 +107,31 @@ tests/unit/engine/lodging_kernel.py; tests/api/test_api_key_auth.py; tests/api/t
 ## Assumptions / Open Questions
 Q1: does RunArtifactRepository's base_dir reach Kernel construction in these tests? If so, a tmp_path base_dir is the simplest fix.
 
+## Durable state, lifecycle and clocks
+None. Test only.
+
+## Problem
+A kernel that draws its own run id left one folder per test in data/runs, mixed with run data that sessions clean by run id.
+
+## Approach
+The root conftest sends that output to a pytest temp folder and removes it when the test or module ends. One place, so a new test needs nothing.
+
+## Revert Path
+Revert the commit.
+
 ## Implementation Notes
-Unscheduled; dispatch needs a go. Rides rpg-planner-ubuntu's next PR as a ticket filing.
+Done by agent-working-implementer-u24-2, on loan to testing-planner (#1093 8019519134), 2026-12-24.
+
+The `real_data_runs` marker text in pyproject.toml is one step out of date (it says every other test's output goes to tmp_path; only default-id and mocked-rng kernels do). Left unchanged: the implementing seat's loan excludes that file (#1093 8019519134); testing-implementer can correct it later.
 
 ## Test Summary
-(not started)
+Runs of 2026-12-24, on the branch before its rebase onto main 20ab251a5:
+- serial: 2760 passed, 4 skipped, 30 deselected; 11 folders left.
+- -n 2 --dist loadgroup: 2760 passed, 4 skipped; 11 folders left.
+Not run on main 20ab251a5, and only these three directories were run: the shared PR's CI covers both.
 
 ## Files Changed
-(not started)
+tests/conftest.py; tests/unit/engine/test_default_run_id_cannot_collide.py; tests/unit/engine/test_kernel_feature_flags_propagation.py; tests/unit/engine/test_kernel_run_output_stays_out_of_data_runs.py
 
 ## Completion Summary
-(not started)
+Kernels built inside the test process on a default run id no longer write into data/runs. Server subprocesses still do (11 folders per pass, listed above). Scratch of the first run (/mnt/data2/tmp-u24/awi2-rundirs/run1) deleted after its numbers were copied here, as testing-planner allowed.

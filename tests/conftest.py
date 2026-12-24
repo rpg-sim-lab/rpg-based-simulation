@@ -1,7 +1,11 @@
+import contextlib
 import ctypes
+import functools
 import importlib.abc
 import importlib.util
+import inspect
 import os
+import shutil
 import signal
 import sys
 from typing import Any, Dict, NamedTuple, Optional, Tuple
@@ -397,28 +401,6 @@ def _reset_catalog_registries():
     _restore_catalog_registries()
 
 
-def _redirect_mocked_rng_output(kernel_module: Any, monkeypatch: Any, tmp_path: Any) -> None:
-    """Send the run output of a Kernel on a mocked rng to tmp_path until the test's monkeypatch is undone."""
-    from unittest.mock import NonCallableMock
-
-    from src.observability.reporting import artifact_repository as repo_module
-
-    state = {"mocked": False}
-    original_new_run_id = kernel_module.new_run_id
-    original_init = repo_module.RunArtifactRepository.__init__
-    default_base = original_init.__defaults__[0] if original_init.__defaults__ else "data/runs"
-
-    def new_run_id(rng):
-        state["mocked"] = isinstance(rng, NonCallableMock)
-        return original_new_run_id(rng)
-
-    def redirected(self, base_dir: str = default_base):
-        original_init(self, str(tmp_path / "data_runs") if state["mocked"] and base_dir == default_base else base_dir)
-
-    monkeypatch.setattr(kernel_module, "new_run_id", new_run_id)
-    monkeypatch.setattr(repo_module.RunArtifactRepository, "__init__", redirected)
-
-
 class _AfterFirstKernelImport(importlib.abc.MetaPathFinder):
     """Run `install` right after the body of ``src.engine.kernel`` has executed, once, then step aside."""
 
@@ -442,28 +424,95 @@ class _AfterFirstKernelImport(importlib.abc.MetaPathFinder):
         return spec
 
 
+class _RunOutput:
+    """Where a Kernel's run output goes while tests run: one process-wide state, set by the fixtures below."""
+
+    bases: list = []  # redirect folders, the innermost scope last; empty = no redirect (collection, or outside a test session)
+    opted_out = False  # the running test is marked real_data_runs
+    redirect = False  # the last kernel drew its own run id, or a mocked rng did: a default repository goes to bases[-1]
+    building = False  # inside Kernel.__init__
+
+
+def _redirect_run_output(kernel_module: Any) -> None:
+    """Patch, once per process, so that the run output of a Kernel on a default run id goes to the current redirect folder."""
+    from unittest.mock import NonCallableMock
+
+    from src.observability.reporting import artifact_repository as repo_module
+
+    original_new_run_id = kernel_module.new_run_id
+    original_kernel_init = kernel_module.Kernel.__init__
+    original_repo_init = repo_module.RunArtifactRepository.__init__
+    default_base = original_repo_init.__defaults__[0] if original_repo_init.__defaults__ else "data/runs"
+    kernel_signature = inspect.signature(original_kernel_init)
+
+    def new_run_id(rng):
+        if isinstance(rng, NonCallableMock):
+            _RunOutput.redirect = True
+        elif not _RunOutput.building:
+            _RunOutput.redirect = False
+        return original_new_run_id(rng)
+
+    @functools.wraps(original_kernel_init)
+    def kernel_init(self, *args, **kwargs):
+        _RunOutput.redirect = kernel_signature.bind_partial(self, *args, **kwargs).arguments.get("run_id") is None
+        _RunOutput.building = True
+        try:
+            original_kernel_init(self, *args, **kwargs)
+        finally:
+            _RunOutput.building = False
+
+    def repo_init(self, base_dir: str = default_base):
+        if base_dir == default_base and _RunOutput.redirect and _RunOutput.bases and not _RunOutput.opted_out:
+            base_dir = _RunOutput.bases[-1]
+        original_repo_init(self, base_dir)
+
+    kernel_module.new_run_id = new_run_id
+    kernel_module.Kernel.__init__ = kernel_init
+    repo_module.RunArtifactRepository.__init__ = repo_init
+
+
+if "src.engine.kernel" in sys.modules:
+    _redirect_run_output(sys.modules["src.engine.kernel"])
+else:
+    sys.meta_path.insert(0, _AfterFirstKernelImport(_redirect_run_output))
+
+
+@contextlib.contextmanager
+def _run_output_folder(path: Any):
+    """Make `path` the redirect folder, and remove it with everything a kernel wrote there when the scope ends."""
+    _RunOutput.bases.append(str(path))
+    try:
+        yield
+    finally:
+        _RunOutput.bases.pop()
+        shutil.rmtree(path, ignore_errors=True)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _session_kernel_output_goes_to_tmp_path(tmp_path_factory):
+    with _run_output_folder(tmp_path_factory.mktemp("data_runs")):
+        yield
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _module_kernel_output_goes_to_tmp_path(_session_kernel_output_goes_to_tmp_path, tmp_path_factory):
+    """Covers kernels built by module-scoped fixtures, which are set up before any per-test fixture."""
+    with _run_output_folder(tmp_path_factory.mktemp("module_runs")):
+        yield
+
+
 @pytest.fixture(autouse=True)
-def _mocked_rng_kernel_output_goes_to_tmp_path(request, monkeypatch, tmp_path):
-    """A Kernel built on a MOCKED rng writes its run output under tmp_path, never into the real data/runs.
+def _kernel_output_goes_to_tmp_path(request, tmp_path):
+    """A Kernel that draws its own run id (run_id not given) writes its run output under tmp_path, never into the real data/runs.
 
-    Such a kernel used to leave run folders named after the mock in the working copy. Only a kernel that draws its own default run id from a
-    mock rng is affected (the draw is where the kernel names its run); every kernel on a real rng, one with an explicit run_id, and a repository
-    that names its own base_dir keep their behaviour, and a test that deliberately checks data/runs opts out with ``@pytest.mark.real_data_runs``."""
-    if request.node.get_closest_marker("real_data_runs"):
+    Such a kernel used to leave one run folder per test in the working copy. A kernel with an explicit run_id and a repository that names
+    its own base_dir keep their behaviour, and a test that deliberately checks data/runs opts out with ``@pytest.mark.real_data_runs``.
+    Not covered: a kernel in a subprocess, and one with observability off."""
+    _RunOutput.opted_out = request.node.get_closest_marker("real_data_runs") is not None
+    _RunOutput.redirect = False
+    with _run_output_folder(tmp_path / "data_runs"):
         yield
-        return
-    if _SNAPSHOT is None:
-        # src is not imported yet, so no Kernel exists. If the test imports it in its body, install right after the kernel module ran.
-        armed = _AfterFirstKernelImport(lambda kernel_module: _redirect_mocked_rng_output(kernel_module, monkeypatch, tmp_path))
-        sys.meta_path.insert(0, armed)
-        yield
-        if armed in sys.meta_path:
-            sys.meta_path.remove(armed)
-        return
-    from src.engine import kernel as kernel_module
-
-    _redirect_mocked_rng_output(kernel_module, monkeypatch, tmp_path)
-    yield
+    _RunOutput.opted_out = False
 
 
 @pytest.fixture(autouse=True)
