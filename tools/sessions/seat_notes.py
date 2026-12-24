@@ -395,7 +395,7 @@ def compact_rules_text(payload: dict, part: int = 1) -> str | None:
     total = len(rules)
 
     def newest(skip: int) -> str:
-        older = f" The {skip} older rules follow in a second hook output." if skip else ""
+        older = f" The {skip} older rules are in a separate hook output." if skip else ""
         return "\n".join((f"Owner rules in force ({total - skip} of {total}, from {page}), printed because this session "
                           f"was compacted.{older}", *notes))
 

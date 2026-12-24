@@ -172,7 +172,7 @@ def test_no_page_is_one_line_and_a_broken_read_prints_nothing(repo: Path, tmp_pa
 
 def test_part_two_is_silent_when_part_one_holds_every_rule(repo: Path) -> None:
     text = _say(repo)
-    assert "second hook output" not in text and "(1 of 1," in text
+    assert "separate hook output" not in text and "(1 of 1," in text
     assert _say(repo, part=2) == ""
 
 
@@ -183,7 +183,7 @@ def test_every_rule_is_printed_or_named_once_across_both_parts(repo: Path, count
     _checkout(repo, _page(*(_row(ref, "x" * 228, date="2026-12-02") for ref in refs)))
     newer, older = _say(repo), _say(repo, part=2)
     assert max(len(newer), len(older)) <= sn.RULES_TEXT_CAP < 10_000
-    assert "follow in a second hook output" in newer.splitlines()[0]
+    assert "are in a separate hook output" in newer.splitlines()[0]
     head = older.splitlines()[0]
     assert ("INCOMPLETE LIST" in head and sn.RULES_REL.as_posix() in head) is not complete
     named = [] if complete else head.split("): ")[-1].split(", ")
