@@ -62,6 +62,13 @@ def test_no_other_held_move_is_woken(body):
     assert _work_kinds(body) == []
 
 
+def test_a_body_that_is_dead_is_not_woken_by_its_finished_leg():
+    body = _body()
+    dead = replace(body, combat=replace(body.combat, hp=0, alive=False))
+
+    assert MCS.flight_leg_done(body, TICK) and not MCS.flight_leg_done(dead, TICK)
+
+
 def _shape(update):
     return (update.task.work_kind_set, dict(update.task.payload_set), bool(update.navigation.target_clear), update.navigation.target_set)
 

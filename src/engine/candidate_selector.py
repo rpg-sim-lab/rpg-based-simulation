@@ -220,8 +220,8 @@ class MovementCandidateSelector:
     @staticmethod
     def flight_leg_done(entity: "EntityState", tick: int) -> bool:
         """True on the tick after a decided flight's leg brought the body where it was issued to go, so the brain decides again at once. The step must be the one of the tick
-        just resolved: a cornered body, whose target is its own tile, has arrived without having moved and keeps its cadence."""
-        return (MovementCandidateSelector.is_decided_flight(entity) and entity.navigation.last_moved_tick == tick - 1
+        just resolved: a cornered body, whose target is its own tile, has arrived without having moved and keeps its cadence. A dead body is never woken."""
+        return (entity.combat.alive and MovementCandidateSelector.is_decided_flight(entity) and entity.navigation.last_moved_tick == tick - 1
                 and MovementCandidateSelector.arrived_in_area(entity))
 
     @staticmethod
