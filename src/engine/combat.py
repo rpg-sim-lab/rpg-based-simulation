@@ -210,12 +210,6 @@ class CombatResolutionSystem:
             outcome = "KILL" if is_lethal else "DEFEAT"
             alive = False
 
-            from src.engine.combat_rewards import CombatRewardClassificationService
-            classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)  # trace keys only; the XP is kill_xp (properties)
-            trace["REWARD_SOURCE"] = classification.source
-            trace["REWARD_CATEGORY"] = classification.category.value
-
-
         # 5. Durability Decay (Phase 8)
         attacker_equip_upd, defender_equip_upd = CombatResolutionSystem._get_durability_decay(attacker, defender)
 
@@ -288,13 +282,6 @@ class CombatResolutionSystem:
             outcome = "KILL" if is_lethal else "DEFEAT"
             alive = False
             
-        skill_trace: Dict[str, Any] = {}
-        if not alive:
-            from src.engine.combat_rewards import CombatRewardClassificationService
-            classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)  # trace keys only; the XP is kill_xp (properties)
-            skill_trace["REWARD_SOURCE"] = classification.source
-            skill_trace["REWARD_CATEGORY"] = classification.category.value
-
         attacker_equip_upd, defender_equip_upd = CombatResolutionSystem._get_durability_decay(attacker, defender)
         wound_upd = CombatResolutionSystem._get_wound_infliction(attacker, defender, damage, state.tick, alive)
 
@@ -320,7 +307,6 @@ class CombatResolutionSystem:
             social_upd=social_upd,
             resource_transfers=resource_transfers,
             fight_blows=_fight_blows(attacker, defender, damage, state.tick),
-            trace=skill_trace,
         )
 
     @staticmethod
@@ -379,10 +365,6 @@ class CombatResolutionSystem:
 
         resource_transfers = []
         if not alive and defender.combat.alive:
-             from src.engine.combat_rewards import CombatRewardClassificationService
-             classification = CombatRewardClassificationService.classify_defeated_target(attacker, defender, state)  # trace keys only (pre-existing: `attacker` is the last one)
-             full_trace["REWARD_SOURCE"] = classification.source
-             full_trace["REWARD_CATEGORY"] = classification.category.value
              # The XP goes to the first attacker (its call site lifts it there, movement.py), so kill_xp reads that body.
              resource_transfers.append(_kill_transfer(valid_attackers[0], defender))
 
@@ -421,7 +403,7 @@ class CombatResolutionSystem:
         defender: Optional[EntityState] = None,
         is_lethal: bool = True
     ) -> Dict[int, CombatUpdate]:
-        from src.core.updates import CombatIntent, ResourceTransferIntent, SocialUpdate, SocialBondUpdate
+        from src.core.updates import CombatIntent, SocialUpdate, SocialBondUpdate
         from src.engine.legality import LegalityServiceV2
         
         is_legal, reason = LegalityServiceV2.verify_aoe_legality(attacker, target_pos, state)
@@ -466,12 +448,6 @@ class CombatResolutionSystem:
                 
                 if is_kill:
                     all_transfers.append(_kill_transfer(attacker, defender))
-                    all_transfers.append(ResourceTransferIntent(
-                        source_id=defender.id, source_kind="COMBAT",
-                        gold_delta=defender.identity.evolution_level * 5,
-                        transfer_kind="KILL_REWARD",
-                        is_group_required=True
-                    ))
             else:
                 defender = None
 
@@ -527,12 +503,6 @@ class CombatResolutionSystem:
                     
                     if is_kill and other_ent.combat.alive:
                         all_transfers.append(_kill_transfer(attacker, other_ent))
-                        all_transfers.append(ResourceTransferIntent(
-                            source_id=other_id, source_kind="COMBAT",
-                            gold_delta=other_ent.identity.evolution_level * 5,
-                            transfer_kind="KILL_REWARD",
-                            is_group_required=True
-                        ))
 
         # 3. Attacker Update
         updates[attacker.id] = CombatUpdate(

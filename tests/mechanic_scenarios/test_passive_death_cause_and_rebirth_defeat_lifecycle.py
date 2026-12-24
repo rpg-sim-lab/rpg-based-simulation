@@ -241,13 +241,12 @@ def test_retired_rebirth_surface_is_absent():
     import inspect
     from src.core.state import LifecycleComponent, CorpseState
     from src.core.updates import CombatUpdate, LifecycleUpdate
-    from src.engine import combat, combat_rewards
+    from src.engine import combat
     assert not hasattr(LifecycleComponent(), "generation") and not hasattr(CorpseState, "generation")
     assert not hasattr(LifecycleUpdate(), "generation_delta")
     assert not hasattr(CombatUpdate(), "generation_delta") and not hasattr(CombatUpdate(), "is_permadeath_set")
-    for mod in (combat, combat_rewards):
-        src = inspect.getsource(mod)
-        assert "rebirth_eligible" not in src and '"REBIRTH"' not in src and '"PERMADEATH"' not in src
+    src = inspect.getsource(combat)
+    assert "rebirth_eligible" not in src and '"REBIRTH"' not in src and '"PERMADEATH"' not in src
 
 
 def test_is_permadeath_stays_a_separately_tracked_lifecycle_fact():

@@ -25,7 +25,7 @@ hardening call; the failure already happened, twice, in this repository's own re
 ## M1 is superseded — do not implement, already done
 
 Revised during the 2026-09-04 `create-tickets` investigation pass (PR #124): `test_phase18_import
-_boundaries.py` and `test_phase19_observability_boundaries.py` were both independently confirmed —
+_boundaries.py` and `test_observability_import_boundaries.py` were both independently confirmed —
 by two separate investigation runs — to already use `ast.walk`/`ast.parse`-based import-graph
 detection on `main`, mirroring `test_api_read_model_guard.py`'s pattern exactly as M1 below
 describes. Both files were closed by **`TCK-20260817-ARCHITECTURE-BOUNDARY-HARDENING-EPIC`**
@@ -68,7 +68,7 @@ see the superseded-M1 note above):
 
 ### M1 — AST-based import-boundary enforcement — SUPERSEDED, see note above (gated on nothing)
 
-~~Port `test_phase18_import_boundaries.py` and `test_phase19_observability_boundaries.py` from
+~~Port `test_phase18_import_boundaries.py` and `test_observability_import_boundaries.py` from
 their current substring/regex checks to `ast.walk`-based import-graph checks, mirroring
 `test_api_read_model_guard.py`'s already-proven pattern in the same test suite.~~ Already done by
 `TCK-20260817-ARCHITECTURE-BOUNDARY-HARDENING-EPIC` — see "M1 is superseded" above. No action
