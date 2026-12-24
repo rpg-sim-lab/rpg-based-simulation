@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from src.ai.goals.scorers_support import perceived_hostiles
+from src.engine.perceived_neighbours import perceived_hostiles
 from src.engine.tactical_threat import need_yields, present_threats
 
 if TYPE_CHECKING:

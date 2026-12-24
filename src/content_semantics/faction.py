@@ -104,6 +104,10 @@ class FactionSemanticsService:
             self._relation_service = RelationProjectionService(self.repo)
         return self._relation_service
 
+    def relationship(self, source_faction_id: str, target_faction_id: str) -> Optional[Any]:
+        """The catalog's relationship row from the source faction to the target faction, or None."""
+        return self._projection_service().lookup.relationship(source_faction_id, target_faction_id)
+
     def get_legacy_faction_bucket(self, faction_id: str) -> Faction:
         """Translates a dynamic catalog faction ID to a legacy Faction enum."""
         defn = self.repo.get_faction(faction_id)
