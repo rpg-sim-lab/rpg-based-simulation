@@ -231,7 +231,7 @@ def test_the_shipped_rules_break_no_check(rules):
 
 # --- no caller --------------------------------------------------------------------------------------------------------------------------------------
 
-def test_only_the_settings_loader_imports_the_arithmetic():
+def test_only_the_settings_loader_and_the_uncalled_decision_package_import_the_arithmetic():
     importers = set()
     for path in Path("src").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -243,4 +243,4 @@ def test_only_the_settings_loader_imports_the_arithmetic():
                 continue
             if "src.core.decision_bids" in names:
                 importers.add(path.as_posix())
-    assert importers == {"src/content/decision_settings.py"}
+    assert importers == {"src/content/decision_settings.py", "src/engine/decision/danger_reading.py"}
