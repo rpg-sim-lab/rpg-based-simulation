@@ -117,7 +117,7 @@ What was built:
 - Independent review: the core change is sound. Its five findings are answered in the docs text and the limits; none needed a code change.
 
 ## Files Changed
-src/content/{repository,warmup}.py, src/engine/{kernel,behavior_consumers}.py, the refusal test, kernel.md, pipeline_contract.md, items_and_inventory.md, divergences 2.287 and 2.289, INFRA-202.
+src/content/{repository,warmup}.py, src/engine/{kernel,behavior_consumers}.py, the refusal test, kernel.md, pipeline_contract.md, items_and_inventory.md, divergences 2.287 and 2.292, INFRA-202.
 
 ## Completion Summary
 A kernel whose shipped content is refused is not built, and the error says what is wrong. No behaviour changes on the shipped content.

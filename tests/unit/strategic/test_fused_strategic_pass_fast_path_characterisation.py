@@ -164,10 +164,14 @@ def test_row4_lodged_stayer_gets_no_regroup_on_either_path():
     assert _run(entity, DUE_CADENCE) is None
 
 
-def test_row4_lodged_entity_whose_task_is_not_a_rest_is_not_a_stayer_and_regroups():
+def test_row4_a_lodged_entity_whose_task_is_not_a_rest_is_given_no_town_walk_until_it_is_out():
+    # A lodged body cannot walk: the leave step dropped a target written for it. The walk is one tick later, not lost.
     entity = _entity(lodged_in=7)
-    assert _run(entity, OFF_CADENCE) == REGROUP_HOME
-    assert _run(entity, DUE_CADENCE) == REGROUP_HOME
+    assert _run(entity, OFF_CADENCE) is None
+    assert _run(entity, DUE_CADENCE) is None
+    out = replace(entity, navigation=replace(entity.navigation, lodged_in=None))
+    assert _run(out, OFF_CADENCE) == REGROUP_HOME
+    assert _run(out, DUE_CADENCE) == REGROUP_HOME
 
 
 # ------------------------------------------- row 5: position != (0, 0) guard and the state.town_center fallback
