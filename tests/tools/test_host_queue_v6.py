@@ -23,6 +23,7 @@ from tests.tools.host_queue_support import (
     add_row,
     ext_of,
     have_flock,
+    head_sha,
     make_root,
     make_root_v6,
     queue_job,
@@ -559,3 +560,52 @@ def test_the_light_gate_is_the_one_the_runner_sources() -> None:
     assert '. "$here/busy_gate_with_light_jobs.sh"' in runner and "busy_gate.sh" not in runner.replace("busy_gate_with_light_jobs.sh", "")
     assert (V6 / "busy_gate_with_light_jobs.sh").read_bytes() == (install.V5_DIR / "busy_gate_with_light_jobs.sh").read_bytes()
     assert not (V6 / "busy_gate.sh").exists()
+
+
+# ---- client scripts run only from an installed folder (TCK-20261223-HOST-QUEUE-ASKS-NO-RUNNER-READS-...) -------------------
+@pytest.mark.parametrize(("script", "args"), [("host_ask.sh", ["kit", "head"]), ("host_wait.sh", ["q1"])])
+def test_a_client_script_outside_an_installed_queue_stops_and_writes_nothing(tmp_path: Path, script: str, args: list[str]) -> None:
+    """A client script outside an installed queue stops, names the installed one and writes nothing."""
+    copy = tmp_path / "copy"
+    shutil.copytree(V6, copy)
+    before = sorted(p.name for p in copy.iterdir())
+    env = runner_env(SEAT=ASKER, HOST_QUEUE_LIVE_LIB="/the/installed/queue", PATH=_no_runner_ps(tmp_path))
+    res = subprocess.run([str(copy / script), *args], env=env, capture_output=True, text=True, check=False, timeout=30)
+    assert res.returncode == 2 and res.stdout == ""
+    assert "not an installed queue" in res.stderr and "/the/installed/queue" in res.stderr
+    assert sorted(p.name for p in copy.iterdir()) == before
+
+
+@needs_bash
+def test_the_stop_names_the_folder_of_a_running_runner(tmp_path: Path) -> None:
+    """The stop names the folder of a running runner."""
+    res = subprocess.run([str(V6 / "host_ask.sh"), "kit", "head"], env=runner_env(SEAT=ASKER, PATH=_fake_ps(tmp_path, "bash /run/q/host_runner.sh --drain")),
+                         capture_output=True, text=True, check=False, timeout=30)
+    assert res.returncode == 2 and "installed queue: /run/q\n" in res.stderr
+
+
+@needs_bash
+def test_an_installed_queue_and_its_dry_run_queue_still_take_an_ask(tmp_path: Path) -> None:
+    """An installed queue and its dry-run queue still take an ask."""
+    root = make_root_v6(tmp_path)
+    kit = write_kit(tmp_path, "kit.sh")
+    dry = root / "host_dry_runs" / "d1"
+    dry.mkdir(parents=True)
+    for extra, ledger_dir in (({}, root), ({"HOST_QUEUE_DIR": str(dry)}, dry)):
+        res = subprocess.run([str(root / "host_ask.sh"), str(kit), head_sha()], env=runner_env(SEAT=ASKER, **extra), capture_output=True, text=True, check=False, timeout=30)
+        assert res.returncode == 0, res.stderr
+        assert row_of(ledger_dir, res.stdout.strip())[1] == ASKER
+
+
+def _fake_ps(tmp_path: Path, line: str) -> str:
+    """A PATH whose `ps` prints only `line`, so the host's own runner does not decide the test."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    (bin_dir / "ps").write_text(f"#!/bin/sh\nprintf '%s\\n' '{line}'\n", encoding="utf-8")
+    (bin_dir / "ps").chmod(0o755)
+    return f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
+
+
+def _no_runner_ps(tmp_path: Path) -> str:
+    return _fake_ps(tmp_path, "sleep 1")
+

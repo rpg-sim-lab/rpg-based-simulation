@@ -1,14 +1,11 @@
 from __future__ import annotations
-from typing import Dict, Any, List, Optional, TYPE_CHECKING
+from typing import Dict, Any, List, Optional
 from src.core.state import RegionState, EntityState
 from src.core.enums import Faction
 
-if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState
-
 class EnvironmentService:
     """
-    Manages the impact of regional hazards, weather, and auras on entities.
+    Manages the impact of regional hazards and weather on entities.
     VERIFIED v2: EnvironmentService
     """
 
@@ -67,35 +64,6 @@ class EnvironmentService:
             mults["perception"] = 0.5
             mults["stamina_drain"] = 1.5
             
-        return mults
-
-    @staticmethod
-    def get_aura_multipliers(state: AuthoritativeState, entity: EntityState) -> Dict[str, float]:
-        """
-        Returns stat multipliers based on nearby strongholds (Aura of Despair).
-        """
-        mults = {
-            "move_speed": 1.0,
-            "readiness_regen": 1.0
-        }
-        
-        from src.core.enums import Faction
-        if entity.identity.faction == Faction.HERO_GUILD:
-            strongholds = getattr(state, "_strongholds_cache", None)
-            if strongholds is None:
-                strongholds = [s for s in state.entities.values() if s.identity.occupation == "stronghold" and s.combat.alive]
-                try: object.__setattr__(state, "_strongholds_cache", strongholds)
-                except: pass
-
-            if strongholds:
-                px, py = entity.navigation.position
-                for s in strongholds:
-                    dist = abs(px - s.navigation.position[0]) + abs(py - s.navigation.position[1])
-                    if dist < 12:
-                        # Aura of Despair: -30% speed, -20% readiness recovery
-                        mults["move_speed"] = min(mults["move_speed"], 0.7)
-                        mults["readiness_regen"] = min(mults["readiness_regen"], 0.8)
-                        
         return mults
 
     @staticmethod

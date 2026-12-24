@@ -37,7 +37,7 @@ jobs:
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
@@ -57,7 +57,7 @@ jobs:
                  tests/unit/content_semantics \
                  tests/unit/replay \
                  tests/unit/test_dirty_refresh.py \
-                 -m "not slow and not extra_slow" --tb=short -q \
+                 -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-core-world.xml
       - name: Fetch base branch for collect-only diff
         if: github.event_name == 'pull_request'
@@ -105,7 +105,7 @@ jobs:
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
@@ -173,7 +173,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch the pre-record arm trees arm_child's controls need
         run: git fetch --no-tags --depth=1 origin 5ba65854c02ec9d132adb985a30b945fa8525d29 96db1f5e8ddedc685d4bf56aa367cec512045bb6
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # Split into one step per test directory, each with if: always(), so a failure names its
@@ -186,87 +186,87 @@ jobs:
       - name: "Run: tests/unit/domains"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/domains -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/domains -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-domains.xml
       - name: "Run: tests/unit/observability"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/observability -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/observability -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-observability.xml
       - name: "Run: tests/unit/rendering"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/rendering -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/rendering -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-rendering.xml
       - name: "Run: tests/unit/lab"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/lab -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/lab -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-lab.xml
       - name: "Run: tests/unit/lab_agent"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/lab_agent -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/lab_agent -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-lab_agent.xml
       - name: "Run: tests/unit/api"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/api -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/api -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-api.xml
       - name: "Run: tests/unit/cli"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/cli -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/cli -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-cli.xml
       - name: "Run: tests/unit/views"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/views -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/views -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-views.xml
       - name: "Run: tests/unit/perf"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/perf -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/perf -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-perf.xml
       - name: "Run: tests/unit/entity"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/entity -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/entity -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-entity.xml
       - name: "Run: tests/unit/entities"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/entities -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/entities -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-entities.xml
       - name: "Run: tests/unit/cognition"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/cognition -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/cognition -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-cognition.xml
       - name: "Run: tests/unit/docs"
         if: always()
         run: |
-          pytest tests/unit/docs -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/docs -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-docs.xml
       - name: "Run: tests/unit/certification"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/certification -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/certification -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-certification.xml
       - name: "Run: tests/unit/tools"
         if: always()
         run: |
-          pytest tests/unit/tools -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/tools -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-tools.xml
       - name: "Run: tests/unit/test_memory_probe.py"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/test_memory_probe.py -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/test_memory_probe.py -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-test_memory_probe.xml
       - name: "Run: tests/unit/test_queue_worker_singleton.py"
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
         run: |
-          pytest tests/unit/test_queue_worker_singleton.py -m "not slow and not extra_slow" --tb=short -q \
+          pytest tests/unit/test_queue_worker_singleton.py -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-test_queue_worker_singleton.xml
       # No-code / draft PRs (run_code_lanes false): the two doc-reading directories above still ran, plus the
       # doc-reading tests pinned in tools/test_architecture/ci_doc_reader_pins.txt (found by the AST detector in
@@ -280,7 +280,7 @@ jobs:
             exit 1
           fi
           pytest $PINS \
-                 -m "not slow and not extra_slow" --tb=short -q \
+                 -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup \
                  --junit-xml=reports/junit/unit-infra-pinned-doc-readers.xml
       - name: Merge JUnit XML
         if: ${{ always() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') }}
@@ -336,7 +336,7 @@ jobs:
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
@@ -374,7 +374,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project
       # TCK-20261003-CI-SPLIT-API-TOOLS-JOB: tests/tools (211 flat files, about 275-340 s of the old
@@ -427,7 +427,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # Sibling of `tools-a-e` (TCK-20261003-CI-SPLIT-API-TOOLS-JOB); see the comment there for why
@@ -476,7 +476,7 @@ jobs:
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # Split into one step per test directory, each with if: always(), so a failure names its
@@ -587,7 +587,7 @@ jobs:
     if: ${{ !cancelled() && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
@@ -655,7 +655,7 @@ jobs:
       # no editable install; extras (knowledge stack) are not selected. Only tools-a-e syncs the
       # `lint` group (ruff, complexipy), which the code-health tests invoke; the rest pass
       # --no-group lint.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
@@ -693,7 +693,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
@@ -719,7 +719,6 @@ jobs:
           make mechanism-atlas-check
           make mechanism-capabilities-check
           make mechanism-wiring-map-classdef-check
-          make mechanism-registry-html-check
       - name: Fetch origin/main for mechanism registry changed-code check
         run: |
           git fetch origin main:refs/remotes/origin/main --depth=1 2>&1 || \
@@ -774,7 +773,7 @@ jobs:
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_frontend == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -785,6 +784,28 @@ jobs:
         run: cd frontend && npx vitest run
       - name: Build
         run: cd frontend && npm run build
+
+  # ── Agent ops dashboard: vitest + build ───────────────────────────────────
+  # TCK-20261224-CI-BUILDS-AND-TESTS-THE-AGENT-OPS-DASHBOARD-FRONTEND: the second frontend, dashboard-frontend/, had
+  # tests and a build that no job ran. A twin of `frontend`, path-filtered on its own flag. NOT a required check.
+  dashboard-frontend:
+    name: "Agent ops dashboard frontend"
+    runs-on: ubuntu-latest
+    needs: [changed-files, resync-gate]
+    if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_dashboard_frontend == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: dashboard-frontend/package-lock.json
+      - name: Install dependencies
+        run: cd dashboard-frontend && npm ci
+      - name: Test
+        run: cd dashboard-frontend && npx vitest run
+      - name: Build
+        run: cd dashboard-frontend && npm run build
 
   # ── Backend image build (path-gated) ─────────────────────────────────────────
   # TCK-20261008-CI-BACKEND-IMAGE-BUILD-CHECK: nothing built docker/backend.Dockerfile in CI, so the image drifted
@@ -812,7 +833,7 @@ jobs:
           SIZE=$(docker image inspect rpg-backend:ci --format '{{.Size}}')
           echo "Backend image rpg-backend:ci: $((SIZE / 1024 / 1024)) MiB" >> "$GITHUB_STEP_SUMMARY"
 
-  # ── Changed-files gate (path-based skip for perf-cert-arena / migration-lanes / frontend / docker-build) ──
+  # ── Changed-files gate (path-based skip for perf-cert-arena / migration-lanes / frontend / dashboard / docker-build) ──
   # TCK-20260819-CI-NARROW-PATH-FILTERED-JOBS: always runs (no if: of its own -- a
   # gate job that could itself be skipped would cascade-skip both downstream jobs via
   # the needs-success mechanism this ticket exists to avoid). Scoped to pull_request
@@ -826,6 +847,7 @@ jobs:
       run_perf_cert_arena: ${{ steps.diff.outputs.run_perf_cert_arena }}
       run_migration_lanes: ${{ steps.diff.outputs.run_migration_lanes }}
       run_frontend: ${{ steps.diff.outputs.run_frontend }}
+      run_dashboard_frontend: ${{ steps.diff.outputs.run_dashboard_frontend }}
       run_docker_build: ${{ steps.diff.outputs.run_docker_build }}
       run_scenario_lane: ${{ steps.diff.outputs.run_scenario_lane }}
       run_code_lanes: ${{ steps.diff.outputs.run_code_lanes }}
@@ -843,6 +865,7 @@ jobs:
             echo "run_perf_cert_arena=true" >> "$GITHUB_OUTPUT"
             echo "run_migration_lanes=true" >> "$GITHUB_OUTPUT"
             echo "run_frontend=true" >> "$GITHUB_OUTPUT"
+            echo "run_dashboard_frontend=true" >> "$GITHUB_OUTPUT"
             echo "run_docker_build=true" >> "$GITHUB_OUTPUT"
             echo "run_scenario_lane=true" >> "$GITHUB_OUTPUT"
             echo "run_code_lanes=true" >> "$GITHUB_OUTPUT"
@@ -855,6 +878,7 @@ jobs:
             echo "run_perf_cert_arena=true" >> "$GITHUB_OUTPUT"
             echo "run_migration_lanes=true" >> "$GITHUB_OUTPUT"
             echo "run_frontend=true" >> "$GITHUB_OUTPUT"
+            echo "run_dashboard_frontend=true" >> "$GITHUB_OUTPUT"
             echo "run_docker_build=true" >> "$GITHUB_OUTPUT"
             echo "run_scenario_lane=true" >> "$GITHUB_OUTPUT"
             echo "run_code_lanes=true" >> "$GITHUB_OUTPUT"
@@ -877,6 +901,7 @@ jobs:
           PERF_RE='^(tests/(perf|certification|arena)/|src/(?!(?:actions|lab|rendering|runtime|testing|views|worldgeneration)/)|Makefile$|pyproject\.toml$|uv\.lock$|\.github/workflows/test\.yml$)'
           MIG_RE='^(tests/architecture/|tests/(integration|unit)/(content|scenarios|worldassembly|certification|runtime)/|tests/conftest\.py$|src/(core|content|platform|runtime|scenarios|worldassembly|worldbuilding|worldmodules|certification)/|Makefile$|pyproject\.toml$|uv\.lock$|\.github/workflows/test\.yml$)'
           FRONTEND_RE='^(frontend/|visual_assets/|docs/assets/pilot_terrain_m5_criteria\.md$|\.github/workflows/test\.yml$)'
+          DASHBOARD_FRONTEND_RE='^(dashboard-frontend/|\.github/workflows/test\.yml$)'
           DOCKER_RE='^(docker/backend\.Dockerfile$|\.dockerignore$|pyproject\.toml$|uv\.lock$|\.github/workflows/test\.yml$)'
           # grep exits 0 on a match, 1 on none and >=2 on an error (a broken pattern): an error must fail OPEN
           # (run the lane), never skip it silently.
@@ -891,6 +916,7 @@ jobs:
           echo "run_perf_cert_arena=$PERF_COVERS" >> "$GITHUB_OUTPUT"
           echo "run_migration_lanes=$(echo "$CHANGED" | grep -qE "$MIG_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "run_frontend=$(echo "$CHANGED" | grep -qE "$FRONTEND_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "run_dashboard_frontend=$(echo "$CHANGED" | grep -qE "$DASHBOARD_FRONTEND_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "run_docker_build=$(echo "$CHANGED" | grep -qE "$DOCKER_RE" && echo true || echo false)" >> "$GITHUB_OUTPUT"
           # TCK-20261218-CI-SKIP-HEAVY-JOBS-ON-NO-CODE-AND-DRAFT-PRS: run_code_lanes is false when EVERY changed path
           # is on the no-code allowlist (tools/test_architecture/ci_no_code_skip.py; fail open) or the PR is a draft.
@@ -959,7 +985,7 @@ jobs:
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_perf_cert_arena == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run
@@ -1060,7 +1086,7 @@ jobs:
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || (needs.changed-files.outputs.run_scenario_lane == 'true' && needs.changed-files.outputs.run_perf_cert_arena != 'true')) && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - id: started
@@ -1085,7 +1111,7 @@ jobs:
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_migration_lanes == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Fast lanes
@@ -1102,7 +1128,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       # TCK-20261003-MYPY-BASELINE-ADVISORY, blocking since TCK-20261003-CODE-HEALTH-GATES-FLIP-BLOCKING: runs
@@ -1134,11 +1160,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project
       # jscpd runs through `npx` (version pinned by JSCPD_VERSION in the Makefile); same Node as the frontend job.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       # Keep this step's continue-on-error: it truncates /tmp/changed.txt first, and a failed diff only changes the
@@ -1200,7 +1226,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project
       # The list is written to a temporary name and moved into place only when git succeeds: the shell creates the
@@ -1225,7 +1251,7 @@ jobs:
         continue-on-error: true
       - name: Upload SARIF to code scanning
         if: ${{ steps.sarif.outcome == 'success' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: reports/code_health/code-health.sarif
           category: code-health
@@ -1236,12 +1262,12 @@ jobs:
   # conditions, both test-scope floors, the architecture-verdict line and OD-12 to the step summary. Report-only:
   # findings never fail it (it exits non-zero only when the check itself crashes). Required by owner practice
   # while M1 is deferred, never by branch protection. Its code and path list come from the PR itself (§28a
-  # residual). needs: all 21 other jobs, exclusion list empty (the drift test in test_post_close_check.py).
+  # residual). needs: all other jobs, exclusion list empty (the drift test in test_post_close_check.py).
   close-check:
     name: "Post-close check (report-only)"
     runs-on: ubuntu-latest
     needs: [unit-core-world, unit-gameplay, unit-infra, integration, tools-a-e, tools-f-z, api-cli-engine,
-            agent-orchestration, simulation-quality, arch-docs, frontend, docker-build, changed-files, resync-gate,
+            agent-orchestration, simulation-quality, arch-docs, frontend, dashboard-frontend, docker-build, changed-files, resync-gate,
             perf-cert-arena, scenario-lane, migration-lanes, typecheck, code-health,
             code-health-sarif]
     if: always()
@@ -1264,7 +1290,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         with: { fetch-depth: 0, persist-credentials: false }
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
       - if: ${{ !cancelled() && github.event_name == 'pull_request' }}

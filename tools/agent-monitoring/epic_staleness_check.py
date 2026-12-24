@@ -71,7 +71,6 @@ file, bare try/except:pass hook wrapper, additionalContext only). Never
 mutates a ticket file, never raises past its own entry points, never blocks
 a tool call.
 """
-import csv
 import json
 import re
 import sys
@@ -85,7 +84,11 @@ _MONITORING_TOOLS_DIR = Path(__file__).resolve().parent
 if str(_MONITORING_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_MONITORING_TOOLS_DIR))
 
+if str(_MONITORING_TOOLS_DIR.parent) not in sys.path:
+    sys.path.insert(0, str(_MONITORING_TOOLS_DIR.parent))
+
 from validate import load_data_glob  # noqa: E402
+from working_log_writer import read_working_log_rows  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -379,10 +382,10 @@ def is_epic_never_started(
 # Step 4 — top-level report / hook-decision functions
 # ---------------------------------------------------------------------------
 
-def _read_working_log_rows(working_log_path: Path) -> list:
+def _read_working_log_rows(working_log_path: Path, data_root: Path) -> list:
+    """CSV rows plus rows still pending in shards, so a just-closed child counts as activity."""
     try:
-        with open(working_log_path, newline="") as f:
-            return list(csv.DictReader(f))
+        return read_working_log_rows(working_log_path, data_root)
     except Exception:
         return []
 
@@ -486,7 +489,7 @@ def _ready_to_close_verdict(candidate: EpicCandidate, index: dict, tickets_root:
 
 def _classify_candidates(inprogress_dir, todos_dir, working_log_path, runs_data_root, now, window_days):
     candidates = discover_candidate_epics(inprogress_dir, todos_dir)
-    working_log_rows = _read_working_log_rows(working_log_path)
+    working_log_rows = _read_working_log_rows(working_log_path, runs_data_root)
     runs_records = _read_runs_records(runs_data_root)
     tickets_root = inprogress_dir.parent
     index = _ticket_index(tickets_root)

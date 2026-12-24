@@ -20,7 +20,7 @@ Entities evaluate multiple "Concerns" and select the one with the highest calcul
 | **Tier 1: Survival** | `danger`, `fleeing` | Avoidance of death or incapacitation. |
 | **Tier 2: Biological** | `hunger`, `sleep`, `exhaustion` | Maintaining operational biological stats. |
 | **Tier 3: Social** | `social`, `grudge`, `bond` | Protecting allies or seeking revenge. |
-| **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a `CITIZEN` entity taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle. |
+| **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a `CITIZEN` entity taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle; taking it writes the occupation as well as the legacy role (ch01 Identity Fields, divergence 2.282). |
 
 A completed or resolved objective carries no pull and never holds a subject against a present threat (owner point 1, #715 7076062275; AGENCY-07 and its 2026-11-22 amendments in `docs/world_rules/knowledge-agency/agency-decision.md`). Limits: this does not yet hold in code. A resolved objective can still pull a fleeing subject back toward it, and a need step's route can take a subject next to a present threat (two strict xfails on the free-meal branch); TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT fixes both.
 
@@ -83,6 +83,8 @@ The arrival adjustment runs over the whole step by which a need's way is reached
 **The hunt is the need's way (rpg-designer's ruling, built into the landed head the owner approved, #715 6697054601).** With HUNGER pressing, a prey in sight (`Relation.PREDATION`, the test the hunt opening step uses) and no hostile acting on the subject, the need path does not hold the subject back from the prey: it skips the need-first branch and takes its target from the prey only, so a hostile that is not prey and not acting is still not engaged. The exemption does not apply to a subject with an active need project whose current objective names no living target (an inn, a shop, work, a forage node, a carcass or a bed); that walk is its way and keeps the need path. A hunger or fatigue project that names a living target in the prey list is not suspended by that prey; a COMBAT_ENGAGE project is not a need project and keeps its suspension. Sleep alone pressing carries no exemption.
 Past the consequence line (hunger 95, sleep debt 98), a badly hurt subject (under 15% health) with a pressing need and nothing acting on it takes the need path, because the panic branch yields there and need_first runs before the low-health retreat (owner reading 3 as corrected, #715 6697215821). Below the line the emotional panic branch holds where the subject has a destination: it flees (row 88 (5)). With no destination it does not freeze against a pressing need while nothing acts on it and no prey is in sight; the tick takes the need path (row 88 (2); TCK-20261028-LOW-HP-RETREAT-BRANCH-HOLDS-A-STARVING-SUBJECT-IN-PLACE-BESIDE-A-NON-ACTING-HOSTILE). The low-health retreat (under 15% health) with nowhere to go is likewise not taken: no PANIC_RETREAT task is stamped: the subject holds its own tile in RETREAT mode and the tick does not become a fight (divergence 2.200, parity STRAT-299). Group defence and predator avoidance are not part of this rule (not taken by the owner now).
 Divergence 2.157, parity STRAT-297. The other sites of the same law (the low-hp retreat's destination rules beyond the none case, town return, the escalated project switch, the flee line's destination) are separate tickets.
+
+**Who gets a goal pass under load (STRAT-PERF-001, STRAT-377, divergence 2.284, TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT).** A body with urgent work (a failed action, a blocker, a project transition, a biological emergency, an expiring contract, a dirty record or a give-up record) is served on every strategic pass. The rest share the background sweep, which gets `max(1, budget - urgent)` slots. A body's goal pass is **due** every `step = cadence x ceil(sweep_interval / cadence)` ticks (the goal cadence of the profile, never more often than the sweep interval). Due bodies take the sweep slots first: with N living bodies sharing a due tick, each has a rank among them, and the first rank served moves by one on every due pass of that group. A body that stays eligible therefore gets a goal pass within `max(1, N - s + 1)` of its own due passes, s being the smallest number of sweep slots over those passes, which is at most `N x step` ticks (at cadence 20, one slot and 5 bodies: 100 ticks). A birth or death in the group, or a change of step, restarts the count; a stun or freeze does not. Bodies that are not due get the slots left over, so their other sweep work (concerns, craft or collect completion, clearing a closed target, the capacity cap, returning to town) can wait until their next due pass.
 
 ## 2. Interruption Resistance
 To prevent "Goal Flickering" (rapidly switching between two similar goals), entities apply an **Interruption Margin**. For adventure-domain project routing specifically, this law only governs entities whose resolved `CognitionProfileDefinition.supports_adventure_routing` is `True` (`src/content/schema.py:100`) — see `docs/simulation/domains/adventure_contract.md` for the full eligibility gate. (System B's general goal-switching via `GoalRegistry` also uses `Switch_Allowed`/`Interruption_Margin`, independent of this eligibility gate.)
@@ -725,9 +727,9 @@ model this reads.
 | `HERO` (full match) | 1.0 | `expected_benefit × 2.0` |
 | `HERO` (partial match) | 0.5 | `expected_benefit × 1.5` |
 | `HERO` (no match / no registry) | 0.0 | `expected_benefit × 1.0` |
-| Non-HERO | N/A | `expected_benefit × 0.5` |
+| Non-HERO | N/A | `expected_benefit × 1.0` |
 
-Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 for everyone else is a privilege of the label and goes with it (category 1).
+Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 that everyone else used to take was a privilege of the label and is gone (divergence 2.285).
 
 #### Capability match algorithm
 
@@ -923,15 +925,12 @@ faction-directive-excluded live path this section describes.
 
 | Entity role | Route family | Condition | Urgency delta |
 |---|---|---|---|
-| `GUARD` | `HUNT_WEAK_ENEMY` | Any `DEFEND_BORDER` directive in faction_directives | `+2.0` |
-| `SHOPKEEPER` | `GATHER_RESOURCE`, `SELL_LOOT_FOR_GOLD` | Any faction has `diplomatic_relations[*] == "allied"` | `+1.5` |
 | `HERO` (an adventuring occupation from item 8 stage 8c) | `QUEST_OPPORTUNITY` | Any `COMMISSION_QUEST` directive in faction_directives | `+3.0` |
 
 These are additive urgency boosts on top of the need-urgency baseline. Final scores above 1.0
 are valid and expected when faction pressure compounds with active needs.
 
-`HUNT_WEAK_ENEMY` serves as the patrol proxy for GUARD entities because no `PATROL` RouteFamily
-exists. See `docs/guidelines/v2_intentional_divergences.md` for rationale.
+No directive boost reads the GUARD or SHOPKEEPER role (both were unreachable with `faction_directives=None` and are deleted).
 
 **Parity reference:** `docs/parity_ledger/strategic_cognition.yaml` (FACTION-DIR-001)
 
@@ -1262,7 +1261,10 @@ weight(role) = max(WEIGHT_FLOOR,
   of how skewed the other three terms get -- the structural guard behind the convergence property
   below.
 
-**Durable record.** The roll produces exactly one `IdentityUpdate(role_set=<role>)`, merged via
+**Durable record.** The roll produces exactly one identity write: the occupation of the role that
+declares `open_job` for the drawn legacy role, and the legacy role it declares
+(`IdentityUpdate(role_set=..., occupation_set=...)`; ch01 Identity Fields, divergence 2.282). With no
+such role neither field is written and the child still becomes an adult. The write is merged via
 `replace()` onto the same `EntityUpdate.identity` that already carries `life_stage_set` for this
 tick's CHILD->ADULT transition -- committed only through the authoritative apply pipeline
 (`ApplyPath.apply_generation`/`IdentityPatch.apply()`), never a direct-mutation shortcut. The

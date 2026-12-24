@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from legacy_reader import classify_provenance  # noqa: E402
-from monitoring_shard_paths import shard_paths  # noqa: E402
+from monitoring_shard_paths import read_paths  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
@@ -33,7 +33,7 @@ _FILES_BY_SOURCE = {
 
 
 def _stream_file_into(path: Path, source: str, hasher, counts: dict) -> None:
-    with open(path, "rb") as f:
+    with path.open("rb") as f:
         for line_bytes in f:
             hasher.update(line_bytes)
             stripped = line_bytes.strip()
@@ -79,7 +79,7 @@ def _source_paths(agent_monitoring_dir: Path, filename: str) -> list[Path]:
         # TCK-20260926-MONITORING-READ-PATH-CONSOLIDATION: path discovery delegates to the
         # shared resolver (also globs the per-identifier shape -- per-ticket, historically, and
         # per-PR/branch since TCK-20260925-MONITORING-SHARD-PER-PR-KEY-FIX).
-        return shard_paths(data_dir, filename.removesuffix(".jsonl"))
+        return read_paths(data_dir, filename.removesuffix(".jsonl"))
     single = agent_monitoring_dir / filename
     return [single] if single.exists() else []
 

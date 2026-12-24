@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -118,15 +120,23 @@ def test_the_summary_counts_ticks_where_replay_was_not_allowed() -> None:
     assert common.replay_summary({"ticks": ticks}) is None  # a run without --replay records nothing
 
 
-def test_a_tiny_replay_run_records_the_policy_the_stats_and_writes_only_under_the_given_directory(tmp_path) -> None:
-    runs = Path("data/runs")
-    before = set(runs.iterdir()) if runs.exists() else set()
-    data = common.run_scenario_ticks("idle", 10, 42, 1, 2, contract="canonical", replay=True, replay_dir=tmp_path / "replay")
-    summary = common.summarize_ticks(data)
-    assert summary["replay"]["replay_allowed_ticks"] + summary["replay"]["replay_disallowed_ticks"] == 2
-    assert "total_bytes_written" in summary["replay"]["replay_stats"]
-    assert list((tmp_path / "replay").glob("chunk_*.json")) and (tmp_path / "replay" / "manifest.json").exists()  # the replay writer wrote here
-    new_run_dirs = (set(runs.iterdir()) if runs.exists() else set()) - before  # the kernel's own run directory is its observability, replay on or off
-    assert not [p for d in new_run_dirs for p in d.glob("chunk_*.json")]  # no replay chunk landed in data/runs/
-    off = common.run_scenario_ticks("idle", 10, 42, 1, 2, contract="canonical")
-    assert common.summarize_ticks(off)["replay"] is None and all("replay_allowed" in t for t in off["ticks"])
+def test_a_tiny_replay_run_records_the_policy_the_stats_and_writes_only_under_the_given_directory(tmp_path, monkeypatch) -> None:
+    from src.engine import kernel as kernel_module
+
+    ids = [f"profile_tick_contract_{name}_{os.getpid()}" for name in ("replay", "off")]  # this test's own folders; other workers write data/runs too
+    own_runs = [Path("data/runs") / run_id for run_id in ids]
+    next_id = iter(ids)
+    monkeypatch.setattr(kernel_module, "new_run_id", lambda rng: next(next_id))
+    try:
+        data = common.run_scenario_ticks("idle", 10, 42, 1, 2, contract="canonical", replay=True, replay_dir=tmp_path / "replay")
+        summary = common.summarize_ticks(data)
+        assert summary["replay"]["replay_allowed_ticks"] + summary["replay"]["replay_disallowed_ticks"] == 2
+        assert "total_bytes_written" in summary["replay"]["replay_stats"]
+        assert list((tmp_path / "replay").glob("chunk_*.json")) and (tmp_path / "replay" / "manifest.json").exists()  # the replay writer wrote here
+        assert own_runs[0].is_dir(), "the kernel did not use the patched run id: the check below would see nothing"  # its observability, replay on or off
+        assert not list(own_runs[0].glob("chunk_*.json"))  # no replay chunk landed in data/runs/
+        off = common.run_scenario_ticks("idle", 10, 42, 1, 2, contract="canonical")
+        assert common.summarize_ticks(off)["replay"] is None and all("replay_allowed" in t for t in off["ticks"])
+    finally:
+        for run_dir in own_runs:
+            shutil.rmtree(run_dir, ignore_errors=True)

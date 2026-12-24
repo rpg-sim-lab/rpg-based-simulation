@@ -87,6 +87,8 @@ Step 2 (this change) adds `occupation`. Every writer sets it to the exact string
 
 Step 4 (the behaviour step; divergence 2.208) makes `kind` the species id on every build path and writes the label into `occupation`. The classic compile (with a content context) writes the population's declared species and its role label; the archetype and `WorldEntitySpawner` paths write the archetype's `role_id` (else `profession_id`); a newborn inherits the parents' species and has no occupation; a camp spawn writes the camp's species and its spawn label; a boss body is the named non-living kind `world_boss`. A writer that has no species to declare is refused (`SpeciesNotDeclaredError`), never defaulted, and `species_of(entity)` reads `kind`. Humanoids pair and inherit by species. The context-less classic compile keeps the legacy path (kind = the role label) until stage 4b.
 
+A body's occupation follows its work during a run (item 8 stage 8a; divergence 2.282, parity STRAT-375). A job change (`CHANGE_OCCUPATION`) and coming of age write `IdentityUpdate.occupation_set` with a content role id, and `role_set` with the `legacy_engine_role` that same role declares, never the other way round. The role is the one that declares `open_job: true` in `data/content/social/roles.yaml` for the chosen legacy role (`shopkeeper`, `worker` and `guard`; read through `open_job_of`, `src/content/open_job.py`). Two open jobs for one legacy role are a content error (CAT-REL-021), and neither is picked. With no open job, neither field is written. Nothing else of the body changes: no stats, inventory or cognition profile comes from the new role.
+
 ---
 
 ## 4. Biological Laws (Decay & Needs)
@@ -232,7 +234,7 @@ genetic multipliers (see Section 4's Genetics rules — same `GeneticProfile` ty
 0.8–1.3 per-attribute range). Like the birth-record fields above, it is populated only at
 entity-construction time and never mutated afterward.
 
-`GeneticsSystem.combine_profiles(parent_a, parent_b, *, combat_lean: bool, seed: int) ->
+`GeneticsSystem.combine_profiles(parent_a, parent_b, *, seed: int) ->
 GeneticProfile` (`src/systems/lifecycle_systems/genetics.py`) derives the child's profile from
 both parents', without a stored parent profile requiring a backfill: any `None` parent profile
 falls back to `generate_profile_from_seed()` seeded on that parent's entity id. Per attribute:
@@ -242,19 +244,13 @@ falls back to `generate_profile_from_seed()` seeded on that parent's entity id. 
 2. `blended = 0.6 * avg + 0.4 * perturbation.attr`, where `perturbation` is a
    `generate_profile_from_seed(seed)` draw providing deterministic per-birth variance — still a
    convex combination, still in range.
-3. If `combat_lean` is `True` and `attr` is one of `strength_mult`/`agility_mult`/
-   `constitution_mult`, `blended` is pulled 35% of the remaining distance toward the 1.3 ceiling.
-4. The result is clamped to `[0.8, 1.3]` and rounded to 3 decimals (defense-in-depth; steps 1–3
+3. The result is clamped to `[0.8, 1.3]` and rounded to 3 decimals (defense-in-depth; steps 1–2
    cannot leave that range by construction).
 
-`combat_lean` is `True` only when both parents' `IdentityComponent.role == EntityRole.HERO`
-(the closest legacy analog to "Adventurer" — `EntityRole` has no literal `ADVENTURER` member).
-**Any other parent-role pairing — both civilian (`CITIZEN`/`SHOPKEEPER`), both `WORKER`/`GUARD`,
-or any mismatched combination — falls through to the same neutral, non-combat-biased default.**
-This is the general fallthrough rule, not a rule scoped narrowly to `CITIZEN`/`SHOPKEEPER` pairs.
+The parents' occupations do not shape the child's genetics (divergence 2.285, TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED).
 
 `V2EntityBuilder.birth_record()` wires this: passing `parent_a_genetic_profile`/
-`parent_b_genetic_profile` (and the matching `parent_a_role`/`parent_b_role`) triggers
+`parent_b_genetic_profile` triggers
 `combine_profiles()` and writes the result via `.lifecycle(genetic_profile=...)` — the same
 typed `LifecycleUpdate.genetic_profile_set` → `LifecyclePatch.apply()` authoritative path as
 every other `LifecycleComponent` field. Omitting both parent profiles (the natural-creature and

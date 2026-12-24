@@ -13,6 +13,8 @@ Groups:
 
 import importlib
 import importlib.util
+import json
+import os
 import pickle
 import sqlite3
 import subprocess
@@ -262,19 +264,17 @@ class TestQueryHappyPath:
         assert len(lines) >= 1, f"Expected at least 1 result, got: {result.stdout!r}"
 
     @pytest.mark.slow
-    def test_query_completes_within_2_seconds(self, tmp_path):
-        """AC2: query returns within 2 seconds on a minimal corpus.
+    def test_fresh_query_command_answers_within_15_seconds(self):
+        """AC2: a fresh `query` command on the live index answers within FRESH_COMMAND_LIMIT_S.
 
-        This test uses a small local corpus. The 2-second SLA applies to the
-        full corpus (AC2) and is tested here on a proxy — if this tiny corpus
-        exceeds 2s, the full corpus certainly will.
+        The command is the fallback; most of its time is importing the search library. No retries: it may fail
+        on a very busy machine.
         """
         if not _deps_available():
             pytest.skip("sentence-transformers / sqlite-vec not installed")
 
         # Use the live knowledge-index if available
-        live_db = _REPO_ROOT / KNOWLEDGE_INDEX / "knowledge.db"
-        if not live_db.exists():
+        if not _live_db_available():
             pytest.skip("knowledge index not built — run make knowledge-index")
 
         start = time.monotonic()
@@ -283,14 +283,15 @@ class TestQueryHappyPath:
                 sys.executable, str(_KS_PATH), "query",
                 "player fatigue during extended combat",
                 "--top-k", "5",
-                "--db-path", str(live_db),
+                "--db-path", str(_LIVE_DB),
             ],
             capture_output=True,
             text=True,
         )
         elapsed = time.monotonic() - start
         assert result.returncode == 0
-        assert elapsed < 2.0, f"query took {elapsed:.2f}s — exceeded 2s SLA"
+        # owner decision #1093 comment 7959245505
+        assert elapsed < FRESH_COMMAND_LIMIT_S, f"query took {elapsed:.2f}s, limit {FRESH_COMMAND_LIMIT_S}s"
 
     @pytest.mark.slow
     def test_query_result_format_tab_separated(self, tmp_path):
@@ -1194,6 +1195,31 @@ class TestDocsBuildSummary:
 
 _LIVE_DB = _REPO_ROOT / KNOWLEDGE_INDEX / "knowledge.db"
 
+# Time limits for the live search, owner decision #1093 comment 7959245505: the already loaded search (what
+# `search_docs` runs) answers within 2 s; a fresh query command, mostly library import, within 15 s.
+LOADED_SEARCH_LIMIT_S = 2.0
+FRESH_COMMAND_LIMIT_S = 15.0
+
+# Loads search_mcp in its own interpreter, so nothing is left in this process's sys.modules. The first query
+# loads the model and the keyword file and is not timed.
+_LOADED_SEARCH_DRIVER = """
+import json, sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import search_mcp as sm
+sm._DB_PATH = Path(sys.argv[2])
+sm._BM25_PATH = sm._DB_PATH.parent / "bm25.pkl"
+sm._run_search("warm up query", with_staleness=True)
+timings = []
+for query in sys.argv[3:]:
+    start = time.perf_counter()
+    out = sm._run_search(query, with_staleness=True)
+    elapsed = time.perf_counter() - start
+    rows = out.get("results", []) if isinstance(out, dict) else out
+    timings.append([query, elapsed, len(rows)])
+print(json.dumps(timings))
+"""
+
 
 def _live_db_available() -> bool:
     return _LIVE_DB.exists()
@@ -1365,36 +1391,65 @@ class TestLiveQueryDocsMechanics:
 
     @pytest.mark.slow
     def test_existing_ticket_query_still_works(self):
-        """AC-7: Existing ticket/investigation queries still return results < 2s."""
+        """AC-7: a done ticket can still be found in the live index, by its id and by its title, each in time.
+
+        History (tickets, investigations, working-log rows) is down-weighted unless the query names it, so docs
+        may come first: a title query only has to reach the top 10, an id query the top 5.
+        """
         if not _deps_available():
             pytest.skip("sentence-transformers / sqlite-vec not installed")
         if not _live_db_available():
             pytest.skip("knowledge index not built — run make knowledge-index")
 
-        start = time.monotonic()
+        ticket_id = "TCK-20260711-SIMQ-TRACEABILITY-PATH-INTEGRATION-TEST"
+        title = "Add integration test validating the §9 Traceability Design drill-down path end-to-end"
+        for query, top_k in ((ticket_id, 5), (title, 10)):
+            start = time.monotonic()
+            result = subprocess.run(
+                [
+                    sys.executable, str(_KS_PATH), "query", query,
+                    "--top-k", str(top_k),
+                    "--db-path", str(_LIVE_DB),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            elapsed = time.monotonic() - start
+            assert result.returncode == 0, result.stderr
+            # owner decision #1093 comment 7959245505
+            assert elapsed < FRESH_COMMAND_LIMIT_S, f"{query!r} took {elapsed:.2f}s, limit {FRESH_COMMAND_LIMIT_S}s"
+            # doc_id and path: the ticket file, its investigation and its working-log row all count
+            found = [line.split("\t")[:2] for line in result.stdout.splitlines() if "\t" in line]
+            assert any(ticket_id in column for row in found for column in row), (
+                f"{ticket_id} is not in the top {top_k} for {query!r}: {found}"
+            )
+
+    @pytest.mark.slow
+    def test_loaded_search_answers_within_2_seconds(self):
+        """The loaded search, as `search_docs` runs it with the staleness check, answers within the limit.
+
+        In-process with the shared server off, so the seats' server is neither used nor loaded.
+        """
+        if not _deps_available():
+            pytest.skip("sentence-transformers / sqlite-vec not installed")
+        if not _live_db_available():
+            pytest.skip("knowledge index not built — run make knowledge-index")
+
+        queries = ["player fatigue during extended combat",
+                   "how does the authoritative apply pipeline mutate state", "host queue job approval"]
         result = subprocess.run(
-            [
-                sys.executable, str(_KS_PATH), "query",
-                "player fatigue during extended combat",
-                "--top-k", "5",
-                "--db-path", str(_LIVE_DB),
-            ],
+            [sys.executable, "-c", _LOADED_SEARCH_DRIVER, str(_KS_PATH.parent), str(_LIVE_DB), *queries],
             capture_output=True,
             text=True,
+            env={**os.environ, "RPG_SEARCH_SHARED": "0"},
         )
-        elapsed = time.monotonic() - start
-        assert result.returncode == 0
-        lines = [l for l in result.stdout.strip().split("\n") if l]
-        assert len(lines) >= 1, "No results returned for existing ticket query"
-        # At least one result should come from agent-working/tickets/done/ or agent-working/stored_artifacts/
-        paths = [line.split("\t")[1] for line in lines if "\t" in line]
-        has_ticket_result = any(
-            f"{posix(TICKETS)}/done" in p.replace("\\", "/") or posix(STORED_ARTIFACTS) in p.replace("\\", "/")
-            for p in paths
-        )
-        assert has_ticket_result, f"No ticket/investigation result in: {paths}"
-        assert elapsed < 2.0, f"Query took {elapsed:.2f}s — exceeded 2s SLA"
-
+        assert result.returncode == 0, result.stderr
+        timings = json.loads(result.stdout.splitlines()[-1])
+        assert [row[0] for row in timings] == queries
+        for query, elapsed, rows in timings:
+            assert rows > 0, f"no results for {query!r}"
+            # owner decision #1093 comment 7959245505
+            assert elapsed < LOADED_SEARCH_LIMIT_S, f"{query!r} took {elapsed:.2f}s, limit {LOADED_SEARCH_LIMIT_S}s"
 
 # ---------------------------------------------------------------------------
 # Group A — TestTokenize (unit, non-slow)

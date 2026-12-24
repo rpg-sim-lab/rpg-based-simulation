@@ -300,8 +300,9 @@ def precompact_text(payload: dict) -> str | None:
     seat = find_session_instance(st.state_root(cwd), session_id)
     if seat not in COMPACTION_PILOT_SEATS:
         return None
-    roster = load_roster()
-    role = next(r for r in roster.roles if r.role == seat)
+    from tools.sessions.stop_advisory import role_of  # noqa: PLC0415 - fail-open
+
+    role = role_of(seat, load_roster())
     rel = handover_rel(role, seat)
     lines = [f"Keep in the summary: the handover note path ({rel}), open items, branch heads, PR, ticket and job ids."]
     state, reasons = "unknown", []

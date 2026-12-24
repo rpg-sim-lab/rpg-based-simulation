@@ -92,7 +92,7 @@ Conquest and liberation trigger at `CONQUEST_THRESHOLD = -50.0` / `LIBERATION_TH
 A region taken by the Monster Horde changes owner and nothing else: no stronghold entity is created, so a conquest adds no
 entity and does not move `next_entity_id`. The one recovery path is unchanged: an invader-owned region is freed when its
 influence climbs back to `LIBERATION_THRESHOLD = +50.0`, and influence moves only on deaths. The "Aura of Despair" read
-(`world/environment.py`) still looks for stronghold-kind entities, so it applies only where a world authors one. Interim: the
+of stronghold-kind entities is removed (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED). Interim: the
 influence-from-deaths trigger and the Monster Horde as a taker are label-driven; they are re-anchored with caused war and
 peace (not before M3).
 
@@ -565,9 +565,8 @@ real `parent_a_entity_id`/`parent_b_entity_id`, `birth_tick`, and each parent's 
 its own yet (no live spawn path today populates a parent's own `genetic_profile`), since
 `birth_record()`'s internal `combine_profiles()` call only fires when at least one supplied parent
 profile is non-`None` — passing both through as `None` would silently skip genetics combination for
-every first-generation pairing. `parent_a_role`/`parent_b_role` are threaded through from each
-parent's live `identity.role`, driving `combine_profiles()`'s existing combat-lean bias (both
-`EntityRole.HERO` → combat-lean). The offspring spawns at `life_stage=LifeStage.CHILD`,
+every first-generation pairing. The parents' occupations do not shape the combination
+(divergence 2.285). The offspring spawns at `life_stage=LifeStage.CHILD`,
 `age_ticks=0` — a real newborn, not the Natural-Creature sibling's fast-forwarded maturation-clock
 trick, since this path has no analogous "must appear battle-ready soon" requirement.
 

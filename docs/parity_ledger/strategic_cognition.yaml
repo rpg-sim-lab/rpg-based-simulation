@@ -1359,14 +1359,16 @@
   support_boundary: null
 - id: STRAT-118
   text: '`test_stronghold_debuff_application`: Stronghold debuff application.'
-  status: verified
+  status: unsupported
   priority: P0
   legacy_evidence: null
   v2_evidence: Implementation proven via exhaustive checklist audit Phase 1-11
   proof_type: null
   test_path: null
-  divergence_note: null
-  support_boundary: null
+  divergence_note: 'The stronghold aura (HERO_GUILD slow) is removed: no writer creates
+    a stronghold since D71 (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED;
+    divergence 2.285).'
+  support_boundary: No stronghold aura exists.
 - id: STRAT-119
   text: '`test_war_declaration`: War declaration.'
   status: verified
@@ -2697,13 +2699,14 @@
 - id: STRAT-228
   text: "HERO entities score QUEST_OPPORTUNITY routes using capability matching against\
     \ objective_chain verb tokens. Full match yields benefit\xD72.0, partial match\
-    \ benefit\xD71.5, no match benefit\xD71.0. Non-HERO entities receive benefit\xD7\
-    0.5 for quest routes. Greedy personality bias (greed\xD70.50) applies to QUEST_OPPORTUNITY\
-    \ family for all entity types (E11C, 2026-06-28). TCK-20260907-LEGEND-FACT-ROUTE-BIAS-WIRING\
-    \ (2026-09-07): when the entity's own bridged LegendFact is present (fame >= FAME_THRESHOLD),\
-    \ personality_bias for QUEST_OPPORTUNITY also receives an additive fame*0.30 term,\
-    \ on top of the greed*0.50 term above -- the two are independent, additive terms\
-    \ in the same formula, not a replacement of one by the other."
+    \ benefit\xD71.5, no match benefit\xD71.0. Non-HERO entities take the route's\
+    \ own benefit (the x0.5 is gone, divergence 2.285). Greedy personality bias (greed\xD7\
+    0.50) applies to QUEST_OPPORTUNITY family for all entity types (E11C, 2026-06-28).\
+    \ TCK-20260907-LEGEND-FACT-ROUTE-BIAS-WIRING (2026-09-07): when the entity's own\
+    \ bridged LegendFact is present (fame >= FAME_THRESHOLD), personality_bias for\
+    \ QUEST_OPPORTUNITY also receives an additive fame*0.30 term, on top of the greed*0.50\
+    \ term above -- the two are independent, additive terms in the same formula, not\
+    \ a replacement of one by the other."
   status: verified
   priority: P1
   legacy_evidence: null
@@ -2829,9 +2832,8 @@
   support_boundary: null
 - id: FACTION-DIR-001
   text: "AdventureRouteScorer.score() applies faction directive urgency adjustments\
-    \ when faction_directives is non-None: GUARD+HUNT_WEAK_ENEMY+DEFEND_BORDER \u2192\
-    \ +2.0 urgency; SHOPKEEPER+trade-routes+allied diplomatic_relations \u2192 +1.5\
-    \ urgency; HERO+QUEST_OPPORTUNITY+COMMISSION_QUEST \u2192 +3.0 urgency. (E53Ac)"
+    \ when faction_directives is non-None: HERO+QUEST_OPPORTUNITY+COMMISSION_QUEST\
+    \ \u2192 +3.0 urgency. (E53Ac)"
   status: verified
   priority: P1
   legacy_evidence: null
@@ -2841,10 +2843,8 @@
     \ directive emission rules"
   proof_type: parity
   test_path: tests/unit/domains/faction/test_faction_directive_propagation.py
-  divergence_note: 'Urgency deltas (+2.0, +1.5, +3.0) can push total urgency above
-    the prior ~2.0 ceiling. This is intentional: faction pressure is designed to override
-    individual need urgency. HUNT_WEAK_ENEMY used as patrol proxy (no PATROL RouteFamily
-    exists).'
+  divergence_note: Only the HERO commission boost remains; the GUARD and SHOPKEEPER
+    boosts were unreachable and are deleted (TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED).
   support_boundary: null
 - id: STRAT-235
   text: QuestGenerationSystem.quest_to_project() creates the first (active) objective
@@ -3927,7 +3927,7 @@
     A winning candidate materializes a ProjectKind.CAREER_CHANGE project via a bespoke
     branch in StrategicIntelligenceSystem.evaluate_strategic_intent() (raw_score,
     never utility), resolves through ObjectiveIntentResolver -> ActionIntentAdapter''s
-    new CHANGE_OCCUPATION branch, and commits the transition as a plain EntityUpdate(identity=IdentityUpdate(role_set=<int>))
+    new CHANGE_OCCUPATION branch, and commits the transition as a plain EntityUpdate(identity=IdentityUpdate(role_set=<int>, occupation_set=<role id>)) (the occupation since item 8 stage 8a, STRAT-375)
     -- the first role_set producer in the codebase, applied only through the existing
     authoritative IdentityPatch.apply path (no longer the SOLE producer as of STRAT-267
     -- see support_boundary). A per-tick completion check marks the project COMPLETED
@@ -4987,3 +4987,25 @@
   test_path: tests/unit/engine/test_leads_without_coordinates.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.275.
   support_boundary: 'Unit rows. The guild reads the true map (stopgap, owner #1093 7791882043) until TCK-20261217-GUILD-VEIN-RECORDS-FROM-MEMBER-REPORTS. APPROXIMATE carries the same information as VAGUE until the area band lands. 200, 800 and 600 ticks are unmeasured guesses. Guild visits run only where ENABLE_GUILD_QUEST_GENERATION is ON. The region walk/search has 0 walks and 0 looks in every gate world (q74, AREA spy). The scenario with an injected blocker is the only thing exercising it. It starts in gate worlds only when plan templates (cognition milestone) open material needs.'
+
+- id: STRAT-375
+  text: 'M1 item 8 stage 8a (ID-02, TCK-20261222-M1-ITEM-8-STAGE-8A-A-JOB-CHANGE-WRITES-THE-OCCUPATION): a job change (CHANGE_OCCUPATION) and coming of age each write the occupation and the legacy role together. The occupation is the id of the one role that declares open_job in roles.yaml for the chosen legacy role (shopkeeper, worker, guard), and role_set is that role''s declared legacy_engine_role. With no open job neither field is written; two open jobs for one legacy role are a content error (CAT-REL-021). No other field of the body changes.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/content/open_job.py (open_job_of), src/content/schema.py (RoleDefinition.open_job), src/content/validator.py (open_job_issues), src/engine/intent/action_intent.py (ActionIntentAdapter._change_occupation), src/systems/lifecycle_systems/lifecycle.py (_with_first_job), src/core/updates.py (IdentityUpdate.occupation_set), src/engine/patches.py (IdentityPatch.apply), docs/mechanics/01_entity_anatomy.md Identity Fields.'
+  proof_type: regression
+  test_path: tests/unit/content/test_open_job.py, tests/unit/core/test_occupation_update.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.282.
+  support_boundary: 'Unit rows. The party-role effect on formations is measured by the behaviour kit, not by these tests.'
+
+- id: STRAT-377
+  text: 'Background strategic sweep (TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT): bodies whose goal pass is due are served before others, and a body that stays eligible is served within max(1, N - s + 1) of its own due passes (N living bodies sharing its due tick, s the smallest sweep slot count over those passes); a birth or death in that group or a change of step restarts the count.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/systems/strategic_systems/work_queue.py (StrategicWorkQueue.build, _sweep_order), src/systems/strategic_systems/intelligence.py (fused_strategic_pass passes due_cadence), docs/mechanics/04_strategic_cognition.md section 1, docs/engine/performance_contract.md section 7.'
+  proof_type: regression
+  test_path: tests/unit/domains/optimization/test_strategic_work_queue.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.284.
+  support_boundary: 'Unit rows on the queue. The effect on a real run (miss rate, goal and concern passes per tick) is measured by the ticket''s probe and long run.'

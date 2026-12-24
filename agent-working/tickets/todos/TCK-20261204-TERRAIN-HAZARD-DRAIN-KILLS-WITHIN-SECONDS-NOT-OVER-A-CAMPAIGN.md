@@ -78,3 +78,16 @@ Data values; revert the PR.
 ## Files Changed
 
 ## Completion Summary
+
+### Five more cases, 2026-12-23 (rpg-planner-ubuntu, from the R3b trace)
+rpg-planner's label: a known defect on main, not caused by R3b. crowded_frontier, 7,200 ticks, GitHub run 51226724297 at 3b57a3401. All are town_council humans who die of NATURAL_TERRAIN in the forest `goblin_camp`, at 30 HP per tick near the end.
+
+| seed | body | tick | why it stood there |
+|---|---|---|---|
+| 44 | 5 | 1855 | follows its group leader, body 1 |
+| 44 | 1 | 1856 | its goal lies west; the tactical reposition steps east |
+| 45 | 9 | 4875 | chases body 39 |
+| 45 | 10 | 4883 | chases body 39 |
+| 49 | 7 | 4992 | chases body 34 |
+
+Seed 43 body 10 (tick 329) dies the same way on main too. Rate: 4 of 8 seeds at that commit, 2 of 16 on main. Fight, follow and reposition steps do not weigh the ground they step on, so a smaller drain alone would not stop them from walking in.

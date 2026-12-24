@@ -212,7 +212,7 @@ def test_a_real_run_with_a_sleeper_writes_exactly_one_tally():
 
 
 def test_a_real_hunger_wake_that_ends_in_a_meal_reads_hunger():
-    """A sleeper with bread and pressing hunger is woken by the real kernel, eats in the same tick, and the ledger reads ``hunger`` from the body as it was before the meal."""
+    """A sleeper with a travel ration and pressing hunger is woken by the real kernel, eats in the same tick, and the ledger reads ``hunger`` from the body as it was before the meal."""
     from src.core.species import occupation_of
     from src.core.state import ItemStack
     from tests.integration.observability.test_gate_validity_checks_fire_through_the_real_kernel import _set_entities, run_gate_metrics
@@ -223,7 +223,7 @@ def test_a_real_hunger_wake_that_ends_in_a_meal_reads_hunger():
         worker = next(e for e in kernel.state.entities.values() if occupation_of(e) == "worker" and e.combat.alive)
         seeded.append(worker.id)
         sleeper = replace(worker, biological=replace(worker.biological, hunger=90.0, sleep_debt=70.0), task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "SLEEP"}),
-                          inventory=replace(worker.inventory, items=[ItemStack(item_id="bread", quantity=1)]))
+                          inventory=replace(worker.inventory, items=[ItemStack(item_id="travel_ration", quantity=1)]))
         _set_entities(kernel, {**kernel.state.entities, worker.id: sleeper})
         kernel._event_listeners.append(seen.extend)
 

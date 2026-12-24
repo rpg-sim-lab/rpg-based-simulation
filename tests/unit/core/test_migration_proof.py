@@ -58,7 +58,7 @@ def test_corpse_looting_parity():
     state = replace(state, entities={1: entity})
     
     corpse = CorpseState(
-        id=200, items=[ItemStack("gold_coin", 50)], position=(1.0, 1.0),
+        id=200, items=[ItemStack("iron_ore", 20)], position=(1.0, 1.0),
         original_entity_id=999, decay_tick=100
     )
     state = replace(state, corpses={200: corpse})
@@ -79,7 +79,7 @@ def test_corpse_looting_parity():
     ent_upd = refined_update.entity_updates[1]
     assert ent_upd.inventory is not None
     assert len(ent_upd.inventory.items_add) == 1
-    assert ent_upd.inventory.items_add[0].item_id == "gold_coin"
+    assert ent_upd.inventory.items_add[0].item_id == "iron_ore"
     assert 200 in refined_update.corpses_remove
 
 def test_movement_sidestepping_parity():

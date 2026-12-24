@@ -13,7 +13,7 @@ from pathlib import Path
 
 from batch_latency import render_row
 from manual_actions import CATEGORIES, count_by_category
-from monitoring_shard_paths import week_kind_paths
+from monitoring_shard_paths import read_week_dirs, read_week_paths
 from session_role import UNRESOLVED
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -35,8 +35,7 @@ def load_family(data_dir: Path, filename: str) -> list[dict]:
     bare file and its `<branch>.<kind>.jsonl` shards."""
     out: list[dict] = []
     kind = filename.removesuffix(".jsonl")
-    weeks = sorted(p for p in Path(data_dir).glob("*") if p.is_dir())
-    for path in (p for week in weeks for p in week_kind_paths(week, kind)):
+    for path in (p for week in read_week_dirs(Path(data_dir)) for p in read_week_paths(week, kind)):
         for line in path.read_text().splitlines():
             try:
                 rec = json.loads(line)

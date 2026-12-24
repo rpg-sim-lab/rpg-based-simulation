@@ -29,6 +29,14 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+try:  # the store is extra: a broken import must never cost a row
+    import sys
+
+    sys.path.append(str(Path(__file__).resolve().parent))
+    import monitoring_store as _store
+except Exception:  # noqa: BLE001
+    _store = None
+
 STALE_AFTER_S = 5.0
 MAX_RETRIES = 200
 RETRY_SLEEP_S = 0.005
@@ -140,8 +148,48 @@ def write_line(target_path: Path, line: str) -> bool:
     """Append one pre-serialized JSON line (no trailing newline) to target_path.
 
     Never raises. Returns True on success, False on any failure (a
-    diagnostic line is written to the sidecar in that case).
+    diagnostic line is written to the sidecar in that case). A moved kind also
+    goes to the host store (`monitoring_store`); a failed store copy does not
+    change the return value.
     """
+    return _write(target_path, [line])
+
+
+def write_lines(target_path: Path, lines: list[str]) -> bool:
+    """Append a batch of pre-serialized JSON lines under one lock acquisition.
+
+    Preserves "one batch write = contiguous lines in the file" for callers
+    like record_events.py. Never raises; returns True/False like write_line.
+    """
+    return _write(target_path, list(lines))
+
+
+def _write(target_path: Path, lines: list[str]) -> bool:
+    if _store is None:
+        return _append_locked(target_path, lines)
+    primary, mirror = _store.targets(target_path)
+    if primary != target_path:  # `store` mode: one place only, and the git shard whenever the store cannot take it
+        try:
+            primary.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            _write_diagnostic(target_path, "store_write", e)
+        else:
+            if _append_locked(primary, lines):
+                return True
+            _write_diagnostic(target_path, "store_write", OSError("store append failed; row written to git"))
+        return _append_locked(target_path, lines)
+    written = _append_locked(primary, lines)
+    if mirror is not None:
+        try:
+            mirror.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            _write_diagnostic(primary, "store_mirror", e)
+        else:
+            _append_locked(mirror, lines)
+    return written
+
+
+def _append_locked(target_path: Path, lines: list[str]) -> bool:
     lock_path = _lock_path_for(target_path)
     try:
         _acquire_lock(lock_path)
@@ -150,7 +198,7 @@ def write_line(target_path: Path, line: str) -> bool:
         return False
     try:
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        _append_all_or_nothing(target_path, [line])
+        _append_all_or_nothing(target_path, lines)
     except Exception as e:
         _write_diagnostic(target_path, "write", e)
         return False
@@ -162,30 +210,4 @@ def write_line(target_path: Path, line: str) -> bool:
             # A lock-release failure after a successful write is
             # diagnostic-worthy, not a reason to report the whole
             # operation as failed.
-    return True
-
-
-def write_lines(target_path: Path, lines: list[str]) -> bool:
-    """Append a batch of pre-serialized JSON lines under one lock acquisition.
-
-    Preserves "one batch write = contiguous lines in the file" for callers
-    like record_events.py. Never raises; returns True/False like write_line.
-    """
-    lock_path = _lock_path_for(target_path)
-    try:
-        _acquire_lock(lock_path)
-    except Exception as e:
-        _write_diagnostic(target_path, "lock_acquire", e)
-        return False
-    try:
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        _append_all_or_nothing(target_path, list(lines))
-    except Exception as e:
-        _write_diagnostic(target_path, "write", e)
-        return False
-    finally:
-        try:
-            _release_lock(lock_path)
-        except Exception as e:
-            _write_diagnostic(target_path, "lock_release", e)
     return True

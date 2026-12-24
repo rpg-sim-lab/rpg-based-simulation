@@ -343,6 +343,7 @@ class RoleDefinition(CatalogBaseDefinition):
     default_cognition_profile: Optional[str] = Field(None, description="Default memory profile ID")
     compatible_traits: List[str] = Field(default_factory=list)
     guild_affinity: Optional[str] = Field(None, description="The guild hall (a building catalog id with hosts_guild) this occupation is drawn to: the join scorer reads it, never the occupation id (item 8 JOIN, owner Q1 = A). None = drawn to no guild.")
+    open_job: bool = Field(False, description="A body may take this occupation during a run (a job change or coming of age). At most one open job per legacy_engine_role (CAT-REL-021); read through src/content/open_job.py (item 8 stage 8a).")
 
     @field_validator("legacy_engine_role")
     @classmethod
@@ -500,6 +501,7 @@ class DefaultCompileProfile(CatalogBaseDefinition):
     default_building_hp: int = Field(500, gt=0)
     default_faction_starting_gold: float = Field(1000.0, ge=0.0)
     default_tax_share: float = Field(0.0, ge=0.0, le=1.0, description="Share of a sale or a wage paid to the treasury of the faction holding the place, rounded down per transaction (decision 51)")
+    default_town_owner: str = Field(..., min_length=1, description="Catalog faction that holds a town region declaring no controlling_faction, and a region with no town when it is liberated")
 
 
 class BlockerSettingsDefinition(CatalogBaseDefinition):
