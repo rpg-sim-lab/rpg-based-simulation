@@ -68,6 +68,12 @@ def test_a_citizen_whose_only_fitting_job_is_taken_keeps_its_role_and_its_label(
     assert run.first_tick is None and set(run.trace) == {(EntityRole.CITIZEN, "citizen")}
 
 
+def test_a_newborn_with_no_occupation_yet_may_take_an_open_job():
+    newborn = _person(BODY, EntityRole.CITIZEN, None).attributes(**FIT_ONLY_FOR[EntityRole.WORKER]).build()
+    run = run_scenario(_town(newborn), ticks=200, observe=_work, flags=FLAGS, until=lambda s: _work(s)[1] is not None)
+    assert run.observed == (EntityRole.WORKER, "worker")
+
+
 def test_a_child_that_comes_of_age_is_given_the_role_and_the_label_of_its_first_job_in_that_tick():
     child = (_person(BODY, EntityRole.CITIZEN, None).identity(life_stage=LifeStage.CHILD)
              .lifecycle(active=True, age_ticks=ADULT_AGE - 2, parent_a_entity_id=8, parent_b_entity_id=9).build())

@@ -43,7 +43,7 @@ def _entity(eid=1, pos=(0.0, 0.0), committed_intentions=(), projects=None,
     if hp is not None or max_hp is not None:
         builder = builder.combat(hp=hp, max_hp=max_hp)
     if role is not None:
-        builder = builder.identity(role=role)
+        builder = builder.identity(role=role, occupation="worker" if role == EntityRole.WORKER else None)
     if interruption_resistance is not None:
         builder = builder.cognition(interruption_resistance=interruption_resistance)
     return builder.build()

@@ -72,8 +72,8 @@ def test_young_adult_transition_and_coming_of_age_fire_at_real_threshold():
     assert final.identity.life_stage == LifeStage.ADULT, (
         "identity.life_stage must flip CHILD->ADULT at the real 3,456,000-tick young->adult boundary"
     )
-    # Coming of Age fires a one-shot occupation roll over _CANDIDATE_ROLES = (SHOPKEEPER, WORKER,
-    # GUARD) -- CITIZEN is never a candidate, so a real fire must move the role away from CITIZEN.
+    # Coming of Age fires a one-shot roll over the open jobs (shopkeeper, worker,
+    # guard) -- CITIZEN is never a candidate, so a real fire must move the role away from CITIZEN.
     # This is the real, observable proxy for "archetype_locked" (that field does not exist
     # anywhere in real code) -- a regression-catching assertion, not a tautology.
     assert final.identity.role != EntityRole.CITIZEN, (

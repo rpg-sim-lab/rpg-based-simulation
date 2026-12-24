@@ -206,7 +206,7 @@ mechanisms:
     implemented_by:
       - src/engine/tactical.py::TacticalDecisionSystem
       - src/engine/tactical_objective.py::pursue_objective
-      - src/engine/tactical_threat.py::present_threat_terms
+      - src/engine/decision/threat_reading.py::read_threats
       - src/engine/tactical_threat.py::safety_retreat_warranted
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
@@ -226,7 +226,7 @@ mechanisms:
       - src/core/food_taboos.py::refuses
       - src/engine/rpg_depth.py::LeashService
       - src/world/motivation/pressure_resolver.py::MotivationPressureResolver
-      - src/engine/tactical_threat.py::present_threats
+      - src/engine/decision/threat_reading.py::ThreatReading
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::in_place_survival_update
       - src/engine/tactical_avoid.py::avoid_what_can_eat_me
@@ -393,6 +393,7 @@ mechanisms:
       - src/engine/route_search.py::route_next_step
       - src/content/terrain_cost.py::terrain_cost
       - src/core/standable_tile.py::static_obstruction
+      - src/engine/closing_step.py::quarry_of
     verified:
       instrument: code_trace
       verdict: observed
@@ -968,7 +969,7 @@ mechanisms:
     systems: [progression]
     depends_on: []
     state: partial
-    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
+    implemented_by: [src/engine/evolution.py::EvolutionSystem, src/engine/level_up_choice.py::choose_level_up_growth, src/content/progression_settings.py::progression_settings, src/progression/combat_xp.py::kill_xp, src/progression/combat_xp.py::fight_xp, src/engine/pipeline_phases/fight_record.py::FightRecordPhase, src/core/fight.py::FightRecord]
     verified:
       instrument: scenario
       verdict: observed
@@ -1076,6 +1077,8 @@ mechanisms:
     implemented_by:
       - src/core/enums.py::EntityRole
       - src/content/open_job.py::open_job_of
+      - src/content/occupation_roles.py::role_of
+      - src/ai/job_eligibility.py::may_take_open_job
     verified:
       instrument: scenario
       verdict: observed
@@ -1748,7 +1751,7 @@ mechanisms:
         that threat is gone AND the subject is clear of it: it has reached its destination, or
         `present_threat_to` has been false for CLEAR_TICKS continuous observed ticks
         (`ProjectState.cleared_since`, written only by `note_threat_state`; a suspended retreat's window
-        restarts on resume). The tactical flight uses the same present-threat test (`present_threats`).
+        restarts on resume). The tactical flight uses the same present-threat test (`read_threats`).
   - id: belief_cycle
     layer: entity
     summary: "Creatures hold leads about the world with different levels of certainty. A lead that is confirmed gets firmer, a contradicted one is dropped, and an old one fades to vague."
@@ -1814,14 +1817,15 @@ mechanisms:
         `InformationBeliefPhase` belongs to `belief_cycle`, not here. Probe output: agent-working/stored_artifacts/TCK-20260923-MECHANISM-IMPLEMENTED-BY-RESIDUE-RESOLUTION/
   - id: knowledge_model
     layer: entity
-    summary: "What a creature knows about the world and its dangers. Starting knowledge is given at spawn; keeping it up to date over time is switched off for now."
+    summary: "What a creature knows about the world and its dangers. Starting knowledge is given at spawn; a body's own decisive fights then change how dangerous it thinks a species is. Other knowledge is not kept up to date yet."
     systems: [cognition]
     depends_on: []
-    state: gated
+    state: partial
     implemented_by:
       - src/cognition/knowledge_model.py::KnowledgeModelService
       - src/content/common_knowledge_seed.py::seeded_knowledge
       - src/cognition/common_knowledge.py::believed_danger_rank
+      - src/engine/pipeline_phases/kind_experience.py::learned_moves
     verified:
       instrument: scenario
       verdict: observed
@@ -1844,6 +1848,11 @@ mechanisms:
         KNOW-04 (TCK-20260912-CAPABILITY-CONTEXT-REGION-ENEMY-DATA-ALWAYS-EMPTY): `seeded_knowledge` seeds each subject's
         common-knowledge danger facts at spawn and `believed_danger_rank` reads them for the power seam; seeding runs at spawn regardless of
         `ENABLE_SELF_MODEL_COGNITION`; the update service stays gated.
+        TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER: the learned rating (`learned_moves`, what a decisive fight teaches a body
+        about a species' danger, read by `believed_danger_rank`) is NOT behind that flag; it is written in every run.
+        2026-12-24, state `gated` to `partial` (rpg-planner, PR #1275): in a default world the learned-danger half runs (`learned_moves`, with seeding and
+        `believed_danger_rank`); keeping other knowledge up to date (`KnowledgeModelService`) is still behind `ENABLE_SELF_MODEL_COGNITION`.
+
   - id: causal_spatial_memory
     layer: entity
     summary: "A creature's memory of what happened where, used to choose routes. It is switched off by default."

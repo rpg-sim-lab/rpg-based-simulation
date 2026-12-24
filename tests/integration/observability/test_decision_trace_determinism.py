@@ -47,7 +47,7 @@ def _build_state() -> AuthoritativeState:
     b.replace_combat(CombatComponent(hp=100, max_hp=100, atk=10, def_stat=2))
     b.replace_biological(BiologicalComponent(hunger=0.0, sleep_debt=0.0))
     p = PersonalityComponent(greed=0.5, bravery=0.5, sociability=0.5, industry=0.5)
-    b.identity(evolution_level=1, personality=p, class_id="warrior")
+    b.identity(evolution_level=1, personality=p, class_id="warrior", occupation="hero")
     b.location(0.0, 0.0)
     b.lifecycle(active=True)
     hero = b.build()

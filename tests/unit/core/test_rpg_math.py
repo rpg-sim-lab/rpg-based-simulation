@@ -21,13 +21,9 @@ def test_level_up_mechanics():
     # Gain 100 XP (Level 1 -> 2 requirement is 100 * 1**1.5 = 100)
     update = LevelingService.process_progression(identity, 150)
     
-    assert update.evolution_level_set == 2
-    assert update.unspent_ap_delta == 5
-    assert "power_strike" in update.learned_skills
-    # 150 - 100 = 50 remaining XP
-    assert update.evolution_points_delta == 50
-    
-    print("\nSuccessfully verified Level Up mechanics.")
+    # XP is counted here; the evolution phase grants the level (test_level_up_growth.py)
+    assert update.evolution_level_set is None
+    assert update.evolution_points_delta == 150
 
 def test_stat_recalculation(heavy_plate: str) -> None:
     # Base: Str 10, Vit 10, Agi 10, End 10

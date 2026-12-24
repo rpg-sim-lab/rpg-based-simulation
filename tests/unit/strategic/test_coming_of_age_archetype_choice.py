@@ -14,11 +14,11 @@ from pathlib import Path
 import pytest
 
 from src.ai.coming_of_age import (
-    _CANDIDATE_ROLES,
     choose_archetype,
     compute_role_weights,
     is_excluded_no_birth_record,
 )
+from src.content.occupation_roles import open_job_candidates
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, LifeStage, PersonalityComponent, RegionState
@@ -46,7 +46,8 @@ def _child_at_boundary(eid: int, pos: tuple = (5.0, 5.0), **identity_kwargs):
 
 
 def _role_holder(eid: int, role: int, pos: tuple):
-    return V2EntityBuilder(eid).kind("npc").location(*pos).identity(role=role).build()
+    occupation = {EntityRole.SHOPKEEPER: "shopkeeper", EntityRole.WORKER: "worker", EntityRole.GUARD: "guard"}[role]
+    return V2EntityBuilder(eid).kind("npc").location(*pos).identity(role=role, occupation=occupation).build()
 
 
 def _state(entities=None, regions=None, tick=100, seed=42):
@@ -157,7 +158,7 @@ def test_coming_of_age_selection_uses_seeded_rng_not_unseeded_random():
     first = choose_archetype(child, state)
     second = choose_archetype(child, state)
     assert first == second
-    assert first in _CANDIDATE_ROLES
+    assert first in [job.legacy_role for job in open_job_candidates()]
 
     children = {eid: _child_at_boundary(eid, pos=(float(eid), float(eid))) for eid in range(1, 4)}
     state_a = _state(entities=children, regions={"town": _TOWN})

@@ -16,15 +16,15 @@
 # kill_xp_bonus: the killer's bonus on top of its fight XP: kill_xp_bonus x factor (the KILL_REWARD transfer, every legal kill and every attack path).
 # fight_xp_max_factor_sum: caps one fight grant's sum of opponent factors: fight XP = fight_xp_base x min(sum, cap); null = no cap. The kill bonus has no cap.
 # level_factor_min/max, band_weight, band_factor_min/max: the factor's terms above.
-# ap_per_level: attribute points per level gained (LevelingService._execute_level_up and the EvolutionSystem hero branch).
-# milestone_every_levels, milestone_ap: the EvolutionSystem hero branch adds milestone_ap at every level divisible by milestone_every_levels.
-# attribute_gain_per_level: the EvolutionSystem non-hero branch adds int(gain x aptitude x levels gained) to each attribute.
+# attribute_gain_per_level: EvolutionSystem adds int(gain x aptitude x levels gained) to each attribute.
+# level_up_bravery_weight: a body with wits of medium or more takes strength = round half up(S x (1 + w x (2 x bravery - 1))) and
+#   vitality = S + V - strength from the S and V above (src/engine/level_up_choice.py); endurance is as written.
 # hp_per_level: EvolutionSystem's hp_delta per level gained.
 # skill_unlocks: level -> the skills learned on reaching it (LevelingService.get_unlocked_skills).
 - id: "progression_settings"
   display_name: "Progression settings"
   description: "The XP curve, the combat XP grants and the level-up gains"
-  schema_version: "progressionsettings.v2"
+  schema_version: "progressionsettings.v3"
   xp_curve_base: 100
   xp_curve_exponent: 1.5
   xp_required_at_level_zero: 100
@@ -41,9 +41,7 @@
     large: 2.25
   band_factor_min: 0.25
   band_factor_max: 3.0
-  ap_per_level: 5
-  milestone_every_levels: 5
-  milestone_ap: 5
+  level_up_bravery_weight: 0.6
   attribute_gain_per_level:
     vitality: 5
     strength: 5

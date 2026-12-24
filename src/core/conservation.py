@@ -140,18 +140,19 @@ def _service_credit(state: Any, intent: ResourceTransferIntent, price: int) -> O
     return BuildingUpdate(building_id=intent.source_id, inventory=InventoryUpdate(gold_delta=price))
 
 
-def _inherit_result(state: Any, intent: ResourceTransferIntent, inventory_full: bool) -> TransactionResult:
-    """EXCH-02: what the dead entity carried, items and coin, moves to its heir, once. The dead entity is debited with the heir's receipt, so
+def _inherit_result(state: Any, intent: ResourceTransferIntent, inventory_full: bool, entity_pending: Optional[Dict[int, Any]] = None) -> TransactionResult:
+    """EXCH-02: what the dead entity holds after this tick's own trades (`entity_pending`, the pending updates), items and coin, moves to its heir, once. The dead entity is debited with the heir's receipt, so
     a receipt the heir cannot take (a full inventory) leaves the goods where they were and nothing is copied."""
     dead = state.entities.get(intent.source_id) if isinstance(intent.source_id, int) else None
     if dead is None:
         return TransactionResult(accepted=False, reason=ReasonCode.TARGET_INVALID)
     if inventory_full:
         return TransactionResult(accepted=False, reason=ReasonCode.INVENTORY_FULL)
+    held = InventoryService.held_after(dead.inventory, entity_pending.get(dead.id) if entity_pending else None)
     for item in intent.items_add:
-        if sum(s.quantity for s in dead.inventory.items if s.item_id == item.item_id) < item.quantity:
+        if sum(s.quantity for s in held.items if s.item_id == item.item_id) < item.quantity:
             return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
-    if intent.gold_delta < 0 or dead.inventory.gold < intent.gold_delta:
+    if intent.gold_delta < 0 or held.gold < intent.gold_delta:
         return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
     return TransactionResult(
         accepted=True,
@@ -360,7 +361,8 @@ class ResourceTransactionResolver:
         node_overrides: Optional[Dict[int, ResourceNodeUpdate]] = None,
         reservations: Optional[Dict[tuple[str, str|int], int]] = None,
         treasury_pending: Optional[Dict[str, float]] = None,
-        building_pending: Optional[Dict[int, Any]] = None
+        building_pending: Optional[Dict[int, Any]] = None,
+        entity_pending: Optional[Dict[int, Any]] = None
     ) -> TransactionResult:
         """
         Validates an intent and produces the necessary updates.
@@ -491,7 +493,7 @@ class ResourceTransactionResolver:
             return _wage_result(state, intent, treasury_pending, building_pending)
 
         elif intent.source_kind == "INHERIT":
-            return _inherit_result(state, intent, inventory_full)
+            return _inherit_result(state, intent, inventory_full, entity_pending)
 
         elif intent.source_kind in ("COMBAT", "QUEST"):
             return _fund_reward(_reward_result(intent, inventory_full, reservations), intent, state, entity, treasury_pending)

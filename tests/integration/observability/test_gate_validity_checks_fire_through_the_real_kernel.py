@@ -194,6 +194,32 @@ def test_v6_fires_when_an_entity_holds_more_coin_than_the_world_ever_declared():
     assert row["violations"] > 0
 
 
+@pytest.mark.parametrize("leaks", [{}, {3: 7, 5: -7}], ids=["no leak", "seven coins made and later unmade"])
+def test_v6_names_the_tick_and_the_coins_of_a_leak_in_a_phase_outside_the_resolver(monkeypatch, leaks):
+    """A phase that is not the resolver writes a purse directly. The two leaks cancel out, so the run ends with the coin it began with: only a check on every tick sees them."""
+    from src.core.updates import EntityUpdate, InventoryUpdate
+    from src.engine.danger_reports import DangerReportPhase
+
+    original, first = DangerReportPhase.apply, []
+
+    def leaking(state, update):
+        first.append(state.tick)
+        update = original(state, update)
+        gold = leaks.get(state.tick - first[0])
+        if gold is None:
+            return update
+        body = min(e.id for e in state.entities.values() if e.combat.alive and e.inventory.gold >= 20)
+        mine = update.entity_updates.get(body) or EntityUpdate(entity_id=body)
+        purse = (mine.inventory or InventoryUpdate()).merge(InventoryUpdate(gold_delta=gold))
+        return replace(update, entity_updates={**update.entity_updates, body: replace(mine, inventory=purse)})
+
+    monkeypatch.setattr(DangerReportPhase, "apply", staticmethod(leaking))
+    row = run_gate_row_set(f"gate_pos_v6_leak_{len(leaks)}", 8)["V6"]  # one id per case: the helper deletes the run folder
+    named = row.get("examples", [])
+    assert (row["violations"], [leak["delta"] for leak in named]) == (len(leaks), [float(gold) for gold in leaks.values()])
+    assert [leak["tick"] for leak in named] == [first[0] + 1 + n for n in leaks]  # the state after a tick carries the next number
+
+
 # ------------------------------------------------------------------------------------------------------------------------------ V7 (pooled)
 def test_v7_fires_in_the_pooled_rows_of_real_runs_where_people_never_use_a_declared_way():
     from src.observability import rpg_gate_metrics

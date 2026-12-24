@@ -22,7 +22,7 @@ def _build_entity(role: EntityRole = EntityRole.HERO) -> object:
     b = V2EntityBuilder(1)
     b.replace_combat(CombatComponent(hp=100, max_hp=100, atk=10, def_stat=2))
     b.replace_biological(BiologicalComponent(hunger=0.0, sleep_debt=0.0))
-    b.identity(role=role, traits=set())
+    b.identity(role=role, traits=set(), occupation="hero" if role == EntityRole.HERO else "guard")
     b.replace_self_model(SelfModelBundle(
         self_awareness=SelfAwarenessComponent(perceived_condition={"health": 1.0}, perceived_weaknesses=()),
         needs=NeedInterpretationComponent(active_needs={}, dominant_need=None),
