@@ -56,3 +56,13 @@ AC6 CI. AC7 the guide.
 1. Guide rule 6 asks two kinds for a rule that holds for every kind. Eating is such a rule, so I would run the example with an orc and a human
    (pytest parameters), not an orc alone as scope item 4 says. Agreed?
 2. Factories for `governor=`/`executor=` instead of instances: agreed?
+
+## testing-planner's approval (2026-12-24; these replace the text above where they differ)
+1. The example runs an orc and a wolf, not a human (two kinds of people do not count as two). Stage food each of them eats. If a wolf cannot eat
+   food lying in reach, ask rpg-planner before changing the scene.
+2. Factories: yes.
+3. `governor=None` / `executor=None` mean the kernel's own choice; the defaults stay the pinned governor and the local executor. Say so in the
+   docstring.
+4. In the AC1 slow-clock test the fake delay exceeds the profile's `max_tick_budget_ms` (not raised). If the pin does not make raising that budget
+   unnecessary, tell testing-planner; the runner should then cover it.
+Also: #1289 (f62bfd528) is in the branch; its border-dispute scenario needs a row. The lead confirmed the owner's OK and logged it on #1093.
