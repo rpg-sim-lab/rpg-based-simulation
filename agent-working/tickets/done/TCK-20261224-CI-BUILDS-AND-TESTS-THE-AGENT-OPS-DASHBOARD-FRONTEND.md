@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-CI-BUILDS-AND-TESTS-THE-AGENT-OPS-DASHBOARD-FRONTEND
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 CI builds and tests the agent ops dashboard frontend
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -88,13 +88,13 @@ Copy the frontend job and its path filter for the second frontend.
 Revert the PR.
 
 ## Implementation Notes
-(to fill)
+Allowed by the owner, #1093 8015742335. The job takes the setup-node pin of #1200. test.yml goes from 21 to 22 jobs, within `MAX_JOB_COUNT` 22 (not raised).
 
 ## Test Summary
-(to fill)
+CI run 51481745089, with a scratch type error in `dashboard-frontend/src/main.tsx`: the new job's vitest step passed (15 files, 145 tests) and its Build step failed on that line only (`src/main.tsx(12,7): error TS2322`), so the job can fail and main's dashboard is green. The scratch line is reverted; the PR's last run shows the job green.
 
 ## Files Changed
-(to fill)
+.github/workflows/test.yml; tools/delivery/ci_lanes.py; tests/static/test_ci_narrow_path_filtered_jobs.py; docs/guides/agent_ops_dashboard.md; docs/guides/delivery_process.md
 
 ## Completion Summary
-(to fill)
+The "Agent ops dashboard frontend" job installs, tests and builds dashboard-frontend/ on PRs that change it or test.yml, and on other events.
