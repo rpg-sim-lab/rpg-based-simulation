@@ -7,10 +7,12 @@ from pydantic import ValidationError
 from src.ai.job_eligibility import may_take_open_job
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.occupation_roles import job_filled_by, open_job_candidates
+from src.content.repository import CatalogRepository
 from src.content.schema import RoleDefinition
-from src.content.validator import fills_job_issues
+from src.content.validator import CatalogValidator, fills_job_issues
 from src.core.enums import EntityRole
 from src.core.state import IdentityComponent
+from src.systems.world_systems.routine import RoutineService
 
 _JOB = {"order": 1, "density": 1.0, "aptitude_attribute": "endurance", "personality_trait": "industry"}
 
@@ -60,3 +62,22 @@ def test_fills_job_must_name_an_open_job():
     repo = SimpleNamespace(roles=roles, get_role=roles.get)
     assert [(i.rule_id, i.target_id) for i in fills_job_issues(repo)] == [("CAT-REL-022", "a")]
     assert fills_job_issues(warmed_catalog()) == []
+
+
+def test_the_catalog_validator_reports_a_bad_fills_job_once():
+    repo = CatalogRepository("data/content")
+    repo.load_all()
+    repo.roles["miner"] = repo.roles["miner"].model_copy(update={"fills_job": "citizen"})
+    assert [(i.rule_id, i.target_id) for i in CatalogValidator(repo).validate() if i.rule_id == "CAT-REL-022"] == [("CAT-REL-022", "miner")]
+
+
+@pytest.mark.parametrize("occupation, boost", [("worker", 15.0), ("miner", 15.0), ("guard", 0.0), (None, 0.0)])
+def test_the_harvesting_boost_follows_the_occupation_not_the_role_number(occupation, boost):
+    body = SimpleNamespace(identity=IdentityComponent(role=EntityRole.WORKER, occupation=occupation))
+    assert RoutineService.get_role_utility_boost(body, "harvesting") == boost
+
+
+def test_an_open_job_must_fill_itself():
+    roles = {"a": _role(open_job=True, job=_JOB)}
+    repo = SimpleNamespace(roles=roles, get_role=roles.get)
+    assert [(i.rule_id, i.target_id) for i in fills_job_issues(repo)] == [("CAT-REL-022", "a")]
