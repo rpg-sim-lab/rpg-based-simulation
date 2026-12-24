@@ -115,9 +115,9 @@ CI green on PR #1306 at 1586ae631 (21 pass, 5 skipped; Scenario lane included). 
 - `docs/plans/mechanic_verification_scenarios_proposal.md`
 - `docs/plans/agent_infrastructure/plans_tracking.md`
 - `agent-working/tickets/done/TCK-20261213-EACH-BEHAVIOUR-CLAIM-IN-A-MEASUREMENT-PLAN-GETS-A-MECHANIC-SCENARIO-FIRST.md` (moved from todos)
-- `tests/mechanic_scenarios/test_a_decaying_body_leaves_its_goods.py` and `test_deep_land_kills_two_kinds_in_the_same_time.py` (arrived on main; setup checks added)
+- `tests/mechanic_scenarios/test_a_decaying_body_leaves_its_goods.py` and `test_deep_land_kills_two_kinds_in_the_same_time.py` (arrived on main; setup checks added), and `test_an_answered_cry_is_kept_when_the_report_list_is_full.py` (setup check and known-list row)
 - this ticket
 - `agent-working/stored_artifacts/TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE/` (`investigation.md`, `plan.md`, `test_plan.md`, written before implementation)
 
 ## Completion Summary
-The shared scenario runner now runs independently of host speed, can switch one rule off in the control arm and requires a setup check. The guide, the CI check against new self-built files (45 listed) and the orc and wolf eating example are written. No file under `src/`, `data/` or `config/` changed; all seven acceptance criteria are met on CI. TCK-20261213 is absorbed and has no working-log row of its own.
+The shared scenario runner now runs independently of host speed, can switch one rule off in the control arm and requires a setup check. The guide, the CI check against new self-built files (46 listed) and the orc and wolf eating example are written. No file under `src/`, `data/` or `config/` changed; all seven acceptance criteria are met on CI. TCK-20261213 is absorbed and has no working-log row of its own.
