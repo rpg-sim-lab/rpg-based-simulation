@@ -2088,6 +2088,8 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 - No relationship row means no answer: `town_council` has none to `forest_wardens`, `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` none to `arcane_circle` or `dwarven_mine_clan`.
 - Only `frontier_guard` (1.0), `adventurer_hero` (0.8), `village_blacksmith` (0.3), `village_worker`, `traveling_merchant` and `town_healer` (0.1) have a weight. Every other archetype is at 0 and never answers: the wolves, goblins, `cave_spider`, `swamp_troll`, `wild_small_plant_eater`, `apprentice_mage`, `arcane_mage`, `forest_ranger`, `forest_druid`, `bandit_scout`, `bandit_cutpurse`, `orc_brute`, `orc_warchief`, `undead_sentinel`, `spirit_guardian`, `dragon_cult_champion`, the lizardfolk, `moon_cult_sorcerer` and `dwarven_hunter` (TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK).
 
+**Known defect:** a guard that answers reaches the attacker and leaves without a blow, also when it can clearly win (seen in a staged kernel scene; cause not traced: TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING).
+
 **Not in step A:** nobody flees because of a cry, no guard duty or patrol, no occlusion, no reports passed on by talking.
 
 **Source:** `src/engine/danger_reports.py`, `src/core/cognition.py` (`DangerReport`), `src/ai/goals/scorers.py` (`CombatEngageScorer`), `src/ai/goals/live_record_route.py` (`repoint_report_to_seen`).
