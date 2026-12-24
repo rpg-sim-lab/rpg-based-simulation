@@ -26,6 +26,8 @@ class Probe:
         self.ran.append(path.stem)
         doc = {"schema": 1, "params_sha": argv[argv.index("--params-sha") + 1], "final_hash": f"f-{world}-{seed}", "blind": [], "exempt": [],
                "spies": {"state_hash": {"records": {"every": 100, "hashes": [[100, f"h-{world}-{seed}"]]}}}}
+        if "--cause-record" in argv:  # the real probe tallies the record into the json; no death happened here
+            doc["cause_record"] = {"deaths": {"total": 0, "by_cause": {}, "by_victim": {}, "by_killer": {}, "rows": []}}
         path.write_text(json.dumps(doc), encoding="utf-8")
         if self.fail_on and path.stem == self.fail_on:
             out.write_text("Traceback\n", encoding="utf-8")

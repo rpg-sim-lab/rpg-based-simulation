@@ -30,7 +30,7 @@ import json
 from dataclasses import asdict, dataclass, replace
 from datetime import date
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
+from typing import Iterable, Mapping, NamedTuple, Sequence
 
 from codebase.health.findings import TOOL_JSCPD, Finding, Key
 
@@ -261,56 +261,88 @@ def movable_symbol(symbol: str | None, tool: str) -> bool:
     return symbol is not None and symbol != MODULE_SYMBOL and tool != TOOL_JSCPD
 
 
-def move_rows(
-    rows: Sequence[Row], findings: Iterable[Finding], old_file: str, new_file: str, symbol: str | None = None
-) -> tuple[list[Row], list[str]]:
-    """Re-key rows of `old_file` to `new_file`, changing `file` and nothing else. Raises `MoveRefusedError` and changes nothing if:
+class MoveResult(NamedTuple):
+    """What `move_rows` did: the new rows, one line per moved row, and one line per row it left in place and why."""
 
-    - `old_file` is `new_file`, or no row would move;
-    - a row to move has a current finding at its old key (the code is still there) or none at the new key (it did not move);
+    rows: list[Row]
+    moved: list[str]
+    left: list[str]
+
+
+@dataclass(frozen=True)
+class MoveRequest:
+    """One `move` command: rows of `old_file` go to `new_file`; with `symbol`, only its rows, renamed to `new_symbol` if given."""
+
+    old_file: str
+    new_file: str
+    symbol: str | None = None
+    new_symbol: str | None = None
+
+
+def move_rows(rows: Sequence[Row], findings: Iterable[Finding], request: MoveRequest) -> MoveResult:
+    """Re-key rows of `old_file` to `new_file` (and `symbol` to `new_symbol`), changing only `file` and `symbol`.
+
+    Raises `MoveRefusedError` and changes nothing if:
+
+    - the old and new keys are the same, `new_symbol` is given without `symbol`, or no row would move;
     - a moved finding is above its row's ceiling (a move never loosens the gate);
-    - `new_file` already has a row with the moved key.
+    - the new key already has a row;
+    - with `symbol`: one of its rows still has a finding at its old key, or has none at its new key.
 
-    Without `symbol`, rows that did not move stay where they are. With `symbol`, every row of that symbol must move.
+    Without `symbol`, a row whose code did not move stays where it is and is listed in `left` with the reason. With
+    `symbol`, every row of that symbol must move. Value, ceiling, added_date, reviewed and retiring_ticket are kept.
     """
-    if old_file == new_file:
-        raise MoveRefusedError("OLD_FILE and NEW_FILE are the same file")
+    old_file, new_file, symbol, new_symbol = request.old_file, request.new_file, request.symbol, request.new_symbol
+    if new_symbol is not None and symbol is None:
+        raise MoveRefusedError("--as needs --symbol: name the symbol being renamed")
+    target_symbol = new_symbol if new_symbol is not None else symbol
+    if old_file == new_file and target_symbol == symbol:
+        raise MoveRefusedError("OLD_FILE and NEW_FILE are the same file" + (f" and {symbol} is not renamed" if symbol else ""))
     current = {finding.key: finding for finding in findings}
     existing = {row.key for row in rows}
-    candidates = [
-        row for row in rows
-        if row.file == old_file and movable_symbol(row.symbol, row.tool) and (symbol is None or row.symbol == symbol)
-    ]
-    moving: list[Row] = []
-    for row in candidates:
-        problem = _move_problem(row, new_file, current, existing)
+    moving: list[tuple[Row, Key]] = []
+    left: list[str] = []
+    for row in rows:
+        if row.file != old_file or not movable_symbol(row.symbol, row.tool) or symbol not in (None, row.symbol):
+            continue
+        target: Key = (new_file, target_symbol if symbol else row.symbol, row.tool, row.rule)
+        problem = _move_problem(row, target, current, existing)
         if problem is None:
-            moving.append(row)
+            moving.append((row, target))
         elif symbol is not None:
             raise MoveRefusedError(f"{symbol} cannot be moved: {problem}")
+        else:
+            left.append(f"left {row.symbol} [{row.tool} {row.rule}] in {old_file}: {problem}")
     if not moving:
-        raise MoveRefusedError(f"no row of {old_file} has moved to {new_file}" + (f" for symbol {symbol}" if symbol else ""))
+        what = f" for symbol {symbol}" + (f" as {new_symbol}" if new_symbol else "") if symbol else ""
+        raise MoveRefusedError(f"no row of {old_file} has moved to {new_file}{what}")
+    return MoveResult(*_apply_moves(rows, moving, current), left)
+
+
+def _apply_moves(rows: Sequence[Row], moving: Sequence[tuple[Row, Key]], current: Mapping[Key, Finding]) -> tuple[list[Row], list[str]]:
+    """The rows with each of `moving` re-keyed to its target, and one change line per move; refuses a ceiling breach."""
     changes = []
-    moved = {row.key for row in moving}
-    for row in moving:
-        finding = current[(new_file, *row.key[1:])]
+    for row, target in moving:
+        finding = current[target]
         if finding.value > row.ceiling:
-            raise MoveRefusedError(f"{row.key[1:]} is {finding.value} in {new_file}, above its ceiling {row.ceiling}")
-        changes.append(f"moved {row.symbol} [{row.tool} {row.rule}] {old_file} -> {new_file}, ceiling {row.ceiling} kept")
+            raise MoveRefusedError(f"{target[1:]} is {finding.value} in {target[0]}, above its ceiling {row.ceiling}")
+        renamed = f" as {target[1]}" if target[1] != row.symbol else ""
+        changes.append(f"moved {row.symbol}{renamed} [{row.tool} {row.rule}] {row.file} -> {target[0]}, ceiling {row.ceiling} kept")
+    moved = {row.key for row, _ in moving}
     kept = [row for row in rows if row.key not in moved]
-    return sorted(kept + [replace(row, file=new_file) for row in moving], key=_sort_key), changes
+    rekeyed = [replace(row, file=target[0], symbol=target[1]) for row, target in moving]
+    return sorted(kept + rekeyed, key=_sort_key), changes
 
 
-def _move_problem(row: Row, new_file: str, current: Mapping[Key, Finding], existing: set[Key]) -> str | None:
-    """Why `row` has not moved to `new_file`, or None if it has. Raises `MoveRefusedError` if `new_file` has a row for it.
+def _move_problem(row: Row, target: Key, current: Mapping[Key, Finding], existing: set[Key]) -> str | None:
+    """Why `row` has not moved to `target`, or None if it has. Raises `MoveRefusedError` if `target` already has a row.
 
     A ceiling breach is checked by the caller.
     """
-    target = (new_file, *row.key[1:])
     if row.key in current:
-        return f"{row.file} still has a [{row.tool} {row.rule}] finding for it"
+        return f"still found at old key ({row.file} has a [{row.tool} {row.rule}] finding for it)"
     if target not in current:
-        return f"{new_file} has no [{row.tool} {row.rule}] finding for it"
+        return f"no finding at new key ({target[0]} has no [{row.tool} {row.rule}] finding for {target[1]})"
     if target in existing:
-        raise MoveRefusedError(f"{new_file} already has a row for {row.symbol} [{row.tool} {row.rule}]")
+        raise MoveRefusedError(f"{target[0]} already has a row for {target[1]} [{row.tool} {row.rule}]")
     return None

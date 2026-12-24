@@ -1,0 +1,12 @@
+08:10:23 tests/unit/domains files=173 rc=1 sec=28 1 failed, 1062 passed, 4 warnings in 28.06s
+08:13:34 tests/unit/engine files=143 rc=1 sec=191 1 failed, 2199 passed, 3 skipped, 4 warnings in 189.95s (0:03:09)
+08:14:41 tests/unit/observability files=97 rc=1 sec=67 4 failed, 1206 passed, 1 skipped, 5 warnings in 67.15s (0:01:07)
+08:14:50 tests/unit/strategic files=90 rc=0 sec=9 1116 passed, 4 warnings in 8.01s
+08:15:08 tests/unit/world files=65 rc=0 sec=18 750 passed, 4 warnings in 17.28s
+08:15:32 tests/unit/core files=55 rc=1 sec=24 5 failed, 389 passed, 4 warnings in 24.39s
+08:17:37 tests/mechanic_scenarios files=53 rc=1 sec=125 1 failed, 244 passed, 2 xfailed, 1 xpassed, 4 warnings in 124.29s (0:02:04)
+08:17:38 tests/integration/observability files=46 rc=4 sec=1 
+tests/integration/observability ended rc=4: not counted, look at tests.integration.observability.out
+08:17:43 tests/unit/social files=38 rc=0 sec=5 369 passed, 4 warnings in 4.71s
+08:18:29 tests/unit/resource files=35 rc=1 sec=46 4 failed, 427 passed, 1 skipped, 4 warnings in 45.35s
+08:18:29 stopped before tests/perf

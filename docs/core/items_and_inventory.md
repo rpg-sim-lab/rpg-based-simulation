@@ -26,14 +26,14 @@ Every entity can carry an `Inventory` containing items, with three dedicated equ
 > 2026-09-01):** Sections 1–2 below (`ItemTemplate`, `rarity`, `item_type`, the full weapon/armor/
 > accessory/legendary tables) describe a **legacy/aspirational V1 schema** that does not match the
 > real, currently-registered item data. The actual authoritative template is `ItemDefinition`
-> (`src/core/items.py`). Its built-in class-body default is `ItemRegistry._items` — 18 items
+> (`src/core/items.py`). Its built-in class-body default is `ItemRegistry._items` — 19 items
 > as of this writing: `iron_ore`, `wood`, `herb`, `bread`, `healing_potion`, `iron_sword`,
 > `steel_sword`, `iron_plate`, `leather_armor`, `wooden_staff`, `iron_dagger`, `wooden_club`,
-> `gold_coin`, `gold`, `ore`, `stone`, plus 2 legacy-cased aliases (`WOOD`, `ORE`). This default
+> `gold_coin`, `gold`, `ore`, `stone`, `ancient_core`, plus 2 legacy-cased aliases (`WOOD`, `ORE`). This default
 > is only a fallback, though: `ItemRegistry.bootstrap(...)` (called from
 > `src/core/registries.py` and `src/runtime/bootstrap.py` during world assembly) replaces
 > `_items` wholesale with catalog-loaded content when a real content catalog is present, so a
-> live world's actual item count and roster vary by catalog and are not fixed at 18. Regardless
+> live world's actual item count and roster vary by catalog and are not fixed at 19. Regardless
 > of source (built-in default or catalog-bootstrapped), every code path that constructs an
 > `ItemDefinition` — both the native-object branch and the catalog/pydantic-parsing branch of
 > `ItemRegistry.bootstrap` — populates only the 7 fields below. `ItemDefinition` has **no
@@ -52,6 +52,11 @@ Every entity can carry an `Inventory` containing items, with three dedicated equ
 > | `stack_size` | int | Max quantity per `ItemStack` (default `20`; equipment is `1`) |
 > | `value` | int | Sell value (default `1`) |
 > | `properties` | `Dict[str, Any]` | Free-form per-item data (e.g. `atk_bonus`, `slot`, `heal_amount`) |
+>
+> **Tests use the content table too.** The root `tests/conftest.py` gives every test the item table that loading
+> `data/content/` leaves, the one a command-line run has: same ids, prices and weights
+> (`tests/unit/core/test_item_table_is_the_content_table.py`). A test that needs an item the content does not have
+> declares it itself. Only `ItemRegistry.bootstrap({})` still brings back the built-in default.
 >
 > This divergence predates and is unrelated to `ItemInstance` (Section 9 below) — it is corrected
 > here only because it is directly adjacent and could otherwise be conflated with `ItemInstance`'s

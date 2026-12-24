@@ -65,7 +65,7 @@ def test_transaction_trace_determinism():
             intent = ResourceTransferIntent(
                 source_id="node_99",
                 source_kind="NODE",
-                items_add=[ItemStack(item_id="iron", quantity=1)],
+                items_add=[ItemStack(item_id="iron_ore", quantity=1)],
                 transfer_kind="HARVEST"
             )
 

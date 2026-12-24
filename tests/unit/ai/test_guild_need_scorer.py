@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from src.ai.goals.scorers import GuildNeedScorer
+from src.content.guild_affinity import guild_settings
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState
 
@@ -54,7 +55,7 @@ class TestCapacityGating:
         entity = _entity(project_count=0)
         state = _state_with_town_hall({1: entity}, flags={"ENABLE_GUILD_QUEST_GENERATION": "ON"})
         score = GuildNeedScorer().score(entity, state)
-        assert score.utility > 0.0
+        assert score.utility == guild_settings().visit_utility  # no guild in this world: the visit scores the content value
         assert score.target_id == "20000"
         assert score.target_pos == (50.0, 50.0)
 

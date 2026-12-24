@@ -297,7 +297,7 @@ def test_a_starving_resting_lodger_gets_the_same_decisions_as_the_same_subject_r
 
     def actions(beds):
         h = hero(1, REACH[0], debt=90.0, action="REST")
-        h = replace(h, biological=replace(h.biological, hunger=97.0), inventory=replace(h.inventory, items=[ItemStack(item_id="bread", quantity=3)]))
+        h = replace(h, biological=replace(h.biological, hunger=97.0), inventory=replace(h.inventory, items=[ItemStack(item_id="travel_ration", quantity=3)]))
         k = kernel([h], beds=beds)
         try:
             return [d[1][4] for _, d in run(k, 60)]
