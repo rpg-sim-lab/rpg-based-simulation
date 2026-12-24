@@ -1,4 +1,4 @@
-"""TCK-20261222-A-NIGHTLY-BATCH-RUN-ON-GITHUB: which runs count as a batch, the shard matrix, collecting one commit, the reference choice."""
+"""TCK-20261222-A-NIGHTLY-BATCH-RUN-ON-GITHUB: which runs count as a batch, the job matrix, collecting one commit, the reference choice."""
 from __future__ import annotations
 
 import json
@@ -10,7 +10,8 @@ import yaml
 from tools.test_architecture import nightly_batch_runs as runs
 
 ROOT = Path(__file__).resolve().parents[3]
-SEEDS = [42, 43, 44, 45, 46, 47, 48, 49]
+SEEDS = [42, 43]
+CELLS = {("w", 42)}
 
 
 def _summary(run_id, alarm=False, compared=True, error=False):
@@ -36,12 +37,13 @@ def _ids(side):
     return [s["run_id"] for s in side]
 
 
-def test_the_config_is_the_trials_matrix_and_the_harness_reads_it():
+def test_the_config_is_twelve_worlds_on_two_seeds_and_the_harness_reads_it():
     from tools.test_architecture.rpg_gate_baseline import load_config
 
     config = load_config(ROOT / runs.CONFIG)
     assert list(config.seeds) == SEEDS and config.ticks == 7200
-    assert set(config.worlds) == {"crowded_frontier", "frontier_living_world", "urban_political"}
+    assert len(set(config.worlds)) == 12 and "wilderness_survival" not in config.worlds
+    assert set(runs.load_settings(ROOT / runs.CONFIG)["known_losses"]) <= set(config.worlds)
 
 
 def test_a_batch_is_the_schedule_on_main_or_an_accepted_dispatch():
@@ -51,21 +53,20 @@ def test_a_batch_is_the_schedule_on_main_or_an_accepted_dispatch():
     assert runs.is_batch("workflow_dispatch", "main", True, SEEDS, SEEDS, True)
 
 
-@pytest.mark.parametrize("ref_name, seeds, on_main", [("branch", SEEDS, True), ("main", SEEDS[:4], True), ("main", SEEDS, False)])
+@pytest.mark.parametrize("ref_name, seeds, on_main", [("branch", SEEDS, True), ("main", SEEDS[:1], True), ("main", SEEDS, False)])
 def test_a_dispatch_is_refused_as_a_batch_off_main_or_with_other_seeds(ref_name, seeds, on_main):
     with pytest.raises(ValueError):
         runs.is_batch("workflow_dispatch", ref_name, True, seeds, SEEDS, on_main)
 
 
-def test_the_shards_cover_every_cell_once():
-    matrix = runs.shard_matrix(["a", "b", "c"], SEEDS)
-    assert len(matrix) == 6
-    cells = [(row["world"], int(seed)) for row in matrix for seed in row["seeds"].split()]
-    assert sorted(cells) == sorted((w, s) for w in "abc" for s in SEEDS)
-    assert len(runs.shard_matrix(["a"], [42])) == 1
+def test_every_job_is_one_world_with_both_seeds_so_no_worker_is_idle():
+    settings = runs.load_settings(ROOT / runs.CONFIG)
+    matrix = runs.shard_matrix(settings["worlds"], settings["seeds"])
+    assert [row["world"] for row in matrix] == settings["worlds"]
+    assert all(row["seeds"].split() == ["42", "43"] for row in matrix)
 
 
-def test_collect_reads_one_commit_and_marks_every_other_cell_not_measured(tmp_path):
+def test_collect_reads_one_commit_and_tells_a_crash_from_a_cell_that_did_not_run(tmp_path):
     def doc(seed, sha, status="ok"):
         body = {"sha": sha, "status": status, "metrics": [{"people_deaths": 1}] if status == "ok" else [], "reason": "run_error", "error": "boom"}
         (tmp_path / f"w__s{seed}.json").write_text(json.dumps(body))
@@ -73,36 +74,39 @@ def test_collect_reads_one_commit_and_marks_every_other_cell_not_measured(tmp_pa
     doc(1, "asked")
     doc(2, "other")
     doc(3, "asked", "no-data")
+    (tmp_path / "w__s3.json.cost.json").write_text(json.dumps({"wall_seconds": 12.5}))
     cells = runs.collect(tmp_path, ["w"], [1, 2, 3, 4], "asked", 7, False)["cells"]
     assert cells[0]["people_deaths"] == 1 and "error" not in cells[0]
     assert "other" in cells[1]["error"] and "boom" in cells[2]["error"] and "no document" in cells[3]["error"]
     assert not any("people_deaths" in cell for cell in cells[1:])
+    assert cells[2]["crashed"] == "run_error" and cells[2]["wall_seconds"] == 12.5
+    assert "crashed" not in cells[1] and "crashed" not in cells[3]
 
 
 def test_last_good_skips_alarmed_unmeasured_and_uncompared_batches_and_itself():
     github = _Github(_summary(1), _summary(2, alarm=True), _summary(3, error=True), _summary(4, compared=False), _summary(5))
-    assert _ids(runs.last_good(github, {}, current=5)) == [1]
+    assert _ids(runs.last_good(github, CELLS, current=5)) == [1]
 
 
-def test_a_cleared_alarm_is_loaded_with_its_fresh_seed_run():
-    github = _Github(_summary(1), _summary(2, alarm=True), _summary(9), batch_ids=[2, 1])
-    assert _ids(runs.last_good(github, {2: 9}, current=3)) == [2, 9]
+def test_a_batch_of_another_world_or_seed_set_is_never_the_comparison():
+    old = {**_summary(1), "cells": [{"world": "w", "seed": seed} for seed in (42, 43)]}
+    assert runs.last_good(_Github(old), CELLS, current=2) is None
+    assert runs.last_batch_sha(_Github(old), CELLS) is None
+    found, problems = runs.find_references(_Github(old), CELLS, 2, [])
+    assert found == {} and problems == []
 
 
-def test_the_baseline_list_is_loaded_as_one_side_and_an_unreadable_one_is_a_problem():
-    github = _Github(_summary(1), _summary(2), batch_ids=[])
-    settings = {"cleared_run_ids": {}, "baseline_run_ids": [1, 2]}
-    found, problems = runs.find_references(github, settings, 3, [])
-    assert _ids(found["baseline"]) == [1, 2] and not problems
-    found, problems = runs.find_references(github, {**settings, "baseline_run_ids": [8]}, 3, [])
-    assert "baseline" not in found and "expired" in problems[0]
-    found, problems = runs.find_references(github, settings, 3, [2])
-    assert list(found) == ["the given runs"] and _ids(found["the given runs"]) == [2]
+def test_given_runs_replace_the_last_good_batch_and_an_unreadable_one_is_a_problem():
+    github = _Github(_summary(1), _summary(2))
+    found, problems = runs.find_references(github, CELLS, 3, [1])
+    assert list(found) == ["the given runs"] and _ids(found["the given runs"]) == [1] and not problems
+    found, problems = runs.find_references(github, CELLS, 3, [8])
+    assert found == {} and "expired" in problems[0]
 
 
 def test_the_skip_rule_compares_with_the_newest_measured_batch_alarmed_or_not():
-    assert runs.last_batch_sha(_Github(_summary(1), _summary(2, alarm=True), _summary(3, error=True))) == "sha2"
-    assert runs.last_batch_sha(_Github()) is None
+    assert runs.last_batch_sha(_Github(_summary(1), _summary(2, alarm=True), _summary(3, error=True)), CELLS) == "sha2"
+    assert runs.last_batch_sha(_Github(), CELLS) is None
 
 
 def test_the_workflow_has_no_push_trigger_and_no_temporary_override():
@@ -121,11 +125,15 @@ def test_a_batch_with_given_reference_runs_is_refused():
 @pytest.mark.parametrize("ate, red", [(0, False), (1, True)])
 def test_a_batch_whose_only_finding_is_a_new_pair_becomes_last_good(ate, red):
     def cells(pairs, eaten):
-        return [{"world": "w", "seed": seed, "people_deaths": 1, "person_ticks": 10, "species": {}, "deaths": [], "person_pairs": pairs,
+        checks = {"hard_rules": {rule: {"count": 0, "examples": []} for rule in ("V1", "V2", "V6", "V8")}, "repeated_moves": {"count": 0, "examples": []},
+                  "state_digests": {"terrain": "t"}, "hash_seed": "0", "wall_seconds": 3.0, "compute_seconds": 1.0, "ticks": 10}
+        return [{**checks, "world": "w", "seed": seed, "people_deaths": 1, "person_ticks": 10, "species": {}, "deaths": [], "person_pairs": pairs,
                  "person_ate_person": eaten, "hard_law": [], "final_hash": "h", "ticks_per_day": 100} for seed in (42, 43)]
 
     new = {**_summary(2), "cells": cells([["human/a", "orc/b", 1, "COMBAT", 5]], ate)}
+    new["hash_pair"] = {**new["cells"][0], "hash_seed": "1"}
     result = runs.compare.report([new], {"last good batch": [{**_summary(1), "cells": cells([], 0)}]})
     assert result["red"] is red and "human/a killed orc/b" in result["markdown"]
     new["alarm"] = result["alarm"]
-    assert _ids(runs.last_good(_Github(new, _summary(1)), {}, 3)) == [1 if red else 2]
+    old = {**_summary(1), "cells": cells([], 0)}
+    assert _ids(runs.last_good(_Github(new, old), {("w", 42), ("w", 43)}, 3)) == [1 if red else 2]

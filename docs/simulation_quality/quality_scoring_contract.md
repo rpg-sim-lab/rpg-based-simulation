@@ -1244,7 +1244,7 @@ investigation snapshot.
 
 | Candidate dimension | Owning system (verified) |
 |---|---|
-| Determinism / replay-fidelity | `tests/certification/`, `tests/integration/kernel/test_long_run_determinism.py`, `tests/integration/observability/test_phase28_observability_determinism.py`, `tests/unit/kernel/test_replay_determinism.py` |
+| Determinism / replay-fidelity | `tests/certification/`, `tests/integration/kernel/test_long_run_determinism.py`, `tests/integration/observability/test_observability_mode_determinism.py`, `tests/unit/kernel/test_replay_determinism.py` |
 | Performance / tick-time budget | `tests/perf/` (38 files), tied to `docs/engine/performance_contract.md`'s hardware classes; SimQ's own scorer/accumulator microbenchmarks are budgeted in `tests/simulation_quality/test_performance.py`; SimQ's engine-level (disabled/in-process/broker) overhead is measured by `tests/perf/test_simq_isolation_overhead.py`, results in `docs/performance/simq_isolation_overhead.md` |
 | Save/checkpoint integrity | `tests/integration/kernel/test_checkpoint_reproducibility.py`, `tests/unit/engine/test_scenario_checkpointer.py` |
 | Content/catalog health | `src/content/validator.py`'s `CAT-REL-001`–`CAT-REL-004` and `CAT-REL-011`–`CAT-REL-019` rules (non-contiguous range; there is no `CAT-REL-005`–`CAT-REL-010`) |

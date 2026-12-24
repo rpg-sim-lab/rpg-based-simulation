@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "f62bfd528dc00d98480cbdf27a8fc7bed4cbfc12",
+  "close_ts": "2026-12-24T11:01:30Z",
+  "closure_id": "TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK",
+    "claude-TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK-1798110087860"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -45,10 +45,10 @@ Defined in `src/content/paths.py` (WORLD-PATH-001):
 
 `Kernel.tick_once()` sets `_tick_context_active.active = True` (thread-local, `src/content/repository.py`) on entry and clears it in a `finally` block. If `load_all()` is called while this flag is set, `ContentHotPathViolation(RuntimeError)` is raised immediately with a descriptive message citing WORLD-CAT-004.
 
-**Prevention**: `Kernel.__init__()` calls `ContentWarmupService.warmup()` after `validate()` to eagerly initialize all content singletons (faction semantics cache, etc.) before the first tick. This guarantees the guard never fires under normal operation.
+**Prevention**: `Kernel.__init__()` calls `ContentWarmupService.warmup()` first, to eagerly initialize all content singletons (faction semantics cache, etc.) before the first tick. This guarantees the guard never fires under normal operation.
 
 `ContentWarmupService` (in `src/content/warmup.py`) provides:
-- `warmup(repo=None)` — eager singleton initialization
+- `warmup(repo=None)` — eager singleton initialization; without `repo` it loads strictly, and a refusal stops the kernel (`docs/engine/kernel.md`, Content Hot-Path Guard). All consumers get one catalog, or none does.
 - `is_warm() -> bool` — inspection
 - `reset()` — test-only teardown (asserts `pytest` is in `sys.modules`)
 
@@ -72,7 +72,7 @@ Each content family is declared as a `ContentFamilySpec`:
 Load sequence per family:
 1. Resolve path via `ContentPathConfig`
 2. Read YAML file
-3. Validate each record against `schema` (Pydantic — raises on schema violation)
+3. Validate each record against `schema` (Pydantic). A violation raises with `load_all(strict=True)`, which a kernel uses; otherwise the record is dropped and listed in `CatalogLoadReport.schema_errors`
 4. Store parsed records in `CatalogRepository.<repository_index>` (dict keyed by record `id`)
 
 All families in `CANONICAL_FAMILIES` are loaded by `load_all()`. Order is deterministic (definition order in the list).

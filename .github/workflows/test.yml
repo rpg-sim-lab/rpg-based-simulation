@@ -344,6 +344,13 @@ jobs:
           pytest tests/integration \
                  -m "not slow and not extra_slow" --tb=short -q -n auto --dist loadgroup --durations=15 \
                  --junit-xml=reports/junit/integration.xml
+      - name: Upload JUnit XML
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: integration-junit-${{ github.sha }}
+          path: reports/junit/integration*.xml
+          retention-days: 30
       - name: Fetch base branch for collect-only diff
         if: github.event_name == 'pull_request'
         env:

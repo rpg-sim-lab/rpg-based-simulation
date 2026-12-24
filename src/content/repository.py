@@ -75,7 +75,9 @@ from src.content.schema import (
     PerceptionSettingsDefinition,
     ProgressionSettingsDefinition,
     WayroundSettingsDefinition,
+    HazardSettingsDefinition,
     PowerSettingsDefinition,
+    DangerSettingsDefinition,
     PursuitSettingsDefinition,
     DefaultCompileProfile,
     ItemDefinition,
@@ -162,6 +164,8 @@ CANONICAL_FAMILIES: List[ContentFamilySpec] = [
     ContentFamilySpec("movement.wayround_settings", "movement/wayround_settings.yaml", WayroundSettingsDefinition, "wayround_settings", required=False),  # F1/F2: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("movement.pursuit_settings", "movement/pursuit_settings.yaml", PursuitSettingsDefinition, "pursuit_settings", required=False),  # 2.270: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.power_settings", "strategy/power_settings.yaml", PowerSettingsDefinition, "power_settings", required=False),  # M1 item 2: a one-record family, so its values are in the catalog fingerprint
+    ContentFamilySpec("world.hazard_settings", "world/hazard_settings.yaml", HazardSettingsDefinition, "hazard_settings", required=False),  # a one-record family, so its value is in the catalog fingerprint
+    ContentFamilySpec("perception.danger_settings", "perception/danger_settings.yaml", DangerSettingsDefinition, "danger_settings", required=False),  # town defence step A: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.blocker_settings", "strategy/blocker_settings.yaml", BlockerSettingsDefinition, "blocker_settings", required=False),  # F2: a one-record family, so its value is in the catalog fingerprint
     ContentFamilySpec("strategy.guild_settings", "strategy/guild_settings.yaml", GuildSettingsDefinition, "guild_settings", required=False),  # item 8 JOIN: a one-record family, so its values are in the catalog fingerprint
     ContentFamilySpec("strategy.interruption_settings", "strategy/interruption_settings.yaml", InterruptionSettingsDefinition, "interruption_settings", required=False),  # a one-record family, so its values are in the catalog fingerprint
@@ -385,6 +389,8 @@ class CatalogRepository(ProfileLookups):
         self.wayround_settings: Dict[str, WayroundSettingsDefinition] = {}
         self.pursuit_settings: Dict[str, PursuitSettingsDefinition] = {}
         self.power_settings: Dict[str, PowerSettingsDefinition] = {}
+        self.hazard_settings: Dict[str, HazardSettingsDefinition] = {}
+        self.danger_settings: Dict[str, DangerSettingsDefinition] = {}
 
     def _yaml_rel_paths(self) -> Iterator[str]:
         """The yaml files under the content directory, as paths relative to it with forward slashes."""
@@ -530,6 +536,12 @@ class CatalogRepository(ProfileLookups):
                     setattr(self, spec.repository_index, results)
                 record_counts[spec.family] = len(results)
 
+        if strict:  # before the cross-checks below: they would report a family that did not load as an undeclared reference, and hide the file
+            if missing_required_files:
+                raise ValueError(f"Missing required catalog files: {missing_required_files}")
+            if schema_errors:
+                raise ValueError(f"Schema validation errors found: {schema_errors}")
+
         check_reproduction_profiles(self)
         check_risen_profiles(self)
 
@@ -559,10 +571,6 @@ class CatalogRepository(ProfileLookups):
 
         # Strict checks
         if strict:
-            if missing_required_files:
-                raise ValueError(f"Missing required catalog files: {missing_required_files}")
-            if schema_errors:
-                raise ValueError(f"Schema validation errors found: {schema_errors}")
             if duplicate_ids:
                 raise ValueError(f"Duplicate IDs detected: {duplicate_ids}")
             if ignored_files:
@@ -719,6 +727,8 @@ class CatalogRepository(ProfileLookups):
             "wayround_settings": self.wayround_settings,
             "pursuit_settings": self.pursuit_settings,
             "power_settings": self.power_settings,
+            "hazard_settings": self.hazard_settings,
+            "danger_settings": self.danger_settings,
             "legacy_enemy_projection": self.legacy_enemy_projections,
         }
 
