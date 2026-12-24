@@ -107,9 +107,10 @@ Unit: a killed body completes no harvest and gets no lead; a body that survives 
 
 Two expectations changed in `test_same_tick_kill_survives_victim_action.py`, approved by rpg-planner-ubuntu and rpg-planner: the dead orc's queued attack is `TARGET_INVALID` -> an empty task, and its rejection count is at least 1 -> 0.
 
-@@SUITE@@
+Wide run (engine, scenarios, movement, resource, core, combat, kernel, cognition, tactical, actions, architecture, integrity, kernel and adventure integration): 5002 passed, 1 failed. The failure was the tuning-literal check: the damage threshold 10 had moved unchanged into `_interrupted`. Its allowlist row now carries `renamed_from`, and the check passes. The run used the scenario file from before its move to the shared runner's scene check.
 
 ## Files Changed
+- tests/architecture/tuning_literal_allowlist.yaml (one row renamed)
 - src/engine/killed_this_tick.py (new), src/engine/interaction.py, src/engine/pipeline_phases/actions.py, movement.py, paid_information.py
 - docs/mechanics/02_combat_laws.md, docs/engine/authoritative_pipeline.md
 - tests/mechanic_scenarios/test_a_body_killed_earlier_in_the_pass_takes_no_turn.py (new), tests/mechanic_scenarios/test_same_tick_kill_survives_victim_action.py, tests/unit/engine/test_a_body_killed_this_tick_finishes_no_work.py (new), tests/unit/cognition/test_information_seeking.py, tests/unit/movement/test_body_killed_this_tick_does_not_move.py
