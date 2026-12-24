@@ -76,3 +76,6 @@ body stays quiet.
 - The repeat check also reads "not read" when the replay's REFINED_UPDATE count differs from the tick count.
 - A batch whose `seeds` leave out the pair's seed reads "hash seeds: not read" and is red.
 - The real-kernel metrics test now runs 150 ticks, not 20, and compares the replay walk's bodies with the final state.
+
+**Accepted (rpg-planner, 2026-12-24, relayed by testing-planner):** `EntityState.timeline` is left out of the hash-seed check by name
+(observability only; no decision reads it). Its length and event types are not compared either.

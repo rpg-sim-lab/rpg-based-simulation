@@ -14,7 +14,7 @@ from typing import Any, Dict, Mapping
 
 from src.core.state import AuthoritativeState, EntityState
 
-# Left out by name (every ``_`` field of every dataclass is left out too). ``timeline`` holds observability events with random ids and wall-clock times.
+# Left out by name (every ``_`` field of every dataclass is left out too). ``timeline`` is observability only; no decision reads it.
 LEFT_OUT: Dict[type, frozenset] = {
     AuthoritativeState: frozenset({"occupancy_snapshot", "movement_cache", "route_plans", "world_indexes", "semantic_entity_indexes", "transient_claims"}),
     EntityState: frozenset({"timeline"}),
