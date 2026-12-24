@@ -154,7 +154,9 @@ remaining resolution queue and forced `DEGRADED`; see `docs/engine/deterministic
 
 `CatalogRepository.load_all()` is forbidden during a kernel tick. The Kernel sets a thread-local flag `_tick_context_active.active = True` inside `tick_once()` and clears it in a `finally` block. If `load_all()` is called while the flag is set, `ContentHotPathViolation(RuntimeError)` is raised immediately.
 
-**Warmup**: `Kernel.__init__()` calls `ContentWarmupService.warmup()` after validation to eagerly load all content singletons before the first tick. This guarantees the hot-path guard never fires under normal operation.
+**Warmup**: `Kernel.__init__()` calls `ContentWarmupService.warmup()` first, to load all content singletons before the first tick. This guarantees the hot-path guard never fires under normal operation.
+
+**A refused catalog stops the kernel** (TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING): the shipped content is loaded strictly, so a file of any registered family that cannot be read, a record its schema rejects, a duplicate id, a missing required file, or a settings value its load check refuses raises from `Kernel.__init__()`, before a worker or a file is opened. The error names the file (for a duplicate id, the id). No consumer then holds the refused catalog. Limit: an optional family (`required=False`, which the settings files are) may be missing or empty; its reader refuses when the value is read, which can be inside a tick.
 
 ---
 

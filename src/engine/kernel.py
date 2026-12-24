@@ -84,6 +84,11 @@ class Kernel:
         module_fingerprints: Optional[Dict[str, str]] = None,
         world_id: Optional[str] = None
     ) -> None:
+        # WORLD-CAT-004: warm all content singletons before the first tick so that CatalogRepository.load_all() is never
+        # triggered from inside tick_once(). A refused catalog raises here, before the kernel starts a worker or opens a file.
+        from src.content.warmup import ContentWarmupService
+        ContentWarmupService.warmup()
+
         self._stopped = False
         self._profile = profile
         self._state = state
@@ -307,14 +312,6 @@ class Kernel:
                         starving_line=STARVING_LINE)
 
         self.validate(flags)
-
-        # WORLD-CAT-004: warm all content singletons before the first tick so that
-        # CatalogRepository.load_all() is never triggered from inside tick_once().
-        try:
-            from src.content.warmup import ContentWarmupService
-            ContentWarmupService.warmup()
-        except Exception as _warmup_err:
-            logger.warning("ContentWarmupService.warmup() failed (non-fatal): %s", _warmup_err)
 
         self._run_initial_placement_check()
 

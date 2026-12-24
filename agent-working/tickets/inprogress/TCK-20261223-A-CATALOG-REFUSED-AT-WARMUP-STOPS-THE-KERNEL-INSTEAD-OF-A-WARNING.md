@@ -15,7 +15,7 @@ tags: []
 A catalog that fails its load checks stops the kernel from starting, instead of being logged and used
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -76,7 +76,7 @@ None.
 - src/engine/kernel.py, src/content/warmup.py, src/engine/behavior_consumers.py, src/content/repository.py
 
 ## Assumptions / Open Questions
-- How many tests build a kernel on a catalog that warmup cannot load is not measured. Count them first.
+- Counted on 2026-12-24: 2, both in test_kernel_with_a_refused_catalog.py, which pinned the old behaviour on purpose. Method: the warmup call recorded in the 74 unit, integration, mechanic, SimQ and perf test files that change the working folder, patch the content or touch the installed catalog (1132 tests, slow ones left out). A test that does none of these reads the shipped content, which loads strictly.
 
 ## Durable state, lifecycle and clocks
 No new durable state.
@@ -94,7 +94,21 @@ Revert the one commit.
 2026-12-24, from the independent review of the guild join PR (run, not only read):
 - Join and visit both 25, no catalog installed before: the kernel is built with the warning, and its first tick raises `ContentHotPathViolation`, which names the warmup and not the content file. With a good catalog installed before, ticks go on with the old one. Both are pinned in tests/integration/content/test_kernel_with_a_refused_catalog.py; this ticket changes that file.
 - Before the guild join PR a catalog that the engagement hold check refuses stayed installed; since then it is not.
-- RULING ASKED: is there an upper bound for the guild utilities? `join_utility` 500 passes the schema and the check and would outscore hunger and danger; so does a pair below the floor a winning goal needs, which then never wins. src/content/validator.py has no check of the pair.
+- OPEN QUESTION, no code here (rpg-planner-ubuntu, 2026-12-24): is there an upper bound for the guild utilities? `join_utility` 500 passes the schema and the check and would outscore hunger and danger; so does a pair below the floor a winning goal needs, which then never wins. src/content/validator.py has no check of the pair.
+
+Decisions of rpg-planner-ubuntu, 2026-12-24 (order agreed with rpg-planner):
+1. Scope 3 covers every shipped content family, items.yaml included. A file that cannot be read or parsed stops the kernel from being built, with the original error and the file's name. No fallback to items in code.
+2. The measurement below is recorded.
+3. The tests that build a kernel on content that warmup cannot load are counted first.
+4. The guild utility upper bound stays an open question: no code, one line in the PR notes.
+5. No goal, strategy, cognition or tactical code.
+One PR with TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES. Evidence: CI, one real-kernel scenario with a control, one independent review; the scenario on the shipped catalog, branch against main, stands for the gate-world hashes.
+
+What was built:
+- `Kernel.__init__` calls the warmup first, with no `except`. It was near the end, where the recorder threads were already started.
+- The warmup loads with the existing `load_all(strict=True)`. That also refuses a duplicate id, a yaml file no family registers, a missing required file and an empty required family; the shipped content passes. In strict mode the file errors are now raised before the reproduction and risen cross-checks, which would have hidden an unreadable file behind "not declared".
+- `configure_behavior_consumers` holds the checks that can refuse, so it is called first; the faction service and the terrain costs follow.
+- Limit: an optional family's file (`required=False`: every settings file) may be missing or empty; its reader refuses when the value is read.
 
 ## Test Summary
 

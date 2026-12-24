@@ -32,23 +32,22 @@ class ContentWarmupService:
         (useful when the caller already holds a loaded repo). Otherwise a catalog is
         loaded once and shared across all consumers so that no load_all() call can
         occur from inside tick_once() (WORLD-CAT-004).
+
+        The catalog loaded here is loaded strictly: a file or record of any shipped
+        family that does not load raises, naming the file. A refused catalog reaches
+        no consumer: what each held before stays.
         """
         from src.content_semantics.faction import (
             configure_faction_semantics_service,
         )
         from src.engine.behavior_consumers import configure_behavior_consumers
 
-        if repo is not None:
-            configure_faction_semantics_service(repo)
-            configure_behavior_consumers(repo)
-            configure_terrain_costs(repo)
-        else:
-            # Load content once and share across all consumers (WORLD-CAT-004).
-            _repo = CatalogRepository(ContentPathConfig().content_root)
-            _repo.load_all()
-            configure_faction_semantics_service(_repo)
-            configure_behavior_consumers(_repo)
-            configure_terrain_costs(_repo)
+        if repo is None:
+            repo = CatalogRepository(ContentPathConfig().content_root)
+            repo.load_all(strict=True)
+        configure_behavior_consumers(repo)  # first: it holds the checks that can refuse a catalog, and installs nothing then
+        configure_faction_semantics_service(repo)
+        configure_terrain_costs(repo)
 
     @staticmethod
     def is_warm() -> bool:

@@ -2372,8 +2372,9 @@
     \ is called while a kernel tick is executing. Kernel.tick_once() sets the thread-local\
     \ flag _tick_context_active.active = True on entry and clears it in a finally\
     \ block (src/content/repository.py). ContentWarmupService.warmup() is called by\
-    \ Kernel.__init__() after validate() to eagerly initialize all content singletons\
+    \ Kernel.__init__() first, to eagerly initialize all content singletons\
     \ before the first tick, ensuring the guard never fires under normal operation.\
+    \ Content that is refused there raises and the kernel is not built (divergence 2.289).\
     \ ContentWarmupService.is_warm() returns True after warmup; reset() is test-only\
     \ (asserts pytest in sys.modules). The guard is bypassed when _tick_context_active\
     \ is not set (e.g., direct pipeline calls in tests) \u2014 violation only fires\
