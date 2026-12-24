@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Mechanic scenario files use one shared runner and one short guide
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -100,7 +100,7 @@ Revert the PR; no existing scenario file is converted in it.
 - The absorbed ticket's `tools/rpg_measure/README.md` "Scenario first" section was not written (not in the plan; an rpg-owned file).
 
 ## Test Summary
-Result: not run on this host (syntax check and a copy of the AST scan only); CI runs the tests.
+CI green on PR #1306 at 1586ae631 (21 pass, 5 skipped; Scenario lane included). No local run. The first CI run failed once: the example's first world had no orc, so it moved to `frontier_extended`. No hash or value of an existing `run_scenario` user moved.
 
 ## Files Changed
 - `tests/helpers/scenario.py`
@@ -119,4 +119,4 @@ Result: not run on this host (syntax check and a copy of the AST scan only); CI 
 - `agent-working/stored_artifacts/TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE/` (`investigation.md`, `plan.md`, `test_plan.md`, written before implementation)
 
 ## Completion Summary
-The shared scenario runner now runs independently of host speed, can switch one rule off in the control arm and requires a setup check. The guide, the CI check against new self-built files (45 listed) and the orc and wolf eating example are written. No file under `src/`, `data/` or `config/` changed; acceptance criteria wait for CI.
+The shared scenario runner now runs independently of host speed, can switch one rule off in the control arm and requires a setup check. The guide, the CI check against new self-built files (45 listed) and the orc and wolf eating example are written. No file under `src/`, `data/` or `config/` changed; all seven acceptance criteria are met on CI. TCK-20261213 is absorbed and has no working-log row of its own.
