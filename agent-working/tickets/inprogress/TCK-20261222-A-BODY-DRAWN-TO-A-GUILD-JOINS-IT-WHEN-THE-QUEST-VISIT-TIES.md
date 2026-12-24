@@ -230,6 +230,7 @@ After the merge of main 282d72a37 (8d), rpg-implementer-ubuntu, 2026-12-23, this
 - No src, data or config line was edited by hand in the merge.
 
 Kit smoke, 2026-12-24, this host: crowded_frontier 42, 200 ticks, spied and plain twin equal on base and head, 0 spy errors.
+Correction, same day: that smoke did not show that the join spy works. Its per-body rows were empty on both arms (the probe calls `on_end` for reader spies only, and this spy is a patch spy). The spy is repaired for the final cells, also records how long each join goal is held, and its smoke must show body rows. No result was taken from the empty rows.
 
 ## Files Changed
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
