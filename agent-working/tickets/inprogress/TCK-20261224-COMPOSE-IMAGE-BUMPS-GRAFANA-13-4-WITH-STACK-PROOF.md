@@ -53,8 +53,8 @@ merges (the owner merges).
 
   platform-planner checked all seven digests against the Docker Hub tags API on 2026-12-24: all match #1196. The
   implementer checks them again with `docker buildx imagetools inspect` (index digest, not a platform manifest).
-- The comments next to those lines: redis (8.12.2, the verification date; still moves with redis-py 8, uv.lock has
-  redis-py 8.2.0), prometheus (v3.17.0), ntfy (v2.38.4 and this ticket), redis_exporter (v1.100.0; "proven by the live
+- The comments next to those lines: redis (8.12.2, the verification date; still moves with redis-py 8; state the redis-py version
+  uv.lock has on main when this lands: #1259 moves it 8.2.0 -> 8.2.1), prometheus (v3.17.0), ntfy (v2.38.4 and this ticket), redis_exporter (v1.100.0; "proven by the live
   run in" the new record), alloy (the comment still says v1.20.1), tempo (the comment still describes 3.0.3). The
   grafana line has no version comment; add none. Change a `mem_limit` only if check 7 measures one over its limit, with
   the anon and anon + active_file numbers in the comment, as the existing ones do.
