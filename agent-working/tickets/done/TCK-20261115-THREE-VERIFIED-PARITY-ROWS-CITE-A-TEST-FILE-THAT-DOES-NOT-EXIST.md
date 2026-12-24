@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261115-THREE-VERIFIED-PARITY-ROWS-CITE-A-TEST-FILE-THAT-DOES-NOT-EXIST
-phase: open
+phase: done
 date: 2026-11-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Three verified parity rows cite a test file that does not exist (TOWN-019, STRAT-280, COMB-351)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -25,6 +25,13 @@ repair
 
 ## Priority
 P2
+
+## Disposition
+DUPLICATE
+
+## Disposition Rationale
+Duplicate of TCK-20261116-THREE-PARITY-ROWS-CITE-A-TEST-THAT-DOES-NOT-EXIST, which names the same three rows and carries the fix.
+This ticket's acceptance line "No `verified` row cites a non-existent test file" is NOT met. Two more `verified` rows, STRAT-271 and WORLD-120, still cite test files deleted in #1019 (6331ff211). They are in the scope of TCK-20261222-DOCS-AND-PARITY-STILL-DESCRIBE-THE-RETIRED-HUMANOID-REPRODUCTION-PATH-AS-LIVE, which stays open. The check and its output are in TCK-20261116-THREE-PARITY-ROWS-CITE-A-TEST-THAT-DOES-NOT-EXIST's Test Summary.
 
 ## Request Summary
 lead-planner-u24 asked for this filing on 2026-11-15, with the ubuntu lead's agreement. It came out of rpg-planner's comment on the docs-truth proposal. That comment first claimed 101 such rows. The figure was a parsing error: a multi-path `test_path` was read as one path. It was corrected to lead the same day.
@@ -71,7 +78,10 @@ None.
 ## Implementation Notes
 
 ## Test Summary
+See TCK-20261116-THREE-PARITY-ROWS-CITE-A-TEST-THAT-DOES-NOT-EXIST.
 
 ## Files Changed
+none: duplicate
 
 ## Completion Summary
+Closed as a duplicate of TCK-20261116-THREE-PARITY-ROWS-CITE-A-TEST-THAT-DOES-NOT-EXIST; the fix and its evidence are there.

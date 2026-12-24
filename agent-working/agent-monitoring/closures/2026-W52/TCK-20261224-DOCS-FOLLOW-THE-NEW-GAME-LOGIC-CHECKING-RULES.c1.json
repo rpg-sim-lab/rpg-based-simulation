@@ -1,0 +1,24 @@
+{
+  "approval_refs_cited": [
+    "1093#8025220638"
+  ],
+  "base_sha": "99249d9f919e4bb32d3db60d79201b18819f8248",
+  "close_ts": "2026-12-24T07:40:23Z",
+  "closure_id": "TCK-20261224-DOCS-FOLLOW-THE-NEW-GAME-LOGIC-CHECKING-RULES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-DOCS-FOLLOW-THE-NEW-GAME-LOGIC-CHECKING-RULES",
+    "claude-TCK-20261224-DOCS-FOLLOW-THE-NEW-GAME-LOGIC-CHECKING-RULES-1798098022182"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7d233868-6fbc-4206-ad45-fe175f764b31": "agent-working-planner"
+  },
+  "session_ids": [
+    "7d233868-6fbc-4206-ad45-fe175f764b31"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-DOCS-FOLLOW-THE-NEW-GAME-LOGIC-CHECKING-RULES",
+  "tier": "hotfix",
+  "writer": "hand"
+}
