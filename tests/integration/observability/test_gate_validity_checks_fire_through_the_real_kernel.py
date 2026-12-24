@@ -214,7 +214,7 @@ def test_v6_names_the_tick_and_the_coins_of_a_leak_in_a_phase_outside_the_resolv
         return replace(update, entity_updates={**update.entity_updates, body: replace(mine, inventory=purse)})
 
     monkeypatch.setattr(DangerReportPhase, "apply", staticmethod(leaking))
-    row = run_gate_row_set("gate_pos_v6_leak", 8)["V6"]
+    row = run_gate_row_set(f"gate_pos_v6_leak_{len(leaks)}", 8)["V6"]  # one id per case: the helper deletes the run folder
     named = row.get("examples", [])
     assert (row["violations"], [leak["delta"] for leak in named]) == (len(leaks), [float(gold) for gold in leaks.values()])
     assert [leak["tick"] for leak in named] == [first[0] + 1 + n for n in leaks]  # the state after a tick carries the next number

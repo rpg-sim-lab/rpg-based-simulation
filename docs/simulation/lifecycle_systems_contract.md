@@ -91,7 +91,7 @@ that path is unchanged.
 
 ### Succession and heirlooms
 
-If `entity.lifecycle.heir_entity_id` is set, the deceased entity's inventory and designated heirlooms transfer to the heir via `ResourceTransferIntent` (source_kind="CHEST"). This is a transactional transfer — if the heir's inventory is full, the transfer may partially fail per the atomic conservation law.
+If `entity.lifecycle.heir_entity_id` is set, the deceased entity's estate moves to the heir via one `ResourceTransferIntent` (source_kind="INHERIT"), whole or not at all; what the estate holds is defined in `docs/mechanics/03_economic_laws.md` ("Inheritance and repair"). Designated heirlooms are a separate grant (source_kind="CHEST").
 
 The deceased entity's `inventory.items` is normalized to `list` before combining with the
 heirloom stacks (`list(entity.inventory.items) + heirloom_stacks`) — `items` is a `list` on a
