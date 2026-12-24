@@ -20,6 +20,18 @@ settings: `registries/host_queue.yaml` (`v6:` block). Ticket: `TCK-20261222-SEAT
 - **A lane.** A cap of 15 minutes or less is the short lane. The runner starts the oldest short job first, but after 2 short jobs in
   a row while a long one waits, the oldest long one starts. `cli before` (rpg-planner) reorders inside a lane only.
 
+## What the planner-path check reads
+
+`classify.py` reads a kit's text and runs nothing. It judges the command behind `timeout`, `systemd-run`, `env`, `nice` and
+`stdbuf`, and refuses a wrapper option it does not know (`env -S` included) and a command word that starts with `-`. rpg-planner's:
+every `python -m src ...` (`serve` included), a script under `src/`, and the measure, SimQ, probe and spy commands in
+`registries/host_queue.yaml`; `python -X ...` and `uv run python ...` are read through. A heavy step behind any other command
+(`ionice`, `taskset`, `nohup`, `xargs`, `flock`, `time`, `coverage`, `systemd-run --unit x`, ...) is refused when a later word is
+python, pytest or uv, or `-m` with an rpg-only module. **Not read, so the approving planner reads these by hand:** what
+`bash other.sh`, `python -c`, `bash -c "..."` or a plain script runs; a script reached by `cd` or `env -C` into `src/`; a module
+run by another module (`python -m cProfile ...`, `python -m coverage run ...`); and a simulation script run behind an unread
+command without the word `python` (`nohup tools/evaluate_simq.py`).
+
 ## Running, timeout, memory
 
 The cap clock starts at launch, after the claim and every gate wait. The kit runs in its own session under
@@ -48,4 +60,6 @@ Install at an empty queue with the runner idle, at a time agreed with rpg-planne
 `cli install` (v6 is the default version), `cli verify` against the live lib, record the cut time. `host_queue_v6.env` is written
 from the yaml and `verify` reports drift. To go back, at an empty queue: `cli revert-statuses` (v6 words become `stopped`), then copy
 the `.pre-c3b` files back. The repo path is never in a script: set `HOST_QUEUE_REPO` for the runner and approve script; `host_ask.sh`
-and `host_wait.sh` fall back to the repo they run from.
+and `host_wait.sh` fall back to the repo they run from. Those two run only from an installed folder: `install` writes
+`host_queue_installed` there, and a copy without it (the repo's `v6/`) stops, names the running queue and writes nothing.
+`v5/` is the unedited rollback copy and has no such check: never run its scripts from the repo.

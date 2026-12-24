@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b8a21db1a4954c0d88906d8c7e2c18c10596f220",
+  "close_ts": "2026-12-24T02:06:32Z",
+  "closure_id": "TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT",
+    "claude-TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT-1798077988829"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "9fce4e75-6d31-4169-864b-dfd7b9c7cb3f": "rpg-implementer-3"
+  },
+  "session_ids": [
+    "9fce4e75-6d31-4169-864b-dfd7b9c7cb3f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-A-DUE-BODY-CAN-MISS-ITS-GOAL-PASS-BECAUSE-THE-SWEEP-GIVES-ONE-SLOT",
+  "tier": "standard",
+  "writer": "hand"
+}
