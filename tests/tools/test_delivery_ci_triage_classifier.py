@@ -108,6 +108,8 @@ def test_real_regression_classification(tmp_path):
     )
     assert result["category"] == classifier.REAL_REGRESSION
     assert "hotfix ticket" in result["remedy"]
+    # three dots: a file that only main changed must not make a failure look like this branch's own
+    assert runner.calls == [["git", "diff", "--name-only", "origin/main...HEAD"]]
 
 
 # ---------------------------------------------------------------------------

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261031-AN-INN-BED-IS-CHARGED-TWICE-PER-HOLD
-phase: open
+phase: done
 date: 2026-10-31
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 An inn bed is charged twice per hold: the worker result and the actions phase both merge the REST service delta
 
 ## Status
-OPEN (counts first; found by lane B during F3; seated by rpg-planner 2026-10-31; not dispatched)
+DONE
 
 ## Tier
 standard
@@ -62,3 +62,6 @@ Phase 2: fix after the counts; it moves gold and so hashes; V1 conservation and 
 ## Files Changed
 
 ## Completion Summary
+Fixed on main by b602b8305 (#1044, TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE, divergence 2.257). The double merge this ticket names was the worker's proposal plus the action routing; the proposal now keeps no service effect (`strip_act_proposal`), and 2.257 lists the bed among the effects that were charged twice. Checked by reading main 69ff85707 on 2026-12-24; nothing was run for this close. The gold counts of phase 1 were never made and are no longer needed.
+
+Closed by rpg-planner, 2026-12-24.

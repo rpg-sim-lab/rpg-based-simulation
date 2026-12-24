@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6d9c776a4e433eca134aa93a6a67c3d4cd1a39fa",
+  "close_ts": "2026-12-24T08:27:24Z",
+  "closure_id": "TCK-20261224-PR-RENDER-LISTS-MAINS-TICKETS-WHEN-THE-BRANCH-IS-BEHIND#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-PR-RENDER-LISTS-MAINS-TICKETS-WHEN-THE-BRANCH-IS-BEHIND",
+    "claude-TCK-20261224-PR-RENDER-LISTS-MAINS-TICKETS-WHEN-THE-BRANCH-IS-BEHIND-1798100842448"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7d233868-6fbc-4206-ad45-fe175f764b31": "agent-working-planner"
+  },
+  "session_ids": [
+    "7d233868-6fbc-4206-ad45-fe175f764b31"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-PR-RENDER-LISTS-MAINS-TICKETS-WHEN-THE-BRANCH-IS-BEHIND",
+  "tier": "hotfix",
+  "writer": "hand"
+}

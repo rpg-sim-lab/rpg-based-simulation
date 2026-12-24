@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-24T10:16:25.888120Z", "ticket_id": "TCK-20261224-COMPACTION-WINDOW-FOR-RPG-DESIGNER", "title": "The u24 rpg-designer seat gets the compaction window", "status": "DONE", "summary": "rpg-designer is on the compaction-window seat list (owner #1093 8028960831); 201 light tests passed.", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

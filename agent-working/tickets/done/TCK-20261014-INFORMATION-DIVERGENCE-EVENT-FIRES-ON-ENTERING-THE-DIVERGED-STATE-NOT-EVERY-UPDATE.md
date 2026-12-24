@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261014-INFORMATION-DIVERGENCE-EVENT-FIRES-ON-ENTERING-THE-DIVERGED-STATE-NOT-EVERY-UPDATE
-phase: open
+phase: done
 date: 2026-10-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 `decision_diverged_by_belief` fires once per divergence episode (on the update that moves an entity into the diverged state), not on every update the entity stays diverged.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -67,7 +67,9 @@ tests/unit/observability (1116 passed, 1 skipped, non-slow) incl. 3 new shaper t
 src/observability/{divergence_episode,event_extractor,event_shapers}.py; tests/unit/observability/{test_event_shapers_strategy,test_event_extractor_information2}.py
 
 ## Completion Summary
-Pending PR.
+The fix is on main since 3597c08d3 (#645): both producers use `DivergenceEpisodes` (event_shapers.py, extraction/leads.py). Its tests were recorded in the Test Summary above. Checked by reading main 69ff85707 on 2026-12-24; nothing was run for this close. The missing divergence entry and ledger touch are handed to the milestone pass (listed in TCK-20261109-M1-RECORD-AND-M1-DISCLOSURE), because both files are updated once per milestone (#1093 8024911069).
+
+Closed by rpg-planner, 2026-12-24.
 
 ## 2026-10-31 cleanup re-verification (rpg-planner, owner go #715 6543261623; origin/main 96f623a62)
 - AC1 met (divergence_episode.py used by event_shapers.py:904-905 and extraction/leads.py:149-150; reset at event_extractor.py:318). AC2 met as recorded; re-anchored in #747.

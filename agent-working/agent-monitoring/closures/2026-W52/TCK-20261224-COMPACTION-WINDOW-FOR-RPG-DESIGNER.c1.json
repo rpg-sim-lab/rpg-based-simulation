@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a4c709a039811aea07ef3db77d35f20ee5c62323",
+  "close_ts": "2026-12-24T10:16:27Z",
+  "closure_id": "TCK-20261224-COMPACTION-WINDOW-FOR-RPG-DESIGNER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-COMPACTION-WINDOW-FOR-RPG-DESIGNER",
+    "claude-TCK-20261224-COMPACTION-WINDOW-FOR-RPG-DESIGNER-1798107385991"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "13839ced-f7ea-4cdb-b360-d7e30079474a": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "13839ced-f7ea-4cdb-b360-d7e30079474a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-COMPACTION-WINDOW-FOR-RPG-DESIGNER",
+  "tier": "hotfix",
+  "writer": "hand"
+}
