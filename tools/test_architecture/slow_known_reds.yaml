@@ -20,23 +20,23 @@ known_reds:
     ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
     owner: perf-planner
     added_on: "2026-10-07"
-    expires_on: "2026-12-31"
+    expires_on: "2027-02-28"
     kind: broken
-    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [5000] failed in 6 of the 15 slow runs 49713997438..51293354072, the other sizes in none"
+    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [5000] failed in 6 of the 15 slow runs 49713997438..51293354072, the other sizes in none. Re-dated 2026-12-24 to 2027-02-28 (owner, #1093 8014856449)"
   - match: "tests.perf.test_perf_passive_scaling::test_perf_passive_scaling?5000?"
     ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
     owner: perf-planner
     added_on: "2026-10-07"
-    expires_on: "2026-12-31"
+    expires_on: "2027-02-28"
     kind: broken
-    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [5000] failed in 8 of the 15 slow runs 49713997438..51293354072, the other sizes in none"
+    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [5000] failed in 8 of the 15 slow runs 49713997438..51293354072, the other sizes in none. Re-dated 2026-12-24 to 2027-02-28 (owner, #1093 8014856449)"
   - match: "tests.perf.test_perf_strategic::test_perf_strategic?1000?"
     ticket: TCK-20261101-PERF-BENCH-KNOWN-REDS-PARKED-DURING-THE-PAUSE
     owner: perf-planner
     added_on: "2026-10-07"
-    expires_on: "2026-12-31"
+    expires_on: "2027-02-28"
     kind: broken
-    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [1000] failed in 5 of the 15 slow runs 49713997438..51293354072, the other sizes in none"
+    note: "parked under the owner's perf pause until an RPG milestone (#715 6556861718, 6556925036); first allowed during core RPG + perf core implementation (owner, 2026-10-07). Narrowed 2026-12-24 to the one id that still fails: [1000] failed in 5 of the 15 slow runs 49713997438..51293354072, the other sizes in none. Re-dated 2026-12-24 to 2027-02-28 (owner, #1093 8014856449)"
   - match: "tests.unit.worldassembly.test_corpus_diversity::test_simq_routing_test_seed42_500t_cognition_grade_stability"
     ticket: TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED
     owner: rpg-implementer-2
