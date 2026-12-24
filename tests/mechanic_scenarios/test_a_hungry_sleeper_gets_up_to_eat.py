@@ -155,3 +155,17 @@ def test_a_collapsed_body_with_no_way_to_food_sleeps_on(species):
     assert trace[-1][3] < COLLAPSE_LINE - 15.0, f"it did not sleep on: {trace[0]} {trace[-1]}"
     at_bush = [row for row in run.control.trace if max(abs(row[1][0] - SIDE_BUSH.position[0]), abs(row[1][1] - SIDE_BUSH.position[1])) <= 1]
     assert at_bush, f"with a known bush it does not get up and go: {run.control.trace[-1]}"
+
+
+def test_a_woken_lodger_that_picks_rest_again_sleeps_unbroken():
+    def row(state):
+        e = state.entities[1]
+        return (e.navigation.lodged_in, e.navigation.position, e.biological.sleep_debt, e.inventory.gold, dict(e.task.payload))
+
+    def check_setup(state, arm):
+        return state.entities[1].navigation.lodged_in == INN_ID and state.entities[1].inventory.gold == 0
+
+    run = run_with_control(lambda: _staged("human", lodges=True, hunger=PRESSING, food=False), ticks=100, observe=row, trace=row, stage_treatment=lambda state: state,
+                           stage_control=lambda _: _staged("human", lodges=True, hunger=MILD, food=False), check_setup=check_setup)
+
+    assert run.treatment.trace == run.control.trace, next((a, b) for a, b in zip(run.treatment.trace, run.control.trace) if a != b)

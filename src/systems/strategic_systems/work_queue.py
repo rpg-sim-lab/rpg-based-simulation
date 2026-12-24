@@ -4,6 +4,7 @@ from typing import Tuple, List, Set, Optional, TYPE_CHECKING
 from src.core.state import EntityState
 from src.core.strategic import ProjectStatus, ObjectiveStatus, ContractStatus
 from src.core.danger_report_objective import has_new_report
+from src.engine.interruption import wakes_now
 from src.systems.strategic_systems.entity_target_objective import project_transition_pending
 
 if TYPE_CHECKING:
@@ -39,6 +40,11 @@ def _sweep_order(state: AuthoritativeState, sweep: List[int], step: int) -> List
         shift = state.tick % len(rest)
         rest = rest[shift:] + rest[:shift]
     return due + rest
+
+
+def weighs_now(entity: EntityState, tick: int) -> bool:
+    """A new event the pass weighs off its cadence: a new danger report, or a sleeper a stimulus wakes on this tick."""
+    return has_new_report(entity, tick) or wakes_now(entity, tick)
 
 
 class StrategicWorkQueue:
@@ -88,7 +94,7 @@ class StrategicWorkQueue:
             # 1. Failed action / path
             nav_fail = entity.navigation.wait_count >= 5 or entity.navigation.oscillation_count >= 3
             intent_fail = any(not r.accepted for r in entity.identity.latest_intent_results)
-            if nav_fail or intent_fail or has_new_report(entity, state.tick):  # a new danger report is weighed this pass
+            if nav_fail or intent_fail or weighs_now(entity, state.tick):
                 tier1.append(e_id)
                 added = True
 

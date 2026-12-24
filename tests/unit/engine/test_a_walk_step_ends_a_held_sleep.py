@@ -1,32 +1,50 @@
-"""A step that walks keeps no sleep; a step that rests keeps no walk (SURV-07, SURV-06). Read at the tactical decision, the one a woken sleeper runs."""
+"""A step that walks keeps no sleep; a step that rests keeps no walk (SURV-07, SURV-06). Read at the tactical decision, the one a woken sleeper runs: on the wake tick the pass
+chooses a goal and the sleep stands, on the next tick the step follows that choice."""
 from dataclasses import replace
 
 import pytest
 
+from src.content.interruption_settings import interruption_settings
+from src.core.enums import Faction
 from src.core.state import BuildingState, ResourceNodeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.biological_needs import need_rates
+from src.engine.interruption import woke_last_tick
+from src.engine.scheduler import DeterministicScheduler
 from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
 from src.engine.tactical import TacticalDecisionSystem
+from src.systems.strategic_systems.work_queue import weighs_now
 from tests.unit.engine.lodging_kernel import hero, kernel
 
 AT = (9.0, 10.0)
 FAR = (9.0, 16.0)
 BED_ID = 20010
+PRESSING = 70.0
+WAKE_TICK = next(t for t in range(100, 200) if (t + 1) % interruption_settings().stimuli["hunger"].check_every_ticks == 0)  # body id 1 is checked on this tick
 NODE = ResourceNodeState(id=1, kind="berry_thicket", position=FAR, yields_item="wild_berries", remaining_charges=5, max_charges=5, required_ticks=2)
 
 
-def _decision(objective: ObjectiveState, *, goal=GoalKind.HUNGER, debt=40.0, payload=None):
+def _sleeper(objective: ObjectiveState, *, goal=GoalKind.HUNGER, debt=40.0, payload=None, hunger=PRESSING, hit_tick=-1):
     body = hero(1, AT, debt=debt, project=False)
     project = ProjectState(id="p1", kind=goal, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
-    body = replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload=payload or {"action": "REST", "reason": "REST_IN_PLACE"}),
+    return replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload=payload or {"action": "REST", "reason": "REST_IN_PLACE"}),
+                   biological=replace(body.biological, hunger=hunger), combat=replace(body.combat, last_hit_tick=hit_tick),
                    strategic=replace(body.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id=objective.id))
-    k = kernel([body], extra_buildings={BED_ID: BuildingState(id=BED_ID, kind="home", position=FAR, functional=True, beds=1)})
+
+
+def _state(bodies, tick: int):
+    k = kernel(bodies, extra_buildings={BED_ID: BuildingState(id=BED_ID, kind="home", position=FAR, functional=True, beds=1)})
     try:
         object.__setattr__(k.state, "resource_nodes", {NODE.id: NODE})
-        state = k.state
+        object.__setattr__(k.state, "tick", tick)
+        return k.state
     finally:
         k.shutdown()
-    return TacticalDecisionSystem.evaluate_entity_intent(state.to_readonly(), state.entities[1], [], 0.0)
+
+
+def _decision(objective: ObjectiveState, *, tick=None, neighbors=(), **body):
+    state = _state([_sleeper(objective, **body), *neighbors], WAKE_TICK + 1 if tick is None else tick)
+    return TacticalDecisionSystem.evaluate_entity_intent(state.to_readonly(), state.entities[1], list(neighbors), 0.0)
 
 
 def _objective(kind=ObjectiveKind.REACH_LOCATION, target="node:1", at=FAR):
@@ -79,3 +97,42 @@ def test_a_step_that_has_arrived_walks_nowhere_and_ends_no_sleep():
     update = _decision(_objective(at=AT, target="11"))
 
     assert not _ends_the_sleep(update)
+
+
+@pytest.mark.parametrize("cause", ["hunger", "hit"])
+def test_on_the_wake_tick_the_pass_chooses_and_on_the_next_the_step_follows(cause):
+    rate = need_rates(_sleeper(_objective()))[0]
+    if cause == "hunger":
+        wake, body = WAKE_TICK, {}
+    else:
+        wake, body = WAKE_TICK + 3, {"hunger": 0.0, "hit_tick": WAKE_TICK + 2}
+    at_wake, after = (_sleeper(_objective(), **body) for _ in range(2))
+    if cause == "hunger":
+        after = replace(after, biological=replace(after.biological, hunger=PRESSING + rate))
+
+    assert weighs_now(at_wake, wake), "the pass runs on the tick the scheduler wakes it"
+    assert DeterministicScheduler._is_need_woken(at_wake, _state([at_wake], wake), "ENTITY_ACT")
+    assert DeterministicScheduler._is_need_woken(after, _state([after], wake + 1), "ENTITY_ACT")
+    assert not _ends_the_sleep(_decision(_objective(), tick=wake, **body))
+    assert _ends_the_sleep(_decision(_objective(), tick=wake + 1, **{**body, **({"hunger": PRESSING + rate} if cause == "hunger" else {})}))
+
+
+def test_hunger_that_crosses_the_hold_after_the_check_waits_for_the_next_check():
+    hold = interruption_settings().holds["sleep"]
+    just_under = hold - need_rates(_sleeper(_objective()))[0] / 2
+    over = _sleeper(_objective(), hunger=just_under + need_rates(_sleeper(_objective()))[0])
+
+    assert over.biological.hunger >= hold and not woke_last_tick(over, WAKE_TICK + 1)
+    assert not _ends_the_sleep(_decision(_objective(), hunger=over.biological.hunger))
+
+
+def test_a_hit_sleeper_with_an_enemy_beside_it_still_acts_on_the_wake_tick():
+    enemy = hero(2, (AT[0] + 1.0, AT[1]), action=None, project=False)
+    enemy = replace(enemy, kind="goblin", identity=replace(enemy.identity, faction=Faction.MONSTER_HORDE),
+                    task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": 1}))
+
+    update = _decision(_objective(), tick=WAKE_TICK + 3, neighbors=(enemy,), hunger=0.0, hit_tick=WAKE_TICK + 2)
+
+    acts = None if update.task is None else update.task.payload_set.get("action")
+    moves = None if update.navigation is None else update.navigation.target_set
+    assert acts not in (None, "REST", "SLEEP") or moves not in (None, FAR), update
