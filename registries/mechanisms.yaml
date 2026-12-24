@@ -3842,6 +3842,27 @@ mechanisms:
         Moves population out of regions with calamity_intensity >= DISPLACEMENT_THRESHOLD (src/world/displacement.py) and writes each entity's home region (atlas idea 65). **Its only input is `calamity_intensity`, whose sole producer is never invoked (see that entry), so it cannot activate in the current build**; state `partial` records wired-but-input-starved. It becomes live if the producer is fixed (TCK-20260914-CALAMITY-INTENSITY-PRODUCER-NEVER-FIRES).
         **TCK-20261221-M1-R3B-ROLE-NAME-PRIVILEGES-AND-DEAD-ROLE-BRANCHES-ARE-REMOVED (2026-12-23):** that never-called producer is now deleted (see `calamity_intensity`, state `gap`); this entry's behaviour and state are unchanged.
 
+  # attack_reports has no atlas card (unmapped on purpose, rpg-planner 2026-12-22).
+  - id: attack_reports
+    layer: entity
+    summary: "A body that is hit cries out; bodies that see or hear it hold a bounded, typed report of the attack and may answer it through ordinary goal scoring."
+    systems: [cognition, combat]
+    depends_on: [perception, combat_engagement]
+    state: partial
+    implemented_by:
+      - src/engine/danger_reports.py::DangerReportPhase
+      - src/engine/danger_reports.py::reported_dangers
+      - src/core/cognition.py::DangerReport
+      - src/domains/combat_engagement/real_combat.py::real_combat_pairs
+      - src/ai/goals/report_answer.py::report_outcome
+      - src/core/danger_report_objective.py::is_report_objective
+      - src/core/danger_report_objective.py::has_new_report
+    verified:
+      instrument: scenario
+      verdict: observed
+      date: "2026-12-24"
+      note: "Real kernel, default flags, seed 42 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): on a flat line two guards answer and close on the attack and do neither without the attacker; in a town region they hear it, and their walking is not shown to come from it. Guards do not strike a stronger attacker."
+
   - id: known_places
     layer: entity
     summary: "A body remembers the buildings, resource nodes and carcasses it has seen as typed known places, bounded per kind. Food is chosen from them only: a hungry body picks among the nodes, carcasses and paid food buildings it knows (an inn only if it knows it), and one that knows no usable food searches the cells near it before farther ones. A carcass whose kind the body's food taboos refuse is not usable food."

@@ -492,7 +492,7 @@ Steps:
    Files Changed (blank), Completion Summary (blank).
    Seed the Request Summary and Scope directly from the specific run_key/pillar/cause items listed above —
    this is a pre-scoped hand-off from a SimQ audit run, not a free-text request.
-7. Create the staging directory: agent-working/staging_artifacts/{ticket_id}/
+7. Create the staging directory: agent-working/stored_artifacts/{ticket_id}/
 
 Return: ticket_id (the full TCK-... ID), ticket_path, status="CREATED",
 conflicts (list of any duplicates or conflicts found — empty array if none),

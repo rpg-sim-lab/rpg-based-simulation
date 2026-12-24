@@ -306,17 +306,23 @@ phase of one closure:
 ```bash
 python3 tools/agent-monitoring/record_hand_orchestrated_closure.py \
   --ticket-id TCK-20260904-EXAMPLE --tier hotfix \
+  --path-reason small_change \
   --title "Short ticket title" \
   --log-summary "One sentence of what was implemented." \
   --events '[
     {"phase": "Scope", "status": "ok", "summary": "..."},
     {"phase": "Implement", "status": "ok", "summary": "..."},
     {"phase": "Test", "status": "ok", "summary": "..."},
-    {"phase": "Parity", "status": "skipped", "summary": "..."},
+    {"phase": "Parity", "status": "skipped", "skip_reason": "condition_false", "summary": "..."},
     {"phase": "Verify", "status": "ok", "summary": "..."},
     {"phase": "Finalize", "status": "ok", "summary": "..."}
   ]'
 ```
+
+`--path-reason` says why the pipeline was not used (`pipeline_unavailable`, `native_port_blocked`, `small_change`,
+`owner_directed`, `batch_hand_close`, `investigation_only` or `other`; `owner_directed` also needs `--path-note`). A skipped
+phase carries its `skip_reason`. `python3 tools/gate_checks/close_ticket.py` takes the same arguments, records the closure
+and runs the close checks.
 
 Each event only needs `phase`/`status`/`summary` — `run_id`, `execution_id`, `provider`,
 `ticket_id`, and 1-indexed `seq` are filled in automatically. `--start-ts`/`--end-ts` default to

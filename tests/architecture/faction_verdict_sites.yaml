@@ -2,6 +2,7 @@
 # Every place a decision reads the faction verdict for a pair of bodies, in the gating packages of name_switch_scan.SCAN, as of main debcc1822.
 # Milestone 1 closes with monster-pair faction hostility disclosed, not met (owner #1093 7836541049). This list can only shrink: "done" means it is empty at P5's lead-in
 # (TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS). A new site or a higher count fails the test; a gone site or a lower count fails it too: remove or lower the row in the same change.
+# Owner exception 2026-12-22 (#1093 7949758094): one new row, danger_reports.py _relation (town defence step A); it covers that row only and retires with the same ticket.
 # Rows and reasons come from rpg-planner's site list v1 (sha256 30ce9d32564a43a58cc07cfa9f8fe5fefe199c77037e943d635c3f64b4e2d717), on the measurement disk.
 # A row is (file, symbol, callee, kind) with a count. kind: call, ref (the callee read without a call) or compare (a same-faction id compare). pair: false marks a site that
 # is not a body pair (a building's controller against a subject).
@@ -28,7 +29,7 @@ rows:
   pair: true
   reason: 'disclosed per #1093 7836541049: goal scoring counts perceived hostiles (R2: no perception gate, no wild exemption)'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
-- file: src/ai/goals/scorers_support.py
+- file: src/engine/perceived_neighbours.py
   symbol: perceived_hostiles
   callee: are_entities_hostile
   kind: call
@@ -100,6 +101,14 @@ rows:
   count: 1
   pair: true
   reason: 'disclosed per #1093 7836541049: the reward class of a kill; not a fight decision, but a faction read on the pair'
+  ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
+- file: src/engine/danger_reports.py
+  symbol: _relation
+  callee: are_entities_hostile
+  kind: call
+  count: 1
+  pair: true
+  reason: 'disclosed per #1093 7836541049, owner exception #1093 7949758094, extended by 7950561442: asks whether the holder is hostile to the VICTIM, so nobody defends its own enemy, and to the KNOWN attacker, so nobody walks against a body it has no quarrel with (can only remove an answer); never decides who may be attacked'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/engagement_candidates.py
   symbol: select_engagement_candidate
