@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261124-FRONTEND-LINT-IS-RED-ON-MAIN-AND-CI-DOES-NOT-RUN-IT
-phase: open
+phase: inprogress
 date: 2026-11-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Frontend lint is red on main (17 errors, 4 warnings), and CI's Frontend job does not run it
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -71,6 +71,15 @@ Files: src/App.tsx, src/components/{GameCanvas,InspectPanel,Sidebar}.tsx, src/co
 ## Implementation Notes
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Still valid on 183db2e9c: .github/workflows/test.yml has no `npm run lint` step. The lint count was not re-measured (that needs npm ci). Disposition: keep OPEN. The fix is frontend code (rpg's) plus a lint step in test.yml (testing's), and the step lands only once lint is green. It needs its own go.
+
+Re-measured 2026-12-24 (rpg-implementer-ubuntu-2, ubuntu host) on origin/main d95a7f16c after a clean `npm ci` (eslint ^10.17.0, eslint-plugin-react-hooks ^7.1.1, typescript-eslint ^8.76.0), Node 20.19.4 (CI uses Node 24): `npx eslint .` gives the same 21 problems, 17 errors and 4 warnings:
+- react-hooks/refs (11 errors): GameCanvas.tsx:103, :147, :148, :149 (x2), :439; InspectPanel.tsx:1012 (x2), :1013 (x2); hooks/useCanvas.ts:40.
+- react-hooks/exhaustive-deps (3 warnings): App.tsx:20, :34 (missing `sim`); hooks/useCanvas.ts:431 (missing `isDraggingRef`, `selectedEnt`).
+- react-hooks/set-state-in-effect (1 error): Sidebar.tsx:45.
+- react-refresh/only-export-components (1 error): contexts/MetadataContext.tsx:135.
+- @typescript-eslint/no-unused-vars (1 error): hooks/useSimulation.ts:335 (`err`).
+- @typescript-eslint/no-explicit-any (3 errors): test/useSimulation.test.tsx:15, :33, :263.
+- unused eslint-disable directive (1 warning): visualAssets/MapHarness.tsx:61 (react-hooks/set-state-in-effect).
 
 ## Test Summary
 

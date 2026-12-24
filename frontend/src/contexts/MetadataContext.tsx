@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type {
   GameMetadata, EnumsData, ItemsData, ClassesData, TraitsData,
   AttributesData, BuildingsData, ResourcesData, RecipesData,
 } from '@/types/metadata';
+import { MetadataContext } from './metadataContext';
 
 // Fallback when /api/v1/metadata/* is unavailable (currently unimplemented backend-side --
 // see TCK-20260825-METADATA-API-BACKEND-MISSING). All-empty, correctly-shaped GameMetadata so
@@ -85,8 +86,6 @@ function buildMetadata(
   };
 }
 
-const MetadataContext = createContext<GameMetadata | null>(null);
-
 export function MetadataProvider({ children }: { children: ReactNode }) {
   const [metadata, setMetadata] = useState<GameMetadata | null>(null);
 
@@ -130,10 +129,4 @@ export function MetadataProvider({ children }: { children: ReactNode }) {
       {children}
     </MetadataContext.Provider>
   );
-}
-
-export function useMetadata(): GameMetadata {
-  const ctx = useContext(MetadataContext);
-  if (!ctx) throw new Error('useMetadata must be used within MetadataProvider');
-  return ctx;
 }
