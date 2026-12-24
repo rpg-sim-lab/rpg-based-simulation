@@ -39,6 +39,7 @@ from src.engine.kernel import Kernel
 from src.engine.known_places import known_nodes_view
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAWN_WORLD_TIME
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
 
@@ -105,7 +106,8 @@ def _run(*, wild_food: bool) -> Trace:
     state, worker_id = _stage(compile_world(WORLD, SEED), wild_food=wild_food)
     trace = Trace(worker_id)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(SEED),
-                    flags={"no_frame_pacing": True})
+                    flags={"no_frame_pacing": True},
+                    governor=PinnedNormalGovernor())  # TCK-20261130: the default governor reads live RSS and time, so a long process changes the outcome
     try:
         for _ in range(WINDOW):
             kernel.tick_once()
