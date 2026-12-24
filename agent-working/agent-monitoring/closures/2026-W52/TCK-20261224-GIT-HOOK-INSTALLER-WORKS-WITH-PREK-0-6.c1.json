@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d95a7f16cfc0e7cddaa24a7b119c5c967a5eadc0",
+  "close_ts": "2026-12-24T04:17:07Z",
+  "closure_id": "TCK-20261224-GIT-HOOK-INSTALLER-WORKS-WITH-PREK-0-6#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-10812a9955c243d5",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261224-GIT-HOOK-INSTALLER-WORKS-WITH-PREK-0-6",
+    "claude-TCK-20261224-GIT-HOOK-INSTALLER-WORKS-WITH-PREK-0-6-1798085826097"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "73507ee1-5faf-42f0-a378-5c8560d7f667": "codebase-implementer"
+  },
+  "session_ids": [
+    "73507ee1-5faf-42f0-a378-5c8560d7f667"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-GIT-HOOK-INSTALLER-WORKS-WITH-PREK-0-6",
+  "tier": "standard",
+  "writer": "hand"
+}

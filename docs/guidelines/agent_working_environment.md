@@ -222,7 +222,7 @@ required-check name and no ruleset change.
 
 ### Git hooks (opt-in)
 
-The hook scripts and the installer live in `codebase/hooks/` (moved from `tools/hooks/` by `TCK-20261003-CODEBASE-DOMAIN-ROOT-MOVE`; `post-commit-reindex.sh` stays in `tools/hooks/`). prek's generated shim reads `.pre-commit-config.yaml` when a commit runs, so an existing install picks up the new paths by itself; re-running `make install-prek-hooks` is idempotent and safe if you want to be sure.
+The hook scripts and the installer live in `codebase/hooks/` (moved from `tools/hooks/` by `TCK-20261003-CODEBASE-DOMAIN-ROOT-MOVE`; `post-commit-reindex.sh` stays in `tools/hooks/`). prek's hook reads `.pre-commit-config.yaml` when a commit runs, so an existing install picks up the new paths by itself; re-running `make install-prek-hooks` is idempotent and safe if you want to be sure.
 
 Two optional hooks, installed only when someone runs `make install-prek-hooks`; nothing installs them
 automatically (no make target, script, CI step or session hook), and CI stays the real gate.
@@ -244,20 +244,27 @@ automatically (no make target, script, CI step or session hook), and CI stays th
   hooks therefore never block for a missing environment: without ruff, without the registry, without
   `codebase.health` or without `uv` they print one visible `... skipped: ...` line and exit 0. The same holds for
   prek's own hook: the installer uses `--allow-missing-config` (a tree with no `.pre-commit-config.yaml` commits
-  normally, silently) and adds a guard to prek's generated `pre-commit` script, so if prek itself cannot be found (the
+  normally, silently) and makes prek's hook launch through a guard launcher, `.git/hooks/prek-guard`
+  (`--hook-command`; `TCK-20261224-GIT-HOOK-INSTALLER-WORKS-WITH-PREK-0-6`), so if prek itself cannot be found (the
   environment was re-synced without it, or deleted) it prints `pre-commit hook skipped: prek not found ...` and
-  exits 0 instead of failing every commit on the machine. Only a real new or worse violation (or a stale
+  exits 0 instead of failing every commit on the machine. prek 0.6 writes its hook as a shim in `.git/hooks` on
+  Git before 2.54 and registers it in the clone's git config (`hook.prek-managed-pre-commit.*`) on Git 2.54 or
+  newer; the launcher covers both, and the installer passes `--scope repo` so a run from a linked worktree still
+  installs one hook for every worktree. Only a real new or worse violation (or a stale
   `uv.lock`) blocks, and only where the config, prek and the project environment are all present.
 - **`make install-prek-hooks` never overwrites.** `post-commit` is installed only when absent (identical ->
-  no change; a different one is kept and reported). An existing foreign `pre-commit` hook is kept by prek as
-  `pre-commit.legacy` and still runs. Running it twice changes nothing. By contrast the older
+  no change; a different one is kept and reported). An existing foreign `pre-commit` hook is kept by prek, as
+  `pre-commit.legacy` for a shim and in place for a config registration, and still runs. A hook from an older
+  install (prek 0.5, with the guard the installer used to insert into the shim) is reinstalled in place. Running
+  it twice changes nothing. By contrast the older
   `make install-hooks` **overwrites** `.git/hooks/post-commit` with `cp`; use `install-prek-hooks` unless you
   want exactly that. `post-merge` and every other hook are never touched.
 - **Bypass.** `git commit --no-verify` skips the hooks. Use it only with the owner's say-so (for example
   owner-approved debt, or fixing the gate itself), never to get a new violation past the ratchet; CI runs the
   same check as a required check and will fail the PR anyway.
-- **Uninstall.** `make uninstall-prek-hooks` removes prek's pre-commit shim (restoring a legacy hook, if
-  any) and removes `post-commit` only if it is byte-identical to the repository's reindex hook.
+- **Uninstall.** `make uninstall-prek-hooks` removes prek's pre-commit hook in either form (restoring a legacy
+  hook, if any), the `prek-guard` launcher it wrote, and `post-commit` only if it is byte-identical to the
+  repository's reindex hook.
 - **Verify in a scratch clone, never here.** To try the hooks, `git clone --no-hardlinks` the repository into a
   scratch directory and run the installer there (`python3 -m codebase.hooks.install_git_hooks install --repo <clone>`);
   installing in the main checkout changes the shared hooks of every session on the machine.

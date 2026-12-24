@@ -1,0 +1,11 @@
+{"ts":"2026-12-24T04:11:40.920033Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/install_git_hooks.py","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:12:31.661241Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/install_git_hooks.py","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:12:57.172043Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/install_git_hooks.py","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:13:09.132368Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/install_git_hooks.py","basis":"path","attempt":true}
+{"ts":"2026-12-24T04:14:36.212792Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:14:50.920947Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/install_git_hooks.py","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:15:05.276671Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/install_git_hooks.py","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:15:11.297343Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"tools/hooks/post-commit-reindex.sh","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:15:11.297343Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"tools/hooks/","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:15:11.297343Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/install_git_hooks.py","basis":"mention","attempt":true}
+{"ts":"2026-12-24T04:16:42.933590Z","event":"governing_edit_attempt","seat":"codebase-implementer","path":"codebase/hooks/install_git_hooks.py","basis":"mention","attempt":true}
