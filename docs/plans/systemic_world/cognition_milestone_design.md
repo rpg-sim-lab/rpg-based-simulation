@@ -650,6 +650,8 @@ Order on main: self_model :196 → … combat :324 → evolution :383 → strate
 `end_cognition_on_death(stored, staged, removed, tick)` is a pure function like `end_live_on_death` (strategic.py:572). It overlays the same tick's staged ambitions, plans and body_beliefs (a staged record wins by id) minus the removed ids, then removes all of them in the lifecycle death update. A record staged by strategic :400 in the death tick can't survive the death.
 
 ### 15.6 Flags, revert and slices (review 15)
+**Replaced by the owner on 2026-12-24 (#1093 8024911069): the cognition slices ship without off switches.** No ENABLE_COG_* flag is built. Revert means a git revert of the slice's PR. The table below is history.
+
 Each behaviour slice ships behind its own default-OFF flag in feature_flags.py. Revert = the flag off. Each flag is switched ON on main only by the owner, after its measured read.
 
 | Slice | Flag (default OFF) | Revert |

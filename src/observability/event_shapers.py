@@ -59,9 +59,8 @@ class EventShaper(Protocol):
 # Real mechanics-bible modifier order (docs/mechanics/02_combat_laws.md §2), used as the
 # deterministic tie-break when multiple tactical modifiers are simultaneously active on the
 # same attack -- TCK-20260809-COMBAT-TACTICAL-VARIETY-SCORER-GAP-FIX. Deliberately excludes
-# FINAL_ATK_MULT/FINAL_DEF_MULT (aggregate multipliers, not a discrete condition),
-# REWARD_SOURCE/REWARD_CATEGORY (reward classification), and WOUND_INFLICTED (wound tracking) --
-# all real CombatUpdate.trace keys, none a "tactical modifier" in the mechanics-bible sense.
+# FINAL_ATK_MULT/FINAL_DEF_MULT (aggregate multipliers, not a discrete condition) and
+# WOUND_INFLICTED (wound tracking) -- all real CombatUpdate.trace keys, none a "tactical modifier" in the mechanics-bible sense.
 _TACTICAL_MODIFIER_ORDER = (
     "HIGH_GROUND", "FLANKING", "SURROUNDED", "COVER_REDUCTION",
     "SHATTER", "EXHAUSTION", "STAMINA_EXHAUSTION", "BOND_SYNERGY",

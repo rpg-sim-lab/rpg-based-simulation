@@ -33,7 +33,7 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 
 ## Scope
 Children in build order (design §9), each with its own plan:
-- FIRST (owner direction 2026-12-09, #1045 7539452891): TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS. It folds in W1's flag verdicts and topic B6, and runs before C0.
+- FIRST (owner direction 2026-12-09, #1045 7539452891): TCK-20261209-COGNITION-FIRST-A-VERDICT-PASS-ON-DORMANT-FLAGS-AND-DEAD-PATHS. It folds in W1's flag verdicts and topic B6, and runs before C0. Decided #1093 8026826158 and closed; its cuts are TCK-20261224-COGNITION-CUTS-THAT-MOVE-THE-STATE-HASH-LAND-IN-ONE-PR and TCK-20261224-COGNITION-CUTS-THAT-LEAVE-THE-STATE-HASH-ALONE, before or after the scored brain's first PR, never mixed with it.
 - C0: TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY
 - C1: TCK-20261207-COGNITION-C1-BODIES-OF-ONE-KIND-VARY-IN-ATTRIBUTES-APTITUDES-TRAITS-AND-PHYSIQUE
 - C2: TCK-20261207-COGNITION-C2-PLANS-PAUSE-FOR-PRESSING-NEEDS-AND-RESUME-AT-THEIR-STEP
@@ -73,7 +73,7 @@ Children in build order (design §9), each with its own plan:
 ## Assumptions / Open Questions
 - Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
 - Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
-- Behaviour ships behind its default-OFF flag (design §15.6). Only the owner switches it ON on main, after a measured read.
+- **No off switch** (owner #1093 8024911069, 2026-12-24): every slice ships without a default-OFF flag. A broken step is fixed forward or reverted in git. This replaces design section 15.6.
 - Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
 - Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
 - Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.
@@ -85,10 +85,10 @@ Per child.
 Creatures have no lasting goals, no plan longer than 3 steps, no beliefs about others and no growth loop.
 
 ## Approach
-Seven slices behind default-OFF flags.
+Seven slices, with no off switches.
 
 ## Revert Path
-Per child (flag off, or git revert for C0).
+Per child: revert its PR.
 
 ## Implementation Notes
 - 2026-12-12 (lane B, read): SimQ INFORMATION rewards `decision_diverged_by_belief` at weight 30, about 96% of that pillar's positive volume on the 55f37f799 runs. The event means one body holds a vague or exhausted lead while on a project that is not about information. Decide in this milestone whether that deserves a reward, and what good use of information should score instead.

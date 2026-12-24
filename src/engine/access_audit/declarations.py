@@ -57,6 +57,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("movement_routing", "src.engine.pipeline_phases.movement:MovementPhase.route_movement_intent", ('entities',), ('eu:new_position', 'eu:moved_this_tick', 'eu:navigation'), "phase_graph", True)),
     # world_time still read via select_candidate(state=) -> appraisal is_night; outside the entry-only scan
     _d(("combat_engagement", "src.domains.combat_engagement.phase:CombatEngagementPhase.apply", ('entities', 'tick'), ('eu:combat', 'eu:strategic', 'eu:cognition_bundle_set', 'eu:property_updates'), "feasibility_review_s2", False)),
+    _d(("danger_reports", "src.engine.danger_reports:DangerReportPhase.apply", ('entities',), ('eu:cognition_bundle_set',), "first_pass", True)),
     _d(("interaction_routing", "src.engine.pipeline_phases.interactions:InteractionPhase.route_interaction_intent", ('entities',), ('eu:interaction',), "phase_graph", True)),
     _d(("interaction_enforcement", "src.engine.interaction:InteractionSystem.enforce", ('chests', 'corpses', 'entities', 'ground_items', 'resource_nodes', 'tick'), ('eu:inventory', 'eu:social', 'su:resource_updates', 'su:node_updates'), "phase_graph", True)),
     _d(("building_sabotage", "src.engine.sabotage:BuildingSabotageSystem.resolve", ('entities',), ('su:building_updates', 'eu:social'), "phase_graph", False)),

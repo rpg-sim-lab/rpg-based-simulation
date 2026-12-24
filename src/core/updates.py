@@ -707,7 +707,7 @@ class StateUpdate:
         return replace(self, **kwargs)
 
     def replay_form(self) -> StateUpdate:
-        """The copy of this update that is written to the replay stream: no wall-clock value and no live timeline, so two runs of one world and seed write the same bytes (at one PYTHONHASHSEED: string sets are written in hash order).
+        """The copy of this update that is written to the replay stream: no wall-clock value and no live timeline, so two runs of one world and seed write the same bytes (at any PYTHONHASHSEED: `ReplaySink` writes a set sorted).
 
         `sub_phase_costs` is emptied and the keys in WALL_CLOCK_METRIC_KEYS are dropped from `metric_counters`; counts stay. Each added entity is a copy with
         its own empty `timeline` (`EntityState.__post_init__` makes it): the live one is shared with the committed entity, the kernel appends events with a

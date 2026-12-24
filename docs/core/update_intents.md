@@ -199,7 +199,7 @@ Cross-reference: `docs/engine/authoritative_apply_contract.md` (apply-path inter
 |---|---|
 | `tests/perf/test_dirty_set_integrity.py` | `DirtySet.from_update()` correctly derives dirty flags from `StateUpdate` content |
 | `tests/integration/pipeline/test_authoritative_apply.py` | `apply_generation()` isolation (prior state not mutated), determinism, resource delta correctness |
-| `tests/integration/pipeline/test_phase5_idempotency.py` | Exactly-once transaction processing via `processed_transaction_ids` |
+| `tests/integration/pipeline/test_resource_and_quest_reward_idempotency.py` | Exactly-once transaction processing via `processed_transaction_ids` |
 | `tests/perf/test_apply_compaction_perf.py` | `StateUpdate.compact()` behavior under load |
 | `tests/architecture/test_phase18_import_boundaries.py` | `src/core/` never imports `src/domains/`; layer isolation |
 

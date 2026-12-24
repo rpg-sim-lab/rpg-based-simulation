@@ -1,7 +1,7 @@
 """codebase/structure/importlinter.toml: the import-linter config, with its `layers` contract generated.
 
 The layer order comes from `codebase/structure/package_registry.jsonl` (each row's `layer`) and the
-current violations are carried as `ignore_imports` from `codebase/structure/import_layers_baseline.txt`
+current violations are carried as `ignored_imports` from `codebase/structure/import_layers_baseline.txt`
 (one `importer -> imported` module pair per line, sorted). Only the block between the two marker
 comments in the config is generated; the root packages, flags and the other contracts are hand-edited.
 `ci` is the blocking CI step (TCK-20261005-IMPORT-LINTER-FLIP-AND-TEST-RETIREMENT); `advisory` never fails and is for local use.
@@ -68,10 +68,10 @@ def layer_packages(rows: Sequence[dict]) -> list[tuple[str, list[str]]]:
 def render_block(rows: Sequence[dict], baseline: Sequence[str]) -> str:
     """The generated text, markers included, ending with a newline."""
     lines = [BEGIN_MARKER, "[[tool.importlinter.contracts]]", 'id = "layers"', 'name = "Registry layer order"']
-    lines += ['type = "layers"', 'unmatched_ignore_imports_alerting = "warn"', "layers = ["]
+    lines += ['type = "layers"', 'unmatched_ignored_imports_alerting = "warn"', "layers = ["]
     for layer, packages in layer_packages(rows):
         lines.append(f'    "{" : ".join(f"src.{package}" for package in packages)}",  # {layer}')
-    lines += ["]", "ignore_imports = ["]
+    lines += ["]", "ignored_imports = ["]
     lines += [f'    "{pair}",' for pair in baseline]
     lines += ["]", END_MARKER]
     return "\n".join(lines) + "\n"
@@ -205,7 +205,7 @@ class Report:
 
     summary: str
     broken: dict[str, list[str]]  # contract name -> its `importer -> imported (l.N)` entries
-    stale: int  # `ignore_imports` entries that no longer match anything
+    stale: int  # `ignored_imports` entries that no longer match anything
     stale_block: bool  # the generated `layers` block differs from the registry and baseline
     could_not_run: bool
     stale_entries: tuple[str, ...] = ()  # each stale pair with where to delete it: `a -> b (file l.N)`
@@ -290,7 +290,7 @@ def run_ci(root: Path, lint_imports: str, summary_out: Path | None, annotate: bo
         for entry in report.stale_entries:
             print(_annotation(f"::error::import contracts: stale ignored import `{entry}`: delete the line, then run `python3 -m codebase.structure.import_contracts`"))
         if report.stale > len(report.stale_entries):
-            print(f"::error::import contracts: {report.stale} stale ignored import(s): remove the `ignore_imports` entries that no longer match")
+            print(f"::error::import contracts: {report.stale} stale ignored import(s): remove the `ignored_imports` entries that no longer match")
         if report.stale_block:
             print("::error::import contracts: the generated `layers` block is out of date: run `python3 -m codebase.structure.import_contracts`")
         if report.could_not_run:

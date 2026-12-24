@@ -43,7 +43,7 @@ Use whichever path is available:
 2. For promising matches, check `agent-working/stored_artifacts/{ticket_id}/` for investigation.md and plan.md. Join by ticket_id — the folder name is the ticket ID. Also consider whether the candidate ticket's own frontmatter `tags` overlap with candidate Subsystem/Topic tags for the current ticket — a lightweight supplementary check, not a new file-scan mechanism (this path has no registry to query, so it cannot replicate `filter_registry`).
 3. Do not read every file in `agent-working/stored_artifacts/` — only the ones matched from `agent-working/tickets/done/`.
 
-## Output 1 — `agent-working/staging_artifacts/{ticket_id}/investigation.md`
+## Output 1 — `agent-working/stored_artifacts/{ticket_id}/investigation.md`
 
 Each output file must begin with a YAML frontmatter block before the `# Investigation —` heading:
 
@@ -175,7 +175,7 @@ If an open question blocks the implementation, flag it — do not assume an answ
 Specific things in this area that are easy to accidentally break or scope-creep into.
 ```
 
-## Output 2 — `agent-working/staging_artifacts/{ticket_id}/test_plan.md`
+## Output 2 — `agent-working/stored_artifacts/{ticket_id}/test_plan.md`
 
 Each output file must begin with a YAML frontmatter block before the `# Test Plan —` heading:
 

@@ -602,8 +602,8 @@ main `7a39acc5d` to the #407 head `77fc6bc4c` (the same `src` as the merge):
     never its own species, and for a people culture never any person (its declared `food_taboos`; item 6 stage R2 and 2.278); eating at a corpse is a typed, traceable record, and body meat
     balances against eaten, looted and decayed meat (`tests/unit/engine/test_carcass_and_meat.py`,
     `tests/unit/ai/test_hunt_steps.py`, `tests/unit/engine/test_hungry_wolf_hunts_prey_it_out_bands.py`).
-    A wolf does not take a person as prey while their kind bands tie; that is the M0 shortcut,
-    closed by milestone 1's single-appraisal child (a strict xfail names it). Herds die out with
+    A wolf does not take a healthy person as prey: their kind bands tie. It takes a badly hurt one,
+    which it judges a band weaker (`tests/mechanic_scenarios/test_hungry_wolf_meets_a_wounded_person.py`). Herds die out with
     no births (decision 67, reported, not graded).
   - **MISSING: small, edible, plant-eating animals.** The corpus has 13 species and no herbivore
     or small game, so the only creatures a wolf could hunt are people, goblins or other
@@ -878,6 +878,28 @@ others, not a reflex.
     is evicted to make room (needs a rule for which); the hunger re-choice of a way whose route
     is threatened (parked after v1: its first case was the dead); recording the gate's
     starvation check as a known red at v1 (declined).
+
+- **Amendment, a meal before an equal enemy arrives (decided by the owner, 2026-12-24, #1093
+  8026826158 decision 2; narrows "only a present threat outranks a pressing need"):**
+
+  > An enemy that is approaching but has not struck is weighed against a pressing hunger, by how
+  > strong it looks and how hurt the subject is; a starving subject may finish its meal before an
+  > equal enemy arrives, never while it is being struck.
+
+  - **What changes:** until now any threat acting on the subject came before hunger, and an enemy
+    that is only approaching counted as acting. Now only being struck always comes first. An
+    approaching enemy is weighed: a stronger one, or a wound on the subject, tips the choice to the
+    danger.
+  - **What does not change:** a threat that is merely in view still never holds back a starving
+    subject's meal (the 2026-10-19 amendment). Sleep is unchanged.
+  - **Why:** choices are made by weighing needs and dangers together, not by one kind of motive
+    always beating another (owner, #1093 7651336050). This replaces the 2026-10-19 amendment's
+    refusal of "a magnitude weighing inside the goal scores", for danger against hunger only.
+  - **Engineering, not this Rule:** the scale, the weights and how strength is judged.
+  - Kind-neutral: decided from the subject's own condition and its appraisal, never from a kind.
+  - **Alternative not taken:** any approaching enemy comes first, however weak or far.
+  - **Repository evidence: NOT YET SUPPORTED.** It lands as a rule first. Its implementation is the
+    first slice of TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA.
 
 - **Amendment, providing for a coming need (decided by the owner directly, 2026-10-09; row 55 of
   the memo):**

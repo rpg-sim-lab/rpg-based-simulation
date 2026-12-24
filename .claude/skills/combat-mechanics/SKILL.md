@@ -74,13 +74,14 @@ Applied to base `Atk`/`Def` before damage calculation:
 Source: §3-5.
 - **Durability decay** (per engagement): Attacker `-1.0` to `MAIN_HAND`; Defender `-0.5` to
   `HEAD`, `TORSO`, `LEGS`. Broken (0 durability) equipment provides zero stat bonuses.
-- **Kill rewards**: Monster target → `LVL*10` XP / `LVL*5` gold. Hero target → `LVL*20` XP /
-  `LVL*50` gold. **Hero's Journey**: Generation 1-3 → rebirth (Generation increments) on defeat;
-  Generation 4 → permadeath, permanently removed.
-- **Wound infliction**: `is_wound = damage > (defender.max_hp * 0.25) and defender.alive`. Type
-  `SLASH` for Hero attackers, `CRUSH` otherwise. Severity `damage / defender.max_hp`. Penalty −5
-  ATK/−5 DEF while active. On heal: 30% chance of a permanent scar
-  (`scar_penalty = wound_penalty * 0.3`).
+- **Kill rewards** (§4): any legal kill pays the killer `kill_xp_bonus × factor(victim, killer)` XP,
+  read from level and species power band, never from a role (formula and values: ch.1 §5 "Combat
+  Experience"). No kill creates coin; the dead body's own coin is looted.
+- **Death** (§4): no role is exempt. 0 HP is `KILL` (lethal attack) or terminal `DEFEAT` (non-lethal
+  attack), both final deaths. There is no rebirth and no generation counter.
+- **Wound infliction** (§5): `is_wound = damage > (defender.max_hp * 0.25) and defender.alive`.
+  Severity `min(1.0, damage / defender.max_hp)`. The type and the penalties come from severity, never
+  from the attacker's role (values: §5). Wounds are permanent: no code path heals one or makes a scar.
 
 ## Area of Effect (AoE)
 
@@ -110,6 +111,6 @@ kill."
 ## Debugging — Real Test Paths
 
 `tests/unit/combat/test_direct_combat_outcomes.py` (damage formula, core resolution),
-`test_combat_rewards.py` (kill rewards, Hero's Journey), `test_aoe_splash.py` (AoE logic),
+`test_kill_xp_sites.py` (kill rewards), `test_aoe_splash.py` (AoE logic),
 `test_engagement_behavior.py` (pre-combat assessment / `CombatPosture`), `test_combat_matrix.py`,
 `test_anti_stalemate.py`.

@@ -96,9 +96,9 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
   legal (`tests/unit/engine/test_wild_creature_regarded_by_appraisal.py`). A hungry wolf regards
   the herd as prey and a sated one does not
   (`tests/unit/engine/test_hungry_wolf_hunts_prey_it_out_bands.py`). A wolf spawned at runtime (a lair, a camp) is a wild creature exactly as a compiled one is, so
-  its fights with a hero are decided by appraisal in both directions, never by the faction verdict (2.216). **Still open:**
-  - A wolf and a person tie in kind bands, so in M0 a wolf never takes a person as prey (a strict
-    xfail names milestone 1's single-appraisal child).
+  its fights with a hero are decided by appraisal in both directions, never by the faction verdict (2.216).
+  A wolf and a healthy person tie in kind bands, so it leaves the person alone; a badly hurt one is judged a band
+  weaker, and a hungry wolf attacks it (`tests/mechanic_scenarios/test_hungry_wolf_meets_a_wounded_person.py`). **Still open:**
   - Monster factions keep faction hostility until the code step of TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS lands. The accepted rule (CONFLICT-05, owner 2026-11-19, #715 6985558474) regards a monster kind by its declared reason to fight; faction hostility remains a reason to fight only between people-kinds.
   - **Still CONFLICTING for people after hunting (rpg-planner's read of `origin/main`,
     2026-10-09):** pursuit and intercept start from membership in the hostile list alone
@@ -247,7 +247,8 @@ was declared without any Rule on when a fighter accepts it.
 - **What still moves a fighter:** flight from a present threat (AGENCY-07, which already counts
   an adjacent hostile for a cautious subject), the panic retreat at low health, pursuit of a
   target that is not adjacent, or a goal that genuinely outranks the fight. A pressing need does
-  not: SURV-07 keeps a present threat above it.
+  not while the fighter is being struck: SURV-07 keeps that above it. An enemy that has not struck
+  is weighed against hunger (SURV-07's 2026-12-24 amendment).
 - **A long exchange of blows is not a stalemate.** The stall breaker exists for chase and kite
   loops (COMB-274..276). While a perceived hostile stands adjacent and the subject is fighting
   it, the breaker does not send the subject wandering.
@@ -573,7 +574,8 @@ evidence for this same inherited entry.
   Organizations / factions (`organizations.md`; the faction catalog's hostility law)
 - CONFLICT-04 → Agency/Decision (AGENCY-01/02/07, Batch 06: a step is a chosen action; flight
   is the decided way out), Movement/Navigation (MOV-07: orthogonal adjacency), Survival
-  (SURV-07: a present threat outranks a need); AGENCY-07's 2026-11-22 amendment "flight holds
+  (SURV-07: a present threat outranks a need, and its 2026-12-24 amendment on an approaching
+  enemy); AGENCY-07's 2026-11-22 amendment "flight holds
   once decided"
 - Inherited perception/knowledge entry (formerly CONFLICT-02) → Perception (PERC-01, KNOW-01,
   Batch 06), Agency/Decision (AGENCY-01/02, Batch 06), Capability/Progression
