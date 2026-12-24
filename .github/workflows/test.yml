@@ -991,8 +991,8 @@ jobs:
     # to 30 s. Worst case 262 + 30 = 292 s; 2 x that = 585 s, so 10 minutes. Both arms measured in that run (perf-tripwire artifact).
     # TCK-20261224-THE-PERF-CERT-ARENA-JOB-REACHES-ITS-TIME-CAP-BECAUSE-OF-THE-SCENARIOS: the job outgrew that cap. On 2026-12-24 finished runs took 381 to 587 s;
     # run 51587938202 was cancelled at 610 s (test step 523 s, tripwire 45 s); push run 51581710604 spent 376 s in the one serial test step (521 tests run). The
-    # mechanic scenarios now run in their own parallel step. 15 minutes covers the runs until that step is measured on main; then the cap is set to twice the new
-    # p95, at most 15.
+    # mechanic scenarios now run in their own parallel step. The first parallel run (51600137704): job 392 s, serial step 104 s, scenarios 192 s. 15 minutes is temporary: TCK-20261224-THE-PERF-CERT-ARENA-JOB-CAP-IS-SET-FROM-THE-PARALLEL-RUNS-ON-MAIN
+    # takes the raise back after 20 finished runs on main (cap = twice the new p95, at most 15).
     timeout-minutes: 15
     needs: [changed-files, resync-gate]
     if: ${{ !cancelled() && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_perf_cert_arena == 'true') && (needs.changed-files.result != 'success' || needs.changed-files.outputs.run_code_lanes == 'true') && (needs.resync-gate.result != 'success' || needs.resync-gate.outputs.pr_content_unchanged != 'true') }}
