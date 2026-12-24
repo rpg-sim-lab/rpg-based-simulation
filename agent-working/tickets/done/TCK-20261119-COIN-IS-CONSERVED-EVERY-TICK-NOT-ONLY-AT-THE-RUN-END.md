@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261119-COIN-IS-CONSERVED-EVERY-TICK-NOT-ONLY-AT-THE-RUN-END
-phase: inprogress
+phase: done
 date: 2026-11-19
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A per-tick coin-conservation Hard Law check: total_coin(after) - total_coin(before) - declared == 0 every tick, so any phase's coin leak is caught when it happens (V6 moved from the run's end to every tick)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -57,6 +57,7 @@ So: a HardLawMonitor invariant every tick, total_coin(after) - total_coin(before
 ## Related Tickets
 - TCK-20261118-A-SERVICE-PAYMENT-WITH-NO-PAYEE-DESTROYS-COIN (the P0)
 - TCK-20261119-RECRUIT-CHEST-AND-CRAFTING-COSTS-DEBIT-THE-PAYER-WITH-NO-PAYEE (the sibling P1)
+- TCK-20261224-A-BODY-THAT-PAYS-AND-DIES-ON-ONE-TICK-LEAVES-ITS-HEIR-COIN-IT-NO-LONGER-HAS (filed here)
 
 ## Related Docs
 - docs/mechanics/03_economic_laws.md (conservation), docs/observability/ (hard laws)
@@ -87,11 +88,14 @@ Revert the commit. Nothing durable is written, and no other code reads the new t
 ## Implementation Notes
 - Built in the run ledger, not in the hard-law monitor (planner's decision). The ledger already added up the coin once a tick, so the cost does not change: 7 to 8 microseconds a tick, measured on two worlds with 30 and 55 bodies.
 - Scope 2, can a coin writer outside the resolver cut a resolved payment? No. The resolver reads the purse after such a debit and refuses what is left over. A test pins it with a purse that pays both and a purse that pays one.
-- That test shows a real loss: with `ENABLE_INFORMATION_INTENT_EXECUTION` on (off by default), a priced question takes 5 gold that nobody receives. Added to TCK-20261130-A-PAID-INFORMATION-PURCHASE-CHARGES-NOBODY-BECAUSE-ITS-SOURCE-IS-A-BODY-NOT-A-BUILDING, not fixed here.
+- A payment can still be cut by a second resolver pass (found by the independent review). A body that pays and dies on one tick leaves its heir the coin it held when the tick began, so the world gains the price. The per-tick check names that tick. Filed as TCK-20261224-A-BODY-THAT-PAYS-AND-DIES-ON-ONE-TICK-LEAVES-ITS-HEIR-COIN-IT-NO-LONGER-HAS.
+- On main, a corpse looted on the tick it decays pays its coin twice. PR #1305 already fixes that: the same scene gives +9 coin on main and 0 on its branch.
+- The test also shows a loss that main has today: with `ENABLE_INFORMATION_INTENT_EXECUTION` on (off by default, on in the profile `urban_political_selfmodel_execution_probe`), a priced question takes 5 gold that nobody receives. Added to TCK-20261130-A-PAID-INFORMATION-PURCHASE-CHARGES-NOBODY-BECAUSE-ITS-SOURCE-IS-A-BODY-NOT-A-BUILDING, not fixed here.
 - The gate-world runs in the acceptance criteria were not made (planner's decision, #1093 8024911069: full-world runs happen on main). Two short runs instead: `urban_political` 400 ticks and `frontier_living_world` 200 ticks, seed 42, no leaking tick.
 - The new per-tick record also helps TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED: the next run that loses coin names its tick.
 
 ## Test Summary
+- Independent review: no defect in the check; one false conclusion corrected (above).
 - Unit, run ledger: two leaks that cancel out are both counted; an added body's purse is not a leak; a leak is named on its own tick; only the first five are kept.
 - Unit, metrics: V6 fails on leaking ticks even when the run ends where it began; an old tally keeps the old check.
 - Real kernel: coin added on tick 3 and removed on tick 5 by a phase outside the resolver; V6 names both ticks and amounts. Control: no leak, no violation.

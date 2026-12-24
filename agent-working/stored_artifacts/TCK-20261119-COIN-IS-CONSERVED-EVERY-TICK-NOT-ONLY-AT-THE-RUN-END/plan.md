@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 artifact_type: plan
 ticket_id: TCK-20261119-COIN-IS-CONSERVED-EVERY-TICK-NOT-ONLY-AT-THE-RUN-END
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---

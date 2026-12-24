@@ -1,5 +1,5 @@
-"""A purse never drops below 0 when an update is applied, so two debits on one tick could take less than was credited. They do not: the resolver reads the purse after a
-debit written outside it, and refuses what is left over. The one such writer is a priced question (behind a flag that is off by default); the coin it takes reaches nobody."""
+"""A purse never drops below 0 when an update is applied, so two debits on one tick could take less than was credited. A debit written outside the resolver does not
+do that: the resolver reads the purse after it, and refuses what is left over. The one such writer is a priced question (behind a flag that is off by default); the coin it takes reaches nobody."""
 from __future__ import annotations
 
 from dataclasses import replace

@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 artifact_type: investigation
 ticket_id: TCK-20261119-COIN-IS-CONSERVED-EVERY-TICK-NOT-ONLY-AT-THE-RUN-END
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -22,5 +22,6 @@ tags: []
 | 10 | 0 | 5 | -5 |
 | 5 | 0 | 0 (meal refused) | -5 |
 
-- So the resolver's payment is never cut, but the question's price is destroyed.
+- So a debit written outside the resolver never cuts a payment, but the question's price is destroyed.
+- A second resolver pass can: a body with 10 gold buys a meal for 5 and dies on that tick. The inn gets 5, the heir gets 10, and the world gains 5. Without the meal the world gains nothing. Filed as TCK-20261224-A-BODY-THAT-PAYS-AND-DIES-ON-ONE-TICK-LEAVES-ITS-HEIR-COIN-IT-NO-LONGER-HAS.
 - The other direct writers (debts and upkeep in the town phase) credit a purse and debit the treasury by the same amount.
