@@ -4,7 +4,7 @@ layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261224-RENAME-TEST-PHASE-FILES-IN-INTEGRATION-PERF-ARCHITECTURE-AND-THE-REST
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Rename the second group of test_phase files: integration, certification, architecture, perf and the rest
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
