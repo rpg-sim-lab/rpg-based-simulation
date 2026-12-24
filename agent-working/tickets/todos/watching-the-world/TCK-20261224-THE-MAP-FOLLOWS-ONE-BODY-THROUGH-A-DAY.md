@@ -33,6 +33,8 @@ R1
 files 5; src 0; layers 1
 
 ## Request Summary
+Hold (#1093 8028516695): frontend work slows until rendering is decided. This ticket is on hold completely.
+
 Child 4 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRONICLE. Sites were read on main 99249d9f9 by a survey (inspected, nothing run). Confirm each against a live server first.
 
 ## Scope
