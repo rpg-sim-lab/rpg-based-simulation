@@ -1,16 +1,18 @@
 """Compare a daily batch with the last good one and list what it shows (owner #1093 8024911069). Standard library only.
 
 A side is one or more batch summaries (``nightly-batch/v1``). Deaths, extinctions and person-days are lists, read once per milestone; none of them
-alarms. The alarms need no comparison: a cell that crashed, a person eating from a person's body, a hard-law ERROR. A cell that did not run reads
-"not run", never zero, and the report is red.
+alarms. The alarms need no comparison: a cell that crashed, a person eating from a person's body, a hard-law ERROR, and those of
+``nightly_batch_checks`` (a broken hard rule, a hash-seed difference). A cell that did not run reads "not run", never zero, and the report is red.
 """
 from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from tools.test_architecture import nightly_batch_checks
+
 SCHEMA = "nightly-batch/v1"
 REMOVED = "REMOVED"
-NOT_COMPARED = ("wall_seconds",)  # how long the runner took, not what the simulation did
+NOT_COMPARED = ("wall_seconds", "compute_seconds")  # how long the runner took, not what the simulation did
 
 Side = Sequence[Mapping[str, Any]]
 
@@ -199,21 +201,24 @@ def detail_lines(new: Side, name: str, ref: Side) -> List[str]:
     return lines
 
 
-def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = (), known: Optional[Mapping[str, Mapping[str, Any]]] = None) -> Dict[str, Any]:
-    """``alarm``: a defect. ``red``: an alarm, a cell not run or a reference that should be there and is not (``problems``)."""
-    alarms = defects(new)
+def report(new: Side, references: Mapping[str, Side], problems: Sequence[str] = (), known: Optional[Mapping[str, Mapping[str, Any]]] = None,
+           known_breaks: Optional[nightly_batch_checks.Known] = None) -> Dict[str, Any]:
+    """``alarm``: a defect. ``red``: an alarm, a cell not run, a check not read or a reference that should be there and is not (``problems``)."""
+    checks = nightly_batch_checks.evaluate(new, references, known_breaks or {})
+    alarms = defects(new) + checks.alarms
     missing = not_run(new)
-    red = bool(alarms or missing or problems)
+    red = bool(alarms or missing or checks.not_read or problems)
     compared = ", ".join(references) or ("nothing" if problems else "nothing to compare with yet")
     lines = [f"## Daily batch: {'RED' if red else 'green'} (head `{new[0]['sha']}`)", f"Compared against: {compared}"]
-    for title, items in (("Alarms", alarms), ("Not run", missing), ("Reference problems", problems)):
+    for title, items in (("Alarms", alarms), ("Not run", missing), ("Not read", checks.not_read), ("Reference problems", problems)):
         lines += [f"### {title}"] + [f"- {item}" for item in items] if items else []
     lines += ["### Deaths, extinctions and person-days (listed; reviewed once per milestone)"] + cell_table(new)
     lines += (["### Known losses"] + known_loss_lines(known)) if known else []
     pairs = new_pair_lines(new, list(references.values()))
     lines += (["### New person pairs (read by hand)"] + [f"- {item}" for item in pairs]) if pairs else []
+    lines += checks.lines
     lines += ["### This batch"] + side_facts(new)
     for name, ref in references.items():
         lines += detail_lines(new, name, ref)
         lines.append(f"- humans outside bandit_company under half, reference {name}: " + ", ".join(f"{world} {townspeople_halved(ref, world)}" for world in worlds_of(ref)))
-    return {"alarm": bool(alarms), "red": red, "alarms": alarms, "not_run": missing, "markdown": "\n".join(lines) + "\n"}
+    return {"alarm": bool(alarms), "red": red, "alarms": alarms, "not_run": missing, "not_read": checks.not_read, "markdown": "\n".join(lines) + "\n"}
