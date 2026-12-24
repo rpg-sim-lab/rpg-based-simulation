@@ -8,20 +8,23 @@ from src.core.state import AuthoritativeState
 
 
 def items_that_left(prior: AuthoritativeState, current: AuthoritativeState, entity: Any, source: str, source_id: Any) -> List[str]:
-    """The item ids whose quantity fell on the carried stack (CARRIED_FOOD) or on the named body (CORPSE_FOOD) across the tick."""
+    """The item ids whose total quantity, summed over every stack, fell on the carried items (CARRIED_FOOD) or on the named body (CORPSE_FOOD) across
+    the tick; each id once, in the order it was first held."""
     if source == "CARRIED_FOOD":
         before, after = prior.entities[entity.id].inventory.items, entity.inventory.items
     else:
         body_before, body_after = (prior.corpses or {}).get(source_id), (current.corpses or {}).get(source_id)
         before, after = (body_before.items if body_before else []), (body_after.items if body_after else [])
-    remaining: Dict[str, float] = {}
-    for stack in after:
-        remaining[stack.item_id] = remaining.get(stack.item_id, 0.0) + stack.quantity
-    left: List[str] = []
-    for stack in before:
-        if stack.quantity > remaining.get(stack.item_id, 0.0):
-            left.append(stack.item_id)
-    return left
+    held_before, held_after = _totals(before), _totals(after)
+    return [item_id for item_id, quantity in held_before.items() if quantity > held_after.get(item_id, 0.0)]
+
+
+def _totals(stacks: Any) -> Dict[str, float]:
+    """Quantity per item id summed over the stacks, keyed in the order each id first appears."""
+    totals: Dict[str, float] = {}
+    for stack in stacks:
+        totals[stack.item_id] = totals.get(stack.item_id, 0.0) + stack.quantity
+    return totals
 
 
 def attacks(prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> Iterator[Tuple[Any, Any, str, int]]:

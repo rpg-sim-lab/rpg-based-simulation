@@ -11,6 +11,8 @@ import logging
 import gc
 from pathlib import Path
 
+# Loads data/content on import: every item value a run reads comes from there, so it must be loaded before a state is built or a tick runs.
+from src.core import registries as content_registries
 from src.engine.phases import get_authoritative_phases
 from src.core.updates import StateUpdate, EntityUpdate
 from src.core.grief_triggers import pending_grief_triggers
@@ -82,6 +84,11 @@ class Kernel:
         module_fingerprints: Optional[Dict[str, str]] = None,
         world_id: Optional[str] = None
     ) -> None:
+        # WORLD-CAT-004: warm all content singletons before the first tick so that CatalogRepository.load_all() is never
+        # triggered from inside tick_once(). A refused catalog raises here, before the kernel starts a worker or opens a file.
+        from src.content.warmup import ContentWarmupService
+        ContentWarmupService.warmup()
+
         self._stopped = False
         self._profile = profile
         self._state = state
@@ -306,14 +313,6 @@ class Kernel:
 
         self.validate(flags)
 
-        # WORLD-CAT-004: warm all content singletons before the first tick so that
-        # CatalogRepository.load_all() is never triggered from inside tick_once().
-        try:
-            from src.content.warmup import ContentWarmupService
-            ContentWarmupService.warmup()
-        except Exception as _warmup_err:
-            logger.warning("ContentWarmupService.warmup() failed (non-fatal): %s", _warmup_err)
-
         self._run_initial_placement_check()
 
     @property
@@ -362,8 +361,7 @@ class Kernel:
         if not module_fps and prov_manifest_data:
             module_fps = prov_manifest_data.get("module_fingerprints")
 
-        from src.core.registries import runtime_content_source as registries_source, catalog_fingerprint as registries_fingerprint
-        return runtime_content_source or registries_source, catalog_fp or registries_fingerprint, module_fps
+        return runtime_content_source or content_registries.runtime_content_source, catalog_fp or content_registries.catalog_fingerprint, module_fps
 
     def _init_replay(self, profile: RuntimeProfile, replay: Optional[ReplayManager], run_id: str) -> ReplayManager:
         """The injected replay manager, or a default one writing next to the run's manifest."""

@@ -26,15 +26,20 @@ Every entity can carry an `Inventory` containing items, with three dedicated equ
 > 2026-09-01):** Sections 1–2 below (`ItemTemplate`, `rarity`, `item_type`, the full weapon/armor/
 > accessory/legendary tables) describe a **legacy/aspirational V1 schema** that does not match the
 > real, currently-registered item data. The actual authoritative template is `ItemDefinition`
-> (`src/core/items.py`). Its built-in class-body default is `ItemRegistry._items` — 19 items
-> as of this writing: `iron_ore`, `wood`, `herb`, `bread`, `healing_potion`, `iron_sword`,
-> `steel_sword`, `iron_plate`, `leather_armor`, `wooden_staff`, `iron_dagger`, `wooden_club`,
-> `gold_coin`, `gold`, `ore`, `stone`, `ancient_core`, plus 2 legacy-cased aliases (`WOOD`, `ORE`). This default
-> is only a fallback, though: `ItemRegistry.bootstrap(...)` (called from
-> `src/core/registries.py` and `src/runtime/bootstrap.py` during world assembly) replaces
-> `_items` wholesale with catalog-loaded content when a real content catalog is present, so a
-> live world's actual item count and roster vary by catalog and are not fixed at 19. Regardless
-> of source (built-in default or catalog-bootstrapped), every code path that constructs an
+> (`src/core/items.py`). The file holds no table of items (it still sets
+> the attack, defence or healing number of eight items by id, over the content's): `ItemRegistry._items` is empty until `src/core/registries.py` fills it from the
+> content catalog (`data/content/world/items.yaml`), which it does when it is imported. The
+> kernel module imports it first, so a run has the content's items before its state is built.
+> `ItemRegistry.bootstrap(...)` replaces the whole table; `bootstrap({})` leaves it empty.
+> **Without a content folder** the registries fall back to the 20 items in
+> `src/core/registries.py`, whose values equal the content's; `steel_sword`, `stone`,
+> `ancient_core` and the rest are then unknown items. A kernel is not
+> built while the folder is missing or **`items.yaml` cannot be read** (limits: `docs/engine/kernel.md`)
+> (TCK-20261223-A-CATALOG-REFUSED-AT-WARMUP-STOPS-THE-KERNEL-INSTEAD-OF-A-WARNING).
+> Before TCK-20261223-THE-ITEM-CODE-HOLDS-NO-SECOND-TABLE-OF-VALUES both cases
+> gave 19 items written in the class body, with values of their own (iron ore 1 gold, not 12).
+> A process that imports the item code without the kernel or the registries knows no item at all. Regardless
+> of source (fallback rows or catalog), every code path that constructs an
 > `ItemDefinition` — both the native-object branch and the catalog/pydantic-parsing branch of
 > `ItemRegistry.bootstrap` — populates only the 7 fields below. `ItemDefinition` has **no
 > `rarity` field at all** — every `rarity`/`Rarity`/"Legendary Items" reference below is
@@ -56,7 +61,7 @@ Every entity can carry an `Inventory` containing items, with three dedicated equ
 > **Tests use the content table too.** The root `tests/conftest.py` gives every test the item table that loading
 > `data/content/` leaves, the one a command-line run has: same ids, prices and weights
 > (`tests/unit/core/test_item_table_is_the_content_table.py`). A test that needs an item the content does not have
-> declares it itself. Only `ItemRegistry.bootstrap({})` still brings back the built-in default.
+> declares it itself.
 >
 > This divergence predates and is unrelated to `ItemInstance` (Section 9 below) — it is corrected
 > here only because it is directly adjacent and could otherwise be conflated with `ItemInstance`'s

@@ -11,12 +11,6 @@ from src.engine.shop_sale import plan_sale, spare_quantity
 from tests.unit.world.test_sell_is_a_chosen_act import _world
 
 
-@pytest.fixture(autouse=True)
-def _restore_registry():
-    yield
-    ItemRegistry.bootstrap({})
-
-
 def test_a_material_the_old_list_never_named_sells_whole():
     state, ent, shop = _world([ItemStack("stone", 4), ItemStack("ancient_core", 1)])
     assert [(s.item_id, s.quantity) for s in plan_sale(state, ent, shop).items_remove] == [("stone", 4), ("ancient_core", 1)]

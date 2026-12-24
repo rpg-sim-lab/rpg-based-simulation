@@ -48,7 +48,7 @@ def _pairs() -> List[Tuple[str, Callable[[], None], Callable[[], Any], Callable[
     snap = lambda: root_conftest._SNAPSHOT  # noqa: E731
     return [
         ("item_registry", lambda: setattr(ItemRegistry, "_items", {}),
-         lambda: (ItemRegistry._items, ItemRegistry._backup_items), lambda: (snap().items, snap().backup)),
+         lambda: ItemRegistry._items, lambda: snap().items),
         ("resource_registry", lambda: setattr(ResourceRegistry, "_resources", {}),
          lambda: ResourceRegistry._resources, lambda: snap().resources),
         ("registries_item_registry", lambda: setattr(RegistriesItemRegistry, "_items", {}),
