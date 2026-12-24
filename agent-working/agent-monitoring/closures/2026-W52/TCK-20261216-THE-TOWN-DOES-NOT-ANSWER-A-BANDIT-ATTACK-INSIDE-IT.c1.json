@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6d9c776a4e433eca134aa93a6a67c3d4cd1a39fa",
+  "close_ts": "2026-12-24T08:36:41Z",
+  "closure_id": "TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT",
+    "claude-TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT-1798101397127"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "01094c04-c5f7-48f5-b5eb-80c48e214e59": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "01094c04-c5f7-48f5-b5eb-80c48e214e59"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT",
+  "tier": "standard",
+  "writer": "hand"
+}

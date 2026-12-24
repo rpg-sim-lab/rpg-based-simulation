@@ -32,6 +32,7 @@ from src.core.updates import (
 from src.domains.adventure.resolver import ObjectiveIntentResolver
 from src.engine.appraisal import perceives
 from src.engine.building_arrival import building_arrival_update
+from src.engine.danger_reports import release_held_task
 from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
 from src.engine.lodging import rest_would_lodge
 from src.engine.tactical_avoid import eat_at_hunger_corpse
@@ -154,7 +155,7 @@ def pursue_objective(state: "AuthoritativeState", entity: "EntityState", neighbo
             return None
         if _fatigue_arrival_waits(state, entity, obj, resolve, hostiles):
             return EntityUpdate(entity_id=entity.id)
-        return _reach_location_step(state, entity, project, obj, resolve)
+        return release_held_task(entity, project, obj, _reach_location_step(state, entity, project, obj, resolve))
     if obj.kind not in (ObjectiveKind.REACH_LOCATION, ObjectiveKind.DEFEAT_ENEMY):
         return _other_objective_step(state, entity, obj, neighbors, resolve)
     return None

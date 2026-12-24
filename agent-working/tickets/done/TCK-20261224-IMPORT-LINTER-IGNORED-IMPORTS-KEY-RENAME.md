@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-IMPORT-LINTER-IGNORED-IMPORTS-KEY-RENAME
-phase: open
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Rename the deprecated import-linter keys once every kit environment runs import-linter 2.18
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -74,9 +74,20 @@ Rename the keys once the venvs run 2.18.
 Revert the commit.
 
 ## Implementation Notes
+- Released by codebase-planner on 2026-12-24: lead-planner checked that the shared .venv already holds import-linter 2.18. The parked rename (2b28c05b2) was cherry-picked onto origin/main with no conflict: `ignore_imports` -> `ignored_imports` and `unmatched_ignore_imports_alerting` -> `unmatched_ignored_imports_alerting` in codebase/structure/importlinter.toml, in the layers-block generator in codebase/structure/import_contracts.py, and in tests/codebase/test_import_contracts.py.
+- Scope 2: the `Import contracts` comment in .github/workflows/test.yml now names `ignored_imports` (comment only; decision 8.11 notice sent to testing-planner).
+- Left as they are: historical plan and handoff docs under docs/plans/codebase_health/ that quote the old key as it was then, a docs_search test fixture, and the docstring of tests/architecture/test_phase19_off_mode_imports_none_of_the_four.py (testing's file; named in the notice).
 
 ## Test Summary
+- Import contracts, shared .venv import-linter 2.18: `python -m codebase.structure.import_contracts ci --lint-imports .venv/bin/lint-imports` -> 17 kept, 0 broken, no deprecation note (rc 0).
+- Per-contract comparison, lint-imports 2.18 on origin/main's config vs this branch: the same 17 contracts KEPT with the same ignored-import counts. Main also prints 8 `ignore_imports` and 17 `unmatched_ignore_imports_alerting` deprecation notes and "N warnings" per contract; the branch prints none.
+- tests/codebase/test_import_contracts.py: 34 passed. tests/architecture/test_phase19_off_mode_imports_none_of_the_four.py: 7 passed. One file at a time, each under MemoryMax=3G.
 
 ## Files Changed
+- codebase/structure/importlinter.toml
+- codebase/structure/import_contracts.py
+- tests/codebase/test_import_contracts.py
+- .github/workflows/test.yml (one comment line)
 
 ## Completion Summary
+Both deprecated keys are renamed, so import-linter 2.18 reads the contracts without deprecation notes and with identical results. import-linter 2.17 rejects the new keys: every environment that runs the contracts must be on 2.18 (the shared .venv is; u24's kit venvs were to be synced after #1260, per lead-planner). Closed by hand (hand-orchestrated).
