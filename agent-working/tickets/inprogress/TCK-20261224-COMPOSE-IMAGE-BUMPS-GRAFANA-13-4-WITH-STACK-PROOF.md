@@ -77,40 +77,72 @@ merges (the owner merges).
    claim (#715 6911759453). At start: MemAvailable >= 3.5 GB, loadavg1 < 1.5, swap flat, no pytest or measurement run
    on the host.
 
-### Disk (read on 2026-12-24, read-only)
-Docker root is `/data/docker` (overlayfs), on `/data` (`/dev/sdb1`, 99G, 79G used, 16G free, **84 %**). `/` is 78 %.
-The named volumes `platform_*` (6, 737 MB) are under the Docker root. `docker system df`: images 13.47 GB, 2.53 GB
-reclaimable (untagged older versions of these same images: grafana 2.03/2.01 GB, alloy 957/946 MB and so on); build
-cache 3.07 GB, 88 MB reclaimable.
+### Disk (revised 2026-12-24 about 11:30, read-only; lead-planner's 11:00 read and owner approval #1093 8020009663)
+Docker root is `/data/docker` (containerd image store), on `/data` (`/dev/sdb1`). At 11:30: 83 GB used, 11 GB
+available, **89 %**. `df`'s percentage is used / (used + available), so the base is about 94 GB, not the 99 GB device
+size (ext4 reserve). The first version of this section used 99 GB and understated every percentage by about 4 points.
+`/` is 78 %. The `platform_*` volumes (6, 737 MB) are under the Docker root.
 
-What the run needs:
-| item | compressed (amd64, Docker Hub) | on disk, estimate |
-|---|---|---|
-| grafana/grafana:13.4.0 | 518 MB | 2.0-2.1 GB |
-| grafana/alloy:v1.23.0 | 196 MB | 0.96 GB |
-| prom/prometheus:v3.17.0 | 119 MB | 0.39 GB |
-| redis:8.12.2-alpine | 45 MB | 0.17 GB |
-| grafana/tempo:3.1.2 | 41 MB | 0.18 GB |
-| binwiederhier/ntfy:v2.38.4 | 37 MB | 0.13 GB |
-| oliver006/redis_exporter:v1.100.0 | 5 MB | 0.02 GB |
-| **seven pulls** | **about 1.0 GB** | **about 3.9 GB** |
-| backend + ai_worker rebuild (src changed since 12-05) | | up to 1.5 GB |
-| volume growth in a 15-30 min run | | under 0.3 GB |
-| **budget** | | **about 5.5 GB** |
+**Why `docker image prune -f` frees nothing.** The old versions were pulled by digest, so they show tag `<none>` but
+are not dangling. With the containerd store an image id is its index digest, so the ids below are the same values
+`compose.yaml` pins.
 
-On-disk figures are the local sizes of the current versions; layers shared with images already present make the real
-figure lower. 79 + 5.5 = 84.5 of 99 GB is 85 %, the stop line, so the plan frees space first:
+**Keep until the proof has passed:** main's ten pins, by id: redis `5af80107c1ee`, prom/prometheus `e04987641b57`,
+ntfy `874299b207a9`, redis_exporter `2c0cdc245209`, node-exporter `7296504d4ada`, grafana `81556409ba48`, loki
+`4c86f2ad5003`, alloy `9acc2529bc1e`, docker-socket-proxy `027f9fa5ee70`, tempo `64e2fbd56d9c`. Also keep
+`platform-backend`, `platform-ai_worker` and `platform-frontend` (`latest`). **Touch no image of another project:**
+docbundle-api, postgres, caddy, testcontainers/ryuk, github-mcp-server.
 
-- **Step 0a, before the pulls:** list the untagged images (`docker images --filter dangling=true`) into
-  `$RUN/preflight.txt`, check each is an older version of a compose image (`platform-*` or the third-party images
-  above), then `docker image prune -f` (untagged images only; no `-a`, no volume, container or build-cache prune).
-  Expected gain about 2.5 GB, giving about 77 % before the pulls and about 82 % after them and the build.
-- **Start rule:** `/data` under 80 % and at least 10 GiB free after 0a. Otherwise stop and report.
-- **After pulls and build:** any filesystem at 85 % or more means the stack does not start; report.
-- **During the run:** `stack_guard.sh` with `MAX_DISK_PCT=85`, `DISK_PATHS="/ /data"`, MIN_AVAIL_MIB 1500,
+**Step 0a removes exactly these seven ids** (version from the image label, or from the `compose.yaml` commit that pinned that digest) (`docker image rm <id>` one by one, listing first; no `-f`, no prune). Each is
+an untagged older version of a compose image that no compose file on main pins and no container uses (`docker ps -a`
+shows only github-mcp-server). "Frees" counts the layers no kept image shares, worked out from `RootFS.Layers` and
+`docker history`. The total, 2.5 GB, agrees with the 2.53 GB `docker system df` calls reclaimable.
+| id (= index digest prefix) | repository | size | frees | why it is not needed |
+|---|---|---|---|---|
+| `488984b716c0` | grafana/grafana | 2.01 GB | 1,504 MB | 13.3.0 (compose.yaml at 7ff6e74d8); main pins 13.3.2 |
+| `8ab871206bd2` | grafana/alloy | 946 MB | 722 MB | v1.21.3 (7ff6e74d8); main pins v1.22.0 |
+| `71885d8cc6e4` | redis | 162 MB | 113 MB | 8.10.3 (`REDIS_VERSION` env; 4226f3bfc); main pins 8.12.0 (#1066) |
+| `1875ddcf815c` | binwiederhier/ntfy | 124 MB | 87 MB | v2.37.2 (image label; 4226f3bfc); main pins v2.38.3 |
+| `1f5038b54f06` | tecnativa/docker-socket-proxy | 65.8 MB | 45 MB | v0.5.0 (image label; 7ff6e74d8); main pins 3.4 (#1002) |
+| `1b4e4438faca` | prom/node-exporter | 41 MB | 28 MB | v1.12.1 (7f2b87b37); main pins v1.13.1 |
+| `f5f903fbe775` | oliver006/redis_exporter | 15.9 MB | 11 MB | v1.97.0 (image label; 4226f3bfc); main pins v1.99.0 |
+| **total** | | | **about 2.5 GB** | |
+
+The containerd store may also keep the compressed blobs of these images. Removing them can free up to about 0.8 GB
+more, but that is not counted. The implementer records `df` before and after.
+
+**What the run adds:** about 1.0 GB compressed for the seven pulls; about 3.9 GB unpacked at most (layers shared with
+the kept versions make it less), plus the compressed blobs; backend and ai_worker rebuilt with new `src/` (and
+`uv.lock`, if #1259 has merged) at about 0.7 GB; volume growth under 0.3 GB. **Budget: about 6 GB.**
+
+**Arithmetic, base 94 GB:**
+- Today: 83 GB used, 89 %. After step 0a: about 80.5 GB, about 86 %.
+- **Start rule:** at most 73.9 GB used (79 %) at the start, so that start + 6 GB stays under the 85 % stop line
+  (79.9 GB). That also meets the earlier "under 80 % and at least 10 GiB free".
+- **Missing after step 0a: about 6.5 GB** (about 5.5 GB if the compressed blobs come back). lead-planner looks for
+  it on the host side.
+- Platform-side candidates, **not in the owner's approval** (each needs its own yes):
+  - the build cache, 3.07 GB, all reclaimable (`docker builder prune`). The rebuild then runs cold, which costs time,
+    not correctness.
+  - `rpg-based-simulation-backend:latest` (`685e7f906e2d`, 5 weeks old, the old directory-named project, frees about
+    360 MB).
+  - `grafana/loki:3.7.9` (`0db216b630ae`, tagged, older than the pinned 3.7.11, frees about 163 MB).
+  - Together: about 3.6 GB.
+- Skipping the backend rebuild (running the 2-week-old `platform-backend`) saves about 0.7 GB. It is not proposed:
+  the run should exercise the backend image that ships.
+
+**Other disk rules:**
+- After pulls and build: any filesystem at 85 % or more means the stack does not start; report.
+- During the run: `stack_guard.sh` with `MAX_DISK_PCT=85`, `DISK_PATHS="/ /data"`, MIN_AVAIL_MIB 1500,
   MAX_SWAP_MIB 7500.
-- **After the run (step 10):** the replaced versions (grafana 13.3.2, alloy 1.22.0 and the rest) are untagged by the
-  pulls. Run `docker image prune -f` again and record `df`. This returns about 3.9 GB, leaving `/data` near 80 %.
+
+**Step 10, only after all checks pass:** remove main's previous pins that this PR replaces, by id, listing first:
+grafana `81556409ba48`, alloy `9acc2529bc1e`, prometheus `e04987641b57`, redis `5af80107c1ee`, tempo `64e2fbd56d9c`,
+ntfy `874299b207a9`, redis_exporter `2c0cdc245209`. Also remove the backend and ai_worker images that the rebuild
+left untagged (their ids from `build.txt`). Keep loki, node-exporter and docker-socket-proxy, which are unchanged.
+- Frees about 3 GB (the implementer records the measured value).
+- If a check fails, nothing is removed in step 10: the old pins stay for the revert.
+- A later run of main's old pins would pull them again by digest.
 
 ### Steps
 Scripts: copy the 12-04 kit (`agent-working/stored_artifacts/TCK-20261204-COMPOSE-IMAGE-BUMPS-REDIS-8-12-WITH-STACK-PROOF/run-plan/`:
@@ -127,8 +159,10 @@ frontend image.
    `grafana_admin_password` (new), plus an empty `ntfy_topic` and an empty `ntfy_token` so compose parses (Grafana's
    guard refuses to start on either while empty; step 6 fills both), mode 644. Symlink the worktree's
    `docker/secrets -> $SECRETS` (gitignored). Contents are never printed, never on argv, never copied into the repo.
-   0a. Image prune as in Disk above. Copy the untagged-image listing (repository, id, size, created) into this
-   ticket's Implementation Notes before the prune (lead-planner, 2026-12-24).
+   0a. Remove the seven ids in Disk above, one `docker image rm <id>` each, after recording
+   `docker images --digests` and `docker ps -a` in `$RUN/preflight.txt` and copying the seven rows into Implementation
+   Notes. If an id is missing, has a tag, or is used by a container, skip it and say so. `df` after into
+   `preflight.txt`. **Start only if `/data` is at most 79 %** (73.9 GB of 94); otherwise stop and report.
 1. Prove `tools/loadtest/stack_guard.sh` in dry mode: a memory `WOULD DOWN` and a disk `WOULD DOWN`
    (`MAX_DISK_PCT=1 DISK_PATHS=/data`), as on 12-04.
 2. `$DC pull` of the seven bumped images plus loki, node-exporter and docker-socket-proxy (unchanged, already local)
@@ -166,7 +200,7 @@ frontend image.
 9. At 15 minutes (never past 30): stop the sampler, `mem_summary.py` into `memory_summary.txt` (check 7),
    `$DC down` without `-v`, scoped to project `platform`, stop the guard, `df` and `docker volume ls` into
    `end_state.txt`. Remove the `docker/secrets` symlink; `$SECRETS` stays.
-10. Post-run image prune (Disk above), `df` into `end_state.txt`. Write the record, update the comments.
+10. Only if every check passed: remove the step-10 ids in Disk above, one at a time, then `df` into `end_state.txt`. Write the record, update the comments.
 
 ### Checks (each labelled observed or validated in the record)
 1. Running image ids equal the seven pinned digests (plus the three unchanged ones).
