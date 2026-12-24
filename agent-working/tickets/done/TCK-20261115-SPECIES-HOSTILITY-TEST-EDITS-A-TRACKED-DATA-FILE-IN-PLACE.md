@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261115-SPECIES-HOSTILITY-TEST-EDITS-A-TRACKED-DATA-FILE-IN-PLACE
-phase: open
+phase: done
 date: 2026-11-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The slow species-hostility metamorphic test rewrites the tracked data/content/social/species_relations.yaml in place, so a killed run leaves the repo dirty and breaks the next run
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -61,14 +61,27 @@ tests/integration/lab/test_species_relations_metamorphic_validation.py; the spec
 ## Assumptions / Open Questions
 Q1: does the lab orchestrator take a content root, or only read repo-relative paths? That decides between the temp-copy and monkeypatch approaches.
 
+## Problem
+tests/integration/lab/test_species_relations_metamorphic_validation.py:206 writes the tracked species_relations.yaml; only a `finally` puts it back.
+
+## Approach
+Copy the tracked folders of data/ to tmp_path and run from there; every path the run reads or writes is relative. No src/ change.
+
+## Revert Path
+Revert the one test commit.
+
 ## Implementation Notes
+Allowed by the owner, #1093 8015742335. Dispatched by testing-planner.
 Slow test, about 5 min per run, so verifying it needs a slot: cores 4-5 under the usual run rules. Unscheduled; dispatch needs a go.
 
 ## Test Summary
-(not started)
+Host job q382 on head 98c005871 (the test's final version):
+- Before (base b8a21db1a) passed in 307 s, after passed in 300 s; per-seed counts identical (seeds 301-310: baseline all 0; high 1, 5, 4, 11, 5, 1, 16, 3, 5, 18).
+- AC1: a run killed at 230 s (rc 137) left a copy holding the appended human_to_human row; `git status --porcelain data` was empty.
+- AC3: no other test found that writes to a tracked data/ file. An AST search of 2623 tests/**/*.py for write, unlink, rmtree, rename and copy calls targeting data/{content,worlds,expectation_packs,world_modules}. tests/unit/worldassembly/test_assembly.py:524 creates and removes its own untracked world folder. handle_list rewrites data/worlds/world_index.json, but tests/cli/test_world_cli.py points it at tmp_path. Writes made indirectly by other src code were not traced.
 
 ## Files Changed
-(not started)
+tests/integration/lab/test_species_relations_metamorphic_validation.py
 
 ## Completion Summary
-(not started)
+The test runs from a copy of the tracked data folders in tmp_path and never writes the tracked file; its variants, guard and assertion are unchanged. No src/ change.
