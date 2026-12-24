@@ -7,8 +7,8 @@ replay emit is stripped. No run id is written into a chunk, so no mask is applie
 An added entity is replayed with an empty `timeline`: the live one holds events with a random id and wall-clock times, and the kernel appends to it
 after the emit (TCK-20261129-A-REPLAYED-ADDED-ENTITY-CARRIES-ITS-LIVE-TIMELINE-SO-THE-CHUNK-IS-NOT-REPRODUCIBLE).
 
-Limit: the equality holds at one PYTHONHASHSEED (tier DET-PORT-0). The runs compared here share one process, so they cannot show that string sets are written
-in hash order (TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER).
+The runs compared here share one process, so they cannot show a hash-seed difference; `test_replay_chunks_are_equal_across_hash_seeds.py` runs two
+processes at different PYTHONHASHSEED values (TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER).
 """
 from __future__ import annotations
 

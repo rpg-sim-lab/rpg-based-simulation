@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "9fabe2a8cef25702f3b3f8389f99c444cae86c34",
+  "close_ts": "2026-12-24T09:44:00Z",
+  "closure_id": "TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-c96217b3a5bc4ebf",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER",
+    "claude-TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER-1798105437789"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "72032500-e11b-44d8-b165-d3b9e35db195": "codebase-implementer"
+  },
+  "session_ids": [
+    "72032500-e11b-44d8-b165-d3b9e35db195"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-REPLAY-CHUNKS-WRITE-STRING-SETS-IN-HASH-SEED-ORDER",
+  "tier": "standard",
+  "writer": "hand"
+}
