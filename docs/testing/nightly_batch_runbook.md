@@ -43,7 +43,7 @@ change nothing else. File no new balance ticket for them.
 ## The added checks
 
 - `known_rule_breaks: {world: {V6: TCK-...}}` names an open ticket given by rpg-planner. It starts empty.
-- A dispatch with `seeds` that leave out the pair's seed has no first run to compare with, so the hash check reads "not read".
+- A dispatch with `seeds` that leave out the pair's seed has no first run to compare with, so the report says "not compared" for the hash check, stays green and the extra job does not run. A batch with a side missing is red.
 - Tick time is wall time minus the metric module's own time, divided by ticks. It includes compile and imports, and runner speed varies.
 - Repeated moves do not look at kiting or guarding. Pursuit, intercept and bracketing are measured to the target body, other moves to their target position.
 

@@ -137,6 +137,9 @@ def _pair_problem(pair: Optional[Mapping[str, Any]], normal: Mapping[str, Any]) 
 
 def _hash_pair(summary: Mapping[str, Any]) -> Checks:
     pair = summary.get("hash_pair")
+    # A hand dispatch may leave out the pair's seed: it never counts as a batch, so there is nothing to miss. A batch without a side is red.
+    if pair and not summary.get("batch") and pair["seed"] not in summary.get("seeds", [pair["seed"]]):
+        return Checks([], [], [f"- hash seeds: not compared, seed {pair['seed']} is not in this run"])
     normal = _find([summary], pair["world"], pair["seed"]) if pair else {}
     problem = _pair_problem(pair, normal)
     if problem:

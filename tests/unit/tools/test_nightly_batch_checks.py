@@ -199,6 +199,14 @@ def test_a_hash_difference_alarms_and_a_missing_or_same_seed_pair_is_not_read():
 
 
 @pytest.mark.parametrize("rule", list(checks.RULES))
+def test_a_hand_run_without_the_pair_seed_is_not_compared_and_a_batch_is_not_read():
+    summary = {**_summary(_cell(seed=43)), "seeds": [43], "batch": False, "hash_pair": {"world": "w", "seed": 42, "error": "no document"}}
+    result = compare.report([summary], {})
+    assert not result["red"] and "hash seeds: not compared, seed 42 is not in this run" in result["markdown"]
+    result = compare.report([{**summary, "batch": True}], {})
+    assert result["red"] and "hash seeds" in result["not_read"][0]
+
+
 def test_a_broken_hard_rule_alarms_unless_that_rule_of_that_world_is_known(rule):
     new = [_summary(_broken(rule))]
     assert compare.report(new, {})["alarm"]

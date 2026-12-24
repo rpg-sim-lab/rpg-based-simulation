@@ -138,6 +138,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
     print(f"seeds={' '.join(map(str, seeds))}")
     print(f"batch={str(batch).lower()}")
     print(f"skip={str(skip).lower()}")
+    print(f"hash={str(settings['hash_pair']['seed'] in seeds).lower()}")  # no first run to compare with without the pair's seed
     print(f"matrix={json.dumps({'include': shard_matrix(settings['worlds'], seeds)})}")
     return 0
 

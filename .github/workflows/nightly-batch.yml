@@ -47,6 +47,7 @@ jobs:
       seeds: ${{ steps.plan.outputs.seeds }}
       batch: ${{ steps.plan.outputs.batch }}
       skip: ${{ steps.plan.outputs.skip }}
+      hash: ${{ steps.plan.outputs.hash }}
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,7 +118,7 @@ jobs:
   hash-seed:
     name: "Hash seed pair"
     needs: plan
-    if: ${{ needs.plan.outputs.skip != 'true' }}
+    if: ${{ needs.plan.outputs.skip != 'true' && needs.plan.outputs.hash == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
