@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261217-TWO-TESTS-FAIL-ONLY-IN-FULL-PARALLEL-GROUP-RUNS
-phase: inprogress
+phase: done
 date: 2026-12-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Two tests fail only in full parallel group runs and pass alone
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -53,8 +53,10 @@ alike. Each time, a planner has to rule them pre-existing by hand. Filed by rpg-
   and ask rpg-planner.
 
 ## Acceptance Criteria
-- Both tests pass in 3 consecutive full `-n 2` group runs of their domain on one tree.
-- The cause of each failure is named in the ticket, shown and not inferred.
+Rewritten at close; rpg-planner accepted 2026-12-24. The two earlier criteria (3 consecutive full `-n 2` group runs; each cause shown) were not met as written and are not ticked.
+- The extra run folder: cause shown, fixed by #1227; no code change here.
+- V5: cause not found and not reproduced; the orders, seeds and commits tried are listed below. The test now prints the gate row when it fails.
+- A new V5 red reopens this ticket as a possible determinism fault. It is not to be ruled flaky.
 
 ## Related Tickets
 - TCK-20261116-A-TEST-KERNEL-DOES-NOT-DEGRADE-BECAUSE-AN-EARLIER-TEST-USED-MEMORY (an earlier test-order dependence).
@@ -67,7 +69,9 @@ alike. Each time, a planner has to rule them pre-existing by hand. Filed by rpg-
 - q72 and q75 group-run outputs under `/mnt/data2/rpg-measure/held-end/`.
 
 ## Related Code Areas
-- The two test files above; their fixtures and conftest.
+- tests/integration/observability/test_gate_validity_checks_fire_through_the_real_kernel.py
+- tests/unit/engine/test_kernel_run_output_stays_out_of_data_runs.py
+- tests/mechanic_scenarios/test_forage_loop_wild_food.py (edited under TCK-20261130-TWO-NAVIGATION...)
 
 ## Assumptions / Open Questions
 - Is the V5 failure order-dependent (an earlier test leaves state behind) or a race? Not known.
@@ -76,7 +80,7 @@ alike. Each time, a planner has to rule them pre-existing by hand. Filed by rpg-
 None.
 
 ## Problem
-Two tests fail only in full parallel group runs, so every behaviour-PR kit needs a hand ruling on them.
+Two tests fail only in full parallel group runs (tests/integration/observability/test_gate_validity_checks_fire_through_the_real_kernel.py:178), so every behaviour-PR kit needs a hand ruling on them.
 
 ## Approach
 Reproduce in a group run, find the shared state, and isolate each test.
@@ -94,7 +98,16 @@ Revert the test-only commits.
   - Run folders: 531 written to testing-2/data/runs by the job, removed with done_checker --clean-data-runs (ids in the job's out/data_runs_to_clean.txt).
 
 ## Test Summary
+V5, EXECUTED, no red in any run:
+- q389 (head db5bb91b8, kit_v2.sh sha256 16ab97207a328ea471d4c7aec8d664f100eaa19c254f40c8fba9cd8a504e1651): q75's gw0 order (186 tests, one process, PYTHONHASHSEED=0) on db5bb91b8 and on fe6ed0b79 (the commit of the q75 red run).
+- q395 (kit_seeds.sh sha256 21dd97d5c6640d89ecda2cc7fac9f047f5c085c5cb4084bdea9cf1e08f10ab7b, tree db5bb91b8): the V5 test alone under PYTHONHASHSEED 0 to 9, and the gw0 order under seeds 1, 2, 3. All 13 pass with the same 81 acting events tick for tick (totals 11 to 16 of 30 ticks, bodies 1 to 6).
+- Not tested: a second parallel worker on the host, and @slow tests in a `-n 2` run. CI runs are of different commits.
+
+CI, INFERRED and not read by name (rpg-planner accepted): the Integration job runs tests/integration with `-m "not slow and not extra_slow"`, the file carries only the integration marker, it has no skip or xfail and no known-red entry or conftest skip was found, and the job did not fail in runs 51494153537, 51496388004, 51499974814, 51510191552, 51532715239, 51538636900. The job uploads no junit; that upload is in TCK-20261224-SLOW-REGRESSION-RUNS-TWICE-A-DAY-AND-THE-RPG-GATE-REPORT-ONLY-BY-HAND.
 
 ## Files Changed
+- tests/integration/observability/test_gate_validity_checks_fire_through_the_real_kernel.py (the first V5 assert shows the row)
 
 ## Completion Summary
+The data/runs red was another worker's run folder and #1227 already fixed it. The V5 red could not be reproduced; its cause is not known.
+
