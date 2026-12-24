@@ -53,7 +53,7 @@ def _check_setup(state: AuthoritativeState, arm: Arm) -> bool:
 def test_a_hungry_walkers_stored_score_rises_with_its_hunger() -> None:
     run = run_with_control(lambda: _walker(GoalKind.HUNGER, 10.0), ticks=40, stage_treatment=lambda s: s, stage_control=_on_an_adventure,
                            check_setup=_check_setup, observe=_score_and_hunger, trace=_score_and_hunger)
-    scores = [score for score, _hunger in run.treatment.trace]
+    written = list(dict.fromkeys(score for score, _hunger in run.treatment.trace))  # each value the record has held, in order
     assert run.treatment.observed[1] > 45.0, "hunger must have risen, or this shows nothing"
-    assert scores[-1] > scores[0] > 10.0, scores
+    assert len(written) >= 3 and written[0] == 10.0 and written == sorted(written), written  # made at 10, then refreshed upwards at two passes or more
     assert {score for score, _hunger in run.control.trace} == {1.7}
