@@ -11,7 +11,7 @@ def losses_of(combat: Any) -> int:
     """The health a CombatUpdate takes: its hits and the land, whatever heals it also carries. A net loss that names neither is still a loss, never a negative heal."""
     if combat is None:
         return 0
-    return max(combat.damage_taken + combat.hazard_damage, -combat.hp_delta)
+    return int(max(combat.damage_taken + combat.hazard_damage, -combat.hp_delta))
 
 
 def settle_health(hp: int, combat: Any, max_hp: int) -> int:
