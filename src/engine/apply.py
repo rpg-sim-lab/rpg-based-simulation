@@ -108,6 +108,16 @@ def _passive_health_step(entity: Any, comb: Any, bio: Any, tick: int, lifecycle_
     return max(0, comb.hp - drain + heal), drain
 
 
+def _hunger_took_the_last_health(comb: Any, u_ent: Optional[EntityUpdate], new_hp: int, drain: int) -> bool:
+    """True when the starving drain, not an earlier loss of this tick, takes a body from above 0 HP to 0 (ch01 Death Attribution).
+
+    The other losses of the tick (a hit, hazardous land) still wait in ``u_ent`` here: a body they leave above 0 and the drain then empties died of hunger."""
+    if drain <= 0 or comb.hp <= 0:
+        return False
+    pending = u_ent.combat.hp_delta if u_ent is not None and u_ent.combat is not None else 0
+    return new_hp == 0 or new_hp + pending <= 0 < comb.hp + pending
+
+
 class ApplyPath:
     """
     The authoritative state application pipeline.
@@ -154,7 +164,7 @@ class ApplyPath:
                     # Skipped for an entity that already carries a final death record.
                     passive_cause = life.passive_death_cause
                     passive_cause_tick = life.passive_death_cause_tick
-                    if (comb.hp > 0 and new_hp == 0 and total_passive_dmg > 0
+                    if (_hunger_took_the_last_health(comb, u_ent, new_hp, total_passive_dmg)
                             and life.death_reason is None and not life.is_permadeath):
                         passive_cause = PassiveDeathCause.STARVATION  # sleep debt costs no health (decision 41): hunger is the only passive drain
                         passive_cause_tick = tick

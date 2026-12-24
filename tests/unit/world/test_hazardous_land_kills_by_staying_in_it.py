@@ -3,6 +3,7 @@
 The time from full health is 1 / (level / D - 1 / H) ticks: D is the data value (hazard_settings.yaml), H the natural-healing period (awake or resting).
 """
 from dataclasses import replace
+from math import ceil
 
 import pytest
 
@@ -64,3 +65,17 @@ def test_the_whole_points_add_up_to_the_exact_loss_over_any_window(rate_level: f
     for start, ticks in ((0, 1), (3, 50), (977, 1200)):
         lost = sum(EnvironmentService.calculate_hazard_drain(region, body, tick) for tick in range(start, start + ticks))
         assert abs(lost - ticks * rate_level * max_hp / hazard_full_health_ticks()) < 1.0
+
+
+@pytest.mark.parametrize("max_hp", [60, 120, 900])
+@pytest.mark.parametrize("start", [0, 1200, 11987])
+def test_no_tick_takes_more_than_the_rate_rounded_up_while_the_level_grows(max_hp: int, start: int) -> None:
+    """The total is exact only at a constant level (divergence 2.291 Limits); a level that grows every tick still never costs a burst."""
+    state = _state(3.0, max_hp)
+    region, body, losses = state.regions["deep"], state.entities[7], []
+    for step in range(400):
+        level = 3.0 + 0.01 * step  # the growth of a region whose trauma is above 50
+        lost = EnvironmentService.calculate_hazard_drain(replace(region, hazard_level=level), body, start + step)
+        assert 0 <= lost <= ceil(level * max_hp / hazard_full_health_ticks())
+        losses.append(lost)
+    assert sum(losses) > 0

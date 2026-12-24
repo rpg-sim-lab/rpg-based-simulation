@@ -1643,7 +1643,9 @@
     branch + shared idempotency guard), src/engine/patches.py (LifecyclePatch.apply clears
     a stale cause), src/core/state.py (LifecycleComponent fields, canonical dict),
     src/core/enums.py (PassiveDeathCause). docs/simulation/lifecycle_systems_contract.md;
-    docs/guidelines/intentional_divergences.md Section 2.61.'
+    docs/guidelines/intentional_divergences.md Section 2.61. Since 2.291 the cause is also recorded
+    when a hit or the land of the same tick leaves the body above 0 HP and hunger then empties it
+    (tests/mechanic_scenarios/test_losses_sharing_a_tick_end_in_one_death.py).'
   proof_type: regression
   test_path: tests/mechanic_scenarios/test_passive_death_cause_and_rebirth_defeat_lifecycle.py::test_hunger_death_records_starvation_with_zeroing_tick_then_classifies_next_tick
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.61.
