@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-PINNED-UV-VERSIONS-WRITE-AN-OLDER-LOCK-FORMAT-THAN-DEPENDABOT
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 CI, the backend image and the host use a uv that keeps the lock file format Dependabot writes
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -101,7 +101,17 @@ Revert the commit: the old pins and the old lock file return together.
 - `.github/workflows/rpg-stage.yml` (its two pins and the comment that names the other workflows' version) moves together with the u24 host's uv.
 
 ## Test Summary
+CI run 51603984284 on 3d94641ee, lock revision 5; no local test run.
+- Every test step passed. The `Perf / cert / arena` job was cancelled at its 10-minute cap, in the report-only tripwire step after its tests passed (the cap that the perf-cert-arena ticket of the same day addresses).
+- The backend and frontend images built.
+- A test case gives the revision check a revision-3 lock text and a text with no revision; both are rejected.
+- Installed packages from the CI install logs, main run 51581710604 against the PR run: 89 and 89 (with lint), 80 and 80 (without), identical names and versions. Linux only; other platforms not checked.
+- Not run on a PR: `nightly-batch`, `simq-nightly`, `paired-arms`, `rpg-gate-report`, `slow-regression`, `mechanism-views`.
 
 ## Files Changed
+- `.github/workflows/` (the `setup-uv` pins, not `rpg-stage.yml`)
+- `docker/backend.Dockerfile`, `uv.lock`, `docs/guidelines/agent_working_environment.md`
+- `tests/static/test_ci_uv_install.py`, `tests/static/test_ci_step_summary_reporting.py`
 
 ## Completion Summary
+CI, the backend image and the lock are on uv 0.14.0. Open after the merge: testing-planner sends the host update block to both leads (not sent yet), and `rpg-stage.yml` moves with the u24 host's uv.
