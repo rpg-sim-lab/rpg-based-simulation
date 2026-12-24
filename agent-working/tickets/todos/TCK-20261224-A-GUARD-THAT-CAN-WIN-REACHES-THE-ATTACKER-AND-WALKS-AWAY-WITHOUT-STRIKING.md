@@ -49,7 +49,7 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 ## Acceptance Criteria
 - [x] The trace is in this ticket, and names the path that stops the strike with its control.
 - [ ] The scene is on main as a strict xfail that cites this ticket, until the fix removes the mark.
-- [ ] A real-kernel scenario with default flags: the guard strikes the wolf it can clearly win against. Controls: a wolf that attacks nobody is left alone, and people-on-people pairs keep today's answer. It lands with the change that fixes the path.
+- [ ] A real-kernel scenario with default flags: the guard strikes the wolf it can clearly win against. The scenario stages at least two attacker kinds (a wolf and an orc) and a defender that is not a person (a pack defending its own), and checks the strike itself, not only the approach (#1093 8030177117); it uses the shared scenario runner where that fits. Controls: a wolf that attacks nobody is left alone, and people-on-people pairs keep today's answer. It lands with the change that fixes the path.
 - [ ] The limit line in the Bible that cites this ticket is removed by that change.
 
 ## Related Tickets
