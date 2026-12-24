@@ -38,7 +38,7 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
 ## Scope
 1. The trace is done (Assumptions).
 2. DECIDED by the owner, 2026-12-24 (#1093 8030095425), "Yes, for every kind": a body that knows of an attack on its own side may fight that attacker when it is a wild creature, and the attacker may fight back. Animals that attack nobody are left alone and fights between people do not change.
-3. The rule text is in CONFLICT-03 (amendment "defending one's own side", worded by rpg-designer) with one line in CONFLICT-05. The owner also said yes, 2026-12-24, to both details: the attacker may still be struck while the report lasts (at most 300 ticks), and an animal that only struck back counts as an attacker.
+3. The rule text is in CONFLICT-03 (amendment "defending one's own side", worded by rpg-designer) with one line in CONFLICT-05. The owner also said yes, 2026-12-24 (#1093 8030563932), to both details: the attacker may still be struck while the report lasts (at most 300 ticks), and an animal that only struck back counts as an attacker.
 4. A plan with a design-fit review (its summary goes to the lead), then code. Conditions for the plan:
    - One shared answer for THREE readers: the relation, the attack permission, and the goal's own test that the holder is hostile to the reported attacker. That third test reads the faction verdict, so a faction at peace with the wild one never answers a wolf.
    - The new reason does not hide WARY or THREATENING: a deer that saw a herd mate bitten still flees. Until slice 2, a body the wolf could eat and that judges it cannot win keeps the wary answer and gets no target.

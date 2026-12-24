@@ -159,7 +159,7 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
 
 "Wild creature" is decision 47's test: a body that eats, in a faction of the wild alignment.
 
-- **Decided by the owner with it, 2026-12-24:** the attacker may still be struck after it stopped attacking, while the report lasts (at most 300 ticks after its last known strike); and a creature that only struck back also counts as an attacker.
+- **Decided by the owner with it, 2026-12-24 (#1093 8030563932):** the attacker may still be struck after it stopped attacking, while the report lasts (at most 300 ticks after its last known strike); and a creature that only struck back also counts as an attacker.
 - **Alternatives not taken:** decision 47 unchanged, so that only the victim itself fights an animal; asking who started a fight, which needs a lasting record of it.
 - **Evidence: MISSING.** Today a guard that can win stands beside the wolf without a blow, because neither the relation, nor the permission, nor the goal's own hostility test knows this reason. Ticket: TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING.
 
