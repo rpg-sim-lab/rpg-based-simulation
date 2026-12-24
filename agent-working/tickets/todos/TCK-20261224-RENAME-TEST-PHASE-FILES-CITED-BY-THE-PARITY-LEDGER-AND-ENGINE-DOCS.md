@@ -48,6 +48,7 @@ Any change to what a test asserts; recorded fixtures, closed tickets, archive do
 
 ## Related Tickets
 - TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST (batches 1-3, the plan)
+- overlap scan: 2 hits, none duplicate (the other is the sibling ticket for different files; the second concerns something else)
 
 ## Related Docs
 - docs/engine/architecture_reference.md section 9
