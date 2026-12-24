@@ -58,9 +58,15 @@ def test_the_same_body_is_routed_to_adventuring_only_with_an_adventuring_occupat
         recorder.entity_ids.clear()
         return routed
 
+    def check_setup(state, arm):
+        occupation = adventuring if arm == "treatment" else other
+        body = state.entities[body_id]
+        assert list(state.entities) == [body_id] and body.combat.alive and body.identity.occupation == occupation, f"setup ({arm})"
+        return True
+
     try:
         run = run_with_control(lambda: _one_body(kind, compiled)[0], ticks=TICKS, flags=FLAGS, observe=routed_in_this_arm,
-                               stage_treatment=_as(body_id, adventuring), stage_control=_as(body_id, other), trace=lambda s: set_active_writer(recorder))
+                               stage_treatment=_as(body_id, adventuring), stage_control=_as(body_id, other), trace=lambda s: set_active_writer(recorder), check_setup=check_setup)
     finally:
         set_active_writer(None)
     assert (run.treatment.observed, run.control.observed) == (True, False)

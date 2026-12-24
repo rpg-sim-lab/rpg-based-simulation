@@ -364,7 +364,8 @@ def test_wider_scope_numbers_pinned():
     # 442 -> 444 on 2026-12-23 (same ticket, rpg-planner approves, from the check's own output): +src/ai/goals/report_answer.py and +src/core/danger_report_objective.py, both cited under `attack_reports`, so unbound_files stays 285.
     # 440 -> 439 on 2026-12-24 (TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE, rpg-planner-ubuntu decision, pins are a planner decision #1045 7580614369, from the check's own output): -src/engine/combat_rewards.py, deleted: a kill creates no coin.
     # 443 on the merge of main 9fabe2a8c into the kill-coin branch, 2026-12-24, from the check's own output.
-    assert wider["scope_files"] == 443
+    # 443 -> 445 on 2026-12-24 (R3c, rpg-planner ruling, from the check's own output): +src/ai/job_eligibility.py and +src/content/occupation_roles.py.
+    assert wider["scope_files"] == 445
     # 233 -> 227 on 2026-10-05: the world-building split names six more files (worldmodules/normalizer,
     # worldassembly/resolve_io, worldbuilding/repository and validator, worldgeneration/generator and scorer).
     # Then +1 for the unbound entity_target_objective.py module (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-...).
@@ -463,7 +464,8 @@ def test_wider_scope_numbers_pinned():
     # 284 -> 285 on 2026-12-22: src/content/danger_settings.py (see scope_files above); confirmed from the check's own output 2026-12-23.
     # 284 -> 283 on 2026-12-24: the deleted src/engine/combat_rewards.py was cited by no mechanism.
     # 284 on the same merge, from the check's own output.
-    assert wider["unbound_files"] == 284
+    # 284 -> 286 on 2026-12-24 (R3c, same ruling): neither new module is cited by a mechanism.
+    assert wider["unbound_files"] == 286
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.
