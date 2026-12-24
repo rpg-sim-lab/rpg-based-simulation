@@ -12,7 +12,7 @@ tags: []
 
 # Plan (server side): TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES
 
-Status: revision 2 for design review (rpg-planner-ubuntu, then rpg-planner), after rpg-planner-ubuntu's review of revision 1 (d0cb1710a): items 1-8 below are taken in. No code before that review and before #1291 merges.
+Status: revision 2 for design review (rpg-planner-ubuntu, then rpg-planner), after rpg-planner-ubuntu's review of revision 1 (d0cb1710a): items 1-8 below are taken in. rpg-planner: FITS with one change (late cause settled into the stored row), taken in below; the `shapers` field is out (rpg-planner-ubuntu's correction). #1291 is merged. Code may start.
 
 ## Hold
 Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the owner's frontend slowdown (#1093 8028516695); they live in TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION. This plan is server side only: day store, presenter, route, death total; Criteria 1-3, 6, 7. The route serves plain typed rows for any renderer, nothing shaped for the present sidebar.
@@ -20,7 +20,7 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
 ## Facts this plan rests on (verified in code on origin/main eb890eaf2)
 - The kernel calls every external event listener with the tick's full generated event list (kernel `_phase_observability` step 4), after the recorder and independent of it. The recorder's backpressure drops (PRESSURE samples INFO 1 in 5, DEGRADED drops INFO, SURVIVAL drops all) affect only its file, stream and SimQ path, not a listener.
 - With observability mode OFF (`SIM_OBS_MODE`/`RPG_OBS_MODE`; default LIGHT) the phase returns early: no events at all.
-- Kills, births, removals and trades come from the push shapers. With `state.feature_flags["ENABLE_PUSH_EVENT_SHAPERS"]` not ON (default ON; SHADOW builds and drops them) they are never delivered; if a shaper raises, the kernel logs it and delivers that tick without them.
+- Kills, births, removals and trades come from the push shapers (default ON). With `ENABLE_PUSH_EVENT_SHAPERS` not ON, the extractor's rollback branches emit trades instead (extraction/economy.py), and births and removals fall back under `ENABLE_PUSH_EVENT_SHAPERS_PHASE2` (extraction/lifecycle.py). If a shaper raises, the kernel logs it and delivers that tick without its events.
 - The kernel calls listeners only for a tick that has events, and economy alerts call the same listeners as a second batch in a tick.
 - `V2EngineManager._event_listeners` belongs to the manager and survives `_build` (the kernel is handed the same list).
 - Events used, all INFO: `body_died` (on `combat.alive` True to False; payload kind, kind_group, cause, last_attacker_id, hazard_kind), `entity_killed` (victim, payload killer_id; same tick as the KILL), `demographic_mortality` (an alive body removed via `entities_remove`; payload kind, cause, last_attacker_id, hazard_kind), `demographic_birth` (payload kind, source, parent_ids, rule_kind, rule_id, source_corpse_id), `shop_transaction` and `trade_executed` (both emitted for each accepted SHOP_BUY/SHOP_SELL; payload only `{kind}`).
@@ -32,11 +32,10 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
 ## Answers to the planner's questions
 1. How the store sees chronicle events, or shows losses. It listens through `V2EngineManager.add_event_listener`, which gets each delivered batch whatever the recorder drops. It does not see every event: the header shows what it can know, and the doc states what it cannot.
    - `source: "off"` when observability mode is OFF (no events exist); `"on"` otherwise;
-   - `shapers: "on" | "shadow" | "off"` from the state's `ENABLE_PUSH_EVENT_SHAPERS`; anything but on means no kill, birth, removal or trade rows;
    - `covers_from_tick`: set by the manager, not the listener (listeners are called only for ticks with events): the build tick for the day the world is built or reset in, else the day's first tick; the manager's tick loop opens the current day, so it is listed even with no rows;
    - `rows_dropped` by kind, when the bound below drops a row;
    - `listener_errors`: count of batches the store failed to read (caught and counted, never raised into the tick).
-   - Limit (doc): a shaper that raises on a tick drops that tick's shaper events before any listener; the store cannot see that.
+   - Limits (doc): a shaper that raises on a tick drops that tick's shaper events before any listener; the store cannot see that. The mixed setting (ENABLE_PUSH_EVENT_SHAPERS off, PHASE2 on) and a kill on the rollback path (extraction/combat.py) are checked in code during implementation and written as limits if they lose births, removals or the killer.
 2. The bound and what is dropped first. At most `MAX_DAYS = 3` days and `MAX_ROWS_PER_DAY = 2000` rows a day (read-model sizes, module constants like MAX_ENTITY_PAGE; not gameplay tuning). A new day past 3 drops the oldest day whole, and the store keeps a count of whole days dropped. Inside a full day, a new death or birth evicts that day's oldest trade; when no trade is left, or the new row is a trade, the new row is dropped. Every drop is counted by kind. Deaths and births are rarer and matter more than trades, so trades go first.
 3. Row keys. `"{tick}:{kind}:{body_id}:{n}"`, with n the row's ordinal among rows of the same tick, kind and body in that tick. The key is an identity, never a sort order: rows are ordered by (tick, position in the tick's batches), stored as typed fields, because the string "10:..." sorts before "9:...". The batch order is deterministic: shapers walk sorted ids or update order. Criterion 1's test checks that two runs of the same seed give the same keys.
 4. What an accepted trade's update carries. Per trade, nothing past bought or sold. `IntentResult` keeps `transaction_id`, `source_kind` and `source_id` (the shop); the merged `InventoryUpdate` sums all of a tick's transfers; the per-trade `ResourceTransferIntent` (items, gold, price multiplier) is cleared after resolution; and both trade events carry only `{kind}`. The row shows "bought" or "sold" and the body; I tell rpg-planner, who files the rest. Every trade is a body against a shop: there is no body-to-body trade.
@@ -50,13 +49,12 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
 - Day store `ChronicleDayStore` (same package, no `src/api` import): read-model state only, with a lock (the listener runs on the engine thread; routes read on request threads).
   - It calls the row builder, carrying `seq` across a tick's second batch (economy alerts), and holds `ChronicleDay(day, rows, covers_from_tick, rows_dropped, source, shapers, listener_errors)`.
   - `open_day(tick)` and `clear(build_tick)` are called by the manager.
+  - Late cause, settled once: rows whose cause is "unknown" are kept on a short pending list. On each of the next ticks the manager's tick loop passes, under its state lock, each pending body's `lifecycle.death_record` (cause, hazard_kind, attacker) to `settle(...)`, which writes them into the stored row once; after a few ticks (or once the body is gone) the row leaves the list and stays as it is. A past day never changes with the corpse's fate.
 - V2EngineManager:
   - creates the store and registers its listener ONCE in `__init__`, before `_build()`;
   - `_build` only calls `clear(build_tick)`, so a reset neither adds a listener nor keeps an old store recording;
   - the tick loop calls `open_day(tick)`. Reads go through the manager.
-- Presenter `src/api/presenters/chronicle_presenter.py`: plain dicts from rows, read only. No domain object leaves it.
-  - A late cause: when a death row's cause is "unknown", it fills cause, hazard_kind and attacker from the live body's `lifecycle.death_record`, read under the state lock.
-  - If the body is gone or has no record at read time, the reader sees "unknown" and no attacker.
+- Presenter `src/api/presenters/chronicle_presenter.py`: plain dicts from stored rows only, no state read and no state lock. No domain object leaves it. A row whose cause was never settled says "unknown".
 - Route `src/api/routes/world_chronicle.py`, under the existing API-key auth, typed response schemas. The path is not `/chronicle/...`, which the campaign route holds.
   - `GET /api/v1/world-chronicle/days`: the days held, each with its header and row counts; the current day is listed even with no rows.
   - `GET /api/v1/world-chronicle/days/{day}?offset&limit`: that day's rows in (tick, seq) order, paged (limit at most 500).
@@ -67,7 +65,7 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
   - a removed id already in the set is not counted again and leaves the set;
   - a removed id not in the set is counted only if this tick's events hold a `demographic_mortality` for it (the store notes those ids);
   - any other removal is not a death.
-  - Limit: with observability OFF or shapers not ON there is no mortality event, so an alive body removed by mortality is not counted. Nothing writes `entities_remove` today, so this path has no producer yet; the existing records do tell a mortality removal from any other removal.
+  - Limit: with observability OFF there is no mortality event, so an alive body removed by mortality is not counted. Nothing writes `entities_remove` today, so this path has no producer yet; the existing records do tell a mortality removal from any other removal.
 
 ## Tests
 - Criterion 1, real kernel, read through the route (presenter-shaped rows, no domain object):
@@ -81,11 +79,12 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
   - the oldest day drops first and its count shows;
   - in a full day, trades go before deaths and births;
   - every drop is counted by kind;
-  - observability OFF shows `source: "off"`, and shapers off shows `shapers: "off"`;
+  - observability OFF shows `source: "off"`;
   - rows of ticks 9 and 10 come back in tick order;
   - the current day is listed with no rows, and its covers_from_tick is the build tick after a reset.
 - Reset: after two resets, one death still gives one row, and the manager's listener count is unchanged.
 - Row builder: a unit test on plain events, run with no `src/api` import.
+- Late cause: an unknown cause is settled from the death record, the body is then removed, and the row still has its cause.
 - Criterion 3: the same ticks with and without the store's listener give an equal canonical state hash.
 - Criterion 6, real kernel through `GET /api/v1/stats`:
   - a body that dies in place is counted once;
@@ -95,8 +94,8 @@ Scope 3 (the panel) and Criterion 4 (its frontend test) are on hold under the ow
 - Existing: tests/unit/api read-model and route tests, tests/api/test_paged_logic.py.
 
 ## Docs
-- docs/engine/contracts/api_protocol_contract.md: the route, its header fields, the shaper-raise limit, the paging sentence, and the late-cause "unknown".
-- docs/observability/read_model_service_contract.md: the store.
+- docs/engine/contracts/api_protocol_contract.md: the route, its header fields, the shaper-raise limit, the paging sentence, and that a cause is settled once, never at read time.
+- docs/observability/read_model_service_contract.md: the store, and one line: `total_deaths` does not use DeathLedger (it counts by cause but a profile can switch it off), so the two are not to be merged.
 - Parity rows: none planned; I would name any in the PR body (not editing the ledger, as asked).
 
 ## Out of scope (from the ticket)
