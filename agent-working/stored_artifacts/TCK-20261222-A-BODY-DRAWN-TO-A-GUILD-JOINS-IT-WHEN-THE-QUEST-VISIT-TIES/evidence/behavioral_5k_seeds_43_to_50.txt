@@ -1,0 +1,38 @@
+seed | non-bandit deaths base head diff | scouts killed base head | average alive base head | alive at 1500 base head | starved base head | joined | members dead (within 5 of hall)
+42 | 6 22 +16 | 4 1 | 21.07 14.13 | 20 8 | 0 0 | 3 | 3 (1)   NOT COUNTED
+43 | 2 3 +1 | 3 4 | 25.87 24.47 | 25 23 | 0 0 | 3 | 0 (0) 
+44 | 26 22 -4 | 0 0 | 11.87 15.67 | 4 8 | 0 0 | 1 | 0 (0) 
+45 | 13 8 -5 | 1 4 | 22.27 22.73 | 16 18 | 0 0 | 1 | 0 (0) 
+46 | 23 26 +3 | 1 0 | 14.67 12.0 | 7 4 | 0 0 | 1 | 1 (0) 
+47 | 20 11 -9 | 1 4 | 15.33 19.27 | 9 15 | 0 0 | 2 | 1 (0) 
+48 | 12 18 +6 | 4 3 | 17.2 15.93 | 14 9 | 0 0 | 2 | 2 (0) 
+49 | 16 6 -10 | 2 4 | 17.4 21.4 | 12 20 | 0 0 | 1 | 0 (0) 
+50 | 2 3 +1 | 2 2 | 26.53 25.67 | 26 25 | 0 0 | 2 | 0 (0) 
+seed 42 causes base {'COMBAT': 10} head {'COMBAT': 22, 'DEFEAT': 1} NEW ['DEFEAT']; killers of non-bandits base {'bandit_company': 6} head {'bandit_company': 21, 'town_council': 1}
+   member 23 joined 37: head dies 468 by bandit_company, 11 tiles from the guild hall, goal combat_engage; base lives
+   member 22 joined 54: head dies 372 by bandit_company, 10 tiles from the guild hall, goal combat_engage; base lives
+   member 24 joined 56: head dies 206 by bandit_company, 2 tiles from the guild hall, goal combat_engage; base lives
+seed 43 causes base {'COMBAT': 5} head {'COMBAT': 6, 'DEFEAT': 1} NEW ['DEFEAT']; killers of non-bandits base {'bandit_company': 2} head {'bandit_company': 3}
+   member 23 joined 37: head lives; base lives
+   member 22 joined 54: head lives; base lives
+   member 24 joined 56: head lives; base lives
+seed 44 causes base {'COMBAT': 24, 'DEFEAT': 2} head {'COMBAT': 17, 'DEFEAT': 5} NEW []; killers of non-bandits base {'bandit_company': 26} head {'bandit_company': 22}
+   member 22 joined 15: head lives; base dies 637 by bandit_company
+seed 45 causes base {'COMBAT': 12, 'DEFEAT': 2} head {'COMBAT': 12} NEW []; killers of non-bandits base {'bandit_company': 13} head {'bandit_company': 8}
+   member 23 joined 19: head lives; base lives
+seed 46 causes base {'COMBAT': 21, 'DEFEAT': 3} head {'COMBAT': 25, 'DEFEAT': 1} NEW []; killers of non-bandits base {'bandit_company': 23} head {'bandit_company': 26}
+   member 22 joined 32: head dies 758 by bandit_company, 14 tiles from the guild hall, goal combat_retreat; base lives
+seed 47 causes base {'DEFEAT': 1, 'COMBAT': 20} head {'DEFEAT': 2, 'COMBAT': 13} NEW []; killers of non-bandits base {'bandit_company': 20} head {'bandit_company': 11}
+   member 22 joined 32: head lives; base dies 229 by bandit_company
+   member 24 joined 34: head dies 516 by bandit_company, 15 tiles from the guild hall, goal combat_engage; base dies 361 by bandit_company
+seed 48 causes base {'COMBAT': 16} head {'COMBAT': 20, 'DEFEAT': 1} NEW ['DEFEAT']; killers of non-bandits base {'bandit_company': 12} head {'bandit_company': 18}
+   member 24 joined 17: head dies 424 by bandit_company, 22 tiles from the guild hall, goal combat_retreat; base lives
+   member 22 joined 18: head dies 799 by bandit_company, 20 tiles from the guild hall, goal None; base dies 501 by bandit_company
+seed 49 causes base {'COMBAT': 18} head {'COMBAT': 9, 'DEFEAT': 1} NEW ['DEFEAT']; killers of non-bandits base {'bandit_company': 16} head {'bandit_company': 6}
+   member 24 joined 17: head lives; base dies 1063 by bandit_company
+seed 50 causes base {'COMBAT': 4} head {'COMBAT': 4, 'DEFEAT': 1} NEW ['DEFEAT']; killers of non-bandits base {'bandit_company': 2} head {'bandit_company': 3}
+   member 23 joined 16: head lives; base lives
+   member 24 joined 30: head lives; base lives
+distinct starts 9 of 9
+members, seeds 43-50 {'joined': 13, 'head_dead': 4, 'near': 0, 'same_dead_on_base': 5}
+diffs [1, -4, -5, 3, -9, 6, -10, 1] mean -2.125 up 4 -> NOT UP
