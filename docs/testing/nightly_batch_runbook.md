@@ -5,59 +5,53 @@ authority: P1
 audience: developer
 ---
 
-# Nightly batch runbook (one-week long-run trial)
+# Daily batch runbook (long runs on main)
 
-The trial's rules are in #634 comment 7952322902 (approved on #1093, comment 7952409049). This page is how to work the tool:
+The rules are the owner's decision #1093 8024911069: full-world runs happen on main, once or twice a day; a finding becomes a ticket and merging
+continues; deaths and extinctions are listed and reviewed once per milestone. This page is how to work the tool:
 `.github/workflows/nightly-batch.yml`, config `tools/test_architecture/nightly_batch/config.yaml`.
 
 ## What a run does
 
-3 worlds x 8 seeds x 7,200 ticks. Each cell is compared with the last good batch of main and with the fixed baseline. Red means an alarm, a
-cell that was not measured, or a reference that should be there and could not be read. A changed final hash is listed, never red.
-The nightly run is skipped when `src/`, `data/` and `config/` are unchanged since the last completed batch. Allow 50 minutes per batch.
+12 worlds x 2 seeds (42, 43) x 7,200 ticks, one job per world. The report lists, per world and seed, people's deaths, all deaths, person-days,
+species with no body left and the run time, then the known losses with their tickets and new person-on-person pairs. None of these is flagged.
 
-## Taking the baseline
+| Finding | Report | What follows |
+|---|---|---|
+| A cell's run failed (`run_error`, `metric_error` or `harness_error`, which includes a timeout) | red, alarm | ticket, P0; merging stops only if main cannot run |
+| A person ate from a person's body | red, alarm | ticket, P0 |
+| A hard-law ERROR | red, alarm | ticket, P0 |
+| A cell with no document, or one of another commit | red, "not run" | dispatch again; never read as zero deaths |
+| A reference that should be there and could not be read | red | fix the lookup or give `reference_run_ids` |
+| Deaths, extinctions, person-days, changed final hashes, new person pairs | listed | read; reviewed once per milestone |
 
-After the workflow is on main, take a 16-seed baseline there: one dispatch with `batch` set and the default seeds (42-49), and one dispatch with
-seeds 50-57 (not a batch) on the same commit. Put both run ids in `baseline_run_ids` in one PR. The comparison with the last good batch stays
-8 seeds against 8.
+The comparison is with the last good batch of main that has the same worlds and seeds. A first batch of a new set reads "nothing to compare
+with yet", can be green, and becomes the first last good batch. The scheduled run is skipped when `src/`, `data/` and `config/` are unchanged
+since the last completed batch.
+
+## Known losses
+
+`known_losses` in the config names losses already on record, with their tickets or the reason there is none. They are listed in the report and
+change nothing else. File no new balance ticket for them.
+
+## Worlds
+
+`wilderness_survival` (animals only, no people) is the spare. A world whose cell does not fit the 3,000 s limit is replaced by it, after asking
+rpg-planner. `hero_guild_routing` (16 people, 31 bodies) has not been measured in the batch yet.
 
 ## Dispatches
 
 | Purpose | `ref` | `seeds` | `batch` | `reference_run_ids` |
 |---|---|---|---|---|
-| Early batch (3 behaviour merges before the night) | empty | empty | yes | empty |
-| Repeat after an alarm, new commit | the alarmed commit | 8 fresh seeds | no | the reference commit's fresh run |
-| Repeat after an alarm, reference commit (run this one first) | the reference commit | the same 8 fresh seeds | no | that commit's own batch |
-| Changed `urban_political` hash, once on the same commit | the commit | empty | no | the batch that showed it |
+| Early batch | empty | empty | yes | empty |
+| Try a branch | the branch | empty | no | empty |
+| Compare with a chosen run | a commit | empty | no | that run's id |
 
 Only a commit that contains this tool can be run. A run with `batch` is accepted only from main with the config's seeds and no
-`reference_run_ids`.
+`reference_run_ids`. Runs dispatched from main share one concurrency group, and GitHub keeps only one waiting run there: a third cancels the
+second. Do not re-run an older batch once a newer one exists: the re-run uploads its summary again and becomes the newest batch. Run artifacts
+are kept 30 days.
 
-Runs dispatched from main share one concurrency group, and GitHub keeps only one waiting run there: a third cancels the second. Dispatch the
-next run only when the previous one has started, and check that none reads "cancelled". Do not re-run an older batch once a newer one exists:
-the re-run uploads its summary again and becomes the newest batch.
-
-To compare two repeats of one commit cell by cell, download both `summary.json` files and run
-`python -m tools.test_architecture.nightly_batch_runs repeat first.json second.json`. A cell that differs goes to testing-planner with both
-hashes; keep both artifacts and do not run a third time to get a match.
-
-## After the first alarm
-
-1. Run the reference commit, then the alarmed commit, on the same 8 fresh seeds.
-2. If the alarm is not confirmed, add `<alarmed run id>: <fresh run id of the alarmed commit>` to `cleared_run_ids`. The alarmed batch then
-   counts as last good with all 16 seeds, and both commits keep their 16 seeds in any further look.
-3. If it is confirmed, the planner takes over (each merge is then run).
-
-## New person-on-person pairs
-
-A new pair is listed, not a stop (owner decision, #1093 comment 7958564976, for the trial week). The report lists it under "New person pairs
-(read by hand)" with world, seed, first tick, killer, victim, cause and count, and stays green. Each morning rpg-planner reads the list and
-notes each pair as chance, expected or defect; a defect stops behaviour merges. The link to the merges since the last good batch is at the end
-of the report. A person eating a person, a hard-law ERROR, the extinction rule and the deaths rule still alarm.
-
-## Moving the baseline
-
-Only when a confirmed shift is accepted: put both run ids (16 seeds, taken as above) of the commit that contains the shift in
-`baseline_run_ids`, in a PR whose body says what moved and who accepted it. testing-planner asks for it; testing-implementer writes it.
-Run artifacts are kept 30 days; a baseline run that has expired makes every report red until the list is updated.
+To compare two runs of one commit cell by cell, download both `summary.json` files and run
+`python -m tools.test_architecture.nightly_batch_runs repeat first.json second.json` (the run time is not compared). A cell that differs is two
+results from one seed: file a P0 ticket with both hashes and keep both artifacts.
