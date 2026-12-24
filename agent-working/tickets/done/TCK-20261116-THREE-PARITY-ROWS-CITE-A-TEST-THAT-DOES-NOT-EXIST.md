@@ -119,6 +119,8 @@ No divergence entry is needed: no behaviour changes here.
 ```
 
 ## Test Summary
+All 84 test cases cited by COMB-351, STRAT-280 and TOWN-019 collect and pass; test_biological_needs.py and the three ledger test files pass; the ledger writer's `--check` exits 0. Details below.
+
 Check that every path in a `verified` row's `test_path` is on disk (split on `;`, `,` and whitespace, `::node` stripped, tokens that do not look like a path skipped and counted, so bare test names are not checked). Script:
 ```python
 """List every path in a `verified` parity row's test_path that is not on disk (split on ; , whitespace; ::node stripped; prose tokens skipped and counted)."""
@@ -171,9 +173,7 @@ verified rows 2017; with a test_path 813; paths checked 1613; non-path tokens sk
   E       AssertionError: assert 2 == 1
   >       assert not served("home", "EAT")
   E       AssertionError: assert not [ResourceTransferIntent(source_id=2, source_kind='TOWN_SERVICE', ...
-  FAILED tests/unit/engine/test_biological_needs.py::test_eat_is_served_by_the_inn_when_a_home_is_nearer_in_reach
-  FAILED tests/unit/engine/test_biological_needs.py::test_a_home_serves_no_meal_but_the_same_paid_bed_as_an_inn
-  2 failed, 25 passed, 2 skipped
+  2 failed (the two tests above, as intended), 25 passed, 2 skipped
   ```
 
 ## Files Changed

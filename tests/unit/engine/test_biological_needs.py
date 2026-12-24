@@ -116,12 +116,12 @@ def test_eat_is_served_by_the_inn_when_a_home_is_nearer_in_reach():
     assert meal.biological_upd.hunger_delta == -INN_MEAL_HUNGER == -60.0 and ent_upd.biological is None  # [TAG B] one paid meal: today's 40 + 20 as ONE transfer, relief only with the payment (decision 73, memo row 73)
 
 
-def test_a_home_serves_no_meal_but_the_same_paid_bed_as_an_inn():
+def test_a_home_serves_no_meal_but_the_same_paid_bed_as_an_inn() -> None:
     """TOWN-019: an inn and a home serve the same paid bed (REST); only an inn serves a meal (EAT)."""
     ent = (V2EntityBuilder(1).kind("human").properties({"species_id": "human"}).location(10.0, 10.0).biological(hunger=80.0)
            .inventory(gold=50).build())
 
-    def served(kind, action):
+    def served(kind: str, action: str) -> list[ResourceTransferIntent]:
         building = BuildingState(id=2, kind=kind, position=(10, 9))
         state = AuthoritativeState(tick=1, seed=1, entities={1: ent}, buildings={2: building}, building_tiles={(10, 9): kind}, town_tiles={(10, 10), (10, 9)})
         return ActionRouter.execute_action(ent, {"action": action, "target_id": 2}, state.tick, None, state)[1].resource_transfers
