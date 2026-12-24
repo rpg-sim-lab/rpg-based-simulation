@@ -45,7 +45,7 @@ Child 3 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRO
    - a trade as one row (`shop_transaction` and `trade_executed` are both emitted for one trade).
 3. Moved to TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (held, #1093 8028516695).
 4. Report whether an accepted trade's update already carries item, price and other party. If yes, show them. If not, show "bought" or "sold" and tell rpg-planner, who files the rest.
-5. The death total: `total_deaths` (engine_manager tick loop) counts only ids that leave state.entities, so it stays 0 while dead bodies stay in place (seen at 7 dead of 12 on dungeon_crawl seed 42). Count a body that dies in place, once. The page already shows `stats.total_deaths`; this is server work only.
+5. The death total: `total_deaths` (engine_manager tick loop) counts only ids that leave state.entities, so it stays 0 while dead bodies stay in place (seen at 7 dead of 12 on dungeon_crawl seed 42). Count a body that dies in place, once: a body that dies in place and is removed from state.entities on a later tick is counted once, not twice, and a body that leaves for a reason other than death is not counted as a death (if existing records cannot tell these apart, the plan says so). The page already shows `stats.total_deaths`; this is server work only.
 
 ## Out of Scope
 - Scope 3 (the sidebar panel) and Criterion 4 (its frontend test): moved to TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION, because the owner slowed frontend work until rendering is decided (#1093 8028516695).
@@ -60,7 +60,7 @@ Child 3 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRO
 3. Test: with the chronicle on and off, the state hash after the same ticks is equal.
 4. Moved to TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (held, #1093 8028516695).
 5. CI green; one independent review.
-6. Test through the real kernel: `total_deaths` in `GET /api/v1/stats` counts a body that dies in place, once.
+6. Test through the real kernel: `total_deaths` in `GET /api/v1/stats` counts a body that dies in place, once; a body that dies and is removed on a later tick is counted once; a body that leaves for a reason other than death is not counted.
 7. Unit shapes alone do not close this ticket: Criterion 1 is the real-run proof.
 
 ## Related Tickets
