@@ -13,7 +13,7 @@ input the kernel reads for the pair (the faction-semantics verdict `hostility.fa
 and that neither member is a wild creature. If a later rule takes the pair out of `species_relations`, the test fails loudly instead of passing for
 the wrong reason. The hungry-wolf appraisal check lives in its own unit test (tests/unit/engine/test_hungry_wolf_hunts_prey_it_out_bands.py).
 
-Hand-orchestrated, as before: `MutationLabOrchestrator` cannot target content-catalog files, so the test copies `data/` into `tmp_path`, runs from
+Hand-orchestrated, as before: `MutationLabOrchestrator` cannot target content-catalog files, so the test copies the tracked folders of `data/` into `tmp_path`, runs from
 there (every content, world and lab path the run reads is relative), swaps the copy's `content/social/species_relations.yaml` between the two variants
 and never writes the tracked file. It runs the real world via `ScenarioLabOrchestrator.run_lab()` for each, counts
 `combat_engagement_started` events between the two factions' humans from each run's `simulation_events.jsonl`, and calls the real
@@ -29,6 +29,7 @@ import pytest
 
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
+from src.content.warmup import ContentWarmupService
 from src.lab.repository import ScenarioRepository, ExperimentRepository, LabRunRepository
 from src.lab.orchestrator import ScenarioLabOrchestrator
 from src.lab.schema import ScenarioSpec, ExperimentSpec, ExpectedRelationshipSpec
@@ -38,6 +39,7 @@ from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from src.core.species import species_of
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+TRACKED_DATA_FOLDERS = ("content", "expectation_packs", "world_modules", "worlds")  # data/ also holds large untracked run output
 SPECIES_RELATIONS_PATH = "data/content/social/species_relations.yaml"
 SCENARIO_ID = "species_hostility_metamorphic_check"
 EXPERIMENT_ID = "species_hostility_metamorphic_check_experiment"
@@ -111,18 +113,26 @@ def _engagements_per_seed(lab_run_id: str) -> dict:
     return counts
 
 
+@pytest.fixture
+def fresh_content_singletons():
+    """The test loads content from its copy of data/; drop it afterwards, also on failure, so no later test in this process reads it."""
+    yield
+    ContentWarmupService.reset()
+
+
 @pytest.mark.slow
 @pytest.mark.resource_budget_large
-def test_species_hostility_increase_does_not_decrease_combat_engagement_rate(monkeypatch, tmp_path):
+def test_species_hostility_increase_does_not_decrease_combat_engagement_rate(monkeypatch, tmp_path, fresh_content_singletons):
     # Test-scoped: Kernel.__init__ imports its default governor from this module lazily, and the lab
     # orchestrator loads its world through WorldRepository.load_world (see the module docstring).
     monkeypatch.setattr(governor_module, "ResourceGovernor", PinnedNormalGovernor)
 
-    # The run reads and writes under tmp_path: a copy of data/ (no earlier run output) and the read-only config/ tree. A killed run
+    # The run reads and writes under tmp_path: a copy of the tracked folders of data/ and the read-only config/ tree. A killed run
     # leaves the tracked file as it was.
     tracked_file = REPO_ROOT / SPECIES_RELATIONS_PATH
     tracked_bytes = tracked_file.read_bytes()
-    shutil.copytree(REPO_ROOT / "data", tmp_path / "data", ignore=shutil.ignore_patterns("runs", "lab_runs", "scenarios", "experiments"))
+    for folder in TRACKED_DATA_FOLDERS:
+        shutil.copytree(REPO_ROOT / "data" / folder, tmp_path / "data" / folder)
     (tmp_path / "config").symlink_to(REPO_ROOT / "config", target_is_directory=True)
     monkeypatch.chdir(tmp_path)
 

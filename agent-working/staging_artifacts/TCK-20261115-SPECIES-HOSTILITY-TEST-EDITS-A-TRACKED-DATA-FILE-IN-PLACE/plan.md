@@ -11,5 +11,5 @@ tags: []
 
 # Plan
 
-1. Copy data/ (without run output) to tmp_path, link config/, monkeypatch.chdir.
+1. Copy the tracked folders of data/ to tmp_path, link config/, monkeypatch.chdir; reset the content singletons at teardown.
 2. Keep both variants, the guard and the assertion; drop the restore and the repo cleanup; assert the tracked file is byte-identical.
