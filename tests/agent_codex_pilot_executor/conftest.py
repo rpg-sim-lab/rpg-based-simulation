@@ -18,6 +18,12 @@ def _snapshot_monitoring() -> dict[str, bytes]:
     return {name: read_source_bytes(_MONITORING, name) for name in _MONITORING_SOURCES}
 
 
+@pytest.fixture(autouse=True)
+def _monitoring_rows_stay_in_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guard here reads git shards, so the code under test writes there, as in a cloud clone, not to the host store."""
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _real_surfaces_are_unchanged():
     before_monitoring = _snapshot_monitoring()

@@ -23,6 +23,12 @@ import handover_transit as ht  # noqa: E402
 A36 = "A" * 36
 
 
+@pytest.fixture(autouse=True)
+def _no_low_disk_advisory(monkeypatch):
+    """A host under the disk threshold writes an advisory row first; these tests read the hook's own row."""
+    monkeypatch.setenv("SESSION_DISK_THRESHOLD_GB", "0")
+
+
 def fakes() -> dict:
     """One fake credential per redacted shape, assembled from pieces."""
     return {

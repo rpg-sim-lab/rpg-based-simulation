@@ -226,6 +226,53 @@ def test_coin_is_recorded_at_the_first_and_the_last_observed_tick():
     assert payload["coin_last"] - payload["coin_first"] == 5.0
 
 
+def _holding(state, tick, gold):
+    """``state`` at ``tick`` with the villager's purse holding ``gold``."""
+    entity = state.entities[WHO]
+    held = _at_tick(replace(state), tick)
+    object.__setattr__(held, "entities", {WHO: replace(entity, inventory=replace(entity.inventory, gold=gold))})
+    return held
+
+
+def _coin_run(golds, updates=None):
+    """The tally of a run whose villager holds ``golds[i]`` after tick 11 + i, from 50 at tick 10."""
+    state = _world()
+    before = _holding(state, 10, 50)
+    for i, gold in enumerate(golds):
+        after = _holding(state, 11 + i, gold)
+        RunLedger.observe(before, after, (updates or {}).get(i, _update()))
+        before = after
+    return RunLedger.tally_event().payload
+
+
+def test_a_coin_leak_names_its_tick_and_its_delta_and_a_balanced_tick_is_silent():
+    payload = _coin_run([50, 57, 57, 54])
+    assert (payload["coin_leak_ticks"], payload["coin_leaks"]) == (2, [{"tick": 12, "delta": 7.0}, {"tick": 14, "delta": -3.0}])
+
+
+def test_two_leaks_that_cancel_out_are_both_recorded_though_the_run_ends_where_it_began():
+    payload = _coin_run([57, 50])
+    assert payload["coin_last"] == payload["coin_first"]
+    assert payload["coin_leaks"] == [{"tick": 11, "delta": 7.0}, {"tick": 12, "delta": -7.0}]
+
+
+def test_a_new_bodys_purse_is_declared_on_its_own_tick_only():
+    base = V2EntityBuilder(500).build()
+    born = replace(base, inventory=replace(base.inventory, gold=7))
+    payload = _coin_run([57, 64], updates={0: _update(adds=[born])})  # tick 11 declares the 7 it gained; tick 12 gains 7 more and declares nothing
+    assert (payload["declared_coin"], payload["coin_leaks"]) == (7.0, [{"tick": 12, "delta": 7.0}])
+
+
+def test_every_leaking_tick_is_counted_and_only_the_first_are_named():
+    from src.observability.run_ledger import MAX_EXAMPLES
+    payload = _coin_run([51 + i for i in range(MAX_EXAMPLES + 2)])
+    assert payload["coin_leak_ticks"] == MAX_EXAMPLES + 2
+    assert [leak["tick"] for leak in payload["coin_leaks"]] == [11 + i for i in range(MAX_EXAMPLES)]
+    RunLedger.reset_run_state()
+    RunLedger.configure(True)
+    assert _coin_run([50])["coin_leaks"] == []
+
+
 def test_population_is_sampled_at_the_first_tick_and_every_sample_period_by_group():
     state = _at_tick(_world(), 10)
     RunLedger.observe(state, state, _update())
