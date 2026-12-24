@@ -1,9 +1,5 @@
-"""TCK-20261222-A-NIGHTLY-BATCH-RUN-ON-GITHUB: the two stop rules, both sides of each threshold, and what "not measured" does. Made-up counts."""
+"""TCK-20261222-A-NIGHTLY-BATCH-RUN-ON-GITHUB: what alarms, what is only listed, and what "not run" does (owner #1093 8024911069). Made-up counts."""
 from __future__ import annotations
-
-from fractions import Fraction
-
-import pytest
 
 from tools.test_architecture import nightly_batch_compare as compare
 
@@ -25,61 +21,43 @@ def _values(key, values, first_seed=42):
     return [_cell(first_seed + i, **{key: value}) for i, value in enumerate(values)]
 
 
-@pytest.mark.parametrize("df, critical", [(14, 2.624), (22, 2.508)])
-def test_the_t_tail_matches_the_table_at_one_percent(df, critical):
-    assert compare.t_upper_tail(critical + 0.002, df) < compare.LEVEL < compare.t_upper_tail(critical - 0.002, df)
+def test_a_large_death_rise_and_an_extinction_are_listed_and_raise_no_alarm_while_an_eaten_person_does():
+    ref = _side([_cell(42), _cell(43)])
+    worse = _side([_cell(42, deaths=200, ticks=10, alive=0), _cell(43, deaths=200, ticks=10, alive=0)])
+    result = compare.report(worse, {"last good batch": ref})
+    assert not result["red"] and not result["alarm"] and not result["alarms"]
+    assert "| w | 42 | 200 | 200 | 0.1 | wolf | not recorded |" in result["markdown"]
+    eaten = compare.report(_side([_cell(42, person_ate_person=2), _cell(43)]), {"last good batch": ref})
+    assert eaten["alarm"] and eaten["red"] and "w seed 42: a person ate from a person's body 2 time(s)" in eaten["alarms"]
 
 
-@pytest.mark.parametrize("reference_seeds", [8, 16])
-@pytest.mark.parametrize("key, higher_is_worse", [("deaths", True), ("ticks", False)])
-def test_a_clear_shift_alarms_and_a_small_one_does_not(reference_seeds, key, higher_is_worse):
-    ref = [100, 102, 98, 101, 99, 100, 103, 97] * (reference_seeds // 8)
-    sign = 1 if higher_is_worse else -1
-    big = [v + sign * 5 for v in ref[:8]]  # t is about 5
-    small = [v + sign * 1 for v in ref[:8]]  # t is about 1
-    assert compare.worse_at_level(big, ref, higher_is_worse)
-    assert not compare.worse_at_level(small, ref, higher_is_worse)
-    assert not compare.worse_at_level(big, ref, not higher_is_worse)  # the good direction never alarms
+def test_a_crashed_cell_alarms_and_names_its_reason():
+    crashed = {"world": WORLD, "seed": 43, "crashed": "run_error", "error": "ZeroDivisionError", "wall_seconds": 12.4}
+    result = compare.report(_side([_cell(42), crashed]), {})
+    assert result["alarm"] and result["red"] and not result["not_run"]
+    assert result["alarms"] == ["w seed 43: the run failed (run_error): ZeroDivisionError"]
+    assert "| w | 43 | failed | failed | failed | failed | 12 |" in result["markdown"]
 
 
-def test_zero_spread_alarms_on_any_worse_mean_only():
-    assert compare.worse_at_level([11] * 8, [10] * 8, True)
-    assert not compare.worse_at_level([10] * 8, [10] * 8, True)
-    assert not compare.worse_at_level([9] * 8, [10] * 8, True)
-
-
-@pytest.mark.parametrize("reference_seeds", [8, 16])
-@pytest.mark.parametrize("lost, alarmed", [(4, False), (5, True)])
-def test_a_species_lost_in_five_more_of_eight_seeds_alarms(reference_seeds, lost, alarmed):
-    new = [_cell(42 + i, alive=0 if i < lost else 1) for i in range(8)]
-    ref = [_cell(42 + i) for i in range(reference_seeds)]
-    alarms, skipped = compare.judge(_side(new), _side(ref))
-    assert not skipped
-    assert any("died out" in line for line in alarms) is alarmed
-    assert compare.lost_share(_side(new), WORLD, "wolf") == Fraction(lost, 8)
-
-
-def test_two_summaries_make_one_side_of_sixteen_seeds():
-    side = _side([_cell(42 + i) for i in range(8)]) + _side([_cell(50 + i, alive=0) for i in range(8)])
-    assert compare.lost_share(side, WORLD, "wolf") == Fraction(1, 2)
-
-
-@pytest.mark.parametrize("where", ["new", "reference"])
-def test_a_cell_that_was_not_measured_is_red_and_never_a_zero_or_a_survivor(where):
-    good = [_cell(42 + i) for i in range(8)]
-    bad = good[:-1] + [{"world": WORLD, "seed": 49, "error": "no cause record"}]
-    new, ref = (bad, good) if where == "new" else (good, bad)
-    result = compare.report(_side(new), {"last good batch": _side(ref)})
+def test_a_cell_that_did_not_run_reads_not_run_never_zero_and_is_red_without_an_alarm():
+    result = compare.report(_side([_cell(42), {"world": WORLD, "seed": 43, "error": "no document"}]), {"last good batch": _side([_cell(42), _cell(43)])})
     assert result["red"] and not result["alarm"]
-    assert any("no cause record" in line for line in result["not_measured"])
-    assert "died out" not in result["markdown"]
+    assert result["not_run"] == ["w seed 43: not run (no document)"]
+    assert "| w | 43 | not run | not run | not run | not run | not run |" in result["markdown"]
 
 
-def test_a_missing_reference_is_red_and_no_reference_at_all_is_not():
-    new = _side([_cell(42 + i) for i in range(8)])
-    assert compare.report(new, {}, ["no reference (baseline): run 1: expired"])["red"]
+def test_a_missing_reference_is_red_and_a_first_batch_has_nothing_to_compare_with_and_is_green():
+    new = _side([_cell(42), _cell(43)])
+    assert compare.report(new, {}, ["no reference (last good batch): run 1: expired"])["red"]
     first_batch = compare.report(new, {})
-    assert not first_batch["red"] and "nothing" in first_batch["markdown"]
+    assert not first_batch["red"] and "Compared against: nothing to compare with yet" in first_batch["markdown"]
+
+
+def test_known_losses_are_listed_with_their_tickets_and_change_nothing():
+    known = {"w": {"tickets": ["TCK-A", "TCK-B"]}, "x": {"note": "real hazards"}}
+    result = compare.report(_side([_cell(42, alive=0)]), {}, known=known)
+    assert not result["red"]
+    assert "### Known losses\n- w: TCK-A, TCK-B\n- x: real hazards" in result["markdown"]
 
 
 def test_a_new_pair_is_listed_with_its_fields_and_the_report_stays_green():
@@ -102,38 +80,23 @@ def test_eating_a_person_and_a_hard_law_error_alarm_without_a_reference_and_a_wa
 
 
 def test_changed_hashes_are_listed_and_not_red():
-    ref = _side([_cell(42 + i) for i in range(8)])
-    new = _side([_cell(42 + i, final_hash=f"other{i}") for i in range(8)])
+    ref = _side([_cell(42), _cell(43)])
+    new = _side([_cell(42, final_hash="other0"), _cell(43, final_hash="other1")])
     result = compare.report(new, {"last good batch": ref})
-    assert not result["red"] and "changed final hashes (8)" in result["markdown"]
+    assert not result["red"] and "changed final hashes (2)" in result["markdown"]
 
 
-def test_a_repeat_names_each_differing_cell_with_both_hashes():
-    first = {"cells": [_cell(42), _cell(43)]}
-    second = {"cells": [_cell(42), _cell(43, deaths=11, final_hash="x")]}
+def test_a_repeat_names_each_differing_cell_with_both_hashes_and_ignores_the_wall_time():
+    first = {"cells": [_cell(42, wall_seconds=300.0), _cell(43)]}
+    second = {"cells": [_cell(42, wall_seconds=410.0), _cell(43, deaths=11, final_hash="x")]}
     assert compare.repeat_differences(first, first) == []
     (line,) = compare.repeat_differences(first, second)
     assert "seed 43" in line and "h43" in line and "x" in line and "people_deaths" in line
 
 
-def test_the_detectable_shift_grows_with_the_spread_and_shrinks_with_seeds():
-    assert compare.t_critical(14, 0.01) == pytest.approx(2.624, abs=0.001)
-    narrow, wide = [99, 101] * 4, [90, 110] * 4
-    assert compare.detectable_share(wide) > compare.detectable_share(narrow) > compare.detectable_share(narrow * 2)
-    assert compare.detectable_share(wide) == pytest.approx((2.624 + 0.868) * 10.690 * 0.5 / 100, rel=0.001)
-
-
-def test_the_report_shows_lost_species_looted_food_and_the_trial_figures_without_a_reference():
-    new = _side([_cell(42 + i, alive=0 if i < 2 else 1, person_looted_person_food=int(i == 3)) for i in range(8)])
-    text = compare.report(new, {}, figures="TRIAL FIGURES")["markdown"]
-    assert "wolf in 1/4" in text and "seed 45 x1" in text and "TRIAL FIGURES" in text
-
-
-@pytest.mark.parametrize("lost, listed", [(3, False), (4, True), (8, True)])
-def test_a_species_already_lost_in_more_than_three_eighths_is_listed_as_one_the_rule_cannot_fire_for(lost, listed):
-    ref = _side([_cell(42 + i, alive=0 if i < lost else 1) for i in range(8)])
-    assert bool(compare.cannot_fire(ref)) is listed
-    assert f"cannot fire for (against baseline): {'w: wolf' if listed else 'no species'}" in compare.report(ref, {"baseline": ref})["markdown"]
+def test_looted_food_is_listed_without_a_reference():
+    text = compare.report(_side([_cell(42), _cell(45, person_looted_person_food=1)]), {})["markdown"]
+    assert "seed 45 x1" in text
 
 
 def test_seeds_under_half_their_townspeople_are_listed_for_both_sides_and_never_alarm():
@@ -141,15 +104,14 @@ def test_seeds_under_half_their_townspeople_are_listed_for_both_sides_and_never_
         return _side([_cell(42 + i, townspeople={"start": 20, "end": end, "day1_deaths": 3, "start_bandits_alive_day1": 1}) for i, end in enumerate(ends)])
 
     assert compare.townspeople_halved(side([0, 9, 10, 22]), WORLD) == "2 of 4"  # 10 of 20 is half, not below
-    result = compare.report(side([1] * 8), {"baseline": side([20] * 8)})
+    result = compare.report(side([1] * 8), {"the given runs": side([20] * 8)})
     text = result["markdown"]
-    assert not result["alarm"] and "below half their starting number: 8 of 8" in text and "under half, reference baseline: w 0 of 8" in text
+    assert not result["alarm"] and "below half their starting number: 8 of 8" in text and "under half, reference the given runs: w 0 of 8" in text
     assert "seed 42: 1 of 20 left, 3 died on day 1, 1 starting bandit(s) alive after day 1" in text
     assert compare.townspeople_halved(_side([_cell(42), _cell(43)]), WORLD) == "not recorded"
 
 
-def test_a_batch_with_nothing_measured_still_reports():
-    nothing = _side([{"world": WORLD, "seed": 42 + i, "error": "no document"} for i in range(8)])
-    result = compare.report(nothing, {"last good batch": _side([_cell(42 + i) for i in range(8)])})
+def test_a_batch_with_nothing_run_still_reports():
+    nothing = _side([{"world": WORLD, "seed": seed, "error": "no document"} for seed in (42, 43)])
+    result = compare.report(nothing, {"last good batch": _side([_cell(42), _cell(43)])})
     assert result["red"] and not result["alarm"] and "no document" in result["markdown"]
-
