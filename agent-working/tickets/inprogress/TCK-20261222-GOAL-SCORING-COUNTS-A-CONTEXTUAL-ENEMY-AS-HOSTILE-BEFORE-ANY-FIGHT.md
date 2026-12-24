@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT
-phase: open
+phase: inprogress
 date: 2026-12-22
 tags: [combat, faction]
 ---
@@ -15,7 +15,7 @@ tags: [combat, faction]
 Goal scoring counts a contextual enemy as hostile at 10 tiles, before any fight
 
 ## Status
-OPEN (filed by rpg-implementer-ubuntu-3 on rpg-planner's answer about stage 8d; not dispatched)
+INPROGRESS
 
 ## Tier
 standard

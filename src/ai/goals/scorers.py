@@ -17,6 +17,7 @@ from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
+from src.engine.hostility import is_engaged
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,
@@ -218,12 +219,14 @@ class CombatEngageScorer(GoalScorer):
         # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
         # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
         # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
+        # The pair's REAL engagement, as tactics reads it: a contextual enemy is one in a fight or within 5 tiles,
+        # so nobody walks over to start a fight with it (divergence 2.288). Noticing danger stays wide on purpose.
         ex, ey = entity.navigation.position
         hostiles = [
             n for n in neighbors
             if n.combat.alive and are_entities_hostile(entity, n, RelationContext(
                 distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
-                combat_engaged=True))
+                combat_engaged=is_engaged(entity, n, state.tick)))
         ]
         
         if not hostiles:
