@@ -34,6 +34,12 @@ def test_head_never_tested_runs_even_when_other_commits_were():
     assert decide(HEAD, [_run(timedelta(hours=1), sha=OTHER)], NOW)[0] == RUN
 
 
+def test_the_second_daily_slot_runs_when_main_has_moved_and_skips_when_it_has_not():
+    twelve_hours_ago = timedelta(hours=12)
+    assert decide(HEAD, [_run(twelve_hours_ago, sha=OTHER)], NOW)[0] == RUN
+    assert decide(HEAD, [_run(twelve_hours_ago)], NOW)[0] == SKIP
+
+
 def test_head_tested_two_hours_ago_skips():
     decision, reason = decide(HEAD, [_run(timedelta(hours=2))], NOW)
     assert decision == SKIP
