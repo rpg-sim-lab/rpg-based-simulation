@@ -784,6 +784,8 @@ jobs:
         run: cd frontend && npx vitest run
       - name: Build
         run: cd frontend && npm run build
+      - name: Lint
+        run: cd frontend && npm run lint
 
   # ── Agent ops dashboard: vitest + build ───────────────────────────────────
   # TCK-20261224-CI-BUILDS-AND-TESTS-THE-AGENT-OPS-DASHBOARD-FRONTEND: the second frontend, dashboard-frontend/, had

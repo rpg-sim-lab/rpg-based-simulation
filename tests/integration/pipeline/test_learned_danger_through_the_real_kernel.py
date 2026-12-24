@@ -60,3 +60,13 @@ def test_a_heavy_wound_is_learned_on_the_tick_it_lands_while_the_fight_is_open(c
     rating = body.self_model.knowledge.learned["danger.wolf"]
     assert body.combat.alive and rating.outcome == "hurt_by"
     assert rating.tick == body.combat.last_hit_tick and body.combat.fight_record is not None
+
+
+@pytest.mark.parametrize("concurrent", [False, True], ids=["sequential", "concurrent"])
+def test_control_blows_under_the_decisive_fraction_teach_nothing(concurrent):
+    start, after = _first_rating(concurrent, person_hp=2000)
+    body = after.entities[PERSON]
+    assert body.combat.alive and body.combat.hp < 2000, "non-vacuity: a blow must have landed"
+    for body_id, kind in ((WOLF, "human"), (PERSON, "wolf")):
+        assert not after.entities[body_id].self_model.knowledge.learned
+        assert believed_danger_level(after.entities[body_id], kind) == believed_danger_level(start.entities[body_id], kind)
