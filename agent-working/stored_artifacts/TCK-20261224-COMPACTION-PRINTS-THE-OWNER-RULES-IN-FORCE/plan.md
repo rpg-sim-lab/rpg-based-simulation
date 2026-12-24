@@ -1,5 +1,5 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
@@ -18,9 +18,9 @@ tags: [process-improvement, hooks]
 Steps 1, 3, 4, 5 and the docs of step 8 are done. Step 6: 4,265 input tokens per compaction for the real page (68 rules, 11,494 characters, both
 outputs), measured with two `claude -p` calls on claude-opus-5-6 (34,800 without the text, 39,067 with it, less the 2 uncached); by share of
 characters about 3,490 for part 1 and 780 for part 2. Claude Code measures each hook output on its own (code.claude.com/docs/en/hooks).
-Next: step 7, the user's yes to the second settings entry (same as the first, with `--rules-part 2`), then its wiring test, the real compaction, the close.
+Step 7 is done: the user approved the second entry, and a real compaction showed all 68 rules in two outputs.
 
-## Left
+## Original list
 1. Two outputs. Both entries need a different command (check in the hooks docs whether identical commands are run once), for example `seat_hook.py --rules-part 2`. Split from the newest row back: part 1 holds the newest rows that fit in 9,500 characters, part 2 the next ones, and part 2 names whatever still does not fit. Part 1 says older rules follow in part 2; part 2 is silent when part 1 holds all. Every rule is printed or named once across both.
 2. DROPPED: lettered ids. The rules page has one row per comment id again (#1259 at 4418f454f), so the format check needs no change.
 3. Which copy is newer, decided per row: the checkout's text wins when that row differs from the checkout's own HEAD (an uncommitted edit), else `origin/main`'s. Today the choice is made for the whole file.

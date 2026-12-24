@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-COMPACTION-PRINTS-THE-OWNER-RULES-IN-FORCE
-phase: open
+phase: done
 date: 2026-12-24
 tags: [process-improvement, hooks]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, hooks]
 After a compaction the hook prints the owner rules in force, instead of only asking the seat to reread them
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -58,13 +58,13 @@ TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION (same area, no clash p
 docs/guidelines/session_roles/handover_notes.md, docs/guides/agent_session_reset_boundaries.md, docs/agent-monitoring/README.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261224-COMPACTION-PRINTS-THE-OWNER-RULES-IN-FORCE/
 
 ## Related Code Areas
 tools/sessions/seat_notes.py, tools/sessions/seat_hook.py, .claude/settings.json, tests/tools/
 
 ## Assumptions / Open Questions
-- Owner: the first settings entry was approved in the planner's window on 2026-12-24. The second entry is NOT approved yet; ask with its exact line and the measured cost.
+- Both settings entries were approved by the user in the planner's window on 2026-12-24: the first before it was written, the second after the exact line and the measured cost were shown.
 
 ## Durable state, lifecycle and clocks
 N/A: no durable state; the hook only reads.
@@ -79,10 +79,21 @@ Extend `seat_hook.py`, already the shared entry point for seat checks, with a Se
 Remove the `compact` entries from `.claude/settings.json`; the code is then never called.
 
 ## Implementation Notes
-See plan.md: what is done and what is left.
+- `seat_notes.rules_in_force` joins the two page copies; `compact_rules_text(payload, part)` prints part 1 (the newest rules that fit in 9,500 characters) or part 2 (the next ones, then the ids that still do not fit). `seat_hook.py --rules-part 2` selects part 2.
+- The newer wording is chosen per row: the checkout's when that row is an uncommitted edit, else `origin/main`'s.
+- One line says when a copy cannot be read or has format errors; when neither can be read, only that line is printed.
+- The two outputs can reach the session in either order, so each says what it holds.
+- Token cost: 4,265 input tokens per compaction for the real page (68 rules, 11,494 characters), measured with two `claude -p` calls; about 780 of them for the second entry, by share of characters.
+- Real compaction, 2026-12-24, throwaway session 8abce828 in this worktree with both entries: after `/compact` the session counted 68 rule lines in two outputs (50 and 18) and quoted one rule from each without a tool.
 
 ## Test Summary
+`tests/tools/test_compact_rules.py` 25 passed. Every test file that names `settings.json`, 673 passed and 1 skipped; every test file that names `seat_hook` or `seat_notes`, 264 passed.
 
 ## Files Changed
+- `.claude/settings.json`
+- `tools/sessions/seat_notes.py`, `tools/sessions/seat_hook.py`
+- `tests/tools/test_compact_rules.py`, `tests/tools/test_settings_json_hooks_wiring.py`
+- `docs/guidelines/session_roles/handover_notes.md`, `docs/guides/agent_session_reset_boundaries.md`, `docs/agent-monitoring/README.md`
 
 ## Completion Summary
+After a compaction, automatic or manual, any session gets the id and text of every owner rule in force, in two hook outputs. Other starts are unchanged.
