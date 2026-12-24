@@ -112,7 +112,7 @@ Revert the pull request. Nothing new is stored, so no saved state needs repair.
 - TCK-20261224-ANOTHER-BODYS-HIT-IN-THE-SAME-TICK-ENDS-A-FIGHTERS-RIGHT-TO-STRIKE-BACK (not on main yet) is covered only where one of the two fights for its own side against a wild creature.
 
 ## Test Summary
-At 1d22da8d6 (before the merge of main 98e397773): the related tests and every architecture and scenario file gave 7934 passed, 20 xfailed, 1 failed. The failure is a time limit under load in `tests/unit/observability/test_event_extractor_identity.py`; alone, that file passes. mypy and the health check pass.
+At 1d22da8d6 (before the merge of main 98e397773): the related tests and every architecture and scenario file gave 7934 passed, 20 xfailed, 1 failed. The failure is the 60 s time limit in `tests/unit/observability/test_event_extractor_identity.py::test_recipe_learned_fires_through_real_kernel_tick_once` (500 ticks of a real world). It also ran out of time alone on a loaded host. This change is not the cause: the same loop needs 44 and 53 s CPU on main 0b2d10db8 and 53 and 53 s here, and makes 0.3% more function calls (257.1 to 257.9 million). mypy and the health check pass.
 
 ## Files Changed
 src/engine/side_defence.py (new), hostility.py, appraisal.py, danger_reports.py, tactical_avoid.py, engagement_candidates.py; src/core/cognition.py; tools/rpg_measure/person_attack_summary.py; registries/mechanisms.yaml; the two test files of the test plan and one scenario file; docs/mechanics chapters 02 and 04; docs/world_rules/capability-progression/conflict-combat.md.
