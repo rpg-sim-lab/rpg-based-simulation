@@ -126,6 +126,8 @@ Host queue q163 at d4a21532d (kit eda8af75): part A (rpg_light, 9 files under te
 
 **Verified after merge (main d78934927, 2026-12-21):** AC1 run 50716777362: 81 keys, 891 pillar rows, wall 4.4 min, GREEN (0 NEW, 0 flips, 0 failures; no baseline that night, so pins only). AC9: second plain dispatch 50716790312 at the same sha; `rows.json` byte-identical to the first (`cmp`, whole file, so the 200t rows too). AC5: confirm_keys run 50718518480, key sandbox_world_seed42_200t, shas c04e5e299eb573a686809104cd9d7e228e2b317d then d789349277ac8ffb41e8a69c3900be67716a161f: median move over k=1..8 is +0.0000 on ECONOMY, NARRATIVE, SOCIAL and WORLD (correct: that range changes no src). Still pending: the first scheduled night (06:37 UTC) and the AC4 red demo (inject_fixture, needs that baseline), then the clean run.
 
+**AC4 shown (main 856a1755d, 2026-12-23), accepted by rpg-planner:** injected run 51317122423 is red and names the hand-moved cell, `dungeon_crawl_seed123_2000t` PROGRESSION C(-0.256) -> F(0.000); it is its only NEW move not in the clean run 51318436449. The clean run is also red: 61 NEW, 14 status flips, 0 failures against scheduled run 51083178143 (head cfef502b2). Those moves are real drift on main, not rerun and not re-pinned here (rpg-planner).
+
 ## Files Changed
 tools/rpg_measure/simq_nightly.py, .github/workflows/simq-nightly.yml, .github/workflows/test.yml, tools/test_architecture/rpg_gate_issue.py, registries/session_roles.yaml (+6 role cards), docs/simulation_quality/audit_workflow.md, tools/rpg_measure/README.md, tests/tools/test_simq_nightly.py, tests/tools/test_simq_nightly_issue.py, tests/static/test_ci_simq_nightly_workflow_shape.py, tests/static/test_ci_step_summary_reporting.py, tests/tools/test_post_close_check.py.
 
