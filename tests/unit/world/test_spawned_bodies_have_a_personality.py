@@ -37,6 +37,15 @@ def test_a_spawned_body_draws_by_world_seed_id_and_faction(name):
     assert body.combat.action_style == get_action_style_for_bravery(expected.bravery)
 
 
+def test_the_catalog_faction_of_the_label_wins_over_the_enum_faction():
+    state = AuthoritativeState(tick=700, seed=42)
+    body = EntityGenerator.for_state(state).spawn_monster((0.0, 0.0), state=state, species="goblin", occupation="harpy")
+
+    expected = build_personality_for_entity(body.id, "wild_beast_pack", state.seed)
+    assert expected != build_personality_for_entity(body.id, "monster_horde", state.seed)  # else this case tells the two apart for nothing
+    assert body.identity.personality == expected
+
+
 def test_the_campaign_runner_heroes_have_a_personality():
     spec = CampaignSpec(campaign_id="c", seed=7, ticks=1, world_pack="w", actors=ActorDistribution(count=3, start_region="town", start_level=1))
     state = SimulationAnalysisRunner()._initial_state(spec, None)

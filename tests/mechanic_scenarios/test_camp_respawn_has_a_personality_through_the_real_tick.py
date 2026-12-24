@@ -16,6 +16,7 @@ from src.engine.kernel import Kernel
 from src.config.profiles import PROD_SMALL
 from src.platform.rng import DeterministicRNG
 
+
 def _respawned(seed: int) -> EntityState:
     parent = EntityState(
         id=1,

@@ -966,6 +966,7 @@ class EntityState:
                 veterancy_points=id_comp.veterancy_points,
                 veterancy_rank=id_comp.veterancy_rank,
                 unspent_ap=id_comp.unspent_ap,
+                territory_maturity=id_comp.territory_maturity,
                 class_id=id_comp.class_id,
                 learned_skills=frozenset(id_comp.learned_skills),
                 traits=frozenset(id_comp.traits),
