@@ -49,12 +49,12 @@ def test_active_run_skips_even_when_a_newer_completed_run_exists():
 
 
 def test_manual_dispatch_run_counts_as_newest():
-    runs = [_run(timedelta(hours=14), run_id=1), _run(timedelta(hours=2), event="workflow_dispatch", run_id=2)]
+    runs = [_run(timedelta(hours=20), run_id=1), _run(timedelta(hours=2), event="workflow_dispatch", run_id=2)]
     assert decide(runs, NOW)[0] == SKIP
 
 
 def test_newest_is_chosen_by_time_not_list_order():
-    runs = [_run(timedelta(hours=2), run_id=2), _run(timedelta(hours=14), run_id=1)]
+    runs = [_run(timedelta(hours=2), run_id=2), _run(timedelta(hours=20), run_id=1)]
     assert decide(runs, NOW)[0] == SKIP
 
 
@@ -101,7 +101,7 @@ def test_cli_prints_decision_and_reason(tmp_path, capsys):
     path = tmp_path / "runs.json"
     path.write_text('[{"databaseId": 7, "event": "schedule", "status": "completed", '
                     '"headBranch": "main", "createdAt": "2026-10-08T00:00:00Z"}]')
-    assert main([str(path), "--now", "2026-10-08T12:00:00Z"]) == 0
+    assert main([str(path), "--now", "2026-10-08T17:00:00Z"]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[0] == "decision=dispatch"
     assert out[1].startswith("reason=newest run 7")
