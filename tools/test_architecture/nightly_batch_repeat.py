@@ -184,6 +184,6 @@ def repeated_moves(run_artifacts: Any) -> Dict[str, Any]:
     try:
         bodies = initial_bodies(run_artifacts.world, run_artifacts.seed)
         found = walk(Path(run_artifacts.run_dir), bodies, run_artifacts.ticks)
-    except (ReplayError, OSError, KeyError, TypeError, ValueError) as exc:
+    except (ReplayError, OSError, KeyError, TypeError, ValueError, AttributeError, IndexError, RuntimeError) as exc:
         return {"not_read": f"{type(exc).__name__}: {exc}"}
     return {"count": len(found), "examples": found[:EXAMPLES]}

@@ -168,7 +168,7 @@ def hard_rules(run_artifacts: Any) -> Dict[str, Any]:
 def state_digests(state: Any) -> Dict[str, str]:
     try:
         return nightly_batch_state.field_digests(state)
-    except (TypeError, ValueError, RecursionError) as exc:
+    except (TypeError, ValueError, AttributeError, IndexError, RuntimeError) as exc:
         return {"not_read": f"{type(exc).__name__}: {exc}"}
 
 

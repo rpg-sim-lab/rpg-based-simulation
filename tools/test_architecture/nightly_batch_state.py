@@ -49,7 +49,9 @@ def plain(value: Any) -> Any:
     if isinstance(value, (Mapping, set, frozenset, list, tuple, deque)):
         return _container(value)
     if hasattr(value, "__dict__"):
-        return {name: plain(item) for name, item in vars(value).items() if not name.startswith("_")}
+        public = {name: plain(item) for name, item in vars(value).items() if not name.startswith("_")}
+        if public or not vars(value):
+            return public
     raise TypeError(f"the state walk cannot read a {type(value).__name__}")
 
 

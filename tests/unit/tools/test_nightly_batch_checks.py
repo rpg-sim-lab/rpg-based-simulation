@@ -198,7 +198,6 @@ def test_a_hash_difference_alarms_and_a_missing_or_same_seed_pair_is_not_read():
         assert result["red"] and not result["alarm"] and "hash seeds" in result["not_read"][0]
 
 
-@pytest.mark.parametrize("rule", list(checks.RULES))
 def test_a_hand_run_without_the_pair_seed_is_not_compared_and_a_batch_is_not_read():
     summary = {**_summary(_cell(seed=43)), "seeds": [43], "batch": False, "hash_pair": {"world": "w", "seed": 42, "error": "no document"}}
     result = compare.report([summary], {})
@@ -207,6 +206,28 @@ def test_a_hand_run_without_the_pair_seed_is_not_compared_and_a_batch_is_not_rea
     assert result["red"] and "hash seeds" in result["not_read"][0]
 
 
+@pytest.mark.parametrize("fault", [AttributeError, IndexError, RuntimeError])
+def test_a_fault_inside_an_added_check_reads_not_read_and_does_not_fail_the_cell(monkeypatch, tmp_path, fault):
+    def broken(*_args, **_kwargs):
+        raise fault("boom")
+
+    monkeypatch.setattr(repeat, "initial_bodies", broken)
+    monkeypatch.setattr(state_walk, "field_digests", broken)
+    run = SimpleNamespace(world="w", seed=42, run_dir=tmp_path, ticks=1)
+    assert repeat.repeated_moves(run) == {"not_read": f"{fault.__name__}: boom"}
+    assert metrics.state_digests(object()) == {"not_read": f"{fault.__name__}: boom"}
+
+
+def test_an_object_with_only_private_attributes_is_not_read_as_equal():
+    class Hidden:
+        def __init__(self):
+            self._value = 1
+
+    with pytest.raises(TypeError, match="Hidden"):
+        state_walk.plain(Hidden())
+
+
+@pytest.mark.parametrize("rule", list(checks.RULES))
 def test_a_broken_hard_rule_alarms_unless_that_rule_of_that_world_is_known(rule):
     new = [_summary(_broken(rule))]
     assert compare.report(new, {})["alarm"]
