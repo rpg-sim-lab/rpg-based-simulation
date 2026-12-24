@@ -328,7 +328,7 @@ Two kinds, real kernel with control (`run_with_control`, owner rule #1093 803017
 - tests/visual_assets/test_v2_terrain_aliases.py
 
 ## Completion Summary
-Deep land now kills by staying in it (about 3 to 14 hours from full health), not on contact, and no body can stand at 0 HP alive. Not measured: how the change moves survival over many seeds and longer runs; that is left to the daily full-world runs on main.
+Deep land now kills by staying in it (about 3 to 14 hours from full health), not on contact, and hunger that takes the last health on a shared tick no longer leaves a body at 0 HP alive. Not measured: how the change moves survival over many seeds and longer runs; that is left to the daily full-world runs on main.
 
 ### Five more cases, 2026-12-23 (rpg-planner-ubuntu, from the R3b trace)
 rpg-planner's label: a known defect on main, not caused by R3b. crowded_frontier, 7,200 ticks, GitHub run 51226724297 at 3b57a3401. All are town_council humans who die of NATURAL_TERRAIN in the forest `goblin_camp`, at 30 HP per tick near the end.
