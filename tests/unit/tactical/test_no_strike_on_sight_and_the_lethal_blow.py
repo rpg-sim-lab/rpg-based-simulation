@@ -9,13 +9,22 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.resolver import EntityArchetypeResolver
 from src.core.fight import FightOpponent, FightRecord
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import comparison_row, decide
+from src.engine.behavior_consumers import get_catalog
+from src.engine.candidate_selector import MovementCandidateSelector
+from src.engine.power_judgement import judge_power
+from src.engine.tactical import TacticalDecisionSystem
+from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
+from src.entities.contract_builder import resolved_archetype_to_contract
+from tests.helpers.entities import make_state
 from tests.unit.tactical.test_flight_weighs_free_swing import HUNTER, _equalise, _scene
 
 SECOND = 25
+ORC, SHOPKEEPER = 1, 2
 THREE_OFF = (30.0, 27.0)
 
 
@@ -118,3 +127,28 @@ def test_row_9_the_defence_strike_is_offered_again_once_the_raider_acts(act):
         _put(state, m)
     _, bids, _ = _compared(state, m)
     assert "STRIKE" in bids
+
+
+def _built(i, kind, at):
+    contract = resolved_archetype_to_contract(EntityArchetypeResolver(get_catalog()).resolve(kind))
+    return ArchetypeEntityFactory().build_entity(i, contract, EntitySpawnContext(position=at), 42)
+
+
+def test_a_healthy_orc_beside_the_shopkeeper_it_attacked_goes_on_striking_and_does_not_retreat():
+    """TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN: the q348 pair, with their catalog numbers."""
+    orc, keeper = _built(ORC, "orc_brute", (18.0, 25.0)), _built(SHOPKEEPER, "village_worker", (19.0, 25.0))
+    objective = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(SHOPKEEPER), target_entity_id=SHOPKEEPER, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, status=ProjectStatus.ACTIVE, score=60.0, objectives=[objective], active_objective_id="step")
+    orc = replace(orc, strategic=replace(orc.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"),
+                  combat=replace(orc.combat, readiness=100.0))
+    keeper = replace(keeper, combat=replace(keeper.combat, hp=keeper.combat.max_hp - 10, last_attacker_id=ORC, last_hit_tick=1, last_hit_damage=10,
+                                            last_hit_attackers=(ORC,), last_hit_damages=(10,)))
+    state = make_state(entities=[orc, keeper], tick=2, seed=42, world_time=1200)
+    assert orc.combat.hp == orc.combat.max_hp and judge_power(orc, keeper, state).can_overcome, "setup: healthy and able to win"
+
+    decision = decide(orc, state, read_danger(orc, state))
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, orc).task.payload_set
+
+    assert decision.choice.winner.proposal.action.value == "STRIKE" and decision.target.id == SHOPKEEPER
+    assert payload["action"] == "ATTACK" and payload["target_id"] == SHOPKEEPER
+    assert payload.get("reason") not in MovementCandidateSelector.FLIGHT_REASONS
