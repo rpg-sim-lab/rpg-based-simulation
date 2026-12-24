@@ -1313,7 +1313,9 @@ Owner rulings, logged on #1093 before this edit; this text only records them.
   agreed anchor sample when milestone 1 reaches item 12, the record falls back to the 3 worlds x 5 seeds x 5000 ticks
   campaign.
 - **P2 (the town fights back) may run beside the milestone 1 close**, an exception to the no-pickups rule (#1093
-  7609112756) granted in 7836525274 item 3. Nothing else post-M1 starts before the record.
+  7609112756) granted in 7836525274 item 3. Since 2026-12-24 (#1093 8024823309) other post-M1 RPG tickets may start before the
+  record too, unless they edit goal scoring, strategy, cognition, tactical or self-model code. Cognition code waits for
+  species danger learned from fights, town defence step A and the needed item 6 R3 rows, not for the record.
 - **Evidence** for milestone 1 PRs follows #1093 8024911069, which replaces 7836193209 item 1: a behaviour PR merges on
   green CI, one real-kernel scenario with default flags and a control, and one independent review. Deaths, extinctions and
   SimQ scores are reviewed once, at the milestone 1 record. Design review before code stays (#1093 7800006115).

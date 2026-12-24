@@ -247,7 +247,8 @@ was declared without any Rule on when a fighter accepts it.
 - **What still moves a fighter:** flight from a present threat (AGENCY-07, which already counts
   an adjacent hostile for a cautious subject), the panic retreat at low health, pursuit of a
   target that is not adjacent, or a goal that genuinely outranks the fight. A pressing need does
-  not: SURV-07 keeps a present threat above it.
+  not while the fighter is being struck: SURV-07 keeps that above it. An enemy that has not struck
+  is weighed against hunger (SURV-07's 2026-12-24 amendment).
 - **A long exchange of blows is not a stalemate.** The stall breaker exists for chase and kite
   loops (COMB-274..276). While a perceived hostile stands adjacent and the subject is fighting
   it, the breaker does not send the subject wandering.
@@ -573,7 +574,8 @@ evidence for this same inherited entry.
   Organizations / factions (`organizations.md`; the faction catalog's hostility law)
 - CONFLICT-04 → Agency/Decision (AGENCY-01/02/07, Batch 06: a step is a chosen action; flight
   is the decided way out), Movement/Navigation (MOV-07: orthogonal adjacency), Survival
-  (SURV-07: a present threat outranks a need); AGENCY-07's 2026-11-22 amendment "flight holds
+  (SURV-07: a present threat outranks a need, and its 2026-12-24 amendment on an approaching
+  enemy); AGENCY-07's 2026-11-22 amendment "flight holds
   once decided"
 - Inherited perception/knowledge entry (formerly CONFLICT-02) → Perception (PERC-01, KNOW-01,
   Batch 06), Agency/Decision (AGENCY-01/02, Batch 06), Capability/Progression

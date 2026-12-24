@@ -76,6 +76,7 @@ docs/mechanics/04_strategic_cognition.md; docs/plans/systemic_world/cognition_mi
 src/systems/world_systems/quests.py, src/domains/adventure/generator.py, src/ai/goals/, src/ai/goals/live_record_route.py, src/core/strategic.py, certification/scenarios.py
 
 ## Assumptions / Open Questions
+- Possible quest sources, kept from the generator that is being cut (rpg-designer, 2026-12-24): scarred regions and missing materials.
 These are held for the cognition milestone and are NOT put to the owner now (owner 7505422615):
 - Q1, quest XP against the levelling target: (a) recommended, XP in data at about 1/3 level per quest; (b) today's values; (c) gold only.
 - Q2: which kind trait gates quest taking (recommended keeps_coin_and_trades).
