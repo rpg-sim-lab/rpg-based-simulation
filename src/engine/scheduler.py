@@ -15,6 +15,7 @@ from src.engine.cadence import should_run
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
 from src.engine.interruption import fight_was_started, hit_wakes, is_interrupted, swing_is_over
+from src.engine.tactical_hold import in_swing_reach
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -121,23 +122,26 @@ class DeterministicScheduler:
     @staticmethod
     def _is_fight_woken(ent: "EntityState", state: AuthoritativeState, work_kind: str) -> bool:
         """The events of a fight that hand a body back to its brain: an engagement the last pass started, a hit it took, its swing resolving, and a
-        held STRIKE left with no work."""
+        held STRIKE left with no work where it can be acted on."""
         if fight_was_started(ent, state.tick) or hit_wakes(ent, state.tick) or (work_kind == "ENTITY_ACT" and swing_is_over(ent)):
             return True
         return work_kind == "ENTITY_ACT" and not ent.task.payload and DeterministicScheduler._has_idle_strike(ent, state)
 
     @staticmethod
     def _has_idle_strike(ent: "EntityState", state: AuthoritativeState) -> bool:
-        """True when the body holds STRIKE on a living body it perceives (a swing that ended out of reach, or an approach that arrived). Not after the
-        router refused a swing: that body waits for its turn."""
+        """True when the body holds STRIKE on a living body it perceives and either stands in attack reach of it or stepped on the previous tick (its
+        move just ended). One that is only idle and out of reach, as when there is no way to the target, waits for its turn. Not after the router
+        refused a swing: that body waits for its turn."""
         held = ent.task.held_intent
         if held is None or held.action is not HeldAction.STRIKE or held.subject is None:
             return False
         if ent.navigation.last_failure_reason == ReasonCode.ACTION_NOT_THE_HELD_INTENT:
             return False
         night = is_night(state.world_time)
+        just_stepped = ent.navigation.last_moved_tick == state.tick - 1
         return any(
             (other := state.entities.get(int(i))) is not None and other.combat.alive and perceives(ent, other, night=night, tick=state.tick)
+            and (just_stepped or in_swing_reach(state, ent, other))
             for i in held.subject.ids
         )
 

@@ -51,10 +51,18 @@ def test_a_hit_wakes_a_body_that_is_moving(world, templates):
     assert _woken(world, me, fighter(templates, FOE, 11)) is True
 
 
-@pytest.mark.parametrize("alive, woken", [(True, True), (False, False)])
-def test_a_held_strike_with_no_work_wakes_while_its_subject_lives(world, templates, alive, woken):
+@pytest.mark.parametrize("foe_x, stepped_ago, alive, woken", [
+    (11, None, True, True),   # in reach
+    (11, None, False, False),
+    (13, 1, True, True),      # its move just ended
+    (13, 2, True, False),
+    (13, None, True, False),  # idle and out of reach: no way there, or nothing new
+])
+def test_a_held_strike_with_no_work_wakes_in_reach_or_as_its_move_ends(world, templates, foe_x, stepped_ago, alive, woken):
     me = _holding(fighter(templates, ME, 10))
-    foe = fighter(templates, FOE, 13)
+    stepped = None if stepped_ago is None else DAY - stepped_ago
+    me = replace(me, navigation=replace(me.navigation, last_moved_tick=stepped))
+    foe = fighter(templates, FOE, foe_x)
     foe = replace(foe, combat=replace(foe.combat, alive=alive))
     assert _woken(world, me, foe) is woken
 

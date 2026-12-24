@@ -515,6 +515,7 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - The hit wake leaves sleepers to `is_interrupted`, so the sleep hold still decides for them.
 - The wakes are `scheduler._is_fight_woken`; a hit or swing wake skips the readiness gate and the throttle, like the other wakes.
 - Ruling on the step 4 trace (X7): an engagement the strategic pass started gets one brain turn on the next tick (`interruption.fight_was_started`, read off the project's `created_tick`; no new field). A resumed or retargeted record keeps its old `created_tick` and waits for the body's turn. Sleepers and held shifts are left out.
+- Ruling on the step 4 trace (pocket orc): the idle-STRIKE wake now needs the target in attack reach, or a step on the previous tick (`navigation.last_moved_tick`). This narrows item 1 of the 2.5/2.6 ruling. A move that ends more than one tick after its last step, out of reach, waits for the body's turn.
 
 
 ## Cost steps (2026-12-25, coordinator and rpg-planner)
