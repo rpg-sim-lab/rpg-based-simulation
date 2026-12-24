@@ -8,6 +8,7 @@ from src.core.state import BuildingState, ResourceNodeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.known_places import with_known_places
 from src.engine.service_prices import REST_PRICE_GOLD
+from src.engine.sleep_debt import COLLAPSE_FLAG, COLLAPSE_LINE
 from tests.helpers.scenario import run_with_control
 from tests.unit.engine.lodging_kernel import INN_AT, INN_ID, REACH, hero, kernel
 
@@ -109,8 +110,48 @@ def test_a_hungry_rough_sleeper_gets_up_and_eats():
     assert resting and all(row[1] == run.control.trace[0][1] for row in resting), "below the hunger onset it sleeps where it is"
 
 
-def test_a_hungry_lodger_with_no_known_food_and_no_gold_keeps_its_bed_and_rests():
-    run = _run("human", lodges=True, control_hunger=PRESSING, control_food=False)
+@pytest.mark.parametrize("species", LODGERS)
+def test_a_hungry_lodger_with_no_known_food_and_no_gold_keeps_its_bed_and_rests(species):
+    run = _run(species, lodges=True, control_hunger=PRESSING, control_food=False)
 
     rows = [row for row in run.control.trace if row[5] == ProjectStatus.ACTIVE]
     assert rows and all(row[0] == INN_ID and row[4] == "REST" for row in rows), f"it left a bed with nowhere to go: {run.control.trace[-1]}"
+
+
+ERRAND_AT = (REACH[0][0], REACH[0][1] + 30.0)
+SIDE_BUSH = ResourceNodeState(id=1, kind="berry_thicket", position=(REACH[0][0] + 6.0, REACH[0][1]), yields_item="wild_berries", remaining_charges=5,
+                              max_charges=5, required_ticks=2)  # off the errand's way, so walking to it is not walking the errand
+
+
+def _collapsed(species: str, *, food: bool):
+    """A body asleep from a collapse just under the line, on open ground, with a pressing hunger, no gold, and an unfinished errand thirty tiles away."""
+    body = _sleeper(species, lodges=False)
+    errand = ObjectiveState(id="o1", kind=ObjectiveKind.REACH_LOCATION, target="errand", target_position=ERRAND_AT, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p1", kind=GoalKind.GUILD, status=ProjectStatus.ACTIVE, objectives=[errand], active_objective_id="o1")
+    body = replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "SLEEP", COLLAPSE_FLAG: True}),
+                   biological=replace(body.biological, sleep_debt=COLLAPSE_LINE - 1.0, hunger=PRESSING), inventory=replace(body.inventory, gold=0),
+                   strategic=replace(body.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id="o1"))
+    if food:
+        body = with_known_places(body, [KnownPlace("node:1", SIDE_BUSH.kind, SIDE_BUSH.position, 1, PlaceSign(food_visible=True))], 8)
+    k = kernel([body], extra_buildings={INN_ID: BuildingState(id=INN_ID, kind="inn", position=INN_AT, functional=False, beds=1)})
+    try:
+        object.__setattr__(k.state, "resource_nodes", {SIDE_BUSH.id: SIDE_BUSH} if food else {})
+        return k.state
+    finally:
+        k.shutdown()
+
+
+@pytest.mark.parametrize("species", LODGERS)
+def test_a_collapsed_body_with_no_way_to_food_sleeps_on(species):
+    def check_setup(state, arm):
+        e = state.entities[1]
+        return e.task.payload.get("action") == "SLEEP" and e.biological.sleep_debt < COLLAPSE_LINE and e.inventory.gold == 0 and e.navigation.lodged_in is None
+
+    run = run_with_control(lambda: _collapsed(species, food=False), ticks=TICKS, observe=_row, trace=_row, stage_treatment=lambda state: state,
+                           stage_control=lambda _: _collapsed(species, food=True), check_setup=check_setup)
+
+    trace = run.treatment.trace
+    assert max(row[3] for row in trace) < COLLAPSE_LINE, f"it collapsed again: {next(row for row in trace if row[3] >= COLLAPSE_LINE)}"
+    assert trace[-1][3] < COLLAPSE_LINE - 15.0, f"it did not sleep on: {trace[0]} {trace[-1]}"
+    at_bush = [row for row in run.control.trace if max(abs(row[1][0] - SIDE_BUSH.position[0]), abs(row[1][1] - SIDE_BUSH.position[1])) <= 1]
+    assert at_bush, f"with a known bush it does not get up and go: {run.control.trace[-1]}"
