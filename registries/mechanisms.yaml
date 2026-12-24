@@ -206,7 +206,7 @@ mechanisms:
     implemented_by:
       - src/engine/tactical.py::TacticalDecisionSystem
       - src/engine/tactical_objective.py::pursue_objective
-      - src/engine/tactical_threat.py::present_threat_terms
+      - src/engine/decision/threat_reading.py::read_threats
       - src/engine/tactical_threat.py::safety_retreat_warranted
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
@@ -226,7 +226,7 @@ mechanisms:
       - src/core/food_taboos.py::refuses
       - src/engine/rpg_depth.py::LeashService
       - src/world/motivation/pressure_resolver.py::MotivationPressureResolver
-      - src/engine/tactical_threat.py::present_threats
+      - src/engine/decision/threat_reading.py::ThreatReading
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::in_place_survival_update
       - src/engine/tactical_avoid.py::avoid_what_can_eat_me
@@ -1748,7 +1748,7 @@ mechanisms:
         that threat is gone AND the subject is clear of it: it has reached its destination, or
         `present_threat_to` has been false for CLEAR_TICKS continuous observed ticks
         (`ProjectState.cleared_since`, written only by `note_threat_state`; a suspended retreat's window
-        restarts on resume). The tactical flight uses the same present-threat test (`present_threats`).
+        restarts on resume). The tactical flight uses the same present-threat test (`read_threats`).
   - id: belief_cycle
     layer: entity
     summary: "Creatures hold leads about the world with different levels of certainty. A lead that is confirmed gets firmer, a contradicted one is dropped, and an old one fades to vague."
