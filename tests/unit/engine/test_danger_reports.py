@@ -158,7 +158,8 @@ def test_the_answer_follows_the_archetype_weight_and_the_relation_to_the_victim(
 
     guard, worker = _guard(3, 15), _body(3, "town_council", 15, "village_worker")
     assert factor(guard) > factor(worker) > 0.0
-    assert factor(guard) > factor(_body(3, "hero_guild", 15, "frontier_guard")) > factor(_body(3, "merchant_league", 15, "frontier_guard")) > 0.0
+    assert factor(guard) > factor(_body(3, "forest_wardens", 15, "frontier_guard")) > factor(_body(3, "merchant_league", 15, "frontier_guard")) > 0.0
+    assert factor(_body(3, "hero_guild", 15, "frontier_guard")) == 0.0  # no relationship row to the town
     assert factor(_body(3, "bandit_company", 15, "frontier_guard")) == 0.0
     assert factor(_body(3, "town_council", 15)) == 0.0
     assert factor(_guard(3, 5)) > factor(_guard(3, 15))
