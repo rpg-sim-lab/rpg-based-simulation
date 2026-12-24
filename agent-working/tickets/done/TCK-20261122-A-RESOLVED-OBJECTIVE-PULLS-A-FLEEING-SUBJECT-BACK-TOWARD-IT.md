@@ -102,6 +102,8 @@ q359 (change 2's run, base = this branch's head) showed `test_lodged_in_stays_in
 
 No final kit ran: the rules changed on 2026-12-24 (#1093 8024911069). PR check q394 at 4c2182c1a (default flags, real kernel): scenario file 68 passed, 16 strict xfails; control `test_a4_control_an_active_goal_does_pull` 6 of 6; `test_a4_a_finished_goal_gives_the_same_run_wherever_it_points` 24 of 24; 67 unit files and the two starving-subject integration files 961 passed, 2 skipped, 2 xfailed. The `@slow`-marked tests in `tests/mechanic_scenarios` were not run beyond that one file. The goblin gap-6 direction cases also pass on the base and prove nothing.
 
+Review item 4 (a kernel case for the walk back) was not reachable: a hit in bed does not take a lodger out (q400), and a hungry lodger stays in bed, here (q403) and on main (q404). The cases were removed; the walk back is covered by the `place_leavers` unit tests only (TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD).
+
 ## Files Changed
 - src/core/strategic.py, src/engine/lodging.py, src/engine/tactical_objective.py, src/engine/tactical_rest.py, src/systems/strategic_systems/intelligence.py
 - tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py, tests/unit (finished-objective tests, one allowlist, one characterisation), two integration files

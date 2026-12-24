@@ -11,16 +11,10 @@ from typing import Any
 import pytest
 
 from src.config.profiles import PROD_SMALL
-from src.core.cognition import KnownPlace, PlaceSign
 from src.core.models.inventory import ItemStack
 from src.core.movement_modes import MovementMode
 from src.core.species import species_of
-from src.core.state import (
-    AuthoritativeState,
-    BuildingState,
-    ResourceNodeState,
-    TaskComponent,
-)
+from src.core.state import AuthoritativeState, TaskComponent
 from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
@@ -33,13 +27,11 @@ from src.engine.appraisal import THREAT_RANGE, WARY_DISTANCE
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
-from src.engine.known_places import with_known_places
 from src.engine.tile_distance import manhattan_tile_distance
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAWN_WORLD_TIME
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
-from tests.unit.engine.lodging_kernel import INN_AT, INN_ID, REACH, hero, kernel
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
@@ -277,72 +269,3 @@ def test_a6_a_sleeping_prey_that_is_hit_wakes_and_flees(prey_species: str, seed:
     after = [r for r in rows if r["tick"] > hits[0] + 1]
     assert after and after[0]["action"] not in ("REST", "SLEEP"), f"still asleep after its next decision: {_trail(rows)}"
     assert any(r["reason"] in FLIGHT for r in after[: CADENCE + 1]), f"no flight within {CADENCE} ticks of the blow: {_trail(rows)}"
-
-
-BUSH = ResourceNodeState(id=1, kind="berry_thicket", position=(9.0, 16.0), yields_item="wild_berries", remaining_charges=5, max_charges=5, required_ticks=2)
-
-
-def _hungry_in_bed(*, rested_first: bool, ticks: int = 300) -> list[Row]:
-    """One hero lodges unrested at a home (a bed, no meal), knows one berry bush outside, and turns hungry in bed. ``rested_first`` clears its sleep debt at the same moment."""
-    home = BuildingState(id=INN_ID, kind="home", position=INN_AT, functional=True, beds=1)
-    body = with_known_places(hero(1, REACH[0], debt=40.0, gold=100), [KnownPlace("node:1", BUSH.kind, BUSH.position, 1, PlaceSign(food_visible=True))], 8)
-    k = kernel([body], beds=1, extra_buildings={INN_ID: home})
-    try:
-        object.__setattr__(k.state, "resource_nodes", {BUSH.id: BUSH})
-        for _ in range(5):
-            if k.state.entities[1].navigation.lodged_in == INN_ID:
-                break
-            k.tick_once()
-        body = k.state.entities[1]
-        assert body.navigation.lodged_in == INN_ID and body.biological.sleep_debt > 10.0, f"non-vacuity: not lodged and unrested: {body.navigation}"
-        debt = 0.0 if rested_first else body.biological.sleep_debt
-        object.__setattr__(k.state, "entities", {1: replace(body, biological=replace(body.biological, hunger=70.0, sleep_debt=debt))})
-        rows: list[Row] = []
-        for _ in range(ticks):
-            k.tick_once()
-            e = k.state.entities[1]
-            project = e.strategic.projects.get("p1")
-            rows.append({
-                "tick": k.state.tick, "lodged": e.navigation.lodged_in, "pos": e.navigation.position, "debt": round(e.biological.sleep_debt, 1),
-                "hunger": round(e.biological.hunger, 1), "action": e.task.payload.get("action"), "current": e.strategic.current_project_id,
-                "project": None if project is None else (project.status.name, project.objectives[0].status.name),
-            })
-    finally:
-        k.shutdown()
-    return rows
-
-
-def _changes(rows: list[Row]) -> str:
-    """The rows where anything but the tick, the sleep debt and the slow hunger rise changed."""
-    keys = ("lodged", "pos", "action", "current", "project")
-    return " | ".join(str(r) for i, r in enumerate(rows) if i == 0 or any(r[key] != rows[i - 1][key] for key in keys))
-
-
-def _completions(rows: list[Row]) -> int:
-    done = [r["project"] is not None and r["project"][0] == "COMPLETED" for r in rows]
-    return sum(1 for i, is_done in enumerate(done) if is_done and (i == 0 or not done[i - 1]))
-
-
-def _left_and_ate(rows: list[Row]) -> int:
-    """The index of the first row out of bed; after it the body ate (its hunger fell) somewhere off the home's tile."""
-    left = next((i for i, r in enumerate(rows) if r["lodged"] is None), None)
-    assert left is not None, f"non-vacuity: hunger never took it out of bed: {_changes(rows)}"
-    ate = any(b["hunger"] - a["hunger"] > 5.0 and a["lodged"] is None for b, a in zip(rows[left:], rows[left + 1:]))
-    assert ate, f"non-vacuity: it never ate outside: {_changes(rows)}"
-    return left
-
-
-def test_a_lodger_leaving_unrested_to_eat_walks_back_to_that_bed() -> None:
-    """A lodger that leaves unrested to eat returns to that bed, and the rest completes once."""
-    rows = _hungry_in_bed(rested_first=False)
-    left = _left_and_ate(rows)
-    assert rows[left]["debt"] > 10.0, f"non-vacuity: it left rested: {_changes(rows)}"
-    assert any(r["lodged"] == INN_ID for r in rows[left:]), f"it never went back to the bed: {_changes(rows)}"
-    assert _completions(rows) == 1, f"the rest project completed {_completions(rows)} times: {_changes(rows)}"
-
-
-def test_a_lodger_control_rested_before_it_leaves_to_eat_does_not_walk_back() -> None:
-    """The control: rested before it leaves, it eats and does not return."""
-    rows = _hungry_in_bed(rested_first=True)
-    left = _left_and_ate(rows)
-    assert not any(r["lodged"] == INN_ID for r in rows[left:]), f"it walked back rested: {_changes(rows)}"
