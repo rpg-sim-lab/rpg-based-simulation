@@ -87,6 +87,8 @@ ALLOWLIST = {
     ('src/engine/economy.py', 'ResourceTransactionSystem._note_depletion', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/economy.py', 'ResourceTransactionSystem._trial_group', 'buildings'): 'ARRIVAL_OR_ACTION',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter._batch_views', 'buildings'): 'INFRA',
+    ('src/engine/corpse_goods.py', 'decay_triggers_phase', 'corpses'): 'WORLD_SIM',
+    ('src/engine/corpse_goods.py', 'leave_decayed_goods', 'corpses'): 'WORLD_SIM',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter._batch_views', 'corpses'): 'INFRA',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter._batch_views', 'resource_nodes'): 'INFRA',
     ('src/engine/executor.py', 'ConcurrentExecutionAdapter.execute', 'town_center'): 'INFRA',

@@ -85,7 +85,7 @@ def test_regional_hazard_and_starvation():
         id="hazard",
         name="Death Valley",
         bounds=(-10, -10, 10, 10),
-        hazard_level=1.0 # 1.0 * 10 = 10 damage per tick
+        hazard_level=2.0  # 2.0 * 6000 / 1200 = 10 HP per tick
     )
     
     state = AuthoritativeState(
@@ -103,7 +103,7 @@ def test_regional_hazard_and_starvation():
     # hunger >= 95 a body of max_hp 6000 loses 1 HP each tick (the period is round(6000 / max_hp) = 1); the old flat 2 HP per tick is gone.
     from src.engine.starvation import hp_loss
     from src.world.environment import EnvironmentService
-    hazard = EnvironmentService.calculate_hazard_drain(hazard_region, starving_hero)
+    hazard = EnvironmentService.calculate_hazard_drain(hazard_region, starving_hero, 1)
     starvation = hp_loss(100.0, 6000, 1, 1)
     assert hazard == 10
     assert starvation == 1
