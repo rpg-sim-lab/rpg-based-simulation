@@ -4,7 +4,7 @@ layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK
-phase: open
+phase: inprogress
 date: 2026-11-18
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 When a corpse decays, its gold becomes a ground purse and its raw meat leaves through MEAT_DECAYED, but every other item it holds disappears with no typed sink, so atomic conservation cannot balance from the records
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -68,7 +68,34 @@ Found by rpg-planner-ubuntu while designing the M1 births undead-from-corpse ori
 - How many non-meat items corpses actually hold at decay is unmeasured. A body that is looted first loses nothing.
 - Whether this is a HARD error for M1 (owner #715 6936893143: deeper issues go to Phase 3 unless they are hard errors). rpg-designer rules.
 
+## Durable state, lifecycle and clocks
+No new field. Goods of a decayed body become `ground_items` entries at the tick the body leaves the world; they last until taken, as purses did. The items take their ids from the existing `next_item_instance_id` counter, which is saved with the state.
+
+## Problem
+A body that decayed took every item except its coin and raw meat out of the world. And its coin was put on the ground before the loots and meals of that tick were settled, so a body looted or eaten at on its decay tick had its coin twice.
+
+## Approach
+One step at the end of the resource transactions phase leaves the coin and the items of each body that is really gone, through the helper the risings use. The decay step itself only names the bodies.
+
+## Revert Path
+Revert the PR.
+
 ## Implementation Notes
+rpg-planner's terms (dispatch, 2026-12-24):
+- WAIVED by rpg-planner: the count on 3 standard worlds (scope 1 and the second acceptance criterion). Reason: the law is set, and the fix is the same whatever the count.
+- One shared helper (`corpse_remains`), called where removals are final, never in the decay step. Evidence: CI, one real-kernel scenario with a control, one independent review; no full-world run. Divergences and the parity ledger are not edited here; the PR names the row (TOWN-211).
+- The coin found twice: prove it with a test that fails on main, count all coin, move the purse to the same step, and name it in the PR as its own change.
+
+Why no conservation check fired (scope 1): `HardLawMonitor` has no conservation law for items or coin; its only law on coin is that no purse goes below zero. `RunLedger` counts coin (at the run end) and raw meat on bodies, and no other item. So nothing was looking.
+
+What was built:
+- `corpse_goods.leave_decayed_goods` runs in the resource transactions phase between the transfers and the risings. The planned place was inside `economy.py`; births' guard test forbids the helper there, and the phase already runs the risings at this point.
+- It leaves out a body an accepted loot or meal touched this tick, and one that is put back. A body that stays because of a meal leaves its goods on the next tick.
+- The phase is skipped on quiet ticks, so a decay now makes it run (`decay_triggers_phase`), as a rise check does.
+- The second resolution of transfers, after deaths, resolves transfers only. Before, it called the whole phase, which would have left the goods twice.
+
+## Decisions
+- Item ids come from the item counter (starts at 1); resource nodes start at 10000 in the compiled worlds. A clash needs about ten thousand dropped stacks in one run.
 
 ## Test Summary
 
