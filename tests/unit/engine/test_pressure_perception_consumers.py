@@ -22,6 +22,9 @@ from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, RegionState
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.strike_candidates import may_start_on
+from src.engine.power_judgement import judge_power
 from src.engine.tactical import TacticalDecisionSystem
 
 
@@ -123,11 +126,15 @@ def test_magic_only_target_not_perceived_by_normal_humanoid():
 def test_arcane_entity_can_target_magic_only_signal():
     """
     An entity with arcane_senses (high magic_sense) CAN perceive a magic-only target.
+    The attacker is one band or more over the target: a body that could eat it is not started on at a tie.
     """
     attacker = _fighting(_hero(1, pos=(0.0, 0.0), species_id="elf"), 2)
+    attacker = replace(attacker, combat=replace(attacker.combat, atk=200))
     target = _monster(2, pos=(2.0, 0.0), species_id=MAGIC_ONLY_SPECIES)  # two tiles off, so touch does not apply; the body model declares only a magic signal (test-only content)
 
     state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: attacker, 2: target})
+    judged = judge_power(attacker, target, state)
+    assert judged.own_band - judged.perceived_band > 0 and may_start_on(attacker, target, state), "setup: the attacker may start on it"
     update = TacticalDecisionSystem.evaluate_entity_intent(state, attacker)
 
     # Right reason: the only channel the gate scores is the magic one.
@@ -210,22 +217,28 @@ def test_safety_pressure_retreat_target_is_inside_a_region_and_away_from_the_thr
     assert target != (0.0, 0.0)
 
 
-def test_low_safety_pressure_does_not_trigger_retreat():
+@pytest.mark.parametrize("atk, gap_sign, reason", [(None, 0, "KEEP_DISTANCE"), (400, 1, "")], ids=["equal", "weaker"])
+def test_low_safety_pressure_does_not_trigger_retreat(atk, gap_sign, reason):
     """
-    Entity with low safety_pressure should NOT trigger safety retreat.
+    Entity with low safety_pressure never flees an idle hostile: it keeps its distance from an equal, and does not move for a weaker one (danger under the floor).
     """
     # Use an entity with no pressure profiles (all pressures = 0.0)
     warrior = _hero(1, pos=(0.0, 0.0))
+    if atk is not None:
+        warrior = replace(warrior, combat=replace(warrior.combat, atk=atk))
     attacker = _monster(2, pos=(1.0, 0.0))
 
-    # A way out, so a move away could be chosen: with none the row could not fail.
+    # A way out in both rows, so a move away could be chosen.
     region = RegionState(id="field", name="Field", bounds=(-40, -40, 40, 40))
     state = AuthoritativeState(tick=1, seed=1, world_time=DAY, entities={1: warrior, 2: attacker}, regions={"field": region})
+    gap = read_danger(warrior, state).threats[0].band_gap
+    assert (gap > 0) - (gap < 0) == gap_sign, f"setup: band gap {gap}"
     update = TacticalDecisionSystem.evaluate_entity_intent(state, warrior)
 
-    reason = ((update.task.payload_set if update.task else None) or {}).get("reason", "")
-    assert reason not in ("FLEE_THREAT", "KEEP_DISTANCE"), \
-        f"Low-safety entity should not move away from an idle hostile, got {reason!r}"
+    payload = (update.task.payload_set if update.task else None) or {}
+    assert payload.get("reason", "") == reason, payload
+    if not reason:
+        assert (update.task is None or update.task.work_kind_set != "ENTITY_MOVE") and (update.navigation is None or update.navigation.target_set is None)
 
 
 # ---------------------------------------------------------------------------

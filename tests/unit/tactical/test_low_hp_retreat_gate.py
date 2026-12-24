@@ -19,17 +19,19 @@ from src.platform.rng import DeterministicRNG
 from tests.helpers.judgement import clock
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.unit.engine.lodging_kernel import hero, profile
-from tests.unit.tactical.test_surv07_precedence_grid import ATTACKS_THE_HERO, PRESSING_HUNGER, _hungry_hero
+from tests.unit.tactical.test_surv07_precedence_grid import ATTACKS_THE_HERO, INN_ID, PRESSING_HUNGER, _hungry_hero, _struck
 
 HP = 8  # of 85 in the decide rows: under 15%
 OPEN_GROUND = {"open": RegionState(id="open", name="open", bounds=(0, 0, 80, 80))}
 
 
-def _hurt_beside_an_acting_hostile(regions):
-    """A badly hurt, hungry hero at the inn with a far stronger hostile adjacent that has just stepped closer."""
+def _hurt_beside_an_acting_hostile(regions, struck=False):
+    """A badly hurt, hungry hero at the inn with a far stronger hostile adjacent that has just stepped closer, or, ``struck``, has just hit it."""
     state, me = _hungry_hero(PRESSING_HUNGER, hostile_at=(39.0, 30.0), hostile_task=ATTACKS_THE_HERO)
     me = replace(me, combat=replace(me.combat, hp=HP))
     state = replace(state, entities={**state.entities, me.id: me}, regions=regions)
+    if struck:
+        state, me = _struck(state, me)
     reading = read_danger(me, state)
     assert [t.body.id for t in reading.threats] == [2], "the hostile must be read as a threat"
     update = TacticalDecisionSystem.evaluate_entity_intent(state, me)
@@ -37,10 +39,17 @@ def _hurt_beside_an_acting_hostile(regions):
     return payload, decide(me, state, reading).answers
 
 
-def test_a_hungry_badly_hurt_body_with_no_way_out_does_not_eat_beside_an_acting_hostile():
+def test_a_hungry_badly_hurt_body_with_no_way_out_eats_beside_a_hostile_that_only_closes():
+    """A cornered body gives a closing foe no strike (ruling F3), so the meal is all that is left."""
     payload, answers = _hurt_beside_an_acting_hostile(regions={})
     assert answers.chance_to_get_away == 0.0, "the row must have no way out"
-    assert payload.get("action") != "EAT", f"got {payload}"
+    assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, f"got {payload}"
+
+
+def test_a_hungry_badly_hurt_body_with_no_way_out_strikes_a_hostile_engaged_with_it():
+    payload, answers = _hurt_beside_an_acting_hostile(regions={}, struck=True)
+    assert answers.chance_to_get_away == 0.0, "the row must have no way out"
+    assert payload.get("action") == "ATTACK" and payload.get("target_id") == 2, f"got {payload}"
 
 
 def test_a_hungry_badly_hurt_body_with_a_way_out_flees_an_acting_hostile_and_does_not_eat():

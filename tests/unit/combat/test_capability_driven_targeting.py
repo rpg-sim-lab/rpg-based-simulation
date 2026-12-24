@@ -149,9 +149,14 @@ def _monster(eid, pos, hp):
     return _entity(eid, Faction.MONSTER_HORDE, kind="monster", pos=pos, hp=hp, attack_range=1)
 
 
-@pytest.mark.parametrize("near_hp, far_hp, picked", [(60, 100, 10), (100, 60, 20), (100, 100, 10)], ids=["near_more_hurt", "far_more_hurt", "equal_hp"])
-def test_target_score_unaffected_when_all_hostiles_share_the_same_kind(near_hp, far_hp, picked):
-    assert _target(_struck(_attacker(), 10, 20), _monster(10, (1.0, 0.0), near_hp), _monster(20, (3.0, 0.0), far_hp)) == picked
+@pytest.mark.parametrize(
+    "near_at, near_hp, far_hp, picked",
+    [(2.0, 60, 100, 10), (2.0, 100, 60, 20), (2.0, 100, 100, 10), (1.0, 100, 60, 10)],
+    ids=["near_more_hurt", "far_more_hurt", "equal_hp", "adjacent_over_more_hurt"],
+)
+def test_target_score_unaffected_when_all_hostiles_share_the_same_kind(near_at, near_hp, far_hp, picked):
+    """Hp then distance, between two bodies neither of which is adjacent; an adjacent one outranks a more hurt one farther off (CONFLICT-04)."""
+    assert _target(_struck(_attacker(), 10, 20), _monster(10, (near_at, 0.0), near_hp), _monster(20, (3.0, 0.0), far_hp)) == picked
 
 
 # ── Test 3: the choice follows the gap between the bands, not the attacker's own band ──

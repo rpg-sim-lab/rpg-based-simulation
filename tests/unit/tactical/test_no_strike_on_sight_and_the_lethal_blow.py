@@ -11,6 +11,7 @@ import pytest
 
 from src.content.resolver import EntityArchetypeResolver
 from src.core.fight import FightOpponent, FightRecord
+from src.core.state import RegionState
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import comparison_row, decide
@@ -144,11 +145,13 @@ def test_a_healthy_orc_beside_the_shopkeeper_it_attacked_goes_on_striking_and_do
     keeper = replace(keeper, combat=replace(keeper.combat, hp=keeper.combat.max_hp - 10, last_attacker_id=ORC, last_hit_tick=1, last_hit_damage=10,
                                             last_hit_attackers=(ORC,), last_hit_damages=(10,)))
     state = make_state(entities=[orc, keeper], tick=2, seed=42, world_time=1200)
+    state = replace(state, regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
     assert orc.combat.hp == orc.combat.max_hp and judge_power(orc, keeper, state).can_overcome, "setup: healthy and able to win"
 
     decision = decide(orc, state, read_danger(orc, state))
     payload = TacticalDecisionSystem.evaluate_entity_intent(state, orc).task.payload_set
 
+    assert decision.answers.chance_to_get_away > 0.0, "setup: it has a way out"
     assert decision.choice.winner.proposal.action.value == "STRIKE" and decision.target.id == SHOPKEEPER
     assert payload["action"] == "ATTACK" and payload["target_id"] == SHOPKEEPER
     assert payload.get("reason") not in MovementCandidateSelector.FLIGHT_REASONS

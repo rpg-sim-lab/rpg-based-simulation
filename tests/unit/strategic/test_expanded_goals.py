@@ -136,7 +136,9 @@ def test_combat_retreat_scorer(base_state):
     assert score_brave.target_pos == (0.0, 0.0)
 
     # The same wounded pair, now much the stronger of the two sides, so that the brave one's strike outbids its flight.
-    brave_strong, coward_strong = (replace(e, combat=replace(e.combat, atk=400)) for e in (brave_entity, coward_entity))
+    # The goblin has landed a small blow on each: an idle stranger is not struck, so without it there is no strike to weigh.
+    blow = dict(last_attacker_id=2, last_hit_tick=state.tick, last_hit_damage=1, last_hit_attackers=(2,), last_hit_damages=(1,))
+    brave_strong, coward_strong = (replace(e, combat=replace(e.combat, atk=400, **blow)) for e in (brave_entity, coward_entity))
     strong_state = replace(state, entities={1: brave_strong, 2: hostile, 3: coward_strong})
     bids = decide(brave_strong, strong_state, read_danger(brave_strong, strong_state)).answers
     assert bids.strike is not None and bids.strike > bids.flee, f"the scene must make the brave one's strike the larger: {bids}"

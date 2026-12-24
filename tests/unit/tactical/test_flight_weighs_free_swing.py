@@ -21,6 +21,7 @@ from src.engine.kernel import Kernel
 from src.engine.power_judgement import judge_power
 from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
+from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.judgement import clock
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world
@@ -114,7 +115,9 @@ def test_7_an_evasive_flight_is_unaffected_because_the_free_swing_cannot_reach_i
 
 
 def test_8_a_felt_attacker_no_longer_engaged_does_not_hold_the_subject():
-    state, m = _scene(hp=5, damage=17, hunter_at=(30.0, 27.0), equal=True)
+    state, m = _scene(hp=5, damage=17, hunter_at=(30.0, 27.0))
+    object.__setattr__(state, "world_time", DAY_WORLD_TIME)  # by night the raider three tiles off is not seen, so it cannot be judged an equal
+    state, m = _equalise(state, m, state.entities[HUNTER], worn=True)
     assert _flees(_decide(state, m))
 
 

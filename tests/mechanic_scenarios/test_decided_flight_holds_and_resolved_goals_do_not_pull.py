@@ -55,7 +55,7 @@ KNOWN_REDS = {
         FLIGHT_HOLDS: ("goblin-43", "goblin-49", "small_plant_eater-43", "small_plant_eater-44", "small_plant_eater-45")},
     "test_a4_a_resolved_objective_gives_no_direction": {
         NO_GOAL_GAP: ("40-False-goblin-42", "40-False-goblin-43", "40-False-goblin-49", "40-True-goblin-42", "40-True-goblin-43",
-                      "40-True-goblin-49", "6-False-goblin-42", "6-False-goblin-49", "6-True-goblin-42", "6-True-goblin-43")},
+                      "40-True-goblin-49", "6-True-goblin-42", "6-True-goblin-43")},
 }
 XFAILS = {f"{name}[{case_id}]": ticket for name, by_ticket in KNOWN_REDS.items() for ticket, ids in by_ticket.items() for case_id in ids}
 
@@ -100,7 +100,7 @@ def _stage(prey_species: str, seed: int, scene: Scene) -> Stage:
         prey = replace(prey, strategic=replace(prey.strategic, projects={"p1": project}, current_project_id="p1", current_objective_id="o1"))
     if scene.asleep:
         prey = replace(prey, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "REST", "reason": "REST_IN_PLACE"}),
-                       biological=replace(prey.biological, sleep_debt=50.0), combat=replace(prey.combat, hp=100000, max_hp=100000, readiness=0.0))
+                       biological=replace(prey.biological, sleep_debt=50.0), combat=replace(prey.combat, readiness=0.0))
     wolf = replace(wolf, biological=replace(wolf.biological, hunger=scene.wolf_hunger),
                    navigation=replace(wolf.navigation, position=(x + float(scene.gap), y), home_position=None, leash_radius=0.0))
     staged = replace(state, world_time=DAWN_WORLD_TIME, entities={prey.id: prey, wolf.id: wolf}, buildings={}, building_tiles={}, resource_nodes={})

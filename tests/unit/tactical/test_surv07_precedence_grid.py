@@ -131,6 +131,35 @@ def test_a_closing_hostile_with_a_way_out_is_fled_and_the_meal_is_left():
     assert payload.get("action") != "EAT" and payload.get("reason") == "FLEE_THREAT", payload
 
 
+@pytest.mark.parametrize(
+    "hunger, one_band_stronger, gap, flight_bid, fled",
+    [(PRESSING_HUNGER, False, 0, 150.0, True), (100.0, False, 0, 150.0, False), (100.0, True, -1, 180.0, True)],
+    ids=["pressing_equal_closer", "starving_equal_closer", "starving_stronger_closer"],
+)
+def test_a_meal_against_a_closing_hostile_with_a_way_out_goes_by_the_two_bids(hunger, one_band_stronger, gap, flight_bid, fled):
+    """An equal foe that only closes bids a flight of 150, under a starving body's meal of 160; one band stronger bids 180 and is fled."""
+    state, hero = _hungry_hero(hunger, hostile_at=(39.0, 30.0), hostile_task=ATTACKS_THE_HERO)
+    if one_band_stronger:
+        hero = replace(hero, identity=replace(hero.identity, properties={**(hero.identity.properties or {}), "species_id": "human"}))
+        key = opponent_subject_key(2)
+        entry = OpponentModel(subject_key=key, estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
+        memory = hero.cognition.memory
+        hero = replace(hero, cognition=replace(hero.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats={key: entry}))))
+        monster = state.entities[2]
+        state = replace(state, entities={1: hero, 2: replace(monster, combat=replace(monster.combat, atk=10))})
+    state = _with_way_out(state)
+    reading = read_danger(hero, state)
+    assert [t.band_gap for t in reading.threats] == [gap], "setup: the band gap of the row"
+    meal = eat_here_proposal(hero, IntentSubject(SubjectKind.PLACE, (INN_ID,)))
+    bids = {p["action"]: p["bid"] for p in comparison_row(1, state.tick, decide(hero, state, reading, (meal,)))["proposals"]}
+    assert bids["FLEE"] == pytest.approx(flight_bid), bids
+    payload = TacticalDecisionSystem.evaluate_entity_intent(state, hero).task.payload_set or {}
+    if fled:
+        assert payload.get("reason") == "FLEE_THREAT" and payload.get("action") != "EAT", payload
+    else:
+        assert payload.get("action") == "EAT" and payload.get("target_id") == INN_ID, payload
+
+
 @pytest.mark.parametrize("hunger", [PRESSING_HUNGER, 100.0], ids=["pressing", "starving"])
 def test_an_engaged_hostile_in_reach_with_no_way_out_is_struck_and_the_meal_is_left(hunger):
     state, hero = _struck(*_hungry_hero(hunger, hostile_at=(39.0, 30.0)))
