@@ -48,4 +48,6 @@ Install at an empty queue with the runner idle, at a time agreed with rpg-planne
 `cli install` (v6 is the default version), `cli verify` against the live lib, record the cut time. `host_queue_v6.env` is written
 from the yaml and `verify` reports drift. To go back, at an empty queue: `cli revert-statuses` (v6 words become `stopped`), then copy
 the `.pre-c3b` files back. The repo path is never in a script: set `HOST_QUEUE_REPO` for the runner and approve script; `host_ask.sh`
-and `host_wait.sh` fall back to the repo they run from.
+and `host_wait.sh` fall back to the repo they run from. Those two run only from an installed folder: `install` writes
+`host_queue_installed` there, and a copy without it (the repo's `v6/`) stops, names the running queue and writes nothing.
+`v5/` is the unedited rollback copy and has no such check: never run its scripts from the repo.

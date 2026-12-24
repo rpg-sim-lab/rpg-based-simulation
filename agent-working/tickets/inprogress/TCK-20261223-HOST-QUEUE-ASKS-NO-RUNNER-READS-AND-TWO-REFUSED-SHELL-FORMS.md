@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 A host ask made with the repository's copy of host_ask.sh waits in a queue no runner reads, and the job check refuses two ordinary shell forms
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -79,6 +79,10 @@ Refuse at the client, before an id is printed; widen the parser, not the rules.
 Revert the commit.
 
 ## Implementation Notes
+- Item 1: `install` (v6) writes `host_queue_installed` into the queue root; `host_ask.sh` and `host_wait.sh` stop (rc 2) without it, before creating a file. The message names the folder of the running `host_runner.sh`, else `HOST_QUEUE_LIVE_LIB`. `cli verify` reports a live root without the marker.
+- Limit: `v5/` is the byte-identical rollback copy and is not edited, so its `host_ask.sh` still writes beside itself; docs/guides/host_queue.md says not to run it from the repo.
+- The live queue has no marker until the planner reinstalls; the installed (old) scripts do not look for one.
+- Item 2 held 2026-12-24: agent-working-planner-u24 is extending the ticket text.
 
 ## Test Summary
 
