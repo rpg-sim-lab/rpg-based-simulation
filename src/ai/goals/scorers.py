@@ -7,6 +7,7 @@ from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DAR
 from src.ai.goals.present_threat import acting_threat_to, present_threat_to
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach
+from src.content.guild_affinity import guild_settings
 from src.content.perception_settings import perception_settings
 from src.content_semantics.faction import are_entities_hostile
 from src.content_semantics.relation import RelationContext
@@ -384,9 +385,9 @@ class ResolveBlockerScorer(GoalScorer):
 class GuildNeedScorer(GoalScorer):
     """Scores the need to visit the guild for quests/intel (TCK-20260807-QUEST-GUILDACTION-
     DEAD-WIRING). Gated behind ENABLE_GUILD_QUEST_GENERATION, read from `state.feature_flags`
-    with an "OFF" fallback — the FeatureFlagManager registry default is ON but does not reach
-    this read, so a run is OFF unless its profile sets the flag. A new gameplay behavior, not a
-    validated replacement of existing behavior.
+    with an "OFF" fallback. The registry default is ON and the kernel copies the defaults into
+    the run's flags when it starts, so a kernel run has the visit ON unless its profile or state
+    sets the flag OFF; a state scored without a kernel reads OFF.
 
     Targets `town_hall` (not the `guild_hall` the hero_adventurers module declares since item 8
     stage 8b: that hall is where a person JOINS, through GuildJoinScorer; this quest visit is
@@ -399,7 +400,12 @@ class GuildNeedScorer(GoalScorer):
 
     Utility signal mirrors GuildAction.visit()'s own existing precondition: spare project
     capacity. Moderate, non-urgent magnitude — Tier 4 (Economic) per
-    docs/mechanics/04_strategic_cognition.md's own goal hierarchy, comparable to harvesting."""
+    docs/mechanics/04_strategic_cognition.md's own goal hierarchy, comparable to harvesting. The
+    value is `visit_utility` in data/content/strategy/guild_settings.yaml; the join's is above it
+    there (checked when a catalog is installed), so when neither is under way the join wins,
+    before the score modifiers: one that lowers only the join can undo that. A visit already
+    running is finished first, and a pending committed GUILD intention also goes first. If a body
+    held a suspended join to the same hall while a visit ran, the join would be resumed at once."""
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         flags = getattr(state, "feature_flags", None) or {}
         if flags.get("ENABLE_GUILD_QUEST_GENERATION", "OFF") != "ON":
@@ -414,5 +420,5 @@ class GuildNeedScorer(GoalScorer):
         if not best_bldg:
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
-        return GoalScore(kind=GoalKind.GUILD, utility=25.0, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        return GoalScore(kind=GoalKind.GUILD, utility=guild_settings().visit_utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
 

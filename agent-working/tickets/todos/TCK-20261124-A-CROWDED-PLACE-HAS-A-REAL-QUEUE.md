@@ -64,6 +64,8 @@ Owner direction #715 7130838054 (2): crowding around a free tile is 'like a queu
 To be set at planning.
 
 ## Implementation Notes
+Measured case, 2026-12-24 (trace for TCK-20261222-A-BODY-DRAWN-TO-A-GUILD-JOINS-IT-WHEN-THE-QUEST-VISIT-TIES, head b1750f2ce, crowded_frontier seed 42, 600 ticks): body 31 holds the quest visit goal for 320 ticks (70 to 389) and comes no closer than 2 tiles to the town hall. All 4 tiles beside it are taken on each of those ticks, by worker 6, guards 9 and 11 and hero 32. Hero 32 came first: it keeps its tile and completes 43 visits from it over 7200 ticks, while 31 completes none. No turn ever comes to the waiter.
+The same waiting is there without any guild membership: urban_political seed 126 on base c25326c88, worker 2, 90 visit ticks, 71 of them 2 or 3 tiles away with all 4 tiles taken, 0 at the town hall.
 
 ## Test Summary
 
