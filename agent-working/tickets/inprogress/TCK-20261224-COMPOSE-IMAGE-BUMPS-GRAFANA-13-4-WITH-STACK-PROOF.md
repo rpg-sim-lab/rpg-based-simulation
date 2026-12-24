@@ -115,7 +115,14 @@ more, but that is not counted. The implementer records `df` before and after.
 the kept versions make it less), plus the compressed blobs; backend and ai_worker rebuilt with new `src/` (and
 `uv.lock`, if #1259 has merged) at about 0.7 GB; volume growth under 0.3 GB. **Budget: about 6 GB.**
 
-**Arithmetic, base 94 GB:**
+**Units (lead-planner's check, 2026-12-24):** `df -h` prints GiB; Docker sizes are decimal GB. All rules below
+are in GiB and in `df`'s own Use%. Read at about 13:00 with `df -B1`: base (used + available) 93.61 GiB, used
+79.39 GiB, 85 % (after rpg-implementer-ubuntu-2 freed 3.6 GB). The run budget of 6 GB is 5.59 GiB; step 0a's 2.5 GB is
+2.33 GiB. The 85 % stop line is 79.57 GiB used, so **the start line is 73.98 GiB used, which is df Use% 79 % or lower**.
+After step 0a: about 77.1 GiB (82 %), so about 3.1 GiB is still missing (guild C's folders, after it merges).
+The implementer re-reads `df -B1` at step 0 and after 0a and applies the 79 % rule to that read, not to these figures.
+
+**Arithmetic, first version (11:30, kept for the record; its "GB" figures came from `df -h` and were GiB):**
 - Today: 83 GB used, 89 %. After step 0a: about 80.5 GB, about 86 %.
 - **Start rule:** at most 73.9 GB used (79 %) at the start, so that start + 6 GB stays under the 85 % stop line
   (79.9 GB). That also meets the earlier "under 80 % and at least 10 GiB free".
@@ -136,7 +143,7 @@ the kept versions make it less), plus the compressed blobs; backend and ai_worke
 - During the run: `stack_guard.sh` with `MAX_DISK_PCT=85`, `DISK_PATHS="/ /data"`, MIN_AVAIL_MIB 1500,
   MAX_SWAP_MIB 7500.
 
-**Step 10, only after all checks pass:** remove main's previous pins that this PR replaces, by id, listing first:
+**Step 10, only after all checks pass.** Approval (lead-planner, 2026-12-24): the owner's yes (#1093 8020009663) covers the untagged leftovers (the backend and ai_worker images the rebuild untags). Removing the replaced pins below is **not yet approved**; lead-planner names them to the owner before the run, and without that yes they stay. Keep the build cache, `rpg-based-simulation-backend:latest` and `grafana/loki:3.7.9` (lead-planner: not requested). Step 10 removes: remove main's previous pins that this PR replaces, by id, listing first:
 grafana `81556409ba48`, alloy `9acc2529bc1e`, prometheus `e04987641b57`, redis `5af80107c1ee`, tempo `64e2fbd56d9c`,
 ntfy `874299b207a9`, redis_exporter `2c0cdc245209`. Also remove the backend and ai_worker images that the rebuild
 left untagged (their ids from `build.txt`). Keep loki, node-exporter and docker-socket-proxy, which are unchanged.
@@ -162,7 +169,7 @@ frontend image.
    0a. Remove the seven ids in Disk above, one `docker image rm <id>` each, after recording
    `docker images --digests` and `docker ps -a` in `$RUN/preflight.txt` and copying the seven rows into Implementation
    Notes. If an id is missing, has a tag, or is used by a container, skip it and say so. `df` after into
-   `preflight.txt`. **Start only if `/data` is at most 79 %** (73.9 GB of 94); otherwise stop and report.
+   `preflight.txt`. **Start only if `/data` is at most 79 %** by `df` (73.98 GiB used of 93.61 GiB at the 13:00 read); otherwise stop and report. Step 0a runs as part of the trial, after the GO, not before it.
 1. Prove `tools/loadtest/stack_guard.sh` in dry mode: a memory `WOULD DOWN` and a disk `WOULD DOWN`
    (`MAX_DISK_PCT=1 DISK_PATHS=/data`), as on 12-04.
 2. `$DC pull` of the seven bumped images plus loki, node-exporter and docker-socket-proxy (unchanged, already local)
