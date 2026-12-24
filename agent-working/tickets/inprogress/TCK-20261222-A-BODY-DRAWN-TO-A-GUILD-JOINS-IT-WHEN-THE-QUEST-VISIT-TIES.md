@@ -183,7 +183,7 @@ Normal early returns of the goal pass and dead bodies are not counted as cut. Wi
 
 **lifecycle_full_coverage_world, 42.** Heroes 24 and 23 join at tick 17 and 18 in a quiet hour (hp 100, hunger 0.9). The fight missing on head at 200 ticks (worker 7 against goblin 15) is delayed, not lost: 15 misses its goal turn at tick 126 on head; at 1,000 ticks it dies on both arms (tick 176 / 348). Combat kills at 1,000 ticks 6 / 5, deaths 7 / 6. With the queue fix on both arms the COMBAT gap falls from 7 / 0 events to 7 / 5.
 
-**urban_political, 123, 500 ticks.** Heroes 24 and 23 join at tick 57 and 138 (hp 100, hunger 2.8 and 6.9), are members by 64 and 155, and are alive at the end. They go on visiting: 40 and 100 ticks on the visit goal as members (103 and 120 on base).
+**urban_political, 123, 500 ticks.** Heroes 24 and 23 choose the join at tick 57 and 138 (hp 100, hunger 2.8 and 6.9), are members by 64 and 155, and are alive at the end. They go on choosing the visit goal: 40 and 100 ticks on it over the run (103 and 120 on base). Visits completed at the building were not recorded in this trace.
 - The missing COGNITION event is `decision_divergence_detected`: body 13 writes it at tick 208 on base and is dead since 194 on head.
 - Deaths rise from 4 to 8, all in combat. Head loses two workers, the blacksmith and two merchants; base loses none of them. Scout 17, a bandit, dies at 199 on base, ringed by town bodies. On head it lives and makes four of those five kills. That the join is why 17 turned another way at tick 106 is not shown. Bandits kill workers and merchants on main too (run 51291042786), so the pair is not new.
 - At the five deaths nobody held a join goal. A member held a visit goal at two of them, 9 or more tiles away.
