@@ -4816,7 +4816,8 @@
     \ real, secondary downstream consumer also affected (a previously-mistagged monster\
     \ fell through to a different, unintended reward classification) -- not separately\
     \ re-verified at corpus scale here, disclosed as a real, plausible, unconfirmed\
-    \ secondary effect.\nUPDATE (TCK-20260810-SIMQ-CORPUS-ROLE-FACTION-DRIFT-VERIFICATION,\
+    \ secondary effect.\nUPDATE (TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE, 2026-12-24): that service was deleted; XP had already stopped reading it.\
+    \ The next paragraph is history.\nUPDATE (TCK-20260810-SIMQ-CORPUS-ROLE-FACTION-DRIFT-VERIFICATION,\
     \ 2026-08-10): both follow-ups above now confirmed and closed. `CombatRewardClassificationService`'s\
     \ downstream effect is confirmed real and direct: `progression.py`'s `EVENT_TYPES`\
     \ includes `xp_granted`, which the service's role-keyed reward classification\

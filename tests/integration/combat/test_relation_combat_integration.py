@@ -92,8 +92,8 @@ def test_integration_legacy_fallback():
 
 # TCK-20260704-SIMQ-CORPUS-FACTION-RELATIONSHIPS / COMB-294: every new relationship pair whose
 # *source* faction lacks a perspectives.yaml entry deterministically flips that pair's
-# `is_hostile_compat()` gate from False to True. The two consumers of that gate have DIFFERENT
-# pre-change fallbacks (see plan.md Step 4): `combat_rewards.py`'s `is_hostile()` fallback is
+# `is_hostile_compat()` gate from False to True. The two fallbacks behind that gate DIFFER
+# (see plan.md Step 4): `is_hostile_compat()`'s own `is_hostile()` fallback is
 # alignment_bucket-based, while `legality.py`'s own Friendly-Fire fallback is
 # legacy_engine_bucket-based (raw `attacker.identity.faction == target.identity.faction`). A pair
 # can show no change on one fallback while still flipping the other — each row below is the real,
@@ -153,7 +153,7 @@ NEW_NON_PERSPECTIVE_SOURCE_PAIRS = [
 def test_new_catalog_pair_is_hostile_compat_delta(
     source_id, source_enum, target_id, target_enum, expected_hostile, expected_illegal, world_note
 ):
-    """Step 4 item 1: combat_rewards.py's is_hostile_compat() delta for each new non-perspective-
+    """Step 4 item 1: the is_hostile_compat() delta for each new non-perspective-
     source pair, using the real authored data/content/social/faction_relationships.yaml entry."""
     semantics_service = get_faction_semantics_service()
     context = RelationContext(distance=1.0, combat_engaged=True, target_species=None, intruding=False)

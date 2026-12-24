@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: mechanics
 authority: P2
 audience: agent
 ticket_id: TCK-20261203-A-MULTI-ATTACK-KILL-TRACES-THE-LAST-ATTACKERS-REWARD-CLASS-BUT-PAYS-THE-FIRST
-phase: open
+phase: done
 date: 2026-12-03
 tags: [progression]
 ---
@@ -15,7 +15,7 @@ tags: [progression]
 A multi-attack kill traces the last attacker's reward class but pays the first attacker
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -66,10 +66,20 @@ A red test first, then the smallest fix.
 ## Revert Path
 Revert the PR.
 
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE (commit dbfa9cc13a29391c9c29d27ae790b903a2393131) deleted the reward classification and both trace keys, `REWARD_SOURCE` and `REWARD_CATEGORY`. Correcting those two keys was this ticket's whole scope, so nothing is left to fix. Who gets paid is unchanged: the first valid attacker receives the kill reward, pinned by `tests/unit/combat/test_kill_xp_sites.py::test_a_multi_attack_kill_pays_the_first_attacker_and_records_one_blow_per_attacker`. rpg-planner-ubuntu approved closing it as obsolete on 2026-12-24.
+
 ## Implementation Notes
+None.
 
 ## Test Summary
+No test of its own. The payment test named above passes with the keys deleted.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without a change: the two trace keys it wanted corrected no longer exist.
