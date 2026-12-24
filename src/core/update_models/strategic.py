@@ -39,6 +39,7 @@ class StrategicUpdate:
     # Projects
     projects_add_or_update: list[ProjectState] = field(default_factory=list)
     projects_remove: list[str] = field(default_factory=list)
+    project_scores_set: Dict[str, float] = field(default_factory=dict)  # project id -> score; touches no other field of the record
     current_project_id_set: Optional[str] = None
     current_objective_id_set: Optional[str] = None
     # Boredom (PH5 M2)
@@ -83,7 +84,7 @@ class StrategicUpdate:
         return (not self.blockers_add_or_update and not self.blockers_remove and not self.blockers_removed_for and
                 not self.leads_add_or_update and not self.leads_remove and
                 not self.directives_add_or_update and not self.directives_remove and
-                not self.projects_add_or_update and not self.projects_remove and
+                not self.projects_add_or_update and not self.projects_remove and not self.project_scores_set and
                 self.current_project_id_set is None and self.current_objective_id_set is None and
                 not self.boredom_delta and not self.concerns_add_or_update and
                 not self.concerns_remove and not self.candidate_zones_add_or_update and
@@ -117,6 +118,7 @@ class StrategicUpdate:
             directives_remove=self.directives_remove + other.directives_remove,
             projects_add_or_update=self.projects_add_or_update + other.projects_add_or_update,
             projects_remove=self.projects_remove + other.projects_remove,
+            project_scores_set={**self.project_scores_set, **other.project_scores_set},
             current_project_id_set=other.current_project_id_set if other.current_project_id_set is not None else self.current_project_id_set,
             current_objective_id_set=other.current_objective_id_set if other.current_objective_id_set is not None else self.current_objective_id_set,
             boredom_delta=new_boredom,

@@ -649,26 +649,40 @@ class LiveScore(Protocol):
         ...
 
 
-def with_live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) -> EntityState:
+def live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) -> Optional[Tuple[str, float]]:
     """
-    The entity with its CURRENT project's score replaced by that project's live utility, for the switch comparison.
+    The current project's id and its goal's live utility, when that utility differs from the stored score; else None.
 
-    TCK-20261007-PROJECT-SWITCH-COMPARES-A-LIVE-CANDIDATE-SCORE-TO-THE-CURRENT-PROJECTS-CREATION-TIME-SCORE: a project's `score` is
-    the utility its goal had when the project was created and is never refreshed, while `evaluate_project_switch` compares a
-    LIVE candidate utility against it. A need that has grown since creation then looks weaker than it is (and the same kind's
-    own live score can beat its stale score and replace it with a duplicate project), a need that has been met looks stronger.
-    Only a project whose kind is a `GoalKind` stores a utility (the generic branch); a `ProjectKind` project (an adventure route,
-    a contract, a stabilization) stores a raw score on another scale (`_score_scale_max`) and is left alone, as is a project
-    whose goal has no live score this evaluation.
+    Only a project whose kind is a `GoalKind` stores a utility (the generic branch); a `ProjectKind` project (an adventure
+    route, a contract, a stabilization) stores a raw score on another scale (`_score_scale_max`) and is left alone, as is a
+    project whose goal has no live score this evaluation.
     """
     strat = entity.strategic
     current = strat.projects.get(strat.current_project_id) if strat.current_project_id else None
     if current is None or not isinstance(current.kind, GoalKind):
-        return entity
+        return None
     live = next((s.utility for s in live_scores if s.kind == current.kind), None)
     if live is None or live == current.score:
+        return None
+    return current.id, live
+
+
+def with_live_current_score(entity: EntityState, live_scores: Iterable[LiveScore]) -> EntityState:
+    """
+    The entity with its CURRENT project's score replaced by that project's live utility, for the switch comparison.
+
+    `evaluate_project_switch` compares a LIVE candidate utility against the current project's `score`. A score left as it was
+    at an earlier pass makes a need that has grown since look weaker than it is (and the same kind's own live score can then
+    replace the project with a duplicate), and a need that has been met look stronger. The stored score is refreshed by the
+    same rule (`live_current_score`) after the pass; this view makes this pass's comparison see it.
+    """
+    refreshed = live_current_score(entity, live_scores)
+    if refreshed is None:
         return entity
-    return dataclasses.replace(entity, strategic=dataclasses.replace(strat, projects={**strat.projects, current.id: dataclasses.replace(current, score=live)}))
+    project_id, score = refreshed
+    strat = entity.strategic
+    projects = {**strat.projects, project_id: dataclasses.replace(strat.projects[project_id], score=score)}
+    return dataclasses.replace(entity, strategic=dataclasses.replace(strat, projects=projects))
 
 
 @dataclass(frozen=True, slots=True)
