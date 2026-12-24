@@ -128,7 +128,7 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.sha }}
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with: { version: "0.11.2", python-version: "3.13", activate-environment: true, enable-cache: true }
+        with: { version: "0.14.0", python-version: "3.13", activate-environment: true, enable-cache: true }
       - run: uv sync --locked --no-install-project --no-group lint
       - name: Run the pair cell under the other hash seed
         env:
