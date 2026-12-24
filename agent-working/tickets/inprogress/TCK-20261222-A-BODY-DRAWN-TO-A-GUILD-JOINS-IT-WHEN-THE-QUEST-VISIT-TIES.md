@@ -245,6 +245,15 @@ Repaired kit (`guild-join-c-final`), smoke PASSED 2026-12-24 on this host, base 
 
 Rule 2 (visits at zero) counts visits completed at the building. It stops only at 0 visits in 1,000 or more living ticks of the members where the rate of the base arm gives 3 or more; the pooled test over the hall cells is binding.
 
+Final evidence, 2026-12-24. Base c25326c88 (main with the due-goal-pass fix), head b1750f2ce (the same plus this change); equal in src, data and config to main 44fa51f77 and guild head d1fe76f82.
+- Kit cells, crowded_frontier and frontier_marches seed 42, 7200 ticks: no stop. All 5 join goals completed after 18 or 19 ticks, no give-up. Visits (binding, pooled): 50.75 expected, 63 seen. All bodies: 76 -> 104 and 62 -> 91 visits.
+- SimQ nightly 51496350185 against 51399343220: 37 of 891 cells leave the tolerance, all in worlds with a guild hall. Confirm runs 51499387606, 51499391975, 51499397124 (9 keys, 8 seeds each): two moves stay, SOCIAL hero_guild_routing 42 1000t (15.41 -> 19.26) and NARRATIVE urban_political 123 1000t (0.911 -> 1.121).
+- Traces (seen in these seeds, not the cause of the medians). SOCIAL, seeds 43 and 42: cooperation decisions written every tick by members and non-members alike (TCK-20261118-A-SUBJECT-WITH-A-STANDING-HELP-NEED-RE-DECIDES-SOLO-EVERY-TICK); repeat contracts are only part (the fixed pair test was not met: distinct pairs +130% and +92%). NARRATIVE, seed 126: 1.20 of the 1.31 move is the score's divisor; the summed deltas rise 11%.
+- Body 31 completes no visit as a member (340 and 140 visit-goal ticks; base 7 and 4 visits). The town hall's 4 tiles are taken, or the free one is round the corner. Non-members, and bodies on base, are stopped the same way. Not shown: why it got a tile on base and not on head, and the last 20 of the 340 ticks, which come after the 600 traced.
+- Deaths of the members in frontier_marches on head: 31 at 698 and 32 at 801 by bandit 17, 33 at 1007 by orc 43 (base 734, 5076, 1592; killers not recorded). One seed, no finding.
+- Early long run 51402597749 against 51399336349, 8 seeds: town deaths not clearly up (urban_political 56 -> 64, crowded_frontier 74 -> 67); a rise of a few deaths per seed is not excluded.
+- Filed: TCK-20261224-A-PILLARS-SCORE-HANGS-ON-THE-TICK-OF-ITS-LAST-EVENT-AND-SOLO-IS-LABELLED-COOPERATION. Notes added to TCK-20261124-A-CROWDED-PLACE-HAS-A-REAL-QUEUE and TCK-20261117-A-BLOCKED-WALKER-HAS-NO-MEMORY-OF-ITS-DETOUR-HEADING.
+
 ## Files Changed
 data/content/strategy/guild_settings.yaml; src/ai/goals/scorers.py; src/content/guild_affinity.py; src/content/schema.py; src/engine/behavior_consumers.py; src/domains/optimization/feature_flags.py (comment); tests/mechanic_scenarios/test_guild_join_through_kernel.py; tests/unit/content/test_guild_settings.py; tests/unit/ai/test_guild_need_scorer.py; tests/unit/worldassembly/test_corpus_diversity.py (comments); src/content/matrix.py; docs: content_usage_matrix, quest_contract, deferred_tuning_decisions_register, ch07, intentional_divergences, social_narrative.yaml, strategic_cognition.yaml.
 
