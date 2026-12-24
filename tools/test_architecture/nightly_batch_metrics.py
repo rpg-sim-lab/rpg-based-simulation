@@ -1,11 +1,14 @@
 """The nightly batch's per-cell numbers, computed in the rpg gate harness child (``--metrics-module``).
 
-Everything comes from the run's cause record and its hard-law file. Anything that would make a number wrong raises, so the harness writes a
-``no-data`` document and the cell reads "not measured", never zero.
+The counts come from the run's cause record and its hard-law file. Anything that would make a number wrong raises, so the harness writes a
+``no-data`` document and the cell reads "not measured", never zero. The added checks (four hard rules, repeated moves, the state walk) each say
+``not_read`` for themselves when their data cannot be read, so the cell's other numbers stay.
 """
 from __future__ import annotations
 
 import json
+import os
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Tuple
 
@@ -16,11 +19,26 @@ from src.core.species import species_of
 from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.serves import TRADES_TRAIT
 from src.observability.config import ObservabilityConfig, ObservabilityMode
+from src.observability.rpg_gate_metrics import (
+    GateDataMissingError,
+    _channel,
+    _check_food_source,
+    _check_meat_books,
+    _check_minted_coin,
+    _check_unsourced_adds,
+    _read_events,
+)
+from src.observability.run_ledger import LEDGER_LIVE_EVENT, LEDGER_TALLY_EVENT
 from tools.rpg_measure import cause_record_reader
-from tools.test_architecture import cause_tally
+from tools.test_architecture import (
+    cause_tally,
+    nightly_batch_repeat,
+    nightly_batch_state,
+)
 
 VIOLATIONS_FILE = "hard_law_violations.jsonl"
 EAT_PERSON_WAY = "CORPSE_FOOD"
+RULE_EXAMPLES = 2
 
 
 class NotMeasured(RuntimeError):
@@ -135,13 +153,39 @@ def cell_from_record(record: Any, ticks: int, persons: Mapping[str, bool]) -> Di
     }
 
 
+def hard_rules(run_artifacts: Any) -> Dict[str, Any]:
+    """The rpg gate's V1, V2, V6 and V8 with the gate's own checks: ``{rule: {count, examples}}``, or ``{not_read}`` without the run ledger's tally."""
+    try:
+        ledger, _ = _channel(_read_events(run_artifacts), LEDGER_LIVE_EVENT, LEDGER_TALLY_EVENT, "run ledger")
+        decayed = float(ledger["world_events"].get("meat_decayed_quantity", 0.0))
+        found = {"V1": _check_food_source(ledger), "V2": _check_meat_books(ledger, run_artifacts.state, decayed),
+                 "V6": _check_minted_coin(ledger), "V8": _check_unsourced_adds(ledger)}
+    except (GateDataMissingError, OSError, KeyError, TypeError, ValueError) as exc:
+        return {"not_read": f"{type(exc).__name__}: {exc}"}
+    return {rule: {"count": count, "examples": examples[:RULE_EXAMPLES]} for rule, (count, examples) in found.items()}
+
+
+def state_digests(state: Any) -> Dict[str, str]:
+    try:
+        return nightly_batch_state.field_digests(state)
+    except (TypeError, ValueError, AttributeError, IndexError, RuntimeError) as exc:
+        return {"not_read": f"{type(exc).__name__}: {exc}"}
+
+
 def compute(run_artifacts: Any) -> List[Dict[str, Any]]:
+    started = time.perf_counter()
     persons = person_species()
     record = cause_record_reader.load(str(_record_path(Path(run_artifacts.run_dir))))
     _check_persons(record, run_artifacts.state, persons)
     cell = cell_from_record(record, run_artifacts.ticks, persons)
     cell["hard_law"] = hard_law(Path(run_artifacts.run_dir))
     cell["final_hash"] = CanonicalStateHasher.get_hash(run_artifacts.state)
+    cell["state_digests"] = state_digests(run_artifacts.state)
+    cell["hash_seed"] = os.environ.get("PYTHONHASHSEED", "")
+    cell["hard_rules"] = hard_rules(run_artifacts)
+    cell["repeated_moves"] = nightly_batch_repeat.repeated_moves(run_artifacts)
+    cell["ticks"] = run_artifacts.ticks
+    cell["compute_seconds"] = round(time.perf_counter() - started, 3)
     return [cell]
 
 

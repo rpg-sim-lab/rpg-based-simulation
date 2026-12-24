@@ -33,15 +33,18 @@ R2
 files 9; src 1-150; layers 2
 
 ## Request Summary
-Child 2 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRONICLE. Closes TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE (same panel and hook; close both together). Sites were read on main 99249d9f9 by a survey (inspected, nothing run). Confirm each against a live server first.
+Hold (#1093 8028516695): frontend work slows until rendering is decided. This ticket is the server side (Scope 2-4, Criteria 1-3 and 6); the panel is in TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION.
+
+Child 2 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRONICLE. TCK-20261020-INSPECT-PANEL-READS-A-STATE-SELECTED-SHAPE-THE-BACKEND-DOES-NOT-SERVE closes with TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (same panel and hook). Sites were read on main 99249d9f9 by a survey (inspected, nothing run). Confirm each against a live server first.
 
 ## Scope
-1. The panel reads `GET /api/v1/entities/{id}` instead of `/state?selected=`, which the server never answers (`frontend/src/hooks/useSimulation.ts:281-286`).
+1. Moved to TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (held, #1093 8028516695).
 2. **Why it acts**, from existing records: current project kind, objective, status and `ended_by` (`src/core/strategic.py:446-467`), open blockers, last rejected action.
 3. **What it believes**, labelled as the body's own belief, never the world's truth: known places with their age, leads with source and certainty, known facts and unknowns, opponent estimates (`src/core/cognition.py`, `src/core/self_model.py`).
 4. Each list is bounded, and the payload says when it is cut.
 
 ## Out of Scope
+- Scope 1 (the panel's data source) and Criterion 4 (its frontend test): moved to TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION, because the owner slowed frontend work until rendering is decided (#1093 8028516695).
 - Any change to goal scoring, strategy, cognition, tactical or self-model code, or to the simulation. This is read models and frontend only.
 - A new renderer, a new page layout or the HUD design system (parked HUD plan).
 - Rejected alternatives for a goal choice: that trace is off by default, and its `winner` is not always the adopted project (`goal_choice_trace.py:11`), so it must not be shown as the reason.
@@ -50,8 +53,9 @@ Child 2 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRO
 1. API test: the detail returns the fields of Scope 2 and 3 for a body that holds them, and empty lists for one that does not.
 2. Test: a belief that differs from the world is shown as believed (a remembered place whose resource is gone).
 3. Test: the presenter leaves the state unchanged.
-4. Frontend test pins the panel's data source.
+4. Moved to TCK-20261224-THE-INSPECTOR-AND-CHRONICLE-PANELS-WAIT-FOR-THE-RENDERING-DECISION (held, #1093 8028516695).
 5. CI green; one independent review.
+6. Test on a real run: `GET /api/v1/entities/{id}` through the route on the real kernel returns the fields of Scope 2 and 3, shaped by the presenter (no raw domain object). Unit shapes alone do not close this ticket.
 
 ## Related Tickets
 - TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRONICLE

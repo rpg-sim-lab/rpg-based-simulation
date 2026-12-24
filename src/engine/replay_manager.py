@@ -57,6 +57,13 @@ class ReplayManager:
         self._rotation_threshold = rotation_threshold
         self._current_chunk_id = 0
         self._chunk_start_tick = 0
+        # Manifest tick labels are the tick that ran (the REFINED_UPDATE tick), one less than the tick on_tick_end receives.
+        # _chunk_start_tick above keeps the post-advance label that drives rotation, so the rotation points (and chunk bytes) do not move.
+        self._chunk_first_ran_tick: Optional[int] = None
+        self._last_ran_tick: Optional[int] = None
+        self._update_kept_this_tick = False
+        self._missing_ranges: List[List[int]] = []
+        self._unwritten_chunks: List[Dict[str, Any]] = []
 
         self._manifest: Dict[str, Any] = {
             "profile": profile_name,
@@ -110,12 +117,17 @@ class ReplayManager:
                 return
 
         # Explicit non-blocking record
-        self._buffer.record(event)
+        kept = self._buffer.record(event)
+        if kept and event.event_type == "REFINED_UPDATE":
+            self._update_kept_this_tick = True
 
     def on_tick_end(self, current_tick: int) -> None:
         """
         Check for deterministic or pressure-based chunk rotation.
+        Also notes the tick that ran when its REFINED_UPDATE was not kept, so the manifest can name the missing ticks.
         """
+        self._note_tick_ran(current_tick - 1)
+
         # 1. Time/Tick based rotation
         ticks_in_chunk = current_tick - self._chunk_start_tick
         if ticks_in_chunk >= self._chunk_tick_limit:
@@ -126,6 +138,24 @@ class ReplayManager:
         stats = self.get_stats()
         if stats["buffer_utilization"] >= self._rotation_threshold:
             self._rotate_chunk(current_tick)
+
+    def _note_tick_ran(self, ran_tick: int) -> None:
+        """Records `ran_tick` as the latest tick that ran, and as missing when its REFINED_UPDATE was not kept."""
+        if self._chunk_first_ran_tick is None:
+            self._chunk_first_ran_tick = ran_tick
+        self._last_ran_tick = ran_tick
+        if not self._update_kept_this_tick:
+            if self._missing_ranges and self._missing_ranges[-1][1] == ran_tick - 1:
+                self._missing_ranges[-1][1] = ran_tick
+            else:
+                self._missing_ranges.append([ran_tick, ran_tick])
+        self._update_kept_this_tick = False
+
+    def _ran_tick_span(self) -> tuple[int, int]:
+        """The current chunk's first and last tick that ran."""
+        first = self._chunk_first_ran_tick if self._chunk_first_ran_tick is not None else 0
+        last = self._last_ran_tick if self._last_ran_tick is not None else first
+        return first, last
 
     def finalize(self, timeout_s: float = 5.0) -> LifecycleOutcome:
         """
@@ -153,10 +183,11 @@ class ReplayManager:
             if remaining > manifest_safety_margin + 0.1:
                 # We have enough budget to attempt a final rotation
                 # Note: This one can be synchronous as the kernel is shutting down
-                self._rotate_chunk(self._chunk_start_tick, async_write=False)
+                self._rotate_chunk(self._chunk_start_tick, async_write=False, final=True)
                 self._manifest["status"] = "COMPLETED"
             else:
                 logger.warning("Replay finalize: Skipping final rotation due to insufficient budget (Remaining: %.3fs)", remaining)
+                self._record_skipped_final_rotation()
                 self._manifest["status"] = "SKIPPED_TIMEOUT"
                 outcome = LifecycleOutcome.SKIPPED
 
@@ -171,22 +202,45 @@ class ReplayManager:
             outcome = LifecycleOutcome.FAILED
 
         self._manifest["end_time"] = time.time()
+        stats = self.get_stats()
         self._manifest["metrics"] = {
             "bytes_written": self._sink.metrics.bytes_written,
             "chunks_persisted": self._sink.metrics.chunks_persisted,
-            "dropped_events": self.get_stats()["dropped_events_count"]
+            "dropped_events": stats["dropped_events_count"],
+            "evicted_events": stats["evicted_events_count"],
         }
+        self._manifest["ticks_without_replay"] = {
+            "ranges": [list(r) for r in self._missing_ranges],
+            "total": sum(last - first + 1 for first, last in self._missing_ranges),
+        }
+        with self._manifest_lock:
+            self._manifest["unwritten_chunks"] = [dict(c) for c in self._unwritten_chunks]
 
         # M7 Law: Atomic Manifest Update (Write then Rename)
         with self._manifest_lock:
             self._sink.write_manifest(self._manifest)
         return outcome
 
-    def _rotate_chunk(self, end_tick: int, async_write: bool = True) -> None:
-        """Move staged events from buffer to a durable chunk."""
+    def _record_skipped_final_rotation(self) -> None:
+        """Lists the events left in the buffer as an unwritten chunk when the final rotation is skipped."""
+        count = self._buffer.item_count
+        if count == 0:
+            return
+        first, last = self._ran_tick_span()
+        with self._manifest_lock:
+            self._unwritten_chunks.append({
+                "id": self._current_chunk_id, "start_tick": first, "end_tick": last, "event_count": count, "cause": "final_rotation_skipped",
+            })
+
+    def _rotate_chunk(self, end_tick: int, async_write: bool = True, final: bool = False) -> None:
+        """Move staged events from buffer to a durable chunk. `end_tick` is the post-advance tick that drives rotation; the manifest gets
+        the ticks that ran (the final chunk ends at the last tick that ran)."""
         events = self._buffer.extract_chunk()
         if not events:
             return
+        first_ran, last_ran = self._ran_tick_span()
+        if not final:
+            last_ran = end_tick - 1
 
         if async_write:
             # Submit to background thread to satisfy M7 "Non-blocking" Law
@@ -210,8 +264,8 @@ class ReplayManager:
             future = self._executor.submit(
                 self._execute_persistence,
                 self._current_chunk_id,
-                self._chunk_start_tick,
-                end_tick,
+                first_ran,
+                last_ran,
                 events
             )
             future.add_done_callback(lambda _f: self._on_persist_done())
@@ -219,13 +273,14 @@ class ReplayManager:
             # Synchronous path for shutdown or small-scale tests
             self._execute_persistence(
                 self._current_chunk_id,
-                self._chunk_start_tick,
-                end_tick,
+                first_ran,
+                last_ran,
                 events
             )
 
         self._current_chunk_id += 1
         self._chunk_start_tick = end_tick + 1
+        self._chunk_first_ran_tick = last_ran + 1
 
     def _on_persist_done(self) -> None:
         """Callback invoked by the executor thread when a persistence future completes."""
@@ -241,7 +296,12 @@ class ReplayManager:
     ) -> None:
         """Authoritative persistence handler (runs in background thread)."""
         try:
-            success = self._sink.persist_chunk(chunk_id, events)
+            success = self._sink.persist_chunk(chunk_id, events)  # catches its own write errors and returns False
+            if not success:
+                with self._manifest_lock:
+                    self._unwritten_chunks.append({
+                        "id": chunk_id, "start_tick": start_tick, "end_tick": end_tick, "event_count": len(events), "cause": "write_failed",
+                    })
 
             if success:
                 with self._manifest_lock:
@@ -364,5 +424,6 @@ class ReplayManager:
                 if buffer_stats["capacity_kb"] > 0 else 0.0
             ),
             "dropped_events_count": buffer_stats["dropped_events_count"],
+            "evicted_events_count": buffer_stats["evicted_events_count"],
             "total_bytes_written": self._sink.metrics.bytes_written
         }

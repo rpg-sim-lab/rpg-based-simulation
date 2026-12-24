@@ -11,6 +11,8 @@ import pytest
 
 from tools.agent_working_paths import AGENT_MONITORING
 
+pytestmark = pytest.mark.usefixtures("git_shard_rows")
+
 _TOOLS = Path(__file__).resolve().parents[2] / "tools" / "agent-monitoring"
 sys.path.insert(0, str(_TOOLS))
 

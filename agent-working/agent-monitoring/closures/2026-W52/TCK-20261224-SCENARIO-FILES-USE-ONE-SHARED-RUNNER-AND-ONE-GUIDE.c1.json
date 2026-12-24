@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "f62bfd528dc00d98480cbdf27a8fc7bed4cbfc12",
+  "close_ts": "2026-12-24T11:36:43Z",
+  "closure_id": "TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE",
+    "claude-TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE-1798112199485"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-SCENARIO-FILES-USE-ONE-SHARED-RUNNER-AND-ONE-GUIDE",
+  "tier": "standard",
+  "writer": "hand"
+}
