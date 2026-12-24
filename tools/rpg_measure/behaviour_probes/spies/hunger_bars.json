@@ -1,0 +1,7 @@
+{
+  "citation": "owner hunger rule, #715 6999218200; the same values as lane B's hunger_kit_config.json. The spy checks the three engine lines at run time.",
+  "ticks_per_day": 2400,
+  "weakened_line": 85.0,
+  "starving_line": 95.0,
+  "flag_day_fraction": 0.10
+}

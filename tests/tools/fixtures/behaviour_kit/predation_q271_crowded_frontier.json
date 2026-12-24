@@ -1,0 +1,119 @@
+{
+ "base": {
+  "kills": [
+   {
+    "attacker": "goblin",
+    "feeding": false,
+    "first_tick": 119,
+    "kills": 11,
+    "relation": "FACTION_HOSTILE",
+    "victim": "human"
+   },
+   {
+    "attacker": "human",
+    "feeding": false,
+    "first_tick": 252,
+    "kills": 6,
+    "relation": "FACTION_HOSTILE",
+    "victim": "goblin"
+   },
+   {
+    "attacker": "human",
+    "feeding": false,
+    "first_tick": 125,
+    "kills": 5,
+    "relation": "FACTION_HOSTILE",
+    "victim": "human"
+   },
+   {
+    "attacker": "human",
+    "feeding": false,
+    "first_tick": 419,
+    "kills": 1,
+    "relation": "FACTION_HOSTILE",
+    "victim": "orc"
+   },
+   {
+    "attacker": "human",
+    "feeding": false,
+    "first_tick": 1779,
+    "kills": 1,
+    "relation": "FACTION_HOSTILE",
+    "victim": "undead"
+   },
+   {
+    "attacker": "undead",
+    "feeding": false,
+    "first_tick": 1634,
+    "kills": 1,
+    "relation": "FACTION_HOSTILE",
+    "victim": "human"
+   }
+  ],
+  "no_attacker": 0,
+  "people": [
+   "goblin",
+   "human",
+   "orc"
+  ]
+ },
+ "head": {
+  "kills": [
+   {
+    "attacker": "goblin",
+    "feeding": false,
+    "first_tick": 119,
+    "kills": 11,
+    "relation": "FACTION_HOSTILE",
+    "victim": "human"
+   },
+   {
+    "attacker": "human",
+    "feeding": false,
+    "first_tick": 252,
+    "kills": 6,
+    "relation": "FACTION_HOSTILE",
+    "victim": "goblin"
+   },
+   {
+    "attacker": "human",
+    "feeding": false,
+    "first_tick": 125,
+    "kills": 5,
+    "relation": "FACTION_HOSTILE",
+    "victim": "human"
+   },
+   {
+    "attacker": "human",
+    "feeding": false,
+    "first_tick": 419,
+    "kills": 1,
+    "relation": "FACTION_HOSTILE",
+    "victim": "orc"
+   },
+   {
+    "attacker": "human",
+    "feeding": false,
+    "first_tick": 1779,
+    "kills": 1,
+    "relation": "FACTION_HOSTILE",
+    "victim": "undead"
+   },
+   {
+    "attacker": "undead",
+    "feeding": false,
+    "first_tick": 1634,
+    "kills": 1,
+    "relation": "FACTION_HOSTILE",
+    "victim": "human"
+   }
+  ],
+  "no_attacker": 0,
+  "people": [
+   "goblin",
+   "human",
+   "orc"
+  ]
+ },
+ "source": "host run q271 (spies3), crowded_frontier s42 3000 ticks: base f5eabfcb and head 20318ae1, predation records as written"
+}
