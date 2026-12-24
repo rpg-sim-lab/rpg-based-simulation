@@ -91,11 +91,11 @@ Sum quantities per item id on both sides, then list the ids whose sum fell. Land
 Revert the commit.
 
 ## Implementation Notes
-- `items_that_left` sums each side per item id with `_totals` and returns the ids whose total fell, once each, in the order first held. Both readers, the cause record's `ate` and the run ledger's `_count_diet_breaches`, get the fix through this one function.
+- `items_that_left` sums each side per item id with `_totals` and returns the ids whose total fell, once each, in the order first held. This also fixes a second case: the old code listed an item once per stack, so a body eaten whole from two meat stacks gave `ate` the item twice and counted a diet breach twice. Both readers, the cause record's `ate` and the run ledger's `_count_diet_breaches`, get the fix through this one function.
 - Hotfix by codebase-implementer, on loan to RPG (dispatch: codebase-planner, passing on rpg-planner-ubuntu).
 
 ## Test Summary
-- New: `tests/unit/observability/test_items_that_left_sums_every_stack.py` (9 tests). Before the fix 4 failed: two stacks where one falls, two stacks where one goes, a corpse with two meat stacks, and the diet check on a forbidden food in two stacks. After the fix all pass.
+- New: `tests/unit/observability/test_items_that_left_sums_every_stack.py` (8 tests). Before the fix 4 failed: two stacks where one falls, two stacks where one goes, a corpse with two meat stacks, and the diet check on a forbidden food in two stacks. After the fix all pass.
 - `tests/unit/observability` passes, except `test_simulation_mining_pipeline.py::test_pattern_mining_engine`. That test failed only in the parallel `-n 3` run, and passes alone with and without the fix.
 - Cause record, run ledger and the real-kernel V4 forbidden-meal integration test: 68 passed.
 
@@ -105,4 +105,5 @@ Revert the commit.
 - docs/observability/cause_record.md
 
 ## Completion Summary
+- Independent review: fresh-eyes subagent, OK_WITH_NOTES, no correctness bug. Taken: the doc line names the once-per-item fix. It confirmed 4 of the 8 tests fail on main's function; the other 4 are guards.
 - A meal from food held in two stacks now records its source, and the diet check counts a forbidden one. Red-then-green unit tests cover the three table cases, a corpse with two stacks and the diet check. The seed 44 rerun is waived (see Scope). No intentional-divergence or parity row is edited; none is known to be affected.
