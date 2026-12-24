@@ -75,6 +75,7 @@ Revert the PR; no stored state changes shape.
 ## Implementation Notes
 - The design ruling below was built as written. The zero-HP fix is the one addition (yes from rpg-planner-ubuntu and rpg-planner, 2026-12-24).
 - Why the addition: the independent review found that a starving body at 2 HP losing 1 HP to the land and 1 to hunger on one tick stood at 0 HP, alive, with no cause. Staged check over 360 starving bodies (levels 1 to 3, max_hp 60 to 120): 38 before the fix, longest 12 ticks; 0 after it; 0 on main, where the old drain ended the body on the next tick.
+- Covered: hunger taking the last point after a surviving hit, after the land, or after both. Hunger is the only loss applied at that step: sleep debt costs no health (decision 41), and there is no thirst. Hits and the land are both judged earlier, in the refinement phases.
 - The fix is in `apply.py` only. A general rule in `patches.py` (no body alive at 0 HP) was tried and dropped: it would have hidden a combat writer that wrongly says alive at 0 HP from LAW-ZERO-HP-NOT-ALIVE, and two movement tests pin that contract.
 - Limit, ruled a stated limit by rpg-planner: the total is exact while the hazard level is constant. While it changes (trauma above 50) the time to die can be off by about a third at 60 max health and about 13% at 120. No tick takes more than the rate rounded up (tested).
 - `wolf_den_near_forest.yaml` and `environment.md` (ENV-08): a comment and a paragraph that gave the old drain as a reason in the present tense. No authored value changed.
@@ -86,7 +87,7 @@ Revert the PR; no stored state changes shape.
 - @@TESTS@@
 - One real-kernel scenario with a control on main (frontier_living_world, seed 42, 2400 ticks, default flags, pinned governor), main -> branch: alive at the end 21 -> 38; HAZARD deaths 4 -> 0, COMBAT 33 -> 23, DEFEAT 5 -> 1; bodies at 0 HP alive on any tick 0 in both. One seed, not claimed as typical.
 - HAZARD deaths whose last task was REST or SLEEP: none shown on main (1 while moving, 3 undead in an action the probe did not name), and no HAZARD death on the branch. The sample is too small to say how common it is. That the land still kills is shown by SPC-S16, not by this run.
-- Independent review: the formula matches the ruling; its findings are handled above.
+- Independent review, two passes; the second read the final `apply.py`. The formula matches the ruling, and no probed combination of losses and heals ends at 0 HP alive (18 cases of the same grid did with main's apply step). Its other findings are handled above or stated in the Limits of 2.291.
 
 ## Files Changed
 - data/content/world/hazard_settings.yaml
@@ -133,6 +134,10 @@ rpg-planner's label: a known defect on main, not caused by R3b. crowded_frontier
 | 49 | 7 | 4992 | chases body 34 |
 
 Seed 43 body 10 (tick 329) dies the same way on main too. Rate: 4 of 8 seeds at that commit, 2 of 16 on main. Fight, follow and reposition steps do not weigh the ground they step on, so a smaller drain alone would not stop them from walking in.
+
+### A whole town lost to the land on main, 2026-12-24 (rpg-planner, from testing-planner's read of CI run 51546643261, head 388c15805; not re-read here)
+highland_traverse loses 13 of 13 townspeople on seed 42 and on seed 43: cause HAZARD, kind PHYSICAL, no attacker, highest hunger at death 48. Seed 42: 3 deaths at ticks 57 to 106, 10 at 928 to 1,630. The town is at hazard 0.0; the PHYSICAL regions are mountain_pass_zone (2.5) and river_ford (1.0). Why the people walk or stand there is a separate question (rpg-planner files it). The before and after pair is in the Test Summary.
+No authored level changes, highland included: its near_forest at 1.5 comes from the nomadic_herd module, which declares its own region with that id, and is not the one the ruling keeps at 0.0.
 
 ### Design ruling, 2026-12-24 (rpg-designer, asked by rpg-planner; permission: owner #1093 8016021588)
 The times below are arithmetic, nothing was run. Work starts only after the due-goal-pass fix and guild join C have merged, and lands before the combined SimQ re-pin, as its own PR with the owner's merge. No tuning loop: if the measurement is a surprise, the counts go to rpg-designer before D changes.
