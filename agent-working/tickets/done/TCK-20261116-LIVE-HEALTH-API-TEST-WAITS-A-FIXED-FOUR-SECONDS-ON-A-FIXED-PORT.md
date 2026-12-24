@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261116-LIVE-HEALTH-API-TEST-WAITS-A-FIXED-FOUR-SECONDS-ON-A-FIXED-PORT
-phase: inprogress
+phase: done
 date: 2026-11-16
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The live-health API test starts uvicorn on fixed port 8021, waits a fixed 4 s and then requests, and deletes its own server log even on failure, so an xdist failure leaves no evidence
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -95,12 +95,16 @@ Revert the commit; test-only.
 
 ## Implementation Notes
 Filed as unscheduled; dispatched 2026-12-24.
+`PYTHONUNBUFFERED=1` is set for the server so a killed process leaves its startup lines in the log. The other fixed ports in `tests/api` are listed in investigation.md and not changed.
 
 ## Test Summary
-(not started)
+Host job q380 (head a0c40ff7e, archives of that head, MemoryMax 2G per step):
+- AC1: serial 1 passed; `-n 2 --dist loadgroup` over `tests/api` 197 passed.
+- AC2 (the server command exits at once): failed in under 1 s with `exited before becoming ready (returncode=3)` and the log tail `forced server failure`.
+- AC3: the file has no port literal; the port comes from binding port 0.
 
 ## Files Changed
 - tests/api/test_live_health_api.py
 
 ## Completion Summary
-(not started)
+The live-health test picks a free port, polls `/health` and shows the server log tail on failure. No src change.
