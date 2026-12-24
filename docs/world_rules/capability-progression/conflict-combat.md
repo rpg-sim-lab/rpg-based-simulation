@@ -153,7 +153,10 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
 >   each may strike the other. Knowledge stays with the one that has it. Being allowed to strike tells the
 >   other nothing and gives it no reason; it answers from what it perceives itself.
 > - **A reason is not a duty and removes no caution.** Whether the body strikes, waits or leaves stays its
->   own choice (AGENCY-07), and a creature it was wary of or threatened by is still that.
+>   own choice (AGENCY-07) within its kind's way of fighting, and a creature it was wary of or threatened by
+>   is still that. Caution asks whether the body can win: one that judges it can win may strike an attacker
+>   that also threatens it, without leaving first. One that judges it cannot win keeps its wary or threatened
+>   answer, unless it has come to defend another and weighs standing (AGENCY-07, standing for another).
 >
 > A wild creature that has hurt nobody gains no enemy by this. Pairs without a wild creature are untouched.
 
