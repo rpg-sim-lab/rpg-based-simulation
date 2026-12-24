@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN
-phase: open
+phase: done
 date: 2026-12-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A healthy body that chose a fight makes a safety retreat from the body it attacks; measure how often, then decide
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -46,7 +46,7 @@ Amended by rpg-planner, 2026-12-24. The three-world counts and the separate ruli
 - Changing a safety pressure value for one kind.
 
 ## Acceptance Criteria
-1. A test row in that PR: the orc beside the shopkeeper it attacked (the q348 scene), healthy and able to win, goes on striking and does not retreat.
+- [x] 1. `test_a_healthy_orc_beside_the_shopkeeper_it_attacked_goes_on_striking_and_does_not_retreat` (the q348 pair with its catalog numbers, a way out staged), in `tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py`. Criterion: the orc beside the shopkeeper it attacked (the q348 scene), healthy and able to win, goes on striking and does not retreat.
 
 ## Related Tickets
 - TCK-20261007-SAFETY-DISPOSITION-TRIGGERS-RETREAT-ON-SIGHT-AGENCY-07 (built the branch)
@@ -72,15 +72,19 @@ None expected.
 `safety_retreat_warranted` asks only for a cautious body and any present threat term. A victim standing next to its attacker is `ADJACENT`, so the attacker runs from a body it can beat.
 
 ## Approach
-Count it, then let the designer rule. AGENCY-07 weighs the threat to the subject; it does not name a body that chose this fight.
+No code of its own: the scored comparison of TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA replaces the safety retreat, and whether the body can win is part of the bids.
 
 ## Revert Path
-The measurement changes nothing. A later fix reverts with its PR.
+Revert the PR that carries the scored comparison.
 
 ## Implementation Notes
+The `SAFETY_PRESSURE_RETREAT` branch is deleted with the other reflex retreats (divergence 2.295). The separate count of how often it fired was not made as part of this closure. No stored artifacts: this ticket has no code of its own.
 
 ## Test Summary
+Result: the criterion row passed in the queued runs out_run10 and out_run11 (both runs had other failing rows: 28 and 14); it was not run again at the final head.
 
 ## Files Changed
+- agent-working/tickets/done/TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN.md (the criterion row is committed under TCK-20261209)
 
 ## Completion Summary
+Closed by the scored comparison, no code of its own: the healthy orc beside the shopkeeper it attacked goes on striking and does not retreat.

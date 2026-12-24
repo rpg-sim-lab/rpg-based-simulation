@@ -121,7 +121,7 @@ PR 1 (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LA
 - 2.5: the goal layer reads the scored brain, a sighted fight earns a pass (ruling 2526), and a cornered body leaves an idle stranger alone.
 - 2.6: a resolved swing, a hit and an idle held strike in reach wake the brain; a fight the pass started is taken up on the next tick. The flight-leg wake is not on this branch.
 - Cost: one perception-gate call per body for judgements, one danger reading per body per pass, company radius tested first, ending test only near the brain turn.
-- Docs step here: `registries/mechanisms.yaml` (`scored_decision` is `partial`) and an atlas card. The card is in the card mapping (q505), so the atlas test no longer lists `scored_decision` as unmapped. The other docs of the plan's "Docs, in PR 2" list are not done.
+- Docs step here: `registries/mechanisms.yaml` (`scored_decision` is `partial`) and an atlas card. The card is in the card mapping (q505), so the atlas test no longer lists `scored_decision` as unmapped. Also done: Mechanics ch04 and ch02 section 7, `tactical_contract.md`, `kernel.md`, divergences 2.294-2.296, and a kernel scenario for a struck wolf with and without a way out. The parity ledger, the AGENCY-07 lines and `cognition_milestone_design.md` section 3 wait for the milestone.
 - Steps 2.7 (trace) and 2.8 (final scan) are not done. PR body limits are in plan.md.
 
 ## Test Summary
@@ -130,6 +130,8 @@ Result: last run 28 failed, 344 passed, 14 xfailed (out_run10, head abad368b2, r
 All runs are partial and older than the branch head. No full result exists for steps 2.4 onward. The reds are not claimed fixed. Cost, last read in out_cost5, is over the 2 percent line against main in both scenes (town +53.8%, walled +167.5%), before later changes.
 
 ## Files Changed
+- docs/mechanics/02_combat_laws.md, docs/mechanics/04_strategic_cognition.md, docs/engine/contracts/tactical_contract.md, docs/engine/kernel.md, docs/guidelines/intentional_divergences.md
+- tests/mechanic_scenarios/test_a_struck_animal_flees_or_turns_on_its_attacker_through_kernel.py
 - agent-working/stored_artifacts/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA/plan.md
 - agent-working/tickets/inprogress/TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA.md
 - data/content/strategy/decision_settings.yaml
@@ -224,4 +226,4 @@ All runs are partial and older than the branch head. No full result exists for s
 - tests/mechanic_scenarios/test_decided_flight_holds_and_resolved_goals_do_not_pull.py
 
 ## Completion Summary
-Not complete. PR 2 steps 2.3 to 2.6 are implemented locally. Steps 2.7 and 2.8, the flight-leg wake, most PR 2 docs and a green test run remain.
+Not complete. PR 2 steps 2.3 to 2.6 are implemented locally. Steps 2.7 and 2.8, the flight-leg wake, the parity and design-note docs and a green test run remain.
