@@ -94,7 +94,7 @@ tools/release/*.py                 -> tests/certification/    (default fallback 
                                                                  exercised by
                                                                  tests/certification/test_final_gate.py,
                                                                  the rollout gates by their own
-                                                                 tests/certification/test_phase*.py.
+                                                                 tests in tests/certification/.
                                                                  One basename differs:
                                                                  generate_optimization_proof.py ->
                                                                  tests/perf/)

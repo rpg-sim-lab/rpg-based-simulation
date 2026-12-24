@@ -20,7 +20,7 @@ Before reviewing a plan, use the doc registry (`registry_cache.registry_entries(
 
 Not for mode `design-fit` (see "Design fit").
 
-You receive a plan (from `agent-working/staging_artifacts/{ticket_id}/plan.md` or inline). Review it against all of the following:
+You receive a plan (from `agent-working/stored_artifacts/{ticket_id}/plan.md` or inline). Review it against all of the following:
 
 ### Core Architecture Boundaries
 

@@ -4516,7 +4516,7 @@
   priority: P1
   legacy_evidence: null
   v2_evidence: 'src/engine/need_pull.py, src/ai/goals/scorers.py (SleepScorer, EatScorer),
-    src/ai/goals/present_threat.py, src/ai/goals/scorers_support.py, src/engine/tactical_rest.py
+    src/ai/goals/present_threat.py, src/engine/perceived_neighbours.py (perceived_hostiles), src/engine/tactical_rest.py
     (rest_in_place_update, called from src/engine/tactical.py). Corpus (Kernel.tick_once(),
     seeds 42-46, 1500 ticks, audit_mode, budget off, governor pinned NORMAL, main
     0a03c2448 vs this branch, mean over seeds): starvation deaths 25.0 / 25.8 / 16.0
@@ -5010,3 +5010,23 @@
   test_path: tests/unit/domains/optimization/test_strategic_work_queue.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.284.
   support_boundary: 'Unit rows on the queue. The effect on a real run (miss rate, goal and concern passes per tick) is measured by the ticket''s probe and long run.'
+- id: STRAT-378
+  text: 'TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT, change 1 (ch04 section 1; AGENCY-07): a RESOLVED or FAILED objective gives no direction (core/strategic.py gives_direction); UNRESOLVED still does. A body lodged for a fatigue project keeps its rest, gets its objective back ACTIVE when it leaves unrested, and has the project ended WAY_CLOSED when ejected. No town walk target is written for a lodged body. Flight holding is not part of this entry.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/core/strategic.py (gives_direction), src/engine/tactical_objective.py (pursue_objective), src/engine/tactical_rest.py (_fatigue_target), src/systems/strategic_systems/intelligence.py, src/engine/lodging.py (_leaving_rest_projects), docs/mechanics/04_strategic_cognition.md section 1, docs/guidelines/intentional_divergences.md Section 2.290.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_a_finished_objective_gives_no_direction.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.290.
+  support_boundary: 'The slow path asks for status ACTIVE, so an UNRESOLVED objective owns the direction in the fast path only. Need and hunt predicates in engine/tactical.py and opening_steps.py still count a finished objective as current. An occupancy refusal of an exit keeps the body lodged while the re-activation write survives. A decided flight does not yet hold (A3, TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS); a need step''s route can still pass a present threat (TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE).'
+- id: STRAT-380
+  text: 'Town defence step A (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): a damaging hit gives each body that sees the attacker, or hears the victim cry within the data radius and its own senses, a typed bounded DangerReport (not the victim or attacker, not a sleeper or lodger) that ends for one named cause; the report adds a COMBAT_ENGAGE candidate scored by defend_weight, closeness, relation to the victim and can-win, never above a seen hostile, and never forces an action.'
+  status: verified
+  priority: P1
+  legacy_evidence: null
+  v2_evidence: 'src/engine/danger_reports.py (DangerReportPhase, reported_dangers), src/core/cognition.py (DangerReport), src/ai/goals/scorers.py (CombatEngageScorer), src/ai/goals/live_record_route.py (repoint_report_to_seen), data/content/perception/danger_settings.yaml, docs/mechanics/04_strategic_cognition.md section 14.'
+  proof_type: regression
+  test_path: tests/unit/engine/test_danger_reports.py
+  divergence_note: See docs/guidelines/intentional_divergences.md Section 2.288.
+  support_boundary: 'Unit rows and one hand-built kernel scenario. No world-scale measurement. No occlusion.'

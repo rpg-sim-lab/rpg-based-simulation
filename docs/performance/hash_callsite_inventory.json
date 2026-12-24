@@ -268,13 +268,13 @@
       "enclosing_function": "run_scenario"
     },
     {
-      "file": "tests/integration/campaigns/test_phase9_campaign_runner.py",
+      "file": "tests/integration/campaigns/test_campaign_runner.py",
       "line": 82,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_campaign_runner_is_deterministic_for_same_seed"
     },
     {
-      "file": "tests/integration/campaigns/test_phase9_campaign_runner.py",
+      "file": "tests/integration/campaigns/test_campaign_runner.py",
       "line": 82,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "test_campaign_runner_is_deterministic_for_same_seed"
@@ -598,7 +598,7 @@
       "enclosing_function": "TestCognitionSnapshotArtifact.test_state_hash_determinism_preserved"
     },
     {
-      "file": "tests/integration/observability/test_phase28_observability_determinism.py",
+      "file": "tests/integration/observability/test_observability_mode_determinism.py",
       "line": 56,
       "mechanism": "CanonicalStateHasher.get_hash",
       "enclosing_function": "_execute"

@@ -78,7 +78,7 @@ A validity row is **not accepted without a kernel positive** (TCK-20261019-RPG-G
 - reads the row the metric module emits (`compute`, or `pool` for a pooled row) and asserts its `violations > 0`; asserting a private ledger counter is not enough;
 - where the row's examples carry an entity id, asserts that an example names the forced entity; where they carry none by design (V2 book totals, V6 coin totals, V7 pooled `{way, why}`, V4's consumption key, V1's `{group}|without_transfer`), pins the example's key instead; a capped example list may be checked by membership in the forced set (V5).
 
-A test that builds the update by hand does not count (`test_v8_fires` case (a) uses the real ApplyPath and RunLedger but bypasses the kernel pipeline).
+A test that builds the update by hand does not count (`test_unsourced_entity_add_gate_fires` case (a) uses the real ApplyPath and RunLedger but bypasses the kernel pipeline).
 
 The map `tests/simulation_quality/rpg_gate/kernel_positives.yaml` gives each validity id its kernel positive node ids (rpg's tests; the format is testing's). The lint `tests/architecture/test_rpg_gate_validity_rows_have_kernel_positives.py` fails when a required id (either level) has no entry, when an entry names an id that is not required, when a node id is not a test function in its file, or when the named test reaches no `build_kernel` call or no `compute` / `pool` call. It follows same-module helpers and one-hop imports from repo modules, with no allowlist. Whether the test asserts `violations > 0` and the example is left to review. **A PR that adds a V-id carries its map entry and its kernel positive together.** Controls (the same setup with the check satisfied, `violations == 0`) are not map entries.
 
@@ -99,7 +99,7 @@ Every entity put into the world after tick 0 through the authoritative apply pat
 - an `AUTHORED_ARRIVAL` without `rule_kind` and `rule_id` (an authored arrival must name its declaring definition);
 - a `BIRTH` with empty `parent_ids` (and parents on any other kind).
 
-`tests/simulation_quality/rpg_gate/test_v8_fires.py` cases (b) and (c) assert that refusal; case (a) asserts the unsourced violation. `INITIAL` (tick-0 worldgen) is not judged. The tally is one closing event per run, keyed `(kind_group, source.kind)` plus an `unsourced` count, with a liveness header. Each example is `{entity_id, tick, kind_group, check}` with `check` = `"unsourced"`. There is no `site` key: the ledger cannot know the call site. The list is bounded by the ledger's `MAX_EXAMPLES`; the violation count stays exact. `test_v8_fires.py` cases (a), (f) and the cap case assert this shape against the real ledger.
+`tests/simulation_quality/rpg_gate/test_unsourced_entity_add_gate_fires.py` cases (b) and (c) assert that refusal; case (a) asserts the unsourced violation. `INITIAL` (tick-0 worldgen) is not judged. The tally is one closing event per run, keyed `(kind_group, source.kind)` plus an `unsourced` count, with a liveness header. Each example is `{entity_id, tick, kind_group, check}` with `check` = `"unsourced"`. There is no `site` key: the ledger cannot know the call site. The list is bounded by the ledger's `MAX_EXAMPLES`; the violation count stays exact. `test_unsourced_entity_add_gate_fires.py` cases (a), (f) and the cap case assert this shape against the real ledger.
 
 No-data rule: a missing or silent tally is `no-data` (`harness_error`), never 0 violations. A required V8 row that the module does not emit is `no-data` (`contract_error`) by the section above.
 

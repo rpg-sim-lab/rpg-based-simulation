@@ -150,8 +150,8 @@ unparseable rows by counting and skipping them rather than crashing. Distributio
 `Counter`s over the three body-section fields (tier, ticket_type, priority) plus the frontmatter
 `layer` field, cross-referenced against the canonical value sets so an out-of-registry value shows
 as `unknown`/non-canonical instead of silently miscounting. Artifact completeness only checks
-`standard`/`epic` tickets, since `hotfix` tickets are explicitly exempt from staging artifacts per
-this project's own workflow rule (`CLAUDE.md`'s "Hotfix: No staging artifacts required").
+`standard`/`epic` tickets, since `hotfix` tickets are explicitly exempt from artifacts per
+this project's own workflow rule (`CLAUDE.md`'s "Hotfix: No artifacts required").
 
 ---
 
