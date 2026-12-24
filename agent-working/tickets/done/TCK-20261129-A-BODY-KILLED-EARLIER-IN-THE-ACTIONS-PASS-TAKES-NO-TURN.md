@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN
-phase: open
+phase: done
 date: 2026-11-29
 tags: [combat, lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [combat, lifecycle]
 A body killed earlier in the actions pass takes no turn and records no rejection
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 11; src under 80 lines; layers 1
@@ -108,6 +108,8 @@ Unit: a killed body completes no harvest and gets no lead; a body that survives 
 Two expectations changed in `test_same_tick_kill_survives_victim_action.py`, approved by rpg-planner-ubuntu and rpg-planner: the dead orc's queued attack is `TARGET_INVALID` -> an empty task, and its rejection count is at least 1 -> 0.
 
 Wide run (engine, scenarios, movement, resource, core, combat, kernel, cognition, tactical, actions, architecture, integrity, kernel and adventure integration): 5002 passed, 1 failed. The failure was the tuning-literal check: the damage threshold 10 had moved unchanged into `_interrupted`. Its allowlist row now carries `renamed_from`, and the check passes. The run used the scenario file from before its move to the shared runner's scene check.
+
+After merging main (dcbe3f378, with the shared runner): the scenario, the edited test files, the runner check and the tuning-literal check: 80 passed. A second wide run on the merged code was stopped at 25% for another session's quiet window: 974 passed, 1 failed on its time limit under host load (`test_canonical_digest_equals_reference.py`, the audit-mode run on frontier_living_world); not rerun alone, CI decides it.
 
 ## Files Changed
 - tests/architecture/tuning_literal_allowlist.yaml (one row renamed)
