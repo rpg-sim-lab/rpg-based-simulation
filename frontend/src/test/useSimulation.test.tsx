@@ -432,6 +432,28 @@ describe('useSimulation hook', () => {
     expect(vi.mocked(globalThis.WebSocket).mock.instances.length).toBe(priorInstanceCount + 1)
   })
 
+  it('a closed or failing socket of an unmounted hook does not reconnect', async () => {
+    const { unmount } = renderHook(() => useSimulation())
+    await waitFor(() => {
+      expect(vi.mocked(globalThis.WebSocket).mock.instances.length).toBeGreaterThan(0)
+    })
+    const wsInstances = vi.mocked(globalThis.WebSocket).mock.instances
+    const oldWS = wsInstances[wsInstances.length - 1] as unknown as MockWebSocket
+    unmount()
+    vi.useFakeTimers()
+    const priorInstanceCount = wsInstances.length
+
+    act(() => {
+      oldWS.onclose?.()
+      oldWS.onerror?.()
+    })
+    act(() => {
+      vi.advanceTimersByTime(5000)
+    })
+
+    expect(vi.mocked(globalThis.WebSocket).mock.instances.length).toBe(priorInstanceCount)
+  })
+
   it('loadInitial still fetches /map, /static, /manifest via one Promise.all', async () => {
     renderHook(() => useSimulation())
 

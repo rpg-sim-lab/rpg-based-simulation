@@ -67,8 +67,9 @@ cannot resolve a bare relative path).
   the loaded set replaces what the map held. Deltas that arrive during the load wait and are applied
   after it, in order, so a body removed meanwhile does not come back and no change is lost. A page
   that fails closes the socket, and the reconnect loads again, so a failed load never leaves the map
-  partial. The server closes a client whose queue overflows (it fell behind), so a lost delta also
-  ends in a reload. Known limits: paging is by offset over sorted ids, so it assumes no body is popped
+  partial. The server closes a client whose queue overflows (it fell behind) with code 1013 and ends
+  that connection's handler, so a lost delta also ends in a reload; a client that stays too slow
+  reloads about every 2 s (fixed reconnect delay, no backoff). Known limits: paging is by offset over sorted ids, so it assumes no body is popped
   from the state between pages (nothing pops today); a server reset does not reach a connected
   client, which keeps the old world's bodies until it reconnects.
 - **`onmessage` (delta path)**: Receives a JSON delta containing `changed` and `removed` entity

@@ -273,10 +273,12 @@ export function useSimulation(): SimulationState {
       };
 
       socket.onclose = () => {
+        if (seq !== connectionSeq) return;  // a replaced or unmounted connection does not reconnect
         scheduleReconnect();
       };
 
       socket.onerror = () => {
+        if (seq !== connectionSeq) return;
         socket.close();
         scheduleReconnect();
       };
