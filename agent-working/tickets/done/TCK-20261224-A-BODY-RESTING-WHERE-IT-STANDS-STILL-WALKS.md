@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-BODY-RESTING-WHERE-IT-STANDS-STILL-WALKS
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body that decided to rest where it stands can still be sent walking, to its old tile or to town
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -86,7 +86,14 @@ One helper, read by every walk writer.
 Revert the PR.
 
 ## Implementation Notes
-`is_rest_here` in `core/strategic.py`, read by the strategic pass (fast path, material-blocker walk, project branch), the tactical reach step, the fatigue rest step and the re-pointing code. The material walk is gated by the current project's step as staged this tick. Not run yet (waits for a test slot), so AC4's control on the old behaviour is not yet shown.
+`is_rest_here` in `core/strategic.py`, read by the strategic pass (fast path, material-blocker walk, project branch), the tactical reach step, the fatigue rest step and the re-pointing code. The material walk is gated by the current project's step as staged this tick. Choosing to rest in place also ends the walk the body was on (stored target cleared, held move made idle; a decided flight keeps its target).
+
+The first run (host job q429) had 4 reds, traced in q452: all test setups, no source defect (a fatigue span shorter than the sleep; a wolf taking a new project at tick 20; a tired helper body whose new fatigue record made the slow-path cases vacuous).
 ## Test Summary
+`tests/unit/strategic/test_resting_in_place_never_walks.py` and `tests/mechanic_scenarios/test_resting_in_place_never_walks_in_the_kernel.py` (human and wolf, with controls). The repaired cases are run by CI on the PR. AC4's control is the rule-off arm; a run on the base commit was not made.
 ## Files Changed
+- src/core/strategic.py, src/systems/strategic_systems/intelligence.py, src/engine/tactical_objective.py, src/engine/tactical_rest.py, src/ai/goals/live_record_route.py
+- docs/mechanics/04_strategic_cognition.md
+- the two test files above
 ## Completion Summary
+Resting in place never walks, for sleep and recover. Known limit: a body recovering in place gets no REST and its project never completes; it heals only at the awake rate (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES). TCK-20261214-NO-TEST-FOLLOWS-A-REST-HERE-PROJECT-THROUGH-SUSPEND-AND-RESUME-TO-A-BED did not ride in this change.
