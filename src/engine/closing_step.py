@@ -35,7 +35,8 @@ def quarry_of(entity: "EntityState", mode: MovementMode,
     bracketing = mode == MovementMode.REPOSITION and payload.get("reason") == "BRACKETING"
     if not (bracketing or mode in (MovementMode.PURSUE, MovementMode.INTERCEPT)):
         return None
-    target = entities.get(payload.get("target_id"))
+    target_id = payload.get("target_id")
+    target = entities.get(target_id) if target_id is not None else None
     if target is None or not target.lifecycle.active or not target.combat.alive or target.id in dead:
         return None
     staged = updates.get(target.id)
