@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d95a7f16cfc0e7cddaa24a7b119c5c967a5eadc0",
+  "close_ts": "2026-12-24T03:54:35Z",
+  "closure_id": "TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST",
+    "claude-TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST-1798084473106"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "2dae79e0-3eb7-4e4e-b834-c64f3e5bc396": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "2dae79e0-3eb7-4e4e-b834-c64f3e5bc396"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261126-RENAME-THE-TEST-PHASE-N-FILES-TO-NAMES-THAT-SAY-WHAT-THEY-TEST",
+  "tier": "standard",
+  "writer": "hand"
+}

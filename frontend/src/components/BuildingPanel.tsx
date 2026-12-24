@@ -1,7 +1,7 @@
 import { X, Store, Hammer, Shield, Bed, Home } from 'lucide-react';
 import type { Building } from '@/types/api';
 import { RARITY_COLORS } from '@/constants/colors';
-import { useMetadata } from '@/contexts/MetadataContext';
+import { useMetadata } from '@/contexts/useMetadata';
 import { ClassHallPanel } from './ClassHallPanel';
 
 interface BuildingPanelProps {
