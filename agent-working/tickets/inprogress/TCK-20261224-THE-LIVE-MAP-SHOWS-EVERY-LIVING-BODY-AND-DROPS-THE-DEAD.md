@@ -4,7 +4,7 @@ layer: frontend
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The live map shows every living body from the first message and drops a body that dies
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

@@ -32,8 +32,36 @@ globalThis.WebSocket = vi.fn(function (this: MockWebSocket, url: string) {
   this.onerror = null
 }) as unknown as typeof WebSocket
 
+// The paged entity list the first load reads (GET /api/v1/entities?offset=&limit=): empty unless a test sets it.
+type SummaryStub = { id: number; alive: boolean; x?: number }
+let entityList: SummaryStub[] = []
+let entityPageSize = 500
+let failEntityPageAt: number | null = null
+
+function summaryOf(b: SummaryStub) {
+  return {
+    id: b.id, kind: 'Hero', position: [b.x ?? 1, 1],
+    combat: { hp: b.alive ? 10 : 0, max_hp: 10, alive: b.alive, range: 1 },
+    identity: { faction: 1, faction_name: 'player', role: null, level: 1, class: null },
+  }
+}
+
+function entityPage(url: string): Promise<{ ok: boolean; status: number; json: () => Promise<unknown> }> {
+  const q = new URL(url, 'http://x').searchParams
+  const offset = Number(q.get('offset') ?? 0)
+  if (failEntityPageAt !== null && offset >= failEntityPageAt) {
+    return Promise.resolve({ ok: false, status: 500, json: async () => ({}) })
+  }
+  const limit = Math.min(Number(q.get('limit') ?? 100), entityPageSize)
+  const page = entityList.slice(offset, offset + limit).map(summaryOf)
+  return Promise.resolve({ ok: true, status: 200, json: async () => ({ entities: page, total: entityList.length, offset, limit }) })
+}
+
 function defaultMockFetch(input: RequestInfo | URL) {
   const url = String(input)
+  if (url.includes('/entities?')) {
+    return entityPage(url)
+  }
   if (url.includes('/map')) {
     return Promise.resolve({
       ok: true,
@@ -95,6 +123,9 @@ describe('useSimulation hook', () => {
     mockFetch.mockReset()
     mockFetch.mockImplementation(defaultMockFetch)
     vi.mocked(globalThis.WebSocket).mockClear()
+    entityList = []
+    entityPageSize = 500
+    failEntityPageAt = null
   })
 
   afterEach(() => {
@@ -416,6 +447,116 @@ describe('useSimulation hook', () => {
 // call), so each case here stubs the env var and re-imports the module fresh via
 // vi.resetModules() -- a plain re-render with the already-loaded module would still see the
 // first import's captured value. TCK-20260825-LIVE-MAP-DEV-AUTH-AND-WS-PROXY-FIX.
+describe('first load of the living bodies (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD)', () => {
+  beforeEach(() => {
+    mockFetch.mockReset()
+    mockFetch.mockImplementation(defaultMockFetch)
+    vi.mocked(globalThis.WebSocket).mockClear()
+    entityList = []
+    entityPageSize = 500
+    failEntityPageAt = null
+  })
+
+  afterEach(() => {
+    vi.clearAllTimers()
+    vi.useRealTimers()
+  })
+
+  const slim = (id: number, x = 1) => ({ id, kind: 'Hero', x, y: 1, hp: 10, max_hp: 10, level: 1, faction: 'player', weapon_range: 1 })
+  const ids = (r: { current: { entities: { id: number }[] } }) => r.current.entities.map(e => e.id).sort((a, b) => a - b)
+
+  it('holds every living body after connect, before any delta, across pages', async () => {
+    entityList = [{ id: 1, alive: true }, { id: 2, alive: true }, { id: 3, alive: true }, { id: 4, alive: true }, { id: 5, alive: true }]
+    entityPageSize = 2
+    const { result } = await renderConnectedHook()
+    await waitFor(() => expect(ids(result)).toEqual([1, 2, 3, 4, 5]))
+    expect(result.current.aliveCount).toBe(5)
+    const pageCalls = mockFetch.mock.calls.filter(c => String(c[0]).includes('/entities?'))
+    expect(pageCalls.length).toBe(3)
+  })
+
+  it('does not draw a body that died while no client was connected', async () => {
+    entityList = [{ id: 1, alive: true }, { id: 2, alive: false }, { id: 3, alive: true }]
+    const { result } = await renderConnectedHook()
+    await waitFor(() => expect(ids(result)).toEqual([1, 3]))
+  })
+
+  it('drops a body when a delta reports it removed', async () => {
+    entityList = [{ id: 1, alive: true }, { id: 2, alive: true }]
+    const { result, mockWS } = await renderConnectedHook()
+    await waitFor(() => expect(ids(result)).toEqual([1, 2]))
+    act(() => {
+      mockWS.onmessage?.({ data: JSON.stringify({ tick: 7, changed: [], removed: [2], events: [] }) })
+    })
+    await waitFor(() => expect(ids(result)).toEqual([1]))
+    expect(result.current.aliveCount).toBe(1)
+  })
+
+  it('a delta during the first load neither brings a dead body back nor loses a change', async () => {
+    entityList = [{ id: 1, alive: true }, { id: 2, alive: true }]
+    let releasePage: () => void = () => {}
+    const gate = new Promise<void>(resolve => { releasePage = resolve })
+    mockFetch.mockImplementation((input: RequestInfo | URL) => {
+      const url = String(input)
+      // The load reads the page before the deltas below and returns it only after them.
+      if (url.includes('/entities?')) {
+        const answer = entityPage(url)
+        return gate.then(() => answer)
+      }
+      return defaultMockFetch(input)
+    })
+    const { result, mockWS } = await renderConnectedHook()
+    act(() => {
+      // body 2 dies, body 1 moves, body 9 is born: all while the page is in flight
+      mockWS.onmessage?.({ data: JSON.stringify({ tick: 3, changed: [slim(1, 5)], removed: [2], events: [] }) })
+      mockWS.onmessage?.({ data: JSON.stringify({ tick: 4, changed: [slim(9)], removed: [], events: [] }) })
+    })
+    expect(result.current.entities.length).toBe(0)
+    await act(async () => { releasePage() })
+    await waitFor(() => expect(ids(result)).toEqual([1, 9]))
+    expect(result.current.entities.find(e => e.id === 1)?.x).toBe(5)
+    expect(result.current.tick).toBe(4)
+    expect(result.current.status).toBe('READY')
+  })
+
+  it('a reconnect replaces what the map held with a fresh load', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    entityList = [{ id: 1, alive: true }, { id: 2, alive: true }]
+    const { result, mockWS } = await renderConnectedHook()
+    await waitFor(() => expect(ids(result)).toEqual([1, 2]))
+
+    // While disconnected, body 2 died and its single removal was missed.
+    entityList = [{ id: 1, alive: true }, { id: 2, alive: false }, { id: 3, alive: true }]
+    act(() => { mockWS.onclose?.() })
+    await act(async () => { vi.advanceTimersByTime(2100) })
+    const all = vi.mocked(globalThis.WebSocket).mock.instances
+    const second = all[all.length - 1] as unknown as MockWebSocket
+    expect(second).not.toBe(mockWS)
+    act(() => { second.onopen?.() })
+    await waitFor(() => expect(ids(result)).toEqual([1, 3]))
+  })
+
+  it('a page that fails halfway leaves no partial map and loads again on reconnect', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    entityList = [{ id: 1, alive: true }, { id: 2, alive: true }, { id: 3, alive: true }]
+    entityPageSize = 2
+    failEntityPageAt = 2
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { result, mockWS } = await renderConnectedHook()
+    await waitFor(() => expect(mockWS.close).toHaveBeenCalled())
+    expect(result.current.entities.length).toBe(0)
+
+    failEntityPageAt = null
+    await act(async () => { vi.advanceTimersByTime(2100) })
+    const all = vi.mocked(globalThis.WebSocket).mock.instances
+    const second = all[all.length - 1] as unknown as MockWebSocket
+    expect(second).not.toBe(mockWS)
+    act(() => { second.onopen?.() })
+    await waitFor(() => expect(ids(result)).toEqual([1, 2, 3]))
+    errSpy.mockRestore()
+  })
+})
+
 describe('dev-only API key wiring (VITE_API_KEY)', () => {
   beforeEach(() => {
     mockFetch.mockReset()

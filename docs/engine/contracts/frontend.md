@@ -61,6 +61,12 @@ cannot resolve a bare relative path).
   per-tick delta loop. The hook distinguishes this from a delta by shape — `Array.isArray(data.changed)
   && Array.isArray(data.removed)` — rather than by message order, and treats a non-delta message as
   a no-op (it does not reduce it into `entities`/`aliveCount`/`events` state).
+- **First load** (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD): on `onopen`, after the handshake, the hook reads every living body from
+  the paged `GET /api/v1/entities` list (one summary message cannot carry every body) and maps each
+  summary to the slim record a delta would send. It does this on every connect and reconnect, and
+  the loaded set replaces what the map held. Deltas that arrive during the load wait and are applied
+  after it, in order, so a body removed meanwhile does not come back and no change is lost. A page
+  that fails closes the socket, and the reconnect loads again; the map is never left partial.
 - **`onmessage` (delta path)**: Receives a JSON delta containing `changed` and `removed` entity
   lists (plus `tick`, `events`, `snapshot_as_of_tick`, and an always-`null` `region_id` the hook
   does not yet consume).

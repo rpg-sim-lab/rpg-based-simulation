@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import type { MapData, WorldState, SimulationStats, Entity, EntitySlim, WireEntitySlim, GameEvent, GroundItem, Building, ResourceNode, TreasureChest, Region, StaticData, Manifest } from '@/types/api';
+import { applyDeltas, loadLivingBodies, type EntityDelta, type EntityPage } from './liveMapEntities';
+import type { MapData, WorldState, SimulationStats, Entity, EntitySlim, GameEvent, GroundItem, Building, ResourceNode, TreasureChest, Region, StaticData, Manifest } from '@/types/api';
 
 const API_BASE = '/api/v1';
 const LOAD_RETRY_LIMIT = 5;
@@ -173,16 +174,61 @@ export function useSimulation(): SimulationState {
       }, 2000);
     };
 
+    // The connection whose first load is current: a load or a delta of an older connection is dropped.
+    let connectionSeq = 0;
+
     const connectWS = () => {
       setStatus('CONNECTING_LIVE');
-      ws = new WebSocket(wsUrl('/ws'));
+      const socket = new WebSocket(wsUrl('/ws'));
+      ws = socket;
+      const seq = ++connectionSeq;
+      // Deltas that arrive while the first load runs wait here and are applied after it, in order,
+      // so a body removed meanwhile does not come back and no change is lost.
+      let pending: EntityDelta[] | null = [];
 
-      ws.onopen = () => {
-        ws!.send(JSON.stringify({ type: 'handshake', format: 'json' }));
-        setStatus('SYNCING');
+      const showDeltas = (deltas: EntityDelta[]) => {
+        setStatus('READY');
+        setTick(deltas[deltas.length - 1].tick);
+        setEntities((prev: EntitySlim[]) => {
+          const next = applyDeltas(prev, deltas);
+          setAliveCount(next.length);
+          return next;
+        });
       };
 
-      ws.onmessage = (event) => {
+      // Every living body, on connect and on every reconnect: the stream's first message is only a
+      // summary, so without this a body appears only after its first change. The loaded set replaces
+      // what the map held before. A failed load closes the socket, and the reconnect loads again.
+      const loadFirst = async () => {
+        try {
+          const bodies = await loadLivingBodies((offset, limit) =>
+            fetchJSON<EntityPage>(`/entities?offset=${offset}&limit=${limit}`));
+          if (seq !== connectionSeq) return;
+          const waiting = pending ?? [];
+          pending = null;
+          const next = applyDeltas(bodies, waiting);
+          setEntities(next);
+          setAliveCount(next.length);
+          if (waiting.length > 0) {
+            setStatus('READY');
+            setTick(waiting[waiting.length - 1].tick);
+          }
+        } catch (err) {
+          if (seq !== connectionSeq) return;
+          console.error('Loading the living bodies failed; reconnecting to load again:', err);
+          socket.close();
+          scheduleReconnect();
+        }
+      };
+
+      socket.onopen = () => {
+        socket.send(JSON.stringify({ type: 'handshake', format: 'json' }));
+        setStatus('SYNCING');
+        void loadFirst();
+      };
+
+      socket.onmessage = (event) => {
+        if (seq !== connectionSeq) return;
         try {
           const data = JSON.parse(event.data);
 
@@ -194,43 +240,14 @@ export function useSimulation(): SimulationState {
           const isDelta = Array.isArray(data.changed) && Array.isArray(data.removed);
           if (!isDelta) {
             // Initial post-handshake message: manager.get_state() minimal-summary shape
-            // ({tick, world_time, entities_count, maturity, seed}), not a delta. No entity/event
-            // state to reduce here.
+            // ({tick, world_time, entities_count, maturity, seed}), not a delta. The bodies come
+            // from the first load (loadFirst), not from this message.
             return;
           }
 
-          setStatus('READY');
-
-          setTick(data.tick);
-
-          setEntities((prev: EntitySlim[]) => {
-            // Convert array to map for fast updates
-            const entMap = new Map(prev.map(e => [e.id, e]));
-
-            // Remove dead
-            for (const id of data.removed) {
-              entMap.delete(id);
-            }
-
-            // Upsert changed
-            for (const upd of data.changed as WireEntitySlim[]) {
-              // present_entity_slim never sends state/loot_progress/loot_duration — '' never
-              // matches 'LOOTING', so this default stays inert, not a fabricated value.
-              const full: EntitySlim = {
-                ...upd,
-                state: upd.state ?? '',
-                tier: upd.tier ?? 0,
-                combat_target_id: upd.combat_target_id ?? null,
-                loot_progress: upd.loot_progress ?? 0,
-                loot_duration: upd.loot_duration ?? 0,
-              };
-              entMap.set(full.id, full);
-            }
-
-            const next = Array.from(entMap.values());
-            setAliveCount(next.length);
-            return next;
-          });
+          const delta: EntityDelta = { tick: data.tick, changed: data.changed, removed: data.removed };
+          if (pending !== null) pending.push(delta);
+          else showDeltas([delta]);
 
           if (data.events && data.events.length > 0) {
             setEvents((prev: GameEvent[]) => {
@@ -244,12 +261,12 @@ export function useSimulation(): SimulationState {
         }
       };
 
-      ws.onclose = () => {
+      socket.onclose = () => {
         scheduleReconnect();
       };
 
-      ws.onerror = () => {
-        ws?.close();
+      socket.onerror = () => {
+        socket.close();
         scheduleReconnect();
       };
     };
@@ -342,6 +359,7 @@ export function useSimulation(): SimulationState {
     pollInterval = setInterval(fallbackPoll, 500);
 
     return () => {
+      connectionSeq++;  // a first load still in flight is dropped
       if (ws) ws.close();
       if (pollInterval) clearInterval(pollInterval);
       if (reconnectTimeout) clearTimeout(reconnectTimeout);

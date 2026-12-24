@@ -11542,8 +11542,10 @@
     projects each entity to a 9-field slim dict (id, kind, x, y, hp, max_hp, level,
     faction, weapon_range), always reading live component values, never a diff. ReadModelCache.compute_tick_delta
     classifies DirtySet.all_dirty_entities into changed (present in state.entities
-    and combat.alive) vs. removed (absent from state.entities entirely, i.e. a real
-    apply.py pop, not a combat.alive=False flip on a still-present entity) and suppresses
+    and combat.alive) vs. removed (absent from state.entities, or dead in place, sent
+    once: TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD found that nothing writes entities_remove, so dead bodies stay in
+    state.entities; ReadModelCache keeps the ids it reported, cleared with the cache
+    and on V2EngineManager reset) and suppresses
     the message on a quiet, non-heartbeat tick (tick % 20 != 0 and nothing changed/removed/eventful),
     ported from V1s compute_delta() but driven off the tick loops DirtySet instead
     of a stored prior-snapshot diff. V2EngineManager computes the delta once per tick
