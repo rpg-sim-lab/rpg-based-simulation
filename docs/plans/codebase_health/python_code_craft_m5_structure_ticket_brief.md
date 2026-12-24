@@ -67,7 +67,7 @@ M3. The owner chose M5 as the next codebase batch on 2026-10-04.
   `exclude_type_checking_imports` is all-or-nothing per contract. `forbidden` contracts also flag
   indirect chains unless `allow_indirect_imports = true`, which the current direct-only tests need.
 - **One existing boundary test looks like a no-op:**
-  `tests/architecture/test_phase19_observability_boundaries.py::test_hot_path_does_not_import_heavy_analyzers`
+  `tests/architecture/test_observability_import_boundaries.py::test_hot_path_does_not_import_heavy_analyzers`
   matches the bare `observability.*` prefix, so it never fires on real `src.` imports; a comment in the
   test says a correct check would flag `kernel.py`. Concern 4 confirms it with an injected violation; the
   finding goes to the test's owner (testing planner), and the codebase domain does not fix it.

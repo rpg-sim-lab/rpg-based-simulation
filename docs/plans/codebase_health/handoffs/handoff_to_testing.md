@@ -55,7 +55,7 @@ violation: core not domains, phase19 hot path, belief/fame/fidelity, admission c
 **Asked:** agree, refuse, or narrow the list of tests to retire.
 
 Evidence from the evaluation (injection runs in a scratch copy):
-1. `tests/architecture/test_phase19_observability_boundaries.py::test_hot_path_does_not_import_heavy_analyzers` is a
+1. `tests/architecture/test_observability_import_boundaries.py::test_hot_path_does_not_import_heavy_analyzers` is a
    **no-op**. It matches the bare prefix `observability.*`, which never occurs in real `src.observability.*` imports
    (its own comment says so). Injecting `import src.observability.reporting` into `src/engine/kernel.py` leaves it
    passing. Today `kernel.py` imports `src.observability.reporting.*` and `.cognition.*` function-locally (lines 149,
