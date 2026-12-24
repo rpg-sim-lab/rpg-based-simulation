@@ -24,6 +24,7 @@ from src.core.cognition_write import read_through_cognition
 from src.core.combat_constants import WITNESSED_COMBAT_RADIUS
 from src.core.danger_report_objective import is_report_objective, report_target_id
 from src.core.lodging_rules import is_lodged
+from src.core.movement_modes import MovementMode
 from src.core.species import species_of
 from src.core.strategic import ObjectiveKind
 from src.core.updates import EntityUpdate, TaskUpdate
@@ -155,16 +156,24 @@ def _answering_step(holder: "EntityState") -> Optional["ObjectiveState"]:
 
 
 def _acted_on(reports: Sequence[DangerReport], holder: "EntityState") -> Optional[DangerReport]:
-    """The one report ``holder`` acts on: the one it walks to answer, else the newest that names the body it is fighting (its step to defeat, else its task's target, because a fight often
-    runs without a project). One at most, so another can always be dropped."""
+    """The one report ``holder`` acts on: the one it walks to answer, else the newest that names the body it is fighting. One at most, so another can always be dropped."""
     current = _current_step(holder)
     step = None if current is None else current[1]
-    acted_on = [] if step is None else [r for r in reports if report_target_id(r) == step.target]
-    if not acted_on:
-        fought = step.target_entity_id if step is not None and step.kind == ObjectiveKind.DEFEAT_ENEMY else None
-        fought = holder.task.payload.get("target_id") if fought is None else fought
-        acted_on = [] if fought is None else [r for r in reports if r.source_id == fought]
-    return max(acted_on, key=_age_key, default=None)
+    answered = [] if step is None else [r for r in reports if report_target_id(r) == step.target]
+    fought = _fought_body(holder, step)
+    named = [] if fought is None else [r for r in reports if r.source_id == fought]
+    return max(answered or named, key=_age_key, default=None)
+
+
+def _fought_body(holder: "EntityState", step: Optional["ObjectiveState"]) -> Optional[int]:
+    """The body ``holder`` is fighting: the target of its step to defeat, else of a task that is a blow or a chase, because a fight often runs without a project. A task that guards,
+    watches or flees a body names it too, and is no fight with it."""
+    if step is not None and step.kind == ObjectiveKind.DEFEAT_ENEMY and step.target_entity_id is not None:
+        return step.target_entity_id
+    task = holder.task
+    strikes = task.work_kind == "ENTITY_ACT" and task.payload.get("action") in ("ATTACK", "SKILL")
+    chases = task.work_kind == "ENTITY_MOVE" and holder.navigation.movement_mode in (MovementMode.PURSUE, MovementMode.INTERCEPT)
+    return task.payload.get("target_id") if strikes or chases else None
 
 
 def _age_key(report: DangerReport) -> Tuple[int, int, int, int]:
