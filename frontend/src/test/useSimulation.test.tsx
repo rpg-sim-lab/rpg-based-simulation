@@ -462,13 +462,18 @@ describe('first load of the living bodies (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY
     vi.useRealTimers()
   })
 
+  // The server's first message after the handshake: sent once it listens for ticks.
+  const summary = (ws: MockWebSocket) => act(() => {
+    ws.onmessage?.({ data: JSON.stringify({ tick: 0, world_time: 0, entities_count: 0, maturity: 0, seed: 42 }) })
+  })
   const slim = (id: number, x = 1) => ({ id, kind: 'Hero', x, y: 1, hp: 10, max_hp: 10, level: 1, faction: 'player', weapon_range: 1 })
   const ids = (r: { current: { entities: { id: number }[] } }) => r.current.entities.map(e => e.id).sort((a, b) => a - b)
 
   it('holds every living body after connect, before any delta, across pages', async () => {
     entityList = [{ id: 1, alive: true }, { id: 2, alive: true }, { id: 3, alive: true }, { id: 4, alive: true }, { id: 5, alive: true }]
     entityPageSize = 2
-    const { result } = await renderConnectedHook()
+    const { result, mockWS } = await renderConnectedHook()
+    summary(mockWS)
     await waitFor(() => expect(ids(result)).toEqual([1, 2, 3, 4, 5]))
     expect(result.current.aliveCount).toBe(5)
     const pageCalls = mockFetch.mock.calls.filter(c => String(c[0]).includes('/entities?'))
@@ -477,13 +482,15 @@ describe('first load of the living bodies (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY
 
   it('does not draw a body that died while no client was connected', async () => {
     entityList = [{ id: 1, alive: true }, { id: 2, alive: false }, { id: 3, alive: true }]
-    const { result } = await renderConnectedHook()
+    const { result, mockWS } = await renderConnectedHook()
+    summary(mockWS)
     await waitFor(() => expect(ids(result)).toEqual([1, 3]))
   })
 
   it('drops a body when a delta reports it removed', async () => {
     entityList = [{ id: 1, alive: true }, { id: 2, alive: true }]
     const { result, mockWS } = await renderConnectedHook()
+    summary(mockWS)
     await waitFor(() => expect(ids(result)).toEqual([1, 2]))
     act(() => {
       mockWS.onmessage?.({ data: JSON.stringify({ tick: 7, changed: [], removed: [2], events: [] }) })
@@ -523,6 +530,7 @@ describe('first load of the living bodies (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY
     vi.useFakeTimers({ shouldAdvanceTime: true })
     entityList = [{ id: 1, alive: true }, { id: 2, alive: true }]
     const { result, mockWS } = await renderConnectedHook()
+    summary(mockWS)
     await waitFor(() => expect(ids(result)).toEqual([1, 2]))
 
     // While disconnected, body 2 died and its single removal was missed.
@@ -533,6 +541,7 @@ describe('first load of the living bodies (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY
     const second = all[all.length - 1] as unknown as MockWebSocket
     expect(second).not.toBe(mockWS)
     act(() => { second.onopen?.() })
+    summary(second)
     await waitFor(() => expect(ids(result)).toEqual([1, 3]))
   })
 
@@ -543,6 +552,7 @@ describe('first load of the living bodies (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY
     failEntityPageAt = 2
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const { result, mockWS } = await renderConnectedHook()
+    summary(mockWS)
     await waitFor(() => expect(mockWS.close).toHaveBeenCalled())
     expect(result.current.entities.length).toBe(0)
 
@@ -552,8 +562,17 @@ describe('first load of the living bodies (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY
     const second = all[all.length - 1] as unknown as MockWebSocket
     expect(second).not.toBe(mockWS)
     act(() => { second.onopen?.() })
+    summary(second)
     await waitFor(() => expect(ids(result)).toEqual([1, 2, 3]))
     errSpy.mockRestore()
+  })
+
+  it('loads on the first message, not on open (the server listens for ticks only after the handshake)', async () => {
+    entityList = [{ id: 1, alive: true }]
+    const { result, mockWS } = await renderConnectedHook()
+    expect(mockFetch.mock.calls.filter(c => String(c[0]).includes('/entities?')).length).toBe(0)
+    summary(mockWS)
+    await waitFor(() => expect(ids(result)).toEqual([1]))
   })
 })
 

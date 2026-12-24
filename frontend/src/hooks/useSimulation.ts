@@ -221,10 +221,19 @@ export function useSimulation(): SimulationState {
         }
       };
 
+      // The load starts on the first message, not on open: the server listens for ticks only after
+      // it reads the handshake and sends its first message after that, so no death between the page
+      // read and the first delta is missed (a dead body is sent as removed once).
+      let loadStarted = false;
+      const startLoad = () => {
+        if (loadStarted) return;
+        loadStarted = true;
+        void loadFirst();
+      };
+
       socket.onopen = () => {
         socket.send(JSON.stringify({ type: 'handshake', format: 'json' }));
         setStatus('SYNCING');
-        void loadFirst();
       };
 
       socket.onmessage = (event) => {
@@ -236,6 +245,8 @@ export function useSimulation(): SimulationState {
             console.error('Stream error:', data.error);
             return;
           }
+
+          startLoad();
 
           const isDelta = Array.isArray(data.changed) && Array.isArray(data.removed);
           if (!isDelta) {

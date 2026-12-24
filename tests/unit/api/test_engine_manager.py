@@ -283,3 +283,15 @@ def test_stats_counters_non_decreasing_across_ticks():
             assert samples[-1] == 3
     finally:
         manager.stop()
+
+
+def test_reset_clears_the_read_cache_so_a_reused_id_is_not_hidden():
+    """TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD: a reset world reuses
+    entity ids; a dead id remembered from the old world must not hide its new body's death."""
+    manager = V2EngineManager(PROD_DEFAULT, seed=42)
+    try:
+        manager.read_cache._reported_dead_ids.add(1)
+        manager.reset()
+        assert manager.read_cache._reported_dead_ids == set()
+    finally:
+        manager.stop()

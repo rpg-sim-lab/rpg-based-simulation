@@ -6,6 +6,7 @@ import msgpack
 import threading
 import time
 import traceback
+from typing import Any, Callable, Dict, List
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
 from fastapi.encoders import jsonable_encoder
 
@@ -14,6 +15,35 @@ from src.api.engine_manager import V2EngineManager
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+
+def make_tick_enqueuer(queue: "asyncio.Queue[Any]", on_overflow: Callable[[], None]) -> Callable[[Any], None]:
+    """Puts each tick payload on a connection's queue; on the first one that does not fit, calls
+    on_overflow once and drops the rest (TCK-20261224-THE-LIVE-MAP-SHOWS-EVERY-LIVING-BODY-AND-DROPS-THE-DEAD)."""
+    overflowed = False
+
+    def enqueue(payload: Any) -> None:
+        nonlocal overflowed
+        if overflowed:
+            return
+        try:
+            queue.put_nowait(payload)
+        except asyncio.QueueFull:
+            overflowed = True
+            on_overflow()
+
+    return enqueue
+
+def _closer_for_client_behind(loop: asyncio.AbstractEventLoop, websocket: WebSocket) -> Callable[[], None]:
+    """A lost delta can hold the only report of a death (a dead body is sent as removed once), so a
+    client that falls behind is closed; it reconnects and loads every living body again."""
+
+    def close() -> None:
+        logger.warning("V2 WebSocket client fell behind; closing it so it reconnects and reloads")
+        loop.create_task(websocket.close(code=1013, reason="client fell behind"))
+
+    return close
+
 
 @router.websocket("/ws")
 async def stream_ws(
@@ -45,9 +75,11 @@ async def stream_ws(
 
     from src.api.presenters.state_presenter import StatePresenter
 
+    enqueue = make_tick_enqueuer(queue, _closer_for_client_behind(loop, websocket))
+
     def on_tick(snapshot: Dict[str, Any]):
         # This runs in the engine thread, so we use call_soon_threadsafe
-        loop.call_soon_threadsafe(queue.put_nowait, snapshot)
+        loop.call_soon_threadsafe(enqueue, snapshot)
 
     manager.add_tick_listener(on_tick)
 
@@ -111,7 +143,6 @@ async def stream_observe_ws(
         await websocket.close(code=1003)
         return
 
-    from typing import List, Any
     queue = asyncio.Queue(maxsize=200)
     loop = asyncio.get_event_loop()
 
