@@ -170,3 +170,15 @@ def test_seat_hook_is_wired_once_per_event_and_fail_open() -> None:
         command = entry["command"]
         assert command.endswith("|| true")
         assert command.index("test -f") < command.index('python3 "$R/tools/sessions/seat_hook.py"')
+
+
+def test_the_owner_rules_have_their_own_entry_that_runs_only_after_a_compaction() -> None:
+    """TCK-20261224-COMPACTION-PRINTS-THE-OWNER-RULES-IN-FORCE (owner, #1093 8020159812). One entry would pass Claude
+    Code's limit of 10,000 characters per hook output together with the role card and note."""
+    card, rules = _load_settings()["hooks"]["SessionStart"]
+    assert card["matcher"] == "*" and "session_start_hook.py" in card["hooks"][0]["command"]
+    (entry,) = rules["hooks"]
+    assert rules["matcher"] == "compact" and entry["timeout"] == 5
+    command = entry["command"]
+    assert command.endswith("|| true")
+    assert command.index("test -f") < command.index('python3 "$R/tools/sessions/seat_hook.py"')

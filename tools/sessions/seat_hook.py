@@ -3,7 +3,9 @@
 
 A check is a function of the hook payload that returns a line or None. This runs the checks registered for the payload's
 `hook_event_name` and prints their lines as one `additionalContext` (`Stop` prints the `decision` of
-`stop_advisory.py` instead, `PreCompact` the plain text of `seat_notes.precompact_text`). A subagent's call (`agent_id`) is silent, and any
+`stop_advisory.py` instead, `PreCompact` the plain text of `seat_notes.precompact_text`). `SessionStart` here only prints
+the owner rules after a compaction; the role card is `session_start_hook.py`'s, a separate entry because Claude Code
+limits each hook's output on its own. A subagent's call (`agent_id`) is silent, and any
 error gives no output and exit 0.
 """
 from __future__ import annotations
@@ -51,8 +53,10 @@ def _stop(payload: dict) -> dict | None:
 def _checks(event: str) -> tuple:
     """The checks registered for a hook event. Imported here, not at the top, so an import error stays fail-open."""
     from tools.sessions.context_size import context_warning  # noqa: PLC0415
+    from tools.sessions.seat_notes import compact_rules_text  # noqa: PLC0415
 
-    return {"UserPromptSubmit": (context_warning, unread_line), "PostToolUse": (context_warning,)}.get(event, ())
+    return {"UserPromptSubmit": (context_warning, unread_line), "PostToolUse": (context_warning,),
+            "SessionStart": (compact_rules_text,)}.get(event, ())
 
 
 def run(payload: dict) -> dict | str | None:

@@ -7,7 +7,8 @@
 A handover note is stale when it has no `Reconciled against:` line naming a `rules_in_force <sha|date>`, when that
 version is older than the last change to the page, or when it cites a superseded rule's comment id, outside its Lessons
 and History sections, on a line that does not say it is superseded. The page is read from `origin/main` as last fetched, so a stale worktree hides no change.
-`precompact_state` and `precompact_text` are what `seat_hook.py` runs before a pilot seat's compaction.
+`precompact_state` and `precompact_text` are what `seat_hook.py` runs before a pilot seat's compaction, and
+`compact_rules_text` is what it prints after any compaction: the rules in force, joined from both copies of the page.
 `--fetch` asks GitHub for each comment id; it is run by hand, never by a test or a hook.
 """
 from __future__ import annotations
@@ -51,6 +52,8 @@ DISPATCH_TAIL_BYTES = 2 * 1024 * 1024
 STALE_TOLERANCE_SECONDS = 600  # covers writing the note just before the commit or dispatch it records
 PRECOMPACT_ROWS_KIND = "precompact"
 PRECOMPACT_TEXT_CAP = 2000
+# Claude Code saves a hook output over 10,000 characters to a file and shows the session only a preview of it
+RULES_TEXT_CAP = 9500
 
 
 @dataclass(frozen=True)
@@ -317,6 +320,52 @@ def precompact_text(payload: dict) -> str | None:
     append_row(PRECOMPACT_ROWS_KIND, {"session_id": session_id, "seat": seat, "trigger": payload.get("trigger"),
                                       "state": state, "reasons": reasons}, cwd)
     return "\n".join(lines)[:PRECOMPACT_TEXT_CAP]
+
+
+def _checkout_edited(base: Path) -> bool:
+    """True when the main checkout's page has uncommitted changes, so its rows are newer than any commit's."""
+    return _git(base, "diff", "--quiet", "HEAD", "--", RULES_REL.as_posix()) is None
+
+
+def rules_in_force(root: Path) -> list[Rule]:
+    """The rules in force, oldest first, joined by id from the main checkout's page and `origin/main` as last fetched.
+
+    The lead edits the page in one checkout and the rows reach main later, so either copy can be the newer one. A rule
+    counts when a copy has it `IN FORCE` and neither has it superseded. Where the two word a rule differently, the
+    checkout's text wins if its file has uncommitted changes, else `origin/main`'s. A missing copy is skipped."""
+    base = handover_base(root)
+    file = base / RULES_REL
+    checkout = parse_rules(file.read_text(encoding="utf-8", errors="replace"))[0] if file.is_file() else []
+    fetched = parse_rules(_git(base, "show", f"origin/main:{RULES_REL.as_posix()}") or "")[0]
+    first, second = (checkout, fetched) if checkout and _checkout_edited(base) else (fetched, checkout)
+    joined: dict[str, Rule] = {}
+    for rule in (*first, *second):
+        joined.setdefault(rule.ref, rule)
+    superseded = {rule.ref for rule in (*first, *second) if rule.superseded}
+    return sorted((r for r in joined.values() if r.status == "IN FORCE" and r.ref not in superseded), key=lambda r: r.date)
+
+
+def compact_rules_text(payload: dict) -> str | None:
+    """After a compaction, the owner rules in force (id and text); None at any other start or without a rule to show.
+
+    Over `RULES_TEXT_CAP` the oldest rows are left out and named, so a rule is never dropped silently."""
+    if payload.get("source") != "compact":
+        return None
+    rules = rules_in_force(Path(payload.get("cwd") or "."))
+    if not rules:
+        return None
+    rows = [f"{rule.ref}: {rule.text}" for rule in rules]
+    page = RULES_REL.as_posix()
+    head = f"Owner rules in force ({len(rows)}, from {page}), printed because this session was compacted:"
+    for skip in range(len(rows)):
+        if skip:
+            head = (f"Owner rules in force, INCOMPLETE LIST: the newest {len(rows) - skip} of {len(rows)} fit here. Before your next "
+                    f"step read the other {skip} in the main checkout's {page} (or `git show origin/main:{page}`): "
+                    f"{', '.join(rule.ref for rule in rules[:skip])}")
+        text = "\n".join((head, *rows[skip:]))
+        if len(text) <= RULES_TEXT_CAP:
+            return text
+    return f"{len(rows)} owner rules are in force but too long to print: read {page} before your next step."
 
 
 def _missing_comments(rules: list[Rule]) -> list[str]:
