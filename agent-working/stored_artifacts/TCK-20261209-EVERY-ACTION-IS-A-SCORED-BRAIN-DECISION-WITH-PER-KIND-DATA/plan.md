@@ -213,6 +213,8 @@ Route R3 (data and `state.py`), as is PR 2. "No caller" means no decision reads 
 - *Eat here:* bids the hunger pull. The line of 40 is only for food at hand (pack, or a carcass beside it). A meal its hunger project has arrived at, at an inn or a carcass, needs only the floor of 20. The floor is tested on the bid before the bonus, so holding never keeps a meal going below hunger 20.
 - *Hunger under 20 at the project's own meal:* at danger 0 nothing changes: a body at its carcass eats as today, and the inn step ends the project as today. With danger above 0, eat here makes no bid. Carry on is withheld only while eat here actually bids; but if carry on's step would be that same meal, it is not offered either (no EAT under danger), and the body does nothing until `intelligence.py` ends the hunger project (hunger < 20) at its next goal pass. That short wait is not the "no bid explains it" stop signal.
 - *Counted hits:* `decide` passes the hits of living opponents in the open record only.
+- *Who the defence strike answers* (2026-12-25, designer): engaged and closing threats only. A near foe that is the chosen target keeps its bid (danger share plus motive); any other near foe gets no strike.
+- *One blow from death* (2026-12-25, designer): when the shares of the last hit from living perceived attackers that are engaged or closing, or from the strike's own target at any standing, are at least the body's hp, that strike's chance to win is that against a foe two bands stronger. No new number, setting or field; no time window.
 - *Held swing:* a won strike with an unready body holds the swing whenever the target is in attack reach (`in_attack_reach`), not only when adjacent (Q2). The full legality check with the readiness bypass stays, as in `held_swing_update` today, so permission and line of sight still count; only the adjacency test changes. A target in reach but out of sight means a step, not a hold.
 - *Exit:* every decision after the guard leaves through one function that sets or clears the held intent, including no danger and collapse. `since_tick` stays while action and subject stay. If the winner differs from the held task and issues none, the update carries an explicit idle task (sticky task law, `docs/engine/kernel.md`). Delete the two dead early returns in `execute_brain`.
 - *Stale intents:* a reader ignores an intent whose subject is not perceived (a place, item or carcass: not there).
@@ -479,7 +481,7 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 
 `rpg-designer-scored-brain-two-enemies-answer.md` (beside this file, sha256 1214f90b9b7d) wins over v2.2 where they differ. A strike answers only the danger of the kind of threat it is aimed at.
 
-- The defence strike is one body: highest standing present (engaged, closing, near), else no defence strike; then in reach now (`in_swing_reach`, the held swing's own test), the chosen target, strike weight, held STRIKE, `tie_break`, distance, id. The strike bid no longer picks the body.
+- The defence strike is one body: highest standing present (engaged, closing), and with neither present a near body only if it is the chosen target (no attack on sight, 2026-12-25), else no defence strike; then in reach now (`in_swing_reach`, the held swing's own test), the chosen target, strike weight, held STRIKE, `tie_break`, distance, id. The strike bid no longer picks the body.
 - A chosen target that is another body is a second STRIKE proposal: motive x min(1, chance to win), no share of the danger, no grudge. No new setting and no change in `core/decision_bids.py` (it is answered at danger 0 with grudge 0).
 - `Decision.target` is now read off the winning proposal (None unless a strike won). `Decision.answers` is the two answers to danger, so its `strike` is None with no defence strike.
 - "Highest standing present" is read over the whole danger reading, candidates or not.
@@ -525,6 +527,11 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - The company count tests distance before perception; the threat listing hands its perceived set to the appraisal.
 
 **PR body limits** (rpg-planner, 2026-12-25):
+
+- A comparison with no winner leaves the decided walk going: a body that H had not struck walks on and may take a free swing.
+- Only the last hit is remembered, so a later small hit replaces a lethal one (one-blow-from-death rule).
+- The designer's probe (1 hp merchant and an idle weaker raider, past one goal pass): if the goal pass makes the merchant choose the raider and strike it, that is stated here with the probe's result. Not yet run.
+- Strict xfail marker of `test_real_campaign_episode_makes_deliberate_attacks` removed: the campaign makes these chosen attacks at seed 42 (ten new swings, decisions as made, not all verified as landed hits): t4 30->42 (chosen), t5 42->30 (answer), t8 15->20 (chosen), t20 40->25 (chosen), t39 14->37 (chosen), t39 44->23 (chosen), t40 23->44 (answer), t46 17->18 (chosen), t60 40->25 (chosen), t68 14->37 (chosen).
 - Delayed close: a running engagement that should end closes only when the strategic pass next evaluates the body.
 - Cost step 0 (the company radius is tested before the perception gate, `power_judgement._company`) speeds up main too, so a head-against-main cost figure holds a gain that main would also get from it.
 - The walking guard's cold start: a body that first perceives a hostile on its own turn tick takes it one cadence later than a body with the hostile already in view (`late_same_offset`: 1 tick later than main). Stated as a limit, no code.

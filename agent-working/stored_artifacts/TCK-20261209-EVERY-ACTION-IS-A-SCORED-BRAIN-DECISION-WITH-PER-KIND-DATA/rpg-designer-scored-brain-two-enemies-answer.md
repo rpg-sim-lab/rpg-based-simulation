@@ -8,8 +8,9 @@ chance to win to a danger that came from somebody else. That was a gap in my des
 ## Part 1: yes, the attacker comes first
 
 The **defence strike** is aimed at one body, picked among the strike candidates in this order:
-1. standing: engaged, then closing, then near. Only bodies of the highest standing present count. If none of those is a candidate,
-   there is no defence strike (an easy near enemy must not answer for a stronger one that is closing);
+1. standing: engaged, then closing. Only bodies of the highest standing present count. If none of those is a candidate,
+   there is no defence strike (an easy near enemy must not answer for a stronger one that is closing). With neither present, a near
+   body is answered only if it is the chosen target (corrected 2026-12-25, designer's answer on D2 and row 5: no attack on sight);
 2. in reach now (strike or held swing) before a body that needs a step;
 3. the chosen target;
 4. the larger strike weight;
