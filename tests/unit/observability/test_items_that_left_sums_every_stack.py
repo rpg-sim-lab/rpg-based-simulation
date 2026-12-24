@@ -48,21 +48,25 @@ def _from_body(before: List[ItemStack], after: Optional[List[ItemStack]]) -> Lis
     (_stacks(("wild_berries", 1), ("wild_berries", 1)), _stacks(("wild_berries", 1)), ["wild_berries"]),
 ], ids=["one_stack", "two_stacks_one_falls", "two_stacks_one_goes"])
 def test_a_carried_food_that_fell_in_total_is_returned_once(before: List[ItemStack], after: List[ItemStack], left: List[str]) -> None:
+    """One stack falling, one of two stacks falling and one of two stacks going all return the food once."""
     assert _carried(before, after) == left
 
 
 def test_stacks_that_only_moved_between_them_or_grew_return_nothing() -> None:
+    """Stacks merged with the same total, or a total that grew, are not a meal."""
     assert _carried(_stacks(("wild_berries", 5), ("wild_berries", 3)), _stacks(("wild_berries", 8))) == []
     assert _carried(_stacks(("wild_berries", 2)), _stacks(("wild_berries", 2), ("wild_berries", 1))) == []
 
 
 def test_every_item_whose_total_fell_is_returned_in_first_held_order() -> None:
+    """Several items: each whose total fell is returned once, in the order first held; an item whose total held is not."""
     before = _stacks(("travel_ration", 2), ("wild_berries", 1), ("travel_ration", 1), ("bread", 4))
     after = _stacks(("bread", 4), ("travel_ration", 1))
     assert _carried(before, after) == ["travel_ration", "wild_berries"]
 
 
 def test_a_body_with_two_stacks_of_meat_that_lost_meat_returns_it_once() -> None:
+    """A corpse with meat in two stacks: a partly eaten stack, and a body eaten whole, both return the meat once."""
     assert _from_body(_stacks(("raw_meat", 4), ("raw_meat", 2)), _stacks(("raw_meat", 4), ("raw_meat", 1))) == ["raw_meat"]
     assert _from_body(_stacks(("raw_meat", 4), ("raw_meat", 2)), None) == ["raw_meat"]  # eaten whole: the body is gone
 
@@ -88,6 +92,7 @@ def _diet_breaches(prior: Any, current: Any) -> Dict[str, int]:
 
 
 def test_the_diet_check_sees_a_forbidden_food_eaten_from_one_of_two_stacks() -> None:
+    """A meat-only body eating plant food from one of two stacks is counted as a diet breach."""
     wolf = _at_tick(_world(species="wolf"), 10)
     prior = _holding(wolf, _stacks(("wild_berries", 5), ("wild_berries", 3)))
     current = _holding(wolf, _stacks(("wild_berries", 5), ("wild_berries", 2)))
@@ -95,5 +100,6 @@ def test_the_diet_check_sees_a_forbidden_food_eaten_from_one_of_two_stacks() -> 
 
 
 def test_the_diet_check_ignores_an_in_diet_food_eaten_from_one_of_two_stacks() -> None:
+    """The same two-stack meal of food in the diet is not a breach."""
     wolf = _at_tick(_world(species="wolf"), 10)
     assert _diet_breaches(_holding(wolf, _stacks(("raw_meat", 5), ("raw_meat", 3))), _holding(wolf, _stacks(("raw_meat", 5), ("raw_meat", 2)))) == {}
