@@ -14,7 +14,7 @@ from src.content.danger_settings import danger_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.danger_report_objective import has_new_report
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
-from src.core.update_models.combat import CombatUpdate
+from src.core.update_models.combat import CombatUpdate, FightBlow
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine import danger_reports as dr
 from tests.helpers.entities import make_entity, make_state
@@ -113,6 +113,63 @@ def test_the_bound_evicts_the_oldest_and_counts_it():
     kept = {r.affected_id for r in _reports(update, 3)}
     assert len(kept) == limit and 100 not in kept and VICTIM in kept
     assert update.metric_counters["danger_report_end_evicted"] == 1
+
+
+def test_the_bound_never_evicts_the_report_being_answered():
+    limit = danger_settings().danger_reports_max
+    answered, *others = [_report(affected=100 + i, place=(50.0 + 10 * i, 0.0), tick=50 + i) for i in range(limit)]
+    guard = _with(_answering(_guard(3, 5), answered)[0], answered, *others)
+    state = _state(_bandit(), _victim(), guard)
+    kept = {r.affected_id for r in _reports(dr.DangerReportPhase.apply(state, _hit(state)), 3)}
+    assert len(kept) == limit and {100, VICTIM} <= kept and 101 not in kept  # the oldest of the others goes
+
+
+def test_with_room_for_one_the_answered_report_stays_and_the_eviction_is_counted(monkeypatch):
+    monkeypatch.setattr(dr, "danger_settings", lambda one=dataclasses.replace(danger_settings(), danger_reports_max=1): one)
+    answered = _report(affected=100, place=(50.0, 0.0), tick=50)
+    guard = _with(_answering(_guard(3, 5), answered)[0], answered)
+    state = _state(_bandit(), _victim(), guard)
+    update = dr.DangerReportPhase.apply(state, _hit(state))
+    assert _reports(update, 3) == ()  # no write: the body keeps the report it holds
+    assert update.metric_counters["danger_report_end_evicted"] == 1
+
+
+def _two_hits(state, first, last):
+    """The victim's update after two hits in one tick, merged as the pipeline merges them: the last one replaces the attacker set, the blows add up."""
+    def hit(attacker):
+        blow = FightBlow(attacker_id=attacker, defender_id=VICTIM, damage=5, tick=state.tick, attacker_level=1, attacker_band=None, defender_level=1, defender_band=None)
+        return CombatUpdate(attacker_id=attacker, hit_tick_set=state.tick, damage_taken=5, hit_attackers_set=(attacker,), hit_damages_set=(5,), fight_blows=(blow,))
+    return StateUpdate(entity_updates={VICTIM: EntityUpdate(entity_id=VICTIM, combat=hit(first).merge(hit(last)))})
+
+
+def test_nobody_who_struck_the_victim_this_tick_gets_a_report():
+    other = _body(9, "bandit_company", 2, "bandit_cutpurse")
+    state = _state(_bandit(), other, _victim(), _guard(3, 5))
+    update = dr.DangerReportPhase.apply(state, _two_hits(state, BANDIT, other.id))
+    assert _reports(update, BANDIT) == () and _reports(update, other.id) == ()
+    assert len(_reports(update, 3)) == 1
+
+
+@pytest.mark.parametrize("first,last", [(BANDIT, 9), (9, BANDIT)])
+def test_a_witness_names_the_last_hits_attacker_first(first, last):
+    state = _state(_bandit(), _body(9, "bandit_company", 2, "bandit_cutpurse"), _victim(), _guard(3, 5))
+    (report,) = _reports(dr.DangerReportPhase.apply(state, _two_hits(state, first, last)), 3)
+    assert report.source_id == last
+
+
+def test_a_witness_that_sees_only_an_earlier_attacker_names_it():
+    state = _state(_bandit(), _body(9, "bandit_company", 60, "bandit_cutpurse"), _victim(), _guard(3, 5))
+    (report,) = _reports(dr.DangerReportPhase.apply(state, _two_hits(state, BANDIT, 9)), 3)
+    assert (report.source_id, report.sense) == (BANDIT, DangerSense.SEEN)
+
+
+def test_the_relation_to_the_victim_is_asked_at_the_reports_place(monkeypatch):
+    """A check of the read, not of an outcome: no faction pair's verdict depends on the distance here today."""
+    asked = []
+    monkeypatch.setattr(dr, "are_entities_hostile", lambda holder, other, context: asked.append(context.distance) or False)
+    guard = _with(_guard(3, 15), _report(place=(1.0, 0.0)))
+    dr.reported_dangers(guard, _state(_victim(90, "merchant_league"), guard))
+    assert asked == [14.0]
 
 
 @pytest.mark.parametrize(
