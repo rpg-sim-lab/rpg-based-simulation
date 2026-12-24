@@ -134,6 +134,7 @@ class V2EngineManager:
         (`load_world_with_context` + `WorldCompiler.compile(..., context=...)`), with its authored entities, buildings, nodes and regions. There is
         no demo spawn (it was one hero and a diagonal of goblins that discarded the authored entities) and no switch that brings it back.
         """
+        self._read_cache.clear()  # a reset world reuses entity ids: nothing cached for the old world, nor its reported-dead ids, may carry over
         rng = DeterministicRNG(self._seed)
 
         spec, context = WorldRepository("data/worlds").load_world_with_context(self._world_id)

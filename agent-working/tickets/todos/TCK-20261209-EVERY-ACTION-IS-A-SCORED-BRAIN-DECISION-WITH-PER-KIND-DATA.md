@@ -63,8 +63,8 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 ## Acceptance Criteria
 - An owner-approved design topic exists in the cognition design doc.
 - no action path bypasses the brain's arbitration, except the design's named hard laws: the inventory check is re-run and shows 0.
-- Kernel scenes show the trade-off both ways: a very hungry body in extreme danger flees, and a starving body at low danger eats. These are tests.
-- The wounded starving worker is a kernel scene and a test (found 2026-12-12; frontier_living_world seed 42, hp 2, hunger 100, food in its pack, an idle hostile 12 tiles away in view). It eats because eating outscores an idle danger, not because of a starving-line condition. With the hostile acting on it, the outcome follows from the scores and the trace shows both proposals. Source: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.
+- Tests show the trade-off both ways: a very hungry body in extreme danger flees, and a starving body at low danger eats. Unit rows on the comparison are enough; slice 1 has one kernel scenario, with a control (owner #1093 8024911069).
+- The wounded starving worker is a test row (a unit row since #1093 8024911069; found 2026-12-12; frontier_living_world seed 42, hp 2, hunger 100, food in its pack, an idle hostile 12 tiles away in view). It eats because eating outscores an idle danger, not because of a starving-line condition. With the hostile acting on it, the outcome follows from the scores and the trace shows both proposals. Source: TCK-20261212-A-WOUNDED-STARVING-BODY-WILL-NOT-EAT-WHAT-IT-CARRIES-WHILE-AN-IDLE-ENEMY-IS-IN-SIGHT.
 - The same scene with a body whose profile makes `safety_pressure` high (above 0.75; catalog spawns, risen, newborns) also ends in the meal. The M1 fix does not cover it: `safety_retreat_warranted` (src/engine/tactical.py) runs before the eat steps and still reads every present-threat term (found by reading, 2026-12-12 review of ebe778f96; not run).
 - A starving day-active body in the dark that knows no food sleeps, then searches at dawn: resting where it stands is a proposal like any other and needs no building as its target. Today a goal with no target is skipped in the goal competition (src/systems/strategic_systems/intelligence.py), and the sleep goal names no target when no bed is in reach, so such a body sleeps only by collapsing (TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE; read in the code, and in the goal-choice trace at da38ebb3). The design also covers planning ahead of dusk (the dark hours count in the hunger pull, as walking time does now). The night sight rule gets no hunger exception (owner, 2026-12-12, #1093 7651419538).
 - Two night cases the factor design settles; neither was approved as a condition of its own (#1093 7651559173):
@@ -72,7 +72,7 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
   - A body that knows a settlement, or its home, and looks for food in the dark. Today the darkness check in `_search_step` blocks the walk to a known place as well as the search.
 - The general interruption rule (a stimulus strength against the held action's hold strength, both numbers in data; built for sleepers in TCK-20261109-M1-ACTIVITY-PERIOD-AND-HAZARD-TOLERANCE) absorbs the other wakes in src/engine/scheduler.py: a held shift under threat, a gatherer carrying food, a held move under a pressing need (`_is_need_woken`), and an adjacent unengaged hostile (`_is_woken`). Light and heavy sleepers are a number per kind.
 - A scene with two near-equal urgencies does not flip-flop: the action changes only past the switching margin.
-- The hunger and starvation guard rows (11-19 rule) and the B7 measures are reported against the A2 baseline.
+- ~~The hunger and starvation guard rows (11-19 rule) and the B7 measures are reported against the A2 baseline.~~ Dropped by rpg-planner, 2026-12-24: the owner replaced per-PR full-world runs with the daily batch and milestone reviews (#1093 8024911069).
 
 ## Related Tickets
 - TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (the inventory, first)
@@ -98,6 +98,8 @@ Filed by rpg-planner on 2026-12-09. Not dispatched until M1 ends.
 Design v3 adds two durable records in slice 1, each in its checkpoint, state hash and merge rule, left out of the hash when empty:
 - the held intent on the task component: action, optional typed subject, since which tick. Only the brain writes it; every brain decision writes or clears it, and it can outlive the task.
 - a count of hits taken since first fleeing, per opponent, on the fight record. Only the fight-record patch writes it, and it ends with the fight.
+
+Four small PRs come before slice 1: resting in place never walks, one threat reading (TCK-20261224-THE-PRESENT-THREAT-TEST-IS-READ-IN-ONE-PLACE-AND-SAYS-WHAT-EACH-THREAT-DOES), a finished flight leg wakes the brain (TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS), and the current goal keeps its live score (TCK-20261224-THE-SCORE-A-BODY-KEEPS-ON-ITS-CURRENT-GOAL-IS-THIS-PASSS-SCORE).
 
 Slice 1 lands as two PRs (rpg-planner, 2026-12-24): the data, arithmetic and records first with nothing calling them, then the whole switch-over with its scenario. The slice also builds the flight hold (owner #1093 8025134361): TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS and TCK-20261223-A-DECIDED-FLIGHT-FROM-A-HOSTILE-HOLDS-WHILE-THE-HOSTILE-HOLDS close with it, with their strict xfails.
 

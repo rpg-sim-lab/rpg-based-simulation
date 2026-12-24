@@ -254,7 +254,7 @@ All social state changes go through `SocialUpdate` → `RelationshipService.proc
 
 - `tests/unit/social/test_groups.py` — trust pipeline, hard reject gates, bond formation
 - `tests/unit/social/test_party_agency.py` — delta application, clamping, place attachment
-- `tests/integration/scenarios/test_phase7_social_cooperation_scenarios.py` — full contract lifecycle: offer → appraisal → accept/breach
+- `tests/integration/scenarios/test_social_cooperation_scenarios.py` — full contract lifecycle: offer → appraisal → accept/breach
 - `tests/unit/social/test_relationships.py` — including `regional_reputation` delta application and clamping (SOC-266)
 - `tests/architecture/test_social_write_paths.py` — guards that no code path bypasses `RelationshipService.process_update()` to mutate `SocialComponent` reputation fields directly
 

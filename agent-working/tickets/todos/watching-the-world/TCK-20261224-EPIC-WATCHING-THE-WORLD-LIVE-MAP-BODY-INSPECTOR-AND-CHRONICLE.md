@@ -42,11 +42,19 @@ P0 was to start after the milestone 1 record. The owner let it start now (#1093 
 
 Order: 1 first. Then 2 and 3, which may run side by side. 4 last.
 
+Added 2026-12-24 by owner decision (#1093 8028699356): the run review tool. It is built before the PixiJS comparison and the player panels, and it is the one exception to the frontend slowdown (#1093 8028516695).
+5. TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
+6. TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY
+7. TCK-20261123-AN-ENTITY-ITINERARY-IS-READ-FROM-A-RUNS-REPLAY-CHUNKS-EVENTS-AND-DEATH-LEDGER (the agent's text view)
+8. TCK-20261224-THE-REVIEW-PAGE-FOLLOWS-A-RUN-THAT-IS-STILL-GOING
+
+Order: child 3's server side, then 5, then 6 and 7, then 8.
+
 ## Out of Scope
 - Any change to goal scoring, strategy, cognition, tactical or self-model code, or to the simulation. This is read models and frontend only.
 - A new renderer, a new page layout or the HUD design system (parked HUD plan).
 - Typed beliefs about other bodies: they do not exist yet (cognition C4). The inspector shows them once C4 lands.
-- Showing a saved run in the same views: after TCK-20261123-AN-ENTITY-ITINERARY-... Read models take plain records, so a saved run can feed them later.
+- Showing a saved run in the inspector and chronicle panels. The review page (6) shows saved runs in its own small page.
 - An item, price and other party on each trade, unless the existing records already hold them (child 3 finds out).
 
 ## Acceptance Criteria

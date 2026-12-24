@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a8d69118159dd6c086e6af64374ddaf0d69cbb43",
+  "close_ts": "2026-12-24T09:02:46Z",
+  "closure_id": "TCK-20261224-RENAME-TEST-PHASE-FILES-IN-INTEGRATION-PERF-ARCHITECTURE-AND-THE-REST#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-ba2d746e2fd74067",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261224-RENAME-TEST-PHASE-FILES-IN-INTEGRATION-PERF-ARCHITECTURE-AND-THE-REST",
+    "claude-TCK-20261224-RENAME-TEST-PHASE-FILES-IN-INTEGRATION-PERF-ARCHITECTURE-AND-THE-REST-1798102965076"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47e904c2-b9fa-4013-a786-9c154de86ebf": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "47e904c2-b9fa-4013-a786-9c154de86ebf"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-RENAME-TEST-PHASE-FILES-IN-INTEGRATION-PERF-ARCHITECTURE-AND-THE-REST",
+  "tier": "hotfix",
+  "writer": "hand"
+}
