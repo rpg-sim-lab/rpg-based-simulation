@@ -825,9 +825,13 @@ def _revert_path_filler(ticket: dict, ctx: dict) -> str:
     return _field(ticket, "revert_path") or NONE_RECORDED
 
 
-def render_filed_tickets(paths: list, root: Path = Path(_REPO_ROOT_STR)) -> str:
+FILED_UNREADABLE = "git could not give this branch's own diff, so this list may name tickets that only main filed."
+
+
+def render_filed_tickets(paths: list, root: Path = Path(_REPO_ROOT_STR), diff_ok: bool = True) -> str:
     """One table row per filed ticket: id | title | why (first sentence of Request Summary) | status (folder). Empty when
-    the branch files nothing, so the optional section drops. An unreadable file or a missing field is "(none recorded)"."""
+    the branch files nothing, so the optional section drops. An unreadable file or a missing field is "(none recorded)".
+    `diff_ok` False: the list came from the tree diff alone, and a line says what that can add."""
     rows = []
     for rel in paths:
         folder = "/".join(Path(rel).parts[len(Path(posix(TICKETS)).parts):-1])
@@ -843,14 +847,15 @@ def render_filed_tickets(paths: list, root: Path = Path(_REPO_ROOT_STR)) -> str:
         rows.append("| " + " | ".join(_render_table_cell(c) or NONE_RECORDED for c in cells) + " |")
     if not rows:
         return ""
-    return "| ticket | title | why | status |\n|---|---|---|---|\n" + "\n".join(rows)
+    note = "" if diff_ok else f"{FILED_UNREADABLE}\n\n"
+    return note + "| ticket | title | why | status |\n|---|---|---|---|\n" + "\n".join(rows)
 
 
 _FIRST_SENTENCE_RE = re.compile(r"(?<=[.!?])\s")
 
 
 def _filed_tickets_filler(ctx: dict) -> str:
-    return render_filed_tickets(ctx.get("filed") or [], ctx.get("root", Path(_REPO_ROOT_STR)))
+    return render_filed_tickets(ctx.get("filed") or [], ctx.get("root", Path(_REPO_ROOT_STR)), ctx.get("diff_ok", True))
 
 
 def _tickets_table_filler(ctx: dict) -> str:
@@ -1121,7 +1126,7 @@ def render_ticketless_body(
         if section.filler == "governing_paths":
             return _governing_filler(ctx)
         if section.filler == "filed_tickets":
-            return render_filed_tickets(filed or [])
+            return render_filed_tickets(filed or [], diff_ok=diff_ok)
         return texts.get(section.filler, NO_TICKET_NA)
 
     return render_template(sections, resolve, exclusions)
