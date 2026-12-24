@@ -3,6 +3,7 @@ status: historical
 layer: combat
 authority: P2
 audience: agent
+artifact_type: test_plan
 ticket_id: TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE
 phase: done
 date: 2026-12-24
