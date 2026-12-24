@@ -9,7 +9,7 @@ from dataclasses import replace
 import pytest
 
 from src.ai.goals.base import GoalScore
-from src.ai.goals.registry import GoalRegistry
+from src.ai.goals import GoalRegistry
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.models.inventory import ItemStack
@@ -28,7 +28,8 @@ from src.core.strategic import (
     end_record,
 )
 from src.core.update_models.strategic import StrategicUpdate
-from src.core.updates import EntityUpdate, IntentResult, StateUpdate
+from src.core.intent_result import IntentResult
+from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.cadence import SystemCadence
 from src.systems.strategic_systems import goal_end
