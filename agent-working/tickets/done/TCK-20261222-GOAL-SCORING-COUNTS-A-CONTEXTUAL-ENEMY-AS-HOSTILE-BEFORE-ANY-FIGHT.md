@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-GOAL-SCORING-COUNTS-A-CONTEXTUAL-ENEMY-AS-HOSTILE-BEFORE-ANY-FIGHT
-phase: open
+phase: done
 date: 2026-12-22
 tags: [combat, faction]
 ---
@@ -15,7 +15,7 @@ tags: [combat, faction]
 Goal scoring counts a contextual enemy as hostile at 10 tiles, before any fight
 
 ## Status
-OPEN (filed by rpg-implementer-ubuntu-3 on rpg-planner's answer about stage 8d; not dispatched)
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 6; src small; layers 2
@@ -56,7 +56,7 @@ Every `src/` site that passes a constant `combat_engaged=True` (read 2026-12-22 
 ## Scope
 - rpg-planner rules what goal scoring should count: the real engagement (as tactics do), or the wider range on purpose.
 - If ruled, the scorer passes the real engagement. The other goal-feeding sites are ruled one by one.
-- Measure before and after which fights start, and who strikes first.
+- Measure before and after which fights start, and who strikes first. (Replaced on 2026-12-24 by one real-kernel scenario with a control, rules #1093 8024911069.)
 
 ## Out of Scope
 - The sites marked legality only.
@@ -88,7 +88,7 @@ Every `src/` site that passes a constant `combat_engaged=True` (read 2026-12-22 
 No durable field.
 
 ## Problem
-Contextual rows act like standing enmity whenever a goal is chosen.
+Contextual rows act like standing enmity whenever a goal is chosen. The scorer passed a constant `combat_engaged=True` (`src/ai/goals/scorers.py:225` at a166462ad).
 
 ## Approach
 Rule each site, then pass the real engagement where the ruling says so.
@@ -97,7 +97,7 @@ Rule each site, then pass the real engagement where the ruling says so.
 Revert the PR.
 
 ## Implementation Notes
-**Not dispatched.** rpg-planner's ruling, 2026-12-23, copied verbatim (its order: after 8d and after flight change 1):
+rpg-planner's ruling, 2026-12-23, copied verbatim (its order: after 8d and after flight change 1):
 
 Basis: call sites read at main 1e60394da; nothing was run.
 1. Choosing whom to go and fight: CombatEngageScorer (scorers.py:225) passes the pair's REAL engagement, as tactics do since divergence 2.269. A contextual row means "an enemy in a fight, or within 5 tiles"; walking 10 tiles to start one is standing enmity, which has its own row. A border dispute that should make peoples seek each other out must be declared as hostile, not reached through this constant.
@@ -107,8 +107,20 @@ Basis: call sites read at main 1e60394da; nothing was run.
 Tests: at 7 tiles, no fight goal before a hit and a fight goal after one; at 5 tiles, a fight goal without a hit; a plainly hostile row at 7 tiles, unchanged. The pin in test_council_people_and_their_relations.py moves with it.
 Order: after 8d and after flight change 1 (same scorer files). It changes who starts fights, so it is on the risk list: first strikes per pair before and after, and base + head nightly batches as the long run. It needs a divergence entry and a STRAT row. Not dispatched.
 
+What was built, 2026-12-24:
+- `CombatEngageScorer` passes `is_engaged(entity, n, state.tick)`. No other goal-scoring site changed; their reasons are in Bible ch04 (planner's yes), not in the code.
+- Eight pairs a perspective calls intruders lose the fight goal within 5 tiles too, until a fight is on. rpg-planner accepted it on 2026-12-24 because a hungry wolf still hunts; trespass is its own ticket (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS).
+- The wolf-and-person test was blind: the den's terrain killed the person, and its detector read an action that a one-hit kill clears. Both fixed; the strict xfail is removed (rpg-planner-ubuntu decision).
+
 ## Test Summary
+- Scorer: 5 to 11 tiles, with and without a blow; intruder and plainly hostile rows. Kernel scenario: `test_a_border_dispute_starts_no_fight_from_a_distance.py`; its two "before a blow" cases fail on the old scorer.
+- `tests/architecture`, `tests/unit/strategic`, `tests/unit/ai`, `tests/unit/world`, hunting and council kernel scenarios: pass. The wolf-and-person test passes on main's code too.
+- Independent review: the source change is right; its five findings on the test and the texts are fixed.
 
 ## Files Changed
+- `src/ai/goals/scorers.py`; a comment in `data/content/social/faction_relationships.yaml` (no data value).
+- Tests: `test_council_people_and_their_relations.py`, `test_a_border_dispute_starts_no_fight_from_a_distance.py` (new), `test_hungry_wolf_meets_a_wounded_person.py`, `test_hungry_wolf_hunts_prey_it_out_bands.py`.
+- Docs: Bible ch04, divergences (2.293 new), STRAT-274 and STRAT-381, `conflict-combat.md`, `survival-needs.md`.
 
 ## Completion Summary
+Nobody walks over to start a fight with a contextual enemy any more: the fight goal reads whether a fight is really on, as tactics do. Known side effect: a badly hurt person near a hungry wolf rests instead of holding a fight goal it never acted on, and was hit sooner in one staged scene (tick 30, before 46).
