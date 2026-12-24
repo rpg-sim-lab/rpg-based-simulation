@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "44fa51f775eddd33d47aaae7d26f6bc16816ee89",
+  "close_ts": "2026-12-24T02:57:16Z",
+  "closure_id": "TCK-20261224-THREE-CORPUS-GUARDS-MOVED-BY-THE-DUE-GOAL-PASS-FIX-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THREE-CORPUS-GUARDS-MOVED-BY-THE-DUE-GOAL-PASS-FIX-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES",
+    "claude-TCK-20261224-THREE-CORPUS-GUARDS-MOVED-BY-THE-DUE-GOAL-PASS-FIX-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES-1798081034842"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "bf8f74cd-8206-471d-93a6-bb22f87d67a9": "testing-implementer-2"
+  },
+  "session_ids": [
+    "bf8f74cd-8206-471d-93a6-bb22f87d67a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THREE-CORPUS-GUARDS-MOVED-BY-THE-DUE-GOAL-PASS-FIX-GET-OWNER-APPROVED-KNOWN-RED-ENTRIES",
+  "tier": "hotfix",
+  "writer": "hand"
+}

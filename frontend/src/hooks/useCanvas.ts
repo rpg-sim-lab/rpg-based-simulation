@@ -36,8 +36,6 @@ export function useCanvas(
   const [hoverInfo, setHoverInfo] = useState<HoverInfo | null>(null);
   const hoveredEntityIdRef = useRef<number | null>(null);
   const lastOverlayKeyRef = useRef('');
-  const selectedEntRef = useRef(selectedEntity);
-  selectedEntRef.current = selectedEntity;
 
   // The full selected entity (with terrain_memory, entity_memory, vision_range)
   const selectedEnt = selectedEntity;
@@ -428,7 +426,7 @@ export function useCanvas(
         }
       }
     }
-  }, [entities, groundItems, buildings, resourceNodes, selectedEntityId, selectedEntity]);
+  }, [entities, groundItems, buildings, resourceNodes, selectedEntityId, selectedEntity, selectedEnt, isDraggingRef]);
 
   // Stable overlay key — memoized to avoid O(n) Object.keys on every render
   const overlayKey = useMemo(() => {

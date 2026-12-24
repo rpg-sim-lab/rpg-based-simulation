@@ -12,7 +12,7 @@ class MockWebSocket {
   send = vi.fn()
   close = vi.fn()
   onopen: (() => void) | null = null
-  onmessage: ((event: any) => void) | null = null
+  onmessage: ((event: { data: string }) => void) | null = null
   onclose: (() => void) | null = null
   onerror: (() => void) | null = null
 
@@ -30,7 +30,7 @@ globalThis.WebSocket = vi.fn(function (this: MockWebSocket, url: string) {
   this.onmessage = null
   this.onclose = null
   this.onerror = null
-}) as any
+}) as unknown as typeof WebSocket
 
 function defaultMockFetch(input: RequestInfo | URL) {
   const url = String(input)
@@ -260,7 +260,7 @@ describe('useSimulation hook', () => {
   })
 
   it('opens WebSocket to /api/v1/ws, not EventSource', async () => {
-    expect((globalThis as any).EventSource).toBeUndefined()
+    expect((globalThis as { EventSource?: unknown }).EventSource).toBeUndefined()
 
     const { mockWS } = await renderConnectedHook()
 
