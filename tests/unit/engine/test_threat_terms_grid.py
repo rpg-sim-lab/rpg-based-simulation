@@ -1,6 +1,6 @@
 """The present-threat terms over a grid of situations (TCK-20261224-THE-PRESENT-THREAT-TEST-IS-READ-IN-ONE-PLACE-AND-SAYS-WHAT-EACH-THREAT-DOES).
 
-Written and run on the code before the move, then left unchanged: ``_terms`` asks whichever function the tree has."""
+The rows and expected lists were written and run on the code before the move (``present_threat_terms``), then left unchanged."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -9,15 +9,11 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
+from src.engine.decision.threat_reading import read_threats
 from tests.helpers.judgement import clock
 
 
 def _terms(subject, hostiles, state):
-    try:
-        from src.engine.decision.threat_reading import read_threats
-    except ImportError:  # the tree before the move
-        from src.engine.tactical_threat import present_threat_terms
-        return [t.value for t in present_threat_terms(subject, hostiles, state)]
     return [t.value for t in read_threats(subject, hostiles, state).terms]
 
 
