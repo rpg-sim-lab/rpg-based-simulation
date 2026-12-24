@@ -2121,6 +2121,7 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 
 - A body chooses its answer after the tick's reports are written, so a report can still be evicted on the tick it is chosen; from the next tick on it is kept while the body walks to it or fights the attacker it names. One report is kept, never two.
 - A fight that lasts `danger_report_forget_ticks` without a new attack on the body's own side ends its reason: the body's own blows and wounds do not refresh the report, so it loses this target even when it is winning. Permission then follows recent hits alone. Read in the code, not measured (TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT).
+- A kind's way of fighting is not read yet (CONFLICT-03, "within its kind's way of fighting"): a timid animal that judges it can win fights an attacker of its own kind like any other.
 - Fighting and leaving are not weighed against each other yet (AGENCY-07). A body that judges it can win fights before it avoids anything, a second animal included; a body that judges it cannot win gets no target and keeps away.
 - A victim or an attacker that is gone from the world altogether leaves its report with no relation to weigh, so the report is worth nothing until it ends. Nothing removes a body from the world today: the dead stay.
 
