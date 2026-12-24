@@ -97,7 +97,7 @@ from src.core.state import EntityState, AuthoritativeState
 from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, regroup_to_town_update, suppression_anchors
 from src.core.hold_mode import hold_reset_kwargs
 from src.core.updates import (
-    StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate,
+    StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate, TaskUpdate,
     CombatUpdate, BiologicalUpdate, IdentityUpdate
 )
 from src.engine.policy import GovernorPolicy
@@ -113,7 +113,7 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
-from src.engine.candidate_selector import MovementCandidateSelector
+from src.core.reflex_id import ReflexId
 from src.core.movement_modes import MovementMode, holds_move
 from src.core.navigation_purpose import purpose_of, stored_purpose
 from src.core.updates import NavigationUpdate, InteractionUpdate
@@ -150,25 +150,35 @@ _COMMITTED_INTENTION_ELIGIBLE_KINDS = frozenset({
 })
 
 
-def _rests_in_place(entity: EntityState, strat_up: StrategicUpdate, current_project_id: Optional[str]) -> bool:
-    """True while the current project, as staged this tick, is at a rest-here step: no other reason to walk (a material blocker) starts one."""
+def _rest_objective(entity: EntityState, strat_up: StrategicUpdate, current_project_id: Optional[str]) -> Optional[ObjectiveState]:
+    """The rest-here step the current project is at, as staged this tick, or None."""
     project = next((p for p in strat_up.projects_add_or_update if p.id == current_project_id), None) or entity.strategic.projects.get(current_project_id or "")
     if project is None or project.status != ProjectStatus.ACTIVE:
-        return False
+        return None
     obj_id = strat_up.current_objective_id_set if strat_up.current_objective_id_set is not None else project.active_objective_id
-    return is_rest_here(next((o for o in project.objectives if o.id == obj_id and o.status == ObjectiveStatus.ACTIVE), None))
+    objective = next((o for o in project.objectives if o.id == obj_id and o.status == ObjectiveStatus.ACTIVE), None)
+    return objective if is_rest_here(objective) else None
 
 
-def _walk_left_over(entity: EntityState, objective: ObjectiveState) -> bool:
-    """True when a body resting in place still carries a walk from before: a stored navigation target that is not a decided flight."""
-    return is_rest_here(objective) and entity.navigation.target is not None and not MovementCandidateSelector.is_decided_flight(entity)
+def _held_move(entity: EntityState) -> bool:
+    return entity.task.work_kind == "ENTITY_MOVE"
+
+
+def _walk_left_over(entity: EntityState, objective: ObjectiveState, ent_upd: Optional[EntityUpdate]) -> bool:
+    """True when a body resting in place still carries a walk from before. With no held move that is its stored navigation target; the one held move that carries an older goal is ``KEEP_WALKING``. Every other held
+    move is a tactical decision and ends by its own rule. A task decided this tick wins, with the target that comes with it."""
+    if not is_rest_here(objective) or (ent_upd is not None and ent_upd.task is not None):
+        return False
+    if _held_move(entity):
+        return entity.task.payload.get("reason") == ReflexId.KEEP_WALKING.value
+    return entity.navigation.target is not None and not (ent_upd is not None and ent_upd.navigation and ent_upd.navigation.target_set is not None)
 
 
 def _end_walk(entity: EntityState, ent_upd: EntityUpdate) -> EntityUpdate:
-    """`ent_upd` ending the body's walk: the stored target cleared, and a held move (which would write it again) made idle unless this tick already decided its task."""
-    stop = MovementCandidateSelector.tracked_move_completion_update(entity)
-    task = stop.task if ent_upd.task is None and entity.task.work_kind == "ENTITY_MOVE" else ent_upd.task
-    return replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_clear=True), task=task)
+    """`ent_upd` ending the body's walk: the stored target cleared, the re-emitted one dropped, and a held move (which would write it again) made idle."""
+    navigation = replace(ent_upd.navigation or NavigationUpdate(), target_clear=True, target_set=None, target_purpose_set=None, target_gated_set=None)
+    task = TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}) if _held_move(entity) else ent_upd.task
+    return replace(ent_upd, navigation=navigation, task=task)
 
 
 def _score_scale_max(kind) -> float:
@@ -315,7 +325,7 @@ class StrategicIntelligenceSystem:
                             if active_obj.kind in ("craft", "collect") and has_item(pending_inventory, active_obj.target, 1):
                                 proj_resolved = True
                             target_pos = getattr(active_obj, 'target_position', None)
-                            if _walk_left_over(entity, active_obj) if is_rest_here(active_obj) else (target_pos and entity.navigation.target != target_pos):
+                            if _walk_left_over(entity, active_obj, ent_upd) if is_rest_here(active_obj) else (target_pos and entity.navigation.target != target_pos):
                                 nav_changed = True
                 if not nav_changed and not proj_resolved:
                     if not is_lodged(entity) and not (active_obj and gives_direction(active_obj) and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's unfinished objective with a point OR an entity target owns the direction; the slow path asks for status ACTIVE, so an UNRESOLVED one owns it here only
@@ -549,8 +559,14 @@ class StrategicIntelligenceSystem:
             active_blockers = [b for b_id, b in entity.strategic.blockers.items() if b_id not in new_removals and not b.resolved]
             active_blockers.extend([b for b in new_additions if b.id not in new_removals and not b.resolved])
             
+            # Outside the has_nav_update branch: a held move re-emits its target every tick, which would count as a navigation update.
+            resting = _rest_objective(entity, strat_up, current_project_id)
+            if resting is not None and _walk_left_over(entity, resting, ent_upd):
+                ent_upd = _end_walk(entity, ent_upd)
+                has_nav_update = True
+
             mat_blockers = [b for b in active_blockers if b.kind == "material" and not b.resolved]
-            if mat_blockers and not _rests_in_place(entity, strat_up, current_project_id):
+            if mat_blockers and resting is None:   # resting in place: a material blocker starts no walk
                 target_mat = mat_blockers[0].subject
                 goal = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
                 if goal is not None and not lodged_stayer:
@@ -576,8 +592,6 @@ class StrategicIntelligenceSystem:
                             has_nav_update = True
                         elif is_rest_here(active_obj):  # owns the direction, names no point, and ends the walk the body was on
                             has_nav_update = True
-                            if _walk_left_over(entity, active_obj):
-                                ent_upd = _end_walk(entity, ent_upd)
                         else:
                             target_pos = getattr(active_obj, 'target_position', None)
                             purpose = purpose_of(entity, _staged())

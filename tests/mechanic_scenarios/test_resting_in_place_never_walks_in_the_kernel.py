@@ -11,6 +11,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.models.inventory import ItemStack
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.content.activity_settings import is_rested_enough
 from src.core.state import AuthoritativeState, TaskComponent
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
@@ -64,21 +65,23 @@ def test_control_without_the_rule_the_body_walks_off_its_tile(species, goal, mon
     assert set(_run(species, goal).trace) != {AT}
 
 
-MINE = (20.0, 10.0)
+MINE = (60.0, 10.0)  # farther than any body gets in the span, so a walk that goes on is still going at its end
 
 
-def _walking_body(species):
-    """A body on a held walk to a far place, with no project yet."""
+def _walking_body(species, held):
+    """A body on a walk to a far place with no project yet, in one of the two shapes the game makes: a plain walk (a stored target on an idle body), or the held ``KEEP_WALKING`` move that re-issues it."""
     state = _moved_body(species, GoalKind.RECOVER)
     body = state.entities[BODY]
-    body = replace(body, strategic=replace(body.strategic, projects={}, current_project_id=None, current_objective_id=None),
-                   navigation=replace(body.navigation, target=MINE, movement_mode=MovementMode.WANDER),
-                   task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": MINE}))
-    return replace(state, entities={BODY: body})
+    body = replace(body, strategic=replace(body.strategic, projects={}, current_project_id=None, current_objective_id=None))
+    navigation = replace(body.navigation, target=MINE, movement_mode=MovementMode.WANDER, target_gated=True,
+                         target_purpose=purpose_of(body, None, MovementMode.WANDER))
+    task = TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": MINE, "reason": "KEEP_WALKING"}) if held else body.task
+    return replace(state, entities={BODY: replace(body, navigation=navigation, task=task)})
 
 
+@pytest.mark.parametrize("held", [False, True], ids=["plain_walk", "keep_walking"])
 @pytest.mark.parametrize("species", ["human", "wolf"])
-def test_a_walking_body_that_chooses_to_rest_where_it_stands_stops_there(species):
+def test_a_walking_body_that_chooses_to_rest_where_it_stands_stops_there(species, held):
     def rests(state):
         chosen = _moved_body(species, GoalKind.RECOVER).entities[BODY].strategic
         return replace(state, entities={BODY: replace(state.entities[BODY], strategic=chosen)})
@@ -86,11 +89,12 @@ def test_a_walking_body_that_chooses_to_rest_where_it_stands_stops_there(species
     def position_and_record(state):
         return _position(state), state.entities[BODY].strategic.current_project_id
 
-    treatment = run_scenario(_walking_body(species), stage=rests, ticks=SPAN[GoalKind.RECOVER], observe=_position, trace=position_and_record,
+    treatment = run_scenario(_walking_body(species, held), stage=rests, ticks=SPAN[GoalKind.RECOVER], observe=_position, trace=position_and_record,
                              until=lambda state: state.entities[BODY].strategic.current_project_id != "p1")
     resting = [position for position, current in treatment.trace if current == "p1"]
 
     assert len(resting) >= MIN_RESTING_TICKS, f"the rest record was current for only {len(resting)} ticks"
-    assert set(resting) == {AT}
-    control = run_scenario(_walking_body(species), ticks=len(resting), observe=_position, trace=_position)
-    assert set(control.trace) != {AT}, "the setup does not walk without the rest"
+    # The movement phase runs before the strategic pass ends the walk, so the first tick may take one step.
+    assert len(set(resting)) == 1 and abs(resting[0][0] - AT[0]) + abs(resting[0][1] - AT[1]) <= 1
+    control = run_scenario(_walking_body(species, held), ticks=len(resting), observe=_position, trace=_position).trace
+    assert len(set(control[len(control) // 2:])) > 1 and control[-1] != MINE, "the setup does not keep walking without the rest"

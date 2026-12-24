@@ -4,7 +4,7 @@
 from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
-from typing import Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING
+from typing import Dict, Any, Iterable, Mapping, Optional, List, Protocol, Tuple, TYPE_CHECKING, TypeGuard
 from src.core.service_refusals import SERVICE_BLOCKER_PREFIX  # K2 fix B: the id prefix of a blocker filed by the service refusal rule; removed by the same quiet spell as the congestion blocker
 from enum import Enum
 
@@ -442,7 +442,7 @@ class ObjectiveState:
     target_entity_id: Optional[int] = None
 
 
-def is_rest_here(objective: Optional[ObjectiveState]) -> bool:
+def is_rest_here(objective: Optional[ObjectiveState]) -> TypeGuard[ObjectiveState]:
     """True for a sleep or recover step resting where the body stands (`REST_HERE_TARGET_ID`). Its `target_position` records where the body was, never a destination: resting in place never walks."""
     return objective is not None and objective.target == REST_HERE_TARGET_ID
 

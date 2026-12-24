@@ -7,10 +7,11 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, TaskComponent
 from src.core.strategic import (REST_HERE_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState,
                                 ProjectStatus, is_rest_here)
-from src.core.updates import StateUpdate
+from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate, TaskUpdate
 from src.engine.cadence import SystemCadence
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_objective import pursue_objective
@@ -33,19 +34,28 @@ def _items():
     return [ItemStack(item_id="wood", quantity=1)]
 
 
-def _update(body, cadence):
+def _update(body, cadence, pending=None):
     state = AuthoritativeState(tick=501, seed=1, entities={1: body}, town_center=TOWN)
-    out = StrategicIntelligenceSystem.fused_strategic_pass(state, StateUpdate(entity_updates={}), cadence=SystemCadence(strategic_intelligence=cadence, concern_evaluation=cadence))
+    out = StrategicIntelligenceSystem.fused_strategic_pass(state, StateUpdate(entity_updates={1: pending} if pending else {}), cadence=SystemCadence(strategic_intelligence=cadence, concern_evaluation=cadence))
     return out.entity_updates.get(1)
 
 
-def _walking(body, reason=None):
-    """The body with a held move to a far place, as the tactical pass writes it."""
-    payload = {"target_position": TOWN}
+def _walking(body):
+    """A plain walk: a stored target with its purpose and gate flag on an idle body."""
+    navigation = replace(body.navigation, target=TOWN, movement_mode=MovementMode.WANDER, target_gated=True,
+                         target_purpose=purpose_of(body, None, MovementMode.WANDER))
+    return replace(body, navigation=navigation)
+
+
+def _holding(body, reason, **payload):
+    """A held move to a far place, as the tactical pass writes it."""
     if reason:
         payload["reason"] = reason
-    mode = MovementMode.RETREAT if reason else MovementMode.WANDER
-    return replace(body, navigation=replace(body.navigation, target=TOWN, movement_mode=mode), task=TaskComponent(work_kind="ENTITY_MOVE", payload=payload))
+    return replace(_walking(body), task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": TOWN, **payload}))
+
+
+def _re_emission(body):
+    return EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=TOWN, target_purpose_set=body.navigation.target_purpose, target_gated_set=True))
 
 
 def _walk_written(body, cadence):
@@ -82,18 +92,45 @@ def test_an_unresolved_material_blocker_starts_no_walk_while_resting(kind):
 
 @pytest.mark.parametrize("kind", [GoalKind.FATIGUE, GoalKind.RECOVER])
 @pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
-def test_a_walk_the_body_was_on_ends_when_it_rests_in_place(kind, cadence):
+def test_a_plain_walk_the_body_was_on_ends_when_it_rests_in_place(kind, cadence):
     update = _update(_walking(_resting(kind)), cadence)
 
     assert update.navigation.target_clear and update.navigation.target_set is None
-    assert update.task.work_kind_set == "ENTITY_ACT"
+    assert update.task is None
 
 
 @pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
-def test_a_decided_flight_is_not_ended_by_a_rest_in_place(cadence):
-    update = _update(_walking(_resting(GoalKind.RECOVER), reason="FLEE_THREAT"), cadence)
+def test_a_re_emitted_keep_walking_move_is_ended_by_a_rest_in_place(cadence):
+    body = _holding(_resting(GoalKind.RECOVER), "KEEP_WALKING")
 
-    assert update is None or update.navigation is None or not update.navigation.target_clear
+    update = _update(body, cadence, _re_emission(body))
+
+    assert update.navigation.target_clear and update.navigation.target_set is None
+    assert update.task.work_kind_set == "ENTITY_ACT" and not update.task.payload_set
+
+
+@pytest.mark.parametrize(("reason", "payload"), [("KITING", {"target_id": 2}), ("SEEK_COVER", {"target_id": 2}), ("KEEP_DISTANCE", {}), (None, {"target_id": 2})],
+                         ids=["kiting", "seek_cover", "keep_distance", "pursuit"])
+@pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
+def test_another_held_move_is_left_to_end_by_its_own_rule(reason, payload, cadence):
+    body = _holding(_resting(GoalKind.RECOVER), reason, **payload)
+
+    update = _update(body, cadence, _re_emission(body))
+
+    assert update.task is None
+    assert update.navigation.target_set == TOWN and not update.navigation.target_clear
+
+
+@pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
+def test_a_flight_decided_this_tick_is_not_ended_by_a_rest_in_place(cadence):
+    body = _walking(_resting(GoalKind.RECOVER))
+    task = TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": TOWN, "reason": "FLEE_THREAT"})
+    decided = replace(_re_emission(body), task=task)
+
+    update = _update(body, cadence, decided)
+
+    assert update.task == task
+    assert update.navigation.target_set == TOWN and not update.navigation.target_clear
 
 
 def test_the_tactical_step_counts_as_arrived_where_the_body_stands():
