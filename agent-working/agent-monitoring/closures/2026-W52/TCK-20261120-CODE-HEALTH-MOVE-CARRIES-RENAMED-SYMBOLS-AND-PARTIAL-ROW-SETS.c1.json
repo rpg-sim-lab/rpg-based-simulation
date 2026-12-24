@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "16a5ac86d9dca94ed335dbc7610eff90e9033fb6",
+  "close_ts": "2026-12-23T19:56:18Z",
+  "closure_id": "TCK-20261120-CODE-HEALTH-MOVE-CARRIES-RENAMED-SYMBOLS-AND-PARTIAL-ROW-SETS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261120-CODE-HEALTH-MOVE-CARRIES-RENAMED-SYMBOLS-AND-PARTIAL-ROW-SETS",
+    "claude-TCK-20261120-CODE-HEALTH-MOVE-CARRIES-RENAMED-SYMBOLS-AND-PARTIAL-ROW-SETS-1798055777272"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4161e3e5-3f55-4005-90c9-3f9babd8d1f0": "codebase-implementer"
+  },
+  "session_ids": [
+    "4161e3e5-3f55-4005-90c9-3f9babd8d1f0"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261120-CODE-HEALTH-MOVE-CARRIES-RENAMED-SYMBOLS-AND-PARTIAL-ROW-SETS",
+  "tier": "standard",
+  "writer": "hand"
+}

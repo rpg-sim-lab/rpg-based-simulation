@@ -90,6 +90,8 @@ def main(argv: list[str] | None = None) -> int:  # noqa: C901, PLR0912, PLR0915 
             bad = install.verify_live(Path(live), vdir) if live else []
             if live and args.version == "v6" and not install.verify_env(Path(live), cfg):
                 bad.append(install.ENV_FILE + " (differs from registries/host_queue.yaml)")
+            if live and args.version == "v6" and not (Path(live) / install.INSTALLED_MARKER).is_file():
+                bad.append(install.INSTALLED_MARKER + " (missing: the client scripts would refuse to run)")
             print("vendored files verified" + (f"; live differs: {bad}" if bad else ""))
             return 1 if bad else 0
         root = _root(args, cfg.queue_root_env)
