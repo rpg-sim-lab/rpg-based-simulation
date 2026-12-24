@@ -11,6 +11,14 @@ from src.core.diagnostic import TraceEvent
 logger = logging.getLogger(__name__)
 
 
+def _set_member_sort_key(member: Any) -> tuple[int, Any]:
+    """Total, type-stable order for the JSON-clean members of one set: numbers first by value (a bool as 0 or 1), then every other member, NaN included, by
+    its compact JSON text (NaN compares unequal to everything, so it cannot be sorted by value)."""
+    if isinstance(member, (int, float)) and member == member:
+        return (0, member)
+    return (1, json.dumps(member, sort_keys=True, separators=(",", ":")))
+
+
 @dataclass(frozen=True)
 class SinkMetrics:
     """Operational metrics for the persistence sink."""
@@ -48,7 +56,10 @@ class ReplaySink:
             return str(obj)
         if isinstance(obj, Mapping):
             return {str(k): self._clean_for_json(v) for k, v in obj.items() if not str(k).startswith('_')}
-        if isinstance(obj, (list, tuple, set, frozenset)):
+        if isinstance(obj, (set, frozenset)):
+            # Iteration order of a set of strings follows PYTHONHASHSEED, so a set is written sorted: numbers by value, everything else by its JSON text.
+            return sorted((self._clean_for_json(x) for x in obj), key=_set_member_sort_key)
+        if isinstance(obj, (list, tuple)):
             return [self._clean_for_json(x) for x in obj]
         if is_dataclass(obj):
             d = {f.name: getattr(obj, f.name) for f in fields(obj) if not f.name.startswith('_')}
