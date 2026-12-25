@@ -68,6 +68,7 @@ None.
 The baseline file is a durable, versioned, immutable artefact (a new version is written; the old one is kept). Its lifecycle is defined by baseline_format.md; this ticket adds one version.
 
 ## Implementation Notes
+- 2026-12-25 (rpg-planner; suggested by the lead): the new reference is recorded once, after the milestone 1 close (#1093 8061810744), and only after the causes of the red starvation cells are read (TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS, TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL), so that a defect is not saved as normal. The scope's condition "no existing value changed" cannot hold any more: list the changed values and take them to the owner.
 Filing only. Starts when the fix PR is merged.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): The fix ticket (…-METRICS-REJECT-A-NON-EATING-KIND-GROUP-AS-UNDECLARED) is done, but no re-record has followed: the last baseline commit is bb26e4e5f (11-17). The v3 re-record is HELD until the O3 fix and the attacker-motive redesign land. Disposition: this re-record goes in with the v3 re-record and stays HELD with it, not run on its own.
