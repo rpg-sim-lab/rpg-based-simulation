@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P2
 audience: agent
 ticket_id: TCK-20261203-EVENT-SHAPERS-PY-IS-ONE-MODULE-OVER-ITS-LENGTH-CEILING
-phase: open
+phase: done
 date: 2026-12-03
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 event_shapers.py is one module over its length ceiling, and ProgressionShaper.shape keeps growing guards
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -71,9 +71,15 @@ A structural split, with no logic change.
 Revert the PR.
 
 ## Implementation Notes
+Done in one branch with TCK-20261117-SPLIT-EVENT-SHAPERS-BELOW-ITS-LINE-CEILINGS. `ProgressionShaper.shape` is split by concern and its eligibility guards are in `_eligible_identity`.
 
 ## Test Summary
+- The split ticket's same-seed shaper event stream compare (byte-equal, 6674 events) replaces the gate-world compare in criterion 2 (#1093 8024911069 (a)).
+- `codebase.health check` passes; the `ProgressionShaper.shape` complexipy row is gone.
 
 ## Files Changed
+- src/observability/shapers/progression.py
+- codebase/baselines/code_health_exceptions.jsonl
 
 ## Completion Summary
+Both rows this ticket names are retired; no behaviour change.
