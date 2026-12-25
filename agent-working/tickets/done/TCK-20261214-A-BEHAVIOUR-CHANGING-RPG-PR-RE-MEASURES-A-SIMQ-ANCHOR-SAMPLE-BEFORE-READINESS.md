@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS
-phase: open
+phase: done
 date: 2026-12-14
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A behaviour-changing RPG PR re-measures a SimQ anchor sample before readiness
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -83,7 +83,24 @@ Revert the README and template lines.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Scores are measured nightly on main, not per PR (#1093 7836193209 a, 8024911069 c).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS: close, retired
+```
