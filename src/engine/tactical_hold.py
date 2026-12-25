@@ -41,7 +41,8 @@ def swing_target_left(state: "AuthoritativeState", entity: "EntityState") -> boo
     target = state.entities.get(target_id) if isinstance(target_id, int) else None
     if target is None or not target.combat.alive:
         return True
-    skill = SKILL_REGISTRY.get(payload.get("skill_id")) if payload.get("action") == "SKILL" else None
+    skill_id = payload.get("skill_id")
+    skill = SKILL_REGISTRY.get(skill_id) if isinstance(skill_id, str) and payload.get("action") == "SKILL" else None
     if skill is not None:
         return manhattan_tile_distance(entity.navigation.position, target.navigation.position) > skill.range
     return not in_swing_reach(state, entity, target)
