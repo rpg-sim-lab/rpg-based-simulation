@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d69e67820f0fa1d8e1333e63188c968eec1e458d",
+  "close_ts": "2026-12-25T03:20:30Z",
+  "closure_id": "TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION",
+    "claude-TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION-1798168828288"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "c2ea3dc5-53df-4659-84b6-ece53a518b0f": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "c2ea3dc5-53df-4659-84b6-ece53a518b0f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION",
+  "tier": "standard",
+  "writer": "hand"
+}

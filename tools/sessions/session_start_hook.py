@@ -213,22 +213,29 @@ def _reread_lines(source: str, role: "Role", root: Path, instance_id: str | None
 
 
 def compact_reconcile_line(payload: dict, root: Path, environ: Mapping[str, str] = os.environ) -> str | None:
-    """After a compaction, one line when this seat's note is older than the rules page; None otherwise and on any error.
+    """After a compaction, at most one line about this seat's note; None when it is current and on any error.
 
-    Only the staleness flag counts: a missing `Reconciled against:` line and a cited superseded rule do not."""
+    A seat with the compaction window gets the full check (`seat_notes.compacted_note_line`), which also records its
+    result. For any other seat only a note older than the rules page counts: a missing `Reconciled against:` line and a
+    cited superseded rule do not."""
     if payload.get("source") != "compact":
         return None
     try:
         from tools.sessions import seat_notes  # noqa: PLC0415 - fail-open
+        from tools.sessions.context_size import COMPACTION_PILOT_SEATS  # noqa: PLC0415
         from tools.sessions.resolve import RESOLVED, Signals, resolve  # noqa: PLC0415
-        from tools.sessions.roster import load_roster  # noqa: PLC0415
+        from tools.sessions.roster import handover_rel, load_roster  # noqa: PLC0415
 
         roster = load_roster()
         res = resolve(Signals(source="compact", agent_type=payload.get("agent_type"),
                               session_title=payload.get("session_title"), env_role=environ.get("SESSION_ROLE")), roster)
         if res.status != RESOLVED:
             return None
-        path = dict(seat_notes.seat_notes(root, roster)).get(res.instance or str(res.role))
+        role = roster.role(str(res.role))
+        seat = res.instance or str(res.role)
+        if role is not None and seat in COMPACTION_PILOT_SEATS:
+            return seat_notes.compacted_note_line(payload, root, seat, handover_rel(role, seat))
+        path = dict(seat_notes.seat_notes(root, roster)).get(seat)
         if path is None:
             return None
         flags = seat_notes.note_flags(path.read_text(encoding="utf-8", errors="replace"), seat_notes.load_page(root), root)

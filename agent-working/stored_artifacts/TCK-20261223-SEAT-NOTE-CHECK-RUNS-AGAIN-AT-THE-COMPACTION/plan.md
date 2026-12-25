@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION
 artifact_type: plan
-phase: open
+phase: done
 date: 2026-12-25
 tags: [process-improvement, agent-monitoring]
 ---
@@ -37,8 +37,8 @@ tags: [process-improvement, agent-monitoring]
 ## Not changed
 `.claude/settings.json`, CLAUDE.md, the seat list, the window, the 225k/250k/275k limits, `PreCompact` wiring, the output for seats outside the list.
 
-## Decision for the planner
-The tail size (change 1, last point) is not in the ticket's scope list. Without it the ticket's criteria still pass, but the before/after comparison can show a false `stale` to `current`.
+## Tail size
+Approved by agent-working-planner-u24 on 2026-12-25 with the plan, and added to the ticket's scope: without it the before/after comparison can show a false `stale` to `current`.
 
 ## Acceptance criteria
 | Criterion | Change | Test |

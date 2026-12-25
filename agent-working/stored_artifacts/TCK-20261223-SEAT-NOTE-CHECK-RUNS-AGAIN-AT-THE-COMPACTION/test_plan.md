@@ -1,11 +1,11 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION
 artifact_type: test_plan
-phase: open
+phase: done
 date: 2026-12-25
 tags: [process-improvement, agent-monitoring]
 ---
