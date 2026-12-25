@@ -63,6 +63,22 @@ The eight cases from the lead's look-back. The verdicts come from the lead's mes
 
 The module rule was chosen after seeing these eight. 8 of 8 is a fit to them, not evidence that it generalises.
 
+### Five more PRs: not a blind test
+
+The planner asked for the rules as at 776ce3159 on #1192, #1329, #1334, #1172 and #1284, expectations committed first. **It cannot be blind:** the 101-PR replay had already printed per-signal results for all five, and I had read them. The rules were not changed afterwards.
+
+The lead's status, marked provisional: #1329 and #1334 reviewed (not cited in the PR body); #1192 asked, none found; #1172 designer ruling only; #1284 none found.
+
+| PR | expected | field row | mechanism | new module | `src/` route | fires |
+|---|---|---|---|---|---|---|
+| #1192 | fire | no | no | yes | no | yes |
+| #1329 | fire | yes | yes | yes | no | yes |
+| #1334 | fire | no | no | yes | no | yes |
+| #1172 | unknown | no | no | yes | no | yes |
+| #1284 | unknown | yes | yes | yes | no | yes |
+
+The module signal alone catches #1192, #1334 and #1172. A blind test is the PRs merged from now on.
+
 #1303 (replay manifest fields nothing reads): no mechanical rule fires on it. It counts "by the letter" only under the guide's words "adds a durable record or field". Narrowing those words to "a field something reads" would also excuse fields written for a later reader, where key and lifecycle are first set. No change proposed.
 
 #1310 as a later real-world control: its plan has a record with row keys but no seam list, so by the card it would likely be `NOT REVIEWABLE`. Not usable as it is.
