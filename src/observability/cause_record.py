@@ -25,12 +25,12 @@ from src.ai.goals.food_observation import (
     PRESSING_HUNGER,
     UNEXPLAINED,
     carried_food,
-    corpse_food_taken,
     corpse_meal_refusal,
     distance_to,
     hunger_corpse_target,
     identity_of,
     known_food,
+    loot_food,
     loot_refusal,
     open_ways,
     refused_carcasses,
@@ -241,6 +241,7 @@ class CauseRecord:
     # ── meals and accepted loot ──────────────────────────────────────────
 
     def _meals_and_loot(self, prior: AuthoritativeState, current: AuthoritativeState, update: Any, rows: List[Dict[str, Any]]) -> None:
+        food = self._loot_food(prior, current, update)
         for eid, upd in (update.entity_updates or {}).items():
             entity, before = current.entities.get(eid), prior.entities.get(eid)
             if entity is None or before is None:
@@ -250,7 +251,7 @@ class CauseRecord:
                 rows.append(self._meal_row(prior, current, entity, before, results))
             for result in results:
                 if result.accepted and result.source_kind == "CORPSE":
-                    self._loot(prior, current, eid, result.source_id, rows)
+                    rows.append(self._loot(prior, current, eid, result.source_id, food))
 
     def _ate(self, prior: AuthoritativeState, current: AuthoritativeState, entity: EntityState, results: List[Any]) -> List[Dict[str, Any]]:
         ate: List[Dict[str, Any]] = []
@@ -284,10 +285,13 @@ class CauseRecord:
             self._counters["unsourced_meals"] += 1
         return {"type": "meal", "tick": current.tick, "eid": entity.id, "hunger_before": before.biological.hunger, "hunger_after": entity.biological.hunger, "ate": ate}
 
-    def _loot(self, prior: AuthoritativeState, current: AuthoritativeState, eid: int, corpse_id: Any, rows: List[Dict[str, Any]]) -> None:
-        taker, corpse = prior.entities.get(eid), (prior.corpses or {}).get(corpse_id)
-        food = [] if taker is None or corpse is None else corpse_food_taken(taker, corpse, prior)
-        rows.append({"type": "loot", "tick": current.tick, "eid": eid, "food": food, **self._corpse_source(prior, corpse_id)})
+    @staticmethod
+    def _loot_food(prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> Dict[Tuple[int, int], List[dict]]:
+        bags = {eid: current.entities[eid].inventory.items for eid in update.entity_updates or {} if eid in current.entities}
+        return loot_food(prior, update, bags, current.corpses or {})
+
+    def _loot(self, prior: AuthoritativeState, current: AuthoritativeState, eid: int, corpse_id: Any, food: Dict[Tuple[int, int], List[dict]]) -> Dict[str, Any]:
+        return {"type": "loot", "tick": current.tick, "eid": eid, "food": food.get((eid, corpse_id), []), **self._corpse_source(prior, corpse_id)}
 
     # ── refusals ─────────────────────────────────────────────────────────
 
