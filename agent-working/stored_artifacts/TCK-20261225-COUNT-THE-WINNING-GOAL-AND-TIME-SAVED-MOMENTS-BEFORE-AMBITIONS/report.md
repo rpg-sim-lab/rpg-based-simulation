@@ -38,6 +38,19 @@ Per kind, the share of passes and of bodies under 25 and under 50 is in the tabl
 ## How often bodies think
 A body runs a goal pass about 5 to 6 times in 100 living ticks (table per kind in the tables file). This is a count, not a cost.
 
+## Scores a plan's bid must beat
+`goal_baseline_tables.md`: per kind, the "winning score" column (median and 90th percentile per goal) and the "Gap best to second" line under it (over all of that kind's passes, not split by the winning goal).
+
+## Not answerable from the kept rows
+- What resolve_blocker is blocked on: the trace does not record the blocker, and the blocker record (kind, subject) has no field for the goal it blocks.
+- What bodies would choose instead of region_stabilization (the second-best candidate on those passes): the trace rows had it, but the job removed them with its archived tree.
+
+## The law line on loading a moment
+The line names body 19 and resource node 10012 on one tile: a body and a node, not two bodies. The loader moves nothing, so the saved state holds it; neither 7,200-tick run printed a law line, so the body was not placed there at spawn. The kernel's start-of-run placement scan treats any two objects on one tile as a collision, and it also runs on a restored mid-run state. One line was printed; whether other tiles collide in the moment is not known from the log.
+
+## Limits
+One seed, two worlds, main before scored brain PR 2, #1365 and #1352. The shares are to be taken again after those three merge.
+
 ## Saved moments
 60 moments (30 per world, same tick numbers in both), 120 MB, `/mnt/data2/rpg-measure/goal-sweep/out_goalbase_1/<world>/moments/`. Kept until the timing has read them.
 
