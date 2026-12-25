@@ -82,6 +82,16 @@ The helper's copy of the agreement is durable: created at acceptance, ended toge
 ## Problem
 A person who agrees to help stays where it is, so a wounded person's call for help brings nobody.
 
+**Confirmed on seed 44, ticks 0 to 270 (rpg-implementer, host run q647):**
+
+| | without the walk to the town centre (#1365) | main before #1365 |
+|---|---|---|
+| agreements to help | 101, only two pairs repeated | 22, over 12 pairs |
+| still 10 tiles or more apart at their closest | 101 | 6 |
+| groups formed | 0 | 7 |
+
+In all 101 neither body moves. On main the walk to the town centre brought some of them together by chance.
+
 ## Approach
 Store the agreement on both sides and give the helper a scored goal to walk to the asker.
 
