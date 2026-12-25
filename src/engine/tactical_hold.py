@@ -13,6 +13,7 @@ from src.core.navigation_purpose import TargetPurpose, purpose_of
 from src.core.skills import SKILL_REGISTRY
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.legality import LegalityServiceV2
+from src.engine.perceived_neighbours import uncapped_perceived
 from src.engine.rpg_depth import LeashService
 from src.engine.tile_distance import manhattan_tile_distance
 from src.strategy.destination_suppression import (
@@ -30,15 +31,15 @@ def in_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "
 
 
 def swing_target_left(state: "AuthoritativeState", entity: "EntityState") -> bool:
-    """True for a held attack or skill waiting on readiness whose target no longer stands in its reach (the attack's or the skill's range), or is gone or
-    dead. Such a swing cannot land when readiness is back, so it is no wait: the body chooses again."""
+    """True for a held attack or skill waiting on readiness whose target no longer stands in its reach (the attack's or the skill's range), or is not
+    perceived (gone, dead or out of its senses). Such a swing cannot land when readiness is back, so it is no wait: the body chooses again."""
     payload = entity.task.payload
     if payload.get("action") not in ("ATTACK", "SKILL") or payload.get("reason") != ReasonCode.INSUFFICIENT_READINESS.value:
         return False
     if payload.get("outcome") != "FAILURE":
         return False
     target_id = payload.get("target_id")
-    target = state.entities.get(target_id) if isinstance(target_id, int) else None
+    target = next((body for body in uncapped_perceived(entity, state) if body.id == target_id), None)
     if target is None or not target.combat.alive:
         return True
     skill_id = payload.get("skill_id")
