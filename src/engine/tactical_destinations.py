@@ -17,7 +17,7 @@ import math
 from typing import TYPE_CHECKING, Iterable, Optional, Tuple
 
 from src.core.enums import Domain
-from src.core.region_resolution import world_extent
+from src.core.region_resolution import is_inside_world, world_extent
 from src.core.standable_tile import static_obstruction
 from src.platform.rng import DeterministicRNG
 from src.strategy.destination_suppression import propose_target
@@ -127,9 +127,9 @@ def _flight_between_regions(
     gives way to the nearest open tile near it. The point may be in a region or in none; what the land there holds is not weighed. None when the world declares no extent, no point
     is farther from the threats (the edge of the world), or every one is refused."""
     extent = world_extent(state)
-    if extent is None:
-        return None
     here: Position = entity.navigation.position
+    if extent is None or not is_inside_world(state, (int(here[0]), int(here[1]))):
+        return None  # off the world: clamping into the extent could pull the body toward what hurts it
     for step in (RETREAT_STEP, RETREAT_STEP / 2.0):
         point = _away_destination(extent, here, threat_positions, step)
         if point is not None and static_obstruction((int(point[0]), int(point[1])), state) is not None:

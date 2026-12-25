@@ -205,10 +205,10 @@ class TestFlightBetweenRegions:
         state, me, foe = self._pair(faction, (60.0, 120.0), (60.0, 118.0))
         assert retreat_destination(state, me, [foe], NONE_PURPOSE) is None
 
-    def test_at_the_edge_of_the_world_takes_the_home(self, faction):
+    def test_at_the_edge_of_the_world_the_home_past_the_threat_is_not_taken(self, faction):
         state, me, foe = self._pair(faction, (60.0, 120.0), (60.0, 118.0))
         me = replace(me, strategic=replace(me.strategic, home_region_id=OTHER.id))
-        assert retreat_destination(state, me, [foe], NONE_PURPOSE) == OTHER.center
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) is None
 
     def test_an_unstandable_point_gives_the_nearest_open_tile(self, faction):
         state, me, foe = self._pair(faction, BETWEEN, (60.0, 58.0), blocked_tiles={(60, 70)})
