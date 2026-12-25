@@ -1015,7 +1015,7 @@ Full evidence: `agent-working/stored_artifacts/TCK-20260904-MONITORING-TEMPORAL-
 
 ### Duplicate content block in `2026-W36/tools.jsonl` (squash-merge artifact)
 
-`agent-working/agent-monitoring/data/2026-W36/tools.jsonl` holds a block of 79 physical rows that is
+`agent-working/agent-monitoring/data/2026-W36/tools.jsonl` holds a block of 76 physical rows that is
 byte-for-byte identical, at a fixed +409 row offset, to a second block — confirmed down to
 the microsecond `ts` field on a sampled pair, ruling out coincidental repeats
 (`TCK-20260906-WORKING-LOG-MERGE-UNION-DUPLICATION-GAP`). Root cause: the same defect class as
