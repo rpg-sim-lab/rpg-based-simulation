@@ -12,11 +12,11 @@ phase: open
 
 # Plan v2: sleep, recovery, guild and town targets come from known places
 
-Read on scored brain PR 2 (a3b7133ed) and main; nothing run. Code starts after PR 2 and #1365 are in. rpg-designer's rulings are in; PR C has two open questions.
+Read on scored brain PR 2 (a3b7133ed) and main; nothing run. Code starts after PR 2 and #1365 are in. rpg-designer's and rpg-planner's rulings are in; no PR is blocked.
 
 ## Read before code
 
-1. **A townsperson knows its own town's inn.** A coin keeper standing in a town at the start knows every building of that region; village, merchants, guards and heroes spawn in town, and no town lacks an inn. Exceptions: the four caravan merchants and guards on the trade road, and non-town coin keepers. No prerequisite for PR A.
+1. **A townsperson knows its own town's inn.** A coin keeper standing in a town at the start knows every building of that region; village, merchants, guards and heroes spawn in town, and no town lacks an inn. Exceptions: the four caravan merchants and guards on the trade road, and non-town coin keepers. No prerequisite for PR A. Known limit: the caravan people rest in place until they have seen an inn.
 2. **No sign says a building serves this body.** `PlaceSign` holds what the building is and offers; holder and hostility are read live at the door. Wolves and goblins know no town building at the start.
 3. **A townsperson has no home field.** `home_position` and `home_region_id` are empty at the start; compiled bodies only carry `properties["spawn_region"]`.
 4. **No flight test says a way does not lead past a threat.** `_way_is_open` checks the straight direction against the nearest threats, plus home range.
@@ -26,7 +26,7 @@ Read on scored brain PR 2 (a3b7133ed) and main; nothing run. Code starts after P
 | PR | behaviour | allow-list rows | count after |
 |---|---|---|---|
 | A | inns from memory, refusal by purpose | sleep, recover, adventure recover | 9 -> 6 |
-| B | halls from memory, membership refusal | guild join, guild visit | 6 -> 4 |
+| B | halls from memory, membership refusal, the holder in the sign | guild join, guild visit | 6 -> 4 |
 | C | the town from memory | town, retreat, blocker, adventure ask | 4 -> 0 |
 
 All nine rows survive PR 2; it changes only the retreat scorer (conflict expected with main's no-town guard).
@@ -38,6 +38,8 @@ All nine rows survive PR 2; it changes only the retreat scorer (conflict expecte
 | `known_building_of_kind(state, subject, kind, purpose, reachable=None) -> Optional[KnownPlace]` | `engine/known_places.py` | sleep, recover, adventure, guild join, guild visit |
 | `refused_for(place, purpose, tick, settings) -> bool` | `engine/known_places.py` | the readers above, work and sale finding |
 | `arrival_refusals(state, subject) -> Dict[Tuple[str, RefusalPurpose], Optional[int]]` | same (widened) | `KnownPlacesPhase` |
+| `sign_serves(subject, sign: PlaceSign) -> bool` | `engine/serves.py` | guild visit and join, the town rule |
+| `building_sign(state, building) -> PlaceSign` (widened) | `engine/known_places.py` | perception, arrival, start knowledge |
 | `PlaceRefusal(purpose: RefusalPurpose, tick: int)`; `RefusalPurpose` = TRADE_OR_WORK, BED, MEMBERSHIP | `core/cognition.py` | the above |
 
 ## The refusal carries a purpose (new typed field)
@@ -48,6 +50,16 @@ All nine rows survive PR 2; it changes only the retreat scorer (conflict expecte
 - **Old saves:** `refused_tick` reads as trade or work; the new field is filled empty by a row in `checkpoint_fields`; it enters the canonical form only when non-empty, so digests keep.
 - After a bed refusal the selection skips that inn: the next remembered inn within 30 tiles, else rest in place. Meals and work there are unaffected.
 - To confirm in code: the phase and the arrival both read the tick's starting state, so the refusal is written on the tick the project ends. Trace how a recover project is served at an inn first: `building_arrival_update` handles hunger and fatigue only.
+
+## The sign remembers the holder (new typed field, PR B)
+
+- `PlaceSign.holder: Optional[str] = None`: the faction that controls the building's tile (the region owner, what `serves` reads), as it was when the body saw it.
+- **Writer:** `building_sign`, so only perception, arrival and start knowledge. The holder is never read from afar.
+- **Refreshed:** on the next sight of the place; confirm in code that a changed holder counts as a changed sign and does not wait for the refresh age.
+- **Wrong memory:** a building taken over since it was seen is still walked to; the door teaches it (membership refusal), and the sight on arrival stores the new holder.
+- **Old saves:** no holder reads as not known, so the body may set out. A fill row in `checkpoint_fields`; in the canonical form only when set. Bodies that see a held building get a new digest.
+- **One rule, `sign_serves`:** the body keeps coin and its faction is not hostile to the sign's holder; holder not known or nobody -> yes, for a coin keeper. So wolves and other kinds without coin: never. Humans, goblins, orcs, elves, dwarves, lizardfolk: yes unless their faction is hostile to that holder (the faction table decides; not checked on compiled data).
+- Inns keep today's rule (coin and payment; hostility does not refuse a meal or bed).
 
 ## Rows
 
@@ -63,11 +75,13 @@ All nine rows survive PR 2; it changes only the retreat scorer (conflict expecte
 
 **The town:** the home settlement's remembered building; else the nearest remembered settlement building whose sign serves this body; else nothing. No kind named.
 
-**PR C is blocked on two questions** (read before code, 2 and 3): what "serves this body" reads, and what field says "home settlement".
+"Home settlement" is `strategic.home_region_id` when set. Nothing is written at compile and `properties["spawn_region"]` is not read, so a townsperson at the start takes the nearest serving settlement building, which is its own town's. "Own home position" is `navigation.home_position`.
 
-A hall that the sign shows will not serve is not set out for; today no sign shows it, so until question 2 is answered the door teaches it (membership refusal).
+A hall whose remembered sign does not serve the body is not set out for.
 
-**Retreat and the threat:** no existing test answers "does the way lead past the threat", so it is left out.
+**Readers of `home_region_id` today** (for a later ticket if homes are ever written): `tactical_destinations` (the retreat destination), `routine`, `boss`, `displacement` (writes it only when empty), `births` (hands the mother's on, with `archetype_factory`), `patches` (keeps the first value) and `canonical_strata` (serialisation).
+
+**Retreat and the threat:** no existing test answers "does the way lead past the threat", so it is left out (ruled).
 
 ## A place that is gone
 
@@ -81,7 +95,8 @@ End the project at once, way closed. Memory already forgets it. Today nothing on
 - Removed but unseen inn: walks to the remembered tile, forgets it, project ends.
 - Full inn: no second walk for a bed inside the window; still goes there for a meal. After the window it tries again.
 - A hurt goblin and a hurt wolf that remember only a human town do not retreat to it (C; the record is seeded, since neither knows one at the start).
-- Old checkpoint with a refusal loads as trade or work.
+- Old checkpoint with a refusal loads as trade or work; an old sign loads with no holder.
+- A remembered hostile-held hall is not set out for; one taken over unseen is walked to once, refused and then skipped. Two kinds read the same seeded sign differently (a human and a wolf).
 - "Told a wrong place" has no mechanism: the record is seeded.
 - A and C: the hunger rows; gate-world digest moves named before the job.
 - Unit tests that build a body never told the place will change (`test_recover_goes_only_to_a_bed_in_reach`, the guild scorer tests, `test_adventure_goal_scorer`, `test_expanded_goals`, `test_cognition_immediate_fixes`): found by reading; changed expectations are asked first.
