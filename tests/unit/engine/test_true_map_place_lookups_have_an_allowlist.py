@@ -175,7 +175,7 @@ ALLOWLIST = {
     ('src/perf/scenarios.py', 'build_metropolis_state', 'resource_nodes'): 'WORLD_BUILD',
     ('src/perf/scenarios.py', 'build_mixed_state', 'resource_nodes'): 'WORLD_BUILD',
     ('src/replay/fingerprint.py', 'StateFingerprinter.get_fingerprint', 'resource_nodes'): 'INFRA',
-    ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.evaluate_strategic_intent', 'buildings'): 'CHOSEN_TARGET',
+    ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem._evaluate_strategic_intent', 'buildings'): 'CHOSEN_TARGET',
     ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'nearest_town_tile'): S2B_II,
     ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'town_center'): S2B_II,
     ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'town_tiles'): S2B_II,
