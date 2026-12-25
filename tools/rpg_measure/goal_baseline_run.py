@@ -1,10 +1,10 @@
-"""Base run of the goal baseline: goal-choice trace on, goal passes counted, saved moments, body kinds and a life timeline; and the 60-day time sample.
+"""Base run of the goal baseline: goal-choice trace on, goal passes counted, blocker wins, saved moments and their shared tiles, body kinds and a life timeline; and the 60-day time sample.
 
     python -B tools/rpg_measure/goal_baseline_run.py run --tree <tree> --world sandbox_world --seed 42 --out <new folder> [--check-trace-hash]
     python -B tools/rpg_measure/goal_baseline_run.py sixty-day --tree <tree> --world sandbox_world --seed 42
 
-The kernel is ``tools.test_architecture.rpg_gate_run.build_kernel``'s, from the measured tree. The run directory (with ``goal_choice_trace.jsonl``) is written
-under that tree's ``data/runs``; ``run.json`` names it. Report: ``goal_baseline_report.py``.
+The kernel is ``tools.test_architecture.rpg_gate_run.build_kernel``'s, from the measured tree. The run directory is written
+under that tree's ``data/runs``; its ``goal_choice_trace.jsonl`` is copied into the out folder. Report: ``goal_baseline_report.py``.
 """
 from __future__ import annotations
 
@@ -112,6 +112,7 @@ class LifeLog:
 class MomentSaver:
     def __init__(self, out: Path, world: str, ticks: List[int]) -> None:
         self.folder, self.world, self.ticks, self.saved = out, world, set(ticks), []
+        self.shared: Dict[int, List[Dict[str, Any]]] = {}
         (out / "moments").mkdir()
 
     def offer(self, state: Any) -> None:
@@ -127,6 +128,7 @@ class MomentSaver:
         elif common.folder_bytes(self.folder) > common.FOLDER_LIMIT_BYTES:
             raise SystemExit(f"the folder passed {common.FOLDER_LIMIT_BYTES} bytes")
         self.saved.append(state.tick)
+        self.shared[state.tick] = common.shared_tiles(state)
 
 
 def _kernel(world: str, seed: int, label: str, trace: bool) -> tuple[Any, str]:
@@ -145,7 +147,7 @@ def _traced_run(args: argparse.Namespace, out: Path) -> Dict[str, Any]:
     kernel, run_id = _kernel(args.world, args.seed, f"goalbase_{args.world}_{args.seed}", trace=True)
     saver = MomentSaver(out, args.world, draw_moment_ticks(args.ticks, args.moments))
     run_dir = Path("data", "runs", run_id).resolve()
-    with (out / "timeline.jsonl").open("w", encoding="utf-8") as sink, common.counting_goal_passes() as counts:
+    with (out / "timeline.jsonl").open("w", encoding="utf-8") as sink, common.counting_goal_passes() as counts, common.recording_blocker_wins() as blocker_wins:
         log = LifeLog(sink)
         try:
             for _ in range(args.ticks):
@@ -158,9 +160,12 @@ def _traced_run(args: argparse.Namespace, out: Path) -> Dict[str, Any]:
             result = kernel.shutdown()
     (out / "bodies.json").write_text(json.dumps(log.bodies), encoding="utf-8")
     (out / "passes.json").write_text(json.dumps(counts.by_body), encoding="utf-8")
+    (out / "blocker_wins.json").write_text(json.dumps(blocker_wins), encoding="utf-8")
+    (out / "shared_tiles.json").write_text(json.dumps(saver.shared), encoding="utf-8")
+    shutil.copy2(run_dir / "goal_choice_trace.jsonl", out / "goal_choice_trace.jsonl")  # survives the deletion of the measured tree
     summary = json.loads((run_dir / "goal_choice_trace_summary.json").read_text(encoding="utf-8"))
     return {
-        "run_id": run_id, "trace": str(run_dir / "goal_choice_trace.jsonl"), "trace_summary": summary, "moment_ticks": saver.saved,
+        "run_id": run_id, "trace_summary": summary, "moment_ticks": saver.saved,
         "final_hash": result.final_hash, "has_decide": counts.has_decide,
     }
 

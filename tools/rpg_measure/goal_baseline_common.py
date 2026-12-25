@@ -115,6 +115,58 @@ def kernel_for_state(state: Any, run_id: str) -> Any:
     )
 
 
+def shared_tiles(state: Any) -> List[Dict[str, Any]]:
+    """Tiles held by two or more objects, grouped as ``HardLawMonitor.check_initial_placement`` groups them (it reports only the first two of a tile)."""
+    from src.core.lodging_rules import is_lodged
+
+    objects = [("entity", i, e.navigation.position) for i, e in state.entities.items() if e.lifecycle.active and e.combat.alive and not is_lodged(e)]
+    objects += [("building", i, b.position) for i, b in state.buildings.items()]
+    objects += [("resource_node", i, n.position) for i, n in state.resource_nodes.items()]
+    by_tile: Dict[tuple[int, int], List[List[Any]]] = {}
+    for kind, object_id, position in objects:
+        by_tile.setdefault((int(position[0]), int(position[1])), []).append([kind, object_id])
+    return [{"tile": list(tile), "occupants": held} for tile, held in sorted(by_tile.items()) if len(held) > 1]
+
+
+def _blocker_win(state: Any, entity: Any, blocker_id: str) -> Dict[str, Any]:
+    blocker = next((b for b in entity.strategic.blockers.values() if str(b.id) == blocker_id), None)
+    project = entity.strategic.projects.get(entity.strategic.current_project_id)
+    return {
+        "tick": state.tick, "id": entity.id, "blocker_id": blocker_id,
+        "blocker_kind": None if blocker is None else str(getattr(blocker.kind, "value", blocker.kind)),
+        "subject": None if blocker is None else str(blocker.subject),
+        "project": None if project is None else str(getattr(project.kind, "value", project.kind)),
+    }
+
+
+@contextmanager
+def recording_blocker_wins() -> Iterator[List[Dict[str, Any]]]:
+    """One row per goal competition that ``resolve_blocker`` wins: the blocker it names and the project held, as the competition saw the body."""
+    module = importlib.import_module("src.systems.strategic_systems.intelligence")
+    system = module.StrategicIntelligenceSystem
+    saved = system.__dict__["evaluate_strategic_intent"]
+    evaluate, trace = system.evaluate_strategic_intent, module._trace_goal_choice
+    rows: List[Dict[str, Any]] = []
+    current: List[Any] = []
+
+    def evaluating(state: Any, entity: Any, *args: Any, **kwargs: Any) -> Any:
+        current[:] = [state, entity]
+        return evaluate(state, entity, *args, **kwargs)
+
+    def tracing(entity_id: int, tick: int, scores: Any, winner: Any) -> None:
+        if winner is not None and str(getattr(winner.kind, "value", winner.kind)) == "resolve_blocker":
+            rows.append(_blocker_win(current[0], current[1], str(winner.target_id)))
+        trace(entity_id, tick, scores, winner)
+
+    try:
+        system.evaluate_strategic_intent = staticmethod(evaluating)
+        module._trace_goal_choice = tracing
+        yield rows
+    finally:
+        system.evaluate_strategic_intent = saved
+        module._trace_goal_choice = trace
+
+
 class GoalCounts:
     """Per (tick, body): goal passes through the suspension-expiry entry, goal bodies run through ``evaluate_strategic_intent``, and ``decide()`` calls."""
 

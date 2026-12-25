@@ -21,6 +21,7 @@ TOWN_WORK = ("worker", "merchant", "blacksmith")
 FIGHTING_WORK = ("guard", "scout", "hero")
 NOT_TOWN = ("goblin", "bandit", "orc", "raider")  # their scouts and guards are not town bodies
 STORY_ROWS = 25
+TRACE_FILE = "goal_choice_trace.jsonl"  # the run's copy in its out folder
 
 
 def kind_label(body: Dict[str, Any]) -> str:
@@ -49,6 +50,7 @@ class KindGoals:
         self.winners: Dict[str, List[float]] = defaultdict(list)
         self.no_winner = 0
         self.gaps: List[float] = []
+        self.runners: Dict[str, Dict[str, List[float]]] = defaultdict(lambda: defaultdict(list))  # winner -> runner-up -> its scores
         self.best_by_body: Dict[int, List[float]] = defaultdict(list)
 
     def add(self, row: Dict[str, Any]) -> None:
@@ -58,6 +60,10 @@ class KindGoals:
             self.no_winner += 1
         else:
             self.winners[winner["kind"]].append(winner["utility"])
+            # Candidates are in rank order: the first one that is not the winner. It can outrank the winner (no target).
+            second = next((c for c in row["candidates"] if c != winner), None)
+            if second is not None:
+                self.runners[winner["kind"]][second["kind"]].append(second["utility"])
         scores = sorted((c["utility"] for c in row["candidates"]), reverse=True)
         if not scores:
             self.no_candidate += 1
@@ -127,6 +133,41 @@ def render_goals(run: Dict[str, Any], goals: Dict[str, KindGoals], rates: Dict[s
         decide = r["decide_calls"] if run.get("has_decide") else "no decide() on this tree"
         lines.append(f"| {kind} | {r['bodies']:.0f} | {r['alive_ticks']:.0f} | {r['expiry_passes']:.0f} | {r['evaluate_calls']:.0f} |"
                      f" {r['evaluate_calls'] - r['trace_rows']:.0f} | {decide} | {per:.2f} |")
+    return "\n".join(lines) + "\n"
+
+
+def render_runners(goals: Dict[str, KindGoals]) -> str:
+    """Per body kind and winning goal: which goal came next (highest listed candidate other than the winner), how often and at what score."""
+    lines = ["", "## Runner-up goals"]
+    for kind in sorted(goals):
+        g = goals[kind]
+        lines += ["", f"### {kind}", "", "| winner | runner-up | share of the winner's passes | runner-up score |", "|---|---|---|---|"]
+        for name, won in sorted(g.winners.items(), key=lambda kv: -len(kv[1])):
+            runners = g.runners.get(name, {})
+            lines += [f"| {name} | {second} | {_share(len(s), len(won))} | {quantiles(s)} |" for second, s in sorted(runners.items(), key=lambda kv: -len(kv[1]))]
+            alone = len(won) - sum(len(s) for s in runners.values())
+            if alone:
+                lines.append(f"| {name} | none above zero | {_share(alone, len(won))} | n=0 |")
+    return "\n".join(lines) + "\n"
+
+
+def render_blockers(wins: Sequence[Dict[str, Any]], bodies: Dict[str, Dict[str, Any]]) -> str:
+    by_kind: Dict[str, Counter] = defaultdict(Counter)
+    for win in wins:
+        body = bodies.get(str(win["id"]))
+        by_kind["unknown" if body is None else kind_label(body)][(win["blocker_kind"], win["subject"], win["project"])] += 1
+    lines = ["", "## What resolve_blocker won for"]
+    for kind, counts in sorted(by_kind.items()):
+        lines += ["", f"### {kind}", "", "| blocker kind | subject | project held | passes |", "|---|---|---|---|"]
+        lines += [f"| {blocker} | {subject} | {project or 'none'} | {n} |" for (blocker, subject, project), n in counts.most_common()]
+    return "\n".join(lines) + "\n"
+
+
+def render_shared_tiles(moments: Dict[str, List[Dict[str, Any]]]) -> str:
+    lines = ["", "## Tiles shared by two or more objects, per saved moment"]
+    for tick, tiles in sorted(moments.items(), key=lambda kv: int(kv[0])):
+        held = "; ".join(f"{tuple(t['tile'])}: " + ", ".join(f"{kind} {i}" for kind, i in t["occupants"]) for t in tiles)
+        lines.append(f"- tick {tick}: {held or 'none'}")
     return "\n".join(lines) + "\n"
 
 
@@ -201,13 +242,15 @@ def goals_command(args: argparse.Namespace) -> int:
     rows_by_body: Counter = Counter()
 
     def rows() -> Iterable[Dict[str, Any]]:
-        for row in _read_jsonl(Path(run["trace"])):
+        for row in _read_jsonl(run_dir / TRACE_FILE):
             rows_by_body[str(row["entity_id"])] += 1
             yield row
 
     goals = collect_goals(rows(), bodies)
     passes = json.loads((run_dir / "passes.json").read_text(encoding="utf-8"))
-    Path(args.out).write_text(render_goals(run, goals, think_rates(passes, bodies, rows_by_body)), encoding="utf-8")
+    wins, tiles = (json.loads((run_dir / name).read_text(encoding="utf-8")) for name in ("blocker_wins.json", "shared_tiles.json"))
+    text = render_goals(run, goals, think_rates(passes, bodies, rows_by_body)) + render_runners(goals) + render_blockers(wins, bodies) + render_shared_tiles(tiles)
+    Path(args.out).write_text(text, encoding="utf-8")
     return 0
 
 
@@ -217,7 +260,7 @@ def lives_command(args: argparse.Namespace) -> int:
     choices: Dict[str, Counter] = defaultdict(Counter)
     scores: Dict[str, Dict[str, List[float]]] = defaultdict(lambda: defaultdict(list))
     rows_by_body: Counter = Counter()
-    for row in _read_jsonl(Path(run["trace"])):
+    for row in _read_jsonl(run_dir / TRACE_FILE):
         body_id = str(row["entity_id"])
         rows_by_body[body_id] += 1
         if row["winner"] is not None:
