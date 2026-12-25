@@ -249,7 +249,7 @@ def _answers(  # noqa: PLR0913 -- the decision's inputs
     rules = decision_settings()
     bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, reading, defence, chosen, rules), rules)
     if defence is not None and bids.chance_to_get_away == 0.0 and not _cornered_by(entity, state, defence):
-        # With no way to get away the body turns only on a threat engaged with it and in reach: any other gets no share of the danger.
+        # With no way to get away the body turns only on a threat engaged with it, at whatever distance: any other gets no share of the danger.
         bids = answer_bids(0.0, body, _strike_inputs(entity, reading, defence, chosen, rules), rules)
     proposals: List[Proposal] = [_flight_proposal(fled, reading.total, bids)] if fled else []
     if defence is not None:
@@ -332,7 +332,7 @@ def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
 
 
 def _cornered_by(entity: "EntityState", state: "AuthoritativeState", candidate: _Candidate) -> bool:
-    return candidate.standing is ThreatStanding.ENGAGED and in_swing_reach(state, entity, candidate.body)
+    return candidate.standing is ThreatStanding.ENGAGED
 
 
 def _one_blow_from_death(entity: "EntityState", reading: DangerReading, target_id: int) -> bool:
