@@ -58,10 +58,24 @@ def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
         {"cannot_win_factor": -0.1},
         {"relation_factor": {"same_faction": 1.0, "trusted": 0.8, "other": 0.3}},
         {"relation_factor": {"same_faction": 1.2, "trusted": 0.8, "other": 0.3, "hostile": 0.0}},
+        {"life_stage_answer_factor": {"CHILD": 0.0, "ADULT": 1.0}},
+        {"life_stage_answer_factor": {"CHILD": 0.0, "ADULT": 1.0, "ELDER": 1.5}},
     ],
 )
 def test_a_value_outside_the_schema_is_refused_and_there_is_no_silent_default(tmp_path, values):
     repo, report = _load(_content_with(tmp_path, **values))
+    assert FILE in report.schema_errors
+    with pytest.raises(DangerSettingsError, match="danger_settings.yaml"):
+        danger_settings(repo)
+
+
+def test_a_record_with_no_life_stage_factor_is_refused(tmp_path):
+    root = _content_with(tmp_path)
+    path = root / FILE
+    records = yaml.safe_load(path.read_text())
+    del records[0]["life_stage_answer_factor"]
+    path.write_text(yaml.safe_dump(records))
+    repo, report = _load(root)
     assert FILE in report.schema_errors
     with pytest.raises(DangerSettingsError, match="danger_settings.yaml"):
         danger_settings(repo)
