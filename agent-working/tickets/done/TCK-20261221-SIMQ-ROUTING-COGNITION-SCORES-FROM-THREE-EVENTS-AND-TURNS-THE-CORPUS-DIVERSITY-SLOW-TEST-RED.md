@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED
-phase: open
+phase: done
 date: 2026-12-21
 tags: [simulation-quality, corpus, regression]
 ---
@@ -15,7 +15,7 @@ tags: [simulation-quality, corpus, regression]
 SimQ: simq_routing_test seed 42 COGNITION scores from 2-3 events and turns test_corpus_diversity red on main
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -80,9 +80,12 @@ Bisect the cell, set one edge rule for all pillars, then re-anchor or fix the sc
 Revert the PR. The anchors and scorer return to their current state.
 
 ## Implementation Notes
+Closed by the deletion of the slow score tests (TCK-20261225-THE-SLOW-TESTS-THAT-COMPARE-A-SCORE-GRADE-WITH-ITS-PIN-ARE-DELETED, owner #1093 8052442722 point 2), as agreed by this ticket's owner rpg-planner on 2026-12-25.
 
 ## Test Summary
+No test was fixed: the two red tests of this ticket were deleted, with their known-red entries and the exemption pin.
 
 ## Files Changed
 
 ## Completion Summary
+Removing the two guards is the outcome Scope 4 allows. Not done: the first merge that moved the score was not searched for (criterion 1), and the `min_events` question is not answered (criterion 2). That question is now one line in TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN. Criterion 3 no longer applies. The routing cognition pins are unchanged and the SimQ nightly still compares them.
