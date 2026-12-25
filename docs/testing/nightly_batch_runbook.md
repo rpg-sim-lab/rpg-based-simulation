@@ -40,6 +40,19 @@ since the last completed batch.
 `known_losses` in the config names losses already on record, with their tickets or the reason there is none. They are listed in the report and
 change nothing else. File no new balance ticket for them.
 
+## Land and towns
+
+Each cell's `land_towns` block holds three numbers from 0 to 100 against the start of the run, listed and never an alarm. The settings are
+`land_towns` in the config.
+
+- `resources`: how full the places are over the last day, as a share of the start. Food places and material places are read apart and the lower
+  one counts. Places that appear during the run count.
+- `livable_land`: the share of the land, by region area, whose danger grew by no more than the smallest change.
+- `working_buildings`: of the buildings that worked at the start, the share not closed at every reading of the last day and not wrecked.
+
+A number that nothing in the world can carry is left out and `counts` says why; a run that cannot be read is `not_read`. The values are carried
+forward from the replay and must equal the run's final state. That catches a stream that is missing or wrong at the end, not every missed change.
+
 ## The added checks
 
 - `known_rule_breaks: {world: {V6: TCK-...}}` names an open ticket given by rpg-planner. It starts empty.
