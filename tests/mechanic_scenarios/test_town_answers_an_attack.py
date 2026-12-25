@@ -99,15 +99,21 @@ def test_guards_in_earshot_answer_the_attack_and_close_on_it_and_a_far_one_does_
 
 
 def _region_world():
-    """The same fight in a real town region: sandbox_world's compiled regions and tiles, its bodies replaced by five built bodies on the open row y=25."""
+    """The same fight in a real town region: sandbox_world's compiled regions and tiles, its bodies replaced by five built bodies on the open row y=25. The orc and the
+    shopkeeper are walled in side by side, so that where the blows land does not depend on how a body flees."""
     spec, context = WorldRepository("data/worlds").load_world_with_context("sandbox_world")
     state, _report = WorldCompiler.compile(spec, SEED, context=context)
-    placed = {ATTACKER: (18, 25), SHOPKEEPER: (19, 25), NEAR: (31, 25), MID: (34, 25), FAR: (40, 10)}
-    assert set(placed.values()) <= state.town_tiles - state.blocked_tiles, "the scene must stand on open town tiles"
+    placed = {ATTACKER: (19, 25), SHOPKEEPER: (20, 25), NEAR: (31, 25), MID: (34, 25), FAR: (40, 10)}
+    walls = {(18, 25), (19, 24), (19, 26), (20, 24), (20, 26), (21, 25)}
+    assert set(placed.values()) | walls <= state.town_tiles - state.blocked_tiles, "the scene, walls included, must stand on open town tiles"
+    assert not walls & set(placed.values()), "no body may stand on a wall"
+    for i, other in ((ATTACKER, SHOPKEEPER), (SHOPKEEPER, ATTACKER)):
+        x, y = placed[i]
+        assert {(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)} <= walls | {placed[other]}, "neither of the two may be able to step away"
     kinds = {ATTACKER: "orc_brute", SHOPKEEPER: "village_worker", NEAR: "frontier_guard", MID: "frontier_guard", FAR: "frontier_guard"}
     bodies = {i: ArchetypeEntityFactory().build_entity(i, resolved_archetype_to_contract(EntityArchetypeResolver(get_catalog()).resolve(kinds[i])),
                                                       EntitySpawnContext(position=(float(x), float(y))), SEED) for i, (x, y) in placed.items()}
-    return dataclasses.replace(state, entities=bodies, tick=1, world_time=1200, groups={}, camps={}, home_storage={}, town_entity_ids=set(placed),
+    return dataclasses.replace(state, entities=bodies, blocked_tiles=state.blocked_tiles | walls, tick=1, world_time=1200, groups={}, camps={}, home_storage={}, town_entity_ids=set(placed),
                                pending_information_responses=[], pending_self_model_information_events=[], _spatial_grid_cache=None,
                                _readonly_cache=None, _readonly_entities_cache=None, _region_list_cache=None, _occupancy_map_cache=None)
 

@@ -63,6 +63,7 @@ rows:
 - {file: src/core/faction_thresholds.py, symbol: DEFEND_BORDER_TENSION, value: 0.5, count: 1, class: unruled}
 - {file: src/core/giveup_records.py, symbol: GIVEUP_NEAR_RADIUS, value: 1, count: 1, class: unruled}
 - {file: src/core/giveup_records.py, symbol: GIVEUP_RECORDS_CAP, value: 4, count: 1, class: unruled}
+- {file: src/core/inventory.py, symbol: WEIGHT_TOLERANCE, value: 1.0e-06, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice"}
 - {file: src/core/need_lines.py, symbol: SLEEP_LINE, value: 98.0, count: 1, class: unruled}
 - {file: src/core/need_lines.py, symbol: STARVING_LINE, value: 95.0, count: 1, class: unruled}
 - {file: src/core/need_lines.py, symbol: WEAKENED_LINE, value: 85.0, count: 1, class: unruled}
@@ -367,8 +368,8 @@ rows:
 - {file: src/systems/strategic_systems/blocker_lifecycle.py, symbol: infer_blockers, value: 5, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/detour.py, symbol: DetourSuggestionSystem.suggest_detours, value: 3, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/detour.py, symbol: DetourSuggestionSystem.suppress_exhausted_leads, value: 3, count: 1, class: unruled}
-- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent, value: 20.0, count: 1, class: unruled}
-- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent, value: 50.0, count: 3, class: unruled}
+- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 20.0, count: 1, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
+- {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem._evaluate_strategic_intent, value: 50.0, count: 3, class: unruled, renamed_from: {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.evaluate_strategic_intent}}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: StrategicIntelligenceSystem.process_project_outcome, value: 15.0, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: _ADVENTURE_ROUTE_SCORE_MAX, value: 2.9, count: 1, class: unruled}
 - {file: src/systems/strategic_systems/intelligence.py, symbol: _COMMITTED_INTENTION_BASE_UTILITY, value: 50.0, count: 1, class: unruled}

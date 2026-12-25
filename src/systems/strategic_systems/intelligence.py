@@ -14,7 +14,7 @@ Covers:
 """
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Optional, Any, TYPE_CHECKING
+from typing import Dict, List, Optional, Any, Tuple, TYPE_CHECKING
 import ast
 import logging
 from src.core.cognition import known_place
@@ -104,7 +104,7 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction, is_rest_here
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction, is_rest_here, live_current_score, LiveScore
 )
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
 from src.core.lodging_rules import is_lodged, is_lodged_stayer
@@ -130,8 +130,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, closing_reading, contract_project_id
-from src.systems.strategic_systems.work_queue import StrategicWorkQueue
-from src.systems.strategic_systems.work_queue import sights_a_fight, weighs_now
+from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 from src.systems.strategic_systems.town_targeting import nearest_town_tile
@@ -229,7 +228,7 @@ class StrategicIntelligenceSystem:
     def fused_strategic_pass(
         state: AuthoritativeState,
         update: StateUpdate,
-        cadence: SystemCadence = None
+        cadence: SystemCadence = None, woken: frozenset[int] = frozenset()
     ) -> StateUpdate:
         """
         Fused pass for strategic intelligence (Blockers, Concerns, Intents).
@@ -260,7 +259,7 @@ class StrategicIntelligenceSystem:
             state, update, get_dirty_set(update), 
             budget=policy.strategic_budget, 
             sweep_interval=policy.background_sweep_interval,
-            due_cadence=cad_val
+            due_cadence=cad_val, woken=woken
         )
         for e_id in candidate_ids:
             entity = state.entities[e_id]
@@ -278,7 +277,7 @@ class StrategicIntelligenceSystem:
                 pending_inventory = InventoryService.apply_update(entity.inventory, ent_upd.inventory)
             
             eval_concerns = should_run(state.tick, e_id, cadence.concern_evaluation)
-            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or weighs_now(entity, state.tick) or sights_a_fight(entity, state, update.current_policy_set)
+            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or weighs_now(entity, state.tick, woken) or sights_a_fight(entity, state, update.current_policy_set)
             
             if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads and not entity.navigation.giveup_records:  # F2 v2.2a C(a): a pending give-up record takes the slow pass (the one consume site)
                 nav_changed = False
@@ -1007,15 +1006,15 @@ class StrategicIntelligenceSystem:
         )
 
     @staticmethod
-    def evaluate_strategic_intent(
-        state: AuthoritativeState,
-        entity: EntityState,
-        force: bool = False,
-        cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None
-    ) -> StrategicUpdate:
-        """
-        Produce a collection of strategic intent updates for the next tick.
-        """
+    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None) -> StrategicUpdate:
+        """The next tick's strategic intent, with the current goal project's live score on whatever the pass returns."""
+        scored: List[LiveScore] = []
+        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, cadence, (policy, scored))
+        return update.with_project_score(live_current_score(entity, scored))
+
+    @staticmethod
+    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, cadence: SystemCadence | None, pass_io: Tuple[GovernorPolicy | None, List[LiveScore]]) -> StrategicUpdate:
+        policy, scored = pass_io   # the tick's policy read, and the live scores the caller stamps
         # Phase 5: Bounded frequency and early exit (Hardening)
         if not entity.lifecycle.active or not entity.combat.alive:
             return StrategicUpdate()
@@ -1324,6 +1323,7 @@ class StrategicIntelligenceSystem:
                     )]
 
         modified_scores = _rank_tier5_candidates(entity, state, all_scores)
+        scored.extend(modified_scores)
         
         best_candidate = None
         for g_score in modified_scores:

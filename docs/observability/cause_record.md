@@ -77,6 +77,7 @@ JSON lines with sorted keys, in tick order, then row type, then entity id. Only 
 - The kernel calls the recorder's observe step once per tick, before its OFF return; with the switch off that is one `None` check. No ceiling was raised.
 - Engine reads (what a body remembers, whether a corpse is refused, the true ways to eat) live in one observer-only module beside the goals, take the state **before** the tick and the body as it was there, never the live state, and draw no randomness. A static test (C4) checks that no module under the AI packages imports it.
 - Shared rules are moved, not copied: the "what left a stack" and attack predicates now live in one place that the run ledger and the record both call, so the record's attack rows are the gate's rows by construction.
+- The file writer (bounded queue, drain worker, footer at close) and the death logic are shared with the review record: `src/observability/row_file.py` and `death_fact`/`removal_fact` in `tick_facts.py` (see `review_record.md`).
 - An architecture test checks that the recorder is an observer: it writes no field of any state.
 
 ## Reading it

@@ -73,6 +73,8 @@ def rest_in_place_update(
     state: AuthoritativeState, entity: EntityState, hostiles: Sequence[EntityState]
 ) -> Optional[EntityUpdate]:
     """A rest-where-you-stand update for a fatigue project that cannot reach a bed in time, or None to decide as usual."""
+    if entity.navigation.lodged_in is not None:  # it already lies in a bed: a fresh in-place rest would replace the rest that bed was granted for
+        return None
     has_project, target = _fatigue_target(state, entity)
     if not has_project or is_rested_enough(entity.biological.sleep_debt):  # a sleep already chosen rests to the end
         return None

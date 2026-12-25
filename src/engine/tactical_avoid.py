@@ -34,7 +34,7 @@ def classify_neighbours(
     entity: "EntityState", neighbors: Sequence["EntityState"], source: Tuple[str, str], state: "JudgementContext",
     perceived: Optional["UncappedPerceived"] = None,
 ) -> Neighbourhood:
-    """Sorts ``neighbors`` by ``hostility.relation``: FACTION_HOSTILE and PREDATION are attack targets; THREATENING and WARY are avoided and
+    """Sorts ``neighbors`` by ``hostility.relation``: FACTION_HOSTILE, PREDATION and SIDE_ATTACKER are attack targets; THREATENING and WARY are avoided and
     never enter the hostile list (a plant-eater must never treat a wolf as an engagement target)."""
     hood = Neighbourhood([], [], [], {})
     for n in neighbors:

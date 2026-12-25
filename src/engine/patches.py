@@ -6,6 +6,7 @@ from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 from src.core.approach_memory import approach_after
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
+from src.core.strategic import with_project_scores
 from src.core.navigation_experience import with_navigation_experience
 
 if TYPE_CHECKING:
@@ -579,6 +580,7 @@ class StrategicPatch(ComponentPatch):
             nl = merge_dict(new_strat.leads, u_strat.leads_add_or_update, u_strat.leads_remove)
             nd = merge_dict(new_strat.directives, u_strat.directives_add_or_update, u_strat.directives_remove)
             np = merge_dict(new_strat.projects, u_strat.projects_add_or_update, u_strat.projects_remove)
+            np = with_project_scores(np, u_strat.project_scores_set, replace)
             nc = merge_dict(new_strat.concerns, u_strat.concerns_add_or_update, u_strat.concerns_remove)
             ncz = merge_dict(new_strat.candidate_zones, u_strat.candidate_zones_add_or_update, u_strat.candidate_zones_remove)
             nh = merge_dict(new_strat.hypotheses, u_strat.hypotheses_add_or_update, u_strat.hypotheses_remove)
