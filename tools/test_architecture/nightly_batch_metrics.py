@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Tuple
 
@@ -185,6 +186,11 @@ def compute(run_artifacts: Any) -> List[Dict[str, Any]]:
     cell["hard_rules"] = hard_rules(run_artifacts)
     cell["repeated_moves"] = nightly_batch_repeat.repeated_moves(run_artifacts)
     cell["ticks"] = run_artifacts.ticks
+    stats = getattr(run_artifacts, "event_stats", None)
+    if stats:  # without them the cell has no "events" and every watch line reads "not read" for it
+        cell["events"] = dict(sorted(stats["by_type"].items()))
+        cell["rows"] = dict(sorted(Counter(row["type"] for row in record.rows).items()))
+        cell["events_lost"] = {"shed": stats["shed"], "queue": stats["queue"]}
     cell["compute_seconds"] = round(time.perf_counter() - started, 3)
     return [cell]
 

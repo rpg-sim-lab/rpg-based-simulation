@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3f796a6de2fbe34622ebb885fe3a8ef6b109ae66",
+  "close_ts": "2026-12-24T12:05:58Z",
+  "closure_id": "TCK-20261224-THE-GATE-REPORT-AND-THE-DAILY-BATCH-READ-THE-MISSING-TICKS-OF-A-REPLAY#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-7780a0665fbc4f5f",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261224-THE-GATE-REPORT-AND-THE-DAILY-BATCH-READ-THE-MISSING-TICKS-OF-A-REPLAY",
+    "claude-TCK-20261224-THE-GATE-REPORT-AND-THE-DAILY-BATCH-READ-THE-MISSING-TICKS-OF-A-REPLAY-1798113956543"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8cf1ba8b-596a-47a0-845a-43ebaeaef98c": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "8cf1ba8b-596a-47a0-845a-43ebaeaef98c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-GATE-REPORT-AND-THE-DAILY-BATCH-READ-THE-MISSING-TICKS-OF-A-REPLAY",
+  "tier": "hotfix",
+  "writer": "hand"
+}

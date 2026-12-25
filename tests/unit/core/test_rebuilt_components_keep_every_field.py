@@ -22,11 +22,6 @@ from src.core.state import (
 )
 from src.engine.apply import ApplyPath
 
-# The read-only view empties status effects on purpose when wounds or scars are still lists:
-# TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW.
-_DROPPED_ON_PURPOSE = {(CombatComponent, "status_effects")}
-
-
 def _names(cls) -> list[str]:
     return [f.name for f in fields(cls) if f.init and not f.name.startswith("_")]
 
@@ -60,7 +55,7 @@ def _plain(value):
 def _assert_kept(before, after, replaced: tuple[str, ...] = ()) -> None:
     cls = type(before)
     lost = [name for name in _names(cls)
-            if name not in replaced and (cls, name) not in _DROPPED_ON_PURPOSE and _plain(getattr(after, name)) != _plain(getattr(before, name))]
+            if name not in replaced and _plain(getattr(after, name)) != _plain(getattr(before, name))]
     assert not lost, f"{cls.__name__} rebuild loses {lost}"
 
 

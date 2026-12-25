@@ -29,6 +29,7 @@ import math
 import os
 import sys
 import time
+import uuid
 from collections import Counter
 from pathlib import Path
 from typing import Any, Optional
@@ -143,7 +144,10 @@ def _run_kernel_for_analysis(
         existing.update(combined)
         state = dc_replace(state, feature_flags=existing)
 
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=rng, flags={"no_frame_pacing": True})
+    # A unique run id per call, as in tools/calibrate_simq.py: the returned run_dir is under data/runs/<run_id>, and two same-seed runs starting within one
+    # second would share the Kernel's default id.
+    unique_run_id = f"{world}_{seed}_{ticks}_{os.getpid()}_{uuid.uuid4().hex[:8]}"
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=rng, flags={"no_frame_pacing": True}, run_id=unique_run_id)
     run_id = getattr(kernel, "_run_id", None)
     for _ in range(ticks):
         kernel.tick_once()

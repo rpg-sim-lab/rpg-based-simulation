@@ -120,6 +120,7 @@ def test_the_summary_counts_ticks_where_replay_was_not_allowed() -> None:
     assert common.replay_summary({"ticks": ticks}) is None  # a run without --replay records nothing
 
 
+@pytest.mark.real_data_runs  # checks data/runs/<its own patched id> for replay chunks, so the kernel must write there
 def test_a_tiny_replay_run_records_the_policy_the_stats_and_writes_only_under_the_given_directory(tmp_path, monkeypatch) -> None:
     from src.engine import kernel as kernel_module
 

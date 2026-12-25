@@ -39,6 +39,8 @@ here -- see delivery_process.md's PR Lifecycle step 3.
 
 ## Review notes
 <!-- the only hand-written section: what the user should look at first, and
-     any judgement call made that they may want to reverse -->
+     any judgement call made that they may want to reverse.
+     A PR that changes game behaviour can add, as a plain line (the bracket part is optional):
+     Watch: <what a full world should show>. Wrong if: <what would be wrong> [count=<event>; wrong=<event>] -->
 
 Closes: TCK-…
