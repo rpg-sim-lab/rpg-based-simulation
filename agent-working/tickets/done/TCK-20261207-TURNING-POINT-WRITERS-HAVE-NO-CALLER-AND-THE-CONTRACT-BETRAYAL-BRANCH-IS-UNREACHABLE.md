@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-TURNING-POINT-WRITERS-HAVE-NO-CALLER-AND-THE-CONTRACT-BETRAYAL-BRANCH-IS-UNREACHABLE
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 process_project_outcome and record_turning_point have no caller, and the contract betrayal branch can never run
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -79,7 +79,24 @@ Revert the fix commit.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261207-COGNITION-C5A-TURNING-POINTS-RESHAPE-THE-SELF-MODEL-AND-AMBITIONS, which carries what is left: confirm the zero count of turning-point writes from a real run, rewrite the writers under the recorded ruling, and test the contract-betrayal branch or remove it. Evidence for the merge: Owner's verdict rewrites these unused turning-point writers inside the turning-points slice (#1093 8026826158). Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261207-TURNING-POINT-WRITERS-HAVE-NO-CALLER-AND-THE-CONTRACT-BETRAYAL-BRANCH-IS-UNREACHABLE: merge into TCK-20261207-COGNITION-C5A-TURNING-POINTS-RESHAPE-THE-SELF-MODEL-AND-AMBITIONS
+```
