@@ -489,7 +489,6 @@ class ResourceTransactionResolver:
             if target_inventory.gold < intent.gold_cost:
                 return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_GOLD)
             
-            from src.core.updates import BuildingUpdate
             return TransactionResult(
                 accepted=True,
                 inventory_update=InventoryUpdate(

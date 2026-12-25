@@ -6,7 +6,7 @@ A body is a body: any death leaves its meat, whatever the cause. The meat is a t
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, List, Optional
+from typing import TYPE_CHECKING, Callable, List, Optional, Tuple
 
 from src.core.inventory import what_fits
 from src.core.items import ItemRegistry
@@ -62,7 +62,7 @@ def corpse_offer(taker: "EntityState", state: "AuthoritativeState", corpse: "Cor
         return None
     species = species_of(taker)
 
-    def rank(stack: ItemStack):
+    def rank(stack: ItemStack) -> Tuple[bool, int, str]:
         defn = ItemRegistry.get(stack.item_id)
         kind = defn.kind if defn is not None else ItemKind.OTHER
         return (not kind_can_eat_item(species, stack.item_id), _TAKE_ORDER.index(kind), stack.item_id)

@@ -61,6 +61,8 @@ Chests and ground items keep their rule. No prices, bag sizes or new items.
 - TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH (the fitting function; lands first)
 - TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE (`can_take`; lands first)
 
+overlap scan: 1 hits, none duplicate (TCK-20261031-EPIC-AI-FIRST-SDLC-EVOLUTION is process work, unrelated to looting)
+
 ## Related Docs
 docs/mechanics/03_economic_laws.md (3.2, Looting)
 
@@ -87,9 +89,17 @@ The offer from a corpse is the part that fits, by unit; the transfer debits the 
 Revert the commit.
 
 ## Implementation Notes
+- `what_fits` moved to `core/inventory.py`; `corpse_offer` in `engine/carcass.py`; the resolver takes the smallest of what the body holds by then, what was asked and what fits.
+- Two takers on one tick share a body: the resolver reads the body as earlier transfers left it, and an emptying take drops the part-left copy so the apply step cannot put it back. A body taken whole stays locked.
+- #1347's tile-offer rows gave their corpse 3 coin by default; where they mean "nothing to take" they now say `gold=0`, and one row covers the coin case.
 
 ## Test Summary
+- Kernel scenario `tests/mechanic_scenarios/test_a_looter_takes_what_fits.py`: a human and a wolf, control all-or-nothing, no channel on the rest for 50 ticks.
+- Unit `tests/unit/resource/test_a_looter_takes_what_fits.py`.
+- unit engine, resource, ai, observability; architecture; mechanic scenarios: 5809 passed, 2 failed. `_makes_body` allowlist entry missing (goods branch, not this change); `test_recipe_learned_fires_through_real_kernel_tick_once` fails only under `-n 4` in one run and passes alone.
+- `codebase.health check`: OK.
 
 ## Files Changed
+src/core/{conservation,inventory}.py; src/engine/{carcass,economy,interaction}.py; src/ai/goals/food_observation.py; docs ch03 3.2 and known_limitations; the two new test files; two older test files.
 
 ## Completion Summary

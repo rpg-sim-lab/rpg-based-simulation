@@ -2,7 +2,7 @@
 # Compliance IDs: TOWN-079, TOWN-080, TOWN-081
 from __future__ import annotations
 from dataclasses import replace
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from src.core.state import (
     InventoryComponent, ItemStack, EntityState, EquipSlot, AuthoritativeState,
     ItemInstance, AcquiredMethod,
