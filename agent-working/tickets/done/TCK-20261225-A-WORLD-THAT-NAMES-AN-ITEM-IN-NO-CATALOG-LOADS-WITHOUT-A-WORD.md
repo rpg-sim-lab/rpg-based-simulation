@@ -27,7 +27,7 @@ bug
 P3
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 7; src small; layers 2
@@ -53,7 +53,7 @@ Since #1347 a tile offers a body the first thing it can take, so a node, ground 
 - `docs/content/pipeline_contract.md` (catalog validation)
 
 ## Related Stored Artifacts
-None (hotfix).
+`agent-working/stored_artifacts/TCK-20261225-A-WORLD-THAT-NAMES-AN-ITEM-IN-NO-CATALOG-LOADS-WITHOUT-A-WORD/`
 
 ## Related Code Areas
 - `src/worldbuilding/validator.py`, `src/worldbuilding/compiler.py`, `src/testing/scenario_runner.py`
@@ -65,7 +65,7 @@ None (hotfix).
 None: a check at load.
 
 ## Problem
-`src/core/inventory.py` refuses an unknown item id, and since #1347 the tile picker passes over it without counting it.
+`src/core/inventory.py:146` rejects an unknown item id, and since #1347 the tile picker passes over it without counting it.
 
 ## Approach
 One check on the yield the compiler settles on (profile, registry or resource type), once per node, with the picker's own unknown-id predicate; `refuse_unknown_yield` in the world validator raises `InvalidWorldSpecError`. Agreed with rpg-planner-ubuntu. Not in the catalog validator, which sees no world and so not the fallback.
