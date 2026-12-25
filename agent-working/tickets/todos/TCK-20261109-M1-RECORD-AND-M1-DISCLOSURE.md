@@ -73,6 +73,7 @@ tools/test_architecture/ (gate), SimQ anchors
 - Owner-level choices are asked when the milestone starts, not guessed here.
 
 ## Implementation Notes
+- 2026-12-25, OWNER (#1093 8061810744): milestone 1 may close with three goals listed as not met and finished later: (1) the true-map place lookups that TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES removes (15 sites, 9 after #1365); (2) the name-switch allow-list rows, 85 beyond the monster pairs; (3) the red gate report (#1097) and its out-of-date reference. No gate rule, known entry or test changes with this.
 - 2026-12-24 (rpg-planner): milestone pass for divergences and the parity ledger: add the Bug Fix entry for `decision_diverged_by_belief` firing once per episode (#645; TCK-20261014-INFORMATION-DIVERGENCE-EVENT-FIRES-ON-ENTERING-THE-DIVERGED-STATE-NOT-EVERY-UPDATE) and touch its ledger row.
 - 2026-12-24 (rpg-planner), owner #1093 8024823309: milestone 1 closes when its remaining code is merged or moved out, and items without a measurement are listed here as known gaps. Known gap so far: stage 8e, moved to after milestone 1 (TCK-20261224-ITEM-8-STAGE-8E-THE-HERO-GUILD-FACTION-IS-DELETED-ONCE-NOTHING-READS-IT).
 - 2026-12-24 (rpg-planner), more known gaps, from item 6 stage R3 (TCK-20261109-M1-RETIRE-ROLE-KIND-AND-FACTION-NAME-BRANCHES-IN-STAGES): rows R3-16, R3-25, U-05, U-06, U-07, U-08, U-11 still read a role or occupation name, and EntityRole.HERO still exists.
