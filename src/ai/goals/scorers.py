@@ -25,7 +25,7 @@ from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
-from src.engine.hostility import is_engaged
+from src.engine.hostility import Relation, is_engaged, relation
 from src.engine.known_places import CLASS_NODE, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,
@@ -225,22 +225,28 @@ class CombatEngageScorer(GoalScorer):
         # The objective this scorer creates ends when its target leaves this same radius
         # (entity_target_outcome), so both read one named constant.
         neighbors = perceived_neighbours(entity, state, ENTITY_TARGET_PERCEPTION_RADIUS)
-        # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
-        # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
-        # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
-        # The pair's REAL engagement, as tactics reads it: a contextual enemy is one in a fight or within 5 tiles,
-        # so nobody walks over to start a fight with it (divergence 2.293). Noticing danger stays wide on purpose.
-        ex, ey = entity.navigation.position
-        hostiles = [
-            n for n in neighbors
-            if n.combat.alive and are_entities_hostile(entity, n, RelationContext(
-                distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
-                combat_engaged=is_engaged(entity, n, state.tick)))
-        ]
+        hostiles = _bodies_it_may_fight(entity, state, neighbors)
         
         base = _engage_base(entity)
         worth = nearest_worth_engaging(entity, hostiles, state, reading)
         return _seen_or_reported(entity, state, _seen_engage(entity, base, [] if worth is None else [worth]), neighbors, reading)
+
+
+def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
+    """The living perceived bodies the engage goal weighs: the catalog hostiles, and a body ``relation`` calls SIDE_ATTACKER (it attacked the
+    subject's own side and the subject can overcome it; the one reading tactics fights on)."""
+    # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
+    # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
+    # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
+    # The pair's REAL engagement, as tactics reads it: a contextual enemy is one in a fight or within 5 tiles,
+    # so nobody walks over to start a fight with it (divergence 2.293). Noticing danger stays wide on purpose.
+    ex, ey = entity.navigation.position
+    return [
+        n for n in neighbors
+        if n.combat.alive and (are_entities_hostile(entity, n, RelationContext(
+            distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
+            combat_engaged=is_engaged(entity, n, state.tick))) or relation(entity, n, state=state) is Relation.SIDE_ATTACKER)
+    ]
 
 
 def _engage_base(entity: EntityState) -> float:
