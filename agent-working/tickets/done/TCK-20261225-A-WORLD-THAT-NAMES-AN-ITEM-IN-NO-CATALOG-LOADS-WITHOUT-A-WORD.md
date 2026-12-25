@@ -80,7 +80,7 @@ The refusal lives in the world validator, not the compiler: the compiler module 
 New: a profile yield and a resource-type fallback in no catalog are each refused, naming world, resource and id (replaces the test that expected an unknown kind to compile). Every shipped world compiles (existing corpus test). Worldbuilding and worldassembly without slow tests, and 16 other resource-declaring test files (105 passed): green. Slow worldbuilding and worldassembly: 30 passed, 5 failed (4 grade_stability score drifts, 1 resource time limit) and 1 teardown thread-leak error; none mentions the refusal, compiled output is unchanged for an accepted world; not rerun on main.
 
 ## Files Changed
-`src/worldbuilding/validator.py`, `src/worldbuilding/compiler.py`, `src/testing/scenario_runner.py` (`wood_log` to `wood`), `docs/mechanics/06_worldbuilding_foundation.md`, three test files under `tests/unit/worldbuilding/` (invented `ore` yields now `iron_ore`).
+`src/worldbuilding/validator.py`, `src/worldbuilding/compiler.py`, `src/testing/scenario_runner.py` (`wood_log` to `wood`), `docs/mechanics/06_worldbuilding_foundation.md`, three test files under `tests/unit/worldbuilding/` and `tests/integration/lab/test_scenario_lab_single_run_flow.py` (invented `ore` yields now `iron_ore`).
 
 ## Completion Summary
 A world whose node would yield an item in no catalog is refused at compile.
