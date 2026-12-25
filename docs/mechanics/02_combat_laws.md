@@ -245,9 +245,9 @@ perceive it. When there is no attack target, a posture and posture target stored
     range they compare it with is one too (divergence 2.270): `LegalityServiceV2.effective_attack_range`
     (range x the weather perception factor of the attacker's region) judged by `in_attack_reach` (melee
     needs distance 1), read by attack legality, pursuit completion and the decision-32 wake, so
-    a pursuer stops exactly when the range allows a swing. Known inherited limit: the factor takes a
-    melee range of 1 below 1, so adjacent melee is out of range in rain, storm and blizzard
-    (`TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER`; latent, nothing writes weather). The long-distance flow-field step toward the
+    a pursuer stops exactly when the range allows a swing. Weather never puts an adjacent body out of
+    reach: the factor applies only to reach beyond adjacency, so the effective range never drops below 1
+    for a body whose range is 1 or more. The long-distance flow-field step toward the
     town centre (`NavigationSystem.get_next_step`) is a one-tile step along the flow vector's
     dominant axis (a tie takes the y axis, as the local step does); it used to add a unit vector
     and leave the entity between tiles, where the truncated legality distance and the float

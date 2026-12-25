@@ -505,6 +505,8 @@ mechanisms:
     state: done
     implemented_by:
       - src/engine/interaction.py::InteractionSystem
+      # 2026-12-25, TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE: which thing on a tile the channel takes.
+      - src/engine/tile_offer.py::first_takeable
     verified:
       instrument: code_trace
       verdict: observed
@@ -1702,6 +1704,7 @@ mechanisms:
       - src/systems/strategic_systems/entity_target_objective.py::contract_objective_outcome
       - src/ai/goals/escalation.py::escalated_need_wins
       - src/systems/strategic_systems/project_switch_rules.py::escalated_need_takes_switch
+      - src/systems/strategic_systems/goal_end.py::choose_after_end
       - src/engine/need_pull.py::step_travel_tiles
       - src/ai/goals/live_record_route.py::route_live_record
       - src/ai/goals/live_record_route.py::orphan_switch_candidate
