@@ -106,3 +106,19 @@ Do not name the partner blocker as the cause of the share of "remove an obstacle
 
 ## Note on scored brain PR 2 (from rpg-planner; re-read the code when it merges)
 The fight decision is one comparison; a chosen foe in view is weighed as near; a COMBAT_RETREAT project starts only from a real flight, not from keeping away.
+
+## Partner PR against PR 1394 (read at head e5c4f534a, not run)
+Its targets are intact: no diff in cooperation, contracts, strategic state, state, updates, blocker lifecycle or `ResolveBlockerScorer`; no new ask, blocker or contract writer and no new strategic or contract field.
+
+- Before and after shares are taken on a base that holds PR 1394: COMBAT_RETREAT is its flee bid, and engaging picks a worth-engaging foe.
+- A fight in sight adds strategic passes, so pass and win counts are measured again, not reused.
+- Tests that call `get_all_scores` or `evaluate_strategic_intent[_with_expiry]` use the added optional argument.
+- The divergence row is numbered from 2.299 (2.295 to 2.298 are taken).
+- Mechanics 04 is heavily rewritten there: find the sentences for commits 2 and 3 again before editing.
+- Read the TCK-20261223 recruitment ticket's new case (a goblin recruits a hunting wolf) before the candidate filter.
+
+Main moved, not PR 1394: the separate regroup-to-town is gone, so TOWN_RETURN carries the full bag; `quiet_blockers` moved within core/strategic.py; the `cognition_update_events` caller is in the strategy shaper.
+
+Test list, added: test_cooperation_pipeline_phase.py, test_contract_offer_appraisal_and_expiry.py and the replay fixture chunk_0000.json (all hold `cooperation_offer_retry`).
+
+"A full bag is drawn to town by TOWN_RETURN" (commit 2) holds when the material PR lands. The later sell goal takes the bag part out of TOWN_RETURN and rewrites that test row in its own PR.
