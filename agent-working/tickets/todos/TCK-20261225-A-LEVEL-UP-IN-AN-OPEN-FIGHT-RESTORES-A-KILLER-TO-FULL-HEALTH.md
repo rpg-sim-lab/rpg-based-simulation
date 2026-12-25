@@ -24,7 +24,7 @@ standard
 feature
 
 ## Priority
-P3
+P2
 
 ## Route
 R2
@@ -35,6 +35,15 @@ files 4; src <50; layers 1
 ## Request Summary
 In the trace of a goblin that killed 14 of 16 townspeople (hero_guild_routing, seed 43), it rose a level at tick 431 with 33 health and stood at 129 afterwards. The rule is written that way, so it is not a bug. It lets a killer meet each next victim fresh.
 
+Second evidence, the first daily batch with the scored brain (run 51853933233, main 19770e06f, 24 runs). Health is not recorded, so it is modelled from the hits taken, the level rows and the natural healing rate at its awake speed, with 20 to 40 health added per level:
+
+| Kind | Bodies, of them levelled | Level-ups | Hurt by a tenth or more at the level-up | Missing health restored by level-ups | Natural healing, at most | Not explained by either |
+|---|---|---|---|---|---|---|
+| Undead | 61, 42 | 61 | 38 to 40 | about 1,900 | about 1,000 | 3 to 67 |
+| Orcs | 60, 32 | 45 | 29 | about 2,150 | about 1,300 | 9 to 56 |
+
+Almost every level-up came within 50 ticks of the body's own fight; a further blow by or against the body followed within 50 ticks in 23 of 61 (undead) and 17 of 45 (orcs). On this evidence rpg-designer asked for the owner question to go out now.
+
 ## Scope
 - Decide with rpg-designer and the owner whether a level-up during an open fight should add only the health it gains, and restore in full outside a fight.
 - If yes: one rule for every kind, with a scenario for at least two kinds and a control.
@@ -43,7 +52,7 @@ In the trace of a goblin that killed 14 of 16 townspeople (hero_guild_routing, s
 - The goblin's strength, and how much XP a kill gives.
 
 ## Acceptance Criteria
-- [ ] The owner has answered, after the town has been seen with the fight-start fix (scored brain, second PR) and town defence step B.
+- [ ] The owner has answered.
 - [ ] If the answer is yes, the Bible chapter, the code and a scenario with two kinds agree.
 
 ## Related Tickets
