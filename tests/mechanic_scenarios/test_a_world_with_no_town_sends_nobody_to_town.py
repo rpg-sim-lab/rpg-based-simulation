@@ -2,7 +2,7 @@
 
 frontier_living_world with the real kernel and default flags, one subject (a human, the one kind here a town serves, or a wolf, which has no use for one) away from the origin with a full bag.
 The result is judged over a window longer than the wait before an idle body is next asked: with a town the human ends nearer to it (the control), without one nobody takes a town goal or walks to
-where the town was. The buildings stay, only the town is gone: a walk to a former town tile is allowed only as the adopted goal's own target. Each body has more health than a blow, so the free-swing rule does not hold it. Each tick's tile, goal and target are printed (-s)."""
+where the town was. The buildings stay, only the town is gone (the hungry human walks to the shop at (10, 14)): a walk to a former town tile is allowed only as the adopted goal's own target. Each body has more health than a blow, so the free-swing rule does not hold it. Each tick's tile, goal and target are printed (-s)."""
 from __future__ import annotations
 
 from dataclasses import replace
