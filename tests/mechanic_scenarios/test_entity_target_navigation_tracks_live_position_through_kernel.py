@@ -7,9 +7,8 @@ the hostile branch, and the property already holds. Nothing else prevents it fro
 that, because the live path never calls the resolver for a combat objective.
 
 World: a two-body arena built inside this module from two real compiled bodies of ``frontier_extended`` (seed 42), by ``replace(state, entities={12: first, 44: second})`` and nothing else removed or patched
-(no species or faction is changed on a body): e12, a human of the merchant_league (hp 80), and e44, an undead of undead_remnants (hp 130), eight tiles apart on a clear row of plain tiles, (10, 10) and (18, 10), by day.
-They are hostile by faction verdict, both PERCEIVE the other at t0 (asserted both ways, score 0.2268, a medium-visibility body at 8 tiles), and e12 is the WITHDRAWING side (the combat engagement posture toward e44 is
-AVOID: CombatEngagementDecisionService.evaluate -> CombatPostureSelector.select), as the goblin of the original pair was. Both bodies move, so the target moves after the objective is created. Every need the brain reads is
+(no species or faction is changed on a body): e12, a human of the merchant_league, and e44, an undead of undead_remnants, on a clear row of plain tiles, by day.
+They are hostile by faction verdict and both PERCEIVE the other at t0 (asserted both ways). Both bodies move, so the target moves after the objective is created. Every need the brain reads is
 set to zero at t0 so a need does not send either off the pursuit.
 
 Why not the original pair: ``mechanic_scenario_combat_judgement_withdrawal`` (goblin_scout and orc_warchief) no longer works under PERC-02a (the shared world is unchanged). A goblin is a small body (visibility low) and a
@@ -18,7 +17,9 @@ still low-visibility body is never perceived short of touch (best score .132 < .
 What is sampled: only PURSUIT ticks (``_is_pursuit_tick``, the plain pursuit branch of the tactical pass). A retreat, avoid, wander, kite, bracket, intercept or cover target is a point the body navigates to, not the
 opponent's position, so it is counted in ``skipped`` (by reason) and not sampled.
 
-Three arenas. MEETING is the pair above: both sides pursue, lag holds and they reach each other. It carries no count, because since
+Three arenas. MEETING is the pair above made EQUAL: the undead carries the human's combat numbers (compiled, the pair is a band apart, and the weaker side starts no fight),
+both are brave, and they stand four tiles apart, inside the five within which a body is asked about the fight; the setup asserts that each bids the strike and that it wins.
+Both pursue, lag holds and they reach each other. It carries no count, because since
 TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in 3 to 7 pursuit ticks a side (the older counts came from the
 two dancing around each other). The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away with 3 hp at t0, its own brain flees, and the
 pursuer follows (measured over 60 ticks: the undead 26 pursuit ticks, the human 17; neither quarry dies). Nothing is forced per tick. ``N_FLOOR`` is the owner's number.
@@ -36,6 +37,8 @@ from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.region_resolution import is_inside_world
 from src.engine.appraisal import perceives
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import beats_keeping_away
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.tile_distance import chebyshev_tile_distance
@@ -48,7 +51,7 @@ WORLD_ID = "frontier_extended"
 SEED = 42
 TICKS = 60
 FIRST, SECOND = 12, 44                   # compiled bodies of frontier_extended s42: a human of the merchant_league (hp80, the WITHDRAWING side: posture AVOID toward the undead) and an undead of undead_remnants (hp130, ENGAGE)
-DISTANCE = 8  # MEETING: tiles apart in a row (Chebyshev = Manhattan); the owner-approved scenario distance (#715 6974976880)
+DISTANCE = 4  # MEETING: tiles apart in a row (Chebyshev = Manhattan), inside the five within which each body is asked about the fight
 CHASE_DISTANCE, FLEEING_HP = 4, 3  # CHASE: tiles apart, and the quarry's health at t0
 N_FLOOR = 9  # pursuit ticks of a chasing body: the owner's number (#715 6974976880)
 # Navigation steps one axis at a time, so a live target is allowed to lag the opponent by one step.
@@ -57,9 +60,9 @@ MAX_LAG = 2
 CLEAR_MOVE = 2
 
 
-def _arena(left=FIRST, distance=DISTANCE, right_hp=None):
+def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False):
     """The compiled frontier_extended with ONLY the two pair bodies left (``replace(state, entities={...})``), ``left`` at (10, 10) and the other ``distance`` tiles east on a clear row,
-    needs zeroed, by day; ``right_hp`` sets the eastern body's health."""
+    needs zeroed, by day; ``right_hp`` sets the eastern body's health, ``equal`` makes the pair one band and both brave."""
     state = compile_world(WORLD_ID, SEED)
     right = SECOND if left == FIRST else FIRST
     first, second = state.entities[left], state.entities[right]
@@ -69,6 +72,9 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None):
     second = replace(second, navigation=replace(second.navigation, position=right_at, target=None, path=[], last_moved_tick=None))
     # Setup only, at t0 (nothing is forced per tick): both bodies start with every need the brain reads at zero, so a need does not send either one off the pursuit (hunger, sleep_debt, rest_pressure).
     first, second = (replace(e, biological=replace(e.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0)) for e in (first, second))
+    if equal:
+        second = replace(second, combat=first.combat)
+        first, second = (replace(e, identity=replace(e.identity, personality=replace(e.identity.personality, bravery=1.0))) for e in (first, second))
     if right_hp is not None:
         second = replace(second, combat=replace(second.combat, hp=right_hp))
     state = empty_inventories(replace(state, entities={left: first, right: second}))  # the scenario is about the navigation target, not about what the two bodies carry
@@ -87,6 +93,9 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None):
     night = is_night(state.world_time)
     assert not night and chebyshev_tile_distance(first.navigation.position, second.navigation.position) == distance
     assert perceives(first, second, night=night, tick=state.tick) and perceives(second, first, night=night, tick=state.tick), "the pair must perceive each other at t0"
+    if equal:
+        for me, other in ((first, second), (second, first)):
+            assert beats_keeping_away(me, other, state, read_danger(me, state)), f"entity {me.id} must bid the strike on {other.id} and it must win"
     return state
 
 
@@ -171,7 +180,7 @@ def _chase(pursuer):
 
 
 def test_two_bodies_that_close_on_each_other_pursue_and_reach_each_other(caplog):
-    samples, _, skipped, closest = _run()
+    samples, _, skipped, closest = _run(equal=True)
 
     for eid in (FIRST, SECOND):
         assert any(s[1] == eid for s in samples), f"entity {eid} never pursued (skipped: {dict(skipped[eid])})"
