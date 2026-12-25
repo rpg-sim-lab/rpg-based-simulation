@@ -42,6 +42,7 @@ from tools.sessions.headless_worker import LIMITS_FILE
 from tools.sessions.roster import (
     LAUNCH_MODES,
     LIFETIMES,
+    PER_TICKET,
     AUTHORITY_REL_PATH,
     FUNCTIONS,
     REPO_ROOT,
@@ -126,13 +127,13 @@ def _check_lifetimes(roster: Roster, root: Path) -> list[Finding]:
         for phase in r.phases:
             if phase not in known:
                 out.append(Finding("bad-field", r.role, f"phase {phase!r} is not named in {LIMITS_FILE.as_posix()}"))
-        if r.phases and r.lifetime != "disposable":
-            out.append(Finding("bad-field", r.role, "phases are only for a disposable role"))
-        if r.lifetime == "disposable":
+        if r.phases and r.lifetime != PER_TICKET:
+            out.append(Finding("bad-field", r.role, f"phases are only for a {PER_TICKET} role"))
+        if r.lifetime == PER_TICKET:
             if not r.phases:
-                out.append(Finding("bad-field", r.role, "a disposable role must name its phases"))
+                out.append(Finding("bad-field", r.role, f"a {PER_TICKET} role must name its phases"))
             if r.max_sessions < 2:  # slot 1 is the long-lived seat
-                out.append(Finding("bad-field", r.role, "a disposable role needs max_sessions >= 2"))
+                out.append(Finding("bad-field", r.role, f"a {PER_TICKET} role needs max_sessions >= 2"))
     return out
 
 

@@ -52,3 +52,4 @@ Revert the PR. Pruned logs do not come back; run records stay.
 ## Departures (build run)
 - Item 1: a closed run with status `stalled` is kept too, the narrower reading of "never touch a stalled run".
 - Item 3: the build run's measurement command was refused and was not retried in another form. The planner measured it on 2026-12-25 (startup payload, empty temporary state root, no handover note): before 2547 characters, about 636 tokens; after 1724 characters, about 431 tokens.
+- Item 2 (CI fix): the planned words `seat` and `disposable` did not match the two existing readers of `lifetime` (host-queue identity, Stop advisory), and CI caught it. The values are now `long_lived` (default) and `per_ticket`, named once in `roster.py`; section 2 above has the old words.

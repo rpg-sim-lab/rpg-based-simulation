@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS
-phase: open
+phase: done
 date: 2026-12-23
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 Headless workers, the parts left out of the second PR: prune old run logs, roster fields for disposable roles, a shorter start for workers
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -88,13 +88,14 @@ Run 1 (build). All six items built.
 - 2: `lifetime` and `phases` in `roster.py`, checked in `validate.py` against `registries/headless/limits.yaml`. No role has them.
 - 3: `session_start_hook.py`. The graphify link is still made for a worker; only its line is left out. A worker also keeps the second-live-holder and bindings-history notes (binding result).
 - 3, AC3 measured by the planner (agent-working-planner-u24) on 2026-12-25 (the build run's own measurement command was refused): startup payload, empty temporary state root, no handover note. Before: 2547 characters, about 636 tokens. After: 1724 characters, about 431 tokens. Tokens are characters / 4. A real start before the change was longer, because it also printed the handover note.
+- CI fix: the plan's words `seat`/`disposable` did not match two existing readers of `lifetime`; CI caught it. The values are now `long_lived` (default) and `per_ticket`, constants in `roster.py` that both readers use.
 - 4: `wait --through-quiet`. 5: worker rule text. 6: the pack reads `stored_artifacts/` then `staging_artifacts/`.
 
 ## Test Summary
-Light script, single files, all passing on the last run of each: `test_session_headless_{prune,runs,worker,end}.py`, `test_session_start_{worker,actionable,compact,handover_hook}.py`, `test_session_resolve_and_hook.py`, `test_session_roster.py`, `test_session_cards.py`, `test_session_agent_generator.py`, `test_agent_working_paths_guard.py`. Not run: ruff (no allow rule). Full test job q653 at 6ddd63029: ended rc 0, `VERDICT: pytest rc=0`.
+Light script, single files, all passing on the last run of each: `test_session_headless_{prune,runs,worker,end}.py`, `test_session_start_{worker,actionable,compact,handover_hook}.py`, `test_session_resolve_and_hook.py`, `test_session_roster.py`, `test_session_cards.py`, `test_session_agent_generator.py`, `test_agent_working_paths_guard.py`. Not run: ruff (no allow rule). Full test job q653 at 6ddd63029: ended rc 0, `VERDICT: pytest rc=0`. After the CI fix, light script, all passing: `test_session_roster.py`, `test_host_queue_approve.py`, `test_stop_advisory.py`, `test_session_cards.py`, `test_session_agent_generator.py`, `test_session_headless_runs.py`, `test_agent_working_paths_guard.py`. The full job was not run again.
 
 ## Files Changed
-`tools/sessions/`: `headless_prune.py` (new), `headless_cli.py`, `headless_worker.py`, `session_start_hook.py`, `roster.py`, `validate.py`. `tests/tools/`: `test_session_headless_prune.py` (new), `test_session_start_worker.py` (new), `test_session_headless_runs.py`, `test_session_roster.py`. `docs/guides/cross_session_messages.md`.
+`tools/sessions/`: `headless_prune.py` (new), `headless_cli.py`, `headless_worker.py`, `session_start_hook.py`, `roster.py`, `validate.py`, `stop_advisory.py`, `host_queue/identity.py`. `tests/tools/`: `test_session_headless_prune.py` (new), `test_session_start_worker.py` (new), `test_session_headless_runs.py`, `test_session_roster.py`, `test_host_queue_approve.py`. `docs/guides/cross_session_messages.md`.
 
 ## Completion Summary
 All six scope items are built and the full test job q653 passed. AC3 numbers are the planner's measurement (Implementation Notes). No real `prune-logs --apply` was run; the planner does the first one. No role has `lifetime` or `phases`, and `start` does not read them yet. ruff was not run.
