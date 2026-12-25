@@ -21,3 +21,10 @@ tags: []
 No new state, seam or field, so no design-fit. State hashes move where a body is eaten or part-looted on its decay tick. No pin is expected to move; the three tests of the re-added file change their expectation (body gone that tick, record = remainder), and that change is named in the PR body.
 
 Kill loot later adds its `RESOURCE_DECAYED` records from the same two places.
+
+## rpg-planner-ubuntu's conditions (2026-12-25)
+- The four places that ask "does it decay this tick" (`apply_plan`, `corpse_goods`, `risen`, the record writer) agree on one predicate and one tick; a row for the tick before: a part-eaten body is put back as today.
+- Two takers on the decay tick: record, ground goods and meat books all come from what is left after both.
+- No body and no goods twice: ground items come from the updated body only; total before = taken + ground + decayed.
+- A body raised or removed by something else on that tick behaves as today (one existing test shows it).
+- Merge ask: a body eaten from on its last tick now leaves one tick earlier. Watch: part-eaten bodies gone at their decay tick, meat books balanced.
