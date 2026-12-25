@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN
-phase: open
+phase: done
 date: 2026-12-09
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 TOWN_RETURN scores every body, so a wild grazer walks to a town it cannot use
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P2
+P1
 
 ## Request Summary
 Found by S2a trace v9 (#1045 7539757811; lane A executed it on m1-known-places-carcass-usability 0a85e48a1, and rpg-planner read the outputs). In the graze_far scene a small_plant_eater, held by TOO_DARK at night, took a hunger-escalated town_return project and walked 55 tiles to the town centre. At dawn it searched from the town, 68 tiles from its food.
@@ -36,6 +36,8 @@ Designer rule (rpg-designer, `.claude/handover/drafts/rpg-designer-s2a-look-near
 Filed by rpg-planner on 2026-12-09.
 
 ## Scope
+Widened 2026-12-25 (rpg-designer's ruling, dispatched by rpg-planner): the guild visit is gated too, and TOWN_RETURN also needs a town that is not held against the body. Lands before #1352. Per #1093 8024911069 the per-day hunger rows and paired run below are replaced by CI, one real-kernel scenario and one review.
+
 1. A property gate in TownScorer: utility is 0 (or the scorer abstains) unless the body keeps coin (the existing coin-keeping trait or property) or its home position lies in a settlement region (is_settlement). The exact predicates are read from the code at plan time and named in plan.md.
 2. Tests:
    - a wild plant-eater (no coin, no settlement home) at hunger 90 gets no TOWN_RETURN;
@@ -92,10 +94,19 @@ A property gate in TownScorer, by the designer's rule, with tests per property.
 Revert the single scorer commit.
 
 ## Implementation Notes
-- The same class of fault, added 2026-12-13: `GuildNeedScorer` sends an orc to a human village's guild building, on main too (two orcs walk there at ticks 25-26, crowded_frontier seed 42, 600-tick trace). Retreat also names the town centre for every kind. Recover no longer does (TCK-20261117).
+`held_against` (src/engine/serves.py) is the one holder test, read by `serves` and by the town return. The guild visit uses `nearest_building(.., accept=)` with the rule `functional and serves`, not `nearest_serving`: same pick as `nearest_serving` for one serving hall, the same distance and tie order as before, and no second true-map read site. The one change in pick: a non-functional hall was visited before and is not now.
+Limits:
+- A body with no coin whose home lies in a settlement (a wild body placed inside a town region keeps that tile as home) is still scored for the town return. The guild visit is not offered to it.
+- A retreat and the blocker fallback still name the town centre for every kind (TCK-20261101-A-RETREAT-WALKS-TOWARD-THE-THREAT).
+
+Left for the milestone (#1093 8024911069): the intentional_divergences entry and the parity ledger row.
+Worlds whose hall or town region has no holder: none. All 25 worlds read from their resolved data: every town region and every town hall's region is held by TOWN_COUNCIL; five worlds have no town hall.
 
 ## Test Summary
+Not run locally (no host job); CI is the verdict. New scenario `test_only_a_body_a_town_serves_walks_there_for_the_guild.py` and unit file `test_a_town_return_needs_a_town_that_serves_the_body.py`. Two existing tests give their hand-built body a kind that keeps coin (`test_guild_need_scorer.py`, `test_town_scorer_bridge`). The graze-night row's old cause is gone; it stays a strict expected failure for a second cause, TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST (probe q579). Local: mypy, import contracts, code health and the lookup allowlist scan are clean.
 
 ## Files Changed
+src/engine/serves.py, src/engine/spatial_query.py, src/ai/goals/scorers.py, docs/mechanics/04_strategic_cognition.md, tests (two new, three changed)
 
 ## Completion Summary
+A body that keeps no coin and has no home in a settlement is not drawn to a town; a body the holder is hostile to is not drawn to its town or hall; townspeople still visit.

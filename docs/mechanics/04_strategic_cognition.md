@@ -338,6 +338,11 @@ materialized `ProjectState.score` equals `best_candidate.utility` directly (the 
 scale) — this is scale-consistent by construction, unlike the three special branches, which
 must use `metadata["raw_score"]` to avoid the 2.9-ceiling `ProjectKind` scale.
 
+**A town draws only the bodies it has a use for.** The guild visit goes only to a town hall that serves the body: the body keeps coin and trades,
+and the faction holding the hall's region is not hostile to it. A nearer hostile hall is passed over for a serving one. The return to town is scored
+only for a body that keeps coin or whose home lies in a settlement region, and only while the town is not held against it. Limits: the holder is
+known only by the old faction bucket, a region nobody holds serves any coin keeper, and the hall and the town centre are still read from the true map.
+
 **Objective kind of a generic winner.** The kind of the single objective a generic (non-bespoke) tier-5
 winner materializes is decided by its scorer, not by the consumer. A scorer may publish
 `metadata["obj_kind"]`; `evaluate_strategic_intent()`'s generic branch reads it and falls back to
