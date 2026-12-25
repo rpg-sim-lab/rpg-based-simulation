@@ -3931,7 +3931,7 @@ mechanisms:
   - id: own_land
     layer: entity
     summary: "A body with a home and a territory drive walks rounds of its land, comes home when off it, and moves its home to where it ate once the land stops feeding it."
-    systems: [cognition, ecology]
+    systems: [cognition, world]
     depends_on: [goal_hierarchy]
     state: partial
     implemented_by:
