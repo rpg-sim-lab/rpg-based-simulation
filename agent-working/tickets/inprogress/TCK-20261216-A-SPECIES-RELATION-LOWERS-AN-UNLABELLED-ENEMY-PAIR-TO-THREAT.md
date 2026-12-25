@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT
-phase: open
+phase: implement
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The species-relation step is not upgrade-only: for a faction pair with no perspective or relationship label, a contextual species entry sets "threat" and skips the alignment fallback that would give "enemy"
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix

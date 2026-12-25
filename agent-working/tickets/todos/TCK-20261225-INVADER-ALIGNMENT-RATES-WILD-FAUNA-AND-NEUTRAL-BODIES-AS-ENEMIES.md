@@ -1,0 +1,81 @@
+---
+status: active
+layer: combat
+authority: P2
+audience: agent
+ticket_id: TCK-20261225-INVADER-ALIGNMENT-RATES-WILD-FAUNA-AND-NEUTRAL-BODIES-AS-ENEMIES
+phase: open
+date: 2026-12-25
+tags: []
+---
+
+# TCK-20261225-INVADER-ALIGNMENT-RATES-WILD-FAUNA-AND-NEUTRAL-BODIES-AS-ENEMIES
+
+## Title
+Is it meant that goblin_warband and undead_remnants rate `neutral` and `wild_fauna` bodies as enemies?
+
+## Status
+OPEN
+
+## Tier
+hotfix
+
+## Type
+bug
+
+## Priority
+P3
+
+## Route
+R1
+
+## Estimate
+files 2; src 0; layers 1
+
+## Request Summary
+Asked by rpg-planner on the species-relation fix. Both factions have alignment `invader`, and `FactionSemanticsService.is_hostile` (src/content_semantics/faction.py:196-201) makes an invader hostile to every non-invader, so their perspectives' unlabelled pairs toward `neutral` and `wild_fauna` fall back to `enemy`. The `wild_fauna` entry in data/content/social/factions.yaml says the opposite: "no faction is hostile to them and they are hostile to none".
+
+## Scope
+Decide whether this is meant. If not, correct the data or the fallback; if it is, correct the `wild_fauna` comment.
+
+## Out of Scope
+- Any change before the decision.
+
+## Acceptance Criteria
+- A recorded decision, and the comment and the behaviour agree.
+
+## Related Tickets
+- TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT (surfaced by its pair listing)
+
+## Related Docs
+- docs/mechanics/02_combat_laws.md
+
+## Related Stored Artifacts
+- None.
+
+## Related Code Areas
+- data/content/social/factions.yaml
+- src/content_semantics/faction.py:177
+
+## Assumptions / Open Questions
+- Not checked: whether any `wild_fauna` body is refused a faction verdict anyway as a wild creature (decision 47), which would leave only the label.
+
+## Durable state, lifecycle and clocks
+None.
+
+## Problem
+src/content_semantics/faction.py:196-201 and the wild_fauna comment in data/content/social/factions.yaml disagree.
+
+## Approach
+Decide, then fix the side that is wrong.
+
+## Revert Path
+Revert the commit.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary

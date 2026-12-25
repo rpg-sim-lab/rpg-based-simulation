@@ -10,6 +10,11 @@ from src.content.schema import FactionRelationshipDefinition, PerspectiveDefinit
 
 logger = logging.getLogger(__name__)
 
+# The labels a species entry can raise. Any other label ("ally", "protected", "opportunity", "ignored",
+# "prey", or a future one) is left alone. Do not default a missing label to rank 0: a species entry would
+# then turn a perspective-declared ally hostile (test_species_relations_never_overrides_ally_label).
+_SPECIES_LABEL_LADDER_RANK = {"neutral": 0, "threat": 1, "intruder": 1, "enemy": 2}
+
 
 class RelationContext(BaseModel):
     """Contextual parameters used to project dynamic relationship states."""
@@ -222,42 +227,20 @@ class RelationProjectionService:
             else:
                 label = "neutral"
 
-        # 3.5 Species-hostility escalation (upgrade-only, never loosens an existing label).
-        # Friendly Fire law guard: same-faction pairs must never become attackable via species
-        # hostility alone (docs/mechanics/02_combat_laws.md:117; investigation.md Risk #2).
-        # Ally/protected-label guard: project_relation() can produce five labels outside the
-        # neutral->threat/intruder->enemy escalation ladder -- "ally" (relation.py:93), "protected"
-        # (relation.py:112), "opportunity" (relation.py:106), "ignored" (relation.py:110), "prey"
-        # (relation.py:119), all confirmed by direct read of the perspective-label block. Only
-        # labels IN the ladder dict are eligible for escalation at all -- this is a fail-closed
-        # design: an off-ladder or future-unknown label is always skipped, never defaulted to
-        # rank 0/neutral. Do not replace `label in _SPECIES_LABEL_LADDER_RANK` with a
-        # `.get(label, 0)`-style default -- that would let an authored species-hostility entry
-        # silently invert a perspective-declared ally (e.g. hero_guild -> forest_wardens) into
-        # "enemy"/"threat". See test_species_relations_never_overrides_ally_label.
-        _SPECIES_LABEL_LADDER_RANK = {None: 0, "neutral": 0, "threat": 1, "intruder": 1, "enemy": 2}
-        if (
-            source_faction_id != target_faction_id
-            and context and context.source_species and context.target_species
-            and label in _SPECIES_LABEL_LADDER_RANK
-        ):
-            species_rel = self.lookup.species_relation(context.source_species, context.target_species)
-            if species_rel:
-                species_hostility = species_rel.axes.get("hostility", "none")
-                current_rank = _SPECIES_LABEL_LADDER_RANK[label]
-                if species_hostility == "high" and current_rank < 2:
-                    label = "enemy"
-                elif species_hostility in ("medium", "medium_contextual", "high_contextual", "low_base_contextual") and current_rank < 1:
-                    label = "threat"
-                if label in ("enemy", "threat"):
-                    source_records.append(f"species_relationship:{species_rel.id}")
-
-        # 4. Fallback to legacy semantics
-        if not label:
+        # 3.5 Fallback to legacy semantics. It runs before the species step, so that step only ever raises.
+        from_fallback = not label
+        if from_fallback:
             from src.content_semantics.faction import FactionSemanticsService
             legacy_service = FactionSemanticsService(self.repo)
             is_legacy_hostile = legacy_service.is_hostile(source_faction_id, target_faction_id)
             label = "enemy" if is_legacy_hostile else "neutral"
+
+        # 4. Species-hostility escalation (upgrade-only). The records name what decided the label.
+        raised = self._species_escalation(label, source_faction_id, target_faction_id, context)
+        if raised:
+            label, species_record_id = raised
+            source_records.append(f"species_relationship:{species_record_id}")
+        elif from_fallback:
             confidence = 0.5
             source_records.append("legacy_fallback")
 
@@ -268,3 +251,32 @@ class RelationProjectionService:
             relationship_model=relationship_model,
             source_records=source_records,
         )
+
+    def _species_escalation(
+        self,
+        label: str,
+        source_faction_id: str,
+        target_faction_id: str,
+        context: Optional[RelationContext],
+    ) -> Optional[Tuple[str, str]]:
+        """The raised label and the species record id, or None when the species entry raises nothing.
+
+        A same-faction pair is never raised (Friendly Fire law, docs/mechanics/02_combat_laws.md), and
+        only a label on the ladder can be: fail-closed, see ``_SPECIES_LABEL_LADDER_RANK``.
+        """
+        if (
+            source_faction_id == target_faction_id
+            or not (context and context.source_species and context.target_species)
+            or label not in _SPECIES_LABEL_LADDER_RANK
+        ):
+            return None
+        species_rel = self.lookup.species_relation(context.source_species, context.target_species)
+        if not species_rel:
+            return None
+        species_hostility = species_rel.axes.get("hostility", "none")
+        current_rank = _SPECIES_LABEL_LADDER_RANK[label]
+        if species_hostility == "high" and current_rank < 2:
+            return "enemy", species_rel.id
+        if species_hostility in ("medium", "medium_contextual", "high_contextual", "low_base_contextual") and current_rank < 1:
+            return "threat", species_rel.id
+        return None
