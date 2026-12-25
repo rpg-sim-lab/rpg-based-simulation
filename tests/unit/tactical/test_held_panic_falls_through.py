@@ -77,7 +77,7 @@ def test_a_wounded_subject_with_a_way_out_flees_before_it_eats(in_region):
 def test_a_broke_wounded_subject_in_unclaimed_space_beside_an_inn_does_not_eat_under_atomic():
     """[TAG A, new ATOMIC gold-0 case for class 4] decision 73: the same scene as the funded test above, but the purse is empty: the inn is no way to eat, so the tick does NOT dispatch an EAT at the inn."""
     state, merchant = _scene((41.0, 31.0), (41.0, 30.0), hp=10, gold=0)
-    update = _decide(state, merchant)
+    update = _decide(_no_way_out(state), merchant)  # with a way out it flees and never reaches the inn's payment gate
     assert _action(update) != "EAT" and _reason(update) != "PANIC_RETREAT"  # not the old PANIC_RETREAT freeze either
     assert not [t for t in update.resource_transfers if t.source_kind == "TOWN_SERVICE"]  # no service transfer
     assert update.biological is None or update.biological.hunger_delta >= 0  # the D73 property stated directly: no hunger relief without the payment
