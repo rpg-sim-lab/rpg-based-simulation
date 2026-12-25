@@ -157,7 +157,7 @@ class ArchetypeEntityFactory:
             V2EntityBuilder(entity_id)
             .kind(contract.kind)
             .location(*spawn.position)
-            .navigation(home_position=(float(spawn.position[0]), float(spawn.position[1])) if keeps_a_home(contract.kind) else None)  # slice 0: a kind with a home range keeps its placement tile as its home; leash_radius stays 0, a newborn (build_newborn) is not given one
+            .navigation(home_position=(float(spawn.position[0]), float(spawn.position[1])) if keeps_a_home(contract.kind) else None, home_fed_tick=spawn.current_tick or None)  # slice 0: a kind with a home range keeps its placement tile as its home; leash_radius stays 0, a newborn (build_newborn) is not given one
             .identity(
                 role=legacy_role_int,
                 faction=legacy_faction_int,
@@ -238,7 +238,7 @@ class ArchetypeEntityFactory:
                 attack_range=contract.attack_range, readiness=contract.readiness,
                 action_style=get_action_style_for_bravery(personality.bravery),
             )
-            .navigation(home_position=anchor, leash_radius=leash)
+            .navigation(home_position=anchor, leash_radius=leash, home_fed_tick=birth.tick or None)
             .strategic(home_region_id=birth.home_region_id)
             .birth_record(
                 parent_a_entity_id=mother.id, parent_b_entity_id=mate.id, birth_tick=birth.tick,

@@ -12,6 +12,7 @@ from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, Rejecti
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.engine.carcass import RAW_MEAT_ITEM
+from src.engine.own_land import after_meal
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 
 if TYPE_CHECKING:
@@ -118,6 +119,7 @@ class ResourceTransactionSystem:
             accumulated_inv_upd = ent_upd.inventory
             final_accumulated_inv_upd = accumulated_inv_upd
             final_intent_results = list(ent_upd.intent_results)
+            ate = False  # an EAT transfer was accepted (own land)
 
             for gid in group_order:
                 group_intents = groups[gid]
@@ -172,6 +174,7 @@ class ResourceTransactionSystem:
                                 in_tick_processed_ids[intent.transaction_id] = None
                                 
                             ResourceTransactionSystem._note_accepted(intent, result, e_id, new_trace, final_intent_results)
+                            ate = ate or intent.transfer_kind == "EAT"
                         else:
                             reason_str = result.reason.name if hasattr(result.reason, 'name') else str(result.reason)
                             new_trace.append(f"TRANSACTION FAIL: {intent.source_kind} {intent.source_id} for Entity {e_id} - Reason: {reason_str}")
@@ -205,6 +208,7 @@ class ResourceTransactionSystem:
                     if all_accepted:
                         # Commit all
                         for intent, res in trial_results:
+                            ate = ate or intent.transfer_kind == "EAT"
                             new_trace.append(f"TRANSACTION ACCEPT (GROUP): {intent.source_kind} {intent.source_id} for entity {e_id}")
                             if res.inventory_update:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
@@ -267,6 +271,9 @@ class ResourceTransactionSystem:
                                     from src.core.quests import QuestStatus
                                     ent_upd = replace(ent_upd, quest=QuestUpdate(quest_id=str(intent.source_id), status_set=QuestStatus.ACTIVE))
 
+            if ate:
+                ent_upd = ResourceTransactionSystem._note_meal(state, entity, ent_upd, world_events)
+
             # Update the refined update for this entity
             refined_entity_updates[e_id] = replace(ent_upd, 
                 inventory=final_accumulated_inv_upd,
@@ -293,6 +300,17 @@ class ResourceTransactionSystem:
             processed_transaction_ids=list(processed_ids | in_tick_processed_ids),
             world_events_add=existing_world_events
         )
+
+    @staticmethod
+    def _note_meal(state: AuthoritativeState, entity: EntityState, ent_upd: EntityUpdate, events: list) -> EntityUpdate:
+        """What an accepted meal writes beyond the food itself: own land's rule (src/engine/own_land.py), judged where the body stood when the meal was checked."""
+        written = after_meal(state, entity, entity.navigation.position)
+        if written is None:
+            return ent_upd
+        navigation, event = written
+        if event is not None:
+            events.append(event)
+        return replace(ent_upd, navigation=ent_upd.navigation.merge(navigation) if ent_upd.navigation else navigation)
 
     @staticmethod
     def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], shrunk: List[CorpseState]) -> list:
