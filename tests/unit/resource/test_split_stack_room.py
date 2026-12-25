@@ -180,7 +180,6 @@ def test_several_transfers_of_one_tick_checked_on_the_running_bag_and_merged_equ
     assert merged_runs == 3000
 
 
-@pytest.mark.xfail(strict=True, reason="TCK-20261224-GOODS-A-BODY-RECEIVES-AND-GIVES-AWAY-ON-ONE-TICK-ARE-DOUBLED: the merged apply removes before it adds")
 def test_a_removal_of_goods_received_on_the_same_tick_is_applied_as_in_the_sequence():
     """Goods received and given away on one tick: the removal finds nothing (a copy stays) and the copy's room is then missing (berries lost)."""
     bag = _bag([], slots=5, weight=40.0)

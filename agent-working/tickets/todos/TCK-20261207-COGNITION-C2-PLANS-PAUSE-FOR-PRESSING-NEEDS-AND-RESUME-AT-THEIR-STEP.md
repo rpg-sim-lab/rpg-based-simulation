@@ -27,21 +27,26 @@ feature
 P1
 
 ## Request Summary
+**Order in force since 2026-12-25** (owner #1093 8062534127, section A of `docs/plans/systemic_world/cognition_milestone_design.md`; it wins over the text below): slice 5. Changed against the design: a plan ends by failure, not by a score under 20. A step fails when it is blocked or refused, when the body had to flee from the step's own target, when it is overdue (3 times the expected time, pauses not counted) or when the thing is seen gone. The project that was interrupted is the one resumed, and a paused step does not expire after 200 ticks. One errand per step, as a typed count on the step with its limit in data. The bid "follow my plan" (25 + 25 x strength; the higher of the two bids counts) with the aim taken from one data row per kind (strength 0.5) until slice 6, replaces "a step enters as an ordinary candidate".
+
 Slice C2 (design §3, §15.3-15.6). Owner Q2.1 (guaranteed resume, a ch04 law change), Q2.2 (plan_max_steps 8) and Q2.3 (an opportunity pauses a plan by margin) were answered yes. It retires the CommittedIntention reader and the goal_queue.
 
-Authority: owner placement and design answers on #1045: 7471392508 (cognition after M1, the designer drafts), 7471998475, 7472032053 and 7472081222. Design: docs/plans/systemic_world/cognition_milestone_design.md (v7, sha256 f850b94b...cca6b). Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202. Filed by rpg-planner on 2026-12-07. **Not dispatched until M1 ends**, except where rpg-planner pulls a C0 defect forward.
+Authority: owner placement and design answers on #1045: 7471392508 (cognition after M1, the designer drafts), 7471998475, 7472032053 and 7472081222. Design: docs/plans/systemic_world/cognition_milestone_design.md (v8; section A is new). Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202. Filed by rpg-planner on 2026-12-07. **Not dispatched until M1 ends**, except where rpg-planner pulls a C0 defect forward.
 
 ## Scope
 1. The Plan model, with a typed PauseCause and TargetSpec (design §15.4).
 2. One plan_transition function, with a rule per ProjectEnd.
-3. A step enters as an ordinary candidate.
+3. A step is carried out through the plan's own bid (see the order in force above).
 4. Stub A = the drive vector; stub resolvers read known_places and leads.
 
 ## Out of Scope
 - Ambitions (C3), body beliefs (C4), can-beat (C5).
 
 ## Acceptance Criteria
-- Measures M2 (resume rate) and M3 (chain depth) are read against the baseline under an S9.
+- Before code: one design review reads the ambition, plan and weariness records together; the reply goes to the lead. Brief: `records_review_page.md` in this ticket's stored artifacts.
+- Real kernel, two kinds: an errand interrupted by hunger and by a danger is resumed at its step and finished; a control without the plan is not. A second kind of plan is added by data only.
+- One test per failure reason, each with a control where the step does not fail.
+- Measures M2 (resume rate) and M3 (chain depth) are read against the baseline.
 - Starvation and exhaustion guard rails hold, with hunger rows per the 11-19 rule.
 - The ch04 change and divergences 2.212, 2.143 and 2.228 are updated.
 - A plan's "gather the inputs" step whose stub resolver finds no known place for an input opens the kind=material need that `lead_search._wanted_searches` reads, so the S3 guild region walk and look can start (owner decision #1093 7791882043; added by rpg-planner 2026-12-17). Unit test: a gather step with no known place yields exactly one material need naming the input.
@@ -65,9 +70,9 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 
 ## Assumptions / Open Questions
 - Line numbers in the design are on origin/main 40f51a393: re-check them at plan time.
-- Its own plan.md before code (design review 22). Every run under an S9, and every push under an S10.
+- Its own plan.md before code. Pushes and evidence follow today's rules (#1093 8024911069, 8055495132), not the S9/S10 steps named in older text.
 - **No off switch** (owner #1093 8024911069, 2026-12-24): this ships without a default-OFF flag. A broken step is fixed forward or reverted in git. This replaces design section 15.6 and every flag line in this ticket's earlier text.
-- Any test-expectation, pin or value change is an owner ask. Any ceiling raise names its retiring ticket.
+- Test pins are rpg-planner's decision (#1045 7580614369); loosening a gate is an owner ask through the lead. Any ceiling raise names its retiring ticket.
 - Bible chapter, parity ledger ids and divergence entry in the same change (design §15.7).
 - Checkpoint and canonical rules from design §15.2. Determinism and sub-ids from design §15.1.
 

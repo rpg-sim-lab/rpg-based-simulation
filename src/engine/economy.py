@@ -7,10 +7,11 @@ from dataclasses import dataclass, fields, replace
 from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolver
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
-from src.core.state import IntentResult, ItemStack
+from src.core.state import CorpseState, IntentResult, ItemStack
 from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate, XpCredit
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
+from src.engine.carcass import RAW_MEAT_ITEM
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 
 if TYPE_CHECKING:
@@ -36,6 +37,14 @@ class _WorldRecords:
         replaced, never mutated in place. `entities` is shared too, because no transfer writes it."""
         written = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "entities"}
         return replace(self, **{name: type(v)(v) for name, v in written.items()})
+
+
+def _units_held(corpse: Any) -> Dict[str, int]:
+    """The units of each item the corpse still holds."""
+    held: Dict[str, int] = {}
+    for stack in corpse.items:
+        held[stack.item_id] = held.get(stack.item_id, 0) + stack.quantity
+    return held
 
 
 def _note_xp_credit(ent_upd: EntityUpdate, result: Any, intent: ResourceTransferIntent) -> EntityUpdate:
@@ -132,7 +141,8 @@ class ResourceTransactionSystem:
                             treasury_pending=new_resource_updates,
                             building_pending=new_building_updates,
                             entity_pending=refined_entity_updates,
-                            corpses_pending=new_corpses_update
+                            corpses_pending=new_corpses_update,
+                            home_storage_pending=new_home_storage_updates
                         )
                         if result.accepted:
                             # Apply success (sliding)
@@ -266,7 +276,7 @@ class ResourceTransactionSystem:
         ResourceTransactionSystem._apply_source_debits(refined_entity_updates, source_debits)
         existing_world_events = list(update.world_events_add)
         existing_world_events.extend(world_events)
-        existing_world_events = ResourceTransactionSystem._without_decay_of_looted_bodies(existing_world_events, new_corpses_remove[len(update.corpses_remove):], readded=set(new_corpses_remove) & {c.id for c in new_corpses_update})
+        existing_world_events = ResourceTransactionSystem._without_decay_of_looted_bodies(existing_world_events, new_corpses_remove[len(update.corpses_remove):], new_corpses_update)
         return replace(update,
             entity_updates=refined_entity_updates,
             node_updates=new_node_updates,
@@ -285,17 +295,23 @@ class ResourceTransactionSystem:
         )
 
     @staticmethod
-    def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], readded: Optional[set] = None) -> list:
-        """MEAT_DECAYED is a record of meat that left the world by decay (decision 44). The world-dynamics step writes it before the transfers resolve,
-        so a body that decays on the tick an accepted whole-body loot (a CORPSE transfer) takes it carries a record for meat the looter received. The
-        record is written from the applied outcome: that body yields the loot and no decay record (the run ledger and the V2/H7 check then agree).
-        The same holds for a body the decay step removes and a transfer of the same resolution puts back (`readded`: a meal eaten at the carcass leaves a
-        smaller body in `corpses_add_or_update`, and the apply path keeps it): it did not leave this tick, so it gets no record now and is recorded
-        when it actually leaves, with the meat it still holds (TCK-20261022-NO-MEAT-DECAYED-RECORD-FOR-A-CARCASS-RE-ADDED-ON-ITS-DECAY-TICK)."""
-        gone_or_kept = {str(corpse_id) for corpse_id in removed_by_transfer} | {str(corpse_id) for corpse_id in (readded or ())}
-        if not gone_or_kept:
-            return events
-        return [e for e in events if not (e.category == WorldEventCategory.MEAT_DECAYED and e.subject in gone_or_kept)]
+    def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], shrunk: List[CorpseState]) -> list:
+        """MEAT_DECAYED and RESOURCE_DECAYED are records of what left the world by decay (decision 44). The world-dynamics step writes it before the transfers resolve, so it
+        is brought to the applied outcome: a body an accepted loot took whole gets no record (the looter received the meat), and a body a meal or a part
+        loot shrank on its decay tick is recorded with the meat it still holds, none when that is nothing."""
+        taken_whole = {str(corpse_id) for corpse_id in removed_by_transfer}
+        held = {str(c.id): _units_held(c) for c in shrunk}
+        recorded = []
+        for event in events:
+            if event.category in (WorldEventCategory.MEAT_DECAYED, WorldEventCategory.RESOURCE_DECAYED):
+                left = held.get(event.subject)
+                units = None if left is None else left.get(event.payload.get("item_id", RAW_MEAT_ITEM), 0)
+                if event.subject in taken_whole or units == 0:
+                    continue
+                if units is not None:
+                    event = replace(event, payload={**event.payload, "quantity": float(units)})
+            recorded.append(event)
+        return recorded
 
     @staticmethod
     def _note_depletion(state: AuthoritativeState, result: Any, node_updates: Dict[int, Any], depleted: set, events: list) -> None:
@@ -329,7 +345,7 @@ class ResourceTransactionSystem:
         for intent in group_intents:
             res = ResourceTransactionResolver.resolve(
                 state, entity, intent, inventory_override=inventory, node_overrides=w.nodes, reservations=w.reservations,
-                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities, corpses_pending=w.corpses_upd)
+                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities, home_storage_pending=w.home_storage, corpses_pending=w.corpses_upd)
             trial_results.append((intent, res))
             if not res.accepted:
                 return trial_results, False

@@ -3990,18 +3990,15 @@
     sole producer in src/engine/executor.py. Cross-reference: distinct from and unaffected
     by STRAT-249, which covers TacticalDecisionSystem._resolve_target_position()''s
     reach_location fallback -- a different mechanism.'
-  status: verified
+  status: divergent
   priority: P1
   legacy_evidence: null
-  v2_evidence: src/systems/strategic_systems/town_targeting.py (nearest_town_tile()),
-    src/systems/strategic_systems/redirection.py (StrategicRedirectionSystem.enforce()'s
-    Case 3 "Return to Town" fallback, per-entity nearest_town_tile() call), src/systems/strategic_systems/intelligence.py
-    (fused_strategic_pass()'s two "has-items, return to town" fallback blocks), src/core/worker_protocol.py
-    and src/engine/executor.py (WorkerPacket.town_center field and its sole producer
-    keyword argument removed)
+  v2_evidence: 'TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN removed both fallbacks and the redirection
+    step, with town_targeting.py: a body that carries goods and has no goal is written no walk.'
   proof_type: parity
-  test_path: tests/unit/strategic/test_redirection.py::test_redirection_enforce_targets_nearest_town_tile_not_arbitrary_sort
-  divergence_note: null
+  test_path: tests/unit/strategic/test_redirection.py::test_redirection_enforce_sends_no_loaded_body_to_town
+  divergence_note: The return-to-town fallback this row describes no longer exists (TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN);
+    the row text waits for the milestone.
   support_boundary: null
 - id: STRAT-261
   text: AttentionFocusService.get_attention_focus()'s dominant-need read (src/domains/perception/service.py)

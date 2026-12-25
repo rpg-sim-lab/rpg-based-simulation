@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ce3f485c59990b61a3ce47b0cfa2e4e60b6284a2",
+  "close_ts": "2026-12-25T08:18:20Z",
+  "closure_id": "TCK-20261220-BRANCH-WRITE-SET-OVERLAP-REPORT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261220-BRANCH-WRITE-SET-OVERLAP-REPORT",
+    "claude-TCK-20261220-BRANCH-WRITE-SET-OVERLAP-REPORT-1798186697807"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "dd593ba6-a855-4759-9143-ae8c9bb9c315": "agent-working-implementer-u24-3"
+  },
+  "session_ids": [
+    "dd593ba6-a855-4759-9143-ae8c9bb9c315"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261220-BRANCH-WRITE-SET-OVERLAP-REPORT",
+  "tier": "standard",
+  "writer": "hand"
+}

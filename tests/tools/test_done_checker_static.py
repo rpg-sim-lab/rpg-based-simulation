@@ -2097,6 +2097,29 @@ def test_git_touched_paths_falls_back_to_status_only_when_base_ref_missing(tmp_p
     assert "docs/" in touched
 
 
+def test_status_touched_paths_takes_no_optional_lock(tmp_path, monkeypatch):
+    """TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK: a killed `git status` must hold no lock."""
+    seen = []
+
+    def fake(argv, **kwargs):
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 0, stdout=" M docs/a.md\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake)
+
+    assert _git_status_touched_paths(root=tmp_path) == {"docs/a.md"}
+    assert seen == [["git", "--no-optional-locks", "status", "--porcelain"]]
+
+
+def test_status_touched_paths_fails_open_on_timeout(tmp_path, monkeypatch):
+    def timeout(argv, **kwargs):
+        raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+
+    assert _git_status_touched_paths(root=tmp_path) == set()
+
+
 # ---------------------------------------------------------------------------
 # _path_touched (TCK-20260802-DOC-COVERAGE-CHECK)
 # ---------------------------------------------------------------------------
