@@ -1,8 +1,7 @@
 """Who is approving: the binding of the calling session, never SEAT (fail closed).
 
 Identity here is the binding of the calling session (state.py bindings), not authentication: any process of that session can call
-the CLI. The ext row stores both role and instance. `lifetime` arrives with the headless-implementer ticket; until the roster has
-the field an absent value reads as long_lived (a known interim gap).
+the CLI. The ext row stores both role and instance.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ from pathlib import Path
 
 from tools.sessions import guard
 from tools.sessions.resolve import instance_ids
-from tools.sessions.roster import Role, Roster
+from tools.sessions.roster import PER_TICKET, Role, Roster
 
 
 class Refusal(Exception):  # noqa: N818 - the name is the shared vocabulary of the v5 shell tools and the tests
@@ -40,7 +39,7 @@ def role_for_instance(roster: Roster, instance: str) -> Role | None:
 
 def lifetime_of(role: Role) -> str:
     """Lifetime of."""
-    return str(getattr(role, "lifetime", "long_lived") or "long_lived")
+    return role.lifetime
 
 
 def resolve_approver(env: Mapping[str, str], roster: Roster, state_root: Path) -> Approver:
@@ -57,6 +56,6 @@ def resolve_approver(env: Mapping[str, str], roster: Roster, state_root: Path) -
     role = role_for_instance(roster, instance)
     if role is None:
         raise Refusal("approver", f"binding {instance} names a role that is not in the roster")
-    if lifetime_of(role) == "per_ticket":
-        raise Refusal("approver", f"{role.role} is a per_ticket role and cannot approve (an implementer never approves its own job)")
+    if lifetime_of(role) == PER_TICKET:
+        raise Refusal("approver", f"{role.role} is a {PER_TICKET} role and cannot approve (an implementer never approves its own job)")
     return Approver(role=role.role, instance=instance, function=role.function, domain=role.domain)

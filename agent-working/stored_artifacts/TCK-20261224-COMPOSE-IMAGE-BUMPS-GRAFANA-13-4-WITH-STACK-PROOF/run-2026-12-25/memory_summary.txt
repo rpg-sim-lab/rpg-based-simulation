@@ -1,0 +1,13 @@
+container,limit_mib,anon_max,anon_plus_active_file_max,current_max,samples,af_pct_of_limit
+platform-ai_worker-1,512.0,42.0,43.4,53.3,20,8
+platform-alloy-1,384.0,59.4,147.1,383.9,20,38
+platform-backend-1,1024.0,132.4,135.7,210.3,20,13
+platform-docker-socket-proxy-1,64.0,18.9,20.2,38.4,20,32
+platform-grafana-1,1024.0,265.2,770.1,1024.0,20,75
+platform-loki-1,512.0,81.3,98.5,241.2,20,19
+platform-node-exporter-1,32.0,6.9,6.9,28.5,20,22
+platform-ntfy-1,96.0,20.3,24.1,79.3,20,25
+platform-prometheus-1,512.0,80.6,81.3,202.2,20,16
+platform-redis-1,256.0,5.9,8.2,75.9,20,3
+platform-redis-exporter-1,32.0,9.4,9.4,20.8,20,29
+platform-tempo-1,512.0,39.6,55.5,157.1,20,11

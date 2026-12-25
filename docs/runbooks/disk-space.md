@@ -13,10 +13,10 @@ Rules in group `base`, from node-exporter (`node_filesystem_*`) for the mounts `
 | Rule | Condition | `for` | Why |
 |---|---|---|---|
 | `DiskSpaceLow` | free space below 15 percent of the mount | 10m | 15 percent leaves time to react on a disk that is about 70 percent used; 10m ignores short build or image-pull spikes |
-| `DiskWillFillIn24h` | `predict_linear` over 6h of free bytes is below 0 at +24h | 30m | catches a steady fill that the percentage rule would only see late; 30m filters transient growth |
+| `DiskWillFillIn24h` | `predict_linear` over 6h of free bytes is below 0 at +24h, and free space is below 25 percent of the mount | 30m | catches a steady fill that the percentage rule would only see late; 30m filters transient growth; the 25 percent guard stops a short burst on a mostly free disk |
 
-## Heavy local work can trip DiskWillFillIn24h
-`predict_linear` over 6 hours projects the recent slope forward, so heavy local work (image builds, CI artifact downloads, load tests) can fire `DiskWillFillIn24h` while the disk is still far from full. This was seen on 2026-10-19 for `/` from 17:14:51 to 17:29:51 UTC, during an image build and a 50-user soak (see the [2026-10-19 record](records/2026-10-19-api-slo-alert-fire-test.md)). It resolved by itself. The tuning follow-up is `TCK-20261020-DISK-FILL-ALERT-TUNING`; the rule was not changed. If it fires during such work, check `df -h` first: a large free percentage and a recent build or download mean the alert is the slope, not the level.
+## Heavy local work and DiskWillFillIn24h
+`predict_linear` over 6 hours projects the recent slope forward, and the stack is often up for only minutes, so an image pull or build can project a fill that will not happen. This was seen on 2026-10-19 for `/` from 17:14:51 to 17:29:51 UTC, during an image build and a 50-user soak (see the [2026-10-19 record](records/2026-10-19-api-slo-alert-fire-test.md)). Since `TCK-20261020-DISK-FILL-ALERT-TUNING` the rule returns nothing while a mount has 25 percent or more free, which is above the 15 percent of `DiskSpaceLow`, so a real fill still warns before the level alert. Below 25 percent free, a burst can still fire it: check `df -h` and whether a build or download just ran.
 
 ## First three checks
 1. `df -h / /data`: which mount, and how full.

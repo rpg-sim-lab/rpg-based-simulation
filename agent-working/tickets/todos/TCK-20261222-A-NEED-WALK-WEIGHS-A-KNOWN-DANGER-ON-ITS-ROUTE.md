@@ -76,6 +76,8 @@ A danger cost in the need step's route or destination weighing, values in data f
 - What "known" means (perceived now, or remembered place) is for the design review. If remembered: look at `DangerReport` in `MemoryModel.dangers` first (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT, step A); its plan names place avoidance as a later reader. Do not add a second record for the same fact.
 - rpg-designer 2026-12-22: if one xfail cannot pass under the route reading, bring it back before editing it.
 
+2026-12-25, a fourth scene (same on main and on the #1365 branch): paying-merchant file, only merchant 37 (hp 10, hunger 100), hunter 45 and the inn alive. In 60 ticks the hunter never moves; the merchant backs off about 10 tiles, turns to the inn, comes within 2 tiles, backs off again, and never eats (keep-distance and the walk to food take turns).
+
 ## Durable state, lifecycle and clocks
 None expected; a remembered danger would be a new record and goes through design review.
 

@@ -1,0 +1,10 @@
+== 2026-12-25T08:52:18Z step 4a, platform_redis_data mounted :ro, project not running
+/data/vboxuser/platform-backups/TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF/redis_data_before.tgz
+42231ce675bea18cdea2ff6f3d32fb30423f1cb885ecb1d53cc77846b55f435a  /data/vboxuser/platform-backups/TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF/redis_data_before.tgz
+3624426 bytes vboxuser
+drwxr-xr-x redis/redis       0 2026-12-05 00:11 ./
+drwx------ redis/redis       0 2026-12-05 00:11 ./appendonlydir/
+-rw------- redis/redis 51698228 2026-12-05 00:11 ./appendonlydir/appendonly.aof.2.incr.aof
+-rw------- redis/redis      128 2026-12-05 00:11 ./appendonlydir/appendonly.aof.manifest
+-rw------- redis/redis   158584 2026-10-26 23:57 ./appendonlydir/appendonly.aof.2.base.rdb
+-rw------- redis/redis   156849 2026-12-05 00:11 ./dump.rdb

@@ -43,6 +43,12 @@ Copied word for word from TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-
   - Pre-registered pass: median allied combatants on the same attacker within 100 ticks of its first hit is 2 or more; at least 50% of hero engagements have an ally on the same attacker; every report ends by a named cause. Deaths and the alive count are reported, not gated.
   2. Step B (side strength in can_overcome) applies to every kind, as its own measured step after step A.
 
+Added by rpg-designer's ruling of 2026-12-25, after a goblin killed 14 of 16 townspeople one at a time:
+
+  - It takes TWO companions within 4 tiles, so three bodies. They need not be fighting already; otherwise everyone waits for the first.
+  - A body that answers a live report and cannot win alone waits in view, more than 4 tiles off, until enough companions are there or the report ends. If the attacker comes at it, the ordinary comparison decides. Without this, helpers turn back one by one as soon as they see the attacker, and never gather.
+  - No body holds a fight goal it will not act on. Approaching, waiting for the next swing and waiting for companions count as acting.
+
 Carried over, not met by step A: the measurement before readiness (old scope items 2 and 6: per hostile kill, how many same-faction or allied combatants were within alarm range, how many moved toward the attacker, and the size of the fight; then the anchor sample and urban s42 1000t population against the 10-of-30 baseline).
 
 ## Out of Scope
@@ -52,6 +58,7 @@ Carried over, not met by step A: the measurement before readiness (old scope ite
 ## Acceptance Criteria
 - [ ] A guard answering an attack strikes an attacker it judges it can beat with its companions counted, in a real-kernel scenario with a control.
 - [ ] When a hostile kills inside a town, combat-able members of the attacked faction and its allies within the ruled range move to engage, shown in the executed measurement as more combatants per hostile engagement than the post-#1139 baseline.
+- [ ] Three helpers that arrive at different times end up striking together; one alone never does (real kernel, at least two kinds).
 - [ ] Heroes in town meet a town-killing hostile as part of a group, in the scenario test and in the measured runs.
 - [ ] The ONE re-anchor's cell 3 (urban s42 1000t ECONOMY) is re-anchored after this lands, with a label citing this ticket.
 

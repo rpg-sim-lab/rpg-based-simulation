@@ -24,6 +24,9 @@ AUTHORITY_REL_PATH = Path("registries/session_authority.yaml")
 FUNCTIONS = ("designer", "planner", "implementer")
 SEAT_STATUSES = ("staffed", "unstaffed")
 LAUNCH_MODES = ("worktree", "main-checkout")  # placement.launch: where the session starts; main-checkout holds no lease
+LONG_LIVED = "long_lived"  # placement.lifetime, the default: a seat that lasts across tickets
+PER_TICKET = "per_ticket"  # placement.lifetime: a disposable role that may run as a headless worker
+LIFETIMES = (LONG_LIVED, PER_TICKET)
 
 
 class RosterError(ValueError):
@@ -67,6 +70,8 @@ class Role:
     launch: str = "worktree"  # "main-checkout": read-mostly seat, launched from the main checkout, no worktree and no lease
     card_note: str = ""  # one role-level line appended to the card after the domain text (TCK-20261013-HOST-LEAD-PLANNER-U24)
     model: str = ""  # the alias of its function in `function_models`; "" = no entry, refused by validate.py
+    lifetime: str = LONG_LIVED
+    phases: tuple[str, ...] = ()  # headless phases a `per_ticket` role may run; names from the headless limits file
 
 
 def handover_rel(role: "Role", instance_id: str | None = None) -> str:
@@ -211,6 +216,8 @@ def _parse_role(entry: Any, domains: dict[str, Domain], models: dict[str, Any]) 
         launch=launch,
         card_note=card_note.strip(),
         model=str(models.get(str(identity.get("function")), "") or ""),
+        lifetime=str(placement.get("lifetime", LONG_LIVED)),
+        phases=_strs(placement.get("phases"), f"{where}.phases"),
     )
 
 

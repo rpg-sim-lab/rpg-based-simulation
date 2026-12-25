@@ -1,0 +1,46 @@
+== 2026-12-25T08:56:01Z prometheus targets
+ai_worker http://172.18.0.11:9108/metrics up ''
+alloy http://alloy:12345/metrics up ''
+grafana http://grafana:3000/metrics up ''
+loki http://loki:3100/metrics up ''
+node-exporter http://node-exporter:9100/metrics up ''
+ntfy http://ntfy:9091/metrics up ''
+prometheus http://localhost:9090/metrics up ''
+redis http://redis-exporter:9121/metrics up ''
+rpg-backend http://backend:9109/metrics up ''
+tempo http://tempo:3200/metrics up ''
+up 10 of 10
+== 2026-12-25T08:56:01Z prometheus log, WAL replay
+time=2026-12-25T08:52:50.859Z level=INFO source=head.go:887 msg="Replaying on-disk memory mappable chunks if any" component=tsdb
+time=2026-12-25T08:52:50.863Z level=INFO source=head.go:972 msg="On-disk memory mappable chunks replay completed" component=tsdb duration=3.677948ms
+time=2026-12-25T08:52:50.863Z level=INFO source=head.go:980 msg="Replaying WAL, this may take a while" component=tsdb
+time=2026-12-25T08:52:50.873Z level=INFO source=head.go:1039 msg="WAL checkpoint loaded" component=tsdb
+time=2026-12-25T08:52:50.915Z level=INFO source=head.go:1075 msg="WAL segment loaded" component=tsdb segment=34 maxSegment=37 duration=41.353063ms
+time=2026-12-25T08:52:50.916Z level=INFO source=head.go:1075 msg="WAL segment loaded" component=tsdb segment=35 maxSegment=37 duration=1.06429ms
+time=2026-12-25T08:52:51.076Z level=INFO source=head.go:1075 msg="WAL segment loaded" component=tsdb segment=36 maxSegment=37 duration=160.469386ms
+time=2026-12-25T08:52:51.077Z level=INFO source=head.go:1075 msg="WAL segment loaded" component=tsdb segment=37 maxSegment=37 duration=277.11µs
+time=2026-12-25T08:52:51.077Z level=INFO source=head.go:1112 msg="WAL replay completed" component=tsdb checkpoint_replay_duration=10.510599ms wal_replay_duration=203.309861ms wbl_replay_duration=133ns chunk_snapshot_load_duration=0s mmap_chunk_replay_duration=3.677948ms total_replay_duration=217.537723ms
+time=2026-12-25T08:52:56.701Z level=INFO source=head.go:1891 msg="WAL checkpoint complete" component=tsdb first=34 last=35 duration=55.514464ms
+== 2026-12-25T08:56:01Z grafana rules
+groups 4 rules 11
+TargetDown ok inactive ''
+PrometheusUnreachable ok inactive ''
+GrafanaAlertingFailures ok inactive ''
+DiskSpaceLow ok inactive ''
+DiskWillFillIn24h ok pending ''
+LogShippingErrors ok inactive ''
+RedisDown ok inactive ''
+AiWorkerLagHigh ok inactive ''
+AiWorkerPendingHigh ok inactive ''
+ApiLatencyP95High ok inactive ''
+ApiErrorRateHigh ok inactive ''
+== 2026-12-25T08:56:01Z datasources
+Loki loki loki
+Prometheus prometheus prometheus
+Tempo tempo tempo
+== 2026-12-25T08:56:01Z dashboards
+api-v1 API (requests, errors, latency, logs, traces)
+sim-v2 RPG Simulation: Analytics & Diagnostics
+-- provisioned dashboard files
+api.json
+simulation.json

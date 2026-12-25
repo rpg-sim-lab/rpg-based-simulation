@@ -279,7 +279,7 @@ class TacticalDecisionSystem:
         # falls through the existing order (in-place survival, then the arrival at a building). A real tactical hostile keeps the old freeze, so the
         # fall-through never turns a held panic into a fight the subject would not otherwise start.
         if emotion.is_fleeing and _panic_holds(entity, threats, state.tick) and (panic_destination is not None or (_has_tactical_hostiles(entity, neighbors, state) and not _panic_yields_to_need(entity, neighbors, state))):  # no threat in sight, no flight: low HP, dread and grudge feed the panic but never flee alone (divergence 2.114)
-             # PANIC: Move away from the perceived threats (inside the current region, or the world for a body in none)
+             # PANIC: Move away from the perceived threats (inside the world, and the home range when there is one)
              # (MOV-01 / LOC-01); hold position when no valid destination exists (MOV-03).
              retreat_to = _destination_or_hold(entity, panic_destination)
              stored_for, gated = _purpose_and_gated(entity, panic_destination, purpose, MovementMode.RETREAT)
