@@ -21,6 +21,7 @@ Terrain Cost, Target Stickiness, Skill Scaling, and Attribute Caps.
 """
 import pytest
 from dataclasses import replace
+from src.engine.combat import CombatResolutionSystem
 from src.core.state import (
     EntityState, AuthoritativeState, StaminaComponent, WoundState, ScarState,
     CombatComponent, NavigationComponent, InventoryComponent, AttributeComponent,
@@ -415,12 +416,12 @@ class TestTargetStickiness:
 
 class TestSkillScaling:
     def test_physical_scaling(self):
-        """Physical skills scale with strength."""
+        """A physical skill is its power times attack; attack already holds strength, so strength is not added again."""
         # VERIFIED v2: skill_damage_scaling
         attrs = AttributeComponent(strength=20, intelligence=5)
         damage = SkillScalingService.calculate_skill_damage(1.5, "PHYSICAL", attrs)
-        # base_atk(10) + 20 * 0.8 * 1.5 = 10 + 24 = 34
-        assert damage == 34
+        # base_atk(10) * 1.5 = 15
+        assert damage == 15
 
     def test_magical_scaling(self):
         """Magical skills scale with intelligence."""
@@ -437,10 +438,11 @@ class TestSkillScaling:
         assert damage == 31
 
     def test_minimum_damage(self):
-        """Damage is at least 1."""
+        """A landed skill blow does at least 1, even from no attack: the minimum is on the final blow, where the armour is applied."""
         attrs = AttributeComponent(strength=0, intelligence=0, spirit=0)
-        damage = SkillScalingService.calculate_skill_damage(0.1, "PHYSICAL", attrs, base_atk=0)
-        assert damage >= 1
+        skill_atk = SkillScalingService.calculate_skill_damage(0.1, "PHYSICAL", attrs, base_atk=0)
+        body = V2EntityBuilder(1).kind("ACTOR").combat(atk=0, def_stat=4).build()
+        assert CombatResolutionSystem.calculate_damage(body, body, base_atk=skill_atk) == 1
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
