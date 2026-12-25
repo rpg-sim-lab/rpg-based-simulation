@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261119-A-WORKER-BRAIN-THAT-WEIGHS-PAID-WORK-READS-THE-WORLD-INDEX-A-PACKET-DOES-NOT-CARRY
-phase: open
+phase: done
 date: 2026-11-19
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A worker brain that weighs paid work for a meal reads state.world_indexes, which the WorkerPacket does not carry, so the run stops with PacketFieldMissingError
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -75,7 +75,24 @@ None. It reads only the carried buildings.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+Fixed in PR #995 (commit d084b9248): the lookup walks `state.buildings`, which a worker packet carries (`src/engine/work_shift.py`), with tests in `tests/unit/engine/test_shift_takeable_on_a_worker_packet.py`. The ticket's full-world hash-equal run was not checked.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261119-A-WORKER-BRAIN-THAT-WEIGHS-PAID-WORK-READS-THE-WORLD-INDEX-A-PACKET-DOES-NOT-CARRY: close, done
+```
