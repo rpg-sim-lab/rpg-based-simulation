@@ -3940,6 +3940,13 @@ mechanisms:
       - src/engine/own_land.py::walk_ended
       - src/ai/goals/own_land_scorer.py::OwnLandScorer
       - src/content/own_land_settings.py::own_land_settings
+    verified:
+      instrument: scenario
+      verdict: observed
+      date: "2026-12-26"
+      note: >-
+        Kernel scenarios on the compiled frontier world with controls: a wolf walks its rounds, a fed body off its land walks back, and wolves and cave
+        spiders move their home to where they ate once the land has stopped feeding them.
 
 # ─────────────────────────────────────────────────────────────────────────────────────────────
 # UNAUDITED DEPENDS_ON EDGES (TCK-20260917-MECHANISM-DEPENDS-ON-EDGE-SEMANTICS-AUDIT, 2026-09-18)
