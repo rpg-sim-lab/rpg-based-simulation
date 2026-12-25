@@ -30,6 +30,17 @@ export function drawFocus(ctx: CanvasRenderingContext2D, trail: ReadonlyArray<Po
   if (from && target) path(ctx, [from, target], '#60a5fa', [4, 3]);
 }
 
+export interface PeopleMark { x: number; y: number; color: string }
+
+/** A small square in the corner of a body's tile, in its people's colour. */
+export function drawPeoples(ctx: CanvasRenderingContext2D, marks: ReadonlyArray<PeopleMark>): void {
+  const size = CELL_SIZE * 0.3;
+  for (const mark of marks) {
+    ctx.fillStyle = mark.color;
+    ctx.fillRect(mark.x * CELL_SIZE, mark.y * CELL_SIZE, size, size);
+  }
+}
+
 export function drawMarks(ctx: CanvasRenderingContext2D, signs: ReadonlyArray<Sign>): void {
   ctx.font = 'bold 14px monospace';
   ctx.textAlign = 'center';

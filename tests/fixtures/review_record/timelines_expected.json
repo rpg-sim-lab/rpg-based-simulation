@@ -2,7 +2,7 @@
  {
   "file": "frontier_living_world_42.jsonl",
   "body": 18,
-  "heading": "human#18, level UNKNOWN",
+  "heading": "human#18, people unknown, level UNKNOWN",
   "lines": [
    "t0 first recorded at (66,59), goal none",
    "t1 heads to (66,45)",
@@ -32,7 +32,7 @@
  {
   "file": "frontier_living_world_42.jsonl",
   "body": 14,
-  "heading": "human#14, level UNKNOWN",
+  "heading": "human#14, people unknown, level UNKNOWN",
   "lines": [
    "t0 first recorded at (74,60), goal none",
    "t3 heads to (74,45)",
@@ -57,7 +57,7 @@
  {
   "file": "frontier_living_world_42.jsonl",
   "body": 56,
-  "heading": "wolf#56, level UNKNOWN",
+  "heading": "wolf#56, people unknown, level UNKNOWN",
   "lines": [
    "t1 born to wolf#45, wolf#46",
    "t25 heads to (87.5,50)",
@@ -67,7 +67,7 @@
  {
   "file": "hole.jsonl",
   "body": 14,
-  "heading": "human#14, level UNKNOWN",
+  "heading": "human#14, people unknown, level UNKNOWN",
   "lines": [
    "t20 first recorded at (68,57), goal none",
    "t22 goal combat_engage/defeat_enemy on human#18",

@@ -138,10 +138,10 @@ def test_world_counts_and_the_real_record_is_left_unchanged(capsys):
 
 def test_level_is_unknown_where_the_record_has_none_and_a_change_is_a_moment():
     old = reader.load(str(FIXTURES / "hole.jsonl"))
-    assert reader.heading(old, 14) == "human#14, level UNKNOWN"
+    assert reader.heading(old, 14) == "human#14, people unknown, level UNKNOWN"
     assert {r["level"] for r in reader.route(old, 14, 0, 40)} == {reader.UNKNOWN}
     record = reader.Record(header={}, kinds={7: "wolf"}, states={1: {7: {"level": 2}}, 2: {7: {"level": 3}}}, first_tick=1, last_tick=2)
-    assert reader.heading(record, 7) == "wolf#7, level 2"
+    assert reader.heading(record, 7) == "wolf#7, people unknown, level 2"
     assert "t2 level 2 -> 3" in reader.itinerary(record, 7, 0, 2)
 
 
@@ -166,3 +166,14 @@ def test_a_damaged_but_parseable_row_is_counted_unreadable_and_a_run_with_no_tic
     empty.write_text('{"type":"footer","seq":0,"reason":"shutdown"}\n')
     with pytest.raises(reader.UnreadableRecord, match="recorded no tick"):
         reader.load(str(empty))
+
+
+def test_a_body_is_named_with_its_people_by_the_headers_name_or_the_plain_id():
+    header = {"peoples": {"bandit_company": "Bandit Company"}}
+    states = {1: {14: {"faction_id": "bandit_company"}, 15: {"faction_id": "unlisted"}, 16: {"faction_id": None}},
+              2: {14: {"faction_id": "unlisted"}, 15: {"faction_id": "unlisted"}, 16: {"faction_id": None}}}
+    record = reader.Record(header=header, kinds={14: "human", 15: "human", 16: "human"}, states=states, first_tick=1, last_tick=2)
+    assert reader.heading(record, 14) == "human#14, Bandit Company, level UNKNOWN"
+    assert reader.heading(record, 15) == "human#15, unlisted, level UNKNOWN"
+    assert reader.heading(record, 16) == "human#16, people unknown, level UNKNOWN"
+    assert "t2 people Bandit Company -> unlisted" in reader.itinerary(record, 14, 0, 2)

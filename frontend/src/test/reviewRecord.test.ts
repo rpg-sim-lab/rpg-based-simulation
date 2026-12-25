@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { UnreadableRecord, gaps, parseRecord } from '@/lib/reviewRecord/record'
-import { signsAt } from '@/lib/reviewRecord/scene'
+import { countsAt, peopleMarksAt, signsAt } from '@/lib/reviewRecord/scene'
 import { fights, heading, itinerary } from '@/lib/reviewRecord/timeline'
 
 const fixture = (name: string) => readFileSync(path.join(process.cwd(), '..', 'tests', 'fixtures', 'review_record', name), 'utf8')
@@ -56,5 +56,35 @@ describe('reading a review record', () => {
     expect(() => parseRecord(fixture('wrong_schema.jsonl'))).toThrow(UnreadableRecord)
     expect(() => parseRecord(fixture('wrong_schema.jsonl'))).toThrow('Schema version 2')
     expect(() => parseRecord('hello\n')).toThrow('not a review record')
+  })
+})
+
+describe('the people of a body', () => {
+  const key = (t: number, seq: number, bodies: object) => JSON.stringify({ type: 'key', t, seq, bodies })
+  const text = (header: object) => [
+    JSON.stringify({ type: 'header', schema: 1, seq: 0, t: 0, ...header }),
+    JSON.stringify({ type: 'body', id: 14, kind: 'human', seq: 1, t: 0 }),
+    JSON.stringify({ type: 'body', id: 16, kind: 'human', seq: 2, t: 0 }),
+    key(0, 3, { 14: { position: [1, 1], faction_id: 'bandit_company' }, 16: { position: [2, 1], faction_id: 'merchant_league' } }),
+    key(1, 4, { 14: { position: [1, 1], faction_id: 'unlisted' }, 16: { position: [2, 1], faction_id: 'merchant_league' } }),
+  ].join('\n')
+  const record = parseRecord(text({ peoples: { bandit_company: 'Bandit Company', merchant_league: 'Merchant League' } }))
+
+  it('is named by the header, else by the plain id, and a change of it is a line', () => {
+    expect(heading(record, 14)).toBe('human#14, Bandit Company, level UNKNOWN')
+    expect(itinerary(record, 14).map((l) => l.text)).toContain('t1 people Bandit Company -> unlisted')
+  })
+
+  it('counts and marks two peoples of one kind apart', () => {
+    expect(countsAt(record, 0).map((row) => [row.label, row.count])).toEqual([['human, Bandit Company', 1], ['human, Merchant League', 1]])
+    const [first, second] = peopleMarksAt(record, 0)
+    expect(first.color).not.toBe(second.color)
+  })
+
+  it('is unknown in a record written before the field, with no mark', () => {
+    const old = parseRecord(fixture(REAL))
+    expect(heading(old, 14)).toContain('people unknown')
+    expect(peopleMarksAt(old, 0)).toEqual([])
+    expect(countsAt(old, 0).every((row) => row.label.endsWith('people unknown'))).toBe(true)
   })
 })
