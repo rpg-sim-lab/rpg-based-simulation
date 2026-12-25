@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: platform
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-COMPOSE-PROJECT-NAME-IS-PLATFORM
-phase: open
+phase: done
 date: 2026-12-24
 tags: [platform]
 ---
@@ -15,7 +15,7 @@ tags: [platform]
 compose.yaml names its project `platform`, so every checkout uses the same volumes without `-p platform`
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -92,9 +92,13 @@ every run already passes by hand.
 Delete the `name:` line. Runs then need `-p platform` again; no volume changes either way.
 
 ## Implementation Notes
+`name: platform` added at the top of compose.yaml with its reason. Two runbooks (docker-image-store-move.md, ntfy-topic-rotation.md) no longer say the project name comes from the directory.
 
 ## Test Summary
+Compose hygiene, frontend API key boundary, repo-root allowlist and platform-domain session tests pass (validated, rerun 2026-12-25 after the planner-branch merge). `docker compose config` from the worktree with no `-p` prints `name: platform` and `config -q` exits 0 (validated, run preflight).
 
 ## Files Changed
+compose.yaml; docs/runbooks/docker-image-store-move.md; docs/runbooks/ntfy-topic-rotation.md.
 
 ## Completion Summary
+Every checkout now uses the `platform` project and its volumes without `-p`. No volume was created, renamed or deleted.
