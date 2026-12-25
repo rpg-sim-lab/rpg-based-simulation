@@ -131,3 +131,15 @@ Not triggered, on rpg-planner-ubuntu's condition: no durable record or field, no
 ## Known limits
 - `docs/guides/observability.md` will still say to add an event "in `event_shapers.py`".
 - The no-queue test covers `event_shapers` globals only.
+
+## Conditions of rpg-planner-ubuntu's agreement (2026-12-25, read at a2b1bb3c2; these override the text above)
+
+- Code starts after the milestone 1 closing PR and the ceiling tighten are pushed, and codebase-planner approves.
+- Stream compare: urban_political, seed 42, 2000 ticks. Run "before" first and count per shaper and type. A wholly silent shaper gets one second world (two at most), not a longer run; a single type that never occurs is named as covered by its unit test only.
+- CombatShaper reads the wall clock: freeze the clock the same way in both runs, or leave out exactly the wall-clock fields and name them. Run "before" twice and require them equal. Compare order, not only the set.
+- Design-fit line for the PR body: "Design-fit: not triggered, because classes, callers and records stay the same; only path lists of other domains change."
+- Re-key is agreed; no sum may rise. codebase-planner has the last word on ceilings.
+- Path-only test edits: patch strings only, no assertion changed; list the edited lines in the PR body. Patch the module where the name is now read, and check each patched test still fails with the patch removed.
+- The hit_events rename is the first commit.
+- Correct the one sentence in docs/guides/observability.md in the same PR (known limit 1).
+- Ask rpg-planner-ubuntu for the host slot when "before" is ready.
