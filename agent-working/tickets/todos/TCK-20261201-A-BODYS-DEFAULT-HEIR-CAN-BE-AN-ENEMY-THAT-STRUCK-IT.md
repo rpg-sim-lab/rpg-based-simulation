@@ -62,3 +62,6 @@ Filed by rpg-planner on 2026-12-01, post-M1, not HARD, on rpg-designer's pin-cau
 
 ## Durable state, lifecycle and clocks
 - None new.
+
+## Ruling 2026-12-25
+Someone on bad terms with the dead does not inherit; the next heir on good terms does, else the goods stay with the body. (Owner, #1093 8067514804.)

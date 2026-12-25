@@ -95,3 +95,7 @@ Revert the PR.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261207-A-DETOUR-THAT-ENDS-RESUMES-THE-FIRST-SUSPENDED-PROJECT-NOT-THE-ONE-IT-INTERRUPTED: when a detour ends, resume the project it interrupted, not the first suspended one: cause confirmed at file and line, a test, Bible chapter 04 and the parity entry.
+- Carries TCK-20261207-COMMITTED-INTENTION-HAS-A-READER-BUT-NO-PRODUCER-AND-NEVER-COMPLETES: remove the committed-intention record that has a reader and no producer: report the count, record the ruling, and ask the owner before any test expectation moves.

@@ -53,7 +53,7 @@ Counts first, with no fix shape before the counts and the designer's ruling. Tak
 
 ## Related Tickets
 - TCK-20261031-A-SLEEPER-HOLDS-A-DOOR-OR-SERVICE-TILE (F3; subject 17 disclosure line)
-- TCK-20261021-A-CROWDED-SERVICE-DOOR-BLOCKS-A-STARVING-SUBJECT (N14; the counts ride its F3 re-measure)
+- TCK-20261021-A-CROWDED-SERVICE-DOOR-BLOCKS-A-STARVING-SUBJECT (N14, now carried by TCK-20261223-BODIES-STANDING-ROUND-A-GUILD-DOOR-KEEP-OTHERS-FROM-FINISHING-THEIR-VISIT; the counts ride that re-measure)
 - TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK (STALEMATE/WANDER nav family)
 - TCK-20261029-A-SERVICE-DISPATCH-THAT-FAILS-EVERY-TICK-NEVER-BECOMES-A-BLOCKER (designer: not this; there a blocker never forms)
 

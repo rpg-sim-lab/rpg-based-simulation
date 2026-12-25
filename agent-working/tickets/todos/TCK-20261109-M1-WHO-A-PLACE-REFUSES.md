@@ -78,3 +78,6 @@ None yet.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261207-A-PLACE-SELLS-MEALS-BEDS-AND-REPAIRS-WITHOUT-CHECKING-WHO-IS-BUYING: refuse a person with a held record or a visible mark such as a wanted notice and serve a stranger, with a test per service; close the v1 disclosure N8 row; update Bible and parity.

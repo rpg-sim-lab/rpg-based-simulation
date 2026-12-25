@@ -82,3 +82,6 @@ The existing leash ticket does not cover this. TCK-20261009-HEROES-ON-A-LEASH-NE
 ## Files Changed
 
 ## Completion Summary
+
+## Closes With
+Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with the later needs slice and not with PR 2, approved #1093 8067514804.

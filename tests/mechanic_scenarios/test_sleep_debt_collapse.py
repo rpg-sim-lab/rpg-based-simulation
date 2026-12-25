@@ -6,6 +6,8 @@ so a collapse shows as a stop away from any bed. Everything is read from authori
 MAIN       debt just below the collapse line: weakened, then collapsed on the occupied tile, no action and no movement while collapsed, debt falling,
            then awake below the wake line and walking on; health never below its staged value.
 CONTROL    debt low: never weakened, never collapses, completes its walk, health unchanged.
+ATTACKER   exhaustion wins over a present attacker (owner, #1093 8067514804): at the tactical pass a body at the line, beside a hostile that has just
+           struck it, collapses; the same scene just below the line does not.
 SECOND     the main arm repeated for a wolf: the rule is not people-only.
 The lines and effect sizes are the table's (engineering, not observable); this checks the stage order, "no action while collapsed", waking and "no HP loss".
 """
@@ -21,6 +23,8 @@ from src.core.state import TaskComponent
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.sleep_debt import SLEEP_DEBT, is_weakened
+from src.engine.tactical import TacticalDecisionSystem
+from src.engine.tactical_threat import hostile_acts_on
 from src.platform.rng import DeterministicRNG
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
@@ -81,3 +85,36 @@ def test_control_a_rested_subject_is_never_weakened_never_collapses_and_walks():
     rows, start_hp = _run("human", 5.0)
     assert not any(r["asleep"] for r in rows) and not any(is_weakened(r["debt"]) for r in rows)
     assert rows[-1]["pos"] != rows[0]["pos"] and all(r["hp"] == start_hp for r in rows)
+
+
+def _pass_beside_attacker(species, attacker_species, debt):
+    """One tactical pass of a body with a hostile on the next tile that struck it this tick."""
+    state = compile_world(WORLD, SEED)
+    living = sorted((e for e in state.entities.values() if e.combat.alive), key=lambda e: e.id)
+    subject = next(e for e in living if species_of(e) == species)
+    attacker = next(e for e in living if species_of(e) == attacker_species and e.id != subject.id)
+    subject = replace(
+        subject, biological=replace(subject.biological, hunger=0.0, sleep_debt=debt),
+        navigation=replace(subject.navigation, position=(38.0, 30.0), target=None, home_position=None, leash_radius=0.0),
+        combat=replace(subject.combat, last_hit_tick=state.tick, last_hit_attackers=(attacker.id,)))
+    attacker = replace(attacker, navigation=replace(attacker.navigation, position=(39.0, 30.0), target=None))
+    state = replace(state, entities={subject.id: subject, attacker.id: attacker}, buildings={}, building_tiles={}, resource_nodes={})
+    assert hostile_acts_on(attacker, subject, state.tick), "staged: the attacker is acting on the subject"
+    return TacticalDecisionSystem.evaluate_entity_intent(state, subject, neighbors=[attacker])
+
+
+def _is_collapse(update) -> bool:
+    payload = (update.task.payload_set or {}) if update.task else {}
+    return payload.get("action") == "SLEEP" and bool(payload.get("collapse"))
+
+
+@pytest.mark.parametrize("species, attacker_species", [("human", "wolf"), ("wolf", "human")])
+def test_a_body_at_the_collapse_line_collapses_though_an_attacker_is_beside_it(species, attacker_species):
+    assert _is_collapse(_pass_beside_attacker(species, attacker_species, SLEEP_DEBT.collapse_line))
+
+
+@pytest.mark.parametrize("species, attacker_species", [("human", "wolf"), ("wolf", "human")])
+def test_control_below_the_collapse_line_the_same_attacker_is_answered_without_a_collapse(species, attacker_species):
+    update = _pass_beside_attacker(species, attacker_species, SLEEP_DEBT.collapse_line - 0.5)
+    assert not _is_collapse(update)
+    assert update.task is not None or update.navigation is not None, "the pass did answer the attacker"

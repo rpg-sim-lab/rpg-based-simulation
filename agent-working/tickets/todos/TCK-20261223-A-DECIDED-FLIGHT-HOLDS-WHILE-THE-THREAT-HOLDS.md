@@ -99,3 +99,6 @@ still steps closer. goblin-43, small_plant_eater-43 and small_plant_eater-45 rem
 ## Files Changed
 
 ## Completion Summary
+
+## Closes With
+Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.

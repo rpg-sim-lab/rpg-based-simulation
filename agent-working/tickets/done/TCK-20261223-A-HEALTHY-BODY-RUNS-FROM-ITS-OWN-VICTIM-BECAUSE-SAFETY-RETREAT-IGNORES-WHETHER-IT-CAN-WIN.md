@@ -88,3 +88,6 @@ Result: the criterion row passed in the queued runs out_run10 and out_run11 (bot
 
 ## Completion Summary
 Closed by the scored comparison, no code of its own: the healthy orc beside the shopkeeper it attacked goes on striking and does not retreat.
+
+## Closes With
+Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
