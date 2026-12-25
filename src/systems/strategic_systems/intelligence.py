@@ -21,6 +21,7 @@ from src.core.cognition import known_place
 
 from src.core.active_goal_choice_trace import TIER5_WINNER_UTILITY_FLOOR, get_active_goal_choice_writer
 from src.content.activity_settings import is_rested_enough
+from src.ai.job_eligibility import may_take_open_job
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +96,6 @@ if TYPE_CHECKING:
 from src.core.state import EntityState, AuthoritativeState
 from src.strategy.destination_suppression import destination_open, navigation_with_filing_anchor, regroup_to_town_update, suppression_anchors
 from src.core.hold_mode import hold_reset_kwargs
-from src.core.enums import EntityRole
 from src.core.updates import (
     StrategicUpdate, InventoryUpdate, EntityUpdate, StateUpdate,
     CombatUpdate, BiologicalUpdate, IdentityUpdate
@@ -104,7 +104,7 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction, is_rest_here
 )
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
 from src.core.lodging_rules import is_lodged, is_lodged_stayer
@@ -113,6 +113,7 @@ from src.content_semantics.relation import RelationContext
 from src.strategy.cognition_capacity import CapacityService
 from src.core.inventory import InventoryService
 from src.engine.cadence import should_run, SystemCadence
+from src.strategy.resting_in_place import end_walk, staged_current_step, walk_left_over
 from src.core.movement_modes import MovementMode, holds_move
 from src.core.navigation_purpose import purpose_of, stored_purpose
 from src.core.updates import NavigationUpdate, InteractionUpdate
@@ -293,7 +294,7 @@ class StrategicIntelligenceSystem:
                             if active_obj.kind in ("craft", "collect") and has_item(pending_inventory, active_obj.target, 1):
                                 proj_resolved = True
                             target_pos = getattr(active_obj, 'target_position', None)
-                            if target_pos and entity.navigation.target != target_pos:
+                            if walk_left_over(entity, active_obj, ent_upd) if is_rest_here(active_obj) else (target_pos and entity.navigation.target != target_pos):
                                 nav_changed = True
                 if not nav_changed and not proj_resolved:
                     if not is_lodged(entity) and not (active_obj and gives_direction(active_obj) and (getattr(active_obj, 'target_position', None) is not None or getattr(active_obj, 'target_entity_id', None) is not None)):  # an ACTIVE project's unfinished objective with a point OR an entity target owns the direction; the slow path asks for status ACTIVE, so an UNRESOLVED one owns it here only
@@ -527,8 +528,12 @@ class StrategicIntelligenceSystem:
             active_blockers = [b for b_id, b in entity.strategic.blockers.items() if b_id not in new_removals and not b.resolved]
             active_blockers.extend([b for b in new_additions if b.id not in new_removals and not b.resolved])
             
+            active_obj = staged_current_step(entity, strat_up, current_project_id)
+            if walk_left_over(entity, active_obj, ent_upd):   # before the branch below: a held move's re-emitted target counts as a navigation update
+                ent_upd, has_nav_update = end_walk(entity, ent_upd), True
+
             mat_blockers = [b for b in active_blockers if b.kind == "material" and not b.resolved]
-            if mat_blockers:
+            if mat_blockers and not is_rest_here(active_obj):   # resting in place: a material blocker starts no walk
                 target_mat = mat_blockers[0].subject
                 goal = material_destination(state, entity, target_mat)  # M1 S3: a coordinate lead, a node the subject knows, or the walk to the told region
                 if goal is not None and not lodged_stayer:
@@ -539,26 +544,21 @@ class StrategicIntelligenceSystem:
                             existing_nav = ent_upd.navigation or NavigationUpdate()
                             ent_upd = replace(ent_upd, navigation=replace(existing_nav, target_set=goal, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)), interaction=InteractionUpdate(reset=True))
             
-            if not has_nav_update and current_project_id:
-                project = next((p for p in strat_up.projects_add_or_update if p.id == current_project_id), None) or entity.strategic.projects.get(current_project_id)
-                if project and project.status == ProjectStatus.ACTIVE:
-                    obj_id = strat_up.current_objective_id_set if strat_up.current_objective_id_set is not None else project.active_objective_id
-                    active_obj = next((o for o in project.objectives if o.id == obj_id), None)
-                    if active_obj and active_obj.status == ObjectiveStatus.ACTIVE:
-                        # Entity-typed objective (TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK):
-                        # strategy names WHICH entity; the tactical pass resolves WHERE to step this tick. Writing the
-                        # creation-time `target_position` snapshot here dragged the entity back to a stale point one
-                        # strategic pass after its pursuit ended. The objective still owns the direction, so the
-                        # "no other navigation update" fallbacks below stay suppressed, but no point is set.
-                        if getattr(active_obj, 'target_entity_id', None) is not None:
-                            has_nav_update = True
-                        else:
-                            target_pos = getattr(active_obj, 'target_position', None)
-                            purpose = purpose_of(entity, _staged())
-                            if target_pos and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target and leaves the next alternative (the town fallback) to be tried
-                                 has_nav_update = True
-                                 if entity.navigation.target != target_pos:
-                                     ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
+            if not has_nav_update and active_obj is not None:
+                # Entity-typed objective (TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK):
+                # strategy names WHICH entity; the tactical pass resolves WHERE to step this tick. Writing the
+                # creation-time `target_position` snapshot here dragged the entity back to a stale point one
+                # strategic pass after its pursuit ended. The objective still owns the direction, so the
+                # "no other navigation update" fallbacks below stay suppressed, but no point is set.
+                if getattr(active_obj, 'target_entity_id', None) is not None or is_rest_here(active_obj):  # a rest-here step also names no point
+                    has_nav_update = True
+                else:
+                    target_pos = getattr(active_obj, 'target_position', None)
+                    purpose = purpose_of(entity, _staged())
+                    if target_pos and destination_open(entity, target_pos, state.tick, purpose, _staged()):  # F2: a suppressed destination sets no target and leaves the next alternative (the town fallback) to be tried
+                         has_nav_update = True
+                         if entity.navigation.target != target_pos:
+                             ent_upd = replace(ent_upd, navigation=replace(ent_upd.navigation or NavigationUpdate(), target_set=target_pos, target_purpose_set=purpose, target_gated_set=True, **hold_reset_kwargs(entity, ent_upd)))
             
             if not has_nav_update and not is_lodged(entity):   # a lodged body cannot walk, its rest going on or not: the leave step drops any target written for it
                 town_target = nearest_town_tile(state.town_tiles, entity.navigation.position) or state.town_center
@@ -1192,13 +1192,13 @@ class StrategicIntelligenceSystem:
                         leads_remove=memory_upd.leads_remove
                     )
 
-                # career_change: complete once the entity's role is no longer CITIZEN -- a
+                # career_change: complete once the body may no longer take a job (it has one) -- a
                 # discrete, verifiable, one-shot transition (unlike REGION_STABILIZATION, which
                 # has no completion check anywhere in this scan and is left open-ended
                 # deliberately -- see plan.md Design Decision 6). Without this check the project
                 # would permanently occupy the entity's max_active_projects budget after a
                 # successful transition.
-                if project.kind == ProjectKind.CAREER_CHANGE and entity.identity.role != EntityRole.CITIZEN:
+                if project.kind == ProjectKind.CAREER_CHANGE and not may_take_open_job(entity.identity):
                     return StrategicUpdate(
                         projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
                         current_project_id_set="",

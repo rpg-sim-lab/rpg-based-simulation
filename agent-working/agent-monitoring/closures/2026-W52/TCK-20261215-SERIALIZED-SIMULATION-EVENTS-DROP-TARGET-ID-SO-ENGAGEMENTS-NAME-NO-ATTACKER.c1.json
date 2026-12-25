@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3bafb548b8a73d1d42ad24c2a150259dc14e61ac",
+  "close_ts": "2026-12-24T14:33:53Z",
+  "closure_id": "TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-a4c44505a4174101",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER",
+    "claude-TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER-1798122829649"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9": "rpg-implementer"
+  },
+  "session_ids": [
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261215-SERIALIZED-SIMULATION-EVENTS-DROP-TARGET-ID-SO-ENGAGEMENTS-NAME-NO-ATTACKER",
+  "tier": "standard",
+  "writer": "hand"
+}

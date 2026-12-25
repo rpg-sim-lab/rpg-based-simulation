@@ -20,7 +20,7 @@ Entities evaluate multiple "Concerns" and select the one with the highest calcul
 | **Tier 1: Survival** | `danger`, `fleeing` | Avoidance of death or incapacitation. |
 | **Tier 2: Biological** | `hunger`, `sleep`, `exhaustion` | Maintaining operational biological stats. |
 | **Tier 3: Social** | `social`, `grudge`, `bond` | Protecting allies or seeking revenge. |
-| **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a `CITIZEN` entity taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle; taking it writes the occupation as well as the legacy role (ch01 Identity Fields, divergence 2.282). |
+| **Tier 4: Economic** | `harvest`, `trade`, `craft`, `occupation_change` | Accumulating wealth and equipment; `occupation_change` (`GoalKind.OCCUPATION_CHANGE`) is a body whose occupation may take an open job (a body with no occupation yet: only one whose role is `CITIZEN`) taking an open, skill-matched civilian job (`SHOPKEEPER`/`WORKER`/`GUARD`) when idle; taking it writes the occupation as well as the legacy role (ch01 Identity Fields, divergence 2.282). |
 
 A completed or resolved objective carries no pull and never holds a subject against a present threat (owner point 1, #715 7076062275; AGENCY-07 and its 2026-11-22 amendments in `docs/world_rules/knowledge-agency/agency-decision.md`). A `RESOLVED` or `FAILED` objective gives no direction: no step, no walk to a resting place and no hold on the town walk. `UNRESOLVED` still gives it. A body lodged for a fatigue project keeps its rest; if it leaves unrested that objective goes back to `ACTIVE`, and if it is ejected the project ends `WAY_CLOSED`. No town walk target is written for a lodged body (divergence 2.290).
 
@@ -30,7 +30,7 @@ Night is the night half of the time of day (`calendar.is_night`: ticks 1800-2399
 
 **Time of day turns goals down, it never decides (SURV-08, divergence 2.267).** Each kind declares `active_peak_hour` and `rhythm_strength` (species data); each goal kind declares its multiplier at a kind's active peak and in its deepest rest (`data/content/strategy/activity_settings.yaml`), never above 1. `ScoreModifierSystem` multiplies the part of a goal's score that is not a pressing need's addition (`GoalScore.escalation`) before every other modifier, so a pressing need is never weakened; the winner floor reads the score without the factor, so a goal is turned down but never removed. The curve is `src/core/activity.py`: activity 1 at the peak, 0 half a day away, changing over 150 ticks each side of the two crossings. No branch on the hour or on the kind. Sleep is 0.6 at the peak and 1 in rest; the other ordinary goals 1 and 0.2; food, combat and recovery 1 and 1. A body of an undeclared species has strength 0.
 
-**Recovering goes only to a bed that is a way (SURV-06, divergence 2.268, parity STRAT-370).** The recover goal uses the sleep goal's place rule: the nearest inn is its target only when the inn admits the subject, is within bed reach (30 tiles) and inside its home range; otherwise the subject rests where it stands. Limit: recovering emits no rest and never completes (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES).
+**Recovering goes only to a bed that is a way (SURV-06, divergence 2.268, parity STRAT-370).** The recover goal uses the sleep goal's place rule: the nearest inn is its target only when the inn admits the subject, is within bed reach (30 tiles) and inside its home range; otherwise the subject rests where it stands. **Resting in place never walks:** the tile such a step records is where the body was, not a destination, so no writer of a walk reads it, an unresolved material blocker starts no walk while the step is current, and a body moved or pushed off that tile rests where it now is (sleep and recover alike). A walk the body was already on ends: a stored target on a body with no held move is cleared, and a held `KEEP_WALKING` move (which re-issues the body's older goal) is made idle. Every other held move is a tactical decision and ends by its own rule, and a task decided on the same tick wins. Limit: recovering emits no rest and never completes (TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES).
 
 Perception is by the body's own senses (PERC-02): the perception gate reads the sense profile of the observer's species, scores it against what the observed body gives off (`emitted_signals`: visibility by size band; noise and vibration medium while moving (a move within the last `MOVING_WINDOW` = 3 ticks: any position change by the movement apply path, i.e. a step, a swap or a yield displacement, read from `navigation.last_moved_tick`), low while still, very_low while asleep or lodged; scent and life for a living body, none of life for undead and spirit bodies), and at night counts the observer's vision two levels lower unless its profile declares `night_vision`. A gate error is not perception. Every path that puts a body into a world refuses a body whose species has no usable sense profile with a typed `SenseProfileError`, before any tick: compile, spawn and archetype build, and checkpoint restore (`RestoredBodySenseProfileError`, with the `SenseProfileError` as its cause; it refuses an unknown species too, which at restore means content drift). The campaign episode and scenario-runner sites refuse a species in content with no usable profile; an unknown kind perceives with the baseline (2.210 item 3); the mid-run spawners (`EntityGenerator.spawn_*`) follow the same rule. Unknown kinds are not only test fixtures: `world_boss` (`src/world/boss.py` and `CalamityService._spawn_world_boss` in `src/world/calamity.py`; flag `ENABLE_WORLD_BOSS_SPAWN`) and `magical_demonic_entity` (`src/world/calamity.py`; flag `ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH`) are production kinds not in content; both flags are OFF by default. The world compile refuses any content species whose profile does not resolve, before any tick. (divergence 2.210.)
 
@@ -79,9 +79,9 @@ The arrival adjustment runs over the whole step by which a need's way is reached
 
 **A wound escalates like a need, only against a hostile that acts (SURV-07 on one scale, memo row 88, TCK-20261020-HUNGER-AND-RETREAT-ON-ONE-ESCALATION-SCALE).** The retreat goal's raw utility is unchanged: zero while health is at least half and the subject is not fleeing, otherwise `(1 - hp/max_hp) x 100 + panic x 50 - bravery x 30`, floored at 0 (`CombatRetreatScorer`, `src/ai/goals/scorers.py`). While a hostile acts on the subject, the same smoothstep is added to it with the wound as the need and death as the line: up to +60 between a damage fraction (`1 - hp/max_hp`) of 0.6 and 0.85, for the wound the subject has now, with no travel term (`retreat_pull`, `src/engine/need_pull.py`). A hostile acts on the subject (`acting_threat_to`, `src/ai/goals/present_threat.py`; `hostile_acts_on`, `src/engine/tactical_threat.py`) when the subject perceives it and either its last step closed the distance to the subject while it stands within `THREAT_RANGE` (what any observer sees of a body coming at it; its task, target and movement mode are intent and are never read: PERC-02b, divergence 2.211), or it is one of the bodies that took health from the subject in its last hit, within one brain cadence (`NEED_WAKE_CADENCE`). A simultaneous group hit (opportunity attacks by several engaged hostiles on a disengaging subject) has several such bodies and records all of them (`CombatComponent.last_hit_attackers`, divergence 2.148); the next damaging hit replaces the set, so only the latest hit is remembered. Being wounded, adjacent or outmatched is a state, not an act, and a wound with no acting hostile does not escalate. Bravery can outweigh it: in a measured scene at a damage fraction of 0.85, with the escalation added, retreat loses to the fight for bravery above about 0.65 (bravery 1.0: retreat 69.8 against engage 135, after personality modifiers; by design, memo row 91). A chosen retreat is a stored target that takes no step (Chapter 2 §7, CONFLICT-04), so leaving a fight stays with the tactical pass until the retreat-flight step after M1. A retreat goal has no escalated-need capacity exemption (§4 capacity rules apply). Divergence 2.139, parity STRAT-288.
 
-**A retreat begins and ends on the same present-threat test (TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT, divergence 2.156, parity STRAT-295).** `present_threat_to` (`src/ai/goals/present_threat.py`, AGENCY-07's terms over the hostiles the subject perceives: it is wounded, or a hostile is adjacent, targeting or closing, or the near hostiles outmatch it) decides both ends of a COMBAT_RETREAT project. The retreat goal scores zero unless it holds (`CombatRetreatScorer`, `src/ai/goals/scorers.py`): low hit points, panic or `is_fleeing` alone adopt nothing, which is rule 2.76 and Chapter 2 §7 (CONFLICT-04, a flight needs a threat in sight) carried to the goal scorer; the utility formula under that gate is unchanged. The rule is **threat gone AND clear of it**: the project COMPLETES (status COMPLETED, typed end `THREAT_CLEARED`, `ProjectState.ended_by`) when `present_threat_to` is false AND the subject has reached the retreat's destination (within `RETREAT_ARRIVAL_RADIUS`) OR no present threat has held for `CLEAR_TICKS` = 200 continuous ticks (`ProjectState.cleared_since`, the tick the window opened: a returning threat restarts it, a suspended retreat's window does not advance and restarts on resume, only a COMBAT_RETREAT has one); while no threat is present the retreat keeps walking to its destination. It is read from the state of the strategic phase's tick (`retreat_outcome`, `src/systems/strategic_systems/entity_target_objective.py`); the one predicate `objective_outcome` is shared by the evaluator and the strategic work queue, so the evaluation is scheduled on the tick the window opens or drops or the end is reached. The slot frees and the next selection is an ordinary re-decision: a hurt subject whose retreat has ended picks RECOVER on its own score (a hurt subject is wounded, so any hostile still in view keeps the retreat), a returning threat starts a new retreat through the scorer, and there is no hysteresis. Before this, a retreat project had no completion fact and held its slot (and the capacity gate's full count) until a need escalated past it: measured, one entity held it 1,350 ticks at full health; the first completion rule alone (adjacent or acting) ended 32 of 52 retreats adopted with no threat within 20 ticks and the scorer re-adopted them at the next selection call. A completed retreat earns no turning point, boredom change or reward (the evaluator's close path emits none). The tactical flight uses the same test (option A, TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT): the panic flight's `threats` are the perceived hostiles kept only while `present_threats` (`src/engine/tactical_threat.py`, the one call `present_threat_to` makes) finds a present threat, so flight, a retreat project's adoption and its completion use one present-threat test. Divergence 2.156, parity STRAT-295.
+**A retreat begins and ends on the same present-threat test (TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT, divergence 2.156, parity STRAT-295).** `present_threat_to` (`src/ai/goals/present_threat.py`, AGENCY-07's terms over the hostiles the subject perceives: it is wounded, or a hostile is adjacent, targeting or closing, or the near hostiles outmatch it) decides both ends of a COMBAT_RETREAT project. The retreat goal scores zero unless it holds (`CombatRetreatScorer`, `src/ai/goals/scorers.py`): low hit points, panic or `is_fleeing` alone adopt nothing, which is rule 2.76 and Chapter 2 §7 (CONFLICT-04, a flight needs a threat in sight) carried to the goal scorer; the utility formula under that gate is unchanged. The rule is **threat gone AND clear of it**: the project COMPLETES (status COMPLETED, typed end `THREAT_CLEARED`, `ProjectState.ended_by`) when `present_threat_to` is false AND the subject has reached the retreat's destination (within `RETREAT_ARRIVAL_RADIUS`) OR no present threat has held for `CLEAR_TICKS` = 200 continuous ticks (`ProjectState.cleared_since`, the tick the window opened: a returning threat restarts it, a suspended retreat's window does not advance and restarts on resume, only a COMBAT_RETREAT has one); while no threat is present the retreat keeps walking to its destination. It is read from the state of the strategic phase's tick (`retreat_outcome`, `src/systems/strategic_systems/entity_target_objective.py`); the one predicate `objective_outcome` is shared by the evaluator and the strategic work queue, so the evaluation is scheduled on the tick the window opens or drops or the end is reached. The slot frees and the next selection is an ordinary re-decision: a hurt subject whose retreat has ended picks RECOVER on its own score (a hurt subject is wounded, so any hostile still in view keeps the retreat), a returning threat starts a new retreat through the scorer, and there is no hysteresis. Before this, a retreat project had no completion fact and held its slot (and the capacity gate's full count) until a need escalated past it: measured, one entity held it 1,350 ticks at full health; the first completion rule alone (adjacent or acting) ended 32 of 52 retreats adopted with no threat within 20 ticks and the scorer re-adopted them at the next selection call. A completed retreat earns no turning point, boredom change or reward (the evaluator's close path emits none). The tactical flight uses the same test (option A, TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT): the panic flight's `threats` are the perceived hostiles kept only while `read_threats` (`src/engine/decision/threat_reading.py`, the one call `present_threat_to` makes) finds a present threat, so flight, a retreat project's adoption and its completion use one present-threat test. Divergence 2.156, parity STRAT-295.
 
-**A pressing need outranks every goal and act that is not acting on the subject (SURV-07 LAW P, memo row 88, shape S1 with the hunt exemption; owner confirmed, #715 6697054601, TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED).** At every decision site that chooses between a need past its escalation onset (`need_pull.need_is_pressing`, 0.6 of its line for hunger, 0.85 for sleep) and any other goal or act, the need wins unless a hostile ACTS on the subject (`need_yields`, `src/engine/tactical_threat.py`; `acting_threat_to` in `src/ai/goals/present_threat.py` is the same predicate over the subject's perceived hostiles). A hostile that is merely seen, adjacent and standing still, targeting the subject only by its task, or outmatching is a state, not an act, and does not hold a pressing need back; one that closes the distance within `THREAT_RANGE` or has hit the subject within the window is acting (PERC-02b, divergence 2.211). In the tactical pass this puts the need path (in-place survival, then the hunger or fatigue project's objective step, `src/engine/tactical_objective.py`) ahead of the presence test, role obligation, cohesion and target selection, so a follower with a pressing need takes no part in the group's shared target unless the target is acting on that follower; a subject whose project is not a need project does not engage a non-acting hostile (it waits for the brain, which a pressing need wakes). On arrival, that step takes the project's served meal with a non-acting hostile in sight, before the consequence line as well as past it (owner reading 2, #715 6697054601; row 83's 'eats with a wolf watching' was written for past the line). The in-place rest step keeps AGENCY-07's `present_threat_terms` (shape S1), and so do the eat-carried and eat-at-corpse steps below the starving line. At or past the starving line (hunger at or above `STARVING_LINE`, 95) those two eating steps yield only to a hostile acting on the subject (`meal_is_held_back`, `src/engine/tactical_rest.py`): a hostile merely in view no longer holds a wounded, starving subject off food it can eat where it stands (owner, #1093 7651230714; divergence 2.266). A fatigue arrival under the need path dispatches REST only when it would lodge or those terms are clear. Past the starving line (hunger at or above `STARVING_LINE`, 95) a hit acts only while its hitter can still reach the subject (Manhattan distance, at the decision tick, within max(1, the hitter's range), no line of sight) or pursues or attacks it: a swing left behind, provoked by the subject's own walk to a meal, no longer holds a starving subject off that meal (divergence 2.207, TCK-20261115-PAST-THE-STARVING-LINE-THE-TACTICAL-STEP-TURNS-AWAY-FROM-A-MEAL-WITHOUT-WEIGHING-HUNGER); below the line the ten-tick hit window is unchanged. Below the onset nothing changes, and whether to flee at all stays on AGENCY-07's `present_threat_to`.
+**A pressing need outranks every goal and act that is not acting on the subject (SURV-07 LAW P, memo row 88, shape S1 with the hunt exemption; owner confirmed, #715 6697054601, TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED).** At every decision site that chooses between a need past its escalation onset (`need_pull.need_is_pressing`, 0.6 of its line for hunger, 0.85 for sleep) and any other goal or act, the need wins unless a hostile ACTS on the subject (`need_yields`, `src/engine/tactical_threat.py`; `acting_threat_to` in `src/ai/goals/present_threat.py` is the same predicate over the subject's perceived hostiles). A hostile that is merely seen, adjacent and standing still, targeting the subject only by its task, or outmatching is a state, not an act, and does not hold a pressing need back; one that closes the distance within `THREAT_RANGE` or has hit the subject within the window is acting (PERC-02b, divergence 2.211). In the tactical pass this puts the need path (in-place survival, then the hunger or fatigue project's objective step, `src/engine/tactical_objective.py`) ahead of the presence test, role obligation, cohesion and target selection, so a follower with a pressing need takes no part in the group's shared target unless the target is acting on that follower; a subject whose project is not a need project does not engage a non-acting hostile (it waits for the brain, which a pressing need wakes). On arrival, that step takes the project's served meal with a non-acting hostile in sight, before the consequence line as well as past it (owner reading 2, #715 6697054601; row 83's 'eats with a wolf watching' was written for past the line). The in-place rest step keeps AGENCY-07's `read_threats` terms (shape S1), and so do the eat-carried and eat-at-corpse steps below the starving line. At or past the starving line (hunger at or above `STARVING_LINE`, 95) those two eating steps yield only to a hostile acting on the subject (`meal_is_held_back`, `src/engine/tactical_rest.py`): a hostile merely in view no longer holds a wounded, starving subject off food it can eat where it stands (owner, #1093 7651230714; divergence 2.266). A fatigue arrival under the need path dispatches REST only when it would lodge or those terms are clear. Past the starving line (hunger at or above `STARVING_LINE`, 95) a hit acts only while its hitter can still reach the subject (Manhattan distance, at the decision tick, within max(1, the hitter's range), no line of sight) or pursues or attacks it: a swing left behind, provoked by the subject's own walk to a meal, no longer holds a starving subject off that meal (divergence 2.207, TCK-20261115-PAST-THE-STARVING-LINE-THE-TACTICAL-STEP-TURNS-AWAY-FROM-A-MEAL-WITHOUT-WEIGHING-HUNGER); below the line the ten-tick hit window is unchanged. Below the onset nothing changes, and whether to flee at all stays on AGENCY-07's `present_threat_to`.
 **The hunt is the need's way (rpg-designer's ruling, built into the landed head the owner approved, #715 6697054601).** With HUNGER pressing, a prey in sight (`Relation.PREDATION`, the test the hunt opening step uses) and no hostile acting on the subject, the need path does not hold the subject back from the prey: it skips the need-first branch and takes its target from the prey only, so a hostile that is not prey and not acting is still not engaged. The exemption does not apply to a subject with an active need project whose current objective names no living target (an inn, a shop, work, a forage node, a carcass or a bed); that walk is its way and keeps the need path. A hunger or fatigue project that names a living target in the prey list is not suspended by that prey; a COMBAT_ENGAGE project is not a need project and keeps its suspension. Sleep alone pressing carries no exemption.
 Past the consequence line (hunger 95, sleep debt 98), a badly hurt subject (under 15% health) with a pressing need and nothing acting on it takes the need path, because the panic branch yields there and need_first runs before the low-health retreat (owner reading 3 as corrected, #715 6697215821). Below the line the emotional panic branch holds where the subject has a destination: it flees (row 88 (5)). With no destination it does not freeze against a pressing need while nothing acts on it and no prey is in sight; the tick takes the need path (row 88 (2); TCK-20261028-LOW-HP-RETREAT-BRANCH-HOLDS-A-STARVING-SUBJECT-IN-PLACE-BESIDE-A-NON-ACTING-HOSTILE). The low-health retreat (under 15% health) with nowhere to go is likewise not taken: no PANIC_RETREAT task is stamped: the subject holds its own tile in RETREAT mode and the tick does not become a fight (divergence 2.200, parity STRAT-299). Group defence and predator avoidance are not part of this rule (not taken by the owner now).
 Divergence 2.157, parity STRAT-297. The other sites of the same law (the low-hp retreat's destination rules beyond the none case, town return, the escalated project switch, the flee line's destination) are separate tickets.
@@ -738,22 +738,24 @@ model this reads.
 
 **Revisit trigger:** If `blocker_frequency > 0.05` is observed in E12C regression tests, reconsider whether 2.0 is too blunt for minor blockers (e.g., gold deficit < 5).
 
-### 6.7 QUEST_OPPORTUNITY — Capability Matching for adventurers (until item 8 stage 8c: by EntityRole.HERO)
+### 6.7 QUEST_OPPORTUNITY — Capability Matching for adventurers
 
-`QUEST_OPPORTUNITY` routes use a capability-match multiplier on `benefit` based on entity role and trait alignment.
+A body is **adventuring** when its declared occupation is a content role whose `role_family` is `adventurer` (hero, hunter). The role number plays no part.
 
-**Source:** `src/domains/adventure/scoring.py` — `AdventureRouteScorer.score()` (TCK-20260619-E23D-HERO-MATCHING, 2026-06-20)
+**Who is routed at all.** A body is routed to adventuring through the cognition profile written on it, or, when none is written, through the default cognition profile of its adventuring occupation. No other value of the body decides it.
 
-#### Role-based benefit multiplier
+`QUEST_OPPORTUNITY` routes use a capability-match multiplier on `benefit` based on the occupation and trait alignment.
 
-| Entity role | `capability_match` | `benefit` formula |
+#### Benefit multiplier
+
+| Occupation | `capability_match` | `benefit` formula |
 |---|---|---|
-| `HERO` (full match) | 1.0 | `expected_benefit × 2.0` |
-| `HERO` (partial match) | 0.5 | `expected_benefit × 1.5` |
-| `HERO` (no match / no registry) | 0.0 | `expected_benefit × 1.0` |
-| Non-HERO | N/A | `expected_benefit × 1.0` |
+| Adventuring (full match) | 1.0 | `expected_benefit × 2.0` |
+| Adventuring (partial match) | 0.5 | `expected_benefit × 1.5` |
+| Adventuring (no match / no registry) | 0.0 | `expected_benefit × 1.0` |
+| Any other | N/A | `expected_benefit × 1.0` |
 
-Item 8 (owner 2026-12-02, #1045 7332882672): the HERO rows re-ground to an occupation whose `role_family` is `adventurer`, at stage 8c; the x0.5 that everyone else used to take was a privilege of the label and is gone (divergence 2.285).
+The x0.5 that every other body used to take was a privilege of the label and is gone (divergence 2.285).
 
 #### Capability match algorithm
 
@@ -779,12 +781,12 @@ Traits are compared by verb prefix only (first token before `:`). Token format: 
 
 | Component | Min | Max |
 |---|---|---|
-| urgency | 0.0 | ~2.0 (only when faction_directives is live-supplied; see the per-need-key ceiling table below for the live tier-5-competition path) |
+| urgency | 0.0 | see the per-need-key ceiling table below for the live tier-5-competition path |
 | benefit | 0.0 | ~0.5 (typical opportunity) |
 | personality_bias | 0.0 | 0.50 (greed/GATHER_RESOURCE-family, QUEST_OPPORTUNITY); 0.40 (sociability/FORM_PARTY); 0.25 (caution/RECOVER, curiosity/ASK_INFORMATION-family, industry/CRAFT_UPGRADE) — not a flat 0.25; see §6.4 |
 | confidence_bonus | 0.0 | 0.15 |
 | risk_penalty | 0.0 | ~0.9 (max_risk=1.0 × 1.8 × 0.5) |
-| **Total non-blocked** | 0.0 | ~2.9 (faction-directive-inclusive theoretical estimate — see live-ceiling correction below) |
+| **Total non-blocked** | 0.0 | ~2.9 (old theoretical estimate, which counted faction-directive boosts that no longer exist — see the live ceiling below) |
 | blocker_penalty | 0.0 | 2.0 (fixed) |
 | **Total blocked** | clamped to 0 | ~0.9 |
 
@@ -794,9 +796,8 @@ System A candidate scores are divided by when evaluated against §2's Generalize
 
 **Live tier-5-competition ceiling is lower, and now uses its own dedicated denominator
 (`TCK-20260813-ADVENTURE-ROUTE-UTILITY-SCALE-NEVER-WINS-TIER5`).** The `~2.9` figure above
-assumes `faction_directives` is live (§6.10's urgency boosts), which — per §6.10's own
-disclosure — is never true on the live `AdventureGoalScorer.score()` call path (`faction_directives=
-None` unconditionally). `AdventureGoalScorer.score()`'s `utility` computation was originally
+counted the faction-directive urgency boosts of §6.10, which never reached a live tick and are deleted.
+`AdventureGoalScorer.score()`'s `utility` computation was originally
 reusing `_ADVENTURE_ROUTE_SCORE_MAX=2.9` for its own tier-5-competition normalization even though
 its own real, live-reachable `raw_score` ceiling never approaches it — this silently compressed
 `AdventureGoalScorer.utility` into a narrow low band (empirically measured: max `raw_score=0.7439`
@@ -898,7 +899,7 @@ Applied in `AdventureRouteScorer.score()` block §8 when a `GroupRecord` context
 | Condition | Route | Effect |
 |---|---|---|
 | WARRIOR + MAGE both in `group.roles` | `HUNT_WEAK_ENEMY` | `final_score × 1.15` |
-| Entity's occupation is an adventuring one (`EntityRole.HERO` until item 8 stage 8c) | `QUEST_OPPORTUNITY` | `final_score × 1.10` |
+| Entity's occupation is an adventuring one | `QUEST_OPPORTUNITY` | `final_score × 1.10` |
 
 **Source:** `src/domains/adventure/scoring.py` (TCK-20260619-E41C-REWARD-DIST, 2026-06-20)
 
@@ -923,43 +924,9 @@ The escort target entity itself receives no adjustment (it cannot protect itself
 
 ---
 
-### 6.10 Faction Directive Urgency Scoring (E53Ac)
+### 6.10 Faction Directive Urgency Scoring (deleted)
 
-Applied in `AdventureRouteScorer.score()` block §2b when `faction_directives` is non-None.
-`FactionDecisionPhase.execute()` runs every tick in the pipeline, producing a
-`list[FactionDirective]`, but as of `TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE` this list is
-**not** threaded into the live adventure-routing call path: `AdventureGoalScorer.score()`
-(`src/ai/goals/adventure_scorer.py`, the sole live adventure-decision mechanism) calls
-`AdventureDecisionService.decide()` with `faction_directives=None` unconditionally — there is no
-`state.faction_directives` attribute for a `GoalScorer.score(entity, state)` call site to read,
-unlike the deleted phase's own `apply()` signature, which received it as a pipeline-level
-argument. This section's scoring table below remains accurate for when `faction_directives` is
-supplied (e.g. via direct test calls to the scorer/service), but describes a condition that does
-not occur in a live tick today — a disclosed simplification, not implemented parity.
-
-**Downstream effect on §6.6's normalization ceiling
-(`TCK-20260813-ADVENTURE-ROUTE-UTILITY-SCALE-NEVER-WINS-TIER5`):** `faction_directives=None`'s
-effect here is not merely a call-signature simplification — it is the specific reason §6.6's old
-`~2.9` "Total non-blocked" figure over-estimated the tier-5-competition-reachable ceiling for
-`AdventureGoalScorer.score()`. The `~2.0` urgency-term estimate `~2.9` was built from is only
-reachable via this section's faction-directive urgency boosts; the needs-based baseline alone (see
-§6.6's per-need-key ceiling table) never exceeds `0.95`. This is now corrected by §6.6's dedicated
-`_ADVENTURE_ROUTE_TIER5_COMPETITION_MAX = 2.4` denominator, calibrated to the real,
-faction-directive-excluded live path this section describes.
-
-| Entity role | Route family | Condition | Urgency delta |
-|---|---|---|---|
-| `HERO` (an adventuring occupation from item 8 stage 8c) | `QUEST_OPPORTUNITY` | Any `COMMISSION_QUEST` directive in faction_directives | `+3.0` |
-
-These are additive urgency boosts on top of the need-urgency baseline. Final scores above 1.0
-are valid and expected when faction pressure compounds with active needs.
-
-No directive boost reads the GUARD or SHOPKEEPER role (both were unreachable with `faction_directives=None` and are deleted).
-
-**Parity reference:** `docs/parity_ledger/strategic_cognition.yaml` (FACTION-DIR-001)
-
-**Source:** `src/domains/adventure/scoring.py` §2b, `src/engine/faction_decision.py`,
-`src/engine/faction_constants.py` (TCK-20260619-E53Ac-DIRECTIVE-PROP, 2026-06-22)
+Adventure route scoring takes no faction directive. The one boost (`+3.0` on a hero's quest under a commission directive) never reached a live tick and is removed.
 
 ---
 
@@ -1055,9 +1022,8 @@ score()` chain today (unlike `memory_adjustment`, §6.11) because both `GATHER_R
 
 Applied in `AdventureRouteScorer.score()` block §9b, immediately after §9's escort scoring, when
 the scored entity's own durable state (`entity.lifecycle.dependent_entity_ids`) is non-empty.
-Unlike §6.10's `faction_directives` parameter, this term reads directly off the `entity` argument
-that is unconditionally passed at every real call site — it is live-wired by construction and
-cannot silently go dead the way §6.10's mechanic has.
+This term reads directly off the `entity` argument that is unconditionally passed at every real
+call site — it is live-wired by construction.
 
 | Route family | Adjustment | Rationale |
 |---|---|---|
@@ -1225,7 +1191,7 @@ ticket (idea 31, Personal Dependents). `ContractService.get_project_mapping()` r
 
 ## 9. Coming of Age Archetype-Choice Roll (idea 34, STRAT-267)
 
-A genuinely weighted (not fixed-priority) occupation-selection roll fires once when a citizen
+A genuinely weighted (not fixed-priority) occupation-selection roll fires once when a
 child reaches adulthood, filling the same `role_set` slot `OccupationChangeGoalScorer`
 (`src/ai/goals/occupation_change_scorer.py`, §Strategic Systems, `STRAT-259`) later reads for
 adult occupation changes -- deliberately not that scorer's own fixed-priority-first-fit pattern,
@@ -1236,12 +1202,13 @@ occupation.
 lifecycle.py`), immediately beside the existing `life_stage_set`/ELDER-branch trigger, when all
 three hold simultaneously on the pre-tick frozen entity: `entity.identity.life_stage ==
 LifeStage.CHILD`, the age-derived `target_stage == LifeStage.ADULT` (the same CHILD->ADULT
-transition idea 20 already drives), and `entity.identity.role == EntityRole.CITIZEN`. The role
+transition idea 20 already drives), and the child may take an open job: its
+occupation declares that it may, or, with no occupation yet, its role is `CITIZEN`. The
 gate is not optional bookkeeping: without it this branch would also fire for a MONSTER-role
 CHILD produced by the flag-gated Natural-Creature reproduction path
 (`spawn_natural_creature_offspring()`, `src/systems/world_systems/generator.py`), which is
 parentless but still carries a real nonzero `birth_tick` -- the no-birth-record exclusion below
-does not catch it, so the role gate is the only thing preventing an incoherent
+does not catch it, so this gate is the only thing preventing an incoherent
 `MONSTER_HORDE`-faction entity from being handed a citizen occupation.
 
 A second gate, `is_excluded_no_birth_record()`, additionally excludes any entity for which
@@ -1253,8 +1220,8 @@ correctly treats that case as "has a birth record"). Forward-compatibility cavea
 provably safe against a hypothetical future reproduction path with neither an accumulation gate
 nor tracked parent ids -- no such path exists in the live codebase today.
 
-**Direction.** `choose_archetype(entity, state)` (`src/ai/coming_of_age.py`) draws one role from
-`{SHOPKEEPER, WORKER, GUARD}` via `DeterministicRNG(state.seed).weighted_choice(Domain.STRATEGIC,
+**Direction.** `choose_archetype(entity, state)` (`src/ai/coming_of_age.py`) draws one of the content roles that declare an open job (shopkeeper, worker, guard, in
+their declared order) via `DeterministicRNG(state.seed).weighted_choice(Domain.STRATEGIC,
 state.tick, entity.id, roles, weights)` -- a genuine seeded weighted-random draw, never Python's
 unseeded `random` module and never a deterministic argmax (an argmax over shared regional-need
 terms would reproduce `OccupationChangeGoalScorer`'s exact zero-variance convergence bug through
@@ -1269,16 +1236,16 @@ weight(role) = max(WEIGHT_FLOOR,
 )
 ```
 
-- `personality_term`: `SHOPKEEPER -> greed`, `WORKER -> industry`, `GUARD -> bravery` (mirrors
+- `personality_term`: the personality trait each open job declares (shopkeeper greed, worker industry, guard bravery) (mirrors
   `PersonalityService.get_goal_modifiers()`'s own trait-to-domain mappings, `src/ai/
   personality.py`).
 - `parental_term`: count of the entity's resolvable, active parents (via `state.entities.get()`,
-  skipping a `None` id, a removed/dead parent, or `lifecycle.active is False`) currently holding
-  that role -- 0, 1, or 2. A parentless or fully-inactive-parent entity yields a flat 0.0 for
+  skipping a `None` id, a removed/dead parent, or `lifecycle.active is False`) whose occupation
+  currently fills that job -- 0, 1, or 2. A parentless or fully-inactive-parent entity yields a flat 0.0 for
   every role, never a crash and never a fallback toward a specific occupation.
 - `regional_need_term`: `max(0.0, target_count(role) - live_count(role))`, read-only reuse of
   `OccupationChangeGoalScorer`'s own region-lookup and per-role headcount tally as an input
-  signal (`BASE_OCCUPATION_DENSITY`/`MIN_OCCUPATION_SLOTS`, `src/world/occupation_config.py`) --
+  signal (each job's declared density and the minimum slot count; live count is by the job an occupation fills) --
   not a duplicate of that scorer's own selection behavior. `region is None` yields 0.0 for every
   role.
 - `WEIGHT_FLOOR = 0.05` guarantees every role keeps strictly nonzero draw probability regardless
@@ -1310,8 +1277,7 @@ this property true empirically for any same-tick, same-region batch, verified by
 **Out of scope (deliberate).** No `GoalKind`/`GoalScorer` registration -- Coming of Age stays a
 direct `LifecycleSystem` write, never a goal-hierarchy candidate evaluated by
 `StrategicIntelligenceSystem.evaluate_strategic_intent()`. No change to
-`OccupationChangeGoalScorer`'s own fixed-priority selection logic, `_CANDIDATE_ROLES` tuple, or
-`BASE_OCCUPATION_DENSITY`/`MIN_OCCUPATION_SLOTS` -- those are read-only reuse targets. No
+`OccupationChangeGoalScorer`'s own fixed-priority selection logic -- the job data is a read-only reuse target. No
 long-run corpus-tier population-pressure convergence property (idea 38) -- the metamorphic guard
 here is a bounded single-tick synthetic batch, not a long-run corpus claim.
 
@@ -1736,7 +1702,7 @@ true power  →  apparent power  →  observation error (power-gap driven)  → 
   never actually running at all while every test asserting "similar power reads as uncertain"
   passes regardless.
   - **`evolution_level` is deliberately excluded, not merely unweighted.** Levelling grants
-    Attribute Points (`docs/mechanics/01_entity_anatomy.md` § "Level Up Rewards", +5/level), and
+    attribute points (`docs/mechanics/01_entity_anatomy.md` § "Level Up Rewards", attribute growth), and
     those points feed the same `Attack`/`Defense`/`Max_HP` derived-stat formulas this term already
     reads (§`01_entity_anatomy.md` § "Derived Combat Stats": `Attack = base_atk + int(strength *
     0.5) + gear_atk`, similarly for `Defense`/`Max_HP`). A leveled-up entity's greater strength is

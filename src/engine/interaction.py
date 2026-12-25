@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional
 from src.core.enums import ReasonCode
 from src.core.updates import InteractionUpdate, RejectionEvent, ResourceNodeUpdate, IdentityUpdate
 from src.engine.carcass import corpse_take
+from src.engine.killed_this_tick import killed_this_tick
 
 
 if TYPE_CHECKING:
@@ -17,6 +18,17 @@ if TYPE_CHECKING:
 # Key in `rejections_delta` / `AuthoritativeState.rejection_registry` counting interactions
 # rejected because the target would yield an item id `ItemRegistry` does not know.
 UNKNOWN_ITEM_REJECTION_KEY = "INTERACTION_UNKNOWN_ITEM"
+
+
+def _interrupted(entity: EntityState, ent_upd: EntityUpdate) -> bool:
+    """True when this tick breaks the body's interaction off: it moved, it turned to another target, or it took significant damage (Law 159)."""
+    held = entity.interaction.target_node_id
+    proposed = ent_upd.interaction.target_node_id if ent_upd.interaction else None
+    if ent_upd.moved_this_tick or (proposed is not None and held is not None and proposed != held):
+        return True
+    damage = ent_upd.combat.damage_taken if ent_upd.combat else 0
+    max_hp = entity.combat.max_hp if entity.combat else 100
+    return damage > 0 and (damage > max_hp * 0.05 or damage >= 10)
 
 
 class InteractionSystem:
@@ -74,29 +86,16 @@ class InteractionSystem:
             if not entity:
                 continue
 
+            if killed_this_tick(entity, ent_upd):  # a dead body completes nothing; its interaction ends, and that is not a rejection
+                refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
+                continue
+
             # 1. Channeling & Proximity Laws
             current_target = entity.interaction.target_node_id
             proposed_target = ent_upd.interaction.target_node_id
-            
-            should_reset = False
-            
-            # Movement interruption
-            if ent_upd.moved_this_tick:
-                should_reset = True
-            
-            # Target switching
-            if proposed_target is not None and current_target is not None and proposed_target != current_target:
-                should_reset = True
-            
-            # Law 159: Interaction interruption on significant damage
-            if ent_upd.combat and ent_upd.combat.damage_taken > 0:
-                damage = ent_upd.combat.damage_taken
-                max_hp = entity.combat.max_hp if entity.combat else 100
-                if damage > (max_hp * 0.05) or damage >= 10:
-                    should_reset = True
-                
+
             # Logic ID: TOWN-009 / TOWN-010 (Interrupted by damage or distance)
-            if should_reset:
+            if _interrupted(entity, ent_upd):
                 # Force a reset update
                 res_upd = InteractionUpdate(reset=True)
                 refined_entity_updates[e_id] = replace(

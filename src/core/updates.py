@@ -170,6 +170,16 @@ class NavigationUpdate:
 
     
 @dataclass(frozen=True, slots=True)
+class LevelGrowth:
+    """One level's attribute points as granted, before aptitude and the attribute cap, with the bravery read and whether the body chose."""
+    strength: int
+    vitality: int
+    endurance: int
+    bravery: float
+    chose: bool
+
+
+@dataclass(frozen=True, slots=True)
 class IdentityUpdate:
     """Updates to characteristics or knowledge."""
     role_set: Optional[int] = None
@@ -190,6 +200,7 @@ class IdentityUpdate:
     cooldown_updates: Dict[str, int] = field(default_factory=dict) # skill_id -> tick_ready
     territory_maturity_delta: float = 0.0
     occupation_set: Optional[str] = None  # a content role id (roles.yaml), never an EntityRole name (item 8 stage 8a)
+    level_growth: Optional[LevelGrowth] = None  # set on a level-up, for the level_up event; never applied to state
 
     def is_noop(self) -> bool:
         return (self.role_set is None and self.faction_set is None and not self.recipes_learned and
@@ -204,7 +215,8 @@ class IdentityUpdate:
     def _overwrite_changes(self) -> Dict[str, Any]:
         """What a merge takes whole from this (later) update: every field where a set value replaces the earlier one and None means no write."""
         sets = {"role_set": self.role_set, "faction_set": self.faction_set, "craft_target": self.craft_target, "evolution_level_set": self.evolution_level_set,
-                "life_stage_set": self.life_stage_set, "class_id_set": self.class_id_set, "unspent_ap_set": self.unspent_ap_set, "occupation_set": self.occupation_set}
+                "life_stage_set": self.life_stage_set, "class_id_set": self.class_id_set, "unspent_ap_set": self.unspent_ap_set, "occupation_set": self.occupation_set,
+                "level_growth": self.level_growth}
         return {name: value for name, value in sets.items() if value is not None}
 
     def merge(self, other: IdentityUpdate) -> IdentityUpdate:

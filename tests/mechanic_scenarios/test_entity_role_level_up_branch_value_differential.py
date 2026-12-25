@@ -1,20 +1,12 @@
 """Runtime-evidence program, value-differential axis (TCK-20260921-MECHANISM-PROGRESSION-VALUE-
-DIFFERENTIAL-INSTRUMENT), wave 2: applies the instrument to `entity_role`
-(`src/core/enums.py::EntityRole`) via the real branch it gates inside
-`EvolutionSystem.evaluate()` (`src/engine/evolution.py:112-132`): on a level-up, a HERO-role
-entity gets `unspent_ap_delta`/`learned_skills` (the AP/skill-tree branch); any other role gets
-real attribute deltas scaled by the entity's own aptitude (`vitality_delta`/`strength_delta`/
-`endurance_delta`, the non-hero stat-growth branch). Both branches are real, unconditional code in
-the same method -- this differential confirms `entity.identity.role`'s own value genuinely
-selects between them, not merely that a level-up happens.
+DIFFERENTIAL-INSTRUMENT), wave 2: `entity_role` (`src/core/enums.py::EntityRole`) through the one thing
+it still gates inside `EvolutionSystem.evaluate()`: the skills learned by level go to the HERO role only
+(until TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE). Attribute
+points are given to every role alike.
 
-Immediate/deterministic, same-tick outcome (no §5.1 horizon concern): the branch is selected and
-applied within `EvolutionSystem.evaluate()`, which runs inside the same real Kernel tick as the
-kill that triggers the level-up -- reuses the exact forced-kill staging this program's own
-`evolution`/`xp_leveling` value-differential already established (goblin attacks a staged-HP=1
-orc), with the attacker's own `evolution_points` staged at 95 (one level-1 kill's 10 XP crosses
-the real 100-XP threshold -- the same real positive control `evolution`'s own registry entry
-already cites) and only the attacker's `identity.role` varied between arms.
+Same-tick outcome through a real Kernel tick: the goblin attacks a staged-HP=1 orc with its
+`evolution_points` staged at 95, so the kill crosses the 100-XP level-1 threshold; only
+`identity.role` differs between the arms.
 """
 import os
 from dataclasses import replace
@@ -71,34 +63,17 @@ def _run_arm(*, attacker_role: EntityRole):
     return final_state.entities[GOBLIN_ID]
 
 
-def test_hero_role_takes_the_ap_and_skills_branch_on_level_up():
-    """Positive control: role=HERO must produce unspent_ap on level-up (this branch's own real
-    output), and the level-up itself must actually have happened (evolution_level moved), proving
-    the scenario window is long enough for the outcome to be computed."""
+def test_hero_role_learns_the_level_skill_on_level_up():
     goblin_after = _run_arm(attacker_role=EntityRole.HERO)
 
-    assert goblin_after.identity.evolution_level == 2, (
-        "scenario reach check: expected the staged kill (95 + 10 XP) to cross the level-2 "
-        f"threshold, got evolution_level={goblin_after.identity.evolution_level}."
-    )
-    assert goblin_after.identity.unspent_ap > 0, (
-        f"entity_role mechanic: expected HERO role to grant unspent_ap on level-up, got "
-        f"unspent_ap={goblin_after.identity.unspent_ap}."
-    )
+    assert goblin_after.identity.evolution_level == 2, f"the staged kill did not cross level 2: {goblin_after.identity.evolution_level}"
+    assert "power_strike" in goblin_after.identity.learned_skills
+    assert goblin_after.identity.unspent_ap == 0
 
 
-def test_non_hero_role_takes_the_attribute_growth_branch_on_level_up_instead():
-    """Negative control (same real level-up, only role varied): a non-HERO role (GUARD, this
-    world's own compiled role for the goblin) must NOT grant unspent_ap -- it takes the other real
-    branch (attribute deltas) instead. Proves role's own value, not just the level-up itself,
-    selects the outcome."""
+def test_non_hero_role_learns_no_skill_on_the_same_level_up():
     goblin_after = _run_arm(attacker_role=EntityRole.GUARD)
 
-    assert goblin_after.identity.evolution_level == 2, (
-        "scenario reach check: expected the staged kill (95 + 10 XP) to cross the level-2 "
-        f"threshold, got evolution_level={goblin_after.identity.evolution_level}."
-    )
-    assert goblin_after.identity.unspent_ap == 0, (
-        "entity_role mechanic negative control: expected non-HERO role to NOT grant unspent_ap on "
-        f"level-up, got unspent_ap={goblin_after.identity.unspent_ap}."
-    )
+    assert goblin_after.identity.evolution_level == 2, f"the staged kill did not cross level 2: {goblin_after.identity.evolution_level}"
+    assert "power_strike" not in goblin_after.identity.learned_skills
+    assert goblin_after.identity.unspent_ap == 0

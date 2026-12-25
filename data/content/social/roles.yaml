@@ -18,6 +18,9 @@
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "WORKER"
   open_job: true
+  job: {order: 2, density: 1.0, aptitude_attribute: "endurance", personality_trait: "industry"}
+  fills_job: "worker"
+  goal_utility_boosts: {harvesting: 15.0}
 
 # STATE: EXISTING-LOGIC
 - id: "citizen"
@@ -27,6 +30,7 @@
   default_cognition_profile: "practical_humanoid"
   compatible_traits: ["humanoid"]
   legacy_engine_role: "CITIZEN"
+  may_take_open_job: true
 
 # STATE: EXISTING-LOGIC
 - id: "guard"
@@ -37,6 +41,8 @@
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "GUARD"
   open_job: true
+  job: {order: 3, density: 0.5, aptitude_attribute: "strength", personality_trait: "bravery"}
+  fills_job: "guard"
 
 # STATE: EXISTING-LOGIC
 - id: "shopkeeper"
@@ -47,6 +53,8 @@
   compatible_traits: ["humanoid", "tool_user"]
   legacy_engine_role: "SHOPKEEPER"
   open_job: true
+  job: {order: 1, density: 0.5, aptitude_attribute: "charisma", personality_trait: "greed"}
+  fills_job: "shopkeeper"
 
 # STATE: REDESIGNED-CORE
 - id: "predator_hunter"
@@ -74,6 +82,7 @@
   default_cognition_profile: "opportunistic_humanoid"
   compatible_traits: ["humanoid"]
   legacy_engine_role: "GUARD"
+  fills_job: "guard"
 
 # STATE: ADDITIONAL
 - id: "raider"
@@ -101,6 +110,7 @@
   default_cognition_profile: "trade_pragmatist"
   compatible_traits: ["humanoid", "tool_user", "merchant_minded"]
   legacy_engine_role: "SHOPKEEPER"
+  fills_job: "shopkeeper"
 
 # STATE: ADDITIONAL
 - id: "blacksmith"
@@ -110,6 +120,8 @@
   default_cognition_profile: "practical_humanoid"
   compatible_traits: ["tool_user", "craftsman"]
   legacy_engine_role: "WORKER"
+  fills_job: "worker"
+  goal_utility_boosts: {harvesting: 15.0}
 
 # STATE: ADDITIONAL
 - id: "healer"
@@ -138,6 +150,7 @@
   default_cognition_profile: "disciplined_guard"
   compatible_traits: ["tool_user"]
   legacy_engine_role: "GUARD"
+  fills_job: "guard"
 
 # STATE: ADDITIONAL
 - id: "miner"
@@ -147,6 +160,8 @@
   default_cognition_profile: "practical_humanoid"
   compatible_traits: ["tool_user", "craftsman"]
   legacy_engine_role: "WORKER"
+  fills_job: "worker"
+  goal_utility_boosts: {harvesting: 15.0}
 
 # STATE: ADDITIONAL
 - id: "priest"
@@ -174,6 +189,7 @@
   default_cognition_profile: "arcane_scholar"
   compatible_traits: ["spiritual"]
   legacy_engine_role: "GUARD"
+  fills_job: "guard"
 
 # STATE: ADDITIONAL
 - id: "hunter"
