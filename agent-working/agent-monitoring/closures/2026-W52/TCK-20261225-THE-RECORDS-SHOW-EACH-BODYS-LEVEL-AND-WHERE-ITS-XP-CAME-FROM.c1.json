@@ -1,0 +1,35 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "bc9435584d6cd3c204b263136d166b703540320a",
+  "close_ts": "2026-12-25T04:45:19Z",
+  "closure_id": "TCK-20261225-THE-RECORDS-SHOW-EACH-BODYS-LEVEL-AND-WHERE-ITS-XP-CAME-FROM#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-d0119b7aedca4947",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-e7a377ee45fa4d3f",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261225-THE-RECORDS-SHOW-EACH-BODYS-LEVEL-AND-WHERE-ITS-XP-CAME-FROM",
+    "claude-TCK-20261225-THE-RECORDS-SHOW-EACH-BODYS-LEVEL-AND-WHERE-ITS-XP-CAME-FROM-1798173916487"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-THE-RECORDS-SHOW-EACH-BODYS-LEVEL-AND-WHERE-ITS-XP-CAME-FROM",
+  "tier": "standard",
+  "writer": "hand"
+}
