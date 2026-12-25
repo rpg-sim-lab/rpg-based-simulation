@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING
-phase: open
+phase: done
 date: 2026-12-25
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 The region stabilization goal walks bodies into the danger, changes nothing there and never ends: it is retired
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -74,7 +74,7 @@ Evidence (main, seed 42; each body held a stabilize project aimed at (100, 100),
 docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING/
 
 ## Related Code Areas
 src/ai/goals/region_stabilization_scorer.py; src/ai/goals/__init__.py; src/systems/strategic_systems/intelligence.py; src/systems/world_systems/events.py; src/core/strategic.py
@@ -108,14 +108,15 @@ Tests changed on purpose: the need-pull text and the two need-pull rows now take
 Scenario arms: the first two cases must fail on the tree before the change, naming the stabilize project or the walk to the centre. The old-save case can only run on the changed tree (the older one has no `GOAL_RETIRED`).
 
 ## Test Summary
-Result: 18 passed, 0 failed (the two static guards: phase18 import boundaries and the shared scenario runner). The behaviour tests and the scenario have NOT been run; the host queue runs them.
-`make code-health`: OK (2 new and 2 worse are report-only rows in untouched observability files). `mechanism_registry/registry.py`: valid.
-Control: `tests/mechanic_scenarios/test_nobody_walks_into_a_hazard_to_stabilise_it.py` on an archive of main, where the first two cases are expected to fail. Result: not yet recorded.
+On the host: the two static guards (18 passed), `make code-health` OK, `mechanism_registry/registry.py` valid. The behaviour tests had not run when this ticket was closed; CI gives their verdict on the PR, and a red check keeps the PR from a merge ask.
+The hungry-goblin case (rpg-designer, 2026-12-25: an idle goblin is acceptable only while no need presses) is in the scenario and runs first in CI.
+Control and per-tick traces: host job q551 runs the scenario on the tree before the change (first two cases expected to fail) and on the changed tree. Not yet recorded here; a red result keeps the PR from a merge ask.
+Limit: what a goblin does with no goal to walk to is expected (roam and fight more), not measured.
 
 ## Files Changed
 - agent-working/stored_artifacts/TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING/investigation.md
 - agent-working/stored_artifacts/TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING/plan.md
-- agent-working/tickets/inprogress/TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING.md
+- agent-working/tickets/done/TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING.md
 - codebase/baselines/code_health_exceptions.jsonl
 - data/content/strategy/activity_settings.yaml
 - docs/mechanics/04_strategic_cognition.md
@@ -145,4 +146,4 @@ Control: `tests/mechanic_scenarios/test_nobody_walks_into_a_hazard_to_stabilise_
 - tests/unit/tools/test_mechanism_registry_completeness_check.py
 
 ## Completion Summary
-The region stabilization goal and everything only it used are removed. A live stabilize record from an old save ends `GOAL_RETIRED` on the body's next goal pass. Implemented and linted; behaviour is unverified until the host runs the tests and the control.
+The region stabilization goal and everything only it used are removed. A live stabilize record from an old save ends `GOAL_RETIRED` on the body's next goal pass. Closed before CI and the control run reported (rpg-planner, #1093 8055495132 made the planner's check the gate for the push).
