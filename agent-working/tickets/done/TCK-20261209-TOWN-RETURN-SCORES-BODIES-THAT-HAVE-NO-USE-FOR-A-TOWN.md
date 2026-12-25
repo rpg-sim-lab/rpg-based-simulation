@@ -99,7 +99,7 @@ Left for the milestone (#1093 8024911069): the intentional_divergences entry and
 Worlds whose hall or town region has no holder: none. All 25 worlds read from their resolved data: every town region and every town hall's region is held by TOWN_COUNCIL; five worlds have no town hall.
 
 ## Test Summary
-Not run locally (no host job); CI is the verdict. New scenario `test_only_a_body_a_town_serves_walks_there_for_the_guild.py` and unit file `test_a_town_return_needs_a_town_that_serves_the_body.py`. Two existing tests give their hand-built body a kind that keeps coin (`test_guild_need_scorer.py`, `test_town_scorer_bridge`). The graze-night expected failure that cited this ticket is switched back on. Local: mypy, import contracts, code health and the lookup allowlist scan are clean.
+Not run locally (no host job); CI is the verdict. New scenario `test_only_a_body_a_town_serves_walks_there_for_the_guild.py` and unit file `test_a_town_return_needs_a_town_that_serves_the_body.py`. Two existing tests give their hand-built body a kind that keeps coin (`test_guild_need_scorer.py`, `test_town_scorer_bridge`). The graze-night row's old cause is gone; it stays a strict expected failure for a second cause, TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST (probe q579). Local: mypy, import contracts, code health and the lookup allowlist scan are clean.
 
 ## Files Changed
 src/engine/serves.py, src/engine/spatial_query.py, src/ai/goals/scorers.py, docs/mechanics/04_strategic_cognition.md, tests (two new, three changed)
