@@ -799,6 +799,11 @@ class HazardSettingsDefinition(CatalogBaseDefinition):
     full_health_ticks: int = Field(..., gt=0, strict=True, description="Ticks in which a level 1.0 region takes a body's whole max_hp, before healing")
 
 
+class UpkeepSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the period of a town's debts and building upkeep: a one-record family, so the value is part of the catalog fingerprint."""
+    period_ticks: int = Field(..., ge=1, strict=True, description="Ticks of game time between two upkeep passes")
+
+
 class DecisionSettingsDefinition(CatalogBaseDefinition):
     """Schema for the numbers of the scored brain's comparison: a one-record family, so the values are part of the catalog fingerprint.
     The design's cross-checks run in `src.content.decision_settings`, which needs the arithmetic in `src.core.decision_bids`."""

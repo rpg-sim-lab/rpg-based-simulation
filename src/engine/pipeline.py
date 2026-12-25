@@ -23,6 +23,7 @@ from src.engine.danger_reports import DangerReportPhase
 from src.engine.legality import LegalityServiceV2
 from src.engine.sabotage import BuildingSabotageSystem
 from src.engine.town_resolution import TownResolutionSystem
+from src.engine.town_upkeep import TownUpkeepSystem
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.engine.shop import ShopSystem
 from src.engine.lodging import grant_beds, place_leavers
@@ -354,6 +355,7 @@ class AuthoritativeApplyPipeline:
         # --- Phase 5: Governance & Ecology ---
         t_start = time.perf_counter_ns()
         update = run_phase("town_resolution", update, lambda u: TownResolutionSystem.resolve(state, u, cadence=cadence))
+        update = run_phase("town_upkeep", update, lambda u: TownUpkeepSystem.resolve(state, u))  # its own clock (data), not a profile cadence
 
         generator = EntityGenerator.for_state(state, update)
         update = run_phase("world_dynamics", update, lambda u: WorldDynamicsSystem.resolve_dynamics(state, u, generator, cadence=cadence, faction_directives=faction_directives))
