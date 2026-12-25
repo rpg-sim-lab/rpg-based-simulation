@@ -1,0 +1,90 @@
+---
+status: active
+layer: ai
+authority: P1
+audience: agent
+ticket_id: TCK-20261221-NO-PATHS-OR-LINES-IN-DURABLE-PROSE
+phase: inprogress
+date: 2026-12-21
+tags: [process-improvement]
+---
+
+# TCK-20261221-NO-PATHS-OR-LINES-IN-DURABLE-PROSE
+
+## Title
+No line numbers in durable docs: the rule, a report-only scan, and the living non-RPG docs cleaned
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+chore
+
+## Priority
+P2
+
+## Route
+R1
+
+## Estimate
+files 18; src 0; layers 1
+
+## Request Summary
+Owner #1093 7899328498 (doc fan-out bundle, follows 7899192921; draft and data agent-working/agent-orchestration/doc-fanout-retire-rows-2026-12-21.md @1156a33b8). Process-optimization epic TCK-20261219-SEAT-COMMUNICATION-EPIC, 7-step retirement contract #1093 7884291197; report-only, no new blocking gate (D6). Filed by agent-working-planner-u24; status: filed, dispatch after R16. Measured: 43 path-citing prose edits in 40 src PRs; 416 of 723 docs name src paths or code lines. Owner decision 2: RPG docs (Bible, contracts, world_rules) are forward-only now; their bulk cleanup waits for the cognition rework docs.
+
+## Scope
+Narrowed by agent-working-planner-u24 on 2026-12-25 (told to lead-planner-u24); the file paths moved to TCK-20261225-NO-FILE-PATHS-IN-NON-RPG-DURABLE-DOCS.
+1. Rule text: durable docs name the mechanism id or the code symbol, never a line number; code locations live in registries/mechanisms.yaml implemented_by. Wording in delivery_process.md ("Docs as the review source") and .claude/agents/doc-updater.md (the planner edits that file).
+2. A report-only scan lists line references in docs, with counts per doc, and sorts each doc as living, RPG (forward-only) or record.
+3. Remove the line references from the LIVING non-RPG docs, keeping file and symbol: about 50 in 10 docs.
+4. With a base ref, the scan reports only references that a change ADDS, in living and RPG docs.
+
+Not cleaned, and why: records say what the code looked like at one moment, so their line numbers are evidence. They are the behaviour-change log (intentional_divergences.md), the SimQ matrix results, and dated reports: about 190 of the 240 references. The scan still counts them.
+
+## Out of Scope
+File paths in prose (TCK-20261225-NO-FILE-PATHS-IN-NON-RPG-DURABLE-DOCS); records (see Scope); bulk edits of RPG docs (owner decision 2); plans (R16); trackers (parity_ledger v2_evidence/test_path stay).
+
+## Acceptance Criteria
+1. Rule wording landed in delivery_process.md and doc-updater.md.
+2. Scan with a positive control (a fixture with each line-reference form) and a negative one (a symbol name alone).
+3. The scan reports 0 line references in living non-RPG docs; counts per doc before and after in Test Summary; no fact is lost, each removed number leaves the file and a symbol, a section name or a quoted phrase.
+4. The forward-only report fires on a fixture that adds a line reference to docs/mechanics, and is silent on untouched and on moved text.
+5. The scan always exits 0 and no gate or CI step reads it.
+
+## Related Tickets
+TCK-20261225-NO-FILE-PATHS-IN-NON-RPG-DURABLE-DOCS (split off), TCK-20261219-SEAT-COMMUNICATION-EPIC, TCK-20261116-DOC-CITATION-RESOLVER-REPORT-ONLY, TCK-20260920-MECHANISM-REGISTRY-CHANGED-CODE-ADVISORY-AT-CLOSE
+
+## Related Docs
+docs/guides/delivery_process.md ("Docs as the review source"), docs/plans/agent_infrastructure/AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md (Docs-truth track)
+
+## Related Stored Artifacts
+agent-working/agent-orchestration/doc-fanout-retire-rows-2026-12-21.md and doc-fanout-2026-12-21/ (measurement)
+
+## Related Code Areas
+tools/gate_checks/, .claude/agents/doc-updater.md, docs/guides/delivery_process.md, non-RPG docs/
+
+## Assumptions / Open Questions
+Each step follows the 7-step contract (cost, replacement, proof normal/failure, parallel run, no loss, retire, rollback); record each step in Implementation Notes.
+
+## Durable state, lifecycle and clocks
+None: docs, tests and report-only checks.
+
+## Problem
+Line numbers in prose go stale on any code edit, and nothing shows when a change adds a new one.
+
+## Approach
+State the rule once, name symbols in place of line numbers in the living docs, and report new ones without blocking.
+
+## Revert Path
+Revert the PR: docs text, one report-only script and its tests.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
