@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER
-phase: open
+phase: done
 date: 2026-12-15
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 In rain, storm, snow or blizzard a melee attacker standing next to its target is OUT_OF_RANGE, because weather scales range 1 below 1
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 5; src 5-20; layers 2
@@ -74,15 +74,22 @@ N/A: a pure legality computation.
 A weather penalty meant for sight and ranged reach makes adjacent melee illegal.
 
 ## Approach
-Apply the weather multiplier only to reach beyond adjacency (or floor effective range at 1), with tests.
+`LegalityServiceV2.effective_attack_range`, the one reach that legality, the pursuit's end and the wake read, never drops below adjacency (rpg-planner's ruling).
+
+Covers: every body with a range of 1 or more, in every weather; no weather or weapon is named in the rule.
 
 ## Revert Path
 One commit in legality.py plus tests and docs.
 
 ## Implementation Notes
+The effective range is `max(range x perception factor, min(range, 1))`. Ranged reach shrinks as before. Nothing writes region weather yet, so no world changes today. The parity row and the divergence line wait for the milestone (rpg-planner). `candidate_selector.py` is unchanged: it reads the same function.
 
 ## Test Summary
+`tests/mechanic_scenarios/test_bad_weather_keeps_an_adjacent_body_in_reach.py` (real kernel, default flags; control: the same fight in clear weather): a goblin and an orc adjacent in a storm strike each other; a body with range 4 loses its shot at 3 tiles in a storm. `tests/unit/engine/test_weather_reach_floor.py`: five weathers, range 1 and 6. Without the fix the adjacent scenario and three weather rows fail. Architecture, engine, combat and mechanic-scenario tests without slow: 3584 passed.
 
 ## Files Changed
+src/engine/legality.py; docs/mechanics/02_combat_laws.md; the two tests above.
 
 ## Completion Summary
+Weather shortens only the reach beyond adjacency. No world changes today: nothing writes region weather.
+
