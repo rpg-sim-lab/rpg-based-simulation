@@ -20,7 +20,20 @@ from the gate report of run 51586756071 on head 48bcada27, the latest RPG gate r
 
 **Three goals disclosed, not met** (owner, #1093 8061810744, 2026-12-25). Milestone 1 may close with them listed as not met and finished later:
 rows D4 (true-map place lookups), D2 (the name rows) and D6 (the red gate report). They no longer hold the close. No gate rule, known entry or test
-changes with this, and each keeps its ticket. The close still needs the content-alone probe green on the record commit and rpg-planner's sign-off.
+changes with this, and each keeps its ticket. The content-alone probe is green on the record commit (row G8); rpg-planner's sign-off is open.
+
+**The original done conditions** (roadmap 12.5), and where each stands:
+
+| Condition | Stands |
+|---|---|
+| 1. No decision reads a role, kind or faction name; a new kind works from content alone | Name reads: listed as not met (D1, D2; owner #1093 7836541049, 8061810744). Content alone: met (G8). |
+| 2. The rpg gate is green, no unowned or expired fail | Waived for the close, listed as not met (D6; owner #1093 8061810744). |
+| 3. The decision-76 watch shows no stop, or every stop is ruled | Not measured: a known gap (G6a; owner #1093 8024823309). |
+| 4. Every milestone ticket and repair is closed or moved out | Close rule of #1093 8024823309. Work moved out is in sections D and O; not checked ticket by ticket on this page. |
+| 5. A disclosure list exists | This page. |
+| 6. The 5k behaviour test and the SimQ anchors are re-recorded, or staleness is accepted with a date | Not measured: known gaps (G6b, G6c; owner #1093 8024823309). |
+
+Defects found after the record commit are ordinary tickets.
 
 ## D. Done criteria not met
 
@@ -76,9 +89,11 @@ changes with this, and each keeps its ticket. The close still needs the content-
 | G3 | In that run V9 urban political seed 43 is red: owned by ticket, unowned in the gate report (no known entry), cause not read. This cell has come and gone between runs, so a later green is not a fix. | TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL | that ticket |
 | G4 | In that run V3 frontier living world seed 43 is red (spider 35, tick 4669, hunting and eating raw never tried): owned by ticket, unowned in the gate report (no known entry), cause not read. | TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS | that ticket |
 | G5 | The gate's reference (v2) is past its stale date and, in run 51586756071, its harness hash differs: 280 rows stale, no comparison possible. The owning ticket's condition (no value changed) cannot hold any more; the changed values are to be listed and taken to the owner. | TCK-20261121-RPG-GATE-REBASELINE-AFTER-THE-NONE-KIND-GROUP-HASH-MOVE | recorded once after the M1 close, after the red starvation cells' causes are read |
-| G6 | The decision-76 watch, the 5k behaviour test and the SimQ anchors are not yet read or re-recorded for the record. The SimQ re-pins after item 8 are not dispatched. Not read: the cumulative watch against v1, the 5k test's result or pins, and the SimQ anchors against any run on the record commit. | TCK-20261109-M1-RECORD-AND-M1-DISCLOSURE; TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN (blocked) | at the record |
+| G6a | The decision-76 cumulative watch against v1 was not read on the record commit. | TCK-20261109-M1-RECORD-AND-M1-DISCLOSURE | known gap |
+| G6b | The 5k behaviour test's result and pins were not read or re-recorded on the record commit. | TCK-20261109-M1-RECORD-AND-M1-DISCLOSURE | known gap |
+| G6c | The SimQ anchors were not compared with any run on the record commit or re-recorded; the re-pins after item 8 are not dispatched. | TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN (blocked) | known gap |
 | G7 | P2 HARD on urban political seed 42 had one hit when recorded (2026-11-23; not re-read): human 3, 619 ticks over the line. It is exposed, not caused, by #995: unpaid shifts lost at a contested maintenance slot, then a collapse sleep. | TCK-20261123-A-SECOND-WORKER-STARTS-A-MAINTENANCE-SHIFT-ANOTHER-ALREADY-HOLDS-AND-LOSES-IT-UNPAID; TCK-20261123-AN-EXHAUSTED-BODY-WITH-NO-BED-SLEEPS-ONLY-BY-COLLAPSE (done) | those tickets |
 | G8 | The content-alone probe (done item 1: a kind declared only in content perceives, eats and fights) passed in CI on the record commit (run 51783980390, job Integration 160090110736: 7 cases collected from tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py, 7 passed, 0 skipped). "Fights" is shown for a kind with a medium safety need. A kind that judges itself too weak does not attack: that is the judgement working, not the kind failing. | TCK-20261115-M1-A-TEST-KIND-DECLARED-ONLY-IN-CONTENT-PERCEIVES-EATS-AND-FIGHTS | that ticket |
 | G9 | A kind with a high safety need (human, goblin, orc, elf, dwarf, troll, lizardfolk, small plant eater) does not strike an adjacent hostile it could beat: the safety retreat does not read whether it can win. Scored brain PR 2 closes this. | TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN | scored brain PR 2 |
 
-The tuning-literal allow-list (design principle P7) has 440 rows still unruled on the record commit (443 rows; the frozen baseline has 446). rpg-planner sets their deadline at the close.
+The tuning-literal allow-list (design principle P7) has 440 rows still unruled on the record commit (443 on the list, 3 ruled; 446 is the frozen baseline). rpg-planner sets the date for these 440 at the close.
