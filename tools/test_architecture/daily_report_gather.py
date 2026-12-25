@@ -12,7 +12,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from tools.test_architecture import daily_report_pick as picker
 from tools.test_architecture import daily_report_post as poster
@@ -32,6 +32,25 @@ def merges_between(old: str, new: str, repo_dir: Path = Path(".")) -> List[Dict[
         number = re.match(r"(.*?)\s*\(#(\d+)\)\s*$", subject)
         found.append({"sha": sha, "pr": int(number.group(2)) if number else None, "title": number.group(1) if number else subject})
     return found
+
+
+def reference_for(github: Any, summary: Mapping[str, Any]) -> Tuple[Optional[Dict[str, Any]], List[str]]:
+    """(the newest earlier batch that was compared, did not alarm and has runs in common, what could not be read). Unlike the batch's own alarm
+    rules it need not have the same worlds: the report compares the runs both have, so a world added to the batch does not stop the comparison."""
+    mine, problems = nightly_batch_compare.cell_keys([summary]), []
+    try:
+        earlier = [run_id for run_id in github.batch_run_ids() if run_id < summary["run_id"]]
+    except nightly_batch_runs.LookupFailed as exc:
+        return None, [f"the earlier batches: {exc}"]
+    for run_id in sorted(earlier, reverse=True):
+        try:
+            found = github.summary(run_id)
+        except nightly_batch_runs.LookupFailed as exc:
+            problems.append(f"an earlier batch: {exc}")
+            continue
+        if found.get("compared") and not found.get("alarm") and mine & nightly_batch_compare.cell_keys([found]):
+            return found, problems
+    return None, problems
 
 
 def history_of(comments: Sequence[Mapping[str, Any]], run_id: int) -> List[Dict[str, Any]]:
@@ -74,8 +93,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
-    references, problems = nightly_batch_runs.find_references(nightly_batch_runs.Github(args.repo), nightly_batch_compare.cell_keys([summary]), summary["run_id"], [])
-    reference = references.get("last good batch", [None])[0]
+    reference, problems = reference_for(nightly_batch_runs.Github(args.repo), summary)
     merges: Optional[List[Dict[str, Any]]] = [] if reference else None
     if reference:
         try:

@@ -273,6 +273,32 @@ def test_only_the_newest_batches_make_the_history():
     assert [s["run_id"] for s in gather.history_of(comments, 99)] == list(range(4, 14))
 
 
+class _Batches:
+    def __init__(self, *summaries):
+        self.summaries = {s["run_id"]: s for s in summaries}
+
+    def batch_run_ids(self):
+        return sorted(self.summaries, reverse=True)
+
+    def summary(self, run_id):
+        return self.summaries[run_id]
+
+
+def test_a_new_world_in_the_batch_does_not_stop_the_comparison():
+    def earlier(run, compared=True, alarm=False, world="w"):
+        return {**batch(cell(world), run=run), "compared": compared, "alarm": alarm}
+
+    github = _Batches(earlier(1), earlier(2), earlier(3, alarm=True), earlier(4, compared=False), earlier(5, world="elsewhere"), earlier(9))
+    now = batch(cell(), cell("added"), run=8)
+    assert gather.reference_for(github, now) == (github.summaries[2], [])
+    assert gather.reference_for(_Batches(), now) == (None, [])
+
+
+def test_without_an_earlier_batch_the_report_does_not_say_nothing_needs_you():
+    page = written(batch(cell()), None)
+    assert "Nothing needs you" not in page and "Nothing was compared today" in page
+
+
 def test_only_the_posting_job_may_write_to_issues():
     jobs = yaml.safe_load((Path(__file__).resolve().parents[3] / ".github/workflows/nightly-batch.yml").read_text(encoding="utf-8"))["jobs"]
     writers = [name for name, job in jobs.items() if "write" in job.get("permissions", {}).values()]

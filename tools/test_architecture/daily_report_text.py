@@ -152,11 +152,11 @@ def _count(number: int, word: str) -> str:
     return f"{number} {word}" + ("" if number == 1 else "s")
 
 
-def in_short(items: Sequence[Mapping[str, Any]]) -> str:
+def in_short(items: Sequence[Mapping[str, Any]], compared: bool = True) -> str:
     hard = any(i["kind"] == "hard" for i in items)
     counts = Counter(i["severity"] for i in items if i["kind"] != "hard")
     parts = [_count(counts[k], name) if k == picker.GOOD else f"{counts[k]} {name}" for k, name in ((picker.LOOK, "to look at"), (picker.KNOW, "worth knowing"), (picker.GOOD, "gain")) if counts[k]]
-    return f"**In short:** {'a hard check failed' if hard else 'the hard checks passed'}" + (f"; {', '.join(parts)}." if parts else "; nothing else stands out.")
+    return f"**In short:** {'a hard check failed' if hard else 'the hard checks passed'}" + (f"; {', '.join(parts)}." if parts else "; nothing else stands out." if compared else "; nothing was compared.")
 
 
 def moved_line(misses: Sequence[Sequence[Any]]) -> str:
@@ -189,9 +189,9 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
         lines.append(f"Compared with run [{reference['run_id']}](https://github.com/{repo}/actions/runs/{reference['run_id']}): {shared} of {total} runs exist in both, "
                      + ("no merge list." if merges is None else f"{_count(len(merges), 'merge')} to game code or content between them.")
                      + (f" New in the batch: {', '.join(sorted(new_worlds))}." if new_worlds else ""))
-    lines += ["", in_short(items), ""]
+    lines += ["", in_short(items, compared=reference is not None), ""]
     if not items:
-        lines.append("**Nothing needs you today.**")
+        lines.append("**Nothing needs you today.**" if reference is not None else "**Nothing was compared today;** only the hard checks were read.")
     for number, item in enumerate(items, 1):
         lines += block(number, item, summary, merges) + [""]
     if more:

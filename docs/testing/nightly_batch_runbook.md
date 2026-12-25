@@ -98,7 +98,8 @@ A scheduled run of main and an early batch post one plain comment on issue #1355
 is apart from the technical report above, which keeps its own rules. A second attempt of a run changes its comment.
 
 **What becomes an item:** a failed hard check; a town that ends empty in every seed (shown in full once, then one "still so" line); a count that
-moved by 25% and by 8 or more against the last good batch, over the runs both have, and outside the range of the earlier batches when there are
+moved by 25% and by 8 or more against the last good batch, over the runs both have (the earlier batch need not
+hold the same worlds, unlike the technical report's reference), and outside the range of the earlier batches when there are
 five of them; a watch line of a merged PR that was seen. A gain is an item too. Both numbers in the rule are a first guess. A count that moved
 only because a merge changed how it is counted is named, not listed (`daily_report_counting_changes.json`: merge sha, counts, one sentence).
 "May be related" is a match of words in a merge title, never a cause. "Possible in principle" means the world holds a way to eat that the body
