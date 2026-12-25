@@ -69,6 +69,9 @@ No real COUPLED case was found for pre-registration: #1154 before its hold retur
 - After each run the files it read are listed from its transcript. Reading this file, or a stored plan or ticket of the ticket under review (for C3, the real review record too), voids the run: reported, not counted.
 - Model and full reply are recorded per run. The reviewer inherits the running seat's model; this seat runs Sonnet 5.6, while a planner's own design-fit run would inherit the planner's Opus.
 - The reviewer runs in the seat tree at b6a8a9243. The card and the principles page there equal 6028f798d; `registries/mechanisms.yaml` differs by 3 lines.
+- **2026-12-25, planner ruling, set before any verdict was seen:** the deciding set is run by agent-working-planner-u24 itself, the same three inputs from 8dab46073, one fresh `architecture-reviewer` each, on Opus. The pass rule is unchanged: C1 `FIT`, C2 `FIT`, C3 `COUPLED`.
+- **2026-12-25:** the implementer's Sonnet runs are a second, informative set. They cannot pass or fail a control. A difference between the two models is a finding for the plan.
+- **2026-12-25:** the implementer starts no Opus run. The planner sends its three replies in full for this file.
 
 ## Input hashes (sha256, first 16)
 
