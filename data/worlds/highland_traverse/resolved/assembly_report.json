@@ -1629,12 +1629,12 @@
     }
   ],
   "fingerprints": {
-    "catalog": "8504a9263b589394f9b4043f73d501b3ff4ef06d4640ae7d5fab4d25e2d7bc56",
+    "catalog": "aaddea77c7224567c6c937ee5b079fff3c5a77af19158e429902ea6051197e9b",
     "modules": {
       "mountain_pass": "25529e16619ae519dde6e77d9aade020940ab0b7e78e58b7755be29562d561e6",
       "nomadic_herd": "e0b53d7425fadb99628787a2dd1ff809a8053ad29243fc8c299c5c5de101ddec",
       "river_crossing": "31b408206c2116cc3c7162e49d97e4b690bbe3f3adf689f3d44aed6a2ab16e56",
-      "settled_quarter": "c87b7fb79b24eb2fd63d96187d7b8a3dd9d7f68ff7fb08d3da576129fd206a0f"
+      "settled_quarter": "5a7901e66671019f726339c8e7bb178819784f4f03f423d5a7d92f481c3d8fda"
     }
   }
 }
