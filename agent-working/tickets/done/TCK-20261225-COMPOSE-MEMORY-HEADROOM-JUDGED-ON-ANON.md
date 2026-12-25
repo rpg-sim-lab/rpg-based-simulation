@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: platform
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-COMPOSE-MEMORY-HEADROOM-JUDGED-ON-ANON
-phase: open
+phase: done
 date: 2026-12-25
 tags: [platform, observability]
 ---
@@ -15,7 +15,7 @@ tags: [platform, observability]
 Compose memory limits: measure alloy and grafana on a long run and judge headroom on memory that cannot be freed
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -87,9 +87,18 @@ Long-run sample with `memory.events`, judging rule written once, limits from the
 Revert the commit; limits and the judging rule go back to today's.
 
 ## Implementation Notes
+- 2026-12-25: kit in `stored_artifacts/<ticket>/run-plan/` (`run.sh gate|up|down`); the judging rule is in `docs/runbooks/memory-limits.md`
+  with platform-planner's margin (1.5 x anon peak and `oom_kill` delta 0, else 2 x rounded up to 64 MiB). The long run ran the same evening.
 
 ## Test Summary
+Live run on ubuntu, 2026-12-25 12:39:49Z to 13:43:13Z (observed): alloy anon peak 71.0 of 384 MiB, grafana 267.5 of 1024,
+`oom_kill` 0 and 0 restarts on all containers. Record: `docs/runbooks/records/2026-12-25-compose-memory-long-run.md`.
+No `compose.yaml` or `src/` change, so no test suite applies.
 
 ## Files Changed
+`docs/runbooks/memory-limits.md`, `docs/runbooks/records/2026-12-25-compose-memory-long-run.md`, `docs/runbooks/README.md`,
+`docs/runbooks/target-down.md`, and the kit and evidence under `agent-working/stored_artifacts/<ticket>/`.
 
 ## Completion Summary
+No `mem_limit` changed: every limit is at least 1.5 x its anon peak with no OOM kill over 63 minutes under light load. The
+judging rule is in `docs/runbooks/memory-limits.md`; the kit samples `memory.events`.
