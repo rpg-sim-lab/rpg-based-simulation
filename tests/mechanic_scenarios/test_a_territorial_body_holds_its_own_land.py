@@ -11,7 +11,8 @@ import pytest
 from src.core.arrival import has_arrived
 from src.core.calendar import TICKS_PER_DAY
 from src.core.species import species_of
-from src.engine.own_land import aim_point, is_on_own_land, land_of, territory_drive
+from src.core.strategic import GoalKind
+from src.engine.own_land import is_on_own_land, land_of, territory_drive
 from tests.helpers.scenario import compile_world, run_scenario
 from tests.helpers.staging import at
 
@@ -33,7 +34,9 @@ def _alone(kind, *, off=0.0, world_time=None, hunger=0.0, sleep_debt=0.0, profil
     properties = dict(body.identity.properties)
     if profile:
         properties["drive_profile_id"] = profile
-    body = replace(body, navigation=replace(body.navigation, target=None),
+    memory = body.cognition.memory
+    memory = replace(memory, spatial=replace(memory.spatial, known_places={}))   # the places are removed below: a body that still knew them would walk to what is gone
+    body = replace(body, navigation=replace(body.navigation, target=None), cognition=replace(body.cognition, memory=memory),
                    identity=replace(body.identity, properties=properties),
                    biological=replace(body.biological, hunger=hunger, sleep_debt=sleep_debt))
     calm = {region_id: replace(region, hazard_level=0.0) for region_id, region in state.regions.items()}
@@ -43,14 +46,26 @@ def _alone(kind, *, off=0.0, world_time=None, hunger=0.0, sleep_debt=0.0, profil
 
 
 def _walk(state, body_id, ticks):
-    """The position of the body after each tick, with the tick."""
-    run = run_scenario(state, ticks=ticks, seed=SEED, observe=lambda s: s.entities[body_id],
-                       trace=lambda s: (s.tick, s.entities[body_id].navigation.position))
-    return run
+    """The run with, per tick, the body's position and the point its own-land walk is for (None when it holds no such walk)."""
+    def read(s):
+        body = s.entities[body_id]
+        project = body.strategic.projects.get(body.strategic.current_project_id or "")
+        target = None
+        if project is not None and project.kind == GoalKind.OWN_LAND:
+            target = project.objectives[0].target_position
+        return (body.navigation.position, target)
+
+    return run_scenario(state, ticks=ticks, seed=SEED, observe=lambda s: s.entities[body_id], trace=read)
 
 
-def _points_reached(run, body):
-    return {aim_point(body, tick) for tick, position in run.trace if has_arrived(position, aim_point(body, tick))}
+def _points_reached(run):
+    """The distinct points its own-land walks arrived at, a point taken in place of an unusable one included."""
+    reached, aim = set(), None
+    for position, target in run.trace:
+        aim = target or aim
+        if aim is not None and has_arrived(position, aim):
+            reached.add(aim)
+    return reached
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -59,8 +74,8 @@ def test_a_fed_body_walks_round_its_land_and_stays_on_it(kind):
     body = state.entities[body_id]
     assert land_of(body) is not None
     run = _walk(state, body_id, 1500)
-    assert len(_points_reached(run, body)) >= 4
-    assert all(is_on_own_land(body, position) for _, position in run.trace)
+    assert len(_points_reached(run)) >= 4
+    assert all(is_on_own_land(body, position) for position, _ in run.trace)
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -68,9 +83,8 @@ def test_control_without_the_territory_drive_it_walks_no_rounds(kind):
     state, body_id = _alone(kind, profile=NO_LAND_PROFILE)
     body = state.entities[body_id]
     assert territory_drive(body) == 0.0
-    with_land = _alone(kind)[0].entities[body_id]
     run = _walk(state, body_id, 1500)
-    assert len(_points_reached(run, with_land)) <= 1
+    assert _points_reached(run) == set()
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -80,7 +94,7 @@ def test_a_body_far_off_its_land_comes_home(kind):
     body = state.entities[body_id]
     assert not is_on_own_land(body, body.navigation.position)
     run = _walk(state, body_id, 600)
-    assert any(is_on_own_land(body, position) for _, position in run.trace)
+    assert any(is_on_own_land(body, position) for position, _ in run.trace)
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -91,7 +105,7 @@ def test_a_tired_body_sleeps_at_its_rest_time_rather_than_walk_its_rounds(kind):
     fresh, _ = _alone(kind, off=2 * radius, world_time=rest)
     body = tired.entities[body_id]
     start = body.navigation.position
-    assert not any(is_on_own_land(body, position) for _, position in _walk(tired, body_id, 40).trace)
+    assert not any(is_on_own_land(body, position) for position, _ in _walk(tired, body_id, 40).trace)
     assert _walk(fresh, body_id, 40).observed.navigation.position != start
 
 
