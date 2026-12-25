@@ -66,7 +66,7 @@ Left as they are, both older than this ticket and both only in the event stream;
 2. Bible ch01 Death Attribution states the rule. Divergences 2.256 and 2.291 are updated at the milestone, not here.
 
 ## Related Tickets
-TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN; TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN
+TCK-20261204-TERRAIN-HAZARD-DRAIN-KILLS-WITHIN-SECONDS-NOT-OVER-A-CAMPAIGN; TCK-20261130-A-DEAD-BODY-LEFT-ABOVE-ZERO-HP-HEALS-AND-READS-ALIVE-AGAIN; TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM (filed by this ticket, not overlapping: it is about events, this one about health and death)
 
 ## Related Docs
 docs/mechanics/01_entity_anatomy.md (Death Attribution); docs/guidelines/intentional_divergences.md 2.256, 2.291
