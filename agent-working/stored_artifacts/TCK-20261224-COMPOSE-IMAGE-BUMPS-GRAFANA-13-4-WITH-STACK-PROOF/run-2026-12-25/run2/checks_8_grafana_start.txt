@@ -1,0 +1,25 @@
+== 2026-12-25T09:38:20Z grafana 13.4 start: health, restarts, plugin and error lines
+health=healthy restarts=0 started=2026-12-25T09:26:17.201458334Z
+-- health log (first probes)
+2026-12-25 16:37:35.507684137 +0700 +07 exit=0
+2026-12-25 16:37:45.549143521 +0700 +07 exit=0
+2026-12-25 16:37:55.588662938 +0700 +07 exit=0
+2026-12-25 16:38:05.634280249 +0700 +07 exit=0
+2026-12-25 16:38:15.680836629 +0700 +07 exit=0
+
+-- plugin lines
+logger=plugins.registration t=2026-12-25T09:26:18.60784562Z level=info msg="Plugin registered" pluginId=grafana-assistantonboarding-app pluginVersion=2.1.21
+t=2026-12-25T09:26:21.195574312Z level=info caller=logger.go:218 time=2026-12-25T09:26:21.195565315Z msg="Installed APIs for app" app=plugins
+logger=backgroundsvcs.managerAdapter t=2026-12-25T09:26:21.434280239Z level=info msg=starting module=plugin.backgroundinstaller
+logger=plugin.backgroundinstaller t=2026-12-25T09:26:21.434291262Z level=info msg="Plugins installed" plugins=[]
+logger=plugin.backgroundinstaller t=2026-12-25T09:26:21.434306392Z level=info msg="Installing plugins" plugins="[{ID:stackdriver Version: URL:} {ID:elasticsearch Version: URL:} {ID:mssql Version: URL:} {ID:jaeger Version: URL:} {ID:grafana-postgresql-datasource Version: URL:} {ID:opentsdb Version: URL:} {ID:loki Version: URL:} {ID:influxdb Version: URL:} {ID:grafana-assistantonboarding-app Version: URL:} {ID:grafana-lokiexplore-app Version: URL:} {ID:grafana-exploretraces-app Version: URL:} {ID:cloudwatch Version: URL:} {ID:grafana-advisor-app Version: URL:} {ID:grafana-metricsdrilldown-app Version: URL:} {ID:zipkin Version: URL:} {ID:grafana-pyroscope-app Version: URL:} {ID:grafana-pyroscope-datasource Version: URL:} {ID:tempo Version: URL:} {ID:mysql Version: URL:} {ID:grafana-azure-monitor-datasource Version: URL:} {ID:prometheus Version: URL:}]"
+logger=provisioning.plugins t=2026-12-25T09:26:21.483044278Z level=error msg="Failed to read plugin provisioning files from directory" path=/etc/grafana/provisioning/plugins error="open /etc/grafana/provisioning/plugins: no such file or directory"
+logger=plugins.update.checker t=2026-12-25T09:26:21.996628567Z level=info msg="flag evaluation succeeded" flag="{Value:false EvaluationDetails:{FlagKey:pluginsAutoUpdate FlagType:bool ResolutionDetail:{Variant:default Reason:STATIC ErrorCode: ErrorMessage: FlagMetadata:map[]}}}" details="{Value:false EvaluationDetails:{FlagKey:pluginsAutoUpdate FlagType:bool ResolutionDetail:{Variant:default Reason:STATIC ErrorCode: ErrorMessage: FlagMetadata:map[]}}}"
+logger=plugins.update.checker t=2026-12-25T09:26:21.996691809Z level=info msg="flag evaluation succeeded" flag="{Value:false EvaluationDetails:{FlagKey:pluginsAutoUpdate FlagType:bool ResolutionDetail:{Variant:default Reason:STATIC ErrorCode: ErrorMessage: FlagMetadata:map[]}}}" details="{Value:false EvaluationDetails:{FlagKey:pluginsAutoUpdate FlagType:bool ResolutionDetail:{Variant:default Reason:STATIC ErrorCode: ErrorMessage: FlagMetadata:map[]}}}"
+logger=plugins.update.checker t=2026-12-25T09:36:22.357278161Z level=info msg="flag evaluation succeeded" flag="{Value:false EvaluationDetails:{FlagKey:pluginsAutoUpdate FlagType:bool ResolutionDetail:{Variant:default Reason:STATIC ErrorCode: ErrorMessage: FlagMetadata:map[]}}}" details="{Value:false EvaluationDetails:{FlagKey:pluginsAutoUpdate FlagType:bool ResolutionDetail:{Variant:default Reason:STATIC ErrorCode: ErrorMessage: FlagMetadata:map[]}}}"
+logger=plugins.update.checker t=2026-12-25T09:36:22.361655883Z level=info msg="flag evaluation succeeded" flag="{Value:false EvaluationDetails:{FlagKey:pluginsAutoUpdate FlagType:bool ResolutionDetail:{Variant:default Reason:STATIC ErrorCode: ErrorMessage: FlagMetadata:map[]}}}" details="{Value:false EvaluationDetails:{FlagKey:pluginsAutoUpdate FlagType:bool ResolutionDetail:{Variant:default Reason:STATIC ErrorCode: ErrorMessage: FlagMetadata:map[]}}}"
+-- level=error
+1
+logger=provisioning.plugins t=2026-12-25T09:26:21.483044278Z level=error msg="Failed to read plugin provisioning files from directory" path=/etc/grafana/provisioning/plugins error="open /etc/grafana/provisioning/plugins: no such file or directory"
+-- HTTP Server Listen
+2026-12-25T09:26:21.665803917Z logger=http.server t=2026-12-25T09:26:21.665695352Z level=info msg="HTTP Server Listen" address=[::]:3000 protocol=http subUrl= socket=

@@ -1,0 +1,139 @@
+== 2026-12-25T08:49:09Z step 0 preflight, head a194f7b25
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   37G   11G  79% /
+/dev/sdb1        99G   73G   22G  78% /data
+Filesystem        1B-blocks        Used   Available Use% Mounted on
+/dev/sda2       52518420480 38886449152 10930999296  79% /
+/dev/sdb1      105356996608 77953458176 22555123712  78% /data
+docker root: /data/docker
+MemAvailable:    4770460 kB
+SwapTotal:       8388604 kB
+SwapFree:        5067672 kB
+0.87 1.99 2.67 2/1179 1047811
+-- docker ps
+focused_yalow ghcr.io/github/github-mcp-server 
+adoring_brahmagupta ghcr.io/github/github-mcp-server 
+tender_williams ghcr.io/github/github-mcp-server 
+modest_beaver ghcr.io/github/github-mcp-server 
+intelligent_colden ghcr.io/github/github-mcp-server 
+stoic_burnell ghcr.io/github/github-mcp-server 
+wonderful_greider ghcr.io/github/github-mcp-server 
+pedantic_edison ghcr.io/github/github-mcp-server 
+nifty_lehmann ghcr.io/github/github-mcp-server 
+amazing_aryabhata ghcr.io/github/github-mcp-server 
+-- pytest/measure processes: 0
+-- docker compose config, no -p
+name: platform
+config -q exit: 0
+DRIVER    VOLUME NAME
+local     platform_grafana_data
+local     platform_loki_data
+local     platform_ntfy_data
+local     platform_prometheus_data
+local     platform_redis_data
+local     platform_tempo_data
+== secrets: /data/vboxuser/platform-secrets (names and modes only)
+total 4
+-rw-r--r-- 1 vboxuser vboxuser 33 Dec 25 15:49 grafana_admin_password
+-rw-r--r-- 1 vboxuser vboxuser  0 Dec 25 15:49 ntfy_token
+-rw-r--r-- 1 vboxuser vboxuser  0 Dec 25 15:49 ntfy_topic
+== docker images --digests (before 0a)
+REPOSITORY                         TAG             DIGEST                                                                    IMAGE ID       CREATED         SIZE
+docbundle-api                      evidence        sha256:7f1cea0401cb6f5fb57ef223bf089c21a60e9f058ddfccefdbd65ea5ab8e1bac   7f1cea0401cb   8 days ago      1.43GB
+docbundle-api                      latest          sha256:3e44cc44fa562d27326792bf2d67364d945c4621a4ea76c9d897227e9573581a   3e44cc44fa56   10 days ago     661MB
+platform-ai_worker                 latest          sha256:423a0a4a01d961ed5985066d8d548b6f902016dfaacd1660170623379ad5ba00   423a0a4a01d9   2 weeks ago     656MB
+platform-backend                   latest          sha256:af03132b1fd70aa5a2702562b431517fb27c44fce1f2cea607eb1e4bd92bd959   af03132b1fd7   2 weeks ago     656MB
+binwiederhier/ntfy                 <none>          sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51   874299b207a9   3 weeks ago     125MB
+grafana/loki                       <none>          sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e   4c86f2ad5003   3 weeks ago     220MB
+oliver006/redis_exporter           <none>          sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad   2c0cdc245209   4 weeks ago     16MB
+redis                              <none>          sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483   5af80107c1ee   4 weeks ago     174MB
+prom/node-exporter                 <none>          sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe   7296504d4ada   5 weeks ago     43.7MB
+grafana/grafana                    <none>          sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101   81556409ba48   5 weeks ago     2.03GB
+tecnativa/docker-socket-proxy      <none>          sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab   027f9fa5ee70   5 weeks ago     66.5MB
+grafana/alloy                      <none>          sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189   9acc2529bc1e   6 weeks ago     957MB
+rpg-based-simulation-backend       latest          sha256:685e7f906e2df0d183dd28010ea9e76af6158313cfceddd4ec21a7c2e8e0207b   685e7f906e2d   6 weeks ago     637MB
+platform-frontend                  latest          sha256:1a47f019a7ea98f039716344e1a2b3eb5231155f5ce7ecbdc2c557abe196e116   1a47f019a7ea   6 weeks ago     91.6MB
+redis                              <none>          sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80   71885d8cc6e4   7 weeks ago     162MB
+postgres                           17.11-alpine    sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac   3540c0362c80   7 weeks ago     424MB
+prom/prometheus                    <none>          sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06   e04987641b57   7 weeks ago     389MB
+oliver006/redis_exporter           <none>          sha256:f5f903fbe77571d455ede0453b084d6840bc62fc105efac001034421cab83b99   f5f903fbe775   7 weeks ago     15.9MB
+binwiederhier/ntfy                 <none>          sha256:1875ddcf815c8a3c981d6d78c67a93452d0abba79b1ab9520b1f5f5238902bd7   1875ddcf815c   7 weeks ago     124MB
+grafana/alloy                      <none>          sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4   8ab871206bd2   8 weeks ago     946MB
+grafana/grafana                    <none>          sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205   488984b716c0   8 weeks ago     2.01GB
+grafana/tempo                      <none>          sha256:64e2fbd56d9c2b3412a4b430a58ea59e91a670b1e75f920a0c702213ad145044   64e2fbd56d9c   2 months ago    178MB
+grafana/loki                       3.7.9           sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28   0db216b630ae   2 months ago    211MB
+caddy                              2.11.4-alpine   sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b   6aeddd44c307   3 months ago    88.8MB
+tecnativa/docker-socket-proxy      <none>          sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459   1f5038b54f06   5 months ago    65.8MB
+prom/node-exporter                 <none>          sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0   1b4e4438faca   5 months ago    41MB
+ghcr.io/github/github-mcp-server   latest          sha256:2afb26356481d1a350e14544a6e160f7f7ec1561a1ea309b823665abf0309036   2afb26356481   6 months ago    64.1MB
+testcontainers/ryuk                0.14.0          sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0   7c1a8a9a47c7   15 months ago   4.83MB
+== docker ps -a
+CONTAINER ID   IMAGE                              COMMAND                  CREATED        STATUS                    PORTS      NAMES
+21508a4db05f   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   3 hours ago    Up 3 hours                8082/tcp   focused_yalow
+10243697bd2f   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   4 hours ago    Up 4 hours                8082/tcp   adoring_brahmagupta
+f103121ae968   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   6 hours ago    Up 6 hours                8082/tcp   tender_williams
+5207038ca419   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   6 hours ago    Up 6 hours                8082/tcp   modest_beaver
+dae987f54717   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   6 hours ago    Up 6 hours                8082/tcp   intelligent_colden
+34a968a87d83   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   6 hours ago    Up 6 hours                8082/tcp   stoic_burnell
+97597155b8ef   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   8 hours ago    Up 8 hours                8082/tcp   wonderful_greider
+c2f8d9d1031d   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   8 hours ago    Up 8 hours                8082/tcp   pedantic_edison
+28cbbd872f7b   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   8 hours ago    Up 8 hours                8082/tcp   nifty_lehmann
+8c44785ef185   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   8 hours ago    Up 8 hours                8082/tcp   amazing_aryabhata
+2c322839b338   ghcr.io/github/github-mcp-server   "/server/github-mcp-…"   5 months ago   Exited (2) 5 months ago              
+== step 0a removals
+error: no such object: 2c322839b338
+rm 488984b716c0 grafana/grafana:<none>
+  Untagged: grafana/grafana@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205
+  Deleted: sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205
+error: no such object: 2c322839b338
+rm 8ab871206bd2 grafana/alloy:<none>
+  Untagged: grafana/alloy@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+  Deleted: sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+error: no such object: 2c322839b338
+rm 71885d8cc6e4 redis:<none>
+  Untagged: redis@sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80
+  Deleted: sha256:71885d8cc6e42f2bc0aa2eb853bfc4be200b5108a46ac50e117ae1df0531fb80
+error: no such object: 2c322839b338
+rm 1875ddcf815c binwiederhier/ntfy:<none>
+  Untagged: binwiederhier/ntfy@sha256:1875ddcf815c8a3c981d6d78c67a93452d0abba79b1ab9520b1f5f5238902bd7
+  Deleted: sha256:1875ddcf815c8a3c981d6d78c67a93452d0abba79b1ab9520b1f5f5238902bd7
+error: no such object: 2c322839b338
+rm 1f5038b54f06 tecnativa/docker-socket-proxy:<none>
+  Untagged: tecnativa/docker-socket-proxy@sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459
+  Deleted: sha256:1f5038b54f06c3e18422902cf00ba21803d1c97805aae032e5e6673d532d3459
+error: no such object: 2c322839b338
+rm 1b4e4438faca prom/node-exporter:<none>
+  Untagged: prom/node-exporter@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+  Deleted: sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+error: no such object: 2c322839b338
+rm f5f903fbe775 oliver006/redis_exporter:<none>
+  Untagged: oliver006/redis_exporter@sha256:f5f903fbe77571d455ede0453b084d6840bc62fc105efac001034421cab83b99
+  Deleted: sha256:f5f903fbe77571d455ede0453b084d6840bc62fc105efac001034421cab83b99
+== after 0a 2026-12-25T08:49:39Z
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   37G   11G  79% /
+/dev/sdb1        99G   70G   25G  75% /data
+Filesystem        1B-blocks        Used   Available Use% Mounted on
+/dev/sdb1      105356996608 74619428864 25889153024  75% /data
+REPOSITORY                         TAG             DIGEST                                                                    IMAGE ID       CREATED         SIZE
+docbundle-api                      evidence        sha256:7f1cea0401cb6f5fb57ef223bf089c21a60e9f058ddfccefdbd65ea5ab8e1bac   7f1cea0401cb   8 days ago      1.43GB
+docbundle-api                      latest          sha256:3e44cc44fa562d27326792bf2d67364d945c4621a4ea76c9d897227e9573581a   3e44cc44fa56   10 days ago     661MB
+platform-ai_worker                 latest          sha256:423a0a4a01d961ed5985066d8d548b6f902016dfaacd1660170623379ad5ba00   423a0a4a01d9   2 weeks ago     656MB
+platform-backend                   latest          sha256:af03132b1fd70aa5a2702562b431517fb27c44fce1f2cea607eb1e4bd92bd959   af03132b1fd7   2 weeks ago     656MB
+binwiederhier/ntfy                 <none>          sha256:874299b207a9815e7a0cf551b3a094241db7604fa2d274bbd86f569154b6ea51   874299b207a9   3 weeks ago     125MB
+grafana/loki                       <none>          sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e   4c86f2ad5003   3 weeks ago     220MB
+oliver006/redis_exporter           <none>          sha256:2c0cdc2452096b5af460d870e72fa6ee2ebb971780f443a616885685d2c0ebad   2c0cdc245209   4 weeks ago     16MB
+redis                              <none>          sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483   5af80107c1ee   4 weeks ago     174MB
+prom/node-exporter                 <none>          sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe   7296504d4ada   5 weeks ago     43.7MB
+grafana/grafana                    <none>          sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101   81556409ba48   5 weeks ago     2.03GB
+tecnativa/docker-socket-proxy      <none>          sha256:027f9fa5ee70be5836eeaa10ce889d7a83f34a8db16a7f412818b92997e0beab   027f9fa5ee70   5 weeks ago     66.5MB
+grafana/alloy                      <none>          sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189   9acc2529bc1e   6 weeks ago     957MB
+rpg-based-simulation-backend       latest          sha256:685e7f906e2df0d183dd28010ea9e76af6158313cfceddd4ec21a7c2e8e0207b   685e7f906e2d   6 weeks ago     637MB
+platform-frontend                  latest          sha256:1a47f019a7ea98f039716344e1a2b3eb5231155f5ce7ecbdc2c557abe196e116   1a47f019a7ea   6 weeks ago     91.6MB
+postgres                           17.11-alpine    sha256:3540c0362c809df084ffac0ae69fe794515f9de92692f02178bcdce0ef0302ac   3540c0362c80   7 weeks ago     424MB
+prom/prometheus                    <none>          sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06   e04987641b57   7 weeks ago     389MB
+grafana/tempo                      <none>          sha256:64e2fbd56d9c2b3412a4b430a58ea59e91a670b1e75f920a0c702213ad145044   64e2fbd56d9c   2 months ago    178MB
+grafana/loki                       3.7.9           sha256:0db216b630ae1f348a1584c67f3cead8b4c1fc839169a39501db664744158e28   0db216b630ae   2 months ago    211MB
+caddy                              2.11.4-alpine   sha256:6aeddd44c3078b0f9a35206472a11420648a79c184603ef95957d0a20044cb2b   6aeddd44c307   3 months ago    88.8MB
+ghcr.io/github/github-mcp-server   latest          sha256:2afb26356481d1a350e14544a6e160f7f7ec1561a1ea309b823665abf0309036   2afb26356481   6 months ago    64.1MB
+testcontainers/ryuk                0.14.0          sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0   7c1a8a9a47c7   15 months ago   4.83MB
