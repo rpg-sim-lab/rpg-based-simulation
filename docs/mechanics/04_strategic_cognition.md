@@ -2066,7 +2066,7 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 - A guard answers a merchant only within about 6-7 tiles.
 - No relationship row means no answer: `town_council` has none to `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` has none to any faction. `goblin_warband`, `bandit_company`, `orc_clan`, `moon_cult`, `dragon_cult` and `undead_remnants` have no row with hostility none and any trust toward another people, so they answer for their own faction only.
 - Every entity archetype declares a `defend_weight`, and a load without one is refused. `cave_spider`, `swamp_troll` and `wild_small_plant_eater` are at 0.0: they never set out toward a report, but they do fight an attacker of their own side that comes near while they know of it.
-- A body with no `archetype_id` has weight 0 and never answers: the monsters and heroes the entity generator spawns during play (calamity, boss and territory replenishment) and the populations a compile context gives no archetype.
+- A body with no `archetype_id` has weight 0 and never answers: the monsters and heroes the entity generator spawns during play (calamity, boss and territory replenishment) and the populations a compile context gives no archetype (TCK-20261119-LAIR-SPAWNED-COPIES-LOSE-THE-PARENTS-CATALOG-FACTION, TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE).
 
 **Limits of the report itself:**
 

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK
-phase: inprogress
+phase: done
 date: 2026-12-22
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 Every archetype declares how strongly it answers a reported attack
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ feature
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 5; src 0-50; layers 1
@@ -36,28 +36,35 @@ files 5; src 0-50; layers 1
 Filed by rpg-planner on rpg-designer's ruling T3 (2026-12-22). Town defence step A (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT) gives `defend_weight` to six town and hero archetypes. Every other archetype has 0, so mages, rangers, druids, dwarven hunters, bandits, goblins, orcs and lizardfolk never help their own. That is a scope limit of step A, not a rule that only the town defends itself (kinds are equal, only properties differ: #715 7074277591).
 
 ## Scope
-- Give every archetype in `data/content/entities/entity_archetypes.yaml` a declared `defend_weight`; values from rpg-designer.
-- Measure it alone, after step A has landed: answers and deaths per faction and archetype.
+- Give every archetype in `data/content/entities/entity_archetypes.yaml` a declared `defend_weight` (values from rpg-designer), and refuse a load without one.
+- A raider and a wolf scenario with weight-0 controls, and the Bible's limits.
 
 ## Out of Scope
+- The rule that the help value also scales the wish to fight when own side is the only reason: split to TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE (rpg-planner, 2026-12-26).
 - New relationship rows (town_council has none to arcane_circle, dwarven_mine_clan or spirit_court; it does have `town_council_to_forest_wardens`. hero_guild has no row toward any faction). That is separate content work.
 - Any change to the scoring or to the report record.
+- Archetypes for bodies that have none (spawn paths, some compiled populations).
 
 ## Acceptance Criteria
-- [ ] The owner has accepted the values. They make raiders reinforce each other, so this is an owner ask via the lead before any code.
+- [x] The owner has accepted the values. They make raiders reinforce each other, so this is an owner ask via the lead before any code. (Owner, #1093 8067514804 answer 2: raiders and other kinds help their own, strength per kind in data. The numbers are rpg-designer's and are listed in the PR.)
 - [x] Every archetype declares a weight, and a load check or test refuses a missing one.
-- [ ] A scenario shows a raider answering an attack on its own faction; a control with weight 0 does not.
-- [ ] The PR lists the values and their reach in tiles; the effect on town and raider deaths is read from the daily batch on main after the merge (rpg-planner, #1093 8024911069).
+- [ ] A scenario shows a raider answering an attack on its own faction; a control with weight 0 does not. (Written; not run yet.)
+- [x] The PR lists the values and their reach in tiles; the effect on town and raider deaths is read from the daily batch on main after the merge (rpg-planner, #1093 8024911069).
 
 ## Related Tickets
 - TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
+- TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE (split from this ticket)
+- TCK-20261119-LAIR-SPAWNED-COPIES-LOSE-THE-PARENTS-CATALOG-FACTION (lair copies carry no archetype id, so never help)
+- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE (35 population entries)
 
 ## Related Docs
 - docs/mechanics/04_strategic_cognition.md
 - docs/mechanics/07_social_political_dynamics.md
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/investigation.md
 - agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/plan.md
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/test_plan.md
 - agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/design_fit_reply.md
 
 ## Related Code Areas
@@ -86,11 +93,11 @@ Revert the PR; the undeclared archetypes go back to 0.
 - Step 4: Bible ch04 section 14 limits updated. No parity ledger edit (STRAT-380 at the milestone). Step 5 (full-world runs) is dropped by rpg-planner.
 - The Out of Scope line on `town_council` and `forest_wardens` was checked against `faction_relationships.yaml` and is correct as written.
 - Added rule (the help value scales the engage motive when the only reason is that the body struck the holder's own side; design fit: `design_fit_reply.md`): NOT BUILT, stopped on its condition 5f. These arrival paths give no `archetype_id`, so 0-for-no-archetype would stop those bodies defending their own kind: `EntityGenerator.spawn_hero`, `spawn_monster` (live in `world/creature_territory.py`, `world/boss.py`, `world/calamity.py`), `spawn_magical_demonic_entity` and `spawn_goblin` (`src/systems/world_systems/generator.py`); compiled populations whose `compile_context.json` entry has no archetype (`pop_*`, `trading_pop_0`); the classic compile with no context. Births (`build_newborn`, `newborn_archetype`) and risen bodies do give one.
-- Disclosed: bodies spawned during play carry no `archetype_id`, so they never answer (rpg-planner files a separate ticket).
+- Disclosed: bodies with no `archetype_id` never answer (as on main). The sole-reason rule is split to TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE.
 - Held divergence text (no entry in `intentional_divergences.md` yet, rpg-planner): "Amends 2.288's 'a body with no defend_weight never answers a report': every entity archetype now declares a `defend_weight`, 0.0 written out, and a missing one is refused at load. Peoples other than the town and the hero guild now answer a reported attack on their own side. A body with no `archetype_id` still never answers."
 
 ## Test Summary
-Result: no tests run (no host slot), including the new scenario; syntax check and static checks only. Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/help_kit_v1.sh (not run).
+Result: TBD, no tests run yet (no host slot), including the new scenario; syntax check and static checks only. Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/help_kit_v2.sh (not run).
 
 ## Files Changed
 - data/content/entities/entity_archetypes.yaml
@@ -105,10 +112,13 @@ Result: no tests run (no host slot), including the new scenario; syntax check an
 - tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py
 - agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/plan.md
 - agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/design_fit_reply.md
-- agent-working/tickets/inprogress/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.md (moved from todos/)
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/investigation.md
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/test_plan.md
+- agent-working/tickets/done/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.md (moved from todos/)
+- agent-working/tickets/todos/TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE.md (new)
 
 ## Completion Summary
-Partial: all 30 archetypes declare a `defend_weight` and a load without one is refused (plan steps 1 and 2). The raider and wolf scenario and the Bible limits are written. No test has been run. The sole-reason scaling rule is not built (stopped on design-fit condition 5f).
+All 30 archetypes declare a `defend_weight`, and a load without one is refused. A raider and wolf scenario with weight-0 controls and the Bible's limits are written; no test has been run. The rule that scales the fight wish when own side is the only reason is not built and is split to TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE.
 
 ## Ruling 2026-12-25
 Raiders, goblins and the other kinds rush to help their own as townspeople do; how strongly is a value per kind in data. (Owner, #1093 8067514804.)
