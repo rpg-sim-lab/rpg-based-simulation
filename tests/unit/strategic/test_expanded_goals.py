@@ -198,7 +198,7 @@ def test_town_return_project_now_produces_real_navigation():
     from src.engine.tactical import TacticalDecisionSystem
 
     entity = (V2EntityBuilder(1)
-              .kind("hero")
+              .kind("human")  # keeps coin, so a town has a use for it
               .location(50.0, 50.0)
               .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
               .lifecycle(active=True)
@@ -215,7 +215,7 @@ def test_town_return_project_now_produces_real_navigation():
     assert obj.target_position == (0.0, 0.0)
 
     entity_with_project = (V2EntityBuilder(1)
-                            .kind("hero")
+                            .kind("human")  # keeps coin, so a town has a use for it
                             .location(50.0, 50.0)
                             .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
                             .lifecycle(active=True)
@@ -260,7 +260,7 @@ def test_town_return_navigates_to_real_compiled_town_center():
     )
 
     entity = (V2EntityBuilder(1)
-              .kind("hero")
+              .kind("human")  # keeps coin, so a town has a use for it
               .location(50.0, 50.0)
               .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
               .lifecycle(active=True)
@@ -277,7 +277,7 @@ def test_town_return_navigates_to_real_compiled_town_center():
     assert obj.target_position == compiled_state.town_center
 
     entity_with_project = (V2EntityBuilder(1)
-                            .kind("hero")
+                            .kind("human")  # keeps coin, so a town has a use for it
                             .location(50.0, 50.0)
                             .combat(hp=100, max_hp=100, alive=True, readiness=100.0)
                             .lifecycle(active=True)

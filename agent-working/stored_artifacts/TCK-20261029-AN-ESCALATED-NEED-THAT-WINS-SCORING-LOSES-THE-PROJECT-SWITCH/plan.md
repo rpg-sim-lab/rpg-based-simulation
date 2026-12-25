@@ -44,3 +44,7 @@ Q4. Phase 0 (group D): run it first and re-baseline K3 to 20 if the ends are law
 Q5. The rule bypasses the lock and the retention margin for an escalated need; should it also bypass the `_threat_resolved` condition for a LOCKED current (it does now: the bypass is before the lock block)?
 ## 8. Order of work after approval
 (1) Phase 0 trace; (2) the rule and its unit tests; (3) real-kernel tests; (4) docs, parity, divergence; (5) targeted pytest and mypy in the lock env, the code-health trio (this gate needs 0 new: write the rule as a small function, not inline in the already long switch); (6) fresh trees and the S9 measurement. No push.
+
+## Kit retired from main (TCK-20261127-RETIRE-THE-ONE-OFF-K2-K3-MEASUREMENT-KITS-FROM-MAIN)
+
+`need_project_cleared_trace_*`, `escalated_need_switch_ownjob_*` and their tests are removed. Merged in #1016, merge 4af5ef2a3; commit `bd0e3ff5fa181f90c2e87192822b616891759642` on main holds them: `git show bd0e3ff5fa181f90c2e87192822b616891759642:<path>`.

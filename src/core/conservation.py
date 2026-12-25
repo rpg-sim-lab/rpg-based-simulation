@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from src.core.models.world_records import OwedRecord
 from src.core.treasury import TreasuryTransfer, can_pay
 from src.core.enums import ReasonCode
-from src.core.inventory import InventoryService
+from src.core.health_rule import losses_of
+from src.core.inventory import InventoryService, place_stacks
 from src.core.quests import QuestStatus
 from src.core.updates import (
     AttributeUpdate,
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
         CorpseState,
         EntityState,
         InventoryComponent,
+        ItemStack,
     )
     from src.core.updates import ResourceTransferIntent
 
@@ -140,24 +142,44 @@ def _service_credit(state: Any, intent: ResourceTransferIntent, price: int) -> O
     return BuildingUpdate(building_id=intent.source_id, inventory=InventoryUpdate(gold_delta=price))
 
 
-def _inherit_result(state: Any, intent: ResourceTransferIntent, inventory_full: bool, entity_pending: Optional[Dict[int, Any]] = None) -> TransactionResult:
-    """EXCH-02: what the dead entity holds after this tick's own trades (`entity_pending`, the pending updates), items and coin, moves to its heir, once. The dead entity is debited with the heir's receipt, so
-    a receipt the heir cannot take (a full inventory) leaves the goods where they were and nothing is copied."""
+def _inherit_result(state: Any, intent: ResourceTransferIntent, bag: InventoryComponent, heir: Any, entity_pending: Optional[Dict[int, Any]] = None) -> TransactionResult:
+    """EXCH-02: what the dead entity holds after this tick's own trades (`entity_pending`, the pending updates) moves to its heir, once: the coin, and as much of each stack as fits `bag`, the heir's bag
+    with this tick's earlier transfers in it. The dead entity is debited with exactly the heir's receipt, so the rest stays on the body. A heir that this tick's updates leave dead takes nothing."""
     dead = state.entities.get(intent.source_id) if isinstance(intent.source_id, int) else None
-    if dead is None:
+    if dead is None or _left_dead(heir, entity_pending.get(heir.id) if entity_pending else None):
         return TransactionResult(accepted=False, reason=ReasonCode.TARGET_INVALID)
-    if inventory_full:
-        return TransactionResult(accepted=False, reason=ReasonCode.INVENTORY_FULL)
     held = InventoryService.held_after(dead.inventory, entity_pending.get(dead.id) if entity_pending else None)
     for item in intent.items_add:
         if sum(s.quantity for s in held.items if s.item_id == item.item_id) < item.quantity:
             return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
     if intent.gold_delta < 0 or held.gold < intent.gold_delta:
         return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
+    taken = _what_fits(bag, intent.items_add)
     return TransactionResult(
         accepted=True,
-        inventory_update=InventoryUpdate(items_add=intent.items_add, gold_delta=intent.gold_delta),
-        source_debit=SourceDebit(entity_id=dead.id, inventory_update=InventoryUpdate(items_remove=intent.items_add, gold_delta=-intent.gold_delta)))
+        inventory_update=InventoryUpdate(items_add=taken, gold_delta=intent.gold_delta),
+        source_debit=SourceDebit(entity_id=dead.id, inventory_update=InventoryUpdate(items_remove=taken, gold_delta=-intent.gold_delta)))
+
+
+def _left_dead(entity: Any, pending: Any) -> bool:
+    """Whether the body is dead once this tick's pending update is applied (Bible ch01: losses that reach its health leave none)."""
+    combat = pending.combat if pending is not None else None
+    return not entity.combat.alive or (combat is not None and (combat.alive_set is False or losses_of(combat) >= entity.combat.hp))
+
+
+def _what_fits(bag: InventoryComponent, stacks: List[ItemStack]) -> List[ItemStack]:
+    """The part of ``stacks`` that ``bag`` has room for, stack by stack."""
+    _, left_over = place_stacks(list(bag.items), bag.max_slots, bag.max_weight, stacks)
+    short: Dict[str, int] = {}
+    for stack in left_over:
+        short[stack.item_id] = short.get(stack.item_id, 0) + stack.quantity
+    taken = []
+    for stack in reversed(stacks):
+        kept_back = min(stack.quantity, short.get(stack.item_id, 0))
+        short[stack.item_id] = short.get(stack.item_id, 0) - kept_back
+        if stack.quantity > kept_back:
+            taken.append(replace(stack, quantity=stack.quantity - kept_back))
+    return taken[::-1]
 
 
 def _carried_food_result(intent: ResourceTransferIntent, inventory: InventoryComponent) -> TransactionResult:
@@ -493,7 +515,7 @@ class ResourceTransactionResolver:
             return _wage_result(state, intent, treasury_pending, building_pending)
 
         elif intent.source_kind == "INHERIT":
-            return _inherit_result(state, intent, inventory_full, entity_pending)
+            return _inherit_result(state, intent, target_inventory, entity, entity_pending)
 
         elif intent.source_kind in ("COMBAT", "QUEST"):
             return _fund_reward(_reward_result(intent, inventory_full, reservations), intent, state, entity, treasury_pending)

@@ -27,8 +27,8 @@ def keeps_coin(entity: Any) -> bool:
     return species is not None and TRADES_TRAIT in species.natural_traits
 
 
-def _controlling_faction(state: Any, building: Any) -> Optional[str]:
-    region = SpatialQueryService.get_region_at(state, building.position)
+def _controlling_faction(state: Any, position: Any) -> Optional[str]:
+    region = SpatialQueryService.get_region_at(state, position)
     owner = None if region is None else region.owner_faction_id
     if owner is None:
         return None
@@ -38,12 +38,15 @@ def _controlling_faction(state: Any, building: Any) -> Optional[str]:
         return None
 
 
+def held_against(state: Any, subject: Any, position: Any) -> bool:
+    """True when the faction controlling `position` is hostile to `subject`; a place nobody controls is held against nobody."""
+    controller = _controlling_faction(state, position)
+    return controller is not None and get_faction_semantics_service().is_hostile_compat(get_faction_id_str(subject), controller)
+
+
 def serves(state: Any, subject: Any, building: Any) -> bool:
     """True when `building` serves or hires `subject`: it keeps coin and trades, and the building's controlling faction is not hostile to it."""
-    if not keeps_coin(subject):
-        return False
-    controller = _controlling_faction(state, building)
-    return controller is None or not get_faction_semantics_service().is_hostile_compat(get_faction_id_str(subject), controller)
+    return keeps_coin(subject) and not held_against(state, subject, building.position)
 
 
 def nearest_serving(state: Any, subject: Any, buildings: Iterable[Any], kind: str, accept: Any = None) -> Optional[Any]:
