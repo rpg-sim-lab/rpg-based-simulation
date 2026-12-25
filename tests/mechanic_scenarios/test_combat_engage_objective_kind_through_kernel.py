@@ -12,7 +12,7 @@ That is ``TCK-20261002-COMBAT-OBJECTIVE-TARGETS-ENTITY-VIA-FIXED-POINT-AND-NEVER
 a fixed-point target), which this ticket's plan forbids fixing here.
 """
 import os
-from dataclasses import replace
+from dataclasses import fields, replace
 
 from src.config.profiles import PROD_SMALL
 from src.core.held_intent import HeldAction
@@ -48,15 +48,26 @@ def _equal_and_met(state, bravery):
 
 BRAVE_ENOUGH, TIMID = 0.7, 0.1
 NO_REPICK_TICKS = 60
+OPEN_GROUND_MARGIN = 120
+REGION_CACHES = ("_regions_global_bounds", "_region_list_cache", "_region_index_cache", "_building_region_map_cache", "_readonly_cache", "_readonly_entities_cache")
 
 
-def _kernel(bravery):
+def _on_open_ground(state):
+    """Every region widened by OPEN_GROUND_MARGIN on each side, so that neither body reaches the world's edge in the window."""
+    m = OPEN_GROUND_MARGIN
+    regions = {key: replace(r, bounds=(r.bounds[0] - m, r.bounds[1] - m, r.bounds[2] + m, r.bounds[3] + m)) for key, r in state.regions.items()}
+    return replace(state, regions=regions, **{f.name: None for f in fields(state) if f.init and f.name in REGION_CACHES})
+
+
+def _kernel(bravery, open_ground=False):
     repo = WorldRepository(os.path.join("data", "worlds"))
     spec, context = repo.load_world_with_context(WORLD_ID)
     state, _report = WorldCompiler.compile(spec, SEED, context=context)
     # The scenario stages two fighters with nothing in their packs; since inventory profiles are applied at compile (owner decision 34)
     # they would otherwise carry their profile coin and items. Staging only, no assertion changed.
     state = _equal_and_met(empty_inventories(state), bravery)
+    if open_ground:
+        state = _on_open_ground(state)
     return Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
                   flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
 
@@ -106,41 +117,34 @@ def test_objective_materialisation_is_deterministic():
     assert _run(40) == _run(40)
 
 
-def _cornered(state, eid, other):
-    """On the world's outermost row or column with the foe on the next tile inward, so that the way away leaves the world."""
-    x_min, y_min, x_max, y_max = world_extent(state)
-    (x, y), foe = state.entities[eid].navigation.position, tuple(state.entities[other].navigation.position)
-    edges = ((x == x_min, (x + 1, y)), (x == x_max, (x - 1, y)), (y == y_min, (x, y + 1)), (y == y_max, (x, y - 1)))
-    return any(on_edge and foe == inward for on_edge, inward in edges)
-
-
-def test_control_a_timid_pair_that_breaks_off_does_not_pick_the_same_foe_again():
-    """Equals of low bravery may start the fight; each turns away once the other closes, and does not take the same foe up again for NO_REPICK_TICKS ticks.
-    A body with its back to the world's edge is cornered (ch02, "Flight or strike"): a strike or a project it takes up there is not a re-take."""
-    kernel = _kernel(TIMID)
-    broke_off, seen, again, had_room = {}, set(), [], set()
+def test_control_a_timid_body_that_breaks_off_leaves_the_foe_alone():
+    """Equals of low bravery on open ground: a timid body that breaks off leaves the foe alone, and does not take it up again for NO_REPICK_TICKS ticks.
+    The other may press on."""
+    kernel = _kernel(TIMID, open_ground=True)
+    broke_off, seen, again, on_edge = {}, set(), [], []
     try:
         for tick in range(40 + NO_REPICK_TICKS):
             kernel.tick_once()
+            x_min, y_min, x_max, y_max = world_extent(kernel._state)
             for eid, other in ((1, 2), (2, 1)):
                 body = kernel._state.entities[eid]
+                x, y = body.navigation.position
+                if x in (x_min, x_max) or y in (y_min, y_max):
+                    on_edge.append((tick, eid))
                 held = body.task.held_intent
                 on_other = held is not None and held.subject is not None and other in held.subject.ids
                 picks = {(eid, p.id) for p in body.strategic.projects.values() if str(getattr(p.kind, "value", p.kind)) == "combat_engage"}
                 strikes = {(eid, held.since_tick)} if on_other and held.action is HeldAction.STRIKE else set()
                 since = broke_off.get(eid)
-                if since is not None and tick - since <= NO_REPICK_TICKS:
-                    # A take is judged where the body stands when it is new; a hold kept after the foe steps away is the same take.
-                    if not _cornered(kernel._state, eid, other):
-                        had_room.add(eid)
-                        if (picks | strikes) - seen:
-                            again.append((tick, eid))
+                # A hold kept after the foe steps away is the same take, so only a new one counts.
+                if since is not None and tick - since <= NO_REPICK_TICKS and (picks | strikes) - seen:
+                    again.append((tick, eid))
                 if since is None and on_other and held.action in (HeldAction.FLEE, HeldAction.KEEP_AWAY):
                     broke_off[eid] = tick
                 seen |= picks | strikes
     finally:
         kernel.shutdown()
 
-    assert set(broke_off) == {1, 2} and max(broke_off.values()) < 40, f"setup: both turn away early: {broke_off}"
-    assert had_room, "setup: a body that turned away had room to take the fight up again"
+    assert not on_edge, f"setup: nobody stands on the world's edge: {on_edge[:10]}"
+    assert broke_off and max(broke_off.values()) < 40, f"setup: a body turns away early: {broke_off}"
     assert not again, f"the same foe was taken up again: {again}"

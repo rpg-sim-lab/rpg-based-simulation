@@ -27,9 +27,11 @@ def staged_current_step(entity: "EntityState", strat_up: StrategicUpdate, curren
 
 
 def walk_left_over(entity: "EntityState", objective: Optional[ObjectiveState], ent_upd: Optional[EntityUpdate]) -> bool:
-    """True when a body resting in place still carries a walk from before: a stored navigation target and no held move. A held move is a tactical decision and ends by its own rule. A task decided this tick
-    wins, with the target that comes with it."""
-    if not is_rest_here(objective) or entity.task.work_kind == "ENTITY_MOVE" or (ent_upd is not None and ent_upd.task is not None):
+    """True when a body resting in place still carries a walk from before: a stored navigation target and no held move. A held move is a tactical decision and ends by its own rule. A task issued this tick
+    wins, with the target that comes with it; clearing the held action issues none."""
+    task = ent_upd.task if ent_upd is not None else None
+    issued = task is not None and (task.work_kind_set is not None or bool(task.payload_set))
+    if not is_rest_here(objective) or entity.task.work_kind == "ENTITY_MOVE" or issued:
         return False
     return entity.navigation.target is not None and not (ent_upd is not None and ent_upd.navigation and ent_upd.navigation.target_set is not None)
 
