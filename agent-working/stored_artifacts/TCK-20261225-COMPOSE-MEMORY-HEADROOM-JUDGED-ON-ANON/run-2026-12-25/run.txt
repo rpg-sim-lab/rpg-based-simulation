@@ -1,0 +1,18 @@
+2026-12-25T12:39:11Z gate mem_avail_mib=4796 load=2.00 4.41 4.14 idle_pct=70 data_use_pct=79 pytest_procs=0 images_missing=0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   37G   11G  79% /
+/dev/sdb1        99G   74G   21G  79% /data
+gate HOLDS with the load waiver
+2026-12-25T12:39:21Z gate mem_avail_mib=4933 load=1.72 4.23 4.08 idle_pct=86 data_use_pct=79 pytest_procs=0 images_missing=0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   37G   11G  79% /
+/dev/sdb1        99G   74G   21G  79% /data
+gate HOLDS with the load waiver
+2026-12-25T12:39:21Z head a4342dfc0
+12:39:22 WOULD DOWN avail=4873 swap=3472 /=79% /data=79%
+2026-12-25T12:39:30Z ntfy grant lines matching the topic file: 1 (must be 1)
+2026-12-25T12:39:49Z up 12 containers
+768492c697364778e63ccb1901f474833c19d07da09538b653d8d4fa4b70f62c
+2026-12-25T12:40:49Z sampler, probe, load started; deadline in 3720 s
+platform-json-probe
+2026-12-25T13:43:13Z down rc=0

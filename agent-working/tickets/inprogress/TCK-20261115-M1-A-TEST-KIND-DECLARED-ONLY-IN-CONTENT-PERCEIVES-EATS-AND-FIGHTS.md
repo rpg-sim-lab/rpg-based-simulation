@@ -43,7 +43,7 @@ HELD (rpg-planner, 2026-11-15). This probe is the milestone's done-proof. It mus
 - The name-check probe (the parent ticket).
 
 ## Acceptance Criteria
-- [ ] AC1: The content-alone probe passes on the milestone 1 record commit.
+- [x] AC1: The content-alone probe passes on the milestone 1 record commit. (e5ba1823ee29baf9bee12a31e16d0d753d82d4c0: CI run 51783980390, job Integration 160090110736, 7 collected from the probe file, 7 passed, 0 skipped.)
 - [ ] AC2: The test kind and its declarations live only in test content. A check in the test asserts that the kind's id appears nowhere under src/.
 - [ ] AC3: rpg-planner's sign-off on the declarations is recorded in the PR (comment id).
 

@@ -1055,7 +1055,7 @@ Governs §32 and §34 for the components listed. "Freeze" means an annotated git
 | `create-tickets.js` | High | Low | Low | — | **Preserve** | — |
 | Hand path + recorder | **Core** | High: production baseline | Medium | — | **Harden** | — |
 
-**Decided 2026-11-16 (OD-5, #715 6911091662):** the two JS workflows and the skill imitation are retired in Phase 4, after the close-check conditions in §6, not frozen in place. The tags in the Freeze column stay the recovery path. **OD-6 (#715 6910853925)** went the other way from the Codex and provider-neutral rows above: they are kept and marked legacy support (provider-agnostic), not frozen (TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY).
+**Decided 2026-11-16 (OD-5, #715 6911091662):** the two JS workflows and the skill imitation are retired in Phase 4, after the close-check conditions in §6, not frozen in place. The tags in the Freeze column stay the recovery path. **OD-6 (#715 6910853925)** went the other way from the Codex and provider-neutral rows above: they are kept and marked legacy support (provider-agnostic), not frozen. The ticket for labelling the documents was closed unbuilt on 2026-12-25 (TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY).
 
 **Order that follows:** tag baselines (R0) → production path proven (Phase 2) → removal (Phase 4). Removal never precedes the tag.
 
@@ -1273,7 +1273,7 @@ Phase 3 can start in parallel with Phase 2. The close-check condition "a closure
 2. **Problems.** P-3, P-7.
 3. **Changes.**
    - Freeze and remove `implement-ticket.js`, `implement-epic.js`, pipeline-only gate sites and source-pinned tests; retire the skill imitation (§32a).
-   - Keep the provider-neutral contract and the Codex track, marked legacy support (provider-agnostic) (OD-6, #715 6910853925); the label ticket is TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY.
+   - Keep the provider-neutral contract and the Codex track, marked legacy support (provider-agnostic) (OD-6, #715 6910853925); the label ticket, TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY, was closed unbuilt on 2026-12-25.
    - Archive the context packet, headroom and `retrieval_cache` (unless wired in).
    - Generate the CLAUDE.md tier and process tables from code; regenerate `.agents/rules`.
    - Rewrite CLAUDE.md procedure sections as pointers.

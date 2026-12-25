@@ -4,7 +4,6 @@ from src.ai.goals.escalation import escalated_need_wins  # noqa: F401  (re-expor
 from src.ai.goals.adventure_scorer import AdventureGoalScorer
 from src.ai.goals.guild_join_scorer import GuildJoinScorer
 from src.ai.goals.social_contract_scorer import SocialContractGoalScorer
-from src.ai.goals.region_stabilization_scorer import RegionStabilizationGoalScorer
 from src.ai.goals.occupation_change_scorer import OccupationChangeGoalScorer
 from src.ai.goals.scorers import (
     HarvestScorer, SleepScorer, EatScorer, SocialScorer, TownScorer,
@@ -26,6 +25,5 @@ GoalRegistry.register(GoalKind.GUILD, GuildNeedScorer())
 GoalRegistry.register(GoalKind.GUILD_JOIN, GuildJoinScorer())
 GoalRegistry.register(GoalKind.ADVENTURE_ROUTE, AdventureGoalScorer())
 GoalRegistry.register(GoalKind.SOCIAL_CONTRACT, SocialContractGoalScorer())
-GoalRegistry.register(GoalKind.REGION_STABILIZATION, RegionStabilizationGoalScorer())
 GoalRegistry.register(GoalKind.OCCUPATION_CHANGE, OccupationChangeGoalScorer())
 

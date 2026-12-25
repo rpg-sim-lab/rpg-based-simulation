@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b8ad797918641ba76a833e1dc0ca79e49dc9e027",
+  "close_ts": "2026-12-25T13:37:10Z",
+  "closure_id": "TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY",
+    "claude-TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY-1798205829227"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "467ba66d-decc-45dc-a919-ab113dc0b24c": "agent-working-planner"
+  },
+  "session_ids": [
+    "467ba66d-decc-45dc-a919-ab113dc0b24c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY",
+  "tier": "hotfix",
+  "writer": "hand"
+}
