@@ -35,6 +35,8 @@ Why a known entry is allowed again: #948 (bb26e4e5f) removed all seven V3 known 
 
 #781 is not expected to fix it (inspected, not executed): #781 removes the free meal at the inn, and divergence 2.119 limits building services to kinds that trade, so a plant eater never reaches that path. #781 moves every hash, so the row may shift by chance; that would not be a fix.
 
+2026-12-25 (rpg-planner, daily batch run 51674504298 at d1641d699; food rows are taken when hunger reaches 95, 247 to 4,392 ticks before the death; no food place was in reach in any of them; read from the records, nothing run): small plant eater 35 (swamp_border_world s42, dies t1466, never ate): it knew no way to eat, while the world offered FORAGE. Same shape in a second world.
+
 ## Scope
 1. Bisect the row's arrival between 414fb74f7 and 3fc6d263a (#955 first), from the kept gate reports where they suffice. Then trace e55 on frontier_living_world s42, 5000 ticks, at main (its own S9): its hunger, the forage and graze nodes it could see or knew, every goal and project it held in the last 1000 ticks before death, and why FORAGE never ran.
 2. Name the cause with file:line evidence, then either fix it with a test, or file the fix ticket and record a verdict here.
