@@ -35,11 +35,11 @@ def _body(*, species="wolf", archetype="hungry_wolf", profile=None, home=HOME, a
         properties["archetype_id"] = archetype
     if profile:
         properties["drive_profile_id"] = profile
-    builder = (V2EntityBuilder(body_id).kind(species).location(*at).navigation(home_position=home, home_fed_tick=fed_tick)
+    builder = (V2EntityBuilder(body_id).kind(species).location(*at).navigation(home_position=home)
                .identity(properties=properties))
     if food:
         builder = builder.inventory(items=[ItemStack(food, 2)])
-    return builder.build()
+    return with_home_given(builder.build(), fed_tick)
 
 
 def _state(*bodies, tick=LATE, regions=()):
