@@ -63,3 +63,15 @@ Never `pytest tests/`. Do not run while another seat measures memory on this hos
 - `test_opening_steps.py` and the hiring/shop known-places test: the hunger ladder is unchanged.
 - `test_need_pull.py`: a pressing need still outranks every other goal; if the TOWN_RETURN ceiling constant changes, say why.
 - State hash pins: moves are expected only for bodies with spare goods or a bag term; name them in the PR.
+
+## Added after the design-fit review (`design_fit_review.md`)
+- PR 1: food past one meal still sells at the shop row; a potion is accepted and never spare.
+- A shop that cannot pay for goods is refused for sale only: a hungry body still takes its shift. A shop that offers no shift writes no work refusal at a sale visit.
+- Purse zero with maintenance open, hostile with a full purse, not functional: each ends the project and writes `sale_refused_tick`.
+- Spare goods the building never buys: no refusal.
+- Two known buyers, the first cannot pay: the body sells at the second.
+- A state saved with no `sale_refused_tick` loads with None and keeps its digest.
+- A score cap at or above the pressing hunger line fails the load.
+- `coin_purpose` names each spend and its shortfall.
+- The hungry body does not walk to a nearer shop that does not buy what it holds.
+- An item a blocker names is not spare, on both sell paths.
