@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P2
 audience: agent
 ticket_id: TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON
-phase: open
+phase: done
 date: 2026-12-01
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 An AOE attack wears no weapon
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -63,5 +63,24 @@ None.
 ## Revert Path
 ## Implementation Notes
 ## Test Summary
+None: closed without implementation.
+
 ## Files Changed
+none — decision-only
+
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+DUPLICATE
+
+## Disposition Rationale
+Merged into TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR, which carries what is left: an area attack wears no weapon; record the repro and, if it repeats, fix it with the same ruling. Evidence for the merge: Same missing wear step as the armour ticket, filed from the same ruling; fix both together. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON: merge into TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR
+```
