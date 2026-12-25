@@ -517,7 +517,7 @@ So an equal or weaker body with a way out flees, a cornered body fights an attac
 
 **Who can be struck.** A strike answering danger is aimed at one body: an engaged one first, else a closing one, and a merely near one only if it is the body the subject chose to fight. **No body is struck on sight.** A body that could eat the subject, has not hurt it in this fight and cannot be overcome is not started on. A body with no way to get away turns only on a threat engaged with it and in reach.
 
-A won flight or strike suspends the current project (never a retreat project, and not for a strike on the body the project chose). Keeping away does not suspend it.
+A won flight or strike suspends the current project (never a retreat project, not for a strike on the body the project chose, and not a project whose objective is finished, which the goal pass ends). Keeping away does not suspend it.
 
 **The other bids.** Eating food at hand (carried, or a carcass beside the body, from hunger 40; or the meal the hunger project has arrived at) bids the hunger pull. Carrying on bids the current project's score on the goal scale, at most 160, and is not offered beside a chosen fight in view or, for a retreat project, under danger.
 

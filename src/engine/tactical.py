@@ -10,7 +10,7 @@ from src.core.updates import EntityUpdate, StrategicUpdate, TaskUpdate, Navigati
 from src.engine.legality import LegalityServiceV2
 from src.engine.positioning import PositioningService
 from src.core.held_intent import HeldAction, IntentSubject, SubjectKind
-from src.core.strategic import GoalKind, ProjectStatus, same_kind, suspend_record
+from src.core.strategic import GoalKind, ProjectStatus, gives_direction, same_kind, suspend_record
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
@@ -116,9 +116,11 @@ def _suspend_project_for_threat(entity: "EntityState", hostiles: List["EntitySta
 
 def _suspension_for(entity: "EntityState", struck: Optional[int], hostiles: List["EntityState"], tick: int) -> Optional[StrategicUpdate]:
     """The suspension a won flight or strike brings (``_suspend_project_for_threat``): never of a retreat project, and none when the body struck is
-    the one the project itself chose."""
+    the one the project itself chose, nor of one whose objective is finished (it gives no direction; the goal pass ends it)."""
     project = entity.strategic.projects.get(entity.strategic.current_project_id or "")
     if project is None or same_kind(project, GoalKind.COMBAT_RETREAT) or (struck is not None and struck == chosen_target(entity)):
+        return None
+    if any(o.id == project.active_objective_id and not gives_direction(o) for o in project.objectives):
         return None
     return _suspend_project_for_threat(entity, hostiles, tick)
 
