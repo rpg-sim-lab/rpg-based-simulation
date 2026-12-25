@@ -15,7 +15,7 @@ tags: [testing]
 One real run checks that a learned recipe is reported, instead of two runs of which one checks nothing
 
 ## Status
-OPEN
+BLOCKED
 
 ## Tier
 hotfix
@@ -82,6 +82,14 @@ One run, with a real comparison.
 Revert the commit; only test files change.
 
 ## Implementation Notes
+2026-12-25, scope point 3: **no recipe is learned in 500 ticks.** One real run on main `ef881f92c` (`sandbox_world`, seed 42, `audit_mode`
+and `no_frame_pacing`, host job q607): tick 500 reached after 37.5 s, 0 ticks with a gained recipe, 0 `recipe_learned` events, 0 governor
+mode changes. So neither test ever exercised its check in this scene, as far as this run shows.
+
+The cause is in the source, not in chance: a compiled world has an empty `building_tiles`, and the learning step of the blacksmith system
+reads only that map, so it never matches there (comment at `BlacksmithSystem.enforce`; rpg-planner ruling of 2026-10-08, ticket
+`TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD`). No compiled world can give either test a case. A state built by
+hand with a blacksmith tile could. Waiting for testing-planner to choose the scene.
 
 ## Test Summary
 
