@@ -217,7 +217,7 @@ def test_an_old_age_death_through_the_pipeline_leaves_a_body_that_reads_dead():
 
 
 @pytest.mark.parametrize("cause", [DeathCause.COMBAT, DeathCause.DEFEAT, DeathCause.HAZARD, DeathCause.STARVATION, DeathCause.SLEEP_DEPRIVATION, DeathCause.OLD_AGE])
-def test_every_other_cause_with_a_record_and_alive_true_is_flagged(cause):
+def test_every_cause_with_a_record_and_alive_true_is_flagged(cause):
     bad = _dead(1, 2, cause=cause)
     bad = replace(bad, combat=replace(bad.combat, alive=True))
     assert [v.entity_id for v in _law(_state(bad), 1)] == [1]

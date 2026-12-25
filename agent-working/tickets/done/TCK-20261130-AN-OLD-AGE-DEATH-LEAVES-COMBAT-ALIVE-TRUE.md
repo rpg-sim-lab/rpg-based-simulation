@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P2
 audience: agent
 ticket_id: TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE
-phase: open
+phase: done
 date: 2026-11-30
 tags: [combat, lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [combat, lifecycle]
 An old-age death sets active False and a death record but leaves combat.alive True
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ bug
 
 ## Priority
 P3
+
+## Route
+R2
+
+## Estimate
+files 14; src 26 lines; layers 2
 
 ## Request Summary
 Filed by rpg-planner on 2026-11-30 as a post-M1 finding, unclassified, from rpg-designer's kit review (drafts/rpg-designer-dead-body-zero-hp-kit-review.md, 5d9495bf). INSPECTED only, nothing run.
@@ -64,21 +70,39 @@ Not in this PR: a body that reaches its maximum age on the same tick as a DEFEAT
 - docs/simulation/lifecycle_systems_contract.md, docs/guidelines/intentional_divergences.md 2.59, 2.61
 
 ## Related Stored Artifacts
-None.
+`agent-working/stored_artifacts/TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE/`
 
 ## Related Code Areas
-- src/systems/lifecycle_systems/lifecycle.py, src/engine/apply.py
+- src/systems/lifecycle_systems/lifecycle.py, src/observability/death_ledger.py, src/observability/hard_law_monitor.py, src/core/death_cause.py, src/economy/vacancy.py
 
 ## Assumptions / Open Questions
-- Unclassified until the designer rules.
+Ruled; see Ruling. Condition 1's "hp stays" was replaced on 2026-12-25 (rpg-designer agrees): health goes to 0 at an old-age death; the rest of condition 1 stands.
 
 ## Durable state, lifecycle and clocks
-- None new expected.
+No new durable field. An old-age death now writes `combat.alive` False on the death tick, so it also leaves a corpse. State hashes move where a body dies of old age; no gate world reaches maximum age.
 
 ## Problem
+A body that died of old age was inactive with a death record but read `combat.alive` True (src/systems/lifecycle_systems/lifecycle.py, `_apply_death`): no corpse, its goods out of reach, and readers of `alive` saw it living.
+
 ## Approach
+The lifecycle writes `alive_set` False and nothing else; the health rule and the corpse step every other death uses do the rest. The death ledger books the health under old age.
+Leaves out: the heir taking only what fits (the goods ticket). An heirless old body's goods now reach its corpse, so that part of the goods ticket is done here.
+
 ## Revert Path
+Revert the PR: old age stops writing the combat update; no data shape changes.
+
 ## Implementation Notes
+- Built on the heal branch: an `alive_set` False write gives 0 HP by its rule.
+- A first addition to the apply step's hunger branch was dropped: `LifecyclePatch` already clears a stale passive cause.
+- The same-tick DEFEAT / hazard / starvation case and the event that may mark a non-lethal blow lethal are limits lines.
+
 ## Test Summary
+Result: old-age scenario 2 pass, unit 5 pass, ledger rows pass; wide run (engine, observability, resource, economy, strategic, progression, api, architecture, static, mechanic scenarios, two integration folders): 7133 passed; the 14 old expectations since updated; 3 others pass alone: `test_live_anomaly_worker::test_worker_lifecycle_in_process` (its memory limit under two workers), `test_simulation_mining_pipeline::{test_pattern_mining_engine,test_priority_scorer_and_backlog}` (DuckDB memory cap, TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP). Type gate and code health OK.
+The changed expectations follow from the ruling of 2026-12-25 and are listed in the test plan.
+
 ## Files Changed
+See Related Code Areas; docs: ch01, ch02, known_limitations, hard_law_monitor, api_protocol_contract; tests as in the test plan.
+
 ## Completion Summary
+An old-age death is a death like any other: 0 HP, not alive, one corpse with its meat and whatever no heir took, no hit, reward or violent effect. The hard law no longer excludes it.
+Known gap: an estate still goes to the heir whole or not at all (the goods ticket).
