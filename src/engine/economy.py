@@ -8,7 +8,7 @@ from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolve
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
 from src.core.state import IntentResult, ItemStack
-from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, XpCredit
+from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate, XpCredit
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
@@ -131,7 +131,8 @@ class ResourceTransactionSystem:
                             reservations=reservations,
                             treasury_pending=new_resource_updates,
                             building_pending=new_building_updates,
-                            entity_pending=refined_entity_updates
+                            entity_pending=refined_entity_updates,
+                            corpses_pending=new_corpses_update
                         )
                         if result.accepted:
                             # Apply success (sliding)
@@ -169,7 +170,6 @@ class ResourceTransactionSystem:
                                 source_kind=intent.source_kind, source_id=intent.source_id
                             ))
                             # Reset interaction on failure (e.g. inventory full / depleted)
-                            from src.core.updates import InteractionUpdate
                             ent_upd = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                             
                             # Audit Log (RPG-INFRA-200)
@@ -329,7 +329,7 @@ class ResourceTransactionSystem:
         for intent in group_intents:
             res = ResourceTransactionResolver.resolve(
                 state, entity, intent, inventory_override=inventory, node_overrides=w.nodes, reservations=w.reservations,
-                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities)
+                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities, corpses_pending=w.corpses_upd)
             trial_results.append((intent, res))
             if not res.accepted:
                 return trial_results, False
@@ -423,6 +423,8 @@ class ResourceTransactionSystem:
         """A corpse a transfer emptied is removed; one it left partly eaten (decision 44) is replaced by its new state. Both lock the corpse."""
         if result.corpse_remove is not None:
             corpses_rem.append(result.corpse_remove)
+            if corpses_upd is not None:  # what an earlier transfer of the tick left of this body goes with it, or the apply step would put it back
+                corpses_upd[:] = [c for c in corpses_upd if c.id != result.corpse_remove]
             reservations[("CORPSE", result.corpse_remove)] = 1
         if result.corpse_update is not None and corpses_upd is not None:
             corpses_upd[:] = [c for c in corpses_upd if c.id != result.corpse_update.id] + [result.corpse_update]
