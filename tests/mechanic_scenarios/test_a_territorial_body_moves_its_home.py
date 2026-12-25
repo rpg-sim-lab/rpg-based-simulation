@@ -12,6 +12,7 @@ import pytest
 
 from src.content.perception_settings import perception_settings
 from src.core.calendar import TICKS_PER_DAY
+from src.core.cognition import KnownPlace
 from src.core.models.inventory import ItemStack
 from src.core.models.world_records import CorpseState
 from src.core.pregnancy import PregnancyState
@@ -19,8 +20,8 @@ from src.core.species import species_of
 from src.core.strategic import GoalKind
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine.checkpoint import CanonicalStateHasher
-from src.engine.known_places import is_settlement
-from src.engine.own_land import is_on_own_land, land_of
+from src.engine.known_places import is_settlement, node_sign
+from src.engine.own_land import land_of
 from src.engine.spatial_query import SpatialQueryService
 from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from tests.helpers.clock import DAWN_WORLD_TIME
@@ -31,6 +32,7 @@ pytestmark = [pytest.mark.domain("world"), pytest.mark.level("mechanic_scenario"
 WORLD, SEED = "frontier_living_world", 42
 HUNGRY, MEAT = 85.0, "raw_meat"
 KINDS = ["wolf", "spider"]
+PREY = {"wolf": "goblin", "spider": "wild_small_plant_eater"}   # what each believes it can overcome and eat
 CARCASS_ID, DEAD_ID = 1_000_000, 999_999
 MEAL_WINDOW = 80
 
@@ -108,10 +110,12 @@ def _ate(run):
 @pytest.mark.parametrize("source", ["carcass", "carried"])
 def test_a_meal_off_land_that_stopped_feeding_moves_the_home_and_one_that_still_feeds_does_not(source, kind):
     state, body_id, home = _meal_scene(source=source, days_unfed=3, kind=kind)
+    spot = state.entities[body_id].navigation.position
     moved = _run_meal(state, body_id)
     assert _ate(moved)
     body = moved.observed
-    assert body.navigation.home_position != home and is_on_own_land(body, body.navigation.position)
+    new_home = body.navigation.home_position
+    assert new_home != home and abs(new_home[0] - spot[0]) + abs(new_home[1] - spot[1]) <= 1.0, "the home is where it ate"
     assert any(moved.trace), "the move is a world event"
 
     fed_state, fed_id, fed_home = _meal_scene(source=source, days_unfed=1, kind=kind)
@@ -136,11 +140,16 @@ def test_food_a_wolf_cannot_eat_writes_nothing():
 
 def test_a_moved_home_keeps_what_the_body_knew_and_survives_a_save():
     state, body_id, home = _meal_scene(source="carried", days_unfed=3)
-    knew = set(state.entities[body_id].cognition.memory.spatial.known_places)
+    node = min(compile_world(WORLD, SEED).resource_nodes.values(), key=lambda n: n.id)
+    place = KnownPlace(f"node:{node.id}", node.kind, (float(node.position[0]), float(node.position[1])), state.tick, node_sign(node, perception_settings()))
+    body = state.entities[body_id]
+    memory = body.cognition.memory
+    memory = replace(memory, spatial=replace(memory.spatial, known_places={place.place_id: place}))
+    state = replace(state, entities={body_id: replace(body, cognition=replace(body.cognition, memory=memory))})
     run = _run_meal(state, body_id)
     body = run.observed
     assert body.navigation.home_position != home
-    assert knew and knew <= set(body.cognition.memory.spatial.known_places), "a move forgets no place"
+    assert place.place_id in body.cognition.memory.spatial.known_places, "a move forgets no place"
 
     restored = pickle.loads(pickle.dumps(run.final_state, protocol=pickle.HIGHEST_PROTOCOL))
     assert CanonicalStateHasher.get_hash(restored) == CanonicalStateHasher.get_hash(run.final_state)
@@ -153,7 +162,7 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
     def scene(hunger):
         world = compile_world(WORLD, SEED)
         wolf = _of_kind(world, kind)[0]
-        prey = next(e for e in sorted(world.entities.values(), key=lambda e: e.id) if species_of(e) == "goblin")
+        prey = _of_kind(world, PREY[kind])[0]
         spot = _away(wolf, world)
         wolf = _put(wolf, spot, hunger=hunger, fed_tick=world.tick)
         prey = replace(prey, navigation=replace(prey.navigation, position=(spot[0] + 1.0, spot[1]), target=None), combat=replace(prey.combat, hp=5, max_hp=5))
@@ -183,7 +192,7 @@ def test_danger_on_the_rounds_is_answered():
         wolf = _wolves(world)[0]
         spot = _away(wolf, world)
         wolf = _put(wolf, spot, fed_tick=world.tick)
-        enemy = max((e for e in world.entities.values() if species_of(e) not in KINDS), key=lambda e: (e.combat.hp, -e.id))   # the strongest body of another kind
+        enemy = next(e for e in sorted(world.entities.values(), key=lambda e: e.id) if e.identity.properties.get("archetype_id") == "goblin_warlord")
         enemy = replace(enemy, navigation=replace(enemy.navigation, position=(spot[0] + 1.0, spot[1]), target=None))
         return _bare(world, *([wolf, enemy] if with_enemy else [wolf])), wolf.id
 
