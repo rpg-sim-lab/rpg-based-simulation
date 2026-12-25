@@ -103,6 +103,11 @@ Revert the PR.
 - Independent review: no fault in a body's outcome over 4,000 random one-tick sequences; its five smaller findings are fixed here, or filed or cited under Out of Scope.
 
 ## Test Summary
+On 8c709a428 (main d1641d699 merged), `-m "not slow and not extra_slow"`, run in parts, 10,324 tests: 2 failed, the rest passed, skipped or xfail as marked. Parts: architecture and registry 1,481 passed; movement, observability, combat, world, core, progression, actions, entity, entities, resource 4,089 passed, 2 failed, 2 skipped; engine, strategic, content, mechanic scenarios 4,587 passed, 3 skipped, 17 xfailed, 1 xpassed; API 142 passed. Type gate 0; codebase.health OK (2 new, 2 worse, report only).
+
+The 2 failures are in `test_simulation_mining_pipeline.py`, and main fails the same way (checked on a copy of d1641d699). `test_artifact_exporter.py` then `test_duckdb_query_service.py` in the same process leave about 3.9 GB of address space reserved (about 250 MB resident), so DuckDB cannot allocate under conftest's 4 GB address cap. With either file left out, or the cap off, they pass. No branch file takes part.
+
+One run of the whole set in a single command does not finish on this host: `test_unwired_subject_check.py::test_the_real_tree_completes_...` meets the same cap in a grown worker and takes the worker down (it passes alone and in its part). Combined runs therefore do not count as results.
 
 ## Files Changed
 src: `core/health_rule.py` (new), `engine/{apply,patches,killed_this_tick,world_dynamics}.py`, `engine/pipeline_phases/{actions,hardening,movement}.py`, `observability/{death_ledger,tick_facts}.py`. Registry: `mechanisms.yaml` (attributes_biology cites the rule). Docs: Bible ch01, `known_limitations.md`. Tests: the new files are named in Test Summary.
