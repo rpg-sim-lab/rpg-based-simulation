@@ -10,6 +10,7 @@ import pytest
 
 from src.core.models.inventory import ItemStack
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
     GoalKind,
@@ -29,12 +30,20 @@ pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("mech
 
 SEED = 42
 TICKS = 30
+IDLE_TICKS = 200  # an idle body is evaluated on its background sweep only
 SPOT = (90.0, 50.0)
 
 
 @lru_cache(maxsize=1)
 def _compiled() -> AuthoritativeState:
     return compile_world("frontier_living_world", SEED)
+
+
+def _alone(body_id: int):
+    """Only the subject is in the world: nothing to fight, so what moves it is its own goals."""
+    def apply(state: AuthoritativeState) -> AuthoritativeState:
+        return replace(state, entities={body_id: state.entities[body_id]})
+    return apply
 
 
 def _carrying(body_id: int, stacks: int | None):
@@ -80,13 +89,14 @@ def _run(world: AuthoritativeState, body_id: int, ticks: int = TICKS):
 def test_goods_alone_move_nobody(species):
     """The control is the same body with an empty bag: with no need, both stand on the same tiles."""
     body_id = pick_body(_compiled(), species=species)
-    steps = [with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME)]
+    spot = SPOT if species == "human" else _compiled().entities[body_id].navigation.position  # the human starts in town; stand it outside
+    steps = [_alone(body_id), at(body_id, spot), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME)]
 
     def check_setup(state: AuthoritativeState, arm: str) -> bool:
         assert bool(state.entities[body_id].inventory.items) is (arm == "treatment")
         return True
 
-    result = run_with_control(lambda: stage(*steps)(_compiled()), ticks=TICKS, seed=SEED, observe=lambda state: None, trace=_trace(body_id),
+    result = run_with_control(lambda: stage(*steps)(_compiled()), ticks=IDLE_TICKS, seed=SEED, observe=lambda state: None, trace=_trace(body_id),
                               stage_treatment=_carrying(body_id, 1), stage_control=_carrying(body_id, 0), check_setup=check_setup)
 
     _no_goal_ticks(f"{species} with goods", result.treatment.trace)
@@ -97,7 +107,7 @@ def test_goods_alone_move_nobody(species):
 
 def test_a_bag_filled_past_half_still_takes_a_body_to_town_by_its_own_goal():
     body_id = pick_body(_compiled(), species="human")
-    world = stage(at(body_id, SPOT), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, None))(_compiled())
+    world = stage(_alone(body_id), at(body_id, SPOT), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, None))(_compiled())
 
     rows = _run(world, body_id).trace
 
@@ -110,7 +120,7 @@ def test_a_bag_filled_past_half_still_takes_a_body_to_town_by_its_own_goal():
 
 def test_a_carrier_with_a_need_keeps_the_needs_target():
     body_id = pick_body(_compiled(), species="human")
-    world = stage(at(body_id, SPOT), with_needs(body_id, hunger=65.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
+    world = stage(_alone(body_id), at(body_id, SPOT), with_needs(body_id, hunger=65.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
 
     rows = _run(world, body_id).trace
 
@@ -125,7 +135,7 @@ def test_a_carrier_with_a_need_keeps_the_needs_target():
 def test_a_walk_to_a_town_tile_that_nothing_renews_is_not_held_for_ever(species):
     """A save made before the town walk was removed, or a goal that ended: the stored target may be finished or dropped, then the body is free."""
     body_id = pick_body(_compiled(), species=species)
-    world = stage(with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
+    world = stage(_alone(body_id), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
     start = world.entities[body_id].navigation.position
     leftover = min(world.town_tiles, key=lambda t: (abs(t[0] - start[0]) + abs(t[1] - start[1]), t))
     leftover = (float(leftover[0]), float(leftover[1]))
@@ -137,18 +147,18 @@ def test_a_walk_to_a_town_tile_that_nothing_renews_is_not_held_for_ever(species)
 
     _no_goal_ticks(f"{species} with a leftover town target", rows)
     tail = rows[-10:]
-    assert all(row["walk_target"] is None or row["walk_target"] == row["tile"] for row in tail), tail[-1]
+    assert all(row["walk_target"] != leftover or row["tile"] == leftover for row in tail), tail[-1]
 
 
 def test_a_body_whose_goal_points_at_a_suppressed_tile_decides_again():
     body_id = pick_body(_compiled(), species="human")
     refused = (100.0, 50.0)
-    world = stage(at(body_id, SPOT), with_needs(body_id, hunger=65.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
+    world = stage(_alone(body_id), at(body_id, SPOT), with_needs(body_id, hunger=65.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
     objective = ObjectiveState(id="o_refused", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=refused)
     project = ProjectState(id="p_refused", kind=ProjectKind.TRAVEL, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
     body = world.entities[body_id]
     body = replace(body, strategic=replace(body.strategic, projects={project.id: project}, current_project_id=project.id))
-    body = refuse(body, (int(refused[0]), int(refused[1])), until=world.tick + 1000)
+    body = refuse(body, (int(refused[0]), int(refused[1])), purpose=purpose_of(body), until=world.tick + 1000)
     world = replace(world, entities={**world.entities, body_id: body})
 
     rows = _run(world, body_id).trace

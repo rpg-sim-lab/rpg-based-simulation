@@ -253,11 +253,15 @@ def test_the_claim_wins_the_merge_in_either_order_and_the_refused_step_is_counte
 
 
 def test_the_strategic_pass_writes_no_walk_target_for_a_lodged_stayer_but_does_for_the_same_subject_outdoors():
+    from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus
     from src.core.updates import StateUpdate
     from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
     k = _lodged_stayer_kernel()
     try:
         st = k._state
+        objective = ObjectiveState(id="o_walk", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=(40.0, 40.0))
+        walk = ProjectState(id="p_walk", kind=ProjectKind.TRAVEL, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
+        object.__setattr__(st.entities[1], "strategic", replace(st.entities[1].strategic, projects={walk.id: walk}, current_project_id=walk.id))
         out = StrategicIntelligenceSystem.fused_strategic_pass(st, StateUpdate(entity_updates={}))
         upd = out.entity_updates.get(1)
         assert upd is None or upd.navigation is None or upd.navigation.target_set is None
