@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261029-SHARED-ADMISSION-IGNORES-KEEPS-COIN-SO-A-NON-COIN-SUBJECT-IS-SENT-TO-A-SERVICE-THAT-REFUSES-IT
-phase: open
+phase: done
 date: 2026-10-29
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 service_building refuses a subject without keeps_coin, but the shared admission, ways_in_reach and the scorers do not check it, so a non-coin subject is offered an inn meal or bed it can never get
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -72,5 +72,24 @@ Lane B found this while planning ONE-ADMISSION (TCK-20261029-A-PRICED-WAY-IS-OPE
   - Status stays OPEN; no closure record and no artifacts for it. #995's PR text says so.
 
 ## Test Summary
+None: closed without implementation.
+
 ## Files Changed
+none — decision-only
+
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The behaviour and its tests are on main from PR #995 (commit d084b9248; `tests/integration/scenarios/test_a_non_coin_body_is_never_sent_to_an_inn_it_is_refused_at.py`). The before-and-after run and the counts-before-code clause were never met, and the owner accepted that: "Closing the keeps-coin ticket (#995) accepts that its before-and-after run was never made".
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261029-SHARED-ADMISSION-IGNORES-KEEPS-COIN-SO-A-NON-COIN-SUBJECT-IS-SENT-TO-A-SERVICE-THAT-REFUSES-IT: close, done
+```
