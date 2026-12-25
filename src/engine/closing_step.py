@@ -22,10 +22,11 @@ REROUTE_WAIT_COUNT = 2
 @dataclass(frozen=True, slots=True)
 class Quarry:
     """The body a closing move is after: the tile it stands on now in this tick, whether it has moved there this tick, and whether its own held move closes
-    on the body that is after it."""
+    on the body that is after it. ``body_id`` is the quarry itself: the sidestep sort does not count it among the hostiles to keep away from."""
     at: Tuple[int, int]
     moved: bool
     closing_on_me: bool = False
+    body_id: Optional[int] = None
 
 
 def _closes_on(body: "EntityState", mode: MovementMode, own: Optional["EntityUpdate"]) -> Optional[int]:
@@ -58,9 +59,9 @@ def quarry_of(entity: "EntityState", mode: MovementMode,
     closing_on_me = _holds_a_move_closing_on(target, entity.id, staged)
     stood = (int(target.navigation.position[0]), int(target.navigation.position[1]))
     if staged is None or staged.new_position is None:
-        return Quarry(stood, False, closing_on_me)
+        return Quarry(stood, False, closing_on_me, target.id)
     now = (int(staged.new_position[0]), int(staged.new_position[1]))
-    return Quarry(now, now != stood, closing_on_me)
+    return Quarry(now, now != stood, closing_on_me, target.id)
 
 
 def came_into_reach(entity: "EntityState", quarry: Optional[Quarry], context: Any) -> bool:

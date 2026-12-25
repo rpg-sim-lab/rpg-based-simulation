@@ -4313,3 +4313,9 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix**.
 - **Limits**: an ending written outside the goal pass still waits (TCK-20261225-A-GOAL-ENDED-OUTSIDE-THE-GOAL-PASS-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-THE-NEXT-PASS). A contract's source still scores a copy of its own live objective (TCK-20261224-A-PARTY-FOLLOWER-IS-DRAWN-TO-ITS-LEADERS-FINISHED-OBJECTIVE).
 - **Verification**: `tests/unit/strategic/test_a_finished_goal_is_followed_in_the_same_pass.py`, `tests/mechanic_scenarios/test_a_finished_goal_is_followed_in_the_kernel.py`.
+
+### 2.295 A Closing Body Is Not Kept Away From Its Own Target (ch02; COMB-012; TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY)
+- **Legacy Behavior**: the sidestep counted every hostile beside a neighbor tile, the target of the pursuit among them. A blocked chaser left the tile beside its target for one farther off, and stepped back again, without reaching it.
+- **New Behavior**: in a move that closes on a body, that body is not counted. Every other hostile is.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/mechanic_scenarios/test_a_chaser_steps_round_a_body_toward_its_quarry.py`.
