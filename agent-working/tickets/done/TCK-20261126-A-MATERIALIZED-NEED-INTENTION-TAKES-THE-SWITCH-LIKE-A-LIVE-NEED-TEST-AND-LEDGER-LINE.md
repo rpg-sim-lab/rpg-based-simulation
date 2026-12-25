@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261126-A-MATERIALIZED-NEED-INTENTION-TAKES-THE-SWITCH-LIKE-A-LIVE-NEED-TEST-AND-LEDGER-LINE
-phase: open
+phase: done
 date: 2026-11-26
 tags: [cognition, testing]
 ---
@@ -15,7 +15,7 @@ tags: [cognition, testing]
 A materialized hunger/fatigue intention at onset takes the project switch like a live need candidate: pin it with a unit row, and cite STRAT-359 in STRAT-186/187.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -62,10 +62,24 @@ Filed by rpg-planner on 2026-11-26 from rpg-designer's K3 ruling (drafts/rpg-des
 - Not started.
 
 ## Test Summary
-- None.
+None: closed without implementation.
 
 ## Files Changed
-- None.
+none — decision-only
 
 ## Completion Summary
-- Open.
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+PR #1016 added the unit test (`tests/unit/strategic/test_escalated_need_takes_the_project_switch.py:143`) and the exception line on STRAT-186 and STRAT-187 (`docs/parity_ledger/strategic_cognition.yaml:2097`).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261126-A-MATERIALIZED-NEED-INTENTION-TAKES-THE-SWITCH-LIKE-A-LIVE-NEED-TEST-AND-LEDGER-LINE: close, done
+```
