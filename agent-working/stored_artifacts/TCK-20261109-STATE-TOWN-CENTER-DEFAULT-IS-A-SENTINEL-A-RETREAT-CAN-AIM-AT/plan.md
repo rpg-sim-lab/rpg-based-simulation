@@ -69,3 +69,17 @@ Changes:
 - Assert the bodies still act: with no town goal a hungry body goes on to look for food and does not stand without a goal for the whole run. If it stands idle, stop and tell rpg-planner before adding anything.
 - Step 9: Bible 06, the compiler contract and Bible 04 now; SUB-387 and the divergence entry wait for the milestone (list them in the ticket).
 - Step 5, "rest in place": an ordinary target of the body's own tile; no new branch by world.
+
+## rpg-designer's ruling (2026-12-25), part of the plan; no second read before code
+
+#1341 lands first.
+
+Question 2: yes to the absent centre and no town goals, with one change. "Rest here" (RECOVER with no usable inn) scores 0 while a threat is present. The tactical flight starts only on panic, high safety pressure or below 15% health, so a calm body between 15% and 50% would otherwise lose its retreat and could rest beside the foe.
+- One rule for all worlds, no no-town branch. An inn stays allowed. The adventure RECOVER on the own tile follows the same rule.
+- Disclose in the PR body: in town worlds a brave, tired body also stops resting beside a foe.
+
+Tests to add:
+- A calm body at about 30% health and one at 45%, each with an acting foe beside it: neither rests while the threat is there, and each does something the test names. If one stands idle, go back to rpg-planner.
+- The scenario asserts that no goal target lies outside every region, not only that none is (0,0).
+
+Also: `ResolveBlockerScorer` takes the first active blocker that has a destination, not only the first.
