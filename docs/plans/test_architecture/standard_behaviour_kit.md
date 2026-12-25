@@ -26,7 +26,7 @@ Each behaviour PR today gets a hand-written kit (lane B's q92 for item 6 R1, q94
 | Per-tick state hash, first-diff tick | `CanonicalStateHasher` (src/engine/checkpoint.py); lane B `leash_twin_probe.py` per-tick hashes; `first_difference()` in lane B `hunger_rows_table_v2.py` | disk-only; first-diff only inside the hunger cells |
 | Four per-day hunger rows, unresolved crossings vs base | lane B `hungerkit/hunger_spy.py` + `hunger_rows_table_v2.py`; a GitHub Actions copy on `evidence/measurement-stage-ci-kit` (`tools/rpg_measure/measurement_stage_ci/`) | not tracked on main; worlds hard-coded; tied to a directory layout |
 | Predation by kind pair | lane B `food_taboo_pair_probe_v2.py` (run mode wraps `hostility.relation`), table section D, STOP lines | mixed with taboo-only sections |
-| SimQ k0 grades | `grade_anchors.json`, `simq_audit_rows.py --key`, `simq_pillar_compare.py` | anchor-key sample undefined (TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS, open) |
+| SimQ k0 grades | `grade_anchors.json`, `simq_audit_rows.py --key`, `simq_pillar_compare.py` | anchor-key sample undefined (TCK-20261214-A-BEHAVIOUR-CHANGING-RPG-PR-RE-MEASURES-A-SIMQ-ANCHOR-SAMPLE-BEFORE-READINESS, closed without implementation, owner #1093 8067514804) |
 | Touched-domain tests | `route_scope.py` / `impact_report --route` | excludes @slow by design; maps 5 domains; q94 hand-lists domains |
 | mypy, code health, ruff, import contracts | q94 section 1 (fresh mypy cache, `mypy_baseline filter`) | disk-only; base hard-coded |
 | Host slot | `lib/busy_gate.sh` v4, host queue (`host_ask/approve/wait/runner`) | kit must take `BASE_WANT`/`HEAD_WANT` |
