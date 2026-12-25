@@ -82,3 +82,12 @@ Per tick the record reads about 10 fields per living body, compares them with th
 - Modules (`src/observability`): `review_record.py` (the observer: `ReviewRecord.open_for`, `observe`, `close`), `review_record_rows.py` (pure: `body_fields`, `goal_of`, `body_facts`, `arrival_how`, `static_world`; the one place that knows where the goal lives), the shared writer `row_file.py` and the death logic in `tick_facts.py`, both shared with the cause record (`cause_record.md`).
 - An architecture test checks that the record writes no field of any state it is given and that no decision or simulation module (the ai, cognition, domains, engine, strategy, systems and world packages) imports it.
 - A file from a real run is kept for the reader tickets at `tests/fixtures/review_record/frontier_living_world_42.jsonl`.
+
+## Reading a file
+
+- **Watch it:** `make review-page` serves the dev-only page (`frontend/review.html`, no backend); pick or drop the file. It plays the whole world or follows one body, and shows missing ticks as missing.
+- **Stills:** `frontend/review-capture/review.stills.ts` writes one PNG per asked tick from the same page (usage in its header; local only).
+- **As text:** `tools/rpg_measure/review_record_reader.py` (`tools/rpg_measure/README.md`).
+
+The page and the text reader fold a body's timeline by the same rules; `tests/fixtures/review_record/timelines_expected.json` holds both to the same lines.
+

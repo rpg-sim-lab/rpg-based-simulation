@@ -1,7 +1,7 @@
 // The dev-only review page: plays back one run's review record. It reads a file the user gives it and calls no server.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CELL_SIZE } from '@/constants/colors'
-import { bodyName, gapLine, gaps, parseRecord, type ReviewRecord } from '@/lib/reviewRecord/record'
+import { bodyName, buildingName, gapLine, gaps, parseRecord, type ReviewRecord } from '@/lib/reviewRecord/record'
 import { bodiesAt, markTicks, objectsOf, signsAt, terrainOf, trailOf } from '@/lib/reviewRecord/scene'
 import { fights, goalText, heading, itinerary } from '@/lib/reviewRecord/timeline'
 import { drawBodies, drawObjects, drawTerrain } from '@/lib/scene/draw'
@@ -78,7 +78,7 @@ function BodyPanel({ record, tick, bodyId }: { record: ReviewRecord; tick: numbe
           <li>goal {goalText(record, fields.goal)}</li>
           <li>action {fields.work_kind ?? 'UNKNOWN'}</li>
           <li>mode {fields.movement_mode ?? 'UNKNOWN'}</li>
-          <li>lodged in {fields.lodged_in ?? 'nothing'}</li>
+          <li>lodged in {fields.lodged_in === null || fields.lodged_in === undefined ? 'nothing' : buildingName(record, fields.lodged_in)}</li>
           <li>gold {fields.gold ?? 'UNKNOWN'}, hp {fields.hp ?? 'UNKNOWN'}/{fields.max_hp ?? 'UNKNOWN'}, level {fields.level ?? 'UNKNOWN'}</li>
         </ul>
       )}
@@ -160,8 +160,8 @@ export function ReviewApp() {
             <button onClick={() => step(tick + 1)}>step</button>
             <button onClick={() => step(jumps.filter((t) => t < tick).at(-1) ?? tick)}>previous mark</button>
             <button onClick={() => step(jumps.find((t) => t > tick) ?? tick)}>next mark</button>
-            <label> speed <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{SPEEDS.map((s) => <option key={s} value={s}>{s} ticks/s</option>)}</select></label>
-            <label> zoom <select value={zoom} onChange={(e) => setZoom(Number(e.target.value))}>{[0.25, 0.5, 1, 2].map((z) => <option key={z} value={z}>{z}</option>)}</select></label>
+            <label> speed <select data-testid="speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>{SPEEDS.map((s) => <option key={s} value={s}>{s} ticks/s</option>)}</select></label>
+            <label> zoom <select data-testid="zoom" value={zoom} onChange={(e) => setZoom(Number(e.target.value))}>{[0.25, 0.5, 1, 2].map((z) => <option key={z} value={z}>{z}</option>)}</select></label>
             <label> body <select data-testid="body" value={bodyId ?? ''} onChange={(e) => setBodyId(e.target.value ? Number(e.target.value) : null)}>
               <option value="">whole world</option>
               {ids.map((id) => <option key={id} value={id}>{bodyName(record, id)}</option>)}
