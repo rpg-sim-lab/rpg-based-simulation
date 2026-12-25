@@ -20,9 +20,10 @@ TITLE_LIMIT = 120
 COMMENT_LIMIT = 65536  # GitHub refuses a longer issue comment
 # A merge of one of these kinds changes what is recorded, tested or written, not what happens, so it is never named as related.
 NOT_GAMEPLAY = re.compile(r"^\s*(observability|tests?|testing|tools?|docs?|agent-working)\b[^:]*:", re.IGNORECASE)
-COLUMNS = ("deaths:COMBAT", "deaths:DEFEAT", "deaths:HAZARD", "deaths:STARVATION", "town:left", "town:start")
+FIXED_CAUSES = ("COMBAT", "DEFEAT", "HAZARD", "STARVATION")  # stored every day; another cause is stored when this batch or its reference has it
 ICONS = {picker.LOOK: "🔴", picker.KNOW: "🟠", picker.GOOD: "🟢"}
-CAUSES = {"COMBAT": "fighting", "DEFEAT": "defeat", "HAZARD": "hazards", "STARVATION": "starvation"}
+CAUSES = {"COMBAT": "fighting", "DEFEAT": "defeat", "HAZARD": "hazards", "STARVATION": "starvation", "OLD_AGE": "old age", "SLEEP_DEPRIVATION": "no sleep",
+          "UNKNOWN": "unknown cause"}
 WAYS = {"INN_MEAL": "inn meal", "FORAGE": "foraging", "BUY": "buying", "WORK_SHIFT": "work for food", "TOWN_SERVICE": "town service",
         "HUNT_EAT_RAW": "hunting", "SCAVENGE": "scavenging"}
 # Whole words in a merge title that make it "may be related" to an item.
@@ -43,6 +44,19 @@ def harmless(text: str, limit: int = TITLE_LIMIT) -> str:
     return (head.rsplit(" ", 1)[0] if " " in head else head).rstrip(" ,;:") + "…"
 
 
+_TICKET_COUNT = re.compile(r"\s*\(\d+ tickets?\)\s*$")  # the delivery title's suffix says nothing about the game
+
+
+def columns(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]] = None) -> List[str]:
+    seen = {row[0] for side in (summary, reference) if side for cell in picker.cells(side).values() for row in cell.get("deaths", [])}
+    return [f"deaths:{cause}" for cause in (*FIXED_CAUSES, *sorted(seen - set(FIXED_CAUSES)))] + ["town:left", "town:start"]
+
+
+def columns_line(cols: Sequence[str]) -> str:
+    causes = [harmless(CAUSES.get(c.split(":")[1], c.split(":")[1]), 40) for c in cols if c.startswith("deaths:")]
+    return f"Each run's numbers, in order: deaths from {', '.join(causes)}; townspeople left; townspeople at the start."
+
+
 def _worlds(cells: Sequence[Any]) -> str:
     worlds = sorted({w for w, _ in cells})
     return ", ".join(f"`{w}`" for w in worlds[:4]) + (f" and {len(worlds) - 4} more worlds" if len(worlds) > 4 else "")
@@ -60,7 +74,7 @@ def _related(item: Mapping[str, Any], merges: Optional[Sequence[Mapping[str, Any
     hits = [m for m in merges if words and not NOT_GAMEPLAY.match(str(m.get("title", ""))) and re.search(rf"\b(?:{words})\b", str(m.get("title", "")), re.IGNORECASE)]
     lines = []
     if hits:
-        lines.append("- **May be related:** " + "; ".join((f"#{m['pr']} " if m.get("pr") else "") + harmless(m["title"]) for m in hits[:3])
+        lines.append("- **May be related:** " + "; ".join((f"#{m['pr']} " if m.get("pr") else "") + harmless(_TICKET_COUNT.sub("", m["title"])) for m in hits[:3])
                      + (f" and {len(hits) - 3} more" if len(hits) > 3 else ""))
     else:
         lines.append(f"- **Related merges:** none found by title among {len(merges)}")
@@ -170,11 +184,12 @@ def moved_line(misses: Sequence[Sequence[Any]]) -> str:
     return f"Moved, but not enough to count: {'; '.join(said)}."
 
 
-def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]], merges: Optional[Sequence[Mapping[str, Any]]] = ()) -> Dict[str, Any]:
+def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]], merges: Optional[Sequence[Mapping[str, Any]]] = (),
+                reference: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
     """What the next reports need once the files have expired: the counts of every run, and the items with their values."""
-    side = picker.cells(summary)
-    rows = {f"{world}:{seed}": [picker.totals(side, [(world, seed)]).get(name, 0) for name in COLUMNS] for world, seed in sorted(side)}
-    return {"run": summary["run_id"], "sha": summary["sha"], "prs": [m["pr"] for m in merges or () if m.get("pr")], "cols": list(COLUMNS), "cells": rows,
+    side, cols = picker.cells(summary), columns(summary, reference)
+    rows = {f"{world}:{seed}": [picker.totals(side, [(world, seed)]).get(name, 0) for name in cols] for world, seed in sorted(side)}
+    return {"run": summary["run_id"], "sha": summary["sha"], "prs": [m["pr"] for m in merges or () if m.get("pr")], "cols": cols, "cells": rows,
             "items": [{"n": n, "id": i["id"], "value": i.get("now")} for n, i in enumerate(items, 1)]}
 
 
@@ -211,7 +226,7 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
         lines += ["", "## Hard checks", "No crash, no people eating people, no broken hard rule, same result under both hash seeds."
                   if summary.get("hash_pair") else "No crash, no people eating people, no broken hard rule. The hash-seed pair was not read."]
     lines += ["", "<details><summary>Key numbers</summary>", "",
-              "Each run's six numbers, in order: deaths from fighting, defeat, hazards, starvation; townspeople left; townspeople at the start.", "", "```json", json.dumps(key_numbers(summary, items, merges), sort_keys=True, separators=(",", ":")), "```", "</details>", ""]
+              columns_line(columns(summary, reference)), "", "```json", json.dumps(key_numbers(summary, items, merges, reference), sort_keys=True, separators=(",", ":")), "```", "</details>", ""]
     return "\n".join(lines)
 
 

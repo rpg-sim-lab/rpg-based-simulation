@@ -306,6 +306,31 @@ def test_without_an_earlier_batch_the_empty_towns_are_still_listed():
     assert "no comparison was possible today; 1 worth knowing." in page and "nothing was compared" in page
 
 
+def test_a_report_keeps_every_cause_of_its_batch_and_reference_and_names_them():
+    four = _report(1, run=1)
+    page = written(batch(cell(deaths={"SLEEP_DEPRIVATION": 1}), run=2), batch(cell(deaths={"OLD_AGE": 2}), run=0))
+    five = _comment(2, post.BOT, post.with_run_mark(page, 2))
+    assert "deaths from fighting, defeat, hazards, starvation, old age, no sleep; townspeople left" in page
+    old, new = gather.history_of([four, five], 99)
+    assert "deaths:SLEEP_DEPRIVATION" not in old["cols"] and "deaths:SLEEP_DEPRIVATION" in new["cols"]
+    assert pick.totals(pick.cells(new), [("w", 42)])["deaths:SLEEP_DEPRIVATION"] == 1
+
+
+def test_a_cause_the_earlier_reports_did_not_store_is_unknown_there_not_zero():
+    history = gather.history_of([_report(n, run=n) for n in range(1, 6)], 99)
+    items, _, _ = pick.pick(batch(cell(deaths={"SLEEP_DEPRIVATION": 12})), batch(cell(deaths={"SLEEP_DEPRIVATION": 4}), run=0), history)
+    item, = [i for i in items if i["id"] == "deaths:SLEEP_DEPRIVATION:up"]
+    assert item["earlier"] == 0
+    page = written(batch(cell(deaths={"SLEEP_DEPRIVATION": 12})), batch(cell(deaths={"SLEEP_DEPRIVATION": 4}), run=0))
+    assert "More deaths from no sleep" in page and "**Confidence:** low" in page
+
+
+def test_a_merge_title_loses_its_ticket_count():
+    merges = [{"sha": "e" * 40, "pr": 7, "title": "world: hazard drain slower (2 tickets)"}]
+    page = written(batch(cell(deaths={"HAZARD": 1})), batch(cell(deaths={"HAZARD": 30}), run=0), {}, merges)
+    assert "#7 world: hazard drain slower" in page and "tickets)" not in page
+
+
 def test_only_the_posting_job_may_write_to_issues():
     jobs = yaml.safe_load((Path(__file__).resolve().parents[3] / ".github/workflows/nightly-batch.yml").read_text(encoding="utf-8"))["jobs"]
     writers = [name for name, job in jobs.items() if "write" in job.get("permissions", {}).values()]

@@ -76,11 +76,11 @@ def _stands_out(now: int, last: int, earlier: Sequence[int]) -> bool:
 def count_items(now: Mapping[Cell, Any], ref: Mapping[Cell, Any], history: Sequence[Mapping[Cell, Any]]) -> List[Dict[str, Any]]:
     shared = sorted(set(now) & set(ref))
     new, old = totals(now, shared), totals(ref, shared)
-    known = [totals(side, shared) for side in history if set(shared) <= set(side)]
+    known = [(totals(cells(s), shared), s.get("cols")) for s in history if set(shared) <= set(cells(s))]
     items = []
     for name in sorted((set(new) | set(old)) - {"town:start"}):
         value, last = new.get(name, 0), old.get(name, 0)
-        earlier = [t.get(name, 0) for t in known]
+        earlier = [t.get(name, 0) for t, cols in known if cols is None or name in cols]  # a cause an old report did not store is unknown there, not 0
         if not _stands_out(value, last, earlier):
             continue
         worse = value > last if name.startswith("deaths:") else value < last
@@ -191,7 +191,7 @@ def pick(now: Mapping[str, Any], ref: Optional[Mapping[str, Any]], history: Sequ
     items = hard_items(now) + watch_items(watch) + ([] if ref is not None else empty_towns(cells(now)))
     if ref is not None:
         side, old = cells(now), cells(ref)
-        items += count_items(side, old, [cells(s) for s in history]) + town_items(side, old)
+        items += count_items(side, old, history) + town_items(side, old)
     items, notes = counted_differently(items, merged, changes)
     items = [i for i in items if not hide(i)]
     for item in items:
@@ -206,7 +206,7 @@ def near_misses(now: Mapping[str, Any], ref: Mapping[str, Any], history: Sequenc
     side, old = cells(now), cells(ref)
     shared = sorted(set(side) & set(old))
     new, last = totals(side, shared), totals(old, shared)
-    taken = {i["name"] for i in count_items(side, old, [cells(s) for s in history])}  # shown, hidden, cut or counted differently: each stood out
+    taken = {i["name"] for i in count_items(side, old, history)}  # shown, hidden, cut or counted differently: each stood out
     moved = [(abs(new.get(n, 0) - last.get(n, 0)) / max(last.get(n, 0), 1), n) for n in set(new) | set(last) if n != "town:start" and n not in taken]
     return [(n, last.get(n, 0), new.get(n, 0), new.get("town:start", 0))
             for share, n in sorted(moved, reverse=True) if share >= MIN_SHARE / 2 and abs(new.get(n, 0) - last.get(n, 0)) >= MIN_CHANGE][:limit]

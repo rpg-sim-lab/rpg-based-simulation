@@ -104,7 +104,8 @@ Revert the commit; the technical report stays as it is.
   - The reference is the newest earlier batch that was compared, raised no alarm and has runs in common (the technical report's own reference
     needs the same worlds). Without one the report says nothing was compared and lists the empty towns. It does not fall back on the numbers kept
     in earlier reports (left out: they hold four causes only, and it matters only after every batch artifact has expired).
-  - Merge titles end in "(1 ticket)", which is noise in "May be related"; strip it at the next touch (testing-planner).
+  - Added before the push (testing-planner): every death cause of the batch or its reference is stored and named, and the "(N tickets)" suffix is
+    stripped from merge titles.
 - Differences from the first hand-written report (comment 8056156713): starvation "shows in 8 runs" there, "rose in 7 of 22 runs" here (runs that
   rose, over shared runs); its six bodies with no way known and food possible in principle are the 6 here, among 9 that knew none, the other 3 had
   neither; per-day death times, the species list and the `highland_traverse` follow-up are not produced (a seat can add them as an explanation).

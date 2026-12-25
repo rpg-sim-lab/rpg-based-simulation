@@ -104,7 +104,8 @@ five of them; a watch line of a merged PR that was seen. A gain is an item too. 
 only because a merge changed how it is counted is named, not listed (`daily_report_counting_changes.json`: merge sha, counts, one sentence).
 "May be related" is a match of words in a merge title, never a cause. "Possible in principle" means the world holds a way to eat that the body
 could have used had it known every place; it does not mean the body could reach it. Food records are written when a body begins to starve, not
-when it dies.
+when it dies. The folded block stores every death cause the batch or its reference has; a cause an old report did not store does not count
+toward the five earlier batches.
 
 **How to answer** (owner only): a new comment that holds only the item's number and one word, for example `2 fine`, or one such pair on each line.
 Letter case does not matter.

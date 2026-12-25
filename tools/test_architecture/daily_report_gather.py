@@ -58,14 +58,15 @@ def history_of(comments: Sequence[Mapping[str, Any]], run_id: int) -> List[Dict[
     sides = {}
     for comment in poster.reports(comments):
         numbers = poster.numbers_of(comment["body"]) or {}
-        if numbers.get("cells") and numbers.get("run") != run_id and numbers.get("cols") == list(writer.COLUMNS):
+        cols = numbers.get("cols") or []
+        if numbers.get("cells") and numbers.get("run") != run_id and {"town:left", "town:start"} <= set(cols):
             cells = []
             for key, values in numbers["cells"].items():
                 world, _, seed = key.rpartition(":")
-                row = dict(zip(writer.COLUMNS, values))
+                row = dict(zip(cols, values))
                 cells.append({"world": world, "seed": int(seed), "townspeople": {"end": row["town:left"], "start": row["town:start"]},
                               "deaths": [[name.split(":")[1], "", "", count] for name, count in row.items() if name.startswith("deaths:") and count]})
-            sides[numbers["run"]] = {"run_id": numbers["run"], "cells": cells}
+            sides[numbers["run"]] = {"run_id": numbers["run"], "cells": cells, "cols": cols}
     return [sides[run] for run in sorted(sides)][-HISTORY_KEPT:]
 
 
