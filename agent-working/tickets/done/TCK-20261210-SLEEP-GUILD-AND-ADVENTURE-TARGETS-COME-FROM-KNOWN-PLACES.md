@@ -112,6 +112,8 @@ Test setup changed: bodies are now told their scene's inn; the adventure recover
 
 
 
+After q755: the project-lookup and retreat tests are told their scene's inn (setup only); `_place_is_gone` returns early on a None target (mypy). Open: `test_sell_is_a_chosen_act` reads `arrival_refusals` by the old string key; awaiting rpg-planner's ruling.
+
 ## Test Summary
 Result: TBD(q754). No tests have been run (no slot). ast.parse clean, import contracts 17 kept 0 broken, codebase.health check OK. Kit goal-sweep/known_places/pr_a_kit_v2.sh written, not queued.
 
@@ -154,7 +156,9 @@ Result: TBD(q754). No tests have been run (no slot). ast.parse clean, import con
 - tests/unit/engine/test_service_admission.py
 - tests/unit/engine/test_true_map_place_lookups_have_an_allowlist.py
 - tests/unit/strategic/test_expanded_goals.py
+- tests/unit/strategic/test_project_lookup_live_record_first.py
 - tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py
+- tests/unit/strategic/test_retreat_ends_with_its_threat.py
 - tests/unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/investigation.md
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/test_plan.md

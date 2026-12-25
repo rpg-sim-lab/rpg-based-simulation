@@ -79,11 +79,11 @@ def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", o
 
 def _place_is_gone(state: "AuthoritativeState", obj: "ObjectiveState") -> bool:
     """For an arrived objective that resolved to no node and no building: True when its target is a place id (a number naming no entity target) with nothing of that id standing, a carcass included."""
-    if obj.target_entity_id is not None:
+    if obj.target_entity_id is not None or obj.target is None:
         return False
     try:
         place = int(obj.target)
-    except (TypeError, ValueError):
+    except ValueError:
         return False
     return place not in state.corpses
 
