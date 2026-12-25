@@ -47,15 +47,14 @@ case = pytest.mark.parametrize("prey_species,seed", CASES)
 
 NEED_WALK = "TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE"
 FLIGHT_HOLDS = "TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS"
-NO_GOAL_GAP = "TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS"
+REGROUP_ROW = ("TCK-20261225-A-REGROUP-STEP-IS-READ-AS-A-PULL-TOWARD-A-FINISHED-GOAL: the step at tick 19 goes to the group anchor, "
+               "east like the finished target; the row reads it as a pull")
 # Known reds, one strict xfail per case (rpg-planner 2026-12-23), each with the ticket that owns it: test name and case id -> ticket.
 KNOWN_REDS = {
     "test_a1_a_still_predator_outside_threat_range_gives_no_flight": {NEED_WALK: ("goblin-43",)},
     "test_a3_a_decided_flight_holds_while_the_threat_holds": {
         FLIGHT_HOLDS: ("goblin-43", "goblin-49", "small_plant_eater-43", "small_plant_eater-45")},
-    "test_a4_a_resolved_objective_gives_no_direction": {
-        NO_GOAL_GAP: ("40-False-goblin-42", "40-False-goblin-43", "40-False-goblin-49", "40-True-goblin-42", "40-True-goblin-43",
-                      "40-True-goblin-49", "6-False-goblin-42", "6-False-goblin-49", "6-True-goblin-42", "6-True-goblin-43")},
+    "test_a4_a_resolved_objective_gives_no_direction": {REGROUP_ROW: ("6-True-goblin-43",)},
 }
 XFAILS = {f"{name}[{case_id}]": ticket for name, by_ticket in KNOWN_REDS.items() for ticket, ids in by_ticket.items() for case_id in ids}
 
@@ -209,9 +208,14 @@ def _toward(rows: list[Row], start: tuple[float, float], target: tuple[float, fl
     return [r["tick"] for b, r in zip(before, rows) if manhattan_tile_distance(r["pos"], target) < manhattan_tile_distance(b, target)]
 
 
-@case
-@pytest.mark.parametrize("carried", [False, True])
-@pytest.mark.parametrize("gap", [40, 6])  # out of perception; closing
+# The held body of these three is served before its twin (queue order alone), so the arms cannot run alike. They have their own test:
+# test_a_finished_goal_is_followed_in_the_kernel.py, test_a_held_body_served_before_its_twin_takes_what_a_body_with_no_goal_would.
+_SERVED_EARLY = {(40, True, "goblin", seed) for seed in (42, 43, 49)}
+_A4_DIRECTION = [pytest.param(prey, seed, carried, gap, id=f"{gap}-{carried}-{prey}-{seed}")
+                 for gap in (40, 6) for carried in (False, True) for prey, seed in CASES if (gap, carried, prey, seed) not in _SERVED_EARLY]  # gap: out of perception; closing
+
+
+@pytest.mark.parametrize("prey_species,seed,carried,gap", _A4_DIRECTION)
 def test_a4_a_resolved_objective_gives_no_direction(prey_species: str, seed: int, carried: bool, gap: int) -> None:
     """A4: a resolved goal never pulls."""
     def scene(resolved_at: tuple[int, int] | None) -> tuple[list[Row], tuple[float, float]]:

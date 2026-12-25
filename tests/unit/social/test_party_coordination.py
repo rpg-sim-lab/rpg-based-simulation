@@ -62,6 +62,28 @@ def test_party_coordination_leadership_influence():
     assert party_goal.metadata["party_sync"] is True
     assert party_goal.metadata["leader_id"] == 1
 
+def _follower(eid: int, source_id: int, project_target: str):
+    from src.core.builder import V2EntityBuilder
+    obj = ObjectiveState(id="obj", kind="harvesting", target=project_target, status=ObjectiveStatus.ACTIVE)
+    proj = ProjectState(id="proj", kind="harvesting", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id)
+    contract = ContractState(id="c1", kind=ContractKind.RECRUITMENT, source_id=source_id, target_id=eid, status=ContractStatus.ACTIVE)
+    body = V2EntityBuilder(eid).kind("hero").strategic(projects={"proj": proj}, contracts={"c1": contract}).build()
+    return replace(body, strategic=replace(body.strategic, current_project_id=proj.id))
+
+
+@pytest.mark.parametrize("source_id, followed", [(2, "node_new"), (1, "node_leader")])
+def test_the_leader_of_a_body_that_leads_itself_is_the_body_it_was_handed(source_id, followed):
+    """Its own leader: the entity passed in, newer than the stored one. Another body as leader (the control) is still read from the state."""
+    stored = _follower(2, source_id, "node_old")
+    handed = _follower(2, source_id, "node_new")
+    leader = _follower(1, 1, "node_leader")
+    state = replace(AuthoritativeState(tick=100, seed=42), entities={1: leader, 2: stored})
+
+    scores = PartyCoordinationSystem.apply_leadership_influence(handed, state, [])
+
+    assert [s.target_id for s in scores] == [followed]
+
+
 def test_party_coordination_no_contract():
     member = create_mock_entity(2)
     state = AuthoritativeState(tick=100, seed=42)
