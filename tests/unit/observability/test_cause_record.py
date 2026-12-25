@@ -22,6 +22,7 @@ from src.core.strategic import ObjectiveKind, ObjectiveState, ProjectState
 from src.core.updates import EntityUpdate, RejectionEvent, StateUpdate
 from src.engine import behavior_consumers
 from src.engine.carcass import RAW_MEAT_ITEM
+from src.observability.tick_facts import loot_food
 from src.observability import cause_record
 from src.observability.cause_record import CauseRecord, CauseSettings, load_cause_settings
 from src.observability.run_ledger import RunLedger
@@ -345,6 +346,23 @@ def test_a_loot_row_credits_only_what_the_looter_bag_gained_not_all_that_left_th
     holds = replace(body, inventory=InventoryComponent(items=[ItemStack(RAW_MEAT_ITEM, 1)]))
     out = _Run(tmp_path).tick(_state(10, [body, dead], [before]), _state(11, [holds, dead], [emptied]), _results(1, _ate("CORPSE", CORPSE_ID))).close()
     assert out.of("loot")[0]["food"] == [{"item": RAW_MEAT_ITEM, "quantity": 1}]
+
+
+@pytest.mark.parametrize("name, first_gets, second_gets, meat_left", [
+    ("the first takes all", 3, 0, 0),
+    ("they share", 2, 1, 0),
+    ("an eater had one unit and the rest is split", 1, 1, 0),
+    ("one takes a part and some stays", 1, 0, 2),
+])
+def test_the_food_in_the_loot_rows_of_one_corpse_adds_up_to_no_more_than_left_it(name, first_gets, second_gets, meat_left):
+    corpse = _corpse(items=[ItemStack(RAW_MEAT_ITEM, 3)])
+    after = {corpse.id: _corpse(items=[ItemStack(RAW_MEAT_ITEM, meat_left)])} if meat_left else {}
+    bags = {1: [ItemStack(RAW_MEAT_ITEM, first_gets)], 2: [ItemStack(RAW_MEAT_ITEM, second_gets)]}
+    update = StateUpdate(entity_updates={i: EntityUpdate(entity_id=i, intent_results=[_ate("CORPSE", corpse.id)]) for i in bags})
+
+    rows = loot_food(update, {corpse.id: corpse}, after, {i: [] for i in bags}, bags)
+
+    assert [sum(part["quantity"] for part in rows[(i, corpse.id)]) for i in bags] == [first_gets, second_gets], name
 
 
 def test_a_close_that_fails_to_write_never_raises_and_leaves_a_file_the_reader_refuses(tmp_path, monkeypatch):
