@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 No tool shows two live branches touching the same files: advisory overlap report from live branch diffs and plan file lists
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
