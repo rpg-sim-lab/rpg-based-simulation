@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "7b7b0f1eaf5a7e2c5c9a8ff9882d4989e6b714b1",
+  "close_ts": "2026-12-25T08:46:49Z",
+  "closure_id": "TCK-20261219-SEAT-COMMS-HOST-QUEUE-JOB-ENV-CWD#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261219-SEAT-COMMS-HOST-QUEUE-JOB-ENV-CWD",
+    "claude-TCK-20261219-SEAT-COMMS-HOST-QUEUE-JOB-ENV-CWD-1798188407200"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "fb8f117a-e507-4d4f-9bcc-c37ff04920cc": "agent-working-implementer-u24-3"
+  },
+  "session_ids": [
+    "fb8f117a-e507-4d4f-9bcc-c37ff04920cc"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261219-SEAT-COMMS-HOST-QUEUE-JOB-ENV-CWD",
+  "tier": "standard",
+  "writer": "hand"
+}
