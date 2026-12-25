@@ -1280,6 +1280,8 @@ planned for now. The closed-economy items above are unchanged by that ruling.
 
 ### 12.5 Milestone 1 (systemic_foundation): done criteria and freeze rule (written before work starts)
 
+**Closed 2026-12-25 by the owner** (#1093 8066747749). What the close does not claim: [the disclosure list](m1_disclosure.md).
+
 Approved by the owner on 2026-10-23 (#715 6356123802), after review by lead-planner-u24 and rpg-designer.
 
 This section is written once, before milestone 1 starts. It answers the lesson of v1, where the definition of done, the
@@ -1461,6 +1463,8 @@ not count.
 
 Order: milestone 1 close (slimmed, §12.5), with P2 beside it, then P1, P3, P4, P5, P6, P7, P8. P0 starts after the milestone
 1 record. P9 (magic) stays in §12.4.
+
+For the next milestone review: go through the 16 of O5 (row O5 of the milestone 1 disclosure list).
 
 | # | Piece | Needs (foundation) | Scene (done when a reviewer sees it) |
 |---|---|---|---|
