@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-TIGHTEN-THE-NINE-CEILINGS-HELD-FOR-OPEN-RPG-PRS
-phase: open
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Tighten the nine code-health ceilings held at main's values for open RPG PRs, now that those PRs have merged
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -75,9 +75,16 @@ Re-run `tighten` on current main and check the open `src/` PRs against the resul
 Revert the commit; the earlier ceilings come back.
 
 ## Implementation Notes
+- 2026-12-25 on main d1641d699, scratch venv at the locked versions (complexipy 8.3.0, ruff 0.17.8, ast-grep-cli 0.51.4; jscpd 5.4.0), MemoryMax=3G, CPUs 0-3. `tighten` gave 31 lowered and 4 gone; the 4 files with gone rows still exist.
+- 4 lowered rows in src/systems/strategic_systems/intelligence.py were put back to main's lines: they sit next to rows #1328 re-keys, and changing them made a text conflict with that open PR. Slack left there: module PLR1702 7 (6), class-length 1372 (1371), fused_strategic_pass complexipy 397 (382) and function-length 370 (369). The next tighten lowers them.
 
 ## Test Summary
+- Rows 3447 -> 3443: 27 lowered, 4 removed, 0 added, 0 raised; only `value` and `ceiling` change. All 9 held rows are at their measured values.
+- Fresh `codebase.health check`: OK, 0 blocking (4 report-only jscpd rows). tests/codebase not run locally: no code changed; CI runs it.
+- Scratch merges with this head: #1333 dc247d78f, #1332 944903298, #1331 c0f331f72 and #1328 497ab879f pass `check` with no conflict. #1327 463acb896 fails on src/cli/entry.py _build_parser function-length 170 > 169; main's ceiling is already 169, so this ticket does not cause it. Its two docs/performance conflicts also exist against plain main.
 
 ## Files Changed
+- codebase/baselines/code_health_exceptions.jsonl
 
 ## Completion Summary
+The 9 ceilings held for merged RPG PRs are at their measured values, with 18 further rows lowered and 4 paid-off rows removed. No row rises. Four rows in intelligence.py wait for #1328.
