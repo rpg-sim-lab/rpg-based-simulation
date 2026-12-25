@@ -78,3 +78,6 @@ The designer's ruling (2026-10-21): it is its own item, after v1, not accepted a
 ## Files Changed
 
 ## Completion Summary
+
+## Closes With
+Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "459b8f929b24ecd540a14f4de79b93d9c07acae0",
+  "close_ts": "2026-12-25T14:13:41Z",
+  "closure_id": "TCK-20261130-FRONTIER-PER-BODY-TICK-COST-IS-18-PERCENT-HIGHER-AFTER-PERC-02B#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261130-FRONTIER-PER-BODY-TICK-COST-IS-18-PERCENT-HIGHER-AFTER-PERC-02B",
+    "claude-TCK-20261130-FRONTIER-PER-BODY-TICK-COST-IS-18-PERCENT-HIGHER-AFTER-PERC-02B-1798208019562"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261130-FRONTIER-PER-BODY-TICK-COST-IS-18-PERCENT-HIGHER-AFTER-PERC-02B",
+  "tier": "standard",
+  "writer": "hand"
+}

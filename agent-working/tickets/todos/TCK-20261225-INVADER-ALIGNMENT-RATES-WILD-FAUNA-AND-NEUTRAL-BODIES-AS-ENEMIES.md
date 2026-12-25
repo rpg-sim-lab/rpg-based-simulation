@@ -79,3 +79,6 @@ Revert the commit.
 ## Files Changed
 
 ## Completion Summary
+
+## Ruling 2026-12-25
+Wild animals and neutral folk are no enemies by alignment; a kind that hates all living says so in its own data row. Small PR after scored brain PR 2. (rpg-designer, shown to the owner without objection, #1093 8067514804.)
