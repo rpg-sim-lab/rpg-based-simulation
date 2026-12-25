@@ -41,6 +41,8 @@ At t0 every orc body in crowded_frontier (seeds 42, 123 and 456) has 2 edible no
 
 The orc extinction is a STOP that goes to the owner via the lead. This ticket is the "orc food supply" option in that ask. Do not start it before the owner's answer.
 
+2026-12-25 (rpg-planner, daily batch run 51674504298 at d1641d699; food rows are taken when hunger reaches 95, 247 to 4,392 ticks before the death; no food place was in reach in any of them; read from the records, nothing run): goblin 22 (crowded_frontier s43, dies t3323, last meal t929), goblin 40 (crowded_frontier s43, t3951, never ate), goblin 17 (lifecycle_full_coverage_world s42, t5084, last meal t1094), orc 27 (lifecycle_full_coverage_world s42, t4254, never ate). All four knew no way to eat, while the world offered FORAGE and WORK_SHIFT.
+
 ## Scope
 Give orcs and goblins (goblin_warband) in the gate worlds a non-people food source they can know of or find. This is a data change (world or content files), not a taboo change.
 
