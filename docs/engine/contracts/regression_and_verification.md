@@ -106,7 +106,7 @@ The `ArenaRunner` (`src/engine/arena/runner.py`) is used for statistical verific
 To protect the system from memory leaks and execution deadlocks, the test infrastructure implements a multi-tier watchdog system:
 
 1.  **Virtual Memory Cap (2.0GB)**: Enforced via `resource.setrlimit` at the OS level. Prevents runaway memory allocation from locking the system.
-2.  **SIGKILL Hang Watchdog**: A background daemon monitors the wall-clock duration of every test. If a test exceeds its timeout (Default: **300s**, `@pytest.mark.slow`: **600s**), the entire process is immediately terminated via `SIGKILL`.
+2.  **Test Time Limit**: `tests/conftest.py` arms `SIGALRM` for every test according to its resource budget (`small`: **15s**, `medium`, the default: **60s**, `large`: **600s**, `off`: none). A test past its limit fails with an error that `except Exception` does not catch; the limit fires again every 30s until the test's call phase ends. The process is not killed.
 3.  **Process Cleanup Utility**: If orphaned test workers are suspected, run the following to safely terminate them:
     ```bash
     python3 tools/maintenance/cleanup_tests.py

@@ -138,7 +138,7 @@ class StrategicRedirectionSystem:
                     nearest = nearest_town_tile(state.town_tiles, entity.navigation.position)
                     target_coords = nearest if nearest is not None else state.town_center
 
-                    if entity.navigation.target != target_coords:
+                    if target_coords not in (None, entity.navigation.target):  # None: no town tile and no town, so no regroup
                         existing_nav = ent_upd.navigation or NavigationUpdate()
                         new_nav = replace(existing_nav, 
                             target_set=target_coords,

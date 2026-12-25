@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from src.core.models.world_records import OwedRecord
 from src.core.treasury import TreasuryTransfer, can_pay
 from src.core.enums import ReasonCode
-from src.core.inventory import InventoryService
+from src.core.health_rule import losses_of
+from src.core.inventory import InventoryService, remove_stacks, what_fits
 from src.core.quests import QuestStatus
 from src.core.updates import (
     AttributeUpdate,
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
         CorpseState,
         EntityState,
         InventoryComponent,
+        ItemStack,
     )
     from src.core.updates import ResourceTransferIntent
 
@@ -140,24 +142,29 @@ def _service_credit(state: Any, intent: ResourceTransferIntent, price: int) -> O
     return BuildingUpdate(building_id=intent.source_id, inventory=InventoryUpdate(gold_delta=price))
 
 
-def _inherit_result(state: Any, intent: ResourceTransferIntent, inventory_full: bool, entity_pending: Optional[Dict[int, Any]] = None) -> TransactionResult:
-    """EXCH-02: what the dead entity holds after this tick's own trades (`entity_pending`, the pending updates), items and coin, moves to its heir, once. The dead entity is debited with the heir's receipt, so
-    a receipt the heir cannot take (a full inventory) leaves the goods where they were and nothing is copied."""
+def _inherit_result(state: Any, intent: ResourceTransferIntent, bag: InventoryComponent, heir: Any, entity_pending: Optional[Dict[int, Any]] = None) -> TransactionResult:
+    """EXCH-02: what the dead entity holds after this tick's own trades (`entity_pending`, the pending updates) moves to its heir, once: the coin, and as much of each stack as fits `bag`, the heir's bag
+    with this tick's earlier transfers in it. The dead entity is debited with exactly the heir's receipt, so the rest stays on the body. A heir that this tick's updates leave dead takes nothing."""
     dead = state.entities.get(intent.source_id) if isinstance(intent.source_id, int) else None
-    if dead is None:
+    if dead is None or _left_dead(heir, entity_pending.get(heir.id) if entity_pending else None):
         return TransactionResult(accepted=False, reason=ReasonCode.TARGET_INVALID)
-    if inventory_full:
-        return TransactionResult(accepted=False, reason=ReasonCode.INVENTORY_FULL)
     held = InventoryService.held_after(dead.inventory, entity_pending.get(dead.id) if entity_pending else None)
     for item in intent.items_add:
         if sum(s.quantity for s in held.items if s.item_id == item.item_id) < item.quantity:
             return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
     if intent.gold_delta < 0 or held.gold < intent.gold_delta:
         return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
+    taken = what_fits(bag, intent.items_add)
     return TransactionResult(
         accepted=True,
-        inventory_update=InventoryUpdate(items_add=intent.items_add, gold_delta=intent.gold_delta),
-        source_debit=SourceDebit(entity_id=dead.id, inventory_update=InventoryUpdate(items_remove=intent.items_add, gold_delta=-intent.gold_delta)))
+        inventory_update=InventoryUpdate(items_add=taken, gold_delta=intent.gold_delta),
+        source_debit=SourceDebit(entity_id=dead.id, inventory_update=InventoryUpdate(items_remove=taken, gold_delta=-intent.gold_delta)))
+
+
+def _left_dead(entity: Any, pending: Any) -> bool:
+    """Whether the body is dead once this tick's pending update is applied (Bible ch01: losses that reach its health leave none)."""
+    combat = pending.combat if pending is not None else None
+    return not entity.combat.alive or (combat is not None and (combat.alive_set is False or losses_of(combat) >= entity.combat.hp))
 
 
 def _carried_food_result(intent: ResourceTransferIntent, inventory: InventoryComponent) -> TransactionResult:
@@ -203,25 +210,36 @@ def _food_result(
     return _carried_food_result(intent, inventory)
 
 
-def _corpse_result(state: Any, intent: ResourceTransferIntent, inventory_full: bool, reservations: Optional[Dict[Any, int]]) -> TransactionResult:
-    """A CORPSE transfer: the looter's stacks and the body's coin move, and what was not taken stays on the body."""
-    if inventory_full:
-        return TransactionResult(accepted=False, reason=ReasonCode.INVENTORY_FULL)
-    corpse = state.corpses.get(intent.source_id)
-    if not corpse:
-        return TransactionResult(accepted=False, reason=ReasonCode.SOURCE_MISSING)
+def _corpse_result(state: Any, intent: ResourceTransferIntent, bag: InventoryComponent, reservations: Optional[Dict[Any, int]],
+                   corpses_pending: Optional[List[Any]] = None) -> TransactionResult:
+    """A CORPSE transfer: the looter takes the smallest of what the body holds by now, what it asked for and what fits its bag as it is by now; the body's
+    coin moves with it, and the rest stays on the body, which keeps its decay tick. A body with nothing left is removed."""
+    # A body another transfer of this tick ate from or looted in part is read as that left it; one taken whole is locked.
+    corpse = next((c for c in corpses_pending or () if c.id == intent.source_id), None)
+    if corpse is None:
+        corpse = state.corpses.get(intent.source_id)
+        if not corpse:
+            return TransactionResult(accepted=False, reason=ReasonCode.SOURCE_MISSING)
+        if reservations and reservations.get(("CORPSE", intent.source_id), 0) > 0:
+            return TransactionResult(accepted=False, reason=ReasonCode.TARGET_LOCKED)
 
-    # P0.2 Refinement: Account for in-tick reservations
-    if reservations and reservations.get(("CORPSE", intent.source_id), 0) > 0:
-        return TransactionResult(accepted=False, reason=ReasonCode.TARGET_LOCKED)
-
+    held: Dict[str, int] = {}
+    for stack in corpse.items:
+        held[stack.item_id] = held.get(stack.item_id, 0) + stack.quantity
+    wanted: List[ItemStack] = []
+    for stack in intent.items_add:
+        quantity = min(stack.quantity, held.get(stack.item_id, 0))
+        held[stack.item_id] = held.get(stack.item_id, 0) - quantity
+        if quantity > 0:
+            wanted.append(replace(stack, quantity=quantity))
+    taken = what_fits(bag, wanted)
     # The body's coin is the body's own (EXCH-02): the looter takes what the corpse holds, whatever the intent says.
-    # A stack the looter did not take (a refused one) stays on the body, which keeps its decay tick; a body with nothing left is removed.
-    taken = {stack.item_id for stack in intent.items_add}
-    kept = [stack for stack in corpse.items if stack.item_id not in taken]
+    if not taken and corpse.gold <= 0 and intent.items_add:
+        return TransactionResult(accepted=False, reason=ReasonCode.INVENTORY_FULL if wanted else ReasonCode.SOURCE_DEPLETED)
+    kept = remove_stacks(list(corpse.items), taken)
     return TransactionResult(
         accepted=True,
-        inventory_update=InventoryUpdate(items_add=intent.items_add, gold_delta=corpse.gold),
+        inventory_update=InventoryUpdate(items_add=taken, gold_delta=corpse.gold),
         corpse_remove=None if kept else corpse.id,
         corpse_update=replace(corpse, items=kept, gold=0) if kept else None,
     )
@@ -362,7 +380,8 @@ class ResourceTransactionResolver:
         reservations: Optional[Dict[tuple[str, str|int], int]] = None,
         treasury_pending: Optional[Dict[str, float]] = None,
         building_pending: Optional[Dict[int, Any]] = None,
-        entity_pending: Optional[Dict[int, Any]] = None
+        entity_pending: Optional[Dict[int, Any]] = None,
+        corpses_pending: Optional[List[Any]] = None
     ) -> TransactionResult:
         """
         Validates an intent and produces the necessary updates.
@@ -426,7 +445,7 @@ class ResourceTransactionResolver:
             )
 
         elif intent.source_kind == "CORPSE":
-            return _corpse_result(state, intent, inventory_full, reservations)
+            return _corpse_result(state, intent, target_inventory, reservations, corpses_pending)
 
         elif intent.source_kind == "CRAFTING":
             # RPG-RES-200: Conversion must account for removals
@@ -470,7 +489,6 @@ class ResourceTransactionResolver:
             if target_inventory.gold < intent.gold_cost:
                 return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_GOLD)
             
-            from src.core.updates import BuildingUpdate
             return TransactionResult(
                 accepted=True,
                 inventory_update=InventoryUpdate(
@@ -493,7 +511,7 @@ class ResourceTransactionResolver:
             return _wage_result(state, intent, treasury_pending, building_pending)
 
         elif intent.source_kind == "INHERIT":
-            return _inherit_result(state, intent, inventory_full, entity_pending)
+            return _inherit_result(state, intent, target_inventory, entity, entity_pending)
 
         elif intent.source_kind in ("COMBAT", "QUEST"):
             return _fund_reward(_reward_result(intent, inventory_full, reservations), intent, state, entity, treasury_pending)
