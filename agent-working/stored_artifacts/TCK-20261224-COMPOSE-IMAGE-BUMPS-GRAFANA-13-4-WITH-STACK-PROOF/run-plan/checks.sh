@@ -46,11 +46,16 @@ for d in json.load(sys.stdin): print(d["uid"],d["title"])'
 
 c5(){ stamp "alloy -> loki"
   pq 'sum by (status_code) (loki_write_request_duration_seconds_count)'; pq 'loki_write_sent_entries_total'; pq 'loki_write_dropped_entries_total'
-  stamp "loki streams with level and component labels, last 10 min"
-  curl -s -G "$LOKI/loki/api/v1/query_range" --data-urlencode 'query={level=~".+",component=~".+"}' --data-urlencode "start=$(( $(date +%s) - 600 ))000000000" --data-urlencode limit=1000 \
+  stamp "probe stream (level and component labels) and lines per container, last 10 min"
+  local from; from="start=$(( $(date +%s) - 600 ))000000000"
+  curl -s -G "$LOKI/loki/api/v1/query_range" --data-urlencode 'query={level=~".+",component=~".+"}' --data-urlencode "$from" --data-urlencode limit=1000 \
     | python3 -c 'import json,sys
-d=json.load(sys.stdin)["data"]["result"]; print("streams",len(d),"entries",sum(len(s["values"]) for s in d))
-for k in ("container","level","component"): print(k,sorted({s["stream"].get(k) for s in d}))'
+d=json.load(sys.stdin)["data"]["result"]; print("labelled streams",len(d),"entries",sum(len(s["values"]) for s in d))
+for s in d: print("labels",s["stream"]); print("first line",s["values"][0][1])'
+  curl -s -G "$LOKI/loki/api/v1/query" --data-urlencode 'query=sum by (container) (count_over_time({container=~".+"}[10m]))' \
+    | python3 -c 'import json,sys
+r=json.load(sys.stdin)["data"]["result"]; print("containers",len(r))
+for x in sorted(r,key=lambda x:x["metric"]["container"]): print(x["metric"]["container"],x["value"][1])'
   echo "alloy health (its healthcheck reads /-/ready): $(docker inspect -f '{{.State.Health.Status}} restarts={{.RestartCount}}' platform-alloy-1)"; } > "$RUN/checks_5_loki.txt" 2>&1
 
 c6(){ stamp "ntfy v2.38.4 deny-all (topic and credentials redacted)"

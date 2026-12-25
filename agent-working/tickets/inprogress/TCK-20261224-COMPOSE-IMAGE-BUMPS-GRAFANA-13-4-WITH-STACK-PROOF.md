@@ -221,7 +221,7 @@ frontend image.
    ai_worker); the Prometheus log shows the WAL replay finished on the existing TSDB. Grafana rules load with health ok
    and no `lastError`; the provisioned datasources and dashboards are all present (`/api/datasources`, `/api/search`).
 5. Loki accepts Alloy's pushes: `loki_write_request_duration_seconds_count` with status 204, `loki_write_sent_entries_total`
-   > 0, a Loki query for the last 10 minutes returns streams with the `level` and `component` labels; alloy's
+   > 0, a Loki query for the last 10 minutes returns streams with the `level` and `component` labels from a JSON probe container (throwaway, from the local redis:8.12.2 image, labelled com.docker.compose.project=platform, --network none, one JSON line `{"level":"INFO","component":"probe","tick":N,"message":...}` every 2 s, removed after check 5), as in docs/runbooks/records/2026-10-28-alloy-log-shipping.md section 3; the services write plain text, so no service stream carries them (first run 2026-12-25, platform-planner ruling). Expected probe stream labels: container, job, level, component; no tick or message label. Plus: all 10 containers' lines are queryable by container; alloy's
    `/-/ready` is 200 (its healthcheck passes).
 6. ntfy v2.38.4 deny-all still holds: anonymous publish 403, anonymous read 403, Grafana's new token publish 200.
    Credentials over stdin (`curl -K -`); the topic is never printed.
