@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "da8b18ed7b9607f30388528c2532eacc0b344e1e",
+  "close_ts": "2026-12-25T14:29:49Z",
+  "closure_id": "TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN",
+    "claude-TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN-1798208984631"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN",
+  "tier": "standard",
+  "writer": "hand"
+}

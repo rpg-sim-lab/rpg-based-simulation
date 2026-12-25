@@ -1,5 +1,7 @@
 # Compliance IDs: WORLD-122
 """ArchetypeEntityFactory.build_newborn: the species' newborn body at CHILD, none of the archetype's job (M1 births, rulings v2.2 D3)."""
+from dataclasses import replace
+
 import pytest
 
 from src.core.species import SenseProfileError, species_of
@@ -10,6 +12,7 @@ from src.content.resolver import EntityArchetypeResolver
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import LifeStage
+from src.engine.danger_reports import _defend_weight
 from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from src.entities.archetype_factory import ArchetypeEntityFactory, NewbornBirth, declared_newborn_role
 from src.entities.contract_builder import resolved_archetype_to_contract
@@ -51,8 +54,36 @@ def test_newborn_takes_the_archetype_body_and_none_of_its_job(catalog):
     assert child.identity.life_stage == LifeStage.CHILD
     assert child.inventory.gold == 0 and not child.inventory.items
     assert child.identity.traits == set(contract.species_trait_ids) and contract.species_trait_ids
-    for job_key in ("role_id", "profession_id", "skill_profile_id", "archetype_id"):
+    assert child.identity.properties["archetype_id"] == catalog.get_species(contract.species_id).newborn_archetype
+    for job_key in ("role_id", "profession_id", "skill_profile_id"):
         assert job_key not in child.identity.properties
+
+
+def test_newborn_carries_its_species_newborn_archetype_id_not_the_mothers(catalog):
+    child = _newborn(catalog, mother_archetype="frontier_guard")[3]
+    assert child.identity.properties["archetype_id"] == catalog.get_species("human").newborn_archetype != "frontier_guard"
+
+
+def test_a_body_with_no_archetype_id_loads_and_weighs_nothing(catalog):
+    child = _newborn(catalog, archetype_id="frontier_guard")[3]
+    bare = replace(child, identity=replace(child.identity, properties={k: v for k, v in child.identity.properties.items() if k != "archetype_id"}))
+    configure_behavior_consumers(catalog)
+    try:
+        assert _defend_weight(child) == catalog.get_entity_archetype("frontier_guard").defend_weight
+        assert _defend_weight(bare) == 0.0
+    finally:
+        reset_behavior_consumers()
+
+
+def test_a_grown_raiders_child_is_a_raider(catalog):
+    child = _newborn(catalog, archetype_id="goblin_raider", mother_archetype="goblin_raider")[3]
+    grown = replace(child, identity=replace(child.identity, life_stage=LifeStage.ADULT))
+    role, source = declared_newborn_role(catalog, grown)
+    assert (role, source) == (EntityRole.MONSTER, "ARCHETYPE")
+    contract = resolved_archetype_to_contract(EntityArchetypeResolver(catalog).resolve("goblin_raider"))
+    grandchild = ArchetypeEntityFactory().build_newborn(
+        901, contract, NewbornBirth(grown, grown, (3.0, 4.0), 240, 42, GeneticsSystem.generate_profile_from_seed(1), GeneticsSystem.generate_profile_from_seed(2), "r1", role))
+    assert grandchild.identity.role == EntityRole.MONSTER
 
 
 def test_newborn_birth_record_and_faction_follow_the_parents(catalog):

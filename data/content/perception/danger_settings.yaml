@@ -9,6 +9,7 @@
 # defend_far_factor: the closeness factor at the hearing edge (owner).
 # relation_factor: by how the holder stands to the victim: same_faction, trusted (the catalog row holder to victim has hostility none and trust high), other (hostility none and some lower trust; any other victim counts 0), hostile (owner; rpg-designer).
 # cannot_win_factor: the factor on the answer when the attacker is known and the holder judges it cannot overcome it; unknown attacker counts as 1.0 (first pass, not in the plan's table).
+# life_stage_answer_factor: by the hearer's life stage, multiplied with its defend_weight; 0 means that stage does not answer a reported attack (rpg-designer). It touches the report answer only.
 - id: "danger_settings"
   display_name: "Danger settings"
   description: "Hearing a cry, the reports a body holds and how an answer to one is scored"
@@ -21,3 +22,4 @@
   defend_far_factor: 0.5
   relation_factor: {same_faction: 1.0, trusted: 0.8, other: 0.3, hostile: 0.0}
   cannot_win_factor: 0.5
+  life_stage_answer_factor: {CHILD: 0.0, ADULT: 1.0, ELDER: 1.0}
