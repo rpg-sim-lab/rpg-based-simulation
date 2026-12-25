@@ -13,7 +13,8 @@ from src.engine.candidate_selector import MovementCandidateSelector
 from tests.helpers.scenario import run_scenario
 from tests.mechanic_scenarios import test_entity_target_navigation_tracks_live_position_through_kernel as arena
 
-TICKS = 30
+# The undead keeps away first and flees only from about tick 26, so its window is longer; the human flees at once.
+TICKS = {arena.SECOND: 90, arena.FIRST: 30}
 MIN_LEGS = 3
 HUNTED = [pytest.param(arena.SECOND, id="the_undead_flees"), pytest.param(arena.FIRST, id="the_human_flees")]
 
@@ -30,7 +31,7 @@ def _run(state, hunted):
             return None
         return (body.task.work_kind, body.task.payload.get("reason"), bool(body.task.payload), body.navigation.position, body.task.payload.get("target_position"))
 
-    return run_scenario(state, ticks=TICKS, observe=look, trace=look).trace
+    return run_scenario(state, ticks=TICKS[hunted], observe=look, trace=look).trace
 
 
 def _flight(trace):

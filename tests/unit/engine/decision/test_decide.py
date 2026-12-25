@@ -80,6 +80,19 @@ def test_a_cornered_body_strikes_its_attacker(world, templates, monkeypatch):
     assert decision.target.id == FOE
 
 
+def test_a_wall_between_leaves_no_defence_strike_and_flight_is_still_offered(world, templates):
+    me = struck(_calm(fighter(templates, ME, 10)), FOE)
+    me = replace(me, combat=replace(me.combat, range=2))
+    state = scene(world, me, fighter(templates, FOE, 12))
+    walled = replace(state, terrain={**state.terrain, (11, 10): "WALL"})
+    offered = []
+    for ground in (walled, state):
+        reading = read_danger(me, ground)
+        assert reading.total > 0, "setup: the attacker is a threat"
+        offered.append({s.proposal.action for s in decide(me, ground, reading).choice.scored})
+    assert offered == [{HeldAction.FLEE}, {HeldAction.FLEE, HeldAction.STRIKE}]
+
+
 def test_nobody_in_view_clears_a_held_intent(world, templates):
     me, state, reading = _attacked(world, templates)
     holding = replace(me, task=replace(me.task, held_intent=_held_by(me, EntityUpdate(entity_id=ME), decide(me, state, reading), DAY).task.held_intent_set))

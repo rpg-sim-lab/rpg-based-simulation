@@ -28,7 +28,7 @@ def test_target_stickiness_maintained():
     target1 = make_entity(2, pos=(1, 0), faction=Faction.MONSTER_HORDE) # Close
     target2 = make_entity(3, pos=(2, 0), faction=Faction.MONSTER_HORDE) # Slightly further
     attacker = struck_by(attacker, 2, 3, tick=10)
-    attacker = replace(attacker, combat=replace(attacker.combat, attack_range=2))  # both foes stay in reach, one and two tiles away
+    attacker = replace(attacker, combat=replace(attacker.combat, range=2))  # both foes stay in reach, one and two tiles away
     
     state = AuthoritativeState(
         tick=10,

@@ -21,7 +21,8 @@ Three arenas. MEETING is the pair above made EQUAL in what each believes: each h
 about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, each pursuing body stays within MAX_BODY_GAP of the opponent's live tile (the body is judged, not the stored target: see below), and they reach each other. It carries no count, because since
 TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in a few pursuit ticks a side.
 
-The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away with 3 hp at t0, its own brain flees, and the pursuer follows. Nothing is forced
+The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away (with 3 hp at t0 before the undead chaser; with the human chaser's own numbers
+and no bravery before the human), its own brain flees, and the pursuer follows. Nothing is forced
 per tick. ``N_FLOOR`` is the owner's number. The chase rows judge the BODY, not the stored navigation target: the target is written again only when the brain is asked, while the movement phase
 follows the live quarry. On every pursuit tick the pursuer stands at most MAX_BODY_GAP tiles (Manhattan) from the quarry's live tile, and it steps on while the quarry runs. The control holds the
 body at its first stored target and must fail. Reaching and attacking are asserted only in the standing-quarry
@@ -73,9 +74,18 @@ def _believing_its_equal(me, other, state):
     return replace(me, self_model=me.self_model.with_learned({**me.self_model.knowledge.learned, rating.key: rating}))
 
 
-def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=False):
+def _with_numbers_of(body, other):
+    return replace(body, combat=replace(body.combat, hp=other.combat.hp, max_hp=other.combat.max_hp, atk=other.combat.atk, def_stat=other.combat.def_stat))
+
+
+def _brave(body, bravery):
+    return replace(body, identity=replace(body.identity, personality=replace(body.identity.personality, bravery=bravery)))
+
+
+def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=False, timid_equal=False):
     """The compiled frontier_extended with ONLY the two pair bodies left (``replace(state, entities={...})``), ``left`` at (10, 10) and the other ``distance`` tiles east on a clear row,
-    needs zeroed, by day; ``right_hp`` sets the eastern body's health, ``equal`` has each believe the other's kind is of its own band and makes both brave."""
+    needs zeroed, by day; ``right_hp`` sets the eastern body's health. ``equal`` gives both the western body's fighting numbers, has each believe the other's kind is of its own band and makes both
+    brave. ``timid_equal`` gives the eastern body those numbers too, the western body brave and the eastern one timid, so the eastern one is in no danger until the other closes."""
     state = compile_world(WORLD_ID, SEED)
     right = SECOND if left == FIRST else FIRST
     first, second = state.entities[left], state.entities[right]
@@ -86,7 +96,9 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=Fals
     # Setup only, at t0 (nothing is forced per tick): both bodies start with every need the brain reads at zero, so a need does not send either one off the pursuit (hunger, sleep_debt, rest_pressure).
     first, second = (replace(e, biological=replace(e.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0)) for e in (first, second))
     if equal:
-        first, second = (replace(e, identity=replace(e.identity, personality=replace(e.identity.personality, bravery=1.0))) for e in (first, second))
+        first, second = _brave(first, 1.0), _brave(_with_numbers_of(second, first), 1.0)
+    if timid_equal:
+        first, second = _brave(first, 1.0), _brave(_with_numbers_of(second, first), 0.0)
     if right_hp is not None:
         second = replace(second, combat=replace(second.combat, hp=right_hp))
     if still:  # setup only: the eastern body cannot step or strike (legality.py:207, :289)
@@ -195,9 +207,11 @@ def _assert_follows_a_moving_opponent(samples, pursuer):
 
 
 def _chase(pursuer, still=False):
-    """``(run, intercepts, attacks)``: intercept steps are sampled for the human chaser only."""
+    """``(run, intercepts, attacks)``: intercept steps are sampled for the human chaser only. The fleeing quarry of the human chaser has the chaser's own numbers and is timid: a quarry at
+    FLEEING_HP keeps away before the chaser has started, so the chase would begin too far behind."""
     intercepts, attacks = set(), set()
-    run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, left=pursuer, distance=CHASE_DISTANCE, right_hp=FLEEING_HP, still=still)
+    quarry = {"timid_equal": True} if pursuer == FIRST and not still else {"right_hp": FLEEING_HP}
+    run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, left=pursuer, distance=CHASE_DISTANCE, still=still, **quarry)
     return run, intercepts, attacks
 
 
