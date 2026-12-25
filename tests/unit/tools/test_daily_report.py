@@ -1,6 +1,9 @@
 """The plain daily report (TCK-20261225-THE-DAILY-BATCH-POSTS-A-PLAIN-REPORT-OF-WHAT-STANDS-OUT-EVERY-DAY)."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
 
 from tools.test_architecture import daily_report_pick as pick
@@ -79,13 +82,13 @@ def test_the_starvation_text_says_what_the_record_holds_and_never_available(plac
     assert "available" not in page.lower()
 
 
-def test_a_merge_title_is_made_harmless_and_matched_by_whole_words():
-    title = "@everyone <b>hazard</b> ```rm -rf $(x)``` https://evil.example " + "z" * 200
+def test_a_merge_title_is_made_harmless_cut_at_a_word_and_matched_by_whole_words():
+    title = "@everyone <b>hazard</b> ```rm -rf $(x)``` https://evil.example " + "word " * 60
     merges = [{"sha": "b" * 40, "pr": 5, "title": title}, {"sha": "c" * 40, "pr": 6, "title": "terrain is not food for threats"}]
     page = written(batch(cell(deaths={"STARVATION": 30})), batch(cell(deaths={"STARVATION": 1}), run=0), {}, merges)
     assert "#6 terrain is not food" in page and "#5" not in page  # "threats" is not "eat"
     safe = text.harmless(title)
-    assert not any(c in safe for c in "@<>`") and "://" not in safe and len(safe) <= text.TITLE_LIMIT
+    assert not any(c in safe for c in "@<>`") and "://" not in safe and len(safe) <= text.TITLE_LIMIT and safe.endswith("word…")
 
 
 def test_a_total_that_a_merge_counts_in_another_way_is_not_an_item():
@@ -98,3 +101,41 @@ def test_a_total_that_a_merge_counts_in_another_way_is_not_an_item():
 def test_a_hard_check_is_an_item_even_without_an_earlier_batch():
     page = written(batch(cell(person_ate_person=1)), None)
     assert "a person ate from a person's body" in page and "no earlier batch" in page
+
+
+def test_the_saved_batches_give_the_three_items_and_the_record_counts():
+    """AC1, on the parts of runs 51674504298 and 51546643261 the report reads."""
+    saved = json.loads((Path(__file__).parent / "fixtures" / "daily_report_saved_batches.json").read_text(encoding="utf-8"))
+    records = {(key.split(":")[0], int(key.split(":")[1])): rows for key, rows in saved["starved"].items()}
+    now, ref = saved["now"], saved["ref"]
+    items, more, _ = pick.pick(now, ref, (), records)
+    assert [i["id"] for i in items] == ["deaths:STARVATION:up", "town-lost:hero_guild_routing", "deaths:HAZARD:down"] and not more
+    page = written(now, ref, records)
+    for said in ("13 now, 4 last time, over the 22 runs", "rose in 7 of 22 runs", "121 now, 172 last time", "fell in 12 of 22 runs",
+                 "22 of 24 runs exist in both", "4 knew a way to eat and 9 knew none. Of those 9: 0 had food within 20 tiles, 6 had none that near but a way "
+                 "possible in principle, 3 had neither", "10 of 13 starved bodies never ate a meal", "seed 42: most by undead (15 of 16)",
+                 "Moved, but not enough to count: townspeople left 190 to 230 of 396.", "none can be named, there is no earlier run",
+                 "**In short:** the hard checks passed; 1 to look at, 1 worth knowing, 1 gain(s)."):
+        assert said in page
+    assert "available" not in page.lower() and "`3 fine`" not in page  # a gain asks for nothing
+
+
+def test_a_record_only_merge_is_never_named_as_related():
+    merges = [{"sha": "e" * 40, "pr": 7, "title": "observability: A meal is recorded with no source"}]
+    page = written(batch(cell(deaths={"STARVATION": 30})), batch(cell(deaths={"STARVATION": 1}), run=0), {}, merges)
+    assert "#7" not in page and "none found by title among 1" in page
+
+
+def test_a_watch_line_that_was_seen_is_an_item():
+    report = ("### Watch lines (listed; they never change the verdict)\n- #11 `count flees` ping @x\n  - seen and wrong (`boom` x2): w, x\n"
+              "- #12 `towns hold`\n  - seen and fine: w\n- #13 `never`\n  - never happened (`q`): w\n")
+    items, _, _ = pick.pick(batch(cell()), batch(cell(), run=0), watch=pick.watch_results(report))
+    assert [(i["id"], i["severity"]) for i in items] == [("watch:11", pick.LOOK), ("watch:12", pick.GOOD)]
+
+
+def test_the_folded_numbers_hold_every_run_and_fit_one_comment():
+    worlds = [cell(f"a_rather_long_world_name_{n:03d}", seed, {"COMBAT": 999}) for n in range(100) for seed in (42, 43)]
+    page = written(batch(*worlds), batch(*worlds, run=0))
+    numbers = json.loads(page.split("```json\n")[1].split("\n```")[0])
+    assert len(numbers["cells"]) == 200 and numbers["cells"]["a_rather_long_world_name_000:42"] == [999, 0, 0, 0, 10, 20]
+    assert len(page) < text.COMMENT_LIMIT

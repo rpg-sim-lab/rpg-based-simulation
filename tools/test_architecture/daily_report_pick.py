@@ -6,6 +6,7 @@ summaries still stored. Two batches are compared on the runs (world and seed) bo
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
@@ -173,9 +174,10 @@ def counted_differently(items: Sequence[Dict[str, Any]], merged: Sequence[str], 
 
 
 def pick(now: Mapping[str, Any], ref: Optional[Mapping[str, Any]], history: Sequence[Mapping[str, Any]] = (), records: Optional[Records] = None,
-         merged: Sequence[str] = (), changes: Sequence[Mapping[str, Any]] = ()) -> Tuple[List[Dict[str, Any]], int, List[str]]:
+         merged: Sequence[str] = (), changes: Sequence[Mapping[str, Any]] = (),
+         watch: Sequence[Mapping[str, Any]] = ()) -> Tuple[List[Dict[str, Any]], int, List[str]]:
     """(the items to write, how many more stood out, notes on totals that are only counted differently)."""
-    items = hard_items(now)
+    items = hard_items(now) + watch_items(watch)
     if ref is not None:
         side, old = cells(now), cells(ref)
         items += count_items(side, old, [cells(s) for s in history]) + town_items(side, old)
@@ -185,6 +187,44 @@ def pick(now: Mapping[str, Any], ref: Optional[Mapping[str, Any]], history: Sequ
             item["starved"] = starvation_facts(records or {})
     items.sort(key=lambda i: (i["severity"], -i["weight"], i["id"]))
     return items[:MAX_ITEMS], max(len(items) - MAX_ITEMS, 0), notes
+
+
+def near_misses(now: Mapping[str, Any], ref: Mapping[str, Any], items: Sequence[Mapping[str, Any]], limit: int = 3) -> List[Tuple[str, int, int, int]]:
+    """(total, last, now, townspeople at the start) for the totals that moved by half the needed share or more but did not stand out."""
+    side, old = cells(now), cells(ref)
+    shared = sorted(set(side) & set(old))
+    new, last = totals(side, shared), totals(old, shared)
+    taken = {i.get("name") for i in items}
+    moved = [(abs(new.get(n, 0) - last.get(n, 0)) / max(last.get(n, 0), 1), n) for n in set(new) | set(last) if n != "town:start" and n not in taken]
+    return [(n, last.get(n, 0), new.get(n, 0), new.get("town:start", 0))
+            for share, n in sorted(moved, reverse=True) if share >= MIN_SHARE / 2 and abs(new.get(n, 0) - last.get(n, 0)) >= MIN_CHANGE][:limit]
+
+
+def watch_results(report_md: str) -> List[Dict[str, Any]]:
+    """The watch lines the technical report judged as seen: one row per line, with whether it went wrong and in which worlds."""
+    found: List[Dict[str, Any]] = []
+    head = None
+    for line in report_md.split("### Watch lines", 1)[-1].splitlines() if "### Watch lines" in report_md else []:
+        first = re.match(r"- #(\d+) (.*)", line)
+        if first:
+            head = (int(first.group(1)), first.group(2))
+            continue
+        result = re.match(r"  - (seen and wrong|seen and fine)\b[^:]*: (.*)", line)
+        if result and head:
+            found.append({"pr": head[0], "text": head[1], "wrong": result.group(1) == "seen and wrong", "worlds": [w.strip() for w in result.group(2).split(",")]})
+    return found
+
+
+def watch_items(results: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
+    """One item per PR: wrong anywhere makes it one to look at."""
+    by_pr: Dict[int, Dict[str, Any]] = {}
+    for row in results:
+        item = by_pr.setdefault(row["pr"], {"id": f"watch:{row['pr']}", "kind": "watch", "pr": row["pr"], "text": row["text"], "severity": GOOD, "weight": 0.4, "worlds": []})
+        if row["wrong"] and item["severity"] != LOOK:
+            item.update(severity=LOOK, weight=5.0, text=row["text"], worlds=[])
+        if row["wrong"] == (item["severity"] == LOOK):
+            item["worlds"] += row["worlds"]
+    return [by_pr[pr] for pr in sorted(by_pr)]
 
 
 def shared_runs(now: Mapping[str, Any], ref: Mapping[str, Any]) -> Tuple[int, int, Set[str]]:

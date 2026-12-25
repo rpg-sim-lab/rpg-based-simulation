@@ -16,7 +16,11 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 from tools.test_architecture import daily_report_pick as picker
 
 MARKER = "<!-- daily-world-report -->"
-TITLE_LIMIT = 90
+TITLE_LIMIT = 120
+COMMENT_LIMIT = 65536  # GitHub refuses a longer issue comment
+# A merge of one of these kinds changes what is recorded, tested or written, not what happens, so it is never named as related.
+NOT_GAMEPLAY = re.compile(r"^\s*(observability|tests?|testing|tools?|docs?|agent-working)\b[^:]*:", re.IGNORECASE)
+COLUMNS = ("deaths:COMBAT", "deaths:DEFEAT", "deaths:HAZARD", "deaths:STARVATION", "town:left", "town:start")
 ICONS = {picker.LOOK: "🔴", picker.KNOW: "🟠", picker.GOOD: "🟢"}
 CAUSES = {"COMBAT": "fighting", "DEFEAT": "defeat", "HAZARD": "hazards", "STARVATION": "starvation"}
 WAYS = {"INN_MEAL": "inn meal", "FORAGE": "foraging", "BUY": "buying", "WORK_SHIFT": "work for food", "TOWN_SERVICE": "town service",
@@ -32,7 +36,10 @@ def harmless(text: str, limit: int = TITLE_LIMIT) -> str:
     """One line of PR text with no mention, link, HTML or code mark left, cut to ``limit``."""
     text = " ".join(str(text).split())
     text = re.sub(r"[`<>\[\]|]", "", text).replace("@", "(at)").replace("://", " ")
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+    if len(text) <= limit:
+        return text
+    head = text[: limit - 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else head).rstrip(" ,;:") + "…"
 
 
 def _worlds(cells: Sequence[Any]) -> str:
@@ -41,15 +48,17 @@ def _worlds(cells: Sequence[Any]) -> str:
 
 
 def _related(item: Mapping[str, Any], merges: Sequence[Mapping[str, Any]]) -> List[str]:
+    if item.get("new_world"):
+        return ["- **Related merges:** none can be named, there is no earlier run"]
     area = "town" if item["id"].startswith("town") else item["id"].rsplit(":", 1)[0]
     words = AREAS.get(area)
-    hits = [m for m in merges if words and re.search(rf"\b(?:{words})\b", str(m.get("title", "")), re.IGNORECASE)]
+    hits = [m for m in merges if words and not NOT_GAMEPLAY.match(str(m.get("title", ""))) and re.search(rf"\b(?:{words})\b", str(m.get("title", "")), re.IGNORECASE)]
     lines = []
     if hits:
         lines.append("- **May be related:** " + "; ".join((f"#{m['pr']} " if m.get("pr") else "") + harmless(m["title"]) for m in hits[:3])
                      + (f" and {len(hits) - 3} more" if len(hits) > 3 else ""))
     else:
-        lines.append(f"- **Related merges:** none found by name among {len(merges)}" if merges else "- **Related merges:** no merge list")
+        lines.append(f"- **Related merges:** none found by title among {len(merges)}" if merges else "- **Related merges:** no merge list")
     return lines
 
 
@@ -100,6 +109,11 @@ def _killers(item: Mapping[str, Any], summary: Mapping[str, Any]) -> str:
 def block(number: int, item: Mapping[str, Any], summary: Mapping[str, Any], merges: Sequence[Mapping[str, Any]]) -> List[str]:
     if item["kind"] == "hard":
         return [f"## {ICONS[item['severity']]} {number}. A hard check failed: {item['what']}", f"- **Where:** {', '.join(item['where'][:6])}", "- **Confidence:** high"]
+    if item["kind"] == "watch":
+        head = "said to watch this, and it went wrong" if item["severity"] == picker.LOOK else "said to watch for this, and it happened with nothing wrong"
+        lines = [f"## {ICONS[item['severity']]} {number}. #{item['pr']} {head}", f"- **Watch line:** {harmless(item['text'], 200)}",
+                 f"- **Seen in:** {', '.join(harmless(w, 40) for w in sorted(set(item['worlds']))[:6])}", "- **Confidence:** high that it was seen; the line is the PR's own"]
+        return lines + _closing(number, item)
     if item["kind"] == "count":
         up = item["now"] > item["last"]
         if item["name"] == "town:left":
@@ -121,7 +135,37 @@ def block(number: int, item: Mapping[str, Any], summary: Mapping[str, Any], merg
             lines.append(f"- **Who:** {_killers(item, summary)}")
         confidence = "medium: it shows in every run of the world; whether it is wrong is a design question" if lost else "low: a few runs of one world"
     lines += _related(item, merges)
-    return lines + [f"- **Confidence:** {confidence}", "- **Explanation:** not explained yet", f"- **Answer:** `{number} investigate` / `{number} watch` / `{number} fine`"]
+    return lines + [f"- **Confidence:** {confidence}"] + _closing(number, item)
+
+
+def _closing(number: int, item: Mapping[str, Any]) -> List[str]:
+    """A gain asks for nothing."""
+    if item["severity"] == picker.GOOD:
+        return []
+    return ["- **Explanation:** not explained yet", f"- **Answer:** `{number} investigate` / `{number} watch` / `{number} fine`"]
+
+
+def in_short(items: Sequence[Mapping[str, Any]]) -> str:
+    hard = any(i["kind"] == "hard" for i in items)
+    counts = Counter(i["severity"] for i in items if i["kind"] != "hard")
+    parts = [f"{counts[k]} {name}" for k, name in ((picker.LOOK, "to look at"), (picker.KNOW, "worth knowing"), (picker.GOOD, "gain(s)")) if counts[k]]
+    return f"**In short:** {'a hard check failed' if hard else 'the hard checks passed'}" + (f"; {', '.join(parts)}." if parts else "; nothing else stands out.")
+
+
+def moved_line(misses: Sequence[Sequence[Any]]) -> str:
+    said = []
+    for name, last, now, start in misses:
+        what = "townspeople left" if name == "town:left" else f"deaths from {CAUSES.get(name.split(':')[1], name.split(':')[1].lower())}"
+        said.append(f"{what} {last} to {now}" + (f" of {start}" if name == "town:left" else ""))
+    return f"Moved, but not enough to count: {'; '.join(said)}."
+
+
+def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+    """What the next reports need once the files have expired: the counts of every run, and the items with their values."""
+    side = picker.cells(summary)
+    rows = {f"{world}:{seed}": [picker.totals(side, [(world, seed)]).get(name, 0) for name in COLUMNS] for world, seed in sorted(side)}
+    return {"run": summary["run_id"], "sha": summary["sha"], "cols": list(COLUMNS), "cells": rows,
+            "items": [{"n": n, "id": i["id"], "value": i.get("now")} for n, i in enumerate(items, 1)]}
 
 
 def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], items: Sequence[Mapping[str, Any]], more: int,
@@ -136,23 +180,22 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
         shared, total, new_worlds = picker.shared_runs(summary, reference)
         lines.append(f"Compared with run [{reference['run_id']}](https://github.com/{repo}/actions/runs/{reference['run_id']}): {shared} of {total} runs exist in both, "
                      f"{len(merges)} merge(s) to game code or content lie between them." + (f" New world(s): {', '.join(sorted(new_worlds))}." if new_worlds else ""))
-    lines.append("")
+    lines += ["", in_short(items), ""]
     if not items:
         lines.append("**Nothing needs you today.**")
     for number, item in enumerate(items, 1):
         lines += block(number, item, summary, merges) + [""]
     if more:
         lines.append(f"{more} more in the technical report.")
+    if reference is not None and picker.near_misses(summary, reference, items):
+        lines.append(moved_line(picker.near_misses(summary, reference, items)))
     if reference is not None and picker.still_empty(summary, reference):
         lines.append("Still so: no town left in " + ", ".join(f"`{w}`" for w in picker.still_empty(summary, reference)) + ".")
     lines += [f"Counted differently, not an item: {note}" for note in notes]
     if not any(i["kind"] == "hard" for i in items):
-        lines += ["## Hard checks", "No crash, no people eating people, no broken hard rule, same result under both hash seeds."
+        lines += ["", "## Hard checks", "No crash, no people eating people, no broken hard rule, same result under both hash seeds."
                   if summary.get("hash_pair") else "No crash, no people eating people, no broken hard rule. The hash-seed pair was not read."]
-    numbers = {"run": run, "sha": summary["sha"], "items": [{"n": n, "id": i["id"], "value": i.get("now")} for n, i in enumerate(items, 1)]}
-    if reference is not None:
-        numbers["totals"] = picker.totals(picker.cells(summary), sorted(picker.cells(summary)))
-    lines += ["", "<details><summary>Key numbers</summary>", "", "```json", json.dumps(numbers, sort_keys=True), "```", "</details>", ""]
+    lines += ["", "<details><summary>Key numbers</summary>", "", "```json", json.dumps(key_numbers(summary, items), sort_keys=True, separators=(",", ":")), "```", "</details>", ""]
     return "\n".join(lines)
 
 
@@ -176,8 +219,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     summary = _summary(args.batch)
     reference = _summary(args.reference) if args.reference else None
     merges = json.loads(args.merges.read_text(encoding="utf-8")) if args.merges else []
+    technical = sorted(args.batch.glob("**/report.md"))
+    watch = picker.watch_results(technical[0].read_text(encoding="utf-8")) if technical else []
     items, more, notes = picker.pick(summary, reference, [_summary(p) for p in args.earlier], picker.read_records(args.batch),
-                                     [m["sha"] for m in merges], json.loads(COUNTING_CHANGES.read_text(encoding="utf-8")))
+                                     [m["sha"] for m in merges], json.loads(COUNTING_CHANGES.read_text(encoding="utf-8")), watch)
     args.out.write_text(render(summary, reference, items, more, merges, args.date, args.repo, notes), encoding="utf-8")
     return 0
 
