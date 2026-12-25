@@ -2,6 +2,7 @@
 status: active
 layer: testing
 authority: P2
+artifact_type: test_plan
 audience: agent
 ticket_id: TCK-20261225-THE-DAILY-BATCH-MEASURES-WHAT-THE-LAND-AND-THE-TOWNS-HAVE-LEFT
 date: 2026-12-25

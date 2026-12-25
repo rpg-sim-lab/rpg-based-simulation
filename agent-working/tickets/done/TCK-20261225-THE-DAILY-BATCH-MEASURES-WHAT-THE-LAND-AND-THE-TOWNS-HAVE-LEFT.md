@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-DAILY-BATCH-MEASURES-WHAT-THE-LAND-AND-THE-TOWNS-HAVE-LEFT
-phase: open
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily batch measures per run what is left of the resources, the livable land and the working buildings
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -110,7 +110,8 @@ Revert the commit. The report shows "–" for Land and towns again.
   TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES is merged.
 
 ## Test Summary
-- The nightly batch and daily report test files under `tests/unit/tools/`, run on the combined head before the push.
+- The nightly batch and daily report test files under `tests/unit/tools/`: 219 passed on the branch with main merged (9d87aa34b); later commits change report text and records only.
+- mypy and the code-health gate read `src/` only, which this change does not touch.
 
 ## Files Changed
 - `tools/test_architecture/nightly_batch_land_towns.py` (new), `nightly_batch_metrics.py`, `nightly_batch/config.yaml`,
