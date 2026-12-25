@@ -52,6 +52,7 @@ from src.core.update_models.resources import (  # noqa: F401  (XpGrant, XpGrantT
     ResourceTransferIntent,
     XpGrant,
     XpGrantTerm,
+    XpCredit,
 )
 from src.core.update_models.social import RejectionEvent, SocialBondUpdate, SocialUpdate  # noqa: F401  (re-exported)
 from src.core.update_models.strategic import StrategicUpdate  # noqa: F401  (re-exported)
@@ -324,6 +325,10 @@ class EntityUpdate:
     # M1 item 2: what this body's decisive encounters taught it this tick. FightRecordPatch keeps the fight's moves, LearnedRatingPatch writes
     # self_model.knowledge.learned (its only writer). Stripped from raw workers.
     learned_set: Tuple[LearnedMove, ...] = ()
+    # The XP this body's accepted transfers gave it this tick (ResourceTransactionSystem, which clears the transfers themselves). Read by observers only:
+    # no patch applies it. Stripped from raw workers. Outside this class, the resolver that writes it and that strip, only src/observability may read it: it is never
+    # an input to a rule.
+    xp_credits: Tuple[XpCredit, ...] = ()
 
     def has_fight_bookkeeping(self) -> bool:
         """It carries fight-record bookkeeping (blows routed by FightRecordPhase, the record's end, or what the fight taught)."""
@@ -333,7 +338,7 @@ class EntityUpdate:
         return (self.kind_set is None and self.new_position is None and 
                 not self.moved_this_tick and self.readiness_delta == 0.0 and 
                 self.active is None and (self.interaction is None or self.interaction.is_noop()) and 
-                not self.resource_transfers and not self.has_fight_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
+                not self.resource_transfers and not self.xp_credits and not self.has_fight_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
                 (self.attributes is None or self.attributes.is_noop()) and 
                 (self.inventory is None or self.inventory.is_noop()) and 
                 (self.strategic is None or self.strategic.is_noop()) and 
@@ -369,6 +374,7 @@ class EntityUpdate:
         if other.active is not None: changes["active"] = other.active
         if other.interaction: changes["interaction"] = self.interaction.merge(other.interaction) if self.interaction else other.interaction
         if other.resource_transfers: changes["resource_transfers"] = self.resource_transfers + other.resource_transfers
+        if other.xp_credits: changes["xp_credits"] = self.xp_credits + other.xp_credits
         if other.has_fight_bookkeeping(): changes.update(fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear, learned_set=self.learned_set + other.learned_set)
         if other.identity: changes["identity"] = self.identity.merge(other.identity) if self.identity else other.identity
         if other.attributes: changes["attributes"] = self.attributes.merge(other.attributes) if self.attributes else other.attributes

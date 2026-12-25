@@ -34,7 +34,7 @@ JSON lines with sorted keys, in tick order, then row type, then entity id. Only 
 | type | when | what it holds |
 |---|---|---|
 | `header` | first | schema version, run id, seed, settings, the need lines |
-| `body` | a body first appears | species, culture, kind group, hunger |
+| `body` | a body first appears | species, culture, kind group, hunger, level |
 | `death` | a death record first appears, or a body is removed | cause, hazard kind, killer (species and culture) for a COMBAT or DEFEAT death, last attacker otherwise, hunger |
 | `meal` | a meal as the run ledger counts it | hunger before and after, and `ate`: what left a stack, a corpse, a node or a building |
 | `refusal` | a refused eat or loot | verb, target, reason, `basis` (below) |
@@ -43,7 +43,9 @@ JSON lines with sorted keys, in tick order, then row type, then entity id. Only 
 | `food_true` | the same crossing | the same question asked of the world: TRUE ways and places in reach |
 | `loot` | an accepted corpse transfer | corpse, dead body, species, the food taken |
 | `hunger` | every N ticks | hunger of every living body |
-| `attack` | the attack rows the gate counts | attacker and victim (id, species, person), hit or kill, damage |
+| `attack` | the attack rows the gate counts | attacker and victim (id, species, person, level), hit or kill, damage |
+| `xp` | a body is given or gains XP on a tick | `raw`, `rested`, `applied`, `unexplained`, `dropped_at_cap`, `credits` (below) |
+| `level` | a body's level changes | species, culture, new level, XP held in it, attack and strength after the tick |
 | `footer` | close | the counts above |
 
 ### Who and what
@@ -52,6 +54,14 @@ JSON lines with sorted keys, in tick order, then row type, then entity id. Only 
 - **Person is `is_person`** (the trait that keeps coin and trades), the definition the taboo code uses (D43). A pin test holds it to the "any people" taboo's definition on every species, so a later split fails a test instead of drifting.
 - **A REMOVED row is not a death.** A body that leaves the state alive gets a `death` row with cause `REMOVED` and counts in `removed_alive`; the reader lists these apart from real deaths.
 - **Killers**: for every victim kind, from the state before the tick, else from the identity cached when the body first appeared. A killer with no identity is counted in `unknown_killers`.
+
+### XP and levels
+
+- A **credit** is one accepted transfer's XP: `amount` before any multiplier, `source_kind` (the transfer's), `source` (`fight`, `kill`, or `other` for XP with no combat terms, such as a quest's) and, per opponent of a combat grant, its id, level, level factor and band factor. A refused transfer gives none.
+- `raw` is the credits' sum. A rested body's sum is multiplied once, not credit by credit. `applied` is what the state took: the change in points plus what the levels passed consumed.
+- `unexplained` is `applied` less the expected total: XP the credits do not account for is shown, never hidden. At the level cap the XP past it is `dropped_at_cap` and is not counted as gained.
+- The credits travel on the tick's update (`EntityUpdate.xp_credits`), because the transfers are cleared once resolved. They are never applied to state and no rule reads them.
+- The attack rows hold the level after the tick, so a level gained by that blow already shows.
 
 ### Refusals (C1, C2)
 

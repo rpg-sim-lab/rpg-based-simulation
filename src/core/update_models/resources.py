@@ -35,6 +35,15 @@ class XpGrant:
 
 
 @dataclass(frozen=True, slots=True)
+class XpCredit:
+    """XP one accepted transfer gave a body this tick, for observers: ``amount`` before any multiplier, the transfer's source kind, and the combat terms when it was
+    a fight or kill grant (None for any other XP, such as a quest's). Per tick only: never applied to state."""
+    amount: int
+    source_kind: str
+    grant: Optional[XpGrant] = None
+
+
+@dataclass(frozen=True, slots=True)
 class ResourceTransferIntent:
     """
     Proposed atomic transfer between a world source and an entity.

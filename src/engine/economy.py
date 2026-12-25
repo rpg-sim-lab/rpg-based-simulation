@@ -8,7 +8,7 @@ from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolve
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
 from src.core.state import IntentResult, ItemStack
-from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate
+from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, XpCredit
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
@@ -134,7 +134,7 @@ class ResourceTransactionSystem:
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, result)
+                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, result, intent)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -197,7 +197,7 @@ class ResourceTransactionSystem:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, res)
+                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, res, intent)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
@@ -352,8 +352,11 @@ class ResourceTransactionSystem:
             owed.append(res.owed)
 
     @staticmethod
-    def _merge_contingent_updates(ent_upd, res):
-        """Helper to merge all contingent updates from a transaction result into an entity update."""
+    def _merge_contingent_updates(ent_upd, res, intent):
+        """Helper to merge all contingent updates from a transaction result into an entity update, and note the XP it gave (``xp_credits``)."""
+        xp = (res.identity_update.evolution_points_delta if res.identity_update else 0) + (res.reward_update.xp_gain if res.reward_update else 0)
+        if xp or intent.xp_grant:
+            ent_upd = replace(ent_upd, xp_credits=ent_upd.xp_credits + (XpCredit(amount=xp, source_kind=intent.source_kind, grant=intent.xp_grant),))
         if res.identity_update:
             ent_upd = replace(ent_upd, identity=ent_upd.identity.merge(res.identity_update) if ent_upd.identity else res.identity_update)
         if res.biological_update:
