@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261023-PAIRED-ARMS-RUN-WITHOUT-THE-PER-TICK-REPLAY-DIGEST
-phase: open
+phase: done
 date: 2026-10-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Paired arms run with no_replay (Mode 2), after perf's ruling (T3)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -61,7 +61,24 @@ rpg queue: after HUNGER step A and F3/F4 (the M1 record prerequisites).
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+It speeds up paired runs. Before-and-after comparison runs are no longer needed for a PR (#1093 8024911069 a).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261023-PAIRED-ARMS-RUN-WITHOUT-THE-PER-TICK-REPLAY-DIGEST: close, retired
+```
