@@ -44,6 +44,7 @@ ALLOWED: Dict[str, Allowed] = {
     "src/engine/tactical.py": Allowed("A10", "group leader and allies are told, not seen (the group channel; limits line: Item 5); the held-target check is followed by `perceives`; the objective position is guarded by tactical_objective._held_target_unperceived"),
     "src/engine/tactical_objective.py": Allowed("D20", "reads the held target only to ask `perceives` about it"),
     "src/engine/hostility.py": Allowed("A5", "is_feeding_kill: after-the-fact accounting of a typed kill"),
+    "src/engine/decision/strike_candidates.py": Allowed("A10", "the victim is named by a report the body holds (told, not seen); only whose side the victim is on is read, never where it is or how it fares", functions=frozenset({"may_start_on"})),
     "src/engine/tactical_rest.py": Allowed("A7", "the kind of a carcass's original body: a place read (Item 4)"),
     # 2026-12-07, owner yes #1045 7487299303: the opening_steps A7 entry is gone: scavenging reads the carcass key, not the original body (the allowlist only shrinks).
     "src/ai/goals/social_contract_scorer.py": Allowed("A10", "a contract's source is known by the contract (told)"),
