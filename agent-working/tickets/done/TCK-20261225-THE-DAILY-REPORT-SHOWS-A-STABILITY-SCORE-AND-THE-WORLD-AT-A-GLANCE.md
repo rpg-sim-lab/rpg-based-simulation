@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-DAILY-REPORT-SHOWS-A-STABILITY-SCORE-AND-THE-WORLD-AT-A-GLANCE
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily report on issue 1355 has the accepted format: what changed, the stability score, the world at a glance, the history and the trust section
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -73,7 +73,7 @@ The target is the draft on issue 1355 (comment 8056156713; copy: `/mnt/data2/tmp
 - `docs/observability/cause_record.md`
 
 ## Related Stored Artifacts
-None yet.
+- `agent-working/stored_artifacts/TCK-20261225-THE-DAILY-REPORT-SHOWS-A-STABILITY-SCORE-AND-THE-WORLD-AT-A-GLANCE/` (investigation, plan, test plan, the report for the saved batches)
 
 ## Related Code Areas
 - `tools/test_architecture/daily_report_text.py`
@@ -116,7 +116,9 @@ day); "One row per batch, over the runs it shares with the batch before it"; "22
 hold no run times); the folded key numbers at the end.
 
 ## Test Summary
-Written, not yet run under pytest (the host queue).
+The tests are shown by CI on the PR (`tests/unit/tools`, `tests/static`); no result here. Local ruff and mypy ran outside the host queue and
+are not counted. A subagent also ran the new test file's functions once from a stubbed driver (no `src` import, no pytest); not counted either.
+A queued run of the report tests with ruff and mypy on the report files follows when the host has a gap.
 
 ## Files Changed
 - `tools/test_architecture/daily_report_{score,sections,text,post,gather}.py`
@@ -125,3 +127,12 @@ Written, not yet run under pytest (the host queue).
 - `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
+The daily report is written in the accepted format with the stability score. Acceptance criteria:
+1. Shown in `report_for_saved_batches.md`; differences listed under Implementation Notes. Read by testing-planner.
+2. `tests/unit/tools/test_daily_report_score.py`; result from CI on the PR.
+3. The same file and `test_daily_report.py`; result from CI on the PR.
+4. `test_a_missing_number_never_reads_zero` and the dash cases in the same file; result from CI on the PR.
+5. `report_for_saved_batches.md` in stored artifacts, read by testing-planner before the PR.
+6. `docs/testing/nightly_batch_runbook.md`; the diff has nothing in `src/`, `data/` or `config/`.
+7. Open: testing-planner reads the first automatic report in the new format.
+The earlier-batch record download and the run times run only on GitHub and have not been executed yet.
