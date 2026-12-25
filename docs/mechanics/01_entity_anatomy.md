@@ -116,6 +116,8 @@ Past the hunger line a person weakens first and loses health only slowly. The st
 - **Starving** (hunger 95 and above): 1 HP is lost once every `round(6000 / max_hp)` life-due ticks, staggered by entity id. Death lands 4800 to 7200 ticks (2 to 3 days at 36 seconds a tick) after the line for a full-health body and sooner for a hurt one. Eating drops hunger and ends each stage.
 
 ### Death Attribution (Same-Tick Causes)
+**Losses settle before heals.** A tick takes a body's losses first, in phase order: hits, then the land, then hunger. If they reach the health the body started the tick with, it is dead at 0 HP and no heal of that tick counts (a bed, the town, natural healing, a level-up, a vitality point). If they leave health, the heals land, up to `max_hp`. One rule decides it for every cause (`src/core/health_rule.py`), so a body its losses kill never holds health, and a body at 0 HP is never alive. Old age is not a loss of health: it ends the life through the lifecycle and leaves the health the body had (`TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE`).
+
 A death records exactly one `death_reason`: the first cause, in declared pipeline phase order, whose own effect was sufficient to take the subject from `hp > 0` to `hp <= 0`. Combat resolves before world dynamics, so:
 - If a combat outcome alone reached 0 HP (`KILL` or terminal `DEFEAT`), its classification stands (`COMBAT` or `DEFEAT`). Same-tick hazard drain applied afterwards is recorded as an exposure event, not as a cause of the death.
 - If combat damage alone did not reach 0 HP and hazard drain then did, the death records `HAZARD`. The earlier combat damage stays traceable through its own events as part of the accumulated condition.

@@ -49,6 +49,10 @@ class Weighing(NamedTuple):
     policy: Optional["GovernorPolicy"] = None
     reading: Optional[DangerReading] = None
 
+    def scorer_args(self) -> tuple[DangerReading, ...]:
+        """What ``GoalRegistry.get_all_scores`` takes after the state: the reading held, or nothing."""
+        return () if self.reading is None else (self.reading,)
+
 
 def with_reading(entity: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> Weighing:
     """``weighing`` holding ``entity``'s danger reading of ``state``, read now: the one reading a closing pass hands on."""

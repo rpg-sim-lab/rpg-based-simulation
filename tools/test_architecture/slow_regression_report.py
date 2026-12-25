@@ -87,6 +87,7 @@ class TrackerError(Exception):
 # the rest go into further annotations marked "(part i/k)", never cut off (TCK-20261205-A-SLOW-LANE-RED-ANNOTATION-CARRIES-EVERY-DRIFTED-
 # PILLAR-NOT-A-TRUNCATED-MESSAGE: run 47387037946's UNOWNED line said "6" and named 5). Well under GitHub's annotation message size.
 REASON_MAX_CHARS = 4000
+UNMATCHED_MAX_CHARS = 200  # how much of an unmatched failure message the issue shows
 
 
 def named_reasons(head: str, test_ids: Sequence[str], max_chars: int = REASON_MAX_CHARS) -> List[str]:
@@ -178,6 +179,15 @@ def failure_messages(junit_dir: Path) -> Dict[str, str]:
 # ── issue body and state ─────────────────────────────────────────────────────────────────────
 
 
+def unmatched_note(test_id: str, known: Sequence[dict], message: Optional[str]) -> str:
+    """Why a test with an entry of its name is still UNOWNED: the entry's message texts do not allow the message. "" otherwise."""
+    listed = owner_of(test_id, known)
+    if listed is None or owner_of(test_id, known, message=message) is not None:
+        return ""
+    shown = " ".join(str(message).split()).replace("`", "'")[:UNMATCHED_MAX_CHARS] or "(empty)"
+    return f"listed for `{listed['ticket']}`, but its message texts do not allow this message: `{shown}`"
+
+
 def render_body(
     failing: Dict[str, str],
     known: Sequence[dict],
@@ -188,17 +198,19 @@ def render_body(
     today: Optional[dt.date] = None,
     measured_sha: Optional[Dict[str, str]] = None,
     unmeasured: Optional[Set[str]] = None,
+    messages: Optional[Dict[str, str]] = None,
 ) -> str:
     today = today or dt.date.today()
     run_url = f"https://github.com/{repo}/actions/runs/{run_id}"
     lines = [TRACKER_MARKER]
     lines.append(f"Failing set of the `Slow regression` workflow, as of run [{run_id}]({run_url}) at `{sha[:12]}`.")
     lines.append("")
-    unowned, expired = classify(failing, known, today)
+    messages = messages or {}
+    unowned, expired = classify(failing, known, today, messages=messages)
     if expired:
         lines.append("### EXPIRED (counted as red until someone re-dates, fixes or removes the entry)")
         for test_id in expired:
-            entry = owner_of(test_id, known)
+            entry = owner_of(test_id, known, message=messages.get(test_id))
             lines.append(f"- [{test_id}]({run_url}) — `{entry['ticket']}`, owner {entry['owner']}, expired {entry['expires_on']}")
         lines.append("")
     for step in EXPECTED_STEPS:
@@ -207,8 +219,9 @@ def render_body(
             continue
         lines.append(f"### {step} ({len(ids)})")
         for test_id in ids:
-            entry = owner_of(test_id, known)
-            owner = f"`{entry['ticket']}`" if entry else "**UNOWNED**"
+            entry = owner_of(test_id, known, message=messages.get(test_id))
+            note = unmatched_note(test_id, known, messages.get(test_id))
+            owner = f"`{entry['ticket']}`" if entry else "**UNOWNED**" + (f" ({note})" if note else "")
             lines.append(f"- [{test_id}]({run_url}) — {owner}")
         lines.append("")
     stale = stale_mappings(failing, known)
@@ -279,12 +292,13 @@ def render_digest(
     first_seen: Dict[str, str],
     today: dt.date,
     week: str,
+    messages: Optional[Dict[str, str]] = None,
 ) -> str:
     lines = [DIGEST_MARKER_FMT.format(week=week), f"Weekly digest, {week} ({len(failing)} failing).", ""]
     lines.append("| test | ticket | owner | kind | tracked since | age (days) | days to expiry | flags |")
     lines.append("|---|---|---|---|---|---|---|---|")
     for test_id in sorted(failing):
-        entry = owner_of(test_id, known)
+        entry = owner_of(test_id, known, message=(messages or {}).get(test_id))
         since = first_seen.get(test_id, "")
         try:
             age = (today - dt.datetime.fromisoformat(since).date()).days if since else ""
@@ -359,7 +373,9 @@ def run_report(
             prior_first_seen = {test_id: seed for test_id in previous["failing"]}
     first_seen = {test_id: prior_first_seen.get(test_id, now_iso) for test_id in failing}
 
-    unowned, expired = classify(failing, known, today)
+    messages = messages or {}
+    unowned, expired = classify(failing, known, today, messages=messages)
+    warnings += [f"{t}: {note}" for t in unowned if (note := unmatched_note(t, known, messages.get(t)))]
     reasons: List[str] = []
     if unowned:
         reasons += named_reasons(f"{len(unowned)} failing test(s) with no known-reds entry (UNOWNED)", unowned)
@@ -372,8 +388,7 @@ def run_report(
 
     measured_sha = dict((previous or {}).get("measured_sha", {}))
     measured_sha.update({step: sha for step in seen_steps})
-    body = render_body(failing, known, repo, run_id, sha, first_seen, today, measured_sha, unmeasured)
-    messages = messages or {}
+    body = render_body(failing, known, repo, run_id, sha, first_seen, today, measured_sha, unmeasured, messages)
 
     if issue is None:
         if not failing:
@@ -409,7 +424,7 @@ def run_report(
     week = _week_key(today)
     digest_marker = DIGEST_MARKER_FMT.format(week=week)
     if failing and not any(digest_marker in text for text in client.list_comment_bodies(issue["number"])):
-        client.comment(issue["number"], render_digest(failing, known, first_seen, today, week))
+        client.comment(issue["number"], render_digest(failing, known, first_seen, today, week, messages))
 
     if not failing and not missing and not unmeasured:
         client.update_issue(issue["number"], title_for(0), body)

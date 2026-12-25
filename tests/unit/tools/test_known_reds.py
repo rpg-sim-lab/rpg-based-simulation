@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import datetime as dt
 import re
 from pathlib import Path
@@ -10,6 +11,7 @@ import pytest
 
 from tools.test_architecture import known_reds as kr
 from tools.test_architecture.known_reds import GATE_STATES, RPG_GATE_SPEC, SLOW_SPEC
+from tools.test_architecture.simq_pillar_compare import NO_DATA, OK, Pillar, compare_pillar
 
 TODAY = dt.date(2026, 10, 9)
 ARCH = Path(kr.__file__).parent
@@ -334,3 +336,84 @@ def test_a_drift_entry_with_cases_is_a_lint_error():
 def test_the_slow_registry_rejects_cases():
     problems = kr.lint_known_reds([_slow("tests.a*", cases=[{"world": "w", "seed": 1}])], SLOW_SPEC)
     assert any("cases is not allowed in the slow registry" in p for p in problems)
+
+
+# --- message texts: an entry owns only the failure it was written for ---
+
+_CORPUS_TESTS = Path(__file__).resolve().parents[1] / "worldassembly" / "test_corpus_diversity.py"
+_BAND = "drifted beyond anchor band"
+_SCORE = "drifted beyond evidence-derived score tolerance"
+_EXCLUDED = ["contract failure", "threshold changed"]
+
+
+def _worded(match="tests.a::t_grade_stability", **extra):
+    return _slow(match, message_contains=[_BAND, _SCORE], message_excludes=_EXCLUDED, **extra)
+
+
+@pytest.mark.parametrize("message", [f"w -- 1 trial(s) {_BAND}:\n  COGNITION: pillar gained data", f"w -- 1 pillar(s) {_SCORE}:\n  X"])
+def test_a_listed_test_that_fails_with_its_own_text_is_known(message):
+    known = [_worded()]
+    assert kr.classify({"tests.a::t_grade_stability": "s"}, known, TODAY, messages={"tests.a::t_grade_stability": message}) == ([], [])
+
+
+@pytest.mark.parametrize("message", [
+    "ZeroDivisionError: division by zero",
+    "Failed: Timeout >600.0s",
+    "",
+    f"w -- 1 trial(s) {_BAND}:\n  t: contract failure: no grade",
+    f"w -- 1 trial(s) {_BAND}:\n  t: threshold changed (min_events anchor=3 live=5)",
+    f"w -- {_BAND}:\n  t: contract failure: no grade\n  u: actual_score=1.0 outside tolerance of anchor_score=2.0\n {_SCORE}",
+])
+def test_a_listed_test_that_fails_for_another_reason_is_unowned(message):
+    known = [_worded()]
+    failing = {"tests.a::t_grade_stability": "s"}
+    assert kr.classify(failing, known, TODAY, messages={"tests.a::t_grade_stability": message}) == (list(failing), [])
+
+
+def test_a_red_with_no_message_to_judge_and_an_entry_without_texts_match_by_name():
+    assert kr.owner_of("tests.a::t_grade_stability", [_worded()]) is not None
+    assert kr.owner_of("tests.a::t", [_slow("tests.a::t")], message="ZeroDivisionError") is not None
+
+
+def test_an_entry_with_message_texts_passes_the_search_on_and_shadows_nothing():
+    broad = _slow("tests.a*")
+    known = [_worded("tests.a::t*"), broad]
+    assert kr.lint_known_reds(known, SLOW_SPEC) == []
+    assert kr.owner_of("tests.a::t_x", known, message="ZeroDivisionError") is broad
+
+
+@pytest.mark.parametrize("field", ["message_contains", "message_excludes"])
+@pytest.mark.parametrize("value", [[], [""], ["  "], "drifted", [1], None])
+def test_lint_rejects_a_malformed_message_field(field, value):
+    problems = kr.lint_known_reds([_slow("tests.a*", **{field: value})], SLOW_SPEC)
+    assert problems == [f"tests.a*: {field} must be a non-empty list of non-empty texts"]
+
+
+@pytest.mark.parametrize("field", ["message_contains", "message_excludes"])
+def test_the_gate_registry_refuses_the_message_fields(field):
+    assert f"{field} is not allowed in the rpg_gate registry" in " ".join(kr.lint_known_reds([_gate("V1", **{field: ["x"]})], RPG_GATE_SPEC))
+
+
+def test_the_real_entries_name_texts_their_tests_really_print():
+    """A rewording in a test or in the comparison must turn this red, not silently un-own (or wrongly own) a red."""
+    source = _CORPUS_TESTS.read_text(encoding="utf-8")
+    functions = {n.name: ast.get_source_segment(source, n) for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)}
+    entries = [e for e in kr.load_known_reds(SLOW_FILE) if e["match"].endswith("_grade_stability")]
+    assert entries
+    no_data = Pillar(NO_DATA, None, None, 3)
+    printed = {
+        "pillar gained data": compare_pillar("t", no_data, Pillar(OK, "C", 1.0)).message,
+        "threshold changed": compare_pillar("t", no_data, Pillar(NO_DATA, None, None, 5)).message,
+        "contract failure": functions["_snap_failure"],
+    }
+    for text, produced_by in printed.items():
+        assert text in produced_by
+    for entry in entries:
+        body = functions[entry["match"].split("::")[-1]]
+        assert entry["message_excludes"] == _EXCLUDED, entry["match"]
+        for text in entry["message_contains"]:
+            assert text in printed.get(text, body), f"{entry['match']}: {text}"
+        for header in (_BAND, _SCORE):  # a header the test prints and the entry lacks would leave its own score red unowned
+            assert header not in body or header in entry["message_contains"], f"{entry['match']}: {header}"
+        if "pillar gained data" in entry["message_contains"]:
+            assert "_snap_failure(" in body, entry["match"]

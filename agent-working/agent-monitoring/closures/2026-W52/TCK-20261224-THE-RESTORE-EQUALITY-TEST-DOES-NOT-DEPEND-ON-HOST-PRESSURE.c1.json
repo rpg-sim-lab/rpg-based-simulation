@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "20ab251a50526021c75e3e90b310a911364b2e81",
+  "close_ts": "2026-12-24T15:40:24Z",
+  "closure_id": "TCK-20261224-THE-RESTORE-EQUALITY-TEST-DOES-NOT-DEPEND-ON-HOST-PRESSURE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THE-RESTORE-EQUALITY-TEST-DOES-NOT-DEPEND-ON-HOST-PRESSURE",
+    "claude-TCK-20261224-THE-RESTORE-EQUALITY-TEST-DOES-NOT-DEPEND-ON-HOST-PRESSURE-1798126822817"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ce10c06b-25f2-4d5f-8691-eb9a1fed2155": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "ce10c06b-25f2-4d5f-8691-eb9a1fed2155"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-RESTORE-EQUALITY-TEST-DOES-NOT-DEPEND-ON-HOST-PRESSURE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

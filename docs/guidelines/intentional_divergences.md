@@ -4306,12 +4306,13 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: nothing detects trespass, so an intruder label starts no fight (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A body that answers a report (2.288) whose attacker is a contextual enemy 6 to 10 tiles off waits around the place until the report is forgotten.
 - **Verification**: `tests/mechanic_scenarios/test_a_border_dispute_starts_no_fight_from_a_distance.py`, `tests/unit/world/test_council_people_and_their_relations.py`, `tests/mechanic_scenarios/test_hunting_kill_to_meat.py`.
 
-### 2.294 No Unprovoked Defence Strike On A Near Hostile (ch02 §7; ch04; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
-- **Legacy Behavior**: a perceived hostile in reach was attacked whether or not it had done anything to the body.
-- **New Behavior**: a strike answering danger is aimed only at a body that is engaged or closing; a near one is struck only if the body chose that fight. A body that hit within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. This changes 2.149: its 10-tick term now only breaks ties between bodies of the same standing.
-- **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: a strike pressed against a body that could eat the attacker is refused until it has cost health in the open fight or can be overcome.
-- **Verification**: `tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py`.
+### 2.294 A Finished Goal Is Followed In The Same Pass (ch04; TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS)
+- **Legacy Behavior**: the goal pass that ended a project cleared it and chose nothing. The body had no goal until its next pass, up to one sweep interval later, and the same body with no finished goal chose one.
+- **New Behavior**: the same pass chooses again, reading the subject and the state with the ending applied. Once per ended goal.
+- **Cost** (frontier_living_world, seed 42, 100 ticks): 11 second choices, mean 1.04 ms, maximum 1.74 ms. State hashes change wherever a goal ends.
+- **Rationale**: **Bug Fix**.
+- **Limits**: an ending written outside the goal pass still waits (TCK-20261225-A-GOAL-ENDED-OUTSIDE-THE-GOAL-PASS-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-THE-NEXT-PASS). A contract's source still scores a copy of its own live objective (TCK-20261224-A-PARTY-FOLLOWER-IS-DRAWN-TO-ITS-LEADERS-FINISHED-OBJECTIVE).
+- **Verification**: `tests/unit/strategic/test_a_finished_goal_is_followed_in_the_same_pass.py`, `tests/mechanic_scenarios/test_a_finished_goal_is_followed_in_the_kernel.py`.
 
 ### 2.295 Fleeing Or Striking Is Decided By Comparing Bids, Not By A Reflex List (ch04, "One comparison"; ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
 - **Legacy Behavior**: a fixed list decided before the brain, the same for every kind: low-health, panic and safety-disposition retreats, flight from a felt lethal blow, and attack otherwise. A pressing need held against a hostile by rule. The retreat goal had its own score.
@@ -4331,3 +4332,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **New Behavior**: permission lasts the engagement hold (21 ticks, data), so both end together; the engagement candidate for a wild pair moves with it. A pair that traded blows may go on for 21 ticks after the last hit. It changes the recent-hit window of 2.222.
 - **Rationale**: **Unified**.
 - **Verification**: `tests/unit/engine/test_attack_permission_is_symmetric.py`, `tests/unit/domains/combat_engagement/test_engagement_candidates.py`.
+
+### 2.298 No Unprovoked Defence Strike On A Near Hostile (ch02 §7; ch04; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+- **Legacy Behavior**: a perceived hostile in reach was attacked whether or not it had done anything to the body.
+- **New Behavior**: a strike answering danger is aimed only at a body that is engaged or closing; a near one is struck only if the body chose that fight. A body that hit within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. This changes 2.149: its 10-tick term now only breaks ties between bodies of the same standing.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a strike pressed against a body that could eat the attacker is refused until it has cost health in the open fight or can be overcome.
+- **Verification**: `tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py`.

@@ -12,7 +12,7 @@ from tools.test_architecture import nightly_batch_checks
 
 SCHEMA = "nightly-batch/v1"
 REMOVED = "REMOVED"
-NOT_COMPARED = ("wall_seconds", "compute_seconds")  # how long the runner took, not what the simulation did
+NOT_COMPARED = ("wall_seconds", "compute_seconds", "events_lost")  # how long the runner took and how far its queue fell behind, not what the simulation did
 
 Side = Sequence[Mapping[str, Any]]
 
