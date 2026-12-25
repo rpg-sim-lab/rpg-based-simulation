@@ -55,6 +55,7 @@ Added by the owner's ruling of 2026-12-25 (#1093 8067514804 item 7; it changes t
   - Only a hit that lands, and only on the named attacker. Missing, chasing or threatening renews nothing.
   - It renews the report of the body that hits. Others need to see the attack or hear a cry, as today.
   - It renews time only. Whether to go on fighting is weighed each time, so a losing defender still leaves.
+  - This is the whole of TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT; that ticket closes with this one.
 
 Carried over, not met by step A: the measurement before readiness (old scope items 2 and 6: per hostile kill, how many same-faction or allied combatants were within alarm range, how many moved toward the attacker, and the size of the fight; then the anchor sample and urban s42 1000t population against the 10-of-30 baseline).
 
