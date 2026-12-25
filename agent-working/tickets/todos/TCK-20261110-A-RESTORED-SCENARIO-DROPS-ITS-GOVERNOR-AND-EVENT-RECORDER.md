@@ -24,14 +24,21 @@ hotfix
 bug
 
 ## Priority
-P3
+P2
 
 ## Request Summary
 Found while answering lead-planner-u24's questions for testing-planner's restore-and-continue equivalence ticket (TCK-20261110-A-RUN-RESTORED-FROM-A-CHECKPOINT-EQUALS-THE-UNINTERRUPTED-RUN-TICK-BY-TICK, #715 6757579399). Read on main cf27795cb.
 
 `ScenarioCheckpointer.restore` (src/engine/scenario_checkpoint.py:111-118) builds its Kernel without `governor=` and rebuilds the service as `ScenarioRuntimeService(spec)`. The build path passes `governor=self._governor` (scenario_runtime.py:424), and the service takes `scenario_event_recorder`. So a restored run loses a pinned governor (`zeroes_signals`, the test pin) and the scenario event recorder.
 
-Effect on main: authoritative state is not changed.
+Correction, 2026-12-24 (rpg-planner; diagnostic by testing-planner, host job q438, main 48bcada27, seeds 0 and 13): authoritative state CAN change. The runtime mode follows real time and memory, and it sets the strategic cadence and the work budgets. When the two runs are in different modes, their bodies decide differently.
+- Seen once in a long local pytest pass: the restored run's state differed from the third tick after the restore.
+- With both runs in the same mode, all ticks are equal. With the restored run forced to a lower mode, the difference starts on the same tick, and its state hash equals the odd one of the first failure, for both seeds.
+- Not shown directly: the mode in that first run, because nobody logged it.
+- A restored kernel also reads 0 MB of memory on its first four ticks, because nothing has been sampled yet, so it can sit in a different mode than the unbroken run even on the same host.
+This is the known limit that the mode depends on the host (design enhancement roadmap, Priority 0.5), not a second result from one seed in equal modes.
+
+The original reading, which holds only while both runs stay in one mode:
 - The scheduler sheds no work.
 - The executor is sequential (max_worker_count=0 on both paths).
 - Replay is off (no_replay).
@@ -50,7 +57,9 @@ The restored run's mode telemetry can differ (status.current_mode and the resour
 ## Acceptance Criteria
 - The governor and recorder row passes with no xfail.
 - The restore-equivalence state-digest rows still pass.
-- No RPG re-measure is needed, because no authoritative state changes. Say so at close.
+- A restored run given the same pinned governor equals the unbroken run tick by tick; a control with the restored run in a lower mode differs.
+- The memory reading of a restored kernel before its first sample is either sampled at once or reported as unknown, never as 0 MB.
+- No full-world run is needed: a run with a pinned governor does not change.
 
 ## Related Tickets
 - TCK-20261110-A-RUN-RESTORED-FROM-A-CHECKPOINT-EQUALS-THE-UNINTERRUPTED-RUN-TICK-BY-TICK (testing-planner, the xfail row)
