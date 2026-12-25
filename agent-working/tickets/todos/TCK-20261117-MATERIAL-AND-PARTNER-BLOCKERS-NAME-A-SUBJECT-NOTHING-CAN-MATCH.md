@@ -36,16 +36,23 @@ rpg-designer ruled these OUT of the churn fix: with its merge, typed timeout and
 2026-12-25 (rpg-planner): the partner blocker is not bounded, so this goes before ambitions (slice 6). Goal baseline q664 (base 316a69d82, seed 42, 7,200 ticks): resolve_blocker wins 20.6% of the choices in sandbox_world and 17.2% in crowded_frontier, 51% for the crowded world's merchant and 36% for the sandbox guard. Source read, not run: `block_no_partner_<eid>_<tick>` gets a new id each time no partner is found, so a timeout suppresses only the old one; nothing ends these blockers, so they pile up. The goal takes the first open blocker at a flat 80 and, when the blocker has no place, sends the body to the town centre. How much of the 17 to 21% is this blocker is a GUESS until the next goal baseline, which records kind and subject.
 
 ## Scope
-0. One partner blocker per body and need: a repeat finds the open one, so its suppression holds, and it ends when the need is gone or a partner is found.
-0a. A blocker with no place and no way to end is not a reason to walk to the town centre: no such goal is offered. rpg-designer rules what the body does instead, with item 1.
-1. For each writer: decide, through the designer, whether to fix the subject key (the real item id, or a partner predicate) or remove the writer.
-2. Add a test that every blocker kind a writer can produce has a reachable resolution path.
+RULED by rpg-designer, 2026-12-25 (source read, nothing run). Three PRs, one behaviour each:
+PR 1, partner:
+- No partner found writes no blocker. Nothing useful reads it: its subject matches no goal, its only effect found is the walk to the town centre. Confirm the reader list (detour, export, tests). The posture stays in the trace.
+- The body does nothing special; its other goals decide. It asks again when it meets somebody it has not asked, or the same person after one day (number in data; today 15 ticks after an expired offer).
+- An own open offer, or the wait after one, is waiting, not "no partner".
+- A blocker without a place offers no walk: the town centre fallback goes completely, and the scorer looks at the next blocker that has a place.
+PR 2, the need behind it: one near-death memory alone creates the need "combat support" at 0.75, with no danger, no task and no time limit seen. The near-death part counts only while the body has a dangerous aim (a fight or a hunt); it raises that need and never makes one alone.
+PR 3, material and shops: a record is written only when the real item is known AND the body needs it for what it is doing; one per item. A harvest that failed at a node is a give-up record on that place. "out_of_stock" and "liquidity" are failed errands to that shop, not items.
+Before PR 1: count the choices by blocker kind and subject for one day, to show which of these is the merchants' 51%.
+Also: a test that every blocker kind a writer can produce has a reachable resolution path.
 
 ## Out of Scope
 - The congestion blocker (handled in the churn fix).
 
 ## Acceptance Criteria
-- Real kernel, two kinds: a body that finds no partner for 500 ticks holds one partner blocker, not one per try, and does not walk to the town centre for it; control: a blocker with a place is still walked to.
+- Real kernel, two kinds: a body that finds no partner for 500 ticks holds no partner blocker and does not walk to the town centre for it; control: a blocker with a place is still walked to.
+- Real kernel: a body with an old near-death memory in a safe town works, eats and sleeps and asks nobody; the same body on a hunt does ask.
 - The share of resolve_blocker wins per kind before and after, from the goal baseline tool.
 - No blocker writer produces a subject its resolver can never satisfy (a static or unit test).
 
