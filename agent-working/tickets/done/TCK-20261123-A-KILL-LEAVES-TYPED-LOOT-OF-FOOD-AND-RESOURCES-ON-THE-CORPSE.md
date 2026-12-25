@@ -12,7 +12,7 @@ tags: []
 # TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE
 
 ## Title
-A kill's corpse carries resources from body properties beside its meat, and a quest-evidence category is defined for the quest ticket
+A kill's corpse carries resources from body properties beside its meat
 
 ## Status
 DONE
