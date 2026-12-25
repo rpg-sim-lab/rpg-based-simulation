@@ -37,12 +37,13 @@ files 1; src 0; layers 1
 
 ## Scope
 1. On current origin/main, run `python3 -m codebase.health scan` and `tighten` at the uv.lock tool versions from a scratch venv (3G cap, CPUs 0-3). Commit only what `tighten` writes.
-2. Put back main's line, byte for byte, for every row in a file that an open src/ branch changes. On 2026-12-25 these are:
-   - #1352: src/ai/goals/__init__.py, src/ai/goals/occupation_change_scorer.py, src/ai/goals/region_stabilization_scorer.py, src/core/strategic.py, src/engine/need_pull.py, src/systems/strategic_systems/intelligence.py, src/systems/world_systems/events.py.
-   - #1387: src/engine/legality.py, src/engine/movement.py, src/engine/mover_checks.py, src/engine/pipeline_phases/movement.py.
-   - src/engine/movement.py, src/engine/pipeline_phases/movement.py and src/engine/legality.py stay held after #1387 merges too: scored brain PR 2 (u24) edits them. Of #1387's files only src/engine/mover_checks.py becomes free with its merge.
-   - Unless codebase-planner sends a u24 file list before the push: every row under src/ai/, src/strategy/, src/cognition/, src/systems/strategic_systems/ and src/engine/tactical*.
-   - Any file that codebase-planner adds from the u24 host's answer.
+2. Put back main's line, byte for byte, for every row in a held file. The list (lead-planner-u24, main 32cc0cd6c; it replaces the earlier ones):
+   - Folders: src/ai/, src/strategy/, src/cognition/, src/systems/strategic_systems/, src/engine/decision/, src/observability/cognition/, and src/engine/tactical*. (decision/ and observability/cognition/ are held whole: the u24 list names files there and may grow.)
+   - src/engine/: appraisal.py, candidate_selector.py, engagement_hold.py, felt_swing.py, hostility.py, interruption.py, observed_acts.py, perceived_neighbours.py, power_judgement.py, scheduler.py, work_wake.py, legality.py, movement.py, domain/action_router.py, domain/cognition.py, pipeline_phases/actions.py, pipeline_phases/movement.py.
+   - src/content/decision_settings.py, src/content/matrix.py, src/core/decision_bids.py, src/core/held_intent.py, src/core/reflex_id.py, src/world/motivation/pressure_resolver.py.
+   - #1352's other files: src/core/strategic.py, src/engine/need_pull.py, src/systems/world_systems/events.py.
+   - src/engine/mover_checks.py only while #1387 is open.
+   Before the push, check that no held file's row differs from main, and record that with the count here. The scored brain branch may not be visible on this host, so its merge check rests on this list; the PR body says so.
 3. Before the push, list the open src/ PRs again and check each one against the new ceilings (scratch merge plus `check`). Put back main's line for any row such a PR would exceed or conflict with. The PR body lists the PRs checked and the rows held.
 
 ## Out of Scope
