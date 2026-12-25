@@ -36,7 +36,7 @@ files 8; src M; layers 2
 Slice 4, second PR: no goal takes a body to a place just to be there. Seeing the world, finding new land and reaching prey out of sight all need this one step. Approved by the owner on 2026-12-25 (#1093 8062534127).
 
 ## Scope
-1. One scored goal with a target from the body's own memory or leads, never the true map.
+1. One step with a target from the body's own memory or leads, never the true map.
 2. It ends on arrival, when the way is closed, or when the place is seen gone.
 3. The same step serves every kind; who uses it is data.
 
@@ -44,7 +44,7 @@ Slice 4, second PR: no goal takes a body to a place just to be there. Seeing the
 Plans and ambitions (slices 5 and 6). Learning places from others (C4). Searching for an unknown building.
 
 ## Acceptance Criteria
-- Real kernel, two kinds: a body that knows a far place and has the goal arrives; a body that does not know it never sets out; a remembered place that is gone ends the goal.
+- Real kernel, two kinds: a body that knows a far place and is asked for it by a goal arrives; a body that does not know it never sets out; a remembered place that is gone ends the step.
 - A second, different case is added by a data row only, with no code change.
 
 ## Related Tickets
@@ -62,7 +62,7 @@ None yet.
 Named in plan.md, read on the tree of the day.
 
 ## Assumptions / Open Questions
-What pulls a body to a place before ambitions exist: rpg-designer. It may land with no user but the test and slice 6.
+It lands with or just before own land, its first real user; then the default aim of slice 5, later the walk to a body that asked for help.
 
 ## Durable state, lifecycle and clocks
 None new expected; the place record exists.
@@ -71,7 +71,7 @@ None new expected; the place record exists.
 Aims beyond the body's sight have no act that serves them.
 
 ## Approach
-One scorer on the shared scale and the existing place reader; rpg-designer rules what gives it its score before slice 6 lands.
+It is a step, not a wish: it has no score of its own, ever (rpg-designer, 2026-12-25). The goal or plan that asks for it brings the bid. It reads places through the existing reader.
 
 ## Revert Path
 Revert the merge commit.

@@ -135,7 +135,7 @@ Slice 2 also takes the small repair TCK-20261125-TWO-INFER-BLOCKERS-BRANCHES-...
 | 3 Counters | a townsperson | a wolf, same report |
 | 4 Selling | a gatherer at a shop | another kind of goods at another kind of shop |
 | 4 Go to a known place | a person to a shop | a wolf to its land |
-| 4 Own land | a wolf | a second territorial species, by its data row |
+| 4 Own land | a wolf | a second territorial species, by its data row, in the real kernel |
 | 5 Plans | gather and sell (person) | hold land (wolf); failures "overdue" and "refused" |
 | 6 Ambitions | three for people | three for wolves; a test-only seventh row is drawn without a code change |
 | 7 Failure answers | a hunter driven off | a trader refused; a test-only extra row with an existing effect |
