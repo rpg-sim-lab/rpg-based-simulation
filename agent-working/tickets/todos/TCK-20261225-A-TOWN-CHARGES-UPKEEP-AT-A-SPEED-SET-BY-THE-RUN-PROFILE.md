@@ -36,7 +36,7 @@ files 6; src <100; layers 2
 The town phase pays debts, meets building upkeep and resets the count of maintenance shifts on every second pass. How often a pass runs is a technical setting of the run profile, so a building must earn its upkeep in 2 ticks in the live server and in 20 in the daily batch. rpg-planner asked for the ticket on 2026-12-25.
 
 ## Scope
-1. The upkeep period is a time in world data, independent of the profile. PROD_SMALL's result stays unchanged (20 ticks) unless rpg-designer picks another number (asked 2026-12-25).
+1. The upkeep period is a time in world data, independent of the profile. rpg-designer, 2026-12-25: 20 ticks everywhere, one value for debts, the count reset and the top-ups alike, so PROD_SMALL's result stays unchanged.
 2. The suppression penalty in the same phase adds up from pass to pass and is not taken back (see Implementation Notes). No world switches it on, so it is latent: rpg-designer rules whether it becomes a plain factor while suppressed, or goes.
 
 ## Out of Scope
@@ -45,11 +45,14 @@ The town phase pays debts, meets building upkeep and resets the count of mainten
 
 ## Acceptance Criteria
 - Real kernel, two profiles, one seed: a building meets or misses its upkeep on the same ticks, and a debt is paid on the same tick.
-- Under PROD_SMALL the state hash is unchanged, unless the period was changed on purpose.
+- Tested with one town under two profiles: same purses, debts, shift counts and closures at the same tick.
+- Under PROD_SMALL the state hash is unchanged.
+- The Bible gets a known-limit line: a shift lasts 200 ticks and the count resets every 20, so the cap of shifts per period hardly ever binds.
 
 ## Related Tickets
 - TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT
 - TCK-20261225-THE-LIVE-SERVER-AND-THE-DAILY-BATCH-RUN-THE-SAME-WORLD-AT-DIFFERENT-RULE-SPEEDS
+- TCK-20261225-A-BUILDINGS-UPKEEP-PERIOD-IS-ONE-DAY (later: the period becomes one day)
 
 ## Related Docs
 - docs/mechanics/03_economic_laws.md
@@ -61,7 +64,7 @@ None yet.
 - src/engine/town_resolution.py, src/engine/cadence.py, src/config/profiles.py, src/config/loader.py
 
 ## Assumptions / Open Questions
-- The upkeep period as a time in the world, and the suppression ruling (rpg-designer).
+- The suppression ruling (rpg-designer, asked 2026-12-25).
 
 ## Durable state, lifecycle and clocks
 No new state expected. The clock is the point of the ticket: world time, not a profile's cadence.

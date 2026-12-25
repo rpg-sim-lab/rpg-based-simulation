@@ -94,6 +94,13 @@ Lands after #1394 and before TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEV
 4. It stays an ordinary bid among the others, no lock.
 5. Expected: from 65% to 80% health in about 720 ticks.
 
+Conditions by rpg-planner on the plan, 2026-12-25 (read at #1394's head e5c4f534a, nothing run):
+- The bid must stay above the winner floor of 20 until the end line: today 70% health bids 24 and 76% bids 19. Test row: a body that starts at 65% ends at 80%, not at 75%.
+- HOLD only if a hold can carry "I rest to heal" as a typed fact and its reset rule does not end or keep it wrongly; else an own task action. One of them, not both.
+- A blow that lands wakes the brain at once, and the rest ends by the ordinary comparison.
+- The lines are the fields `enter` (0.70) and `leave` (0.80) of the row `injured` in data/content/combat/body_states.yaml, which comes with the injured-state PR; this ticket is coded after that PR.
+- The merge ask says that a body between 70 and 90% health no longer goes to recover. Wrong if: bodies stand at an inn without healing, or hurt bodies starve while they rest.
+
 ## Test Summary
 
 ## Files Changed
