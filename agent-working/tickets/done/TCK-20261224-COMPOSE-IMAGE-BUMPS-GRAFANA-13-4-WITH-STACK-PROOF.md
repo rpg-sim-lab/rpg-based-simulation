@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: platform
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-COMPOSE-IMAGE-BUMPS-GRAFANA-13-4-WITH-STACK-PROOF
-phase: open
+phase: done
 date: 2026-12-24
 tags: [platform, observability, security]
 ---
@@ -15,7 +15,7 @@ tags: [platform, observability, security]
 Take Dependabot #1196's seven compose image bumps by hand, fix the stale pin comments, and prove the stack live
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -328,7 +328,10 @@ Removed by id, one `docker image rm` each, none tagged or used by a container. `
 Run 1 (08:52-08:56Z) stopped red at check 5: the kit lacked the JSON probe. Run 2 (09:26:17-09:41:42Z) passed checks 1-9; step 10 removed the seven ids. Evidence: stored_artifacts/.../run-2026-12-25/ (run 2 under run2/).
 
 ## Test Summary
+Compose hygiene, frontend API key boundary, repo-root allowlist and platform-domain session tests pass (validated, rerun 2026-12-25 after the planner-branch merge). Live stack proof on ubuntu (observed): run 2 passed checks 1-9; run 1 stopped red at check 5 (the kit lacked the JSON probe). Record: docs/runbooks/records/2026-12-25-compose-image-bumps.md.
 
 ## Files Changed
+compose.yaml (seven pins and their comments); docs/runbooks/records/2026-12-25-compose-image-bumps.md; run plan and evidence under this ticket's stored artifacts.
 
 ## Completion Summary
+The seven #1196 pins are taken by hand and proven together on the live stack. No mem_limit change; alloy and grafana are close on anon + active_file (99 % and 95 %) with low anon, and the long-run re-measure is held in TCK-20261225-COMPOSE-MEMORY-HEADROOM-JUDGED-ON-ANON. Step 10 removed the seven replaced pins (owner #1093 8055659072). Run 2 started at 74.11 GiB, over the 73.98 line: that line budgets 6 GB for pulls and builds; run 2 needed neither, so a 74.11 start left the run far under the 85 % stop line (df 80 % at most). Not covered: redis downgrade read-back, ntfy fire test. Open for the owner: the old Grafana ntfy token. #1196 closes when the PR merges.
