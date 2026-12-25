@@ -22,7 +22,7 @@ This makes generations possible; it does not make them happen. Today people die 
 
 ## Today
 - A person is an adult at 12 years (1,440 days, 3.46 million ticks) and dies of age at 70 years (20 million ticks). One set of values serves every species.
-- Pregnancy takes 1 day and a pair can breed every 5 days. So children are born, and none ever grows up: no run gets near 3.46 million ticks.
+- Pregnancy takes 1 day and a mother can conceive again 5 days after a birth (the father 5 days after the conception). So children are born, and none ever grows up: no run gets near 3.46 million ticks.
 
 ## Options
 A generation is childhood plus about 3.5 days, not counting the wait for a partner.
@@ -47,9 +47,9 @@ In that batch (12 worlds, 2 seeds, 3 days each), 153 of 428 townspeople died on 
 | | A | B | C |
 |---|---|---|---|
 | A newborn that reaches adulthood, at 8.5% a day | 3% | 17% | 59% |
-| Highest daily death rate that still replaces a couple | about 2 to 3% | about 3 to 4% | about 3 to 5% |
+| Highest daily death rate that still replaces a couple | about 1.7 to 2.5% | about 2 to 3.5% | about 2.5 to 4.5% |
 
-The second row is a rough model with a steady death rate, 1.5 children a birth and one birth per 7.5 days. The low end assumes a couple breeds only while both live; the high end assumes a widowed parent finds a new partner at once. Both assume the first partner is found at once, so the real limits are lower. The rate comes from two days of one batch and from townspeople only.
+The second row is a rough model with a steady death rate, 1.03 children a birth (a person has twins 3 times in 100) and one birth every 7.5 to 8.5 days (1 day of pregnancy, 5 days of waiting, then about 1.25 to 2.5 days to conceive, depending on whether both parents or one are fed). The low end assumes a couple breeds only while both live; the high end assumes a widowed parent finds a new partner at once. Both assume the first partner is found at once, so the real limits are lower. The rate comes from two days of one batch and from townspeople only.
 
 ## Why not fewer ticks a day
 A 1,200-tick day only halves the computer time per generation, where B cuts it sixty times, and it changes everything written in ticks: walking distance, hunger, sleep, healing, cooldowns.
@@ -57,7 +57,7 @@ A 1,200-tick day only halves the computer time per generation, where B cuts it s
 ## Choosing between B and C
 What you choose now is the direction: B, with C allowed for a test world. The exact numbers per species are a design step with rpg-designer.
 
-- **B (recommended):** a life long enough to have a trade, friends, several fights and a family. It needs the death rate at about 3% a day or lower to be safe.
+- **B (recommended):** a life long enough to have a trade, friends, several fights and a family. It needs the death rate at about 2% a day or lower to be safe.
 - **C:** generations can be watched within one long run sooner, and it survives a somewhat higher death rate. Lives are thin: about 20 nights and 3 chances of a child. Useful only as a test world's setting.
 - **A:** the richest lives, and it needs the lowest death rate of the three.
 
@@ -71,7 +71,7 @@ Because the values would live in data files, a test world could use C while ordi
 5. Deaths: find what kills people after day one and bring it down. This is the larger part of the work. Already known: a single enemy can kill a whole town one person at a time (TCK-20261225-A-SINGLE-ENEMY-KILLS-A-WHOLE-TOWN-ONE-PERSON-AT-A-TIME), and defenders do not yet strike back together (town defence step B).
 6. The age of death varies per body (seeded, about 10 to 15% either side, the range in data), or litter mates all die on one tick.
 7. Children get hungry like adults and no feeding by parents was found, so TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG belongs with this.
-8. If deaths do fall, B's 15 or so children per couple are too many, so birth spacing is set together with the death rate.
+8. If deaths do fall, B's 12 or so children per couple are too many, so birth spacing is set together with the death rate.
 9. One long run on main now and then (option B: about an hour), to see a generation actually happen.
 
 ## Not measured

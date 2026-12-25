@@ -75,7 +75,7 @@ None planned; an investigation.
 
 ## Problem
 Nightly batch run 51674504298 on main d1641d699, cause records of seeds 42 and 43 (7,200 ticks), read 2026-12-25:
-- **Seed 43:** one body, goblin 22 (the warlord by its strength; the record holds no role), killed 14 of the 16 townspeople between ticks 133 and 2947, one after the other. Nine more goblins and six undead were in the world; they killed one each or none.
+- **Seed 43:** one body, goblin 22 (the warlord by its strength; the record holds no role), killed 14 of the 16 townspeople between ticks 133 and 2947, one after the other. Eight more goblins and six undead were in the world; they killed one each or none.
 - **Seed 42:** 14 of 16 were killed by three undead (28, 30, 31) between ticks 5064 and 6359, again one after the other; the other two died on day 1.
 - **Alone:** in 15 of the 32 killings nobody else hit the killer within 60 ticks of the death; in the other 17 one or two did.
 - **Little answer:** 6 of the 32 never struck back from the first hit on. The others landed up to 14 blows of mostly 2 to 8 damage against 13 to 26 received.
@@ -88,6 +88,26 @@ Reading first (scope 1), then one trace; no tuning.
 Nothing to revert; a document-only result.
 
 ## Implementation Notes
+Seed 43, the people goblin 22 killed, from the cause record (attack rows only: it holds no position, goal, sight or flight). "Struck first" means the victim's blow came before goblin 22's first blow on them. "Other townspeople" are those who hit goblin 22 from 20 ticks before its first hit on the victim until the death.
+
+| victim | 22's first hit | died | hits taken (damage each) | victim's hits on 22 (damage, total) | struck first | other townspeople hitting 22 then | hunger |
+|---|---|---|---|---|---|---|---|
+| 23 | 89 | 133 | 5 (23-23) | 3 (9) | yes | none | 7 |
+| 24 | 199 | 243 | 5 (22-23) | 4 (20) | yes | none | 12 |
+| 11 | 343 | 420 | 8 (17-17) | 8 (54) | yes | none | 21 |
+| 9 | 278 | 431 | 8 (16-17) | 3 (24) | no | 11 | 22 |
+| 4 | 187 | 442 | 6 (23-26) | 0 (0) | never struck | 9, 10, 11, 24 | 22 |
+| 10 | 453 | 519 | 7 (20-20) | 5 (21) | yes | none | 26 |
+| 2 | 609 | 653 | 5 (23-26) | 3 (8) | yes | none | 33 |
+| 5 | 703 | 747 | 5 (24-26) | 7 (33) | yes | none | 37 |
+| 3 | 758 | 802 | 5 (23-26) | 0 (0) | never struck | none | 40 |
+| 25 | 1069 | 1174 | 6 (19-20) | 0 (0) | never struck | none | 15 |
+| 7 | 987 | 2057 | 13 (20-26) | 1 (2) | no | none | 43 |
+| 8 | 974 | 2200 | 11 (20-22) | 1 (4) | no | 7 | 50 |
+| 1 | 664 | 2519 | 12 (22-44) | 0 (0) | never struck | 5, 7, 8 | 66 |
+| 6 | 179 | 2947 | 9 (23-25) | 0 (0) | never struck | 2, 5, 7, 8, 9, 10, 11, 24 | 6 |
+
+9 of the 14 hit goblin 22 and 6 hit it first. It took 253 damage over the run (175 from people) and lived; never more than two people hit it within 22 ticks of each other.
 
 ## Test Summary
 
