@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK
-phase: open
+phase: done
 date: 2026-11-14
 tags: [combat, legality, engine]
 ---
@@ -15,7 +15,7 @@ tags: [combat, legality, engine]
 The congestion ladder's reroute rung steps a subject past the readiness gate and the frozen/stunned block, in every movement mode
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -40,7 +40,7 @@ Designer ruling (rpg-designer, 2026-11-14, session message): the ladder is a CON
 4. Parity: the movement_readiness_gating ledger entry (VERIFIED v2 tag at movement.py:258) gets a support_boundary naming rung 3.3 until the fix lands; check Bible 02 / 01 readiness-gating text for an unqualified claim; before/after to the designer. Ledger edits via tools/parity_ledger_writer.py only.
 
 ## Out of Scope
-- wait_count counting readiness refusals as congestion (leave as is).
+- ~~wait_count counting readiness refusals as congestion (leave as is).~~ Replaced by rpg-planner's ruling of 2026-12-25 (relayed by rpg-planner-ubuntu): a refusal for exhaustion or status leaves wait_count unchanged, decided by the mover check. Also ruled in: the yield rung checks the mover, and a free swing follows only a step actually taken. Sizing and the full measurement are replaced by one kernel scenario (#1093 8024911069).
 - HOLD mode lifecycle (TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP).
 - The collapsed sleeper's walk intent (TCK-20261114-A-COLLAPSED-SLEEPER-WALKS-UNDER-A-LIVE-SLEEP-TASK).
 
@@ -68,7 +68,34 @@ Designer ruling (rpg-designer, 2026-11-14, session message): the ladder is a CON
 ## Assumptions / Open Questions
 - Does any frozen/stunned subject actually step this way in play?
 
+## Durable state, lifecycle and clocks
+No new durable state. `wait_count` is the existing counter; it no longer grows for a refusal of the body itself.
+
+## Problem
+The reroute rung checked only whether the tile was free, so a frozen, stunned or exhausted body stepped from its second wait on (src/engine/movement.py:552); the yield rung and the head-on position swap had the same hole.
+
+## Approach
+One law: a body that may not step does not step, is not struck for stepping, and is not counted as blocked. One mover check is used by legality, the yield and reroute rungs, the wait count and the swap; a free swing follows only a step taken.
+
+## Revert Path
+Revert the commits; the swap commit reverts alone.
+
 ## Implementation Notes
+- `verify_mover` (new `src/engine/mover_checks.py`) holds the body's own refusals (frozen, stunned, short of readiness); legality, the yield and reroute rungs, the wait count and the position swap all use it.
+- The reroute rung (`_find_reroute`) takes only a tile the body could legally step to. A free swing follows only a step taken. A position swap needs both bodies to pass, contract swaps included.
+- The sizing step and the full measurement were replaced by one kernel scenario (#1093 8024911069). The parity ledger and divergence notes are left for the milestone update; ch02 has the new sentence.
+- Frozen and stunned rows are staged: no code in `src/` creates those effects.
+- `test_in_a_real_town_region_the_guards_hear` got its hits from free swings at a refused step (traced on both arms); the walled-in orc now holds a real ATTACK task, ruled by rpg-planner; no assertion changed.
+
 ## Test Summary
+- On `04ba71da8`: engine, movement, optimization, tactical, pipeline and mechanic scenarios 3785 passed, 3 skipped, 7 xfailed, 1 xpassed; `tests/tools` 9341 passed, 32 skipped, 1 xfailed; 0 failed.
+- On `7a652a62d` (main eb8ae68fd merged): the two scenario files, the position swap test and `tests/architecture` 449 passed; `mypy_gate` passed; health report-only items.
+- The new file has 28 rows; on main's `src/` 26 fail and the 2 blocked-on-all-sides controls pass.
+
 ## Files Changed
+- `src/engine/mover_checks.py`, `src/engine/legality.py`, `src/engine/movement.py`, `src/engine/pipeline_phases/movement.py`
+- `tests/mechanic_scenarios/test_a_body_that_may_not_step_holds_its_tile.py`, `tests/mechanic_scenarios/test_town_answers_an_attack.py`
+- `docs/mechanics/02_combat_laws.md`, `docs/engine/contracts/combat_contract.md`, `docs/engine/authoritative_pipeline.md`
+
 ## Completion Summary
+A body that may not step does not step by any rung or by a position swap, is not struck for stepping, and is not counted as blocked.

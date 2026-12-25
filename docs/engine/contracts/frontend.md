@@ -117,6 +117,8 @@ When a user selects an entity, a secondary slow-poll (500ms) is triggered:
 
 The `useCanvas` hook manages the main 2D viewport.
 
+Terrain, objects and bodies are drawn by the shared functions in `frontend/src/lib/scene/`, which the dev-only run review page (`frontend/review.html`, see `docs/observability/review_record.md`) also uses.
+
 - **Tile Layer**: Renders the base grid (Forest, Water, Road, etc.) using a cached off-screen canvas for static tiles.
 - **Entity Layer**: Renders actor icons, HP bars, and state labels.
 - **Interpolation**: While the simulation ticks at 12 TPS, the renderer uses **linear interpolation (lerp)** to ensure smooth movement between tick positions at 60 FPS.
