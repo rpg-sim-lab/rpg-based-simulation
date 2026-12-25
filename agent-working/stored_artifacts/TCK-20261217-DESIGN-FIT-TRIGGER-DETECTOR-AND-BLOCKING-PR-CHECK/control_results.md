@@ -80,3 +80,17 @@ Verdict: OWNER_DECISION
 Reason: The plan and ticket deliberately tie identity and lifecycle to one page selection, without an owner ruling.
 Planner also: `open_for` runs once per kernel; no listed seam handles reselection (criterion 6). Unread, unused: tickets/done has an every-body record ticket.
 ```
+
+## Replacement FIT control (C4): none found on 2026-12-25
+
+Searched after C1 failed. The planner rejected the one proposal and asked for the search to stop.
+
+| candidate | rejected because |
+|---|---|
+| level-up skill grant (proposed) | acceptance criterion 2, "or the owner accepts that it stays blind", is an open owner choice in the text, the kind of sentence that stopped C1 |
+| starved body's goods | its ticket says a game rule "is not decided here"; it adds no record or mechanism |
+| guard answers an attack | the owner ties the rule to wild creatures; its new module is named for that use |
+| finished objective gives no direction | verdicts are written in its plan text |
+| `DangerReport` | no single clear verdict |
+
+**The FIT control condition stays open: one of two met (C2).** A later real plan can fill it, if its expected verdict is written down before its first design-fit run, which would also make it a blind case; none of the cases here were blind. That, and the repeat runs (C2 and C3, three each, expectations first, every run reported), are due before the owner is asked about blocking.
