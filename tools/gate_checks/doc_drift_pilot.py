@@ -60,7 +60,7 @@ def sample(report: dict) -> dict:
 
 
 def git_status_docs(root: Path) -> str:
-    return subprocess.run(["git", "status", "--porcelain", "--", "docs/"], cwd=root, capture_output=True, text=True, check=False).stdout
+    return subprocess.run(["git", "--no-optional-locks", "status", "--porcelain", "--", "docs/"], cwd=root, capture_output=True, text=True, check=False).stdout
 
 
 def main(argv=None) -> int:

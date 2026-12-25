@@ -141,7 +141,8 @@ class ResourceTransactionSystem:
                             treasury_pending=new_resource_updates,
                             building_pending=new_building_updates,
                             entity_pending=refined_entity_updates,
-                            corpses_pending=new_corpses_update
+                            corpses_pending=new_corpses_update,
+                            home_storage_pending=new_home_storage_updates
                         )
                         if result.accepted:
                             # Apply success (sliding)
@@ -344,7 +345,7 @@ class ResourceTransactionSystem:
         for intent in group_intents:
             res = ResourceTransactionResolver.resolve(
                 state, entity, intent, inventory_override=inventory, node_overrides=w.nodes, reservations=w.reservations,
-                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities, corpses_pending=w.corpses_upd)
+                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities, home_storage_pending=w.home_storage, corpses_pending=w.corpses_upd)
             trial_results.append((intent, res))
             if not res.accepted:
                 return trial_results, False
