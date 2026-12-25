@@ -41,8 +41,9 @@ PR 1, partner:
 - No partner found writes no blocker. Nothing useful reads it: its subject matches no goal, its only effect found is the walk to the town centre. Confirm the reader list (detour, export, tests). The posture stays in the trace.
 - The body does nothing special; its other goals decide. It asks again when it meets somebody it has not asked, or the same person after one day (number in data; today 15 ticks after an expired offer).
 - An own open offer, or the wait after one, is waiting, not "no partner".
-- A blocker without a place offers no walk: the town centre fallback goes completely, and the scorer looks at the next blocker that has a place.
-PR 2, the need behind it: one near-death memory alone creates the need "combat support" at 0.75, with no danger, no task and no time limit seen. The near-death part counts only while the body has a dangerous aim (a fight or a hunt); it raises that need and never makes one alone.
+- One live agreement per task stops further asking for that task (number per task in data, value 1); asking starts again when the agreement ends.
+- A blocker of any kind without a place offers no walk: the town centre fallback goes completely, and the scorer looks at the next blocker that has a place.
+PR 2, the need behind it: OPEN until the count is in; rpg-designer then rules. The first cause (one near-death memory creates the need "combat support") is withdrawn: nothing in src was found that writes a "near_death" turning point (read, not run), so that branch is probably never true and is only a clean-up.
 PR 3, material and shops: a record is written only when the real item is known AND the body needs it for what it is doing; one per item. A harvest that failed at a node is a give-up record on that place. "out_of_stock" and "liquidity" are failed errands to that shop, not items.
 Before PR 1: count the choices by blocker kind and subject for one day, to show which of these is the merchants' 51%.
 Also: a test that every blocker kind a writer can produce has a reachable resolution path.
@@ -52,7 +53,7 @@ Also: a test that every blocker kind a writer can produce has a reachable resolu
 
 ## Acceptance Criteria
 - Real kernel, two kinds: a body that finds no partner for 500 ticks holds no partner blocker and does not walk to the town centre for it; control: a blocker with a place is still walked to.
-- Real kernel: a body with an old near-death memory in a safe town works, eats and sleeps and asks nobody; the same body on a hunt does ask.
+- Real kernel: a body with several willing neighbours gets one helper for a task; control: when that agreement ends, it asks the next one.
 - The share of resolve_blocker wins per kind before and after, from the goal baseline tool.
 - No blocker writer produces a subject its resolver can never satisfy (a static or unit test).
 
