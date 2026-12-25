@@ -89,7 +89,7 @@ class TestRetreatDestination:
         me = _entity(1, Faction.HERO_GUILD)
         assert retreat_destination(_state(me), me, [], TargetPurpose("none", "WANDER")) is None
 
-    def test_home_region_used_when_set_and_no_away_vector(self):
+    def test_home_region_used_when_the_world_edge_leaves_no_away_point(self):
         nook = RegionState(id="nook", name="Nook", bounds=(5, 30, 15, 30))  # inside the world, its centre level with the body
         me = _entity(1, Faction.HERO_GUILD, pos=(20.0, 30.0))  # on the world's edge
         me = replace(me, strategic=replace(me.strategic, home_region_id=nook.id))
@@ -191,6 +191,12 @@ class TestFlightBetweenRegions:
     def test_no_point_past_the_nearest_of_two_opposite_threats(self, faction):
         state, me, foes = self._two_threats(faction, (62.0, 57.0), (60.0, 67.0))  # the summed direction leads north, past the nearer one
         assert retreat_destination(state, me, foes, NONE_PURPOSE) is None
+
+    def test_each_of_two_equally_nearest_threats_is_asked(self, faction):
+        # Both 6 away (Manhattan). The summed direction (north-east) leads away from the first in sorted order, toward the second.
+        state, me, foes = self._two_threats(faction, (64.0, 58.0), (54.0, 60.0))
+        assert retreat_destination(state, me, foes, NONE_PURPOSE) is None
+        assert retreat_destination(state, me, [foes[1]], NONE_PURPOSE) is not None  # control: the first alone gives a way out
 
     def test_two_threats_on_one_side_give_the_point_as_before(self, faction):
         state, me, foes = self._two_threats(faction, (62.0, 57.0), (60.0, 53.0))
@@ -306,6 +312,12 @@ class TestFlightIsNotHeldByTheRegion:
         state, me, _ = self._pair(faction, (30.0, 30.0), (28.0, 30.0))
         dests = [wander_destination(replace(state, tick=tick), me) for tick in range(1, 20)]
         assert any(d[0] > 30.0 or d[1] > 30.0 for d in dests)
+
+    def test_a_wander_at_the_corner_of_the_world_stays_in_it(self, faction):
+        state, me, _ = self._pair(faction, (120.0, 120.0), (118.0, 120.0))  # the far corner of the extent (5, 5, 120, 120)
+        dests = [wander_destination(replace(state, tick=tick), me) for tick in range(1, 20)]
+        assert all(d[0] <= 120.0 and d[1] <= 120.0 for d in dests)
+        assert any(d[0] == 120.0 or d[1] == 120.0 for d in dests)  # control: some draws pointed out of the world
 
     def test_wanders_between_regions(self, faction):
         state, me, _ = self._pair(faction, BETWEEN, (58.0, 60.0))
