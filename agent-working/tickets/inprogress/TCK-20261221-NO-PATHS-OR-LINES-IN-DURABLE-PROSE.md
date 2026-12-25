@@ -83,7 +83,7 @@ Revert the PR: docs text, one report-only script and its tests.
 
 ## Implementation Notes
 - Scan: `tools/gate_checks/doc_line_references.py`. `--base` compares from the merge base (plan.md, section 1). No gate, CI step, hook or close command reads it.
-- Acceptance criterion 1 is open on one half: `.claude/agents/doc-updater.md` is edited by the planner.
+- Acceptance criterion 1: the planner added the doc-updater line after the worker's run, because a worker cannot start from a tree whose agent prompts differ from main.
 - Claims the code or doc no longer supports (number dropped, sentence left as it was):
   1. `docs/simulation_quality/current_state.md`: "`ActionIntentAdapter.execute()` ... has no production call site anywhere" and "no equivalent line exists for intent execution". `InformationIntentExecutionPhase.execute` calls it, `pipeline.py` runs the `information_intent_execution` phase (`ENABLE_INFORMATION_INTENT_EXECUTION`, default OFF), and `tactical_objective.py` calls it too.
   2. `docs/agent-monitoring/schema.md`: "physical lines 22830–22908 (79 lines) are byte-for-byte identical ... to lines 23239–23317". In `2026-W36/tools.jsonl` the first row of that range has a `ts` that occurs once, so it has no identical copy at +409.
@@ -98,7 +98,7 @@ Revert the PR: docs text, one report-only script and its tests.
 
 ## Files Changed
 - `tools/gate_checks/doc_line_references.py`, `tests/tools/test_doc_line_references.py` (new)
-- `docs/guides/delivery_process.md` (rule text)
+- `docs/guides/delivery_process.md` and `.claude/agents/doc-updater.md` (rule text)
 - The ten living docs listed in investigation.md
 - This ticket, plan.md, investigation.md
 
