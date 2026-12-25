@@ -271,7 +271,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     held move then ends by the completion rule. A target that only passes by is stepped after. The movement phase settles two moves of one tick: it reads the
     target's held move as the engine, and the body learns nothing from it. Second, *wait out a claim*: when the step is refused because another mover claimed the tile this tick, and that
     tile is orthogonally beside the target (so it touches both bodies), the body waits instead of sidestepping. The wait counts in `wait_count`, and from
-    wait count 2 the ladder runs unchanged. A blocked body reroutes from its second wait on, and a closing body waits out a same-tick claim
+    wait count 2 the ladder runs unchanged. A body that may not step (frozen, stunned, or short of the readiness one step costs) does not step by any rung or by a position swap, is not struck for stepping, and its `wait_count` does not grow. A blocked body reroutes, onto a tile it could legally step to, from its second wait on, and a closing body waits out a same-tick claim
     only below that count.
 *   **A Closing Body Steps Round Toward Its Target** (COMB-012; `MovementSystem._find_sidestep`): the sidestep takes the neighbor with the fewest hostiles beside it,
     then the one nearest the destination. In a move that closes on a body (pursuit, intercept, bracketing) that body is not counted: a tile beside it is where the
