@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-SDLC-WORK-CLOSE-CLI
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, delivery]
 ---
@@ -15,7 +15,18 @@ tags: [ai, delivery]
 A `work close` command closes a ticket in one step and refuses when a validator fails.
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Done another way: TCK-20261220-CLOSE-TICKET-ONE-COMMAND (#1236, c43df02e0) added one command that records a hand close, runs the checks and prints one verdict.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261116-SDLC-WORK-CLOSE-CLI: close, done
+```
 
 ## Tier
 standard
@@ -93,13 +104,13 @@ Known failure modes are written down in the repo:
 - "Atomic" means it stops before the first write on any validator failure. A crash part-way through is reported with the steps already done, so it can be rerun. A true filesystem transaction is not attempted.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. Done another way: TCK-20261220-CLOSE-TICKET-ONE-COMMAND (#1236, c43df02e0) added one command that records a hand close, runs the checks and prints one verdict.

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b8ad797918641ba76a833e1dc0ca79e49dc9e027",
+  "close_ts": "2026-12-25T13:37:28Z",
+  "closure_id": "TCK-20261116-SDLC-WORK-CLOSE-CLI#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261116-SDLC-WORK-CLOSE-CLI",
+    "claude-TCK-20261116-SDLC-WORK-CLOSE-CLI-1798205846334"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "467ba66d-decc-45dc-a919-ab113dc0b24c": "agent-working-planner"
+  },
+  "session_ids": [
+    "467ba66d-decc-45dc-a919-ab113dc0b24c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261116-SDLC-WORK-CLOSE-CLI",
+  "tier": "standard",
+  "writer": "hand"
+}
