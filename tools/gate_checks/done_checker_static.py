@@ -748,7 +748,8 @@ def _git_status_touched_paths(root: Path = Path(".")) -> set[str]:
     """
     try:
         result = subprocess.run(
-            ["git", "status", "--porcelain"],
+            # --no-optional-locks: the timeout kills git, and a killed index refresh leaves index.lock behind.
+            ["git", "--no-optional-locks", "status", "--porcelain"],
             cwd=root,
             capture_output=True,
             text=True,
