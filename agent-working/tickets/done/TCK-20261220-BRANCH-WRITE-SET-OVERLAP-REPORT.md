@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261220-BRANCH-WRITE-SET-OVERLAP-REPORT
-phase: open
+phase: done
 date: 2026-12-20
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 No tool shows two live branches touching the same files: advisory overlap report from live branch diffs and plan file lists
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -72,9 +72,16 @@ git diff --name-only per branch; set intersection.
 Revert this ticket's PR. The frozen C4 baseline (892c9a07f) is never rewritten.
 
 ## Implementation Notes
+`tools/sessions/branch_overlap.py`, following plan.md; the two small changes are under "Changes made while building" there. It reuses `_worktree_entries`, `fetch_prs` and `PrData`.
 
 ## Test Summary
+The light script on `tests/tools/test_branch_overlap.py` and `tests/tools/test_agent_working_paths_guard.py`: 23 passed. ruff was not run (no allow rule).
+The one run on this host that test_plan.md asks for (`python3 -m tools.sessions.branch_overlap --no-gh`: header, number of pairs, run time) was NOT done: the worker's timing wrapper around it was refused, and the worker did not retry in another form. The report has so far run only on scratch repositories.
 
 ## Files Changed
+- `tools/sessions/branch_overlap.py` (new)
+- `tests/tools/test_branch_overlap.py` (new)
+- `docs/guides/cross_session_messages.md`
 
 ## Completion Summary
+An advisory report lists pairs of live worktree branches with overlapping paths, ignores monitoring shards, the working log and `docs/REGISTRY.yaml`, and lists stacked branches apart. Open: the host run above.

@@ -30,6 +30,10 @@ Keep it to about 200 lines, with typed functions and a pure `find_overlaps(sets)
 - `tests/tools/test_branch_overlap.py` (new)
 - `docs/guides/cross_session_messages.md`
 
+## Changes made while building
+- Step 3: one `git diff --name-status` per pair of refs over the whole tree, then intersected. The status letter lets step 4 skip a deleted or moved-away `plan.md`.
+- Step 7: containment comes from `git for-each-ref --contains=<tip>` (one call per branch), not `merge-base --is-ancestor`. A branch with no changed path is left out of the stacked lines; otherwise a new worktree at the base would be listed as contained in every branch.
+
 ## Not in this ticket
 Uncommitted files, line-level conflicts, a scheduled run, a hook, any change to `prune_branches.py`, `launch.py` or `guard.py`.
 
