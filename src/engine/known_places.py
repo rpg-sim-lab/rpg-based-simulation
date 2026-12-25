@@ -33,6 +33,7 @@ from src.core.cognition import (  # noqa: F401  (the readers moved to src.core.c
     PLACE_ID_PREFIX,
     KnownPlace,
     PlaceSign,
+    RefusalPurpose,
     SpatialMemory,
     known_place,
     known_places_of,
@@ -428,8 +429,8 @@ def _write_if_due(merged: Dict[str, KnownPlace], place: KnownPlace, refresh_tick
     old = merged.get(place.place_id)
     if old is not None and place.place_kind == unknown_carcass and old.place_kind != unknown_carcass:
         place = replace(place, place_kind=old.place_kind)
-    if old is not None and place.refused_tick is None and old.refused_tick is not None:
-        place = replace(place, refused_tick=old.refused_tick)   # S2b-i: a re-sight never forgets a refusal; only an arrival's verdict (``with_refusals``) sets or clears it
+    if old is not None and not place.refusals and old.refusals:
+        place = replace(place, refusals=old.refusals)   # S2b-i: a re-sight never forgets a refusal; only an arrival's verdict (``with_refusals``) sets or clears it
     if old == place:
         return False
     if old is not None and replace(place, last_seen_tick=old.last_seen_tick) == old and place.last_seen_tick - old.last_seen_tick < refresh_ticks:
@@ -684,8 +685,10 @@ def with_refusals(spatial: SpatialMemory, verdicts: Dict[str, Optional[int]], se
     window = (settings or perception_settings()).place_recheck_ticks
     # A refusal is kept while the same door refuses again inside the recheck window: a subject standing at a refusing door must not rewrite (and so dirty) its record every tick (found by the 200-tick extractor read: entity 15 gained
     # events every tick from tick 98); a renewed refusal past the window, or a verdict that clears it (None), is written.
-    changed = {pid: replace(spatial.known_places[pid], refused_tick=v) for pid, v in verdicts.items()
-               if pid in spatial.known_places and spatial.known_places[pid].refused_tick != v and not _same_door_inside_window(spatial.known_places[pid].refused_tick, v, window)}
+    purpose = RefusalPurpose.TRADE_OR_WORK
+    known = spatial.known_places
+    changed = {pid: known[pid].with_refusal(purpose, v) for pid, v in verdicts.items()
+               if pid in known and known[pid].refusal_tick(purpose) != v and not _same_door_inside_window(known[pid].refusal_tick(purpose), v, window)}
     if not changed:
         return spatial
     return replace(spatial, known_places={**spatial.known_places, **changed})
@@ -693,7 +696,8 @@ def with_refusals(spatial: SpatialMemory, verdicts: Dict[str, Optional[int]], se
 
 def _open_to_try(place: KnownPlace, tick: int, settings: PerceptionSettings) -> bool:
     """True when the place was not refused within ``place_recheck_ticks`` (a refusal older than the window is tried again)."""
-    return place.refused_tick is None or place.refused_tick > tick or tick - place.refused_tick >= settings.place_recheck_ticks   # a refusal dated after ``tick`` (a hand-built or loaded state) locks nothing
+    refused = place.refusal_tick(RefusalPurpose.TRADE_OR_WORK)
+    return refused is None or refused > tick or tick - refused >= settings.place_recheck_ticks   # a refusal dated after ``tick`` (a hand-built or loaded state) locks nothing
 
 
 def _nearest_known_building(state: Any, subject: Any, sign_test: Callable[[PlaceSign], bool], reachable: Optional[Callable[[KnownPlace], bool]] = None) -> Optional[KnownPlace]:
@@ -764,7 +768,7 @@ def _known_places_write(state: Any, e: Any, existing: Any, settings: PerceptionS
     gone = gone_places(state, e, settings, due)
     base = read_through_cognition(e.cognition, existing)
     new_spatial = forget(remember_all(base.memory.spatial, perceived, per_kind, refresh), gone) if (perceived or gone) else base.memory.spatial
-    new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears refused_tick)
+    new_spatial = with_refusals(new_spatial, arrival_refusals(state, e), settings)   # S2b-i: the door's verdict on a hiring or buying place the subject stands at (sets or clears its refusal)
     # The SEARCH cell rule's mark pass (S2a): the cells this body swept this tick (give-up records, and for a body on a hunger project its position and arrivals).
     places = [p.position for p in new_spatial.known_places.values() if hunger_project_active(e) and p.place_id.startswith("building:") and _settlement_place(state, p, settings)]
     sight, area_sight = _search_sight(state, e, new_spatial, settings, due)

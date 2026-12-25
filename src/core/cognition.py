@@ -8,7 +8,7 @@ nested hierarchy under EntityState.cognition. No services or business logic.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Tuple, TYPE_CHECKING, runtime_checkable
 
@@ -301,6 +301,22 @@ class PlaceSign:
         return {"open": self.open, "serves": list(self.serves), "work_offered": self.work_offered, "food_visible": self.food_visible}
 
 
+class RefusalPurpose(str, Enum):
+    """What an arrival refused a place for. A later purpose is a new value here, not a new field."""
+    TRADE_OR_WORK = "trade_or_work"
+
+
+@dataclass(frozen=True, slots=True)
+class PlaceRefusal:
+    """One remembered refusal: for what, and the tick an arrival learnt it."""
+    purpose: RefusalPurpose
+    tick: int
+
+    def to_canonical_dict(self) -> Dict[str, Any]:
+        """The refusal as plain data."""
+        return {"purpose": self.purpose.value, "tick": int(self.tick)}
+
+
 @dataclass(frozen=True, slots=True)
 class KnownPlace:
     """A place a subject remembers having perceived (M1 item 4 spec 2). ``place_id`` is ``"<class>:<id>"`` (class building, node or carcass); ``place_kind`` is the content kind
@@ -310,14 +326,25 @@ class KnownPlace:
     position: Tuple[float, float]
     last_seen_tick: int
     seen_state: PlaceSign = field(default_factory=PlaceSign)
-    refused_tick: Optional[int] = None   # M1 item 4 S2b-i: the tick an ARRIVAL found this place unable to hire or buy from the subject (its purse or pay, read at the door); None = no refusal remembered
+    refusals: Tuple[PlaceRefusal, ...] = ()   # what ARRIVALS found this place unable to give the subject, read at the door: at most one entry per purpose, sorted by purpose; empty = none remembered
+
+    def refusal_tick(self, purpose: RefusalPurpose) -> Optional[int]:
+        """The tick of the remembered refusal for ``purpose``, or None."""
+        return next((r.tick for r in self.refusals if r.purpose is purpose), None)
+
+    def with_refusal(self, purpose: RefusalPurpose, tick: Optional[int]) -> "KnownPlace":
+        """This record holding ``tick`` as its one refusal for ``purpose`` (None: holding none for it); other purposes are kept."""
+        kept = [r for r in self.refusals if r.purpose is not purpose]
+        if tick is not None:
+            kept.append(PlaceRefusal(purpose, tick))
+        return replace(self, refusals=tuple(sorted(kept, key=lambda r: r.purpose.value)))
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        """The record as plain data, in a fixed key order. ``refused_tick`` joins only once a refusal is remembered, so a body with none keeps the digest it had (the ``known_places`` / ``swept_cells`` precedent)."""
+        """The record as plain data, in a fixed key order. ``refusals`` joins only once a refusal is remembered, so a body with none keeps the digest it had (the ``known_places`` / ``swept_cells`` precedent)."""
         data: Dict[str, Any] = {"place_id": self.place_id, "place_kind": self.place_kind, "position": list(self.position), "last_seen_tick": self.last_seen_tick,
                                 "seen_state": self.seen_state.to_canonical_dict()}
-        if self.refused_tick is not None:
-            data["refused_tick"] = int(self.refused_tick)
+        if self.refusals:
+            data["refusals"] = [r.to_canonical_dict() for r in self.refusals]
         return data
 
 
