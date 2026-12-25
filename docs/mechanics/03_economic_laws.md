@@ -107,7 +107,7 @@ A dead body is a source of food, and the only one that is not a resource node.
 A dead body also leaves what it is made of, whatever the cause of death.
 
 *   **Source**: at death the corpse takes, beside any meat, one stack of each item its species `yields`, or its body model's `yields` when the species declares none. The quantity is the item's `quantity_by_size` at the body's `size`; zero leaves no stack (content: `data/content/living/`, `data/content/world/items.yaml`; `src/engine/carcass.py`, `body_yield`).
-*   **Rot**: a stack whose item declares `rots_with_corpse` never falls to the ground. When its corpse decays or rises it leaves the world through the `RESOURCE_DECAYED` record, one per corpse and item. A stack a looter took earlier is in that looter's bag and does not rot.
+*   **Rot**: a stack whose item declares `rots_with_corpse` never falls to the ground. When its corpse decays or rises it leaves the world through the `RESOURCE_DECAYED` record, one per corpse and item. A stack a looter took earlier is in that looter's bag and does not rot while the looter lives. The rot belongs to the item, not to the body it came from: hide or bone somebody carries when they die rots with that body's corpse too.
 *   **Load check**: a yielded item exists, gives every size band a quantity, rots with its corpse and is not food, and a body that yields declares its size (`CAT-YIELD-001`).
 
 ---

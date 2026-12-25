@@ -1,4 +1,4 @@
-"""A dead body leaves resources by what it is made of, and they rot with it, through the real kernel with default flags (Bible 03 section 3.2; EXCH-02).
+"""A dead body leaves resources by what it is made of, and they rot with it, through the real kernel with default flags (Bible 03 section 3.3; EXCH-02).
 
 Five kinds starve and a sixth is struck down; the control is the same scene with the body yields switched off, so a body leaves only its meat. A second scene
 has a looter at a body that holds hide and bone: what it takes is in its bag and does not rot."""
