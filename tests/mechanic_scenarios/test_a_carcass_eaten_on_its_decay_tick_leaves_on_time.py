@@ -69,7 +69,7 @@ def test_a_part_taken_carcass_leaves_on_its_decay_tick():
 
     after = run.treatment.final_state
     assert after.corpses == {}
-    left = [(g.item_id, g.quantity) for g in after.ground_items.values()]
+    assert next(e for e in after.entities.values() if e.kind == "wolf").biological.hunger < 90.0, "the wolf had its meal"
     assert (_held(after, "human", "raw_meat"), _held(after, "human", "wood")) == (MEAT, 0), "the looter's one free slot takes the food"
     assert [(g.item_id, g.quantity) for g in after.ground_items.values()] == [("wood", 20)], "the rest lies where the body was, once"
     assert set(run.control.final_state.corpses) == {EATEN, LOOTED}

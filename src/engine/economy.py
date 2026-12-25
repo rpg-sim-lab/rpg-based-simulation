@@ -7,10 +7,9 @@ from dataclasses import dataclass, fields, replace
 from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolver
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
-from src.core.state import IntentResult, ItemStack
+from src.core.state import CorpseState, IntentResult, ItemStack
 from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate
 from src.core.inventory import InventoryService
-from src.core.state import CorpseState
 from src.core.treasury import apply_transfer
 from src.engine.carcass import RAW_MEAT_ITEM
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
