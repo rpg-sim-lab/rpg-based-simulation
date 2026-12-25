@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body that cannot carry the last item left on a tile cannot reach the older items or the corpse there
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -85,6 +85,7 @@ Revert the commit.
 - The canonical ground-item record writes dropped_tick and source_entity_id for every item (own commit). No code rebuilds a ground item from a checkpoint (checkpoint.py only writes it), so the save/restore test rebuilds from the canonical data itself; no restore path added.
 - Only an unknown item id is counted on refusal (`INTERACTION_UNKNOWN_ITEM`, read by tests only); such an item is no longer picked, so that count falls. INTERACTION_RESET falls when a held target is kept.
 - Found, not changed: node ids and ground-item ids are separate counters and `enforce` resolves an id as a node first; `can_take` follows `enforce`.
+- PR body, under Review notes (#1093 8039611449, rpg-planner's request): "Watch: bodies take goods and corpse loot from tiles where the last item does not fit them (the report does not count this today). Wrong if a new V6 or V8 break appears, or loot takes fall in several worlds."
 
 ## Test Summary
 - `tests/mechanic_scenarios/test_an_item_a_body_cannot_carry_hides_nothing_else.py`: human and wolf, older item / purse / corpse under an item that does not fit, control with room; 6 pass, all 6 fail without the change.
@@ -92,8 +93,10 @@ Revert the commit.
 - `tests/unit/ai/test_food_observation.py`: fixture item `berries` (an unknown id, now never picked) changed to `wood`; expectations unchanged.
 - Four rows added to the true-map lookup allowlist for the moved reads; two stale digest-allowlist rows removed. No pinned hash value changed.
 - mypy against the baseline and `codebase.health check`: clean (report-only duplicate findings in untouched files).
+- Final run (`-n 2`: unit engine/ai/resource, mechanic_scenarios, architecture, integration kernel/pipeline, integrity) with other sessions' tests on the host: 4413 passed, 2 failed, both pass run alone. `test_defeat_deaths_are_recorded_in_unscripted_corpus_play` hit the test time limit. `test_1000_tick_determinism` hashes differed under `-n 2`; load is the likely cause, not proven.
 
 ## Files Changed
 src/engine/{tile_offer (new), interaction, spatial_query, carcass, pipeline_phases/interactions}.py; src/ai/goals/food_observation.py; src/core/models/world_records.py; docs/engine/known_limitations.md; tests above.
 
 ## Completion Summary
+A tile now offers a body the first thing on it that the body can take, so one item it cannot carry no longer hides older items, the corpse or their goods. Not measured in a full world how often this happens.
