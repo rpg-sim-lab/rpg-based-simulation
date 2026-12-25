@@ -117,4 +117,3 @@ Host job q618 on `a586715a8` (serial, 2 GB), rc 0:
 ## Completion Summary
 Neither 500-tick run ever checked anything: no compiled world can teach a recipe (q607). Both are deleted. One real-kernel test on a
 hand-built smithy tile checks that the recipes gained are the ones reported and that the live registry knows them. No `src/` change.
-
