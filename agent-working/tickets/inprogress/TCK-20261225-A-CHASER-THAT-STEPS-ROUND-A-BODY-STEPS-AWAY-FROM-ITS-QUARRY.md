@@ -45,8 +45,8 @@ Ruled by rpg-planner (2026-12-25): found in the scored-brain trace (step 21) and
 - The ring order of the way-round and the reroute rung.
 
 ## Acceptance Criteria
-- A chaser blocked by a body beside its quarry, with a free tile beside the quarry, strikes within 30 ticks in a world with no town, for both kinds. It fails on main's `src/`.
-- With a second hostile beside that free tile, the chaser takes the other tile.
+- A chaser blocked by a body beside its quarry, with a free tile beside the quarry, strikes within 30 ticks in a world with no town, for both kinds. It fails on main's `src/`. Met (executed, q585 on 692b30f16: both kinds pass on head and are red with main's `src/`).
+- With a second hostile beside that free tile, the chaser takes the other tile. PENDING-Q589.
 
 ## Related Tickets
 - TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET (added the quarry to the movement phase)
@@ -80,16 +80,27 @@ The sidestep sorts the two tiles by hostiles beside each, before distance. The t
 Revert the commit. No stored state or data changes.
 
 ## Implementation Notes
-`_oscillation_replan` now takes a `StepQuery` instead of its three parts. The parity ledger is updated once per milestone.
+`Quarry` carries the quarry's id and `StepQuery` carries it to the sidestep sort, which leaves that one body out of the hostile count. `_oscillation_replan` now takes a `StepQuery` instead of its three parts. No kind or world case.
+
+The scenario stands its town far off, as a world without one is not supported. The second-hostile rows read the first step, which takes more than one tick (48b6e9231). The divergence entry and the parity ledger wait for the milestone (#1093 8024911069).
 
 ## Test Summary
-Not run: no pytest was run by the author. Static only: `codebase.health check` rc 0; `lint-imports` 17 kept, 0 broken. Host kit: `rpg-measure/scored-brain-switch/run_chaser_v1.sh`.
+Result: q589 on 48b6e9231: PENDING-Q589
+
+- Executed, q580 on a11c421b7: `tests/unit/engine` 2670 passed, 3 skipped; mypy no new errors (`src/` unchanged since).
+- Executed, q585 on 692b30f16: both blocked-chaser rows pass on head and are red with main's `src/` (the chaser swings between two tiles, no strike in 30 ticks). mypy no new errors.
+- Executed, q585: the two second-hostile rows were red on head because the test read after 1 tick; fixed in 48b6e9231.
+- Executed at the merge with main 0fc9a4713: `codebase.health check` and `lint-imports` (no pytest).
+
+Known gap: no scenario or unit run on the merge with main 0fc9a4713; CI is the first. SimQ pillar movement was not measured.
 
 ## Files Changed
 - src/engine/movement.py, src/engine/closing_step.py
 - tests/mechanic_scenarios/test_a_chaser_steps_round_a_body_toward_its_quarry.py
 - tests/unit/engine/test_closing_bodies_meet.py (the expected quarry carries its id)
-- docs/mechanics/02_combat_laws.md, docs/combat/combat_movement_overhaul_spec.md, docs/engine/known_limitations.md, docs/guidelines/intentional_divergences.md
+- docs/mechanics/02_combat_laws.md, docs/combat/combat_movement_overhaul_spec.md, docs/engine/known_limitations.md
 
 ## Completion Summary
-Open: the host run.
+A chaser that steps round a body no longer counts its own quarry as a hostile to move away from, so it steps beside the quarry and strikes. Blocked-chaser rows executed green (q585); second-hostile rows PENDING-Q589.
+
+Limit (docs/engine/known_limitations.md, section 4): a walk that loops can still file a congestion blocker and suspend the fight it belongs to.
