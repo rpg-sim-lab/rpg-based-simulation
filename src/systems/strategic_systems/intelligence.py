@@ -104,7 +104,7 @@ from src.engine.policy import GovernorPolicy
 from src.core.strategic import (
     LeadState, LeadCertainty,
     ProjectState, ProjectStatus, ObjectiveState, ObjectiveStatus,
-    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction, is_rest_here
+    CognitionProfile, ProjectKind, GoalKind, ObjectiveKind, has_project_capacity, restart_clear_window, suspend_record, expire_suspended, end_record, typed_completion, ProjectEnd, blocker_timeout_suppression, with_live_current_score, ended_blocker_stamps, gives_direction, is_rest_here, live_current_score, LiveScore
 )
 from src.systems.strategic_systems.blocker_lifecycle import consume_giveup_records, generate_crafting_blockers, infer_blockers, reinferred_blockers_update, resolve_blockers, service_refusal_blockers
 from src.core.lodging_rules import is_lodged, is_lodged_stayer
@@ -1007,15 +1007,14 @@ class StrategicIntelligenceSystem:
         )
 
     @staticmethod
-    def evaluate_strategic_intent(
-        state: AuthoritativeState,
-        entity: EntityState,
-        force: bool = False,
-        cadence: SystemCadence | None = None
-    ) -> StrategicUpdate:
-        """
-        Produce a collection of strategic intent updates for the next tick.
-        """
+    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, cadence: SystemCadence | None = None) -> StrategicUpdate:
+        """The next tick's strategic intent, with the current goal project's live score on whatever the pass returns."""
+        scored: List[LiveScore] = []
+        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, cadence, scored)
+        return update.with_project_score(live_current_score(entity, scored))
+
+    @staticmethod
+    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, cadence: SystemCadence | None, scored: List[LiveScore]) -> StrategicUpdate:
         # Phase 5: Bounded frequency and early exit (Hardening)
         if not entity.lifecycle.active or not entity.combat.alive:
             return StrategicUpdate()
@@ -1324,6 +1323,7 @@ class StrategicIntelligenceSystem:
                     )]
 
         modified_scores = _rank_tier5_candidates(entity, state, all_scores)
+        scored.extend(modified_scores)
         
         best_candidate = None
         for g_score in modified_scores:

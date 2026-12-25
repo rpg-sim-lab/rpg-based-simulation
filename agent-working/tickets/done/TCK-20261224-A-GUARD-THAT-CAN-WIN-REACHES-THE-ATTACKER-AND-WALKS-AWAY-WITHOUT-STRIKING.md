@@ -43,11 +43,12 @@ Found by rpg-implementer-ubuntu-3 in a staged kernel scene on main's code and re
    - One shared answer for FOUR readers: the relation, the attack permission, the goal's own test that the holder is hostile to the reported attacker, and the test that drops a report on arrival when the source is not hostile. The last two read the faction verdict, so today a faction at peace with animals never answers a wolf that bit one of its people. It must: peace protects a victim, not an attacker.
    - The new reason does not hide WARY or THREATENING. A body that judges it can win strikes before it leaves, even when the attacker threatens it (rpg-planner and rpg-designer, 2026-12-24, wording inside the owner's answer; no owner question). A deer that cannot win still flees.
    - LIMIT until slice 2 of the scored brain: a body that judges it cannot win gets no target from this reason, whatever the attacker's kind. The rule itself allows a defender to weigh standing (AGENCY-07), so this is a limit of the code, not of the rule. The same change writes it in the Bible's limits.
+   - The four readers share the REASON. "Can win" decides only whether the holder gets a target; the attack permission does not ask it. Unit test: the holder cannot win, no recent hit, neither hunts the other: permission is true both ways, and neither gets a target.
    - The reason is a relation of its own, not the faction one.
    - Extra controls: a wolf at the place of a report that names nobody is left alone; packmates do not turn on a wolf that bites a spider; a guard strikes for a merchant.
    - Disclose: a defender's kill of a wolf is not a feeding kill and counts toward trauma; wild kinds have no defend weight, so a pack defends only against an attacker it already perceives. Ordinary wolves keep away from a healthy person, because a tie counts as "cannot win".
    - Further scenario rows: a guard of a faction at peace with animals strikes the wolf that bit its own; a body the attacker threatens and that cannot win still flees.
-5. The plan (rpg-implementer-ubuntu-3, local d42ba9d12) is agreed by rpg-planner-ubuntu and rpg-planner on these terms. Code starts once the rule text is on main and rpg-designer has checked the plan.
+5. The plan (rpg-implementer-ubuntu-3, local f33f3d0c7) is agreed by rpg-planner-ubuntu, rpg-planner and rpg-designer on these terms. The rule text is on main (#1307, 1b94509f2), so the code may start. The strict xfail comes to main together with the fix.
 
 ## Out of Scope
 - A defender counting its companions, and an attacker the guard judges stronger (TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK).
