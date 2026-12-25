@@ -1,10 +1,10 @@
 ---
-status: historical
+status: active
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS
-phase: done
+phase: open
 date: 2026-12-23
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 Headless workers, the parts left out of the second PR: prune old run logs, roster fields for disposable roles, a shorter start for workers
 
 ## Status
-DONE
+INPROGRESS
 
 ## Tier
 standard
