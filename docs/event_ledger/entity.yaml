@@ -192,6 +192,13 @@
   event_types: []
   notes: "TCK-20260913-NO-MECHANISM-RECORDS-PER-ENEMY-KIND-DANGER added this field: what a decisive encounter teaches a body about a species' danger. No event reports a learned rating, a disclosed gap; the ratings are listed in the entity detail view. A rating event is out of this ticket's scope."
 
+- id: ENTITY-027
+  mutation_source: "EntityUpdate.xp_credits (Tuple[XpCredit, ...])"
+  status: silent
+  evidence: "grep -rn \"xp_credits\" src/ outside src/core/updates.py and src/engine/ -- the only reader is src/observability/cause_record.py; no event reads or emits on it. Written by src/engine/economy.py (one note per accepted transfer that gave XP), stripped from raw workers by src/engine/pipeline_phases/trust.py, applied to no state."
+  event_types: []
+  notes: "TCK-20261225-THE-RECORDS-SHOW-EACH-BODYS-LEVEL-AND-WHERE-ITS-XP-CAME-FROM added this field: a per-tick note of each accepted transfer's XP and its source, kept only so the cause record can say where XP came from (the resolved transfers are cleared before the recorder runs). No rule reads it and no event reports it; the XP itself is observed through the IdentityUpdate and reward paths."
+
 # Excluded from this audit (docs/core/update_intents.md's own framing):
 # - EntityUpdate.intent_results: explicitly non-durable feedback, "not applied to durable state."
 # - EntityUpdate.property_updates: generic catch-all, too broad to classify as observed/silent.

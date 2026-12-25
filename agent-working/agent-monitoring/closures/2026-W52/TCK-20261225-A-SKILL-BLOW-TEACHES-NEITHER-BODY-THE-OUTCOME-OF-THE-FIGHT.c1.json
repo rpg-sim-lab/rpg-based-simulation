@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0fc9a4713e979cd248f00610ee9f2f4ae9a60aed",
+  "close_ts": "2026-12-25T05:49:56Z",
+  "closure_id": "TCK-20261225-A-SKILL-BLOW-TEACHES-NEITHER-BODY-THE-OUTCOME-OF-THE-FIGHT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-SKILL-BLOW-TEACHES-NEITHER-BODY-THE-OUTCOME-OF-THE-FIGHT",
+    "claude-TCK-20261225-A-SKILL-BLOW-TEACHES-NEITHER-BODY-THE-OUTCOME-OF-THE-FIGHT-1798177791884"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-SKILL-BLOW-TEACHES-NEITHER-BODY-THE-OUTCOME-OF-THE-FIGHT",
+  "tier": "standard",
+  "writer": "hand"
+}

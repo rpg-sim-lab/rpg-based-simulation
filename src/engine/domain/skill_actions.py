@@ -7,6 +7,7 @@ from src.core.updates import (
     EntityUpdate, NavigationUpdate, IdentityUpdate, 
     LifecycleUpdate, StaminaUpdate
 )
+from src.domains.combat_engagement.learning_outcome import with_fight_learning
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -84,12 +85,12 @@ class SkillActions:
              )}
 
         # 5. Resolve
-        skill_dmg = SkillScalingService.calculate_skill_damage(
+        skill_atk = SkillScalingService.calculate_skill_damage(
             skill.power, skill.category.name, entity.attributes, base_atk=entity.combat.atk
         )
         
         combat_up = CombatResolutionSystem.resolve_skill_usage(
-            entity, target, context, skill_dmg
+            entity, target, context, skill_atk
         )
         
         if combat_up.outcome_kind == "REJECTED":
@@ -123,4 +124,4 @@ class SkillActions:
             equipment=combat_up.equipment_upd,
         )
         
-        return {entity.id: attacker_up, target.id: defender_up}
+        return with_fight_learning(entity, target, {entity.id: attacker_up, target.id: defender_up}, current_tick, context)

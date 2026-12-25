@@ -205,7 +205,7 @@ class TrustBoundaryPhase:
                 biological=None,
                 combat=None,
                 # The fight record (levelling step 2) and what a fight taught are written only from blows FightRecordPhase routes.
-                fight_blows=(), learned_set=(),
+                fight_blows=(), learned_set=(), xp_credits=(),
                 fight_record_clear=False,
 
                 # Direct final position mutation is not trusted. Workers may
