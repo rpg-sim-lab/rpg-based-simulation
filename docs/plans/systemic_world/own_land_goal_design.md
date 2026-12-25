@@ -108,7 +108,7 @@ Townspeople keep their values: guard 1.0, hero 0.8, blacksmith 0.3, worker, merc
 | cave_spider, swamp_troll, wild_small_plant_eater | 0.0 | lives alone, or only flees |
 
 0.0 is written down, not left out: a missing value is refused at load. An animal's own side is its own kind, as already told to the owner, not every wild animal.
-**Reading the size:** the value multiplies a wish to fight of about 60 to 80, and distance can halve it. With 0.3 a body comes only from close by; with 0.8 it comes from the edge of hearing.
+**Reading the size** (from the source, for a typical rested body, its own faction, a foe it can beat): 0.1 never answers; 0.3 answers up to about 13 tiles; 0.4 and more answers as far as the body hears (spider 8 tiles, most kinds 16, goblin 18, wolf 19). Against a foe it judges unbeatable: 0.3 never, 0.4 only beside it, 0.5 up to 8 tiles, 0.6 up to 13, 0.7 up to 17, 0.8 and more always. rpg-designer keeps the table with these reaches.
 Own PR after the scored brain, not in the same daily run as the intruders.
 
 ## Watch in the daily runs
