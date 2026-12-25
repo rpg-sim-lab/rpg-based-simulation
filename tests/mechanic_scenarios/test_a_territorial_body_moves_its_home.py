@@ -194,19 +194,28 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
 
 
 def test_danger_on_the_rounds_is_answered():
-    """A wolf on its way round its land is struck by the goblin warlord beside it (the two typed records a landed hit writes); in the control the warlord stands there and has not struck."""
+    """A wolf on its way round its land is struck by the goblin warlord beside it (the two typed records a landed hit writes); in the control the warlord comes to stand there and has not struck."""
     def walk(struck):
         world = compile_world(WORLD, SEED)
         wolf = _wolves(world)[0]
         spot = _away(wolf, world)
         wolf = _put(wolf, spot, fed_tick=world.tick)
+
+        def on_rounds(s):
+            project = s.entities[wolf.id].strategic.projects.get(s.entities[wolf.id].strategic.current_project_id or "")
+            return project is not None and project.kind == GoalKind.OWN_LAND
+
+        walking = run_scenario(_bare(world, wolf), ticks=20, seed=SEED, observe=lambda s: s, until=on_rounds).observed
+        assert on_rounds(walking), "the wolf is on its rounds before anything happens to it"
+        wolf = walking.entities[wolf.id]
+        spot = wolf.navigation.position
         enemy = _of_archetype(world, "goblin_warlord")
         enemy = replace(enemy, navigation=replace(enemy.navigation, position=(spot[0] + 1.0, spot[1]), target=None))
         if struck:
-            record = FightRecord((FightOpponent(enemy.id, 1, None, taken=8),), started_tick=world.tick, last_blow_tick=world.tick, own_level=1, own_band=None)
-            wolf = replace(wolf, combat=replace(wolf.combat, hp=wolf.combat.hp - 8, last_attacker_id=enemy.id, last_hit_tick=world.tick, last_hit_damage=8,
+            record = FightRecord((FightOpponent(enemy.id, 1, None, taken=8),), started_tick=walking.tick, last_blow_tick=walking.tick, own_level=1, own_band=None)
+            wolf = replace(wolf, combat=replace(wolf.combat, hp=wolf.combat.hp - 8, last_attacker_id=enemy.id, last_hit_tick=walking.tick, last_hit_damage=8,
                                                 last_hit_attackers=(enemy.id,), last_hit_damages=(8,), fight_record=record))
-        state = _bare(world, wolf, enemy)
+        state = replace(walking, entities={wolf.id: wolf, enemy.id: enemy})
 
         def read(s):
             body = s.entities[wolf.id]

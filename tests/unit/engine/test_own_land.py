@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 import yaml
 
-from src.ai.goals import own_land_scorer
 from src.ai.goals.live_record_route import retarget_search_objective
 from src.ai.goals.own_land_scorer import OwnLandScorer
 from src.content.own_land_settings import OWN_LAND_SETTINGS_FILE, OwnLandSettingsError, own_land_settings
@@ -19,7 +18,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
 from src.core.movement_modes import MovementMode
 from src.core.navigation_component import with_home_given
-from src.core.navigation_purpose import purpose_of
+from src.core.navigation_purpose import objective_walk_purpose, purpose_of
 from src.core.state import AuthoritativeState, ItemStack, RegionState
 from src.core.strategic import OWN_LAND_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus, end_record
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
@@ -31,6 +30,7 @@ from src.engine.patches import NavigationPatch
 from src.strategy.destination_suppression import propose_target
 from src.systems.strategic_systems.intelligence import _completed
 from src.systems.world_systems.generator import EntityGenerator
+from tests.unit.strategic.experience_fixture import refuse
 
 REAL = Path("data/content")
 FILE = "living/own_land.yaml"
@@ -251,11 +251,15 @@ def test_a_body_without_a_land_bids_nothing():
     assert _score(_body(home=None)).utility == 0.0
 
 
-def test_a_given_up_point_is_skipped_and_the_next_aim_is_taken(monkeypatch):
+def _having_given_up(body, point):
+    """``body`` remembering that a walk of its rounds to ``point`` failed."""
+    return refuse(body, (int(point[0]), int(point[1])), purpose=objective_walk_purpose(GoalKind.OWN_LAND), until=LATE + 10_000)
+
+
+def test_a_given_up_point_is_skipped_and_the_next_aim_is_taken():
     body = _body()
     first, second = own_land.aim_point(body, LATE), own_land.aim_point(body, LATE + 300)
-    monkeypatch.setattr(own_land_scorer, "propose_target", lambda entity, point, tick, purpose: None if point == first else point)
-    assert _score(body).target_pos == second
+    assert _score(_having_given_up(body, first)).target_pos == second
 
 
 def test_a_moved_aim_follows_on_the_same_record():
@@ -304,11 +308,10 @@ def test_a_body_off_its_land_is_not_called_back_before_the_next_period():
     assert _score(fed, tick=LATE + 300).utility > 0.0
 
 
-def test_a_substituted_point_reached_ends_the_period_too(monkeypatch):
+def test_a_substituted_point_reached_ends_the_period_and_does_not_reopen_the_given_up_one():
     home = _body()
     first, second = own_land.aim_point(home, LATE), own_land.aim_point(home, LATE + 300)
-    monkeypatch.setattr(own_land_scorer, "propose_target", lambda entity, point, tick, purpose: None if point == first else point)
-    assert _score(_walked(home, second, ended_tick=LATE + 20), tick=LATE + 40).utility == 0.0
+    assert _score(_having_given_up(_walked(home, second, ended_tick=LATE + 20), first), tick=LATE + 40).utility == 0.0
 
 
 def test_an_arrival_does_not_give_up_or_block_the_point():

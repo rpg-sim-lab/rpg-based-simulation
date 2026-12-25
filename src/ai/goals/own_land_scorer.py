@@ -6,8 +6,7 @@ from typing import Optional, Tuple
 from src.ai.goals.base import GoalScore, GoalScorer
 from src.content.own_land_settings import own_land_settings
 from src.core.arrival import has_arrived
-from src.core.movement_modes import MovementMode
-from src.core.navigation_purpose import purpose_of
+from src.core.navigation_purpose import objective_walk_purpose
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import OWN_LAND_TARGET_ID, GoalKind, ObjectiveKind
 from src.engine.legality import LegalityServiceV2
@@ -18,7 +17,7 @@ from src.strategy.destination_suppression import propose_target
 def _usable_aim(body: EntityState, state: AuthoritativeState) -> Optional[Tuple[float, float]]:
     """The first point of the rounds, from this period's on, the body can stand on and has not given up on; None when it has none."""
     settings = own_land_settings()
-    purpose = purpose_of(body, None, MovementMode.WANDER)
+    purpose = objective_walk_purpose(GoalKind.OWN_LAND)   # the walk's, whatever project is current: a give-up of this walk is filed under it
     for ahead in range(settings.rounds_points):
         point = aim_point(body, state.tick + ahead * settings.point_period_ticks)
         if point is None:

@@ -78,6 +78,8 @@ Revert the merge commit.
 
 ## Implementation Notes
 
+**Fixed after review.** The scorer asked whether a point was open with the current project's purpose, so a point the walk had given up on read open between rounds; it now asks with the walk's own.
+
 **Found while testing: what a body does about a call depends on whether it hears it or sees the attacker.** A grown pup that only hears the cry does not know who
 attacks and goes to look; one that sees the attacker weighs its strength and, against a stronger one, does not go. The rule is the same before and after this change.
 The rounds change where a young body stands when it grows up, so they change what it knows, not whether it cares. A round cannot be wholly out of sight and inside
@@ -139,4 +141,5 @@ Known limits (also in the PR body):
 - A body whose known node no longer exists spent about 580 ticks on resolve_blocker (for the known-places work).
 - A fed wolf later takes up gathering stone and blocks on it (TCK-20261019-MEAT-ONLY-BODIES-GATHER-NON-FOOD-NODES-GATHER-CAPABILITY-IS-NOT-DECLARED).
 - Ended records after one game day, 10 bodies with a land: arrived records per living body median 3, most 5 (measured on an earlier head of this branch).
-- Watch: a save read by an older loader drops home_fed_tick; revert is the merge commit.
+- An arrived record is kept for the body's life, up to eight a game day: about 240 per wolf in 30 days (TCK-20261020-TERMINAL-PROJECTS-ARE-RECORDS-WITH-NO-RETENTION-BOUND).
+- An old save loads (home_fed_tick filled as none); loading a newer save with older code was not tested. Revert is the merge commit.
