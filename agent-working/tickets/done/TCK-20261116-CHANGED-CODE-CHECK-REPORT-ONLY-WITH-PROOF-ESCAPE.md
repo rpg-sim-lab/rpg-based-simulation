@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-CHANGED-CODE-CHECK-REPORT-ONLY-WITH-PROOF-ESCAPE
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, governance]
 ---
@@ -15,7 +15,18 @@ tags: [ai, governance]
 The mechanism changed-code check runs report-only in CI, and a 'no behaviour change' claim for `implemented_by` code must carry proof.
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+A report-only check that was never started. It changes nothing that speeds work up and nobody waits for it, so it falls under the process freeze (#1093 7836193209).
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261116-CHANGED-CODE-CHECK-REPORT-ONLY-WITH-PROOF-ESCAPE: close, retired
+```
 
 ## Tier
 standard
@@ -69,13 +80,13 @@ Docs-truth track of the SDLC plan (`docs/plans/agent_infrastructure/AI_FIRST_SDL
 - Order: after the citation resolver has run clean.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. A report-only check that was never started.
