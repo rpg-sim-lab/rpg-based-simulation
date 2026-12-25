@@ -83,9 +83,17 @@ Four small additions to the existing headless commands.
 Revert the commit.
 
 ## Implementation Notes
+Run 1 (build). All six items built.
+- 1: `tools/sessions/headless_prune.py`, command `prune-logs`. A closed run whose status is `stalled` (timed out) is also kept: the plan says never a stalled run. Such logs are never pruned. No real `--apply` was run.
+- 2: `lifetime` and `phases` in `roster.py`, checked in `validate.py` against `registries/headless/limits.yaml`. No role has them.
+- 3: `session_start_hook.py`. The graphify link is still made for a worker; only its line is left out. A worker also keeps the second-live-holder and bindings-history notes (binding result).
+- 3, **AC3 not met: the before/after token numbers were not measured.** The one-off measurement command was refused (don't-ask mode) and was not retried in another form. A test shows only that the worker text is shorter. Whoever may run it: call `build_context` twice on a temporary state root with the same payload, once with an unknown `HEADLESS_RUN_ID` (the old full text) and once with a known one; tokens are characters / 4.
+- 4: `wait --through-quiet`. 5: worker rule text. 6: the pack reads `stored_artifacts/` then `staging_artifacts/`.
 
 ## Test Summary
+Light script, single files, all passing on the last run of each: `test_session_headless_{prune,runs,worker,end}.py`, `test_session_start_{worker,actionable,compact,handover_hook}.py`, `test_session_resolve_and_hook.py`, `test_session_roster.py`, `test_session_cards.py`, `test_session_agent_generator.py`, `test_agent_working_paths_guard.py`. Not run: ruff (no allow rule). The full test job is asked for after this commit.
 
 ## Files Changed
+`tools/sessions/`: `headless_prune.py` (new), `headless_cli.py`, `headless_worker.py`, `session_start_hook.py`, `roster.py`, `validate.py`. `tests/tools/`: `test_session_headless_prune.py` (new), `test_session_start_worker.py` (new), `test_session_headless_runs.py`, `test_session_roster.py`. `docs/guides/cross_session_messages.md`.
 
 ## Completion Summary

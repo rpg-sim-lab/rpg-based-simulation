@@ -48,3 +48,7 @@ One commit for items 1 and 4, one for 2, one for 3, one for 5, 6 and the guide. 
 
 ## Revert
 Revert the PR. Pruned logs do not come back; run records stay.
+
+## Departures (build run)
+- Item 1: a closed run with status `stalled` is kept too, the narrower reading of "never touch a stalled run".
+- Item 3: the before/after measurement was not made. The measurement command was refused and was not retried in another form; it is still owed.
