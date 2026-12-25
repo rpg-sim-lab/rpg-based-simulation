@@ -1,0 +1,27 @@
+== 2026-12-25T09:29:29Z rule as Grafana loaded it
+DiskWillFillIn24h for 30m noData OK
+predict_linear(node_filesystem_avail_bytes{mountpoint=~"^(/|/data)$"}[6h], 86400) and (100 * node_filesystem_avail_bytes{mountpoint=~"^(/|/data)$"} / node_filesystem_size_bytes{mountpoint=~"^(/|/data)$"} < 25)
+state inactive health ok ''
+== 2026-12-25T09:29:29Z free percent
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 20.7930818257541
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 19.837163807698204
+== 2026-12-25T09:29:29Z unguarded
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 10512074663.049044
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 18680239083.882748
+== 2026-12-25T09:29:29Z guarded at 25 (the rule)
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 10512074540.366858
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 18680238411.284164
+== 2026-12-25T09:29:29Z negative control, bound 10
+== 2026-12-25T09:29:29Z positive control, bound 101 (every mount passes the guard)
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 10512074299.720634
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 18680237091.95776
+== 2026-12-25T09:29:29Z synthetic falling series: predict_linear below 0, unguarded
+{} -85400804000.0002
+== 2026-12-25T09:29:29Z same, guarded by /data's live free percent (kept only if it is under 25)
+{} -85400828999.99986
+== 2026-12-25T09:29:29Z lowest unguarded value over the run
+{'device': '/dev/sda2', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/'} 10497705081.573166
+{'device': '/dev/sdb1', 'fstype': 'ext4', 'instance': 'node-exporter:9100', 'job': 'node-exporter', 'mountpoint': '/data'} 1135745005.3414688
+== 2026-12-25T09:29:29Z oldest node_filesystem sample kept (15 d range, 180 s step)
+/ first 2026-12-25T08:53:29Z last 2026-12-25T09:29:29Z points 5
+/data first 2026-12-25T08:53:29Z last 2026-12-25T09:29:29Z points 5

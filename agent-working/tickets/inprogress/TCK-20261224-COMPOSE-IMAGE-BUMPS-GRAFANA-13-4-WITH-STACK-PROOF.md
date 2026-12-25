@@ -319,6 +319,14 @@ Removed by id, one `docker image rm` each, none tagged or used by a container. `
 | `1b4e4438faca` | prom/node-exporter | 41 MB | 28 MB | v1.12.1 (7f2b87b37); main pins v1.13.1 |
 | `f5f903fbe775` | oliver006/redis_exporter | 15.9 MB | 11 MB | v1.97.0 (image label; 4226f3bfc); main pins v1.99.0 |
 
+### Release notes re-read (implementer, 2026-12-25, through a web-fetch subagent)
+- redis 8.12.1: TLS handshake fix only. 8.12.2: security (Lua SCRIPT DEBUG, Sentinel config, ACL revoked-user commands, Vector Sets). No format or config change. Agrees with the pre-read.
+- grafana 13.4.0: the upgrade guide adds `annotation.alert_uid` and an index; no file-provisioning change. It did not show the pre-read's dropped `alertId` query parameter, and the full CHANGELOG.md was not read (`docker/grafana` has no `alertId`, per the pre-read).
+- alloy 1.23.0: breaking changes only in components we do not use. Some `loki.process` stages moved to a new validator; our stage.json and stage.labels ran in run 2.
+
+### Run outcome (2026-12-25; the record is still to be written)
+Run 1 (08:52-08:56Z) stopped red at check 5: the kit lacked the JSON probe. Run 2 (09:26:17-09:41:42Z) passed checks 1-9; step 10 removed the seven ids. Evidence: stored_artifacts/.../run-2026-12-25/ (run 2 under run2/).
+
 ## Test Summary
 
 ## Files Changed
