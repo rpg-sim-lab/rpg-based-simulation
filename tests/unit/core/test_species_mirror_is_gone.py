@@ -16,7 +16,7 @@ SRC = Path(__file__).resolve().parents[3] / "src"
 
 # (file relative to src, why it is not the mirror). The event payload key carries the VALUE `species_of(entity)`; it is an output field, not an entity property.
 ALLOWED_KEY_SITES = {
-    "observability/event_shapers.py": "combat participant snapshot payload field; its value is species_of(entity)",
+    "observability/hit_events.py": "combat participant snapshot payload field; its value is species_of(entity)",
 }
 
 

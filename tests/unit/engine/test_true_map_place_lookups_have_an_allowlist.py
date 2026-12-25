@@ -96,6 +96,9 @@ ALLOWLIST = {
     ('src/engine/executor.py', '_readonly_state_view', 'resource_nodes'): 'INFRA',
     ('src/engine/executor.py', '_readonly_state_view', 'town_tiles'): 'INFRA',
     ('src/engine/interaction.py', 'InteractionSystem.enforce', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/interaction.py', 'InteractionSystem.can_take', 'corpses'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/interaction.py', 'InteractionSystem.can_take', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
+    ('src/engine/tile_offer.py', 'held_on_tile', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/interaction.py', 'InteractionSystem.enforce', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/known_places.py', '_earn_door', 'buildings'): 'ARRIVAL_OR_ACTION',   # the door verdict: the errand's building read on arrival (S2b-i review fix 2)
     ('src/engine/known_places.py', '_earn_door', 'resource_nodes'): 'ARRIVAL_OR_ACTION',   # a node id wins over a building id, as the resolver reads the objective's target
@@ -166,6 +169,7 @@ ALLOWLIST = {
     ('src/observability/tick_facts.py', 'items_that_left', 'corpses'): 'OBSERVER',
     ('src/ai/goals/food_observation.py', '_objective_corpse', 'corpses'): 'OBSERVER',
     ('src/ai/goals/food_observation.py', 'hunger_corpse_target', 'corpses'): 'OBSERVER',
+    ('src/ai/goals/food_observation.py', 'loot_refusal', 'corpses'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._ate_by', 'buildings'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._ate_by', 'resource_nodes'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._corpse_source', 'corpses'): 'OBSERVER',
