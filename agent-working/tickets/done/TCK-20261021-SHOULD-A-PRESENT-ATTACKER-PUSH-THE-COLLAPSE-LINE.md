@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261021-SHOULD-A-PRESENT-ATTACKER-PUSH-THE-COLLAPSE-LINE
-phase: open
+phase: done
 date: 2026-10-21
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Owner question after v1: should a present attacker push an exhausted subject's collapse line? (D41 collapse is ordered before panic)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -73,12 +73,17 @@ Note: the debt was at 100.0 from at least t2036 (when it first crossed 98 is not
 - None beyond the owner question.
 
 ## Implementation Notes
+No source change: the collapse gate is already the first gate after legality in the tactical pass. Ruling recorded as owner decision memo row 100.
 
 ## Test Summary
+`tests/mechanic_scenarios/test_sleep_debt_collapse.py`, 7 passed: at the collapse line a body beside a hostile that has just struck it collapses (person, wolf); just below the line the same scene does not collapse.
 
 ## Files Changed
+- tests/mechanic_scenarios/test_sleep_debt_collapse.py
+- docs/plans/systemic_world/owner_decision_memo.md (row 100)
 
 ## Completion Summary
+Closed on the owner's ruling (#1093 8067514804): exhaustion wins over a present attacker. A test now holds it. Limit: the test calls one tactical pass directly, not a kernel run; a body holding an ATTACK that bypasses the pass is not covered (it belongs to the disengage ticket named above).
 
 ## Ruling 2026-12-25
 No; exhaustion wins over a present attacker. (Owner, #1093 8067514804.)
