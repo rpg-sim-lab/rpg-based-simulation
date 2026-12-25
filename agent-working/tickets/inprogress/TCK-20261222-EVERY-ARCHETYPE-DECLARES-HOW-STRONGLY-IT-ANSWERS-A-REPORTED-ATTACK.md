@@ -45,7 +45,7 @@ Filed by rpg-planner on rpg-designer's ruling T3 (2026-12-22). Town defence step
 
 ## Acceptance Criteria
 - [ ] The owner has accepted the values. They make raiders reinforce each other, so this is an owner ask via the lead before any code.
-- [ ] Every archetype declares a weight, and a load check or test refuses a missing one.
+- [x] Every archetype declares a weight, and a load check or test refuses a missing one.
 - [ ] A scenario shows a raider answering an attack on its own faction; a control with weight 0 does not.
 - [ ] The PR lists the values and their reach in tiles; the effect on town and raider deaths is read from the daily batch on main after the merge (rpg-planner, #1093 8024911069).
 
@@ -57,6 +57,8 @@ Filed by rpg-planner on rpg-designer's ruling T3 (2026-12-22). Town defence step
 - docs/mechanics/07_social_political_dynamics.md
 
 ## Related Stored Artifacts
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/plan.md
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/design_fit_reply.md
 
 ## Related Code Areas
 - data/content/entities/entity_archetypes.yaml
@@ -80,27 +82,33 @@ Revert the PR; the undeclared archetypes go back to 0.
 ## Implementation Notes
 - Plan steps 1 and 2 only. Step 1: 24 `defend_weight` lines added in `entity_archetypes.yaml`; the six town values are untouched.
 - Step 2: the schema field is required, and `_schema_error_text` raises the new `DefendWeightError` (`src/content/repository.py`) for a missing or null value, following `SenseProfileError`. Six fixture records in four test files gained `defend_weight: 0.0`.
-- Not done: step 3 (raider scenario), step 4 (docs). Step 5 (full-world runs) is dropped by rpg-planner.
+- Step 3: `tests/mechanic_scenarios/test_a_raider_answers_for_its_own.py`, a goblin raider and a wolf at their shipped weights, each with a weight-0 control. It runs through `tests/helpers/scenario.py` and asserts the answer and the closest approach, not only the adopted objective.
+- Step 4: Bible ch04 section 14 limits updated. No parity ledger edit (STRAT-380 at the milestone). Step 5 (full-world runs) is dropped by rpg-planner.
+- The Out of Scope line on `town_council` and `forest_wardens` was checked against `faction_relationships.yaml` and is correct as written.
+- Added rule (the help value scales the engage motive when the only reason is that the body struck the holder's own side; design fit: `design_fit_reply.md`): NOT BUILT, stopped on its condition 5f. These arrival paths give no `archetype_id`, so 0-for-no-archetype would stop those bodies defending their own kind: `EntityGenerator.spawn_hero`, `spawn_monster` (live in `world/creature_territory.py`, `world/boss.py`, `world/calamity.py`), `spawn_magical_demonic_entity` and `spawn_goblin` (`src/systems/world_systems/generator.py`); compiled populations whose `compile_context.json` entry has no archetype (`pop_*`, `trading_pop_0`); the classic compile with no context. Births (`build_newborn`, `newborn_archetype`) and risen bodies do give one.
 - Disclosed: bodies spawned during play carry no `archetype_id`, so they never answer (rpg-planner files a separate ticket).
 - Held divergence text (no entry in `intentional_divergences.md` yet, rpg-planner): "Amends 2.288's 'a body with no defend_weight never answers a report': every entity archetype now declares a `defend_weight`, 0.0 written out, and a missing one is refused at load. Peoples other than the town and the hero guild now answer a reported attack on their own side. A body with no `archetype_id` still never answers."
 
 ## Test Summary
-Result: no tests run (no host slot); syntax check and static checks only.
+Result: no tests run (no host slot), including the new scenario; syntax check and static checks only. Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/help_kit_v1.sh (not run).
 
 ## Files Changed
 - data/content/entities/entity_archetypes.yaml
 - src/content/schema.py
 - src/content/repository.py
 - tests/unit/content/test_danger_settings.py
+- tests/mechanic_scenarios/test_a_raider_answers_for_its_own.py
+- docs/mechanics/04_strategic_cognition.md
 - tests/unit/content/test_layered_catalog.py
 - tests/unit/core/test_catalog_fallback.py
 - tests/unit/core/test_registry_bridge.py
 - tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py
 - agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/plan.md
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/design_fit_reply.md
 - agent-working/tickets/inprogress/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.md (moved from todos/)
 
 ## Completion Summary
-Partial: all 30 archetypes declare a `defend_weight` and a load without one is refused (plan steps 1 and 2). Tests are written but not run; the raider scenario and docs are outstanding.
+Partial: all 30 archetypes declare a `defend_weight` and a load without one is refused (plan steps 1 and 2). The raider and wolf scenario and the Bible limits are written. No test has been run. The sole-reason scaling rule is not built (stopped on design-fit condition 5f).
 
 ## Ruling 2026-12-25
 Raiders, goblins and the other kinds rush to help their own as townspeople do; how strongly is a value per kind in data. (Owner, #1093 8067514804.)
