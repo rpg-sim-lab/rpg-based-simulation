@@ -143,3 +143,13 @@ Not triggered, on rpg-planner-ubuntu's condition: no durable record or field, no
 - The hit_events rename is the first commit.
 - Correct the one sentence in docs/guides/observability.md in the same PR (known limit 1).
 - Ask rpg-planner-ubuntu for the host slot when "before" is ready.
+
+## codebase-planner's approval (2026-12-25, of a2b1bb3c2); also overrides the text above
+
+- Re-key file-level rows by script, sum per (tool, rule) never higher; if a scan shows a rise, fix the finding or stop.
+- The hit_events rename keeps the old name available to the tests that import it; all callers follow.
+- One permitted test addition: test_run_shadow_shapers_does_not_touch_a_queue keeps its two assertions and runs the same check over every module in src/observability/shapers/.
+- docs/guides/observability.md: update all three mentions (file table row, the "Emit the event in" step, the shaper paragraph); name symbols, no line numbers. This replaces the one-sentence correction.
+- Stream compare: emission order, no sorting; it fails on "push_event_shapers raised"; every event type the run does not emit needs a named unit test that asserts it, listed in the PR body.
+- Before starting, re-check the plan against main after the tighten and against the state of scored brain PR 2.
+- The testing notice for the boundary test is sent by codebase-planner through lead.
