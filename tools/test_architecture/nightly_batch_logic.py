@@ -41,7 +41,8 @@ def dead_acts(record: Any, run_dir: Path, ticks: int, state: Any) -> Dict[str, A
     The tick of death itself is not counted: no record holds the order inside a tick, so a body may rightly have acted and then died.
     """
     died = _death_ticks(record)
-    alive = sorted(eid for eid in died if eid in state.entities and state.entities[eid].combat.alive)
+    # both: an old-age death deactivates a body and leaves combat.alive set
+    alive = sorted(eid for eid in died if eid in state.entities and state.entities[eid].combat.alive and state.entities[eid].lifecycle.active)
     if alive:
         return {"not_read": f"body {alive[0]} is alive at the end after a death, so what it did afterwards cannot be told apart"}
     try:

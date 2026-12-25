@@ -106,6 +106,12 @@ Revert the commit. No other code reads the counts.
 - q544 (head b0d133200, the fixed file only; the other files and `tools/` unchanged since q536): 5 passed. The real run counts a level-up and an accepted inheritance; the dead-body control counts moves.
 - Review: testing-planner read the diff at 79a7edceb (message, 2026-12-25): nothing to change. The later commit changes the test file only.
 
+After the first push (PR #1344) the real-run test failed on CI: no death row for the planted body.
+- Cause: the scene. The planted body had coin, bought a meal and lived; no death, so no row. q549 showed it alive at tick 150 on the pushed head, on it merged with a763840e2 and on it merged with d69e67820. It passed in q544 on b0d133200 (base daecf3086) and fails from a0dfaa799 on; which game change between the two moved it is not traced.
+- Test fix: the body starts at its maximum age, so it dies of old age whatever it does. The test asserts the death from the kernel's state before it asserts the row.
+- Counter fix (`dead_acts`): an old-age death deactivates a body and leaves `combat.alive` set, so a body counts as living only when `combat.alive` and `lifecycle.active` are both true. One unit case added.
+- q556 (head of this fix): the file 6 passed once on the head, 3 times with main a384b475e merged in, and once more with 6ee963d66 also merged in. Control without the old-age setting: fails with "the planted body did not die".
+
 ## Files Changed
 - `tools/test_architecture/nightly_batch_logic.py` (new)
 - `tools/test_architecture/nightly_batch_metrics.py`, `nightly_batch_compare.py`

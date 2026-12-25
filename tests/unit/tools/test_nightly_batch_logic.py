@@ -31,7 +31,11 @@ def _replay(run_dir, updates, **manifest):
 
 
 def _state(**alive):
-    return SimpleNamespace(entities={int(eid[1:]): SimpleNamespace(combat=SimpleNamespace(alive=value)) for eid, value in alive.items()})
+    return SimpleNamespace(entities={int(eid[1:]): _body(value, value) for eid, value in alive.items()})
+
+
+def _body(alive, active):
+    return SimpleNamespace(combat=SimpleNamespace(alive=alive), lifecycle=SimpleNamespace(active=active))
 
 
 def test_only_what_comes_after_the_death_tick_is_counted(tmp_path):
@@ -54,6 +58,13 @@ def test_missing_or_partial_data_is_not_read_and_never_zero(tmp_path):
     assert "dropped 4" in logic.dead_acts(record, dropped, 1, _state())["not_read"]
     assert "alive at the end" in logic.dead_acts(record, short, 1, _state(b1=True))["not_read"]
     assert "not_read" in metrics.inheritances(SimpleNamespace(events_path=tmp_path / "none.jsonl", run_dir=tmp_path))
+
+
+def test_a_deactivated_body_is_measured_although_its_combat_alive_is_still_set(tmp_path):
+    run_dir = _replay(tmp_path / "run", [{}])
+    old_age = SimpleNamespace(entities={1: _body(True, False)})
+    assert logic.dead_acts(_record(_died(1, 1)), run_dir, 1, old_age) == ZERO
+    assert "alive at the end" in logic.dead_acts(_record(_died(1, 1)), run_dir, 1, SimpleNamespace(entities={1: _body(True, True)}))["not_read"]
 
 
 def test_the_inherit_rows_of_the_tally_are_summed_by_result():
@@ -86,13 +97,13 @@ def test_a_real_run_in_which_the_logic_runs_counts_it(tmp_path, monkeypatch):
     compile_world, evolve = WorldCompiler.compile, EvolutionSystem.evaluate
     chosen = {}
 
-    def compile_with_a_starving_body(*args, **kwargs):
-        """The world as compiled, with one body starving at 1 hp with no food, some coin and a named heir."""
+    def compile_with_a_dying_body(*args, **kwargs):
+        """The world as compiled, with one body at the end of its life, some coin and a named heir: it dies of old age whatever it chooses."""
         state, report = compile_world(*args, **kwargs)
         chosen["dying"], chosen["heir"] = sorted(state.entities)[:2]
         body = state.entities[chosen["dying"]]
-        body = replace(body, combat=replace(body.combat, hp=1), biological=replace(body.biological, hunger=100.0),
-                       inventory=replace(body.inventory, items=[], gold=5), lifecycle=replace(body.lifecycle, heir_entity_id=chosen["heir"]))
+        body = replace(body, inventory=replace(body.inventory, gold=5),
+                       lifecycle=replace(body.lifecycle, age_ticks=body.lifecycle.max_age_ticks, heir_entity_id=chosen["heir"]))
         return replace(state, entities={**state.entities, chosen["dying"]: body}), report
 
     def evolve_with_one_reward(state, update):
@@ -104,7 +115,7 @@ def test_a_real_run_in_which_the_logic_runs_counts_it(tmp_path, monkeypatch):
             update = update.replace(entity_updates={**update.entity_updates, heir: reward})
         return evolve(state, update)
 
-    monkeypatch.setattr(WorldCompiler, "compile", staticmethod(compile_with_a_starving_body))
+    monkeypatch.setattr(WorldCompiler, "compile", staticmethod(compile_with_a_dying_body))
     monkeypatch.setattr(EvolutionSystem, "evaluate", staticmethod(evolve_with_one_reward))
     run_id = f"test-nightly-logic-{tmp_path.name}"
     run_dir = metrics.Path("data") / "runs" / run_id
@@ -125,6 +136,8 @@ def test_a_real_run_in_which_the_logic_runs_counts_it(tmp_path, monkeypatch):
         moved = logic.dead_acts(planted, run_dir, 150, SimpleNamespace(entities={}))
     finally:
         shutil.rmtree(run_dir, ignore_errors=True)  # exactly this test's run, by id
+    life = kernel.state.entities[chosen["dying"]].lifecycle
+    assert not life.active and life.death_reason == "OLD_AGE", "the planted body did not die"
     assert any(row["eid"] == chosen["dying"] for row in record.of("death"))
     assert cell["events"]["level_up"] > 0
     assert cell["inheritances"]["accepted"] >= 1
