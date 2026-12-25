@@ -8,6 +8,10 @@ seeds: [42, 43]
 ticks: 7200
 stale_after_days: 30
 
+# What the land and the towns have left (the cell's land_towns block). Danger that grew by no more than danger_smallest_change still counts as
+# livable; places and buildings are read every read_every_ticks over the last last_stretch_ticks (one day).
+land_towns: {danger_smallest_change: 0.1, read_every_ticks: 200, last_stretch_ticks: 2400}
+
 # One cell is run a second time under another PYTHONHASHSEED (the shards use 0); the two final states must be equal, else alarm.
 hash_pair: {world: crowded_frontier, seed: 42, hash_seed: 1}
 
