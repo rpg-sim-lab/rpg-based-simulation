@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-SECOND-LIVE-HOLDER-TEST-FAILS-WHEN-THE-CHILD-HAS-NO-COMMAND-LINE-YET
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The second-live-holder test sometimes fails, because it reads the child process before its command line is there
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -75,9 +75,18 @@ Wait for the condition instead of assuming it.
 Revert the commit.
 
 ## Implementation Notes
+- `start_sleeper()` in a new support file waits, at most 5 s, until `/proc` shows the child's command line, and fails naming the pid otherwise, after it has killed the child.
+- Used by every test of `test_session_resolve_and_hook.py` that records a child's identity, and by the `child` fixture of `test_session_state.py`, which had the same gap.
+- `test_session_headless_runs.py` already waits for its child; the other files record their own process.
 
 ## Test Summary
+`test_session_state.py` and `test_session_resolve_and_hook.py`: 111 passed, two of them new (a late command line is waited for; one that never shows fails and leaves no child).
+400 repeats of start, record and liveness check, run twice: plain `Popen` gave 4 and 3 not live, `start_sleeper()` gave 0 and 0.
 
 ## Files Changed
+- tests/tools/child_process_support.py
+- tests/tools/test_session_resolve_and_hook.py
+- tests/tools/test_session_state.py
 
 ## Completion Summary
+The tests record a child's identity only once it is complete, so the rare red is gone.
