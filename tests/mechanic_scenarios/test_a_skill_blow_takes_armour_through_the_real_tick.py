@@ -16,9 +16,11 @@ from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 SEED = 42
 ATTACKER, TARGET = 1, 2
+# The human has 200 health so that it ranks its goblin target below itself (power 34 is the third band); damage reads attack and defence only.
+# The targets have 160 health: no blow is over a quarter of it, so nobody is wounded and no stat is recomputed mid-scene. Each target still ranks below its attacker.
 # attacker: (kind, faction, archetype, hp, atk, def); target: (kind, faction, archetype, hp, atk)
-ATTACKERS = {"orc brute": ("orc", "orc_clan", "orc_brute", 150, 18, 5), "human": ("human", "town_council", "adventurer_hero", 120, 12, 4)}
-TARGETS = {"orc brute": ("human", "town_council", "village_worker", 100, 10), "human": ("goblin", "goblin_warband", "goblin_raider", 40, 10)}
+ATTACKERS = {"orc brute": ("orc", "orc_clan", "orc_brute", 150, 18, 5), "human": ("human", "town_council", "adventurer_hero", 200, 12, 4)}
+TARGETS = {"orc brute": ("human", "town_council", "village_worker", 160, 10), "human": ("goblin", "goblin_warband", "goblin_raider", 160, 10)}
 
 
 def _body(i, x, kind, faction, archetype, hp, atk, def_stat):
@@ -38,7 +40,7 @@ def _blows(name, armour, skills, ticks: int = 40):
     assert judge_power(state.entities[ATTACKER], state.entities[TARGET], state).can_overcome, "the attacker must judge it can beat the target, or it never starts the fight"
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
                     executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
-    blows, seen, ready = [], None, 0
+    blows, defences, seen, ready = [], [], None, 0
     try:
         for _ in range(ticks):
             kernel.tick_once()
@@ -48,15 +50,16 @@ def _blows(name, armour, skills, ticks: int = 40):
             if target.combat.last_hit_tick != seen and ATTACKER in target.combat.last_hit_attackers:
                 seen = target.combat.last_hit_tick
                 blows.append((target.combat.last_hit_damage, struck_with_skill))
+                defences.append(target.combat.def_stat)
         hp = target.combat.hp
     finally:
         kernel.shutdown()
-    print(f"BLOWS attacker={name!r} armour={armour} skills={sorted(skills)} blows={blows} target_hp={hp}")
+    print(f"BLOWS attacker={name!r} armour={armour} skills={sorted(skills)} blows={blows} target_defence={defences} target_hp={hp}")
     return blows, hp
 
 
-def _first_skill_blow(blows):
-    return next(damage for damage, skill in blows if skill)
+def _damages(blows, with_skill):
+    return {damage for damage, skill in blows if skill is with_skill}
 
 
 @pytest.mark.parametrize("name, unarmoured, armoured", [("orc brute", 26, 20), ("human", 17, 12)])
@@ -66,8 +69,9 @@ def test_the_same_skill_does_less_to_the_armoured_body_and_more_than_a_plain_blo
     plain_bare, _ = _blows(name, 0, set())  # control: the same scene with no skill learned
     plain_armour, _ = _blows(name, 4, set())
 
-    assert (_first_skill_blow(skill_bare), _first_skill_blow(skill_armour)) == (unarmoured, armoured)
+    assert (_damages(skill_bare, True), _damages(skill_armour, True)) == ({unarmoured}, {armoured})  # every skill blow, not only the first
     assert plain_bare and plain_armour and not any(skill for _d, skill in plain_bare + plain_armour)
+    assert len(_damages(plain_bare, False)) == len(_damages(plain_armour, False)) == 1
     assert armoured > plain_armour[0][0] and unarmoured > plain_bare[0][0]
 
 
