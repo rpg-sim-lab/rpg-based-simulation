@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261127-RETIRE-THE-ONE-OFF-K2-K3-MEASUREMENT-KITS-FROM-MAIN
-phase: open
+phase: done
 date: 2026-11-27
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Retire the one-off K2/K3 measurement kits from main, and write the kit-retirement rule into tools/rpg_measure/README.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -85,14 +85,26 @@ Import check (inspected, git grep on origin/main 4af5ef2a3, origin/rpg-death-clo
 ## Durable state, lifecycle and clocks
 - None.
 
+## Problem
+N/A: a cleanup chore. Four one-off measurement kits sit on main against the rule that such kits never enter it.
+
+## Approach
+Delete them; name one commit on main that holds them; write the rule and the shared-tooling list in the kit README.
+
+## Revert Path
+Revert the commit.
+
 ## Implementation Notes
-- Not started. Do it on the next rpg-track branch, after #1018 merges (so the DEATH-CLOSES kit's person_attack use is on main and stays satisfied).
+- Done by codebase-implementer, dispatched by codebase-planner, on its own branch (rpg-planner-ubuntu agreed; rpg-planner had no objection).
+- Scope 2 changed: no evidence branches. Commit `bd0e3ff5fa181f90c2e87192822b616891759642` on main holds the files; `git show <sha>:<path>` gets one back.
+- The divergence's Verification line lost its kit half (rpg-planner's edit); the unit test it keeps is the proof.
+- Import check repeated on that commit: nothing that stays imports or launches a removed kit.
 
 ## Test Summary
-- None.
+23 test files under `tests/tools` that name the kit directory, a kit test or the divergences file, plus `test_path_reason_and_phase_coverage.py`: 1081 passed. `codebase.health check`: see the PR. A full `tests/tools` run was killed for low memory at about half (4500 passed, 2 failed in the path-reason file, which passes in the run above); CI covers the rest.
 
 ## Files Changed
-- None.
+13 files under `tools/rpg_measure/` and 4 under `tests/tools/` removed; `tools/rpg_measure/README.md`, `tests/tools/test_file_names_carry_meaning.py`, `docs/guidelines/intentional_divergences.md`, a line in three open todos, a note in the K2 and K3 plans.
 
 ## Completion Summary
-- Open.
+The four K2/K3 kits are off main and recoverable by commit.
