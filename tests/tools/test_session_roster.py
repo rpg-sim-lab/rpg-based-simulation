@@ -368,3 +368,35 @@ def test_validation_expands_each_glob_once_not_once_per_shared_file(monkeypatch)
     validate_mod.validate()
     bound = sum(len(r.owns) for r in roster.roles) + len({p for s in roster.splits for p in s.paths})
     assert len(calls) <= bound, f"{len(calls)} glob expansions for a bound of {bound}"
+
+
+# --- disposable roles (TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS) ------------------
+
+def _placed(fixture_root: Path, **placement) -> list:
+    limits = fixture_root / "registries/headless/limits.yaml"
+    limits.parent.mkdir(parents=True, exist_ok=True)
+    limits.write_text(yaml.safe_dump({"phases": {"build": {}, "fix": {}}}), encoding="utf-8")
+    return _mutated(fixture_root, lambda r: _role(r, "d1-implementer")["placement"].update(placement))
+
+
+def test_a_disposable_role_with_known_phases_and_two_slots_passes(fixture_root):
+    assert _placed(fixture_root, lifetime="disposable", phases=["build", "fix"], max_sessions=2) == []
+    role = load_roster(fixture_root).role("d1-implementer")
+    assert (role.lifetime, role.phases) == ("disposable", ("build", "fix"))
+    assert load_roster(fixture_root).role("d1-planner").lifetime == "seat"
+
+
+@pytest.mark.parametrize("placement,why", [
+    ({"lifetime": "forever"}, "lifetime 'forever'"),
+    ({"lifetime": "disposable", "phases": ["deploy"], "max_sessions": 2}, "phase 'deploy' is not named"),
+    ({"phases": ["build"]}, "only for a disposable role"),
+    ({"lifetime": "disposable", "max_sessions": 2}, "must name its phases"),
+    ({"lifetime": "disposable", "phases": ["build"], "max_sessions": 1}, "max_sessions >= 2"),
+])
+def test_a_bad_lifetime_or_phase_is_a_bad_field(fixture_root, placement, why):
+    findings = _placed(fixture_root, **placement)
+    assert [f.rule for f in findings] == ["bad-field"] and why in findings[0].message
+
+
+def test_no_real_role_has_the_disposable_fields_yet():
+    assert {(r.lifetime, r.phases) for r in load_roster(REAL_ROOT).roles} == {("seat", ())}
