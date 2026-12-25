@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-GENETICS-IS-COMPUTED-BUT-NEVER-APPLIED-AND-ATTRIBUTE-BIAS-IS-UNREAD
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Genetics is computed at birth but never applied, the species attribute_bias is never read, and veterancy has no producer
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -78,7 +78,24 @@ Revert the fix commit.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261207-COGNITION-C1-BODIES-OF-ONE-KIND-VARY-IN-ATTRIBUTES-APTITUDES-TRAITS-AND-PHYSIQUE, which carries what is left: apply genetics at birth, give `attribute_bias` a reader or remove it, record the ruling on each dead path and link the W2 ticket. Evidence for the merge: C1 applies genetics at birth, so it settles the uncalled function; attribute_bias must be added to its scope. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261207-GENETICS-IS-COMPUTED-BUT-NEVER-APPLIED-AND-ATTRIBUTE-BIAS-IS-UNREAD: merge into TCK-20261207-COGNITION-C1-BODIES-OF-ONE-KIND-VARY-IN-ATTRIBUTES-APTITUDES-TRAITS-AND-PHYSIQUE
+```
