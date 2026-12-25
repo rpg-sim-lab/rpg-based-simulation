@@ -74,13 +74,14 @@ Milestone 1 has no content-alone probe and no disclosure list, and its record ne
 A test that declares a kind in a temporary copy of the content and reads typed records, and a draft list built from the tickets, the roadmap and the gate report.
 
 ## Revert Path
-Revert the two commits; nothing else reads either file.
+Revert the squash commit; nothing else reads either file.
 
 ## Implementation Notes
 The fight case was red twice before it passed; the two declaration changes and why are in TCK-20261115-M1-A-TEST-KIND-DECLARED-ONLY-IN-CONTENT-PERCEIVES-EATS-AND-FIGHTS. The gap it exposed is row G9 of the disclosure.
 
 ## Test Summary
 tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py: 7 passed (7.6 s), on branch codebase-test-kind-and-m1-disclosure.
+Known gap: "fights" is shown only for a kind with a medium safety need (TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN), and the probe has not run on the record commit.
 
 ## Files Changed
 The test above; docs/plans/systemic_world/m1_disclosure.md; TCK-20261115 moved to inprogress with its plan, investigation and test plan; TCK-20261109-M1-RECORD-AND-M1-DISCLOSURE and TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS gain a line each.
