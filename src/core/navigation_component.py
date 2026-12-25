@@ -5,12 +5,15 @@ A pure move: the class body is byte-identical to the one in state.py at 0d014180
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import Any, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 from src.core.giveup_records import GiveUpRecord, giveup_canonical
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_canonical
 from src.core.service_refusals import ServiceRefusal, service_refusal_canonical
+
+if TYPE_CHECKING:
+    from src.core.state import EntityState
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,7 +104,7 @@ class NavigationComponent:
         return res
 
 
-def with_home_given(entity: Any, tick: Optional[int]) -> Any:
+def with_home_given(entity: "EntityState", tick: Optional[int]) -> "EntityState":
     """The built body with the tick its home was given (own land): for a home given after the world's start. A body with no home, or given it at tick 0, is returned as it is."""
     if not tick or entity.navigation.home_position is None:
         return entity

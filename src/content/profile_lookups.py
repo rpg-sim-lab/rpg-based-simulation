@@ -1,5 +1,6 @@
 """The by-id getters of the profile families (need, risen, reproduction, sense, drive, cognition, stats, combat, inventory, skill), moved verbatim out of `CatalogRepository`
-(code-health class-length ceiling; TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND). `CatalogRepository` inherits them and still owns and fills the index dicts."""
+(code-health class-length ceiling; TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND). `CatalogRepository` inherits them and still owns and fills the index dicts.
+Also here: `drive_level`, the number behind the level words the need and drive profiles are written in."""
 from __future__ import annotations
 
 from typing import Dict, Optional
@@ -16,6 +17,24 @@ from src.content.schema import (
     SkillProfileDefinition,
     StatsProfileDefinition,
 )
+
+_LEVEL_TO_FLOAT: Dict[str, float] = {
+    "very_high": 1.0,
+    "high": 0.9,
+    "medium_high": 0.75,
+    "medium": 0.6,
+    "low_medium": 0.45,
+    "low": 0.3,
+    "very_low": 0.1,
+    "none": 0.0,
+}
+
+
+def drive_level(word: Optional[str]) -> float:
+    """The number (0 to 1) of a need or drive level word; 0 for none or an unknown word."""
+    if word is None:
+        return 0.0
+    return _LEVEL_TO_FLOAT.get(word.lower().replace("-", "_"), 0.0)
 
 
 class ProfileLookups:

@@ -124,7 +124,7 @@ from src.ai.goals.perceived_view import perceived_nearby, perceived_nearby_with_
 from src.ai.goals.told_area import material_destination
 from src.systems.strategic_systems.project_switch_rules import SwitchEnv, escalated_need_takes_switch, ordinary_switch_allows
 from src.ai.goals.base import GoalScore
-from src.engine.own_land import walk_ended
+from src.core.arrival import own_land_walk_ended
 from src.ai.goals.live_record_route import orphan_switch_candidate, route_live_record, supersede_on_win
 from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
@@ -207,7 +207,7 @@ def _purpose_is_met(entity: EntityState, project: ProjectState) -> bool:
         return is_rested_enough(entity.biological.sleep_debt)
     if project.kind == ProjectKind.CAREER_CHANGE:
         return not may_take_open_job(entity.identity)
-    return walk_ended(entity, project)
+    return own_land_walk_ended(entity, project)
 
 
 def _completed(project: ProjectState, tick: int) -> ProjectState:

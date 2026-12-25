@@ -3937,7 +3937,7 @@ mechanisms:
     implemented_by:
       - src/engine/own_land.py::land_of
       - src/engine/own_land.py::after_meal
-      - src/engine/own_land.py::walk_ended
+      - src/core/arrival.py::own_land_walk_ended
       - src/ai/goals/own_land_scorer.py::OwnLandScorer
       - src/content/own_land_settings.py::own_land_settings
     verified:

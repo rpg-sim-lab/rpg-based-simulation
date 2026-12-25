@@ -14,6 +14,7 @@ from src.ai.goals.live_record_route import retarget_search_objective
 from src.ai.goals.own_land_scorer import OwnLandScorer
 from src.content.own_land_settings import OWN_LAND_SETTINGS_FILE, OwnLandSettingsError, own_land_settings
 from src.content.repository import CatalogRepository
+from src.core.arrival import own_land_walk_ended
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
 from src.core.movement_modes import MovementMode
@@ -275,8 +276,8 @@ def test_the_walk_ends_when_the_body_arrives_at_its_recorded_point():
     objective = ObjectiveState(id="own_land_own_land", kind=ObjectiveKind.REACH_LOCATION, target=OWN_LAND_TARGET_ID,
                                target_position=(56.0, 50.0), status=ObjectiveStatus.ACTIVE)
     project = ProjectState(id="proj_own_land_1", kind=GoalKind.OWN_LAND, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
-    assert own_land.walk_ended(_body(at=(55.0, 50.0)), project)
-    assert not own_land.walk_ended(_body(at=(54.0, 50.0)), project)
+    assert own_land_walk_ended(_body(at=(55.0, 50.0)), project)
+    assert not own_land_walk_ended(_body(at=(54.0, 50.0)), project)
 
 
 def _walked(body, point, *, ended_tick):
