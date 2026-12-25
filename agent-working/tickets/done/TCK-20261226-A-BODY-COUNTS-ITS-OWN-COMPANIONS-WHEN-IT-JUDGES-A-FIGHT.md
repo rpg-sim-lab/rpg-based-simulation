@@ -96,8 +96,8 @@ Revert the PR. Nothing is saved by it.
 
 ## Test Summary
 Result: run q712 on 745cb7f2c: new and touched files 67 passed; mechanic_scenarios 602 passed, 4 xfailed; touched unit dirs 4576 passed, 3 skipped; architecture 406; naming 382; slow 16 passed, 1 xfailed; mypy delta 0; gate rc 0; import contracts clean; shared-runner rule 5.
-- One code-health violation was found, then fixed in 77c290444; its rerun (q721) is pending.
-- Known gap: the code-health rerun q721 on 77c290444 is pending, and the test counts above are from 745cb7f2c, before that commit.
+- One code-health violation was found on 745cb7f2c and fixed in 77c290444. Run q721 on 77c290444 is green: code health rc=0; new and scene files 67 passed; tests/unit/engine 2874 passed, 3 skipped.
+- Known gap: the other counts on the Result line are from 745cb7f2c; q721 did not rerun those suites on 77c290444.
 - Known gap: SimQ pillars were not measured.
 
 ## Files Changed
