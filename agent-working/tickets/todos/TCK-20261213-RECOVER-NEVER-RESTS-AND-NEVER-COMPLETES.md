@@ -87,6 +87,7 @@ Revert the one commit; no data migration.
 
 ## Implementation Notes
 ### Ruling by rpg-designer, 2026-12-25 (read on main 1937b1fd5, nothing run)
+Owner, #1093 8071951008: the free heal on town ground goes once resting works properly, so this ticket comes before TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT.
 Lands after #1394 and before TCK-20261225-GROUND-IN-A-TOWN-NO-LONGER-HEALS-WHOEVER-STANDS-ON-IT, in its own PR; the two not in one daily run. Plan to rpg-planner.
 1. A body the inn refuses does not walk into a near town for it: it rests where it stands. Danger decides first.
 2. Resting to heal is not sleep. Health and stamina recover at the resting rate, but the body is awake: it keeps deciding, notices a foe, and its sleep debt does not fall. At an inn it pays the bed once and gets the bed's 5 HP once.
