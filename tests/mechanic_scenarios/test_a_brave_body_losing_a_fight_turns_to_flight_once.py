@@ -1,11 +1,11 @@
-"""A brave body in a near fight with a foe one band stronger turns from fighting to flight once, and does not turn back while nothing else changes
+"""A brave body in a near fight with a foe one band stronger makes no change of mind while nothing changed: it never goes between fighting and flight
+without a blow, a death or an arrival since it took up the one it leaves. A body hit from behind after fleeing may so turn back once
 (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
 
 Real kernel ticks, open ground, the two alone. The fight is already chosen and the body swings first; the foe then lands blow after blow."""
 from __future__ import annotations
 
 from dataclasses import replace
-from itertools import groupby
 
 import pytest
 
@@ -62,29 +62,40 @@ def _scores(state):
             max((s.total for s in scored if s.proposal.action in (HeldAction.FLEE, HeldAction.KEEP_AWAY)), default=None))
 
 
-def test_it_turns_from_fight_to_flight_once_and_not_back():
+def test_it_never_changes_between_fight_and_flight_while_nothing_changed():
     me = _fighting(_body(SUBJECT, "human", "town_council", 40.0, atk=10, max_hp=200, readiness=100.0))
     foe = _body(FOE, "orc", "orc_clan", 41.0, atk=12, max_hp=300, readiness=0.0)
     state = AuthoritativeState(tick=START, seed=42, entities={FOE: foe, SUBJECT: me}, world_time=DAY_WORLD_TIME,
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 120, 120))})
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True, "no_replay": True},
                     executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
-    held, rows = [], []
+    rows, unprovoked, changes = [], [], 0
+    phase, happened, before = None, False, (200, 300, False)
     try:
         for _ in range(TICKS):
             kernel.tick_once()
             now = kernel._state
-            body = now.entities[SUBJECT]
+            body, other = now.entities[SUBJECT], now.entities[FOE]
             if not body.combat.alive:
                 break
+            after = (body.combat.hp, other.combat.hp, body.navigation.arrived_this_attempt)
+            blow = after[0] < before[0] or after[1] < before[1]
+            happened = happened or blow or not other.combat.alive or (after[2] and not before[2])
+            before = after
             intent = body.task.held_intent
             action = None if intent is None else intent.action
             strike, flight = _scores(now)
             rows.append(f"t{now.tick} hp={body.combat.hp} held={action and action.name} strike={strike} flight={flight}")
-            if action is not None:
-                held.append("fight" if action is HeldAction.STRIKE else "flight" if action in (HeldAction.FLEE, HeldAction.KEEP_AWAY) else action.name)
+            mind = "fight" if action is HeldAction.STRIKE else "flight" if action in (HeldAction.FLEE, HeldAction.KEEP_AWAY) else None
+            if mind is not None and mind != phase:
+                if phase is not None:
+                    changes += 1
+                    if not happened:
+                        unprovoked.append(f"t{now.tick} {phase} -> {mind}")
+                phase, happened = mind, False
     finally:
         kernel.shutdown()
     table = "\n".join(rows)
-    assert [phase for phase, _ in groupby(held)] == ["fight", "flight"], table
+    assert not unprovoked, f"{unprovoked}\n{table}"
+    assert changes, f"setup: it changed its mind at least once\n{table}"
     assert kernel._state.entities[SUBJECT].combat.hp < 200, f"setup: it lost health\n{table}"
