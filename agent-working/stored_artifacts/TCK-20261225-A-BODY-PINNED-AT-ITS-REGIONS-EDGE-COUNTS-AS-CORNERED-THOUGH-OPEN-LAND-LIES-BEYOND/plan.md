@@ -26,6 +26,7 @@ No per-kind branch, no new constant, no durable state. `tactical.py`, `tactical_
 - Outside the home range: hold or go home. No live body has a nonzero range today (by reading).
 - Open-tile fallback: every flight.
 - No `@slow` run and no SimQ re-measure. CI, one real-kernel scenario with controls, one review.
+- After CI (ruling A): merge with the drop in staged-chase catches disclosed; edit the two scenes that used the region edge as a wall (standing-quarry control in the navigation test; foe out of contact and a town-goal assert in the no-town control).
 
 ## Docs
 In the PR: ch04, `tactical_contract.md`, `known_limitations.md`; also #1363's text corrections (spec CLOSING BODIES bullet, chaser ticket test results). The divergence 2.66 amendment and parity wait for the milestone.

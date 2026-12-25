@@ -80,6 +80,8 @@ Revert the PR. No data and no stored state change.
 - Rows added after q623 (equally near threats, wander at the world's corner) and the main merge are unrun until CI.
 - The region-edge scenario was not itself run on the old code; that it fails there is by reading. The red-without evidence is the two q623 rows above.
 - Not run: `@slow`, SimQ re-measure (ruled out of this change).
+- CI on 1efbbbe5d: two reds that relied on the region edge as a wall. Staged chases (traced, both trees): hunters caught 17 of 30 before (15 at a region bound), 9 of 30 with the change. rpg-planner ruling A (2026-12-25): merge with the drop disclosed.
+- Scene edits under that ruling: the navigation test asserts the human chaser's target (the quarry's tile as the tick began, or the 2-tile intercept lead) while both move, with a new standing-quarry control for reaching and attacking; the no-town test's with-town control starts the foe 30 tiles east and also asserts a town goal. Not run when committed.
 ## Files Changed
 - src/engine/tactical_destinations.py; src/engine/tactical.py, tactical_hold.py, rpg_depth.py (comments and docstrings)
 - tests/mechanic_scenarios/test_a_body_at_its_region_edge_flees_past_it.py, tests/unit/combat/test_tactical_destinations.py
