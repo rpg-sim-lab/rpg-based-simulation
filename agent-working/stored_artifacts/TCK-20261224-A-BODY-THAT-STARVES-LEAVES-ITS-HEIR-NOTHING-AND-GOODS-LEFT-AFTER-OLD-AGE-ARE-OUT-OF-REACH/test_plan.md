@@ -16,3 +16,8 @@ tags: []
 2. A starved body: no corpse on tick N, one on N+1; a loot at N+1 gets `SOURCE_MISSING` and the heir gets the goods.
 3. Checkpoint taken between N and N+1, restored: ruled on the next tick, one corpse, goods exactly once.
 4. Unit: the resolver's partial take balances; a dead heir takes nothing.
+5. A starved body that is not due to act on the ruling tick is still ruled and gets its corpse.
+6. A person and a non-person kind starve, each with an heir (real kernel).
+7. Two dying bodies, one heir with room for only one of them: the rest is on the right corpse, world total conserved; an heir that loots on the same tick shares the room.
+8. An unruled dead body later reaching maximum age: one corpse, its goods kept. A starved body reaching maximum age on N+1: one corpse.
+9. Two dying bodies naming each other take nothing; an heir emptied by hunger on the same tick passes the goods on.
