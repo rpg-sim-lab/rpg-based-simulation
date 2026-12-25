@@ -16,7 +16,8 @@ Code starts after the scored brain's second PR, the removal of the region goal (
 
 ## Two things the design did not know
 1. **Placed bodies carry no drive profile.** Only the birth and spawner factory writes `drive_profile_id`; the compiler writes `archetype_id` only. A wolf placed at world start reads a territory drive of zero.
-   - Proposed: one function reads the body's drive profile through `archetype_id` in the catalog (falling back to nothing). No compiler change.
+   - Proposed: one function reads the body's `drive_profile_id` first (births carry it and no `archetype_id`) and otherwise the profile of its `archetype_id`. No compiler change.
+   - `caution_safety` still reads only the property, so placed wolves get their territory drive but no drive safety. Disclose.
    - Rejected: writing the profile ids in the compiler. It would also give every placed body a need profile, which changes hunger rates. That is its own change.
    - The drive is read alone, not through `resolve_pressures`, which takes the larger of need and drive.
 2. **The goblin and orc row misses the warchief.** `orc_warchief` has `disciplined_protector`, not `opportunistic_raider`. The follow-up PR must say so; this PR does nothing about it.
@@ -27,6 +28,8 @@ New module `src/engine/own_land.py`, pure reads:
 - `land_of(body) -> (home, radius) | None`: None without a home, a territory drive above zero, or a radius for its size word.
 - `is_on_own_land(body, position) -> bool`: tile distance to home at most the radius. Manhattan, as the other reach tests (to confirm on the tree of the day).
 - `land_feeds(body, tick) -> bool`: the last-fed tick is less than the leave-after time old.
+- `aim_point(body, tick)`: the ring point of the period; the scorer and the completion check both use it.
+- `after_meal(state, body, position) -> (navigation write, event) | None`: the whole move rule. Slice 7 replaces it here, in one place.
 
 Readers in this PR: the goal scorer, the goal's completion check, the meal writer. Later: slice 5's "hold my land" aim, and the intruder rule (below). Nothing else computes a distance to home.
 
@@ -46,10 +49,18 @@ One new field beside the home: `NavigationComponent.home_fed_tick: int | None`, 
 All meals are `ResourceTransferIntent(transfer_kind="EAT")` (carried food, a carcass, a bought meal; grazing is harvest then carried food).
 The write goes in `ResourceTransactionSystem.resolve_all` (`src/engine/economy.py`), in the per-body finishing step after both commit loops (independent and grouped), fed by one "an eat was accepted" flag set by both. Not in the per-intent or per-effect notes: one covers only independent intents, the other also runs in trials.
 
-Rule at that place, only for a body with `land_of`:
+The writer only reports an accepted meal to `own_land.after_meal` and merges what it returns into any navigation update the body already has in `resolve_all`. The position is the body's pre-tick position in `state`, the one the meal was checked from.
+
+The rule in `after_meal`, only for a body with `land_of`:
 - meal on the land: `home_fed_tick = tick`.
-- meal off the land, `not land_feeds`, and the meal's region is not a settlement (`known_places.is_settlement`): home = that position, `home_fed_tick = tick`, event.
+- meal off the land, `not land_feeds`, and the region is not a settlement (`known_places.is_settlement`): home = that position, `home_fed_tick = tick`, event.
 - anything else: no write. A refused meal never reaches the step.
+
+## Other readers of a moved home
+- `known_places._homed_places`: the food a homed body starts out knowing is read around its home. Test what a moved home does to known food.
+- `newborn_home`: young born after a move inherit the new home. Intended.
+- `scorers._uses_town`: check its use of the home.
+- The leash readers: inert at radius 0; unchanged.
 
 ## Typed event
 World event category `HOME_MOVED`: subject the body, payload `old_x, old_y, new_x, new_y, reason` (`land_not_feeding`). Added to the run ledger's counted categories so the daily run can count it. A change of home with no event is a test failure.
@@ -64,7 +75,8 @@ World event category `HOME_MOVED`: subject the body, payload `old_x, old_y, new_
 
 ## Seams named, not planned
 - Goblin and orc row: a territory drive in the raider profile; data only, plus its own tests.
-- Intruder rule: asks `is_on_own_land(observer, other position)` for wild animals.
+- Intruder rule: asks `is_on_own_land(observer, other position)` for wild animals. It must choose by the kind of observer, not by whether it has land: after the goblin row a camp has land too, and a people's ground is its faction's region.
+- The goblin row also lets camps move to their last meal; that PR says so.
 
 ## Tests
 Real kernel (`run_scenario`, staged, each with its control), all of the design's eight:
@@ -76,7 +88,7 @@ Real kernel (`run_scenario`, staged, each with its control), all of the design's
 6. spider, data only, small radius.
 7. small plant eater (home, no territory drive) unchanged.
 8. danger during the rounds: flees or fights as before.
-Also real kernel: a **compiled** wolf (not a factory-built one) gets the goal; a refused meal writes nothing; a moved home survives save and restore.
+Also real kernel: a **compiled** wolf (not a factory-built one) and a **newborn** wolf get the goal; what a body knows of food after its home moves; a refused meal writes nothing; a moved home survives save and restore.
 Unit: `own_land` boundaries (radius edge, no home, no drive, unknown size), the data loader, canonical hash unchanged for bodies without the field.
 Not verified yet: that a compiled world has a swamp troll (none found in the population data) or a slime archetype (none found). The design names both kinds; this PR claims wolf and spider only.
 
@@ -90,5 +102,8 @@ Wolves stay around their land and walk rounds; more meetings and fights near the
 Revert the merge commit. A save made after it carries `home_fed_tick`; the old code ignores unknown fields only if the loader allows it (to check).
 
 ## Open for rpg-planner
-1. Drive through the archetype (proposed) or profile ids in the compiler.
-2. The call-back to the aim point inside one period: accept, or store one more fact.
+1. Drive: property first, then archetype (proposed, and the design-fit reply agrees), or profile ids written by the compiler.
+2. The call-back to the aim point inside one period: accept (design-fit agrees; no new fact).
+
+## Design-fit reply (architecture-reviewer, on 01a7cbc48)
+FIT, no coupling. Four fixes before code, all taken above: drive through the property first; the move rule out of the economy code into `after_meal`; the other readers of a moved home; the aim point in `own_land`.
