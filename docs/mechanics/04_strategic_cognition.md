@@ -2062,10 +2062,11 @@ An attack is something bodies can see or hear. They remember it as a typed repor
 
 **Limits of the shipped numbers** (arithmetic, not measured):
 
-- A `defend_weight` of 0.1 peaks at 10, under the winner floor of 20, so workers, merchants and healers never answer.
+- A `defend_weight` of 0.133 or less never reaches the winner floor of 20 (0.1 peaks at 15, the motive running from 40 to 150), so workers, merchants and healers never answer.
 - A guard answers a merchant only within about 6-7 tiles.
-- No relationship row means no answer: `town_council` has none to `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` none to `arcane_circle` or `dwarven_mine_clan`.
-- Only `frontier_guard` (1.0), `adventurer_hero` (0.8), `village_blacksmith` (0.3), `village_worker`, `traveling_merchant` and `town_healer` (0.1) have a weight. Every other archetype is at 0 and never answers: the wolves, goblins, `cave_spider`, `swamp_troll`, `wild_small_plant_eater`, `apprentice_mage`, `arcane_mage`, `forest_ranger`, `forest_druid`, `bandit_scout`, `bandit_cutpurse`, `orc_brute`, `orc_warchief`, `undead_sentinel`, `spirit_guardian`, `dragon_cult_champion`, the lizardfolk, `moon_cult_sorcerer` and `dwarven_hunter` (TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK). These bodies never set out toward a report, but they do fight an attacker of their own side that comes near while they know of it.
+- No relationship row means no answer: `town_council` has none to `arcane_circle`, `dwarven_mine_clan` or `spirit_court`; `hero_guild` has none to any faction. `goblin_warband`, `bandit_company`, `orc_clan`, `moon_cult`, `dragon_cult` and `undead_remnants` have no row with hostility none and any trust toward another people, so they answer for their own faction only.
+- Every entity archetype declares a `defend_weight`, and a load without one is refused. `cave_spider`, `swamp_troll` and `wild_small_plant_eater` are at 0.0: they never set out toward a report, but they do fight an attacker of their own side that comes near while they know of it.
+- A body with no `archetype_id` has weight 0 and never answers: the monsters and heroes the entity generator spawns during play (calamity, boss and territory replenishment) and the populations a compile context gives no archetype.
 
 **Limits of the report itself:**
 
