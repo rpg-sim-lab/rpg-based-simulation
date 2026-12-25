@@ -4,7 +4,7 @@ layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE
-phase: open
+phase: inprogress
 date: 2026-11-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A kill's corpse carries resources from body properties beside its meat, and a quest-evidence category is defined for the quest ticket
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ feature
 
 ## Priority
 P2
+
+## Route
+R3
+
+## Estimate
+files 14 src; src L; layers 4
 
 ## Request Summary
 OWNER DIRECTION, #715 7097367374: "one kill can feed the body -> a kill spawn loot, the loot contain the quest item (if the killer holding a quest related to that) and the other parts (which can be considered as food) and other resources".
@@ -71,6 +77,11 @@ CORRECTED by rpg-designer, 2026-11-23: the loot already EXISTS. It is the corpse
 - Filling QUEST_EVIDENCE, the quest match, and quest-item rules (TCK-20261123-A-BROKE-BODY-CAN-EARN-BY-TAKING-A-QUEST).
 - Prices for resources.
 
+## Slice 1 as dispatched (rpg-planner, 2026-12-25; wins over Scope 2 and criteria 3 and 4 where they differ)
+- The full approved per-kind table, as data rows, in one PR. Spirits yield nothing.
+- QUEST_EVIDENCE is out: the category and its shop-law refusal move to TCK-20261123-A-BROKE-BODY-CAN-EARN-BY-TAKING-A-QUEST.
+- Criterion 4 (W cell pair) is not run: checking rule #1093 8024911069 (CI, one kernel scenario with a control, one review).
+
 ## Acceptance Criteria
 1. The owner's answers are recorded (#715 7097645868), and data matches them exactly: the per-kind table (owner-approved, #715 7097769107) by what each body is made of; quantities by size band; hide and bone at 0/1/2 with values 2 and 1 wherever they appear. No name checks in code.
 2. A kill's corpse inventory gains its RESOURCE items from body properties beside unchanged meat. With all yields empty, the run hash equals the base (tests, plus a failing control).
@@ -97,6 +108,15 @@ CORRECTED by rpg-designer, 2026-11-23: the loot already EXISTS. It is the corpse
 
 ## Durable state, lifecycle and clocks
 No new durable container: RESOURCE items live in the existing corpse inventory, with its existing lifecycle (made at death, decaying at death + 100) and ledger. The new data is `yields` in body_models.yaml.
+
+## Problem
+A kill leaves only meat and what the dead carried. No body gives hide, bone, silk, scale or gel.
+
+## Approach
+Content declares each body's yields and each item's quantity by size; the one death step adds them to the corpse beside the meat. Detail: stored_artifacts plan.md.
+
+## Revert Path
+Revert the commit.
 
 ## Implementation Notes
 
