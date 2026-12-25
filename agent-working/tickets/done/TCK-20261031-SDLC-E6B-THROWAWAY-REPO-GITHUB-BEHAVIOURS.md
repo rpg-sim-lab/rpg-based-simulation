@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261031-SDLC-E6B-THROWAWAY-REPO-GITHUB-BEHAVIOURS
-phase: open
+phase: done
 date: 2026-10-31
 tags: [ai, governance, delivery]
 ---
@@ -15,7 +15,18 @@ tags: [ai, governance, delivery]
 The GitHub behaviours the merge and credential design depends on are tested on a throwaway public repo.
 
 ## Status
-BLOCKED
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+It was the first step of the separate machine account (TCK-20261031-SDLC-MACHINE-USER-AND-OWNER-CREDENTIAL-REMOVAL), which the owner closed. Its list of GitHub behaviours was written for a personal repository; the repository has belonged to an organization since 2026-11-12.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+9. Separate GitHub account for agents: ticket closes.
+```
 
 ## Tier
 standard
@@ -74,13 +85,13 @@ E6b (plan section 27a) is approved as a test by #715 6529263880. It comes first 
 - Real `git push` row (designer, 2026-10-31): REST stays the default, but add one row over git, because a ruleset's refusal over git and over REST are separate paths and M1 depends on both. Use `git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$(cat <path>)"; }; f' push <https url of the throwaway repo> ...`, which keeps the value out of the command line, with GIT_TRACE and GIT_CURL_VERBOSE off. Prove the acting login from GitHub's response or event log, not from the command. A refused push may leave no event, so first push a non-default branch with the same helper and read that event's actor as the control.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. It was the first step of the separate machine account (TCK-20261031-SDLC-MACHINE-USER-AND-OWNER-CREDENTIAL-REMOVAL), which the owner closed.

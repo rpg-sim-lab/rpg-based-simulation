@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261214-RPG-SESSION-CARDS-AT-TOKEN-CAP-RENDER-SHORTER
-phase: open
+phase: done
 date: 2026-12-14
 tags: [process-improvement]
 ---
@@ -15,7 +15,18 @@ tags: [process-improvement]
 The session-card render gets shorter, so the rpg cards have room under the 456-token cap for one more owned path
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Role cards were shortened after this was filed: they give counts where they listed paths, and they left the agent list (#1150, 3f6c92358). Nobody is waiting for more room in them.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261214-RPG-SESSION-CARDS-AT-TOKEN-CAP-RENDER-SHORTER: close, retired
+```
 
 ## Tier
 hotfix
@@ -74,9 +85,13 @@ Find repeated or long phrases in the shared render (function and domain lines, t
 Revert the PR.
 
 ## Implementation Notes
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
+No tests: records and document wording only.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without a build. Role cards were shortened after this was filed: they give counts where they listed paths, and they left the agent list (#1150, 3f6c92358).

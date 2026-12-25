@@ -247,7 +247,7 @@ declares nothing: write paths. On the 50-PR replay the flagged PRs went from 17 
 (`agent-working/stored_artifacts/TCK-20261205-CLOSE-CHECK-DOCS-REVERSE-FALSE-POSITIVES/replay_report.md`).
 Limits: the generator list is read from the PR head; `docs/mechanics/content_usage_matrix.md` is written by a test, so
 it still flags (`TCK-20261207-THE-CONTENT-USAGE-MATRIX-TEST-REWRITES-A-COMMITTED-DOC-ON-EVERY-RUN`); a flag line
-lists only five paths (`TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS`).
+lists only the first five paths.
 
 **Adding a job to test.yml.** `close-check` needs every other job, so a new job is either added to its `needs`
 list or put on the exclusion list in `tests/tools/test_post_close_check.py` (empty today). The needs-drift test

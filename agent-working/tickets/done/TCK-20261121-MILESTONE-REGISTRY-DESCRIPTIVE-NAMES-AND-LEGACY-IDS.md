@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261121-MILESTONE-REGISTRY-DESCRIPTIVE-NAMES-AND-LEGACY-IDS
-phase: open
+phase: done
 date: 2026-11-21
 tags: []
 ---
@@ -15,7 +15,18 @@ tags: []
 Add an append-only milestone registry that maps each descriptive milestone name to its legacy short id, and a lint against a bare `M<n>` in new tickets
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The owner answered the open question: no registry and no check, milestones just get clear names.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+10. Milestone name registry: not wanted, clear names are enough.
+```
 
 ## Tier
 standard
@@ -76,11 +87,13 @@ registries/, tools/, tests/tools/
 ## Implementation Notes
 Hold until the owner or lead-planner dispatches; it does not compete for systemic_foundation time (lead-planner relay).
 
+Nothing was built (closed 2026-12-25).
+
 ## Test Summary
-Not started.
+No tests: records and document wording only.
 
 ## Files Changed
-None yet.
+This ticket.
 
 ## Completion Summary
-Not started.
+Closed without a build. The owner answered the open question: no registry and no check, milestones just get clear names.

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT
-phase: open
+phase: done
 date: 2026-12-10
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,18 @@ tags: [delivery, process-improvement]
 The REGISTRY regen commit after a merge has one parent, not two
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The generated document registry is no longer committed and its regeneration hook is gone (#1171, ca6a3f470), so the commit this ticket describes is not made any more.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261210-THE-REGISTRY-REGEN-COMMIT-AFTER-A-CONFLICTED-MERGE-HAS-ONE-PARENT: close, retired
+```
 
 ## Tier
 hotfix
@@ -89,9 +100,13 @@ Trace whether MERGE_HEAD is present when the hook commits, then commit the regen
 Revert the PR; the hook goes back to its plain `git commit`.
 
 ## Implementation Notes
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
+No tests: records and document wording only.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without a build. The generated document registry is no longer committed and its regeneration hook is gone (#1171, ca6a3f470), so the commit this ticket describes is not made any more.

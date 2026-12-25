@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ticket
 authority: P1
 audience: agent
 ticket_id: TCK-20261112-HAND-ADDED-WORKTREES-ARE-NOT-RECORDED-AGAINST-A-SEAT
-phase: open
+phase: done
 date: 2026-11-12
 tags: [planning, delivery]
 ---
@@ -15,7 +15,18 @@ tags: [planning, delivery]
 A worktree a seat creates with a plain `git worktree add` is never recorded against that seat, so status.py and project_sync can't name who works in it
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+Little is lost without it: the board already labels such a worktree "seat not recorded" (f62d240d0), and worktrees made by the launcher are recorded.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261112-HAND-ADDED-WORKTREES-ARE-NOT-RECORDED-AGAINST-A-SEAT: close, retired
+```
 
 ## Tier
 hotfix
@@ -71,9 +82,13 @@ Lead's scope note:
   about 40 lines and 3 tests, plus a guidance line. Worktrees created by hand outside the command stay unrecorded.
 
 ## Implementation Notes
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
+No tests: records and document wording only.
 
 ## Files Changed
+This ticket; docs/guidelines/session_roles/project_sync_dry_run.md.
 
 ## Completion Summary
+Closed without a build. Little is lost without it: the board already labels such a worktree "seat not recorded" (f62d240d0), and worktrees made by the launcher are recorded.

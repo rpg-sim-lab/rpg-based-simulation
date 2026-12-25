@@ -190,6 +190,19 @@ def test_a_missing_artifacts_folder_fails_only_where_artifacts_are_required(tmp_
     assert _front(_tree(tmp_path, tier=tier))["frontmatter artifacts"] == expected
 
 
+@pytest.mark.parametrize("disposition,expected", [
+    ("WONT-DO\n\n## Disposition Rationale\nDropped, see commit c43df02e0.\n", "SKIP"),
+    ("WONT-DO\n\n## Disposition Rationale\nNobody wants it.\n", "FAIL"),
+    ("DROPPED\n\n## Disposition Rationale\nDropped, see commit c43df02e0.\n", "FAIL"),
+])
+def test_a_ticket_closed_without_a_build_needs_no_artifacts_folder(tmp_path: Path, disposition: str,
+                                                                    expected: str) -> None:
+    root = _tree(tmp_path, tier="standard")
+    ticket = root / TICKETS / "done" / f"{TICKET}.md"
+    ticket.write_text(ticket.read_text(encoding="utf-8") + f"\n## Disposition\n{disposition}", encoding="utf-8")
+    assert _front(root)["frontmatter artifacts"] == expected
+
+
 def test_a_ticket_with_no_file_fails(tmp_path: Path) -> None:
     assert _front(tmp_path / "empty")["frontmatter ticket"] == "FAIL"
 

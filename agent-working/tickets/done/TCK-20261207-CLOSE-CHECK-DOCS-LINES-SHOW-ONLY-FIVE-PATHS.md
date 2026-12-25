@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS
-phase: open
+phase: done
 date: 2026-12-07
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,18 @@ tags: [delivery, process-improvement]
 The close check's docs lines say how many paths they flag, not only the first five
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The change is to the wording of one report line. The limit stays described in the delivery process guide. It changes nothing that speeds work up and nobody waits for it, so it falls under the process freeze (#1093 7836193209).
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261207-CLOSE-CHECK-DOCS-LINES-SHOW-ONLY-FIVE-PATHS: close, retired
+```
 
 ## Tier
 hotfix
@@ -69,9 +80,13 @@ Append a count when the list is cut.
 Revert the PR.
 
 ## Implementation Notes
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
+No tests: records and document wording only.
 
 ## Files Changed
+This ticket; docs/guides/delivery_process.md.
 
 ## Completion Summary
+Closed without a build. The change is to the wording of one report line.

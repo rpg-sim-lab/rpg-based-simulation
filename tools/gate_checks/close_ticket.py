@@ -13,7 +13,8 @@ report-only checks and done-checker's advisories find is WARN and exits 0.
 done-checker skips its precheck, the blocking frontmatter check included, for a ticket already in done/, so this command
 also runs tools/validate_frontmatter.py on the ticket file and its artifacts folder, and done-checker's rule that the
 ticket's status and phase agree with the folder it is in. The artifacts folder must exist when the ticket's tier or route
-requires artifacts (never for an epic); where it exists it is validated. A FAIL there exits 1.
+requires artifacts (never for an epic, nor for a ticket closed with a valid `## Disposition`, where nothing was
+built); where it exists it is validated. A FAIL there exits 1.
 
 Limit: "already recorded" means any hand-close run for the ticket id, so the second closure of a reopened ticket is not
 recorded by this command; record it with record_hand_orchestrated_closure.py.
@@ -47,6 +48,7 @@ from tools.gate_checks.done_checker_static import (  # noqa: E402
     extract_frontmatter,
     staging_files_required,
 )
+from tools.ticket_field_values import check_disposition_fields  # noqa: E402
 
 RECORD = "tools/agent-monitoring/record_hand_orchestrated_closure.py"
 REVIEW = "tools/agent-monitoring/record_review.py"
@@ -155,7 +157,11 @@ def _frontmatter_steps(ticket_id: str, root: Path, runner: Runner) -> list[Step]
         steps.append(_step("frontmatter artifacts", [FRONTMATTER, str(folder), "--content-type", "artifact"], runner,
                            _judge_frontmatter))
         return steps
-    found = re.search(r"^## Tier[ \t]*\n\s*(\w+)", ticket.read_text(encoding="utf-8"), re.MULTILINE)
+    body = ticket.read_text(encoding="utf-8")
+    if check_disposition_fields(body)[0] == "PASS":
+        steps.append(Step("frontmatter artifacts", "SKIP", "closed with a ## Disposition, no artifacts expected"))
+        return steps
+    found = re.search(r"^## Tier[ \t]*\n\s*(\w+)", body, re.MULTILINE)
     tier = found[1] if found else "standard"
     if tier != "epic" and staging_files_required(ticket_id, tier, root / TICKETS):
         steps.append(Step("frontmatter artifacts", "FAIL", f"no artifacts folder for a {tier} ticket"))

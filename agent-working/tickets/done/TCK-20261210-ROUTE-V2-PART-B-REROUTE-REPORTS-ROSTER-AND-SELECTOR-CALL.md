@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261210-ROUTE-V2-PART-B-REROUTE-REPORTS-ROSTER-AND-SELECTOR-CALL
-phase: open
+phase: done
 date: 2026-12-10
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,18 @@ tags: [delivery, process-improvement]
 Router v2 part B: re-route advisory, per-route reports, roster globs and the selector call
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+By its own estimate it saves about 1% of the time per PR for about 590 lines of code. Part A is done and stays. This reverses the owner's earlier go (#1093 7647520657), which was pointed out to him.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+the list reverses his earlier go for part B of the delivery-route tool (7647520657), which closes.
+```
 
 ## Tier
 standard
@@ -87,9 +98,13 @@ Build the deferred items from the parent plan once part A has data, and measure 
 Revert the PR; part A keeps working on its own.
 
 ## Implementation Notes
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
+No tests: records and document wording only.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without a build. By its own estimate it saves about 1% of the time per PR for about 590 lines of code.

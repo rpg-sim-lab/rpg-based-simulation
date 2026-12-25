@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261031-SDLC-MACHINE-USER-AND-OWNER-CREDENTIAL-REMOVAL
-phase: open
+phase: done
 date: 2026-10-31
 tags: [ai, governance, security]
 ---
@@ -15,7 +15,18 @@ tags: [ai, governance, security]
 Agents authenticate as a machine user on both hosts, and owner credentials are gone from both hosts and revoked.
 
 ## Status
-BLOCKED
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The owner had deferred it "for now" on 2026-11-15 (#715 6889309909) and has now closed it. The two tickets that depended on it close with it: TCK-20261031-SDLC-E6B-THROWAWAY-REPO-GITHUB-BEHAVIOURS and TCK-20261031-SDLC-RULESET-M1-AND-TAG-PROTECTION.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+9. Separate GitHub account for agents: ticket closes.
+```
 
 ## Tier
 standard
@@ -73,13 +84,13 @@ Then, led by the owner: create the machine user and one expiring token per host;
 - OD-7 (review load) is open and follows from OD-3 and E6b.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket, and the epic with its SEQUENCE.md.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. The owner had deferred it "for now" on 2026-11-15 (#715 6889309909) and has now closed it.
