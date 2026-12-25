@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-TOWNSPEOPLE-IN-HIGHLAND-TRAVERSE-GO-TO-THE-MOUNTAIN-PASS-AND-DIE-OF-THE-LAND
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Townspeople in highland_traverse go to the mountain pass and die of the land: find what sends them there
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -27,10 +27,10 @@ bug
 P2
 
 ## Route
-R1
+R3
 
 ## Estimate
-files 2; src none; layers 1 (the investigation; a fix gets its own estimate)
+files 8; src 1-50; layers 3 (fixed with its sibling)
 
 ## Request Summary
 In highland_traverse people of the town keep dying of hazardous land outside the town, also after the drain became slow (#1304). Nobody has looked at why they walk or stand there.
@@ -72,7 +72,7 @@ None yet.
 - Known before this ticket: goals and steps do not weigh the hazard of the ground. That explains why nobody avoids the pass, not why people go there.
 
 ## Durable state, lifecycle and clocks
-None: an investigation.
+None: a content value and an assembly refusal.
 
 ## Problem
 highland_traverse, seed 42, 2400 ticks: 14 HAZARD deaths on main 0818fa933 and 6 with #1304 (5 townspeople and 1 merchant, ticks 557 to 2,128), all in mountain_pass_zone, level 2.5. The town itself is at level 0.
@@ -80,10 +80,25 @@ highland_traverse, seed 42, 2400 ticks: 14 HAZARD deaths on main 0818fa933 and 6
 ## Approach
 Trace the bodies that die through the real kernel, then remove the suspected cause in a control run.
 
+Covers: every region that declares a CITY place, in any composition.
+
 ## Revert Path
-Nothing to revert.
+Revert the pull request.
 
 ## Implementation Notes
+Same cause and same pull request as TCK-20261225-HAZARD-DEATHS-IN-HIGHLAND-TRAVERSE-HARDLY-FELL-AFTER-THE-SLOWER-DRAIN, where the probes, the second finding (TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING) and the limits are written. The world's town_center was (0, 0) because its hometown was typed "settlement", so walks "to town" crossed the pass. No body held a task or intent that named the pass; all entered holding the target (0, 0). Nothing tells a body the land hurts it except REGION_STABILIZATION, which sends it to the pass's centre.
+
+| body | died | ticks in pass | goals held inside (ticks) |
+|---|---|---|---|
+| 15 | 557 | 505 | RECOVER 371, STABILIZE 120 |
+| 16 | 1308 | 504 | REACH_LOCATION 361, RESOLVE_BLOCKER 120 |
+| 18 | 1444 | 498 | STABILIZE 380, TOWN_RETURN 101 |
+| 9 | 1633 | 515 | STABILIZE 401, HUNGER 79 |
+| 12 | 1822 | 521 | RESOLVE_BLOCKER 140, STABILIZE 120, TOWN_RETURN 113, HUNGER 88 |
+| 14 | 2334 | 557 | TOWN_RETURN 280, FATIGUE 160, RECOVER 87 |
 ## Test Summary
+Control run (only the town centre moved): 13 of 13 alive, 0 entries; main: 5 of 13. Tests are listed in TCK-20261225-HAZARD-DEATHS-IN-HIGHLAND-TRAVERSE-HARDLY-FELL-AFTER-THE-SLOWER-DRAIN. Known gap: seed 123 not run.
 ## Files Changed
+As in TCK-20261225-HAZARD-DEATHS-IN-HIGHLAND-TRAVERSE-HARDLY-FELL-AFTER-THE-SLOWER-DRAIN.
 ## Completion Summary
+Cause found and removed. The recommendation went to rpg-planner and is applied. A body with other business in the pass can still die of the land.
