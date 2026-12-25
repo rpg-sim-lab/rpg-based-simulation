@@ -85,6 +85,7 @@ tools/test_architecture/ (gate), SimQ anchors
 - The 10-23 ticket was never on main. Its fix d690c808a sits only on the local branch rpg-checkpoint-restore-randoms (worktree .claude/worktrees/f3), which has no remote and is superseded. Deleting it is the owner's call.
 - F4 (TCK-20261023-SALTED-HASH-IN-HASHED-STATE-FACTION-SQUAD-GROUP-ID) is done.
 - F5 stays P3.
+- 2026-12-25: m1_disclosure.md rows re-read on record commit e5ba1823ee29baf9bee12a31e16d0d753d82d4c0 (read; the one run is the content-alone probe in CI run 51783980390). rpg-planner's sign-off is open. Still unread: G1 score, G6 watch and anchors, gate cells on the record commit.
 
 ## Test Summary
 
