@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-SCHEDULER-PLACEHOLDER-CHECK-COUNTS-THE-WORD-PASS-IN-COMMENTS
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The scheduler placeholder check counts the word "pass" in comments
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -73,9 +73,13 @@ Count syntax nodes instead of text lines.
 Revert the PR.
 
 ## Implementation Notes
+`_count_pass_statements` counts `ast.Pass` nodes; a control test shows that the word in a comment, string or name counts 0 and a new statement counts 1. The allowed count stays 0.
 
 ## Test Summary
+Host job q700 on a9f6bcf48ab0b791e87fdd2107ed470507aba82a (run_todo_closes_tests.v1.sh): 239 passed, 64 skipped, rc=0.
 
 ## Files Changed
+- tests/integration/kernel/test_milestone_a_closure.py
 
 ## Completion Summary
+The scheduler placeholder check counts `pass` statements from the syntax tree, so a comment holding the word no longer turns it red.
