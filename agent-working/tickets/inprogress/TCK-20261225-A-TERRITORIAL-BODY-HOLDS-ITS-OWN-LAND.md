@@ -15,7 +15,7 @@ tags: [cognition]
 A territorial body holds its own land
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -75,6 +75,7 @@ As the design says.
 Revert the merge commit.
 
 ## Implementation Notes
+- Three checkpoint pins list the new field home_fed_tick: a new, approved field is listed, no assertion changes (rpg-planner pin decision, #1045 7580614369).
 
 ## Test Summary
 
