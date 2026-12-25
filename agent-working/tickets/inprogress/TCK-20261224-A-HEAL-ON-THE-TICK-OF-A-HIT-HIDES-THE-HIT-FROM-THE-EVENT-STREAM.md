@@ -15,7 +15,7 @@ tags: [combat]
 A heal on the tick of a hit hides the hit from the event stream
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -62,7 +62,7 @@ TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT
 docs/mechanics/01_entity_anatomy.md (Death Attribution); docs/engine/known_limitations.md
 
 ## Related Stored Artifacts
-None
+agent-working/stored_artifacts/TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM/
 
 ## Related Code Areas
 src/observability/event_shapers.py; src/core/health_rule.py
