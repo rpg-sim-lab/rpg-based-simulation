@@ -298,7 +298,6 @@ rows:
 - {file: src/engine/tactical.py, symbol: PROTECTOR_GUARD_DISTRESS_THRESHOLD, value: 5.0, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: SCAR_DISTRESS_HP_THRESHOLD_BUMP_CAP, value: 0.1, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: SCAR_DISTRESS_HP_THRESHOLD_BUMP_PER_POINT, value: 0.01, count: 1, class: unruled}
-- {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.15, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.7, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 0.8, count: 1, class: unruled}
 - {file: src/engine/tactical.py, symbol: TacticalDecisionSystem.evaluate_entity_intent, value: 10, count: 1, class: unruled}
@@ -311,9 +310,7 @@ rows:
 - {file: src/engine/tactical_destinations.py, symbol: WANDER_RADIUS, value: 5.0, count: 1, class: unruled}
 - {file: src/engine/tactical_destinations.py, symbol: _EPSILON, value: 1.0e-09, count: 1, class: unruled}
 - {file: src/engine/tactical_destinations.py, symbol: OPEN_TILE_SEARCH_RADIUS, value: 3, count: 1, class: not_tuning, reason: "work bound of a tile search: how many rings around a blocked point are tried before the shorter step; no game choice"}
-- {file: src/engine/tactical_rest.py, symbol: EAT_CARRIED_MIN_HUNGER, value: 40.0, count: 1, class: unruled}
 - {file: src/engine/decision/threat_reading.py, symbol: ADJACENT_DISTANCE, value: 1.0, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: ADJACENT_DISTANCE}}
-- {file: src/engine/decision/threat_reading.py, symbol: CAUTIOUS_SAFETY_PRESSURE, value: 0.75, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: CAUTIOUS_SAFETY_PRESSURE}}
 - {file: src/engine/decision/threat_reading.py, symbol: WOUNDED_HP_RATIO, value: 0.7, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: WOUNDED_HP_RATIO}}
 - {file: src/engine/town_resolution.py, symbol: PASSIVE_HEAL_AMT, value: 1, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: SHIFT_TICKS, value: 200, count: 1, class: unruled}
