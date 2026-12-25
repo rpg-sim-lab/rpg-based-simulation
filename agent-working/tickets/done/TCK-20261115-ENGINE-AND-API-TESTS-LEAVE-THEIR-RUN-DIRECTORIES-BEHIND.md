@@ -130,8 +130,17 @@ Runs of 2026-12-24, on the branch before its rebase onto main 20ab251a5:
 - -n 2 --dist loadgroup: 2760 passed, 4 skipped; 11 folders left.
 Not run on main 20ab251a5, and only these three directories were run: the shared PR's CI covers both.
 
+Correction (2026-12-25): the runs above did not cover `tests/tools`. CI of the shared PR turned 5 tests red in `test_entity_lifecycle_score.py` and `test_simq_long_run_observation.py`: `tools/entity_lifecycle_score.py` built a Kernel on a default run id and then read `data/runs/<run_id>`, which the redirect leaves empty. The tool now passes its own unique run id.
+
+Searched for the same pattern (a Kernel without `run_id`, then a read of a hard-coded `data/runs` path, in `tests`, `tools` and `src`; slow tests included). The redirect moves what goes through the artifact repository, so only a hard-coded path breaks:
+- Hit, fixed: `tools/entity_lifecycle_score.py`.
+- Hit, open: the campaign mode of `tools/calibrate_simq.py` appends each episode's events from `data/runs/<episode_run_id>`, and the episode Kernel (built in `src/engine/scenario_runtime.py`) has a default id. Under the test redirect the files are not there and are skipped without a message. `test_calibrate_simq_campaign_profile_runs_multiple_episodes` (slow) asserts only on the campaign's own events, so it passes with less input. Outside tests nothing changes.
+- Ruled out: `tools/personality_audit.py` reads `data/runs`, but no test imports it. `balance_measure.py`, `execution_census.py`, the `perf/profile_*` tools, `_profiling_common.py` and `release/generate_release_proof.py` read no `data/runs` path.
+- Ruled out: `src/api/routes/decisions.py` reads `data/runs`; its tests patch those symbols. The Kernel's own recorders and the SimQ wiring get the folder from the artifact repository. The sweeper, mining and lab paths pass explicit run ids. `calibrate_simq.py`'s own runs pass a run id.
+- Ruled out: the tests with a `data/runs` literal that build a default-id Kernel do not read that folder (`test_run_artifact_flow.py`) or test the redirect on purpose (`test_kernel_run_output_stays_out_of_data_runs.py`, `test_default_run_id_cannot_collide.py`).
+
 ## Files Changed
-tests/conftest.py; tests/unit/engine/test_default_run_id_cannot_collide.py; tests/unit/engine/test_kernel_feature_flags_propagation.py; tests/unit/engine/test_kernel_run_output_stays_out_of_data_runs.py
+tests/conftest.py; tests/unit/engine/test_default_run_id_cannot_collide.py; tests/unit/engine/test_kernel_feature_flags_propagation.py; tests/unit/engine/test_kernel_run_output_stays_out_of_data_runs.py; tools/entity_lifecycle_score.py
 
 ## Completion Summary
 Kernels built inside the test process on a default run id no longer write into data/runs. Server subprocesses still do (11 folders per pass, listed above). Scratch of the first run (/mnt/data2/tmp-u24/awi2-rundirs/run1) deleted after its numbers were copied here, as testing-planner allowed.
