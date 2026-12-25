@@ -41,12 +41,14 @@ def _note_unknown_item(update: StateUpdate, tick: int, actor_id: int, target_id:
     )
 
 
-def _note_unknown_corpse_item(update: StateUpdate, state: AuthoritativeState, entity: EntityState, corpse: Optional[CorpseState],
-                              offered: Optional[List[ItemStack]], finished: bool) -> StateUpdate:
+def _settles(ent_upd: EntityUpdate, offered: Optional[List[ItemStack]], finished: bool) -> bool:
+    """Whether the channel settles this tick: the body is offered nothing, or it `finished` with no transfer of its own waiting."""
+    return offered is None or (finished and not ent_upd.resource_transfers)
+
+
+def _note_unknown_corpse_item(update: StateUpdate, state: AuthoritativeState, entity: EntityState, corpse: Optional[CorpseState], settles: bool) -> StateUpdate:
     """`update` with an unknown-item rejection when `corpse` holds an id no content knows. A corpse offer leaves such a stack out, so it is named here, once:
-    on the tick the channel settles: when the body is offered nothing, or `finished` it with no transfer of its own waiting."""
-    pending = update.entity_updates.get(entity.id)
-    settles = offered is None or (finished and not (pending and pending.resource_transfers))
+    on the tick the channel `settles`, when the body loots or is offered nothing."""
     if corpse is None or not settles or not InventoryService.unknown_item_ids(corpse_take(entity, state, corpse).items):
         return update
     return _note_unknown_item(update, state.tick, entity.id, corpse.id)
@@ -170,7 +172,7 @@ class InteractionSystem:
                 
                 # Capacity/Weight check before completion/intent emission
                 proposed_items = list(chest.items) if chest else InteractionSystem._offered_items(state, entity, node, ground_item, corpse)
-                update = _note_unknown_corpse_item(update, state, entity, corpse, proposed_items, new_progress >= required_ticks)
+                update = _note_unknown_corpse_item(update, state, entity, corpse, _settles(ent_upd, proposed_items, new_progress >= required_ticks))
                 if proposed_items is None:
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     continue
