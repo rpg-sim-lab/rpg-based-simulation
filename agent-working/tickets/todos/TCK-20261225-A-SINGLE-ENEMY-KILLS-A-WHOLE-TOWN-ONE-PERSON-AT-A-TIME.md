@@ -132,6 +132,18 @@ Body 8 stood so from tick 660 to 954 at full health (d1641d699).
 
 **No way out, and how the fight goal is taken (PR 2 a3b7133ed).** Bodies 23 (tick 83) and 10 (tick 331) had goblin 22 next to them or closing and no retreat point, so flight bid 0. Placed at the same positions on the region-edge fix (#1373, 1efbbbe5d; it conflicts with PR 2, so no merged tree) they have one, at full chance. 9 and 10 both took the goal through the ordinary engage score, which asks whether striking beats keeping away: 10 at 3 tiles, where striking won only because flight was 0; 9 as an answer to a danger report, turned onto 22 at 7 tiles when there was no danger yet.
 
+**Three causes, and the change that answers each.**
+
+| cause | answered by |
+|---|---|
+| no way out: flight bids 0 beside the killer | #1373 |
+| the fight is chosen from afar, where danger is 0 | the NEAR reading in PR 2's shared "worth engaging" question (also covers 9's report answer) |
+| adjacent bodies stand still | PR 2 removes the watch hold and the router's posture veto |
+
+Inference, not run: once a way out exists, flight beats these strikes. The one rerun of this scene on PR 2 with #1373 merged in confirms or refutes it, and records whether 9's running engagement ends.
+
+Correction to the comparison rows read on PR 2: body 9 did not take the goal at tick 341, 1 tile away. It took it at tick 332, 7 tiles away; the row at 341 was its first brain decision with the goal.
+
 **Not only this world.** Batch run 51674504298, 12 worlds, seeds 42 and 43, 7,200 ticks: one killer took 5 or more humans in 6 of the 12 worlds (9 of 24 runs): crowded_frontier 15 of 26, hero_guild_routing 14 of 16, generated_frontier_3_42 14 of 25, urban_political 11 of 33, frontier_extended 9 of 26, frontier_living_world 9 of 25.
 
 ## Test Summary
