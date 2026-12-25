@@ -4,7 +4,7 @@ layer: world
 authority: P2
 audience: agent
 ticket_id: TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE
-phase: open
+phase: inprogress
 date: 2026-11-26
 tags: [lifecycle]
 ---
@@ -15,7 +15,7 @@ tags: [lifecycle]
 The legacy guard spawn path gives its bodies no archetype, so their newborns take the CITIZEN default instead of a declaration.
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -36,36 +36,51 @@ Facts (inspected, rpg-implementer-3 and rpg-planner on births-2):
 - The loader refuses a legacy entry that spawns MONSTER for a breeding species, so the default is safe today.
 
 ## Scope
-- Give each of the 35 legacy entries a real archetype (or retire the legacy guard path), with run hashes unchanged or the change explained.
+Every body gets an archetype id, in three PRs (rpg-planner; designer ruling 2026-12-26). For a recipe-built body it is a label and a help value only.
+- PR 1: recipes name an archetype (heroes `town_hero`, merchants `traveling_merchant`, the 6 dungeon_crawl bandit scouts `bandit_scout`); stats, gear, gold, faction, traits and drives unchanged.
+- PR 2: live spawn paths (`spawn_*`, boss, territory, calamity) stamp the id.
+- PR 3: a body built without an archetype is refused, including the no-context compile (last, after its tests move); the legacy guard is removed, or renamed to the recipe builder if the label-only flag wins.
 
 ## Out of Scope
 - Changing newborn_role values.
+- Merchants' starting goods and coin: TCK-20261226-TRAVELLING-MERCHANTS-START-WITH-THEIR-GOODS-AND-COIN.
+- Weapons and armour: TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED.
+- Typed identity fields: TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS.
+- Spawn stat models: TCK-20261001-SPAWN-AND-DERIVATION-HOLD-INCOMPATIBLE-DERIVED-STAT-MODELS.
 
 ## Acceptance Criteria
 - No shipped population spawns without an archetype; legacy_no_archetype = 0 in the births spy.
+- No living body lacks an archetype at start, after births, and after lair, boss and territory spawns.
+- Stats, gold, items, faction and traits of every recipe-built body are the same before and after PR 1.
+- A hero near a townsman under attack sets out; a merchant does not (with controls).
+- A body with no parent archetype and no kind default is refused with the kind named.
 
 ## Related Tickets
 - TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
 - TCK-20261126-A-GROWN-MONSTER-CHILDS-OWN-NEWBORN-DEFAULTS-TO-CITIZEN
+- TCK-20261226-TRAVELLING-MERCHANTS-START-WITH-THEIR-GOODS-AND-COIN (after PR 1; filed on rpg-planner's branch)
+- TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED
+- TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS (follows)
 - overlap scan: search_docs run 2026-11-26, no duplicate.
 
 ## Related Docs
 - drafts/rpg-designer-newborn-role-combined-ruling.md (32e87cec) point 4
 
 ## Related Stored Artifacts
-- None.
+- agent-working/stored_artifacts/TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE/ (plan.md, investigation.md, test_plan.md)
 
 ## Related Code Areas
 - src/worldassembly/entity_spawner.py (_spawn_legacy_guard), src/worldassembly/resolver.py, data/worlds/*/world.yaml
 
 ## Assumptions / Open Questions
-- Do all 35 map to existing archetypes, or do some need new ones?
+- Label-only flag or ordinary field overrides: design-fit review (plan.md).
+- New rows needed: `town_hero`; world boss and calamity creature (PR 2).
 
 ## Durable state, lifecycle and clocks
 - None new.
 
 ## Implementation Notes
-- Not started.
+- Planned (plan.md); no code yet.
 
 ## Test Summary
 - None.
