@@ -50,7 +50,7 @@ As written in agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENT
 ## Acceptance Criteria
 - [ ] Town, retreat, blocker and adventure-ask targets come from the plan's town rule or the stated fallback; a body that knows none makes no goal (retreat: tactical flight acts).
 - [ ] The true-map allow-list test prints 0 remaining S2B_II entries, and F2 = 0 on the own-job.
-- [ ] Gate-world digest moves are named before the job. The hunger rows run. Pin and expectation changes are asked first.
+- [ ] Gate-world digest moves and the hunger rows are watched in the daily world review after merge (#1093 8024911069). Pin and expectation changes are asked first.
 - [ ] Bible 04, the parity rows and mechanisms.yaml match.
 
 ## Related Tickets

@@ -42,14 +42,14 @@ The second half of slice S2b of TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION
 - src/town/shop.py ShopService picking the first functional shop in dict order at the door (action-time check, flagged by lane A 2026-12-10).
 
 ## Acceptance Criteria
-- [ ] A tired or hurt body walks only to an inn it remembers, open as last seen, not refused for a bed, within bed reach and home range; knowing none, it rests where it stands (recover: nothing under threat).
-- [ ] A full or unaffordable inn is a `bed` refusal that is skipped inside the recheck window and does not stop meals or work there.
-- [ ] A walk that arrives where nothing of its target stands ends way-closed.
+- [x] A tired or hurt body walks only to an inn it remembers, open as last seen, not refused for a bed, within bed reach and home range; knowing none, it rests where it stands (recover: nothing under threat).
+- [x] A full or unaffordable inn is a `bed` refusal that is skipped inside the recheck window and does not stop meals or work there.
+- [x] A walk that arrives where nothing of its target stands ends way-closed.
 - [x] The three inn rows leave the true-map allow-list (S2B_II 9 to 6), and the remaining rows name the PR B and PR C tickets.
-- [ ] Gate-world digest moves are named before the S10. The hunger rows run (the inn is a food place). Pin and expectation changes are owner asks.
+- [ ] Gate-world digest moves and the hunger rows (the inn is a food place) are watched in the daily world review after merge (#1093 8024911069). Pin and expectation changes are owner asks.
 - [x] Bible 04, the parity rows and mechanisms.yaml match.
 
-The unchecked boxes wait for the test run (TBD(q754)).
+The unchecked box is not tested before merge: it is watched in the daily world review.
 
 ## Related Tickets
 - TCK-20261109-M1-PLACES-ARE-FOUND-FROM-PERCEPTION-AND-MEMORY (parent)
@@ -112,10 +112,15 @@ Test setup changed: bodies are now told their scene's inn; the adventure recover
 
 
 
-After q755: the project-lookup and retreat tests are told their scene's inn (setup only); `_place_is_gone` returns early on a None target (mypy). Open: `test_sell_is_a_chosen_act` reads `arrival_refusals` by the old string key; awaiting rpg-planner's ruling.
+After q755: the project-lookup and retreat tests are told their scene's inn (setup only); `_place_is_gone` returns early on a None target (mypy). `test_sell_is_a_chosen_act` now reads `arrival_refusals` by the `(place_id, purpose)` key.
 
 ## Test Summary
-Result: TBD(q754). No tests have been run (no slot). ast.parse clean, import contracts 17 kept 0 broken, codebase.health check OK. Kit goal-sweep/known_places/pr_a_kit_v2.sh written, not queued.
+Result: q755 (on 1aa8031ee) scenarios 607 passed, 2 failed; affected 2945 passed, 11 failed; affected_slow 3 passed; architecture 406 passed. q761 (on 50979617c) 151 passed, 0 failed.
+
+- The 2 scenario failures (the two full-inn rows) were fixed and rerun in q761.
+- The 11 affected failures were all fixed or restaged and rerun in q761, which ran the new files, the allow-list test and the three restaged test files.
+- On 50979617c: mypy gate 0, code health OK (2 new, 2 worse, report-only), import contracts 0.
+- Test stagings changed: a known inn is seeded in the project-lookup and retreat scenes; the sell test uses the `(place_id, purpose)` key. No assert was weakened.
 
 ## Files Changed
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/design_fit_reply.md
@@ -160,6 +165,7 @@ Result: TBD(q754). No tests have been run (no slot). ast.parse clean, import con
 - tests/unit/strategic/test_recover_goes_only_to_a_bed_in_reach.py
 - tests/unit/strategic/test_retreat_ends_with_its_threat.py
 - tests/unit/world/test_work_shift_pays_a_wage_from_the_inns_purse.py
+- tests/unit/world/test_sell_is_a_chosen_act.py
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/investigation.md
 - agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES/test_plan.md
 - agent-working/tickets/todos/TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS.md
@@ -168,4 +174,4 @@ Result: TBD(q754). No tests have been run (no slot). ast.parse clean, import con
 - registries/mechanisms.yaml
 
 ## Completion Summary
-PR A is implemented: sleep, recovery and the adventure recover route choose a bed from known places, a bed refusal is remembered, and a walk to a gone place ends. The allow-list rows fall from 9 to 6; the rest is TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS and TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES. It is not yet tested: test results are TBD(q754).
+PR A is implemented: sleep, recovery and the adventure recover route choose a bed from known places, a bed refusal is remembered, and a walk to a gone place ends. The allow-list rows fall from 9 to 6; the rest is TCK-20261226-GUILD-TARGETS-COME-FROM-KNOWN-HALLS and TCK-20261226-TOWN-TARGETS-COME-FROM-KNOWN-PLACES. It was tested on 1aa8031ee and, after fixes, on 50979617c (see Test Summary).

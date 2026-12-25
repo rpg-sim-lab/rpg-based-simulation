@@ -52,7 +52,7 @@ As written in agent-working/stored_artifacts/TCK-20261210-SLEEP-GUILD-AND-ADVENT
 - [ ] A hall that does not serve the body is refused for membership and skipped inside the recheck window; a remembered hall whose sign does not serve it is not set out for.
 - [ ] `PlaceSign.holder` has one writer (`building_sign`), is never read from afar, and an older save loads with no holder.
 - [ ] The two halls rows leave the true-map allow-list (6 to 4).
-- [ ] Gate-world digest moves are named before the job. Pin and expectation changes are asked first.
+- [ ] Gate-world digest moves are watched in the daily world review after merge (#1093 8024911069). Pin and expectation changes are asked first.
 - [ ] Bible 04, the parity rows and mechanisms.yaml match.
 
 ## Related Tickets
