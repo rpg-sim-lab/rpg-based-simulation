@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20260917-XP-LEVEL-UP-THRESHOLD-VS-CORPUS-COMBAT-VOLUME
-phase: open
+phase: done
 date: 2026-09-17
 tags: [progression, simulation-quality, testing]
 ---
@@ -16,7 +16,7 @@ No entity in any tested corpus world accumulates enough combat-kill XP to cross 
 threshold within 1000 ticks — a content-composition/pacing gap, not a code defect
 
 ## Status
-OPEN (post-v1 tuning; blocker lapsed)
+DONE
 
 ## Tier
 standard
@@ -174,20 +174,27 @@ chain.
 Not yet started.
 
 ## Test Summary
-Not yet started.
+None: closed without implementation.
 
 ## Files Changed
-None yet (this ticket file only).
+none — decision-only
 
 ## Completion Summary
-Open, blocked. Filed after `TCK-20260916-DERIVED-COMBAT-STAT-RECALCULATION-UNOBSERVED-IN-CORPUS`
-was closed with a root-caused, measured content-composition/pacing verdict (not a wiring defect),
-per that ticket's own explicit "verify, don't repair in the same pass" scope and its Acceptance
-Criterion #4. Updated 2026-09-17 per peer review: sequencing hardened from "check first" to a real
-blocking dependency on `TCK-20260915-CROSS-FACTION-COMBAT-RARITY-INVESTIGATION` — tuning the
-threshold before that lands would mask the real starved-combat signal rather than fix it, the same
-failure shape as lowering the attribution ratchet. Also added a flagged, unchecked second
-starvation candidate (equipment/skill stagnation, possibly independent of the XP-scarcity chain).
+Closed without implementation after the 2026-12-25 to-do review.
 
 ## 2026-10-31 cleanup re-verification (rpg-planner, owner go #715 6543261623; origin/main 96f623a62)
 - The blocker lapsed (TCK-20260919 fixed the root cause); stale BLOCKED status cleared. Chain correction: levelling runs through EvolutionSystem.evaluate (evolution.py:50-56, get_xp_required only); LevelingService._execute_level_up sits on the dead D1-PROG path (leveling.py:21-57, patches.py:660; v1_disclosure.md:117), so the fix links to the ONE LEVEL-UP LAW (D1-PROG) item. The before-v1 part is done (v1_disclosure.md:105 row P1). Lowered to P3: post-v1 balancing (memo row 7).
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK, which carries what is left: when pace is re-measured, run its own measurement again on the new fight volume before any XP or threshold change, scope a change only with a measured kill-to-level ratio, revisit the level's exclusion from true power, and say whether equipment and skill stagnation share the cause. Evidence for the merge: Same levelling-pace question; fight experience and fight supply work now carry it. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20260917-XP-LEVEL-UP-THRESHOLD-VS-CORPUS-COMBAT-VOLUME: merge into TCK-20261204-RESUME-THE-LEVELLING-PACE-AFTER-THE-FIGHT-SUPPLY-WORK
+```
