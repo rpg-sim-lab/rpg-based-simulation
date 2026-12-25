@@ -575,7 +575,7 @@ retrieval-event/shadow-reviewer-event precedents elsewhere in this file, which b
 already-emitted production event.
 
 Written from `.claude/workflows/implement-ticket.js`'s Scope phase, immediately after
-`const tid = ticketInfo.ticket_id` (line ~213), by a dedicated `bash()` call into
+`const tid = ticketInfo.ticket_id`, by a dedicated `bash()` call into
 `tools/agent-monitoring/ticket_claim_detection.py::check_and_log()`. The check enumerates every
 other session's `.claude/current_run.*` sidecar file (reusing `post_tool_hook.py`'s own
 `Path(".claude").glob("current_run.*")` enumeration pattern, not its function — this module never
@@ -1015,8 +1015,8 @@ Full evidence: `agent-working/stored_artifacts/TCK-20260904-MONITORING-TEMPORAL-
 
 ### Duplicate content block in `2026-W36/tools.jsonl` (squash-merge artifact)
 
-`agent-working/agent-monitoring/data/2026-W36/tools.jsonl` physical lines 22830–22908 (79 lines) are
-byte-for-byte identical, at a fixed +409 line offset, to lines 23239–23317 — confirmed down to
+`agent-working/agent-monitoring/data/2026-W36/tools.jsonl` holds a block of 76 physical rows that is
+byte-for-byte identical, at a fixed +409 row offset, to a second block — confirmed down to
 the microsecond `ts` field on a sampled pair, ruling out coincidental repeats
 (`TCK-20260906-WORKING-LOG-MERGE-UNION-DUPLICATION-GAP`). Root cause: the same defect class as
 that ticket's ~1586-row `agent-working/tickets/working_log.csv` duplication — GitHub squash-merge (this repo's

@@ -44,7 +44,9 @@ A danger cost in the need step's route or destination weighing, values in data f
 ## Scope
 1. The cost term and its data values.
 2. (2026-12-23, rpg-planner) The cost covers a walk toward any goal, not only a need. Third case: `test_a1_a_still_predator_outside_threat_range_gives_no_flight[goblin-43]`, a strict xfail citing this ticket. A goblin's walk to stabilise its camp passes a still wolf: distance 6 at tick 19, 2 at tick 25, no reaction before its decision at tick 29 (measured, host job q331).
-3. Flip the three xfails, tests otherwise unchanged; first confirm each fails for the stated reason.
+
+2026-12-25: the third case above no longer exists. Its walk was the region stabilization goal, which TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING retires; the row now passes and its strict marker is removed. The rule in point 2 (a walk toward any goal weighs a known danger) stands; this case no longer exercises it.
+3. Flip the remaining xfails (the third case is gone, see point 2), tests otherwise unchanged; first confirm each fails for the stated reason.
 4. Ch04 and AGENCY-07 evidence lines, a Bug Fix divergence, parity.
 
 ## Out of Scope

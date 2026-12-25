@@ -144,6 +144,7 @@ class BodyModelDefinition(CatalogBaseDefinition):
     diet: Optional[List[str]] = Field(None, description="Food classes this body can eat; [] declares none, absent is undeclared (decision 44)")
     edible_as: Optional[List[str]] = Field(None, description="Food classes this body feeds when eaten; [] declares none, absent is undeclared (decision 44)")
     meat_yield: int = Field(0, ge=0, description="Raw meat units a dead body of this kind leaves (0 for a body that does not feed meat)")
+    yields: List[str] = Field(default_factory=list, description="Item ids a dead body of this model leaves beside its meat, by what it is made of; quantities are the item's quantity_by_size")
     signals: Optional[Dict[str, str]] = Field(None, description="PERC-02: signal levels this body gives off that differ from the body-derived default (keys: visibility, noise, scent, vibration, life, magic)")
     cries_out: bool = Field(True, description="Whether a body of this model cries out when a damaging hit takes it, so others can hear the attack")
 
@@ -240,6 +241,7 @@ class SpeciesDefinition(CatalogBaseDefinition):
     """Schema for dynamic species definition (TCK-20260904-SPECIES-CORE-SCHEMA-RENAME:
     renamed from RaceDefinition, part of the race->species terminology migration)."""
     body_model: str = Field(..., description="Referenced BodyModelDefinition ID")
+    yields: Optional[List[str]] = Field(None, description="Item ids a dead body of this species leaves instead of its body model's yields; absent means the body model's")
     need_profile: str = Field(..., description="Referenced NeedProfileDefinition ID")
     reproduction_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced ReproductionProfileDefinition ID; absent means the kind has no births and the species loads exactly as before. A species that sets it must also set newborn_archetype, and its need profile must declare hunger")
     risen_profile: Optional[str] = Field(None, min_length=1, description="Optional. Referenced RisenProfileDefinition ID; absent means no corpse rises as this kind")
@@ -898,6 +900,8 @@ class ItemDefinition(CatalogBaseDefinition):
     equipment_slot: Optional[str] = Field(None, description="Explicit equipment slot")
     food_class: Optional[str] = Field(None, description="Food class of an edible item: plant, meat or prepared (decision 44); a food item that omits it counts as prepared")
     hunger_recovery: Optional[float] = Field(None, ge=0.0, description="Hunger this item removes when eaten; a food item that omits it removes the default meal")
+    quantity_by_size: Optional[Dict[str, int]] = Field(None, description="Units a dead body of each size band yields of this item (only for an item a body model or species yields)")
+    rots_with_corpse: bool = Field(False, description="Whether a stack of this item leaves the world with the corpse that holds it (decay or rising) instead of falling to the ground")
 
     @field_validator("food_class")
     @classmethod

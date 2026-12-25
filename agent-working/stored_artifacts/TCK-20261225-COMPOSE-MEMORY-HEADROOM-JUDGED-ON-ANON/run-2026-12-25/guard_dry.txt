@@ -1,0 +1,3 @@
+12:39:22 avail=4873 swap=3472 mode=dry thresholds=999999/7500
+12:39:22 disk: /=79% /data=79% threshold=85%
+12:39:22 WOULD DOWN avail=4873 swap=3472 /=79% /data=79%

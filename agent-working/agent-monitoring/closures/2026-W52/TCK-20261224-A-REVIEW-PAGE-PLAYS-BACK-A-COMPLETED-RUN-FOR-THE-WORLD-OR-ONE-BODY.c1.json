@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "c87e57cbf440645567914b3efeecc4c4ab00bb2d",
+  "close_ts": "2026-12-25T12:12:02Z",
+  "closure_id": "TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY",
+    "claude-TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY-1798200720596"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "99d961a5-debb-4624-a912-6afe849e7d58": "rpg-implementer-ubuntu-2"
+  },
+  "session_ids": [
+    "99d961a5-debb-4624-a912-6afe849e7d58"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY",
+  "tier": "standard",
+  "writer": "hand"
+}

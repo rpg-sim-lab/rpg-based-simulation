@@ -169,8 +169,10 @@ def _note_line(tokens: int, limit: int, marker: Path, state_root: Path, session_
     """A pilot seat's early line, between `NOTE_WARNING_AT` and the limit."""
     if marker.exists() or _seat(state_root, session_id) not in COMPACTION_PILOT_SEATS or not _claim(marker):
         return None
+    follows = (f"compaction follows by itself near {limit // 1000}k; do not ask for /clear" if os.environ.get(PILOT_WINDOW_ENV)
+               else f"compaction or reset follows at {limit // 1000}k")
     return (f"context {tokens} >= {NOTE_WARNING_AT // 1000}k: bring the handover note up to date now "
-            f"(Reconciled line, open items); compaction or reset follows at {limit // 1000}k")
+            f"(Reconciled line, open items); {follows}")
 
 
 def _reset_line(tokens: int, limit: int) -> str:

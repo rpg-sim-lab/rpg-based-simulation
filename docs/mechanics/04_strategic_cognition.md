@@ -98,7 +98,7 @@ The arrival adjustment runs over the whole step by which a need's way is reached
 ## 2. Interruption Resistance
 To prevent "Goal Flickering" (rapidly switching between two similar goals), entities apply an **Interruption Margin**. For adventure-domain project routing specifically, this law only governs entities whose resolved `CognitionProfileDefinition.supports_adventure_routing` is `True` (`src/content/schema.py:100`) — see `docs/simulation/domains/adventure_contract.md` for the full eligibility gate. (System B's general goal-switching via `GoalRegistry` also uses `Switch_Allowed`/`Interruption_Margin`, independent of this eligibility gate.)
 
-**Live tier-5 candidates (as of TCK-20260824-OCCUPATION-CHANGE-TRIGGER):** four `GoalKind` scorers are registered in `GoalRegistry` (`src/ai/goals/__init__.py`) and compete in tier 5's `GoalRegistry.get_all_scores()` pass, each evaluated every tick `StrategicIntelligenceSystem.evaluate_strategic_intent()` reaches for an entity (subject only to per-entity `SystemCadence` throttling): `AdventureGoalScorer` (`GoalKind.ADVENTURE_ROUTE`, `src/ai/goals/adventure_scorer.py`), `SocialContractGoalScorer` (`GoalKind.SOCIAL_CONTRACT`), `RegionStabilizationGoalScorer` (`GoalKind.REGION_STABILIZATION`, §2a below), and `OccupationChangeGoalScorer` (`GoalKind.OCCUPATION_CHANGE`, §Tier 4 Economic row above). `AdventureGoalScorer` wraps the same opportunities → `AdventureRouteGenerator.generate()` → `AdventureDecisionService.decide()` sequence, unchanged, and its materialization branch (`src/systems/strategic_systems/intelligence.py`) uses the candidate's raw route score, not its normalized `GoalScore.utility`, when constructing the resulting `ProjectState` via `RouteToProjectMapper` — the other three bespoke-materialization candidates follow the identical raw-score-not-utility rule via their own dedicated `elif` branches in the same function (never the generic branch). The formerly-separate `AdventureDecisionPhase` pipeline phase (TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE) — which ran its own duplicate route-generation/scoring pass every tick, silently superseded by this tier-5 path's later-merged, last-writer-wins result whenever both ran — has been deleted; its eligibility helpers (`_resolve_cognition_profile_id`/`_supports_adventure_routing`) relocated byte-identical into this same module.
+**Live tier-5 candidates (as of TCK-20261225):** three `GoalKind` scorers are registered in `GoalRegistry` (`src/ai/goals/__init__.py`) and compete in tier 5's `GoalRegistry.get_all_scores()` pass, each evaluated every tick `StrategicIntelligenceSystem.evaluate_strategic_intent()` reaches for an entity (subject only to per-entity `SystemCadence` throttling): `AdventureGoalScorer` (`GoalKind.ADVENTURE_ROUTE`, `src/ai/goals/adventure_scorer.py`), `SocialContractGoalScorer` (`GoalKind.SOCIAL_CONTRACT`), and `OccupationChangeGoalScorer` (`GoalKind.OCCUPATION_CHANGE`, §Tier 4 Economic row above). `AdventureGoalScorer` wraps the same opportunities → `AdventureRouteGenerator.generate()` → `AdventureDecisionService.decide()` sequence, unchanged, and its materialization branch (`src/systems/strategic_systems/intelligence.py`) uses the candidate's raw route score, not its normalized `GoalScore.utility`, when constructing the resulting `ProjectState` via `RouteToProjectMapper` — the other two bespoke-materialization candidates follow the identical raw-score-not-utility rule via their own dedicated `elif` branches in the same function (never the generic branch). The formerly-separate `AdventureDecisionPhase` pipeline phase (TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE) — which ran its own duplicate route-generation/scoring pass every tick, silently superseded by this tier-5 path's later-merged, last-writer-wins result whenever both ran — has been deleted; its eligibility helpers (`_resolve_cognition_profile_id`/`_supports_adventure_routing`) relocated byte-identical into this same module.
 
 ```python
 # Switching Law
@@ -115,43 +115,10 @@ Interruption_Margin = Profile_Resistance * resistance_multiplier
 
 ---
 
-## 2a. Regional Danger and Stabilization Projects (LEG-RPG-116)
+## 2a. Regional Danger (LEG-RPG-116)
 
-When an entity's current region's `hazard_level` exceeds `0.7`, `EventInterpreter.
-compute_danger_urgency()` (`src/systems/world_systems/events.py`) computes
-`urgency = min(1.0, (hazard_level - 0.7) / 0.3)` (0.0 at the threshold, 1.0 at `hazard_level >= 1.0`)
-and `interpret_regional_danger()` generates a `danger`-kind `ConcernState` from it every tick this
-method is called (today: only from its own direct unit tests -- see the Reachability note below).
-
-As of `TCK-20260811-REGION-STABILIZATION-GOAL-SCORER`, `RegionStabilizationGoalScorer`
-(`src/ai/goals/region_stabilization_scorer.py`), registered under `GoalKind.REGION_STABILIZATION`,
-is the live production path for this mechanic: it resolves the entity's current region via
-`LegalityServiceV2.get_region_for_position()`, calls the same `compute_danger_urgency()` helper, and
--- if the region is dangerous -- emits a tier-5 `GoalScore` candidate. Its raw score is
-`urgency * 2.9` (calibrated to System A's `~2.9` ceiling, §6.6), carried in `GoalScore.metadata
-["raw_score"]`; its `target_pos` is the region's own centroid (`(bounds[0]+bounds[2])/2,
-(bounds[1]+bounds[3])/2`), since a region id is not itself a resolvable tactical target. A winning
-candidate materializes into a `ProjectState(kind=ProjectKind.STABILIZE, ...)` through
-`evaluate_project_switch()`, exactly like every other tier-5 candidate -- not an unconditional
-override.
-
-**Reachability note**: `interpret_regional_danger()` itself has no production caller, before or
-after this migration -- it exists only for its own concern-generation unit tests. Unlike
-`AdventureGoalScorer`/`SocialContractGoalScorer` (which wrapped already-live decision paths),
-`RegionStabilizationGoalScorer` re-implements the hazard-threshold/urgency decision to read
-`state.regions` directly (via the shared `compute_danger_urgency()` helper), which means
-**registering this scorer makes LEG-RPG-116 live-reachable in production for the first time** --
-not merely a bypass-closure on an already-live mechanic. See
-`docs/parity_ledger/strategic_cognition.yaml` (`STRAT-255`) for the full disclosure.
-
-**Pre-migration behavior (historical, no longer current)**: prior to this ticket,
-`interpret_regional_danger()` additionally computed `should_pivot = urgency >
-profile.interruption_resistance` and, if true, unconditionally suspended the entity's current
-project and set `current_project_id` directly -- with no comparison against the current project's
-own strength or lock state. This direct-write bypass has been removed; `should_pivot`'s
-urgency-vs-resistance formula is not preserved anywhere post-migration -- `profile.
-interruption_resistance` still governs pivoting, but only through the single, unified
-`retention_margin` mechanism (§2) every other tier-5 candidate already goes through.
+There is no goal for making a dangerous region safer today (retired by TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING; a stabilize project loaded from an old save ends on the body's next goal pass, `GOAL_RETIRED`).
+A future one needs a cause the body knows of as its target, and an end when the cause is gone or the body gives up.
 
 ---
 
@@ -311,7 +278,7 @@ A subject that gives up a way-round (divergence 2.213) has made a tactical findi
 **The give-up's clear beats a target set near its own anchor (v2.2a A'', divergence 2.220).** Writers that run before the movement phase cannot see a give-up filed in the same tick. When one merged navigation update carries a give-up record and a `target_set` within one tile (Chebyshev, `GIVEUP_NEAR_RADIUS`) of that record's anchor, the give-up's clear wins and the set and its path are dropped; a set farther away stands, so a flight keeps its retreat tile. The same rule holds for the strategic pass's own suppression clear: when the pass refuses a stored target at a suppressed anchor it clears it typed and the clear carries that anchor (`target_clear_anchors`, a transient tuple update field, never stored), so a walk set earlier in the same tick within one tile of that anchor loses too; a set farther away stands. A pass that files or renews an experience carries its anchor, without a clear, when the subject's stored target moves for the SAME purpose (a target moving for another purpose stays): a same-tick set within one tile of it is dropped, a stored target within one tile of it is cleared, and every other target stands. A subject with a pending record is served by the strategic pass (not the fast path) and has its own work-queue tier, so the record is consumed within 10 + the strategic cadence ticks.
 
 ### Project Switching Compares Live Scores (TCK-20261007-PROJECT-SWITCH-COMPARES-A-LIVE-CANDIDATE-SCORE-TO-THE-CURRENT-PROJECTS-CREATION-TIME-SCORE)
-`evaluate_project_switch()` sets the winning candidate's live utility against the current project's score plus the retention margin. A current project whose kind is a `GoalKind` is compared at its goal's live modified utility (`with_live_current_score` in `src/core/strategic.py`), and every strategic pass that scores the goals stores that utility as the project's `score` (`StrategicUpdate.project_scores_set`), whatever else the pass decides. A pass that returns before scoring leaves the last value, so a stored score can be more than one pass old. A `ProjectKind` project (an adventure route, a contract, a stabilization: a raw score on the 2.9 scale, `_score_scale_max`) and a project whose goal has no live score this evaluation keep their stored score. A project that ended in the same pass is not rewritten.
+`evaluate_project_switch()` sets the winning candidate's live utility against the current project's score plus the retention margin. A current project whose kind is a `GoalKind` is compared at its goal's live modified utility (`with_live_current_score` in `src/core/strategic.py`), and every strategic pass that scores the goals stores that utility as the project's `score` (`StrategicUpdate.project_scores_set`), whatever else the pass decides. A pass that returns before scoring leaves the last value, so a stored score can be more than one pass old. A `ProjectKind` project (an adventure route, a contract: a raw score on the 2.9 scale, `_score_scale_max`) and a project whose goal has no live score this evaluation keep their stored score. A project that ended in the same pass is not rewritten.
 
 ### Committed Intentions (Multi-Step Planning)
 `CommittedIntention` (`src/core/strategic.py`) is a durable, frozen record letting an entity
@@ -325,8 +292,8 @@ that drops the furthest-future, lowest-priority entries first, never the front o
 **Materialization.** Each eligible tick, `evaluate_strategic_intent()`
 (`src/systems/strategic_systems/intelligence.py`) checks `committed_intentions[0]`: if its
 `status == "pending"` and its `goal_kind` is one of the 10 generic `GoalKind` values (the
-pre-epic set with live registered scorers — `ADVENTURE_ROUTE`/`SOCIAL_CONTRACT`/
-`REGION_STABILIZATION` are excluded, MVP scope), it is synthesized as an ordinary tier-5
+pre-epic set with live registered scorers — `ADVENTURE_ROUTE`/`SOCIAL_CONTRACT`
+are excluded, MVP scope), it is synthesized as an ordinary tier-5
 `GoalScore` candidate (`utility=50.0`, a fixed mid-scale value) and appended to the same
 candidate list `GoalRegistry`'s live scorers populate — before routine/role-utility biasing, so
 it is boosted identically to a live candidate. It then competes through `evaluate_project_switch()` like every other tier-5 candidate, with no
@@ -336,7 +303,7 @@ the switch past the lock and margin exactly as a live need candidate does (SURV-
 divergence 2.228). Because the 10 eligible kinds
 always resolve to a real `GoalKind` instance (not `ProjectKind`), a committed intention's
 materialized `ProjectState.score` equals `best_candidate.utility` directly (the 100-ceiling
-scale) — this is scale-consistent by construction, unlike the three special branches, which
+scale) — this is scale-consistent by construction, unlike the dedicated branches, which
 must use `metadata["raw_score"]` to avoid the 2.9-ceiling `ProjectKind` scale.
 
 **A town draws only the bodies it has a use for.** The guild visit goes only to a town hall that serves the body: the body keeps coin and trades,
@@ -879,7 +846,7 @@ competition — a different purpose than the Generalized Bypass gate above, but 
 anchor value. As of `TCK-20260813-ADVENTURE-ROUTE-UTILITY-SCALE-NEVER-WINS-TIER5`, this consumer no
 longer reads `_ADVENTURE_ROUTE_SCORE_MAX` at all — it uses its own dedicated
 `_ADVENTURE_ROUTE_TIER5_COMPETITION_MAX` (see the live-ceiling correction above). `SocialContract
-GoalScorer`/`RegionStabilizationGoalScorer` (the third/fourth consumers below) still read
+GoalScorer` (the third consumer below) still reads
 `_ADVENTURE_ROUTE_SCORE_MAX = 2.9` directly, unaffected by this decoupling. This
 normalized `utility` is used only for tier-5 arbitration; the materialization branch that commits a
 winning `ADVENTURE_ROUTE` candidate to a real `ProjectState` uses the raw route score instead, since
@@ -900,17 +867,6 @@ materialization branch for a winning `SOCIAL_CONTRACT` candidate (`intelligence.
 `metadata["raw_score"]`, never from `best_candidate.utility`.
 
 A winning `SOCIAL_CONTRACT` candidate is held to two further rules (`TCK-20261005-SOCIAL-CONTRACT-OBJECTIVE-TARGETS-A-MOVING-COUNTERPARTY-AS-A-FIXED-POINT`). **Whose contract it is:** the scorer ignores a contract the holder itself sourced, because the objective targets `contract.source_id` and for such a contract that is the holder's own position. The cooperation domain (`domains/cooperation/services.py`, REQUEST_HELP and HIRE_SUPPORT) is the only production producer and creates its contracts that way, so none of them materializes an objective (the corpus previously produced two, both self-targeted). **When it ends:** a project that serves a contract (`proj_contract_<contract id>_t<tick>`) ends when its contract is no longer `ACTIVE`: `FULFILLED` completes it; any other status, or the contract gone from the entity, abandons it (`entity_target_objective.contract_objective_outcome`, applied by `evaluate_strategic_intent` and scheduled by the strategic work queue through the shared `objective_outcome`).
-
-The same constant has a fourth consumer as of `TCK-20260811-REGION-STABILIZATION-GOAL-SCORER`:
-`RegionStabilizationGoalScorer` normalizes `urgency * _ADVENTURE_ROUTE_SCORE_MAX` (itself
-recalibrated from the pre-migration `interpret_regional_danger()`'s `urgency * 100`, which was only
-valid while `kind="stabilize"` was a bare string outside `_score_scale_max()`'s `ProjectKind`
-classification -- see §2a's Reachability note) onto the same `GoalScore.utility` 0-100 scale via the
-same `utility = (raw_score / _ADVENTURE_ROUTE_SCORE_MAX) * _GOAL_UTILITY_SCORE_MAX` formula. This
-constant is therefore now shared by three structurally unrelated raw-score domains (adventure
-routing, social contracts, regional stabilization), purely because `_score_scale_max()` classifies
-by Python enum class (`isinstance(kind, ProjectKind)`), not by provenance — recorded in
-`docs/parity_ledger/strategic_cognition.yaml` (`STRAT-255`).
 
 ---
 

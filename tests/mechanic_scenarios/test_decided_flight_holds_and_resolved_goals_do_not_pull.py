@@ -48,12 +48,10 @@ SEEDS = {"goblin": (42, 43, 49), "small_plant_eater": (43, 44, 45)}
 CASES = [(prey, seed) for prey, seeds in SEEDS.items() for seed in seeds]
 case = pytest.mark.parametrize("prey_species,seed", CASES)
 
-NEED_WALK = "TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE"
 FLIGHT_HOLDS = "TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS"
 # goblin-49 is not listed: its flight holds from tick 49 to the end of the window (80).
 # Known reds, one strict xfail per case (rpg-planner 2026-12-23), each with the ticket that owns it: test name and case id -> ticket.
 KNOWN_REDS = {
-    "test_a1_a_still_predator_outside_threat_range_gives_no_flight": {NEED_WALK: ("goblin-43",)},
     "test_a3_a_decided_flight_holds_while_the_threat_holds": {
         FLIGHT_HOLDS: ("small_plant_eater-43", "small_plant_eater-45")},
 }

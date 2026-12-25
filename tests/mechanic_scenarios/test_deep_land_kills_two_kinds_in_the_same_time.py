@@ -35,7 +35,8 @@ def _alone_in_the_land(kind: str) -> AuthoritativeState:
     x0, y0, x1, y1 = land.bounds
     body = replace(body, navigation=replace(body.navigation, position=((x0 + x1) / 2.0, (y0 + y1) / 2.0)),
                    biological=replace(body.biological, hunger=0.0), combat=replace(body.combat, hp=max_hp))
-    return replace(state, entities={body.id: body}, regions={LAND: replace(land, bounds=(0, 0, 200, 120), calamity_intensity=0.0)})
+    # No town tiles: standing on one heals, and a wandering body that walks over them outlives the land's time.
+    return replace(state, entities={body.id: body}, regions={LAND: replace(land, bounds=(0, 0, 200, 120), calamity_intensity=0.0)}, town_tiles=set())
 
 
 def _level(state: AuthoritativeState, level: float) -> AuthoritativeState:
