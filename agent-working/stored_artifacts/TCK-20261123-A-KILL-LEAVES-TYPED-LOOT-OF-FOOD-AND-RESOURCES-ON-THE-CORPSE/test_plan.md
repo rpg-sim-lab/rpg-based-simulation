@@ -14,14 +14,14 @@ tags: []
 
 ## Kernel scenario (`tests/mechanic_scenarios`, real kernel, default flags, `run_with_control`)
 A killed human (bone 1), spider (silk 1), slime (slime_gel 1) and spirit (nothing), each with its meat or none as on main.
-- A looter takes the stacks; nobody's meal removes a body product.
-- An untouched corpse: at decay, made = `RESOURCE_DECAYED` quantity per item, and no ground item of a body product.
-- Nearly full bag: the meat is taken, the body product that does not fit stays.
+- A looter takes the stacks; nobody's meal removes a yielded item.
+- An untouched corpse: at decay, made = `RESOURCE_DECAYED` quantity per item, and no ground item of one.
+- Nearly full bag: per the section 4 ruling; corpse before = taken + left, with two stacks of one item.
 - Control: every `yields` empty: no stack, no event, same corpse items as meat plus carried goods.
 
 ## Unit
 - Every species in the approved table: the stacks `body_yield` returns (data test against the table); lizardfolk, troll and undead replace their body's list.
-- Load check refuses an unknown id, an item without `quantity_by_size`, a food item.
+- Load check refuses an unknown id, an item without `quantity_by_size` or `rots_with_corpse`, a food item.
 - Rising a corpse that holds bone writes `RESOURCE_DECAYED` with cause risen.
 - Static: no species or body id string in `carcass.py`.
 
