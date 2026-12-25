@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE
-phase: inprogress
+phase: done
 date: 2026-11-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A kill's corpse carries resources from body properties beside its meat, and a quest-evidence category is defined for the quest ticket
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -127,8 +127,13 @@ Revert the commit.
 ## Test Summary
 - Kernel scenario `tests/mechanic_scenarios/test_a_dead_body_leaves_resources_of_what_it_is_made_of.py` (five kinds starve, one is struck down; control with the yields off; a looter's share does not rot).
 - Unit: `tests/unit/content/test_body_yields.py` (the species table against the approved numbers, the load check, rising, no kind name in the logic).
+- Old corpse tests (39 expectations in four files) now expect the body's own bone or hide, through `tests/helpers/own_yield.py`; the heir never gets it.
+- Counts on 0b008e522: unit, architecture, mechanic scenarios and integration in three parts 39 failed (all this reason) and 7731 passed, 7774 passed, 645 passed; tests/tools 9337 passed. On 1bc2b9e4c: the four edited files, the kill-loot scenario and tests/architecture 450 passed; health OK.
+- With the yields off, crowded_frontier seed 42, 1500 ticks: same final state hash as the base c20d04d21.
 
 ## Files Changed
-src/content/{schema,validator}.py, src/core/items.py, src/engine/{carcass,apply_plan,corpse_goods,world_dynamics,risen,economy}.py, src/domains/world_emergence/schema.py, data items, body models and species, docs/mechanics ch03 3.3 and ch05, the two tests above.
+src/content/{schema,validator}.py, src/core/items.py, src/engine/{carcass,apply_plan,corpse_goods,world_dynamics,risen,economy}.py, src/domains/world_emergence/schema.py, data items, body models and species, docs/mechanics ch03 3.3 and ch05, the two tests above, tests/helpers/own_yield.py and four old corpse test files.
 
 ## Completion Summary
+A dead body now leaves the resources its kind is made of (bone, hide, silk, scale, slime gel by size) on its corpse, beside its meat and the goods no heir took. They are gone when the body decays.
+
