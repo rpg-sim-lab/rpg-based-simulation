@@ -290,19 +290,43 @@ class RunLedger:
         return {r.source_id for r in results if getattr(r, "source_kind", "") == "CORPSE" and getattr(r, "accepted", False)}
 
     @classmethod
+    def _meat_looted(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any, corpse: Any) -> float:
+        """The meat of a body a loot emptied that went to the looters: all of it, or what their bags gained when somebody also ate from it on this tick."""
+        takers = {eid: {r.source_kind for r in u.intent_results or () if r.accepted and r.source_id == corpse.id}
+                  for eid, u in (getattr(update, "entity_updates", None) or {}).items()}
+        if not any("CORPSE_FOOD" in kinds for kinds in takers.values()):
+            return cls._meat_on(corpse)
+        gained = sum(max(0.0, cls._meat_on(current.entities[eid].inventory) - cls._meat_on(prior.entities[eid].inventory))
+                     for eid, kinds in takers.items() if "CORPSE" in kinds and eid in current.entities)
+        return min(gained, cls._meat_on(corpse))
+
+    @classmethod
+    def _book_gone_meat(cls, kind: str, held: float, left: float) -> None:
+        """A body that left: what it held and did not leave with was eaten on that tick."""
+        if held > left:
+            cls._meat["taken"] = cls._meat.get("taken", 0.0) + held - left
+        cls._meat[kind] = cls._meat.get(kind, 0.0) + left
+
+    @classmethod
     def _count_meat(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
         before, after = prior.corpses or {}, current.corpses or {}
-        looted_whole = cls._corpses_looted_whole(update)
         for cid, corpse in after.items():
             now = cls._meat_on(corpse)
             if cid not in before:
                 cls._meat["made"] = cls._meat.get("made", 0.0) + now
             else:
                 cls._meat["taken"] = cls._meat.get("taken", 0.0) + max(0.0, cls._meat_on(before[cid]) - now)
-        for cid, corpse in before.items():
-            if cid not in after:
-                kind = "looted" if cid in looted_whole else "vanished"
-                cls._meat[kind] = cls._meat.get(kind, 0.0) + cls._meat_on(corpse)
+        cls._count_gone_meat(prior, current, update, [corpse for cid, corpse in before.items() if cid not in after])
+
+    @classmethod
+    def _count_gone_meat(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any, gone: list) -> None:
+        looted_whole = cls._corpses_looted_whole(update)
+        shrunk = {c.id: c for c in getattr(update, "corpses_add_or_update", None) or ()}  # eaten or part-looted on its decay tick, then gone
+        for corpse in gone:
+            if corpse.id in looted_whole and corpse.id not in shrunk:
+                cls._book_gone_meat("looted", cls._meat_on(corpse), cls._meat_looted(prior, current, update, corpse))
+            else:
+                cls._book_gone_meat("vanished", cls._meat_on(corpse), cls._meat_on(shrunk.get(corpse.id, corpse)))
 
     @classmethod
     def _count_attacks(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
