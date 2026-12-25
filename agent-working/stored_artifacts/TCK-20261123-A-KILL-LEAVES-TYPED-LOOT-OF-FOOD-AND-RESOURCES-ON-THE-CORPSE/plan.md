@@ -28,6 +28,16 @@ Consequence, accepted by rule: an item records no origin, so a body product a lo
 ## 4. A nearly full bag still gets the meat
 In `InteractionSystem._proposed_items`, corpse only: when the whole take does not fit, offer the other stacks (main's all-or-nothing rule for them) plus each body product that still fits, in item id order; the rest stays on the corpse. If that offers nothing and the corpse has no coin, offer the whole take, refused as today. `_corpse_result` already keeps the stacks not taken. With no yields no corpse holds a body product (none has another source), so this equals main. One function, so #1347's `can_take` follows it.
 
+## Seams (added or changed, called from outside their module)
+| seam | signature | callers |
+|---|---|---|
+| new | `carcass.body_yield(entity: EntityState) -> List[ItemStack]` | `apply_plan.py` |
+| new | `carcass.is_body_product(item_id: str) -> bool` | `corpse_goods.py`, `world_dynamics.py`, `interaction.py` |
+| changed | `corpse_goods.corpse_remains(corpse, tick, next_item_id) -> CorpseRemains`, new field `rotted: tuple[ItemStack, ...]` (body products; no longer in `ground_items`) | `risen.py`; `corpse_goods.leave_decayed_goods` |
+| new value | `WorldEventCategory.RESOURCE_DECAYED`, payload `{item_id: str, quantity: float, cause: "decay" or "risen"}`, subject the corpse id | written by `world_dynamics.py`, `risen.py`; filtered in `economy.py` |
+
+`world_dynamics.py` reads the corpse's stacks itself, as it does for meat; it does not go through `corpse_remains`.
+
 ## Files
 `content/schema.py`, `content/validator.py`, `engine/carcass.py`, `engine/apply_plan.py`, `engine/corpse_goods.py`, `engine/world_dynamics.py`, `engine/risen.py`, `engine/economy.py`, `engine/interaction.py`, `domains/world_emergence/schema.py`, three data files. Docs: ch03 3.2 (yields, rot, partial take), ch05 (corpse decay); limits line if one is found. No ledger or divergence edit; rows named in the PR body.
 
