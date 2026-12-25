@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED
-phase: open
+phase: done
 date: 2026-12-04
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Re-measure the four corpus scores the caravan road fix moved out of tolerance, then re-anchor or fix each
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -99,7 +99,24 @@ At the escorts head 4b2170703 (gate re-run, GO #1045 7452941874, seal /data/vbox
 - 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. The grade anchors now hold today's values. Closing this ticket is rpg-planner's call.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+The score tests it re-measures were deleted with their known-red entries in PR #1344 (commit 0fc9a4713; #1093 8052442722).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261204-RE-MEASURE-THE-CORPUS-SCORES-THE-CARAVAN-ROAD-FIX-MOVED: close, retired
+```
