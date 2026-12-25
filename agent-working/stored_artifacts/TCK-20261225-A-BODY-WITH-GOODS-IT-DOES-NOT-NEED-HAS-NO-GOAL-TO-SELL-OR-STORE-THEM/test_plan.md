@@ -23,7 +23,7 @@ Written before the design. It covers selling; "store" has no oracle (see investi
 Unit, `tests/unit/ai/goals/test_a_sell_goal_needs_goods_and_a_known_buyer.py`:
 - scores 0 with no spare goods, with no known buyer, with a refused buyer inside the window, out of leash, coin-less body
 - target is the known place's remembered position, also when the live building differs; never `town_center`; a second shop it does not know changes nothing
-- the score rises with goods worth and bag fill, stays under a pressing hunger pull, reads its weights from the settings record; a missing record fails the load
+- ruled 12-25: the score rises with goods worth and bag fill; a small load is under 20; goods alone are at most 40; an unaffordable wish adds to it; the whole score stays under a pressing hunger pull (57); it reads its weights from the settings record; a missing record fails the load
 - a test-only buyer row for another building kind and item kind is chosen and sells with no code change (A.7)
 - `TownScorer` no longer changes with bag fill
 
@@ -77,4 +77,7 @@ Never `pytest tests/`. Do not run while another seat measures memory on this hos
 - A stack the shop does not accept: the verdict says so and `plan_sale` does not take it.
 - A re-sight keeps `sale_refused_tick`; the pinned `KnownPlace` field set holds it last.
 - Ranked utilities at hunger 57 with a full bag: hunger wins by day and in rest hours.
-- The load fails for SELL without `buys` and for `buys` without SELL.
+- Ruled 12-25: SELL written by hand in `serves` is refused at load; a building serves SELL exactly when its `buys` row is not empty.
+- Ruled 12-25: each mark lapses after its own time; a buying arrival clears the sale mark only, a hiring arrival the work mark only.
+- Ruled 12-25: an off-hand item and worn armor are never sold.
+- Ruled 12-25 (PR 2): TOWN_RETURN does not change with bag fill and still rises with needs and low hit points.

@@ -12,7 +12,7 @@ tags: [cognition, economy]
 # TCK-20261225-A-BODY-WITH-GOODS-IT-DOES-NOT-NEED-HAS-NO-GOAL-TO-SELL-OR-STORE-THEM
 
 ## Title
-A body with goods it does not need has no goal to sell or store them
+A body with goods it does not need has no goal to sell them (ruled 12-25: selling only)
 
 ## Status
 OPEN
