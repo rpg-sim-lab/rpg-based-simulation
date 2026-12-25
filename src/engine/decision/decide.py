@@ -56,6 +56,7 @@ from src.engine.decision.strike_candidates import (
 )
 from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.felt_swing import felt_lethal_attacker
+from src.engine.legality import LegalityServiceV2
 from src.engine.movement import is_evasive_flight, live_action_style
 from src.engine.need_pull import hunger_pull
 from src.engine.observed_acts import distance_to
@@ -270,7 +271,7 @@ def _strike_proposal(target: "EntityState", bids: AnswerBids) -> Proposal:
 
 def _body_inputs(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, fled: Sequence["EntityState"]) -> BodyInputs:
     trauma = SimulationDomainLogic.get_region_trauma(state, entity.navigation.position)
-    way_out = not fled or retreat_destination(state, entity, fled, purpose_of(entity, None, MovementMode.RETREAT)) is not None
+    way_out = not fled or (_can_step(entity, state) and retreat_destination(state, entity, fled, purpose_of(entity, None, MovementMode.RETREAT)) is not None)
     lethal = felt_lethal_attacker(state, entity) is not None and not is_evasive_flight(MovementMode.RETREAT, live_action_style(entity, state))
     living = {body.id for body in reading.perceived if body.combat.alive}
     record = entity.combat.fight_record
@@ -279,6 +280,12 @@ def _body_inputs(entity: "EntityState", state: "AuthoritativeState", reading: Da
         bravery=entity.identity.personality.bravery, stamina_share=stamina_share(entity), safety=get_pressure_resolver().caution_safety(entity),
         dread=regional_dread(trauma) / REGIONAL_DREAD_MAX, counted_hits=hits, way_out=way_out, lethal_free_swing=lethal,
     )
+
+
+def _can_step(entity: "EntityState", state: "AuthoritativeState") -> bool:
+    """True when a tile beside the body can be stepped onto now: neither statically closed nor taken. A flight point it cannot start toward is no way out."""
+    x, y = entity.navigation.position
+    return any(LegalityServiceV2.verify_occupancy(tile, state, ignore_entity_id=entity.id)[0] for tile in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
 
 
 def _candidates(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, chosen: Optional[int]) -> Sequence[_Candidate]:
