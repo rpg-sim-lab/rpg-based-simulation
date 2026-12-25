@@ -11,22 +11,19 @@ from functools import lru_cache
 import pytest
 
 from src.ai.life_stage import LifeStageService
-from src.config.profiles import PROD_SMALL
 from src.content.resolver import EntityArchetypeResolver
 from src.content.warmup import ContentWarmupService
 from src.core.state import LifeStage, PregnancyState
 from src.engine.behavior_consumers import get_catalog
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
 from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
 from src.entities.contract_builder import resolved_archetype_to_contract
-from src.platform.rng import DeterministicRNG
 from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from tests.helpers.entities import make_entity, make_state
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_scenario
 from tests.mechanic_scenarios.test_town_answers_an_attack import _answering_target
 
 SEED = 42
+FLAGS = {"no_frame_pacing": True, "no_replay": True}
 ATTACKER, VICTIM, HOLDER = 1, 2, 3
 HOLDER_AT = (13.0, 0.0)  # beyond sight of the attacker, inside hearing
 KINDS = {"townsperson": ("human", "town_council", "village_worker"), "wolf": ("wolf", "wild_beast_pack", "hungry_wolf")}
@@ -58,11 +55,6 @@ def _adult_age() -> int:
     return high
 
 
-def _kernel(state):
-    return Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
-                  executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
-
-
 def _compiled(entity_id, archetype, position):
     contract = resolved_archetype_to_contract(EntityArchetypeResolver(get_catalog()).resolve(archetype))
     return ArchetypeEntityFactory().build_entity(entity_id, contract, EntitySpawnContext(position=position), SEED)
@@ -74,16 +66,14 @@ def _born(who):
     mother, father = (make_entity(i, kind=kind, pos=(float(i), 5.0), properties={"faction_id": faction, "archetype_id": archetype}) for i in (1, 2))
     pregnancy = PregnancyState(father_entity_id=2, conceived_tick=1, due_tick=2, litter_size=1, father_genetic_profile=GeneticsSystem.generate_profile_from_seed(2))
     mother = dataclasses.replace(mother, lifecycle=dataclasses.replace(mother.lifecycle, pregnancy=pregnancy))
-    kernel = _kernel(make_state(entities=[mother, father], tick=29, seed=SEED, world_time=1200, next_entity_id=3))
-    try:
-        for _ in range(65):
-            kernel.tick_once()
-            born = [e for i, e in sorted(kernel._state.entities.items()) if i > 2]
-            if born:
-                return born[0]
-    finally:
-        kernel.shutdown()
-    raise AssertionError("no birth: the scenario shows nothing")
+
+    def born(state):
+        return [e for i, e in sorted(state.entities.items()) if i > 2]
+
+    run = run_scenario(make_state(entities=[mother, father], tick=29, seed=SEED, world_time=1200, next_entity_id=3),
+                       ticks=65, observe=born, until=lambda state: bool(born(state)), seed=SEED, flags=FLAGS)
+    assert run.observed, "no birth: the scenario shows nothing"
+    return run.observed[0]
 
 
 def _placed(born, who, *, age_ticks, stage, keep_id=True):
@@ -104,19 +94,15 @@ def _run(who, holder, ticks=60):
                       properties={"faction_id": "orc_clan", "archetype_id": "orc_brute"})
     struck = dataclasses.replace(orc.combat, last_attacker_id=VICTIM, last_hit_tick=0, last_hit_damage=1, last_hit_attackers=(VICTIM,), last_hit_damages=(1,))
     orc = dataclasses.replace(orc, combat=struck, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": VICTIM}))
-    kernel = _kernel(make_state(entities=[orc, _compiled(VICTIM, archetype, (1.0, 0.0)), holder], tick=1, seed=SEED, world_time=1200))
-    answering, heard = [], False
-    try:
-        for _ in range(ticks):
-            kernel.tick_once()
-            body = kernel._state.entities[HOLDER]
-            heard = heard or any(d.affected_id == VICTIM for d in body.cognition.memory.dangers)
-            if _answering_target(body) is not None:
-                answering.append(body.identity.life_stage)
-        stage = kernel._state.entities[HOLDER].identity.life_stage
-    finally:
-        kernel.shutdown()
-    return answering, heard, stage
+
+    def seen(state):
+        body = state.entities[HOLDER]
+        return (any(d.affected_id == VICTIM for d in body.cognition.memory.dangers), _answering_target(body) is not None, body.identity.life_stage)
+
+    run = run_scenario(make_state(entities=[orc, _compiled(VICTIM, archetype, (1.0, 0.0)), holder], tick=1, seed=SEED, world_time=1200),
+                       ticks=ticks, observe=seen, trace=seen, seed=SEED, flags=FLAGS)
+    answering = [stage for _, working, stage in run.trace if working]
+    return answering, any(heard for heard, _, _ in run.trace), run.observed[2]
 
 
 @pytest.mark.parametrize("who", sorted(KINDS))
