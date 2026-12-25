@@ -293,6 +293,7 @@ class RunLedger:
     def _count_meat(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
         before, after = prior.corpses or {}, current.corpses or {}
         looted_whole = cls._corpses_looted_whole(update)
+        shrunk = {c.id: c for c in getattr(update, "corpses_add_or_update", None) or ()}
         for cid, corpse in after.items():
             now = cls._meat_on(corpse)
             if cid not in before:
@@ -301,8 +302,10 @@ class RunLedger:
                 cls._meat["taken"] = cls._meat.get("taken", 0.0) + max(0.0, cls._meat_on(before[cid]) - now)
         for cid, corpse in before.items():
             if cid not in after:
-                kind = "looted" if cid in looted_whole else "vanished"
-                cls._meat[kind] = cls._meat.get(kind, 0.0) + cls._meat_on(corpse)
+                left = cls._meat_on(shrunk.get(cid, corpse))  # on its decay tick a body may be eaten from and leave at once
+                cls._meat["taken"] = cls._meat.get("taken", 0.0) + max(0.0, cls._meat_on(corpse) - left)
+                kind = "looted" if cid in looted_whole and cid not in shrunk else "vanished"
+                cls._meat[kind] = cls._meat.get(kind, 0.0) + left
 
     @classmethod
     def _count_attacks(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:

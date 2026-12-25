@@ -13,7 +13,7 @@ from src.core.species import species_of
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.behavior_consumers import get_catalog
 from src.engine.cadence import SystemCadence
-from src.engine.corpse_goods import corpse_remains
+from src.engine.corpse_goods import decays_this_tick, corpse_remains
 from src.engine.rise_trigger import rise_triggers_phase
 from src.entities.archetype_factory import ArchetypeEntityFactory
 from src.entities.contract_builder import resolved_archetype_to_contract
@@ -53,7 +53,7 @@ class RisenService:
             corpse = state.corpses[corpse_id]
             original = state.entities.get(corpse.original_entity_id)
             match = by_source.get(species_of(original)) if original is not None else None
-            if match is None or corpse_id in taken or state.tick + 1 >= corpse.decay_tick:
+            if match is None or corpse_id in taken or decays_this_tick(corpse, state.tick):
                 continue
             species_id, profile = match
             if generator.rng.get_float(Domain.SPAWN, state.tick, corpse_id, sub_id=RISE_DRAW_SUB_ID) >= profile.rise_chance_per_check:
