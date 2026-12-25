@@ -19,7 +19,7 @@ ATTACKER, TARGET = 1, 2
 # (kind, faction, archetype, hp, atk, def)
 FIGHTS = {
     "orc brute": (("orc", "orc_clan", "orc_brute", 150, 18, 5), ("human", "town_council", "village_worker", 8, 10, 0)),
-    "human": (("human", "town_council", "adventurer_hero", 120, 12, 4), ("goblin", "goblin_warband", "goblin_raider", 8, 10, 0)),
+    "human": (("human", "town_council", "adventurer_hero", 200, 12, 4), ("goblin", "goblin_warband", "goblin_raider", 8, 10, 0)),
 }
 
 
