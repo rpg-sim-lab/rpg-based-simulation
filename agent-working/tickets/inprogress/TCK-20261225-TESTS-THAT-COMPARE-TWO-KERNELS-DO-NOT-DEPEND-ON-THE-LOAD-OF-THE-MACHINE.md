@@ -118,6 +118,11 @@ Not changed:
 - `test_milestone_a_closure`: one kernel, no hash comparison.
 
 ## Test Summary
+At e20bdce09, host job q616 (serial, 2G, real kernel). Before = the same tests with the `audit_mode` literals removed (src equals main): 2 failed, 26 passed. After = the head: 40 passed.
+
+- Red before, green after: `test_1000_tick_determinism` (the two long-run hashes differ) and `test_dirty_set_vs_full_scan_parity` (entity 1 position mismatch, (20.0, 20.0) against (10.0, 11.0)).
+- Not shown weak, setting changed as a precaution: `test_authoritative_equivalence` (worker equivalence), `test_reproducibility`, the slow replay in `test_replay_diff`, the flag tests in `test_operational_flags`. They passed before the change with the same slow clock.
+- Each changed test has a control with a planted or real state difference that turns the comparison red.
 
 ## Files Changed
 
