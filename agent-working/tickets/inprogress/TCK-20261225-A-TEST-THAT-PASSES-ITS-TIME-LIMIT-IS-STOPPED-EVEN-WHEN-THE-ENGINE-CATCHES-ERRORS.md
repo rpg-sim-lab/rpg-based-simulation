@@ -15,7 +15,7 @@ tags: [testing]
 A test that passes its time limit is stopped even when the engine catches errors
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
