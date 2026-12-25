@@ -3163,16 +3163,28 @@ def test_disposition_with_unknown_value_fails(tmp_path, monkeypatch):
     assert status == "FAIL" and "MAYBE" in evidence
 
 
-def test_disposition_with_committed_src_change_fails(tmp_path, monkeypatch):
+@pytest.mark.parametrize("folder", ["src", "tools", "tests", "frontend", "data", "config", ".github"])
+def test_disposition_with_a_committed_code_change_fails(tmp_path, monkeypatch, folder):
     _init_repo_with_origin_main(tmp_path)
     _write_disposition_ticket(tmp_path)
-    (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "thing.py").write_text("x = 1\n", encoding="utf-8")
+    (tmp_path / folder).mkdir()
+    (tmp_path / folder / "thing.py").write_text("x = 1\n", encoding="utf-8")
     _git(tmp_path, "add", "-A")
     _git(tmp_path, "commit", "-q", "-m", "TCK-DISP: changed code after all")
     monkeypatch.chdir(tmp_path)
     status, evidence = check_migration_complete("TCK-DISP", "standard")
-    assert status == "FAIL" and "src/thing.py" in evidence
+    assert status == "FAIL" and f"{folder}/thing.py" in evidence
+
+
+def test_disposition_with_a_committed_docs_change_passes(tmp_path, monkeypatch):
+    _init_repo_with_origin_main(tmp_path)
+    _write_disposition_ticket(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "guide.md").write_text("corrected\n", encoding="utf-8")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "TCK-DISP: corrected the guide")
+    monkeypatch.chdir(tmp_path)
+    assert check_migration_complete("TCK-DISP", "standard")[0] == "PASS"
 
 
 def test_disposition_ignores_src_change_from_another_tickets_commit(tmp_path, monkeypatch):
