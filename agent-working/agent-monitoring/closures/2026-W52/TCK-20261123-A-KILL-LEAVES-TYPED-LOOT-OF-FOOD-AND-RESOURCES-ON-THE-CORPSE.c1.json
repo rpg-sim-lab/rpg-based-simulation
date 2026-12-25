@@ -1,0 +1,35 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "4551cca038aeb3b1b85676710dbbe49b0923db12",
+  "close_ts": "2026-12-25T11:42:03Z",
+  "closure_id": "TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-34df69ec59504f0d",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-ed5070dfed03489d",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE",
+    "claude-TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE-1798198921363"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b8f1cfa0-bc40-48ce-b83c-f5c91af52928": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "b8f1cfa0-bc40-48ce-b83c-f5c91af52928"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE",
+  "tier": "standard",
+  "writer": "hand"
+}
