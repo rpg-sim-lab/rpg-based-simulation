@@ -7,7 +7,6 @@ from pathlib import Path
 
 import pytest
 import yaml
-from pydantic import ValidationError
 
 from src.content.own_land_settings import OWN_LAND_SETTINGS_FILE, OwnLandSettingsError, own_land_settings
 from src.content.repository import CatalogRepository
@@ -80,19 +79,20 @@ def _load(tmp_path, name, **values):
     records[0].update(values)
     path.write_text(yaml.safe_dump(records))
     repo = CatalogRepository(str(root))
-    repo.load_all()
-    return repo
+    return repo, repo.load_all()
 
 
 def test_changing_a_value_changes_the_catalog_fingerprint(tmp_path):
-    a, a_again, b = _load(tmp_path, "a"), _load(tmp_path, "a_again"), _load(tmp_path, "b", leave_after_days=3)
+    a, a_again, b = (_load(tmp_path, name, **values)[0] for name, values in (("a", {}), ("a_again", {}), ("b", {"leave_after_days": 3})))
     assert a.fingerprint == a_again.fingerprint
     assert a.fingerprint != b.fingerprint
 
 
 def test_a_missing_size_row_is_refused_at_load(tmp_path):
-    with pytest.raises((ValidationError, ValueError), match="radius_tiles"):
-        _load(tmp_path, "short", radius_tiles={"small": 8, "medium": 15})
+    repo, report = _load(tmp_path, "short", radius_tiles={"small": 8, "medium": 15})
+    assert "radius_tiles" in str(report.schema_errors)
+    with pytest.raises(OwnLandSettingsError):
+        own_land_settings(repo)
 
 
 # --- who has a land, and where it is ---
