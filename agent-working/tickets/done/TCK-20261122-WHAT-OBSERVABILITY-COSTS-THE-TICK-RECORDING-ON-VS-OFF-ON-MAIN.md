@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261122-WHAT-OBSERVABILITY-COSTS-THE-TICK-RECORDING-ON-VS-OFF-ON-MAIN
-phase: open
+phase: done
 date: 2026-11-22
 tags: [performance]
 ---
@@ -15,7 +15,29 @@ tags: [performance]
 Measure what the observability stack costs the tick: same code, `SIM_OBS_MODE` OFF against the default, `frontier_living_world`, 5000 ticks, on main
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The measurement was made and the result stays in this ticket (Findings 2026-11-22: observability about 6.5 ms per tick, replay about 71.5 ms; one world, one seed, loaded host). Dropped: the docs write-up and step 1b (with the other items listed below), and nothing replaces them.
+
+From `agent-working/lead/rules_in_force.md` at origin/main (b8ad79791):
+
+```
+| #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
+```
+
+From `agent-working/tickets/todos/TCK-20261122-WHAT-OBSERVABILITY-COSTS-THE-TICK-RECORDING-ON-VS-OFF-ON-MAIN.md` at origin/main (b8ad79791):
+
+```
+| observability stack (SIM_OBS_MODE OFF vs LIGHT, replay off in both) | 44.0 ms/tick (arm spread 1.2 %) | 50.5 ms/tick (spread 15 %) | about 6.5 ms, about 15 % (6 to 22 % by statistic); 9.5 events per tick, 0 dropped; +25 MB RSS, 29 MB files |
+```
+
+Never done: the write-up in `docs/performance/tick_cost_growth.md`, the figure in the D4 entry of `agent-working/lead/deferred_backlog.md`, step 1b (callee split), seed 43 and NORMAL mode arms.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -116,5 +138,7 @@ Loaded host, pinned cpus 4-5, steal 0 and swap-out 0, PROVISIONAL. Kit v3 (obs_c
 ## Test Summary
 
 ## Files Changed
+none (closed with no implementation).
 
 ## Completion Summary
+Closed with no implementation (WONT-DO), 2026-12-25; see Disposition Rationale.

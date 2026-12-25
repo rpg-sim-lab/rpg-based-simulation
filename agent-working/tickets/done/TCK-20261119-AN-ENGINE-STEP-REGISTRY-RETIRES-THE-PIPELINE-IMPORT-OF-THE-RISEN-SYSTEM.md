@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: architecture
 authority: P1
 audience: agent
 ticket_id: TCK-20261119-AN-ENGINE-STEP-REGISTRY-RETIRES-THE-PIPELINE-IMPORT-OF-THE-RISEN-SYSTEM
-phase: open
+phase: done
 date: 2026-11-19
 tags: []
 ---
@@ -15,7 +15,17 @@ tags: []
 An engine step registry lets world steps (such as rise) register with the pipeline, retiring the import-baseline row `src.engine.pipeline_phases.resources -> src.world.risen`
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Overtaken by births (#1019, commit 6331ff211): the rise step is `RisenService.process_rises` in `src/engine/risen.py`. `src/world/risen.py` does not exist on origin/main, and `codebase/structure/import_layers_baseline.txt` has no `risen` row, so there is no `src.engine.pipeline_phases.resources -> src.world.risen` row to retire.
+
+Never done: the engine step registry itself, its test over every kernel build path, and the equivalence run. Nothing replaces the registry as a general mechanism.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -73,5 +83,7 @@ None. It is a structural move only.
 ## Test Summary
 
 ## Files Changed
+none (closed with no implementation).
 
 ## Completion Summary
+Closed with no implementation (SUPERSEDED), 2026-12-25; see Disposition Rationale.

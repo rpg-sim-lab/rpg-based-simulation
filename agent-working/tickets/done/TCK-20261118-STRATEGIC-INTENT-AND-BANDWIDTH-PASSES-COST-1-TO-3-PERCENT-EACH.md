@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-STRATEGIC-INTENT-AND-BANDWIDTH-PASSES-COST-1-TO-3-PERCENT-EACH
-phase: open
+phase: done
 date: 2026-11-18
 tags: [performance]
 ---
@@ -15,7 +15,29 @@ tags: [performance]
 evaluate_strategic_intent_with_expiry and enforce_bandwidth cost 1-3 % of the tick each
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The ticket itself records that waste is not shown and asks to reopen only past 5 % of a tick; engine optimisation is off.
+
+From `docs/performance/tick_cost_growth.md` at origin/main (b8ad79791):
+
+```
+| 4 | **`evaluate_strategic_intent_with_expiry`** (3 to 4 %) and **`enforce_bandwidth`** (1 to 3 %) | 10.2 | unknown; the pass must evaluate each entity | 1 to 3 % | none |
+```
+
+From `agent-working/lead/rules_in_force.md` at origin/main (b8ad79791):
+
+```
+| #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
+```
+
+Never done: any further measurement or change.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -59,4 +81,7 @@ Shares come from one py-spy run per world on a loaded host (about 1 point of noi
 ## Implementation Notes
 ## Test Summary
 ## Files Changed
+none (closed with no implementation).
+
 ## Completion Summary
+Closed with no implementation (WONT-DO), 2026-12-25; see Disposition Rationale.

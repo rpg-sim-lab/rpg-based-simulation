@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261019-D80D-UNGRADED-SIMQ-DATA-REVIEW-ON-THE-V1-RECORD
-phase: open
+phase: done
 date: 2026-10-19
 tags: [observability]
 ---
@@ -15,7 +15,23 @@ tags: [observability]
 The first SimQ deliverable is an ungraded end-to-end data review of the v1 record (D80 D)
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The review was the before-picture for the D73 repair and later repairs. The D73 repair (free meal removed) landed in #995 (commit d084b9248), and by owner decision #1093 8052270520 an old score is not a target.
+
+From `agent-working/tickets/inprogress/TCK-20261225-THE-SIMQ-NIGHTLY-ALSO-RUNS-THE-200-TICK-KEYS-AT-1000-TICKS-WITHOUT-PINS.md` at origin/main (b8ad79791):
+
+```
+Source: owner decision #1093 8052270520, step 1 (2026-12-25), sent by lead-planner-u24. Status: open.
+```
+
+Never done: the review and its report (event counts, never-fired types, schema check, end-state check). Its predecessors TCK-20261019-D80B and D80C are still in todos.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -69,5 +85,7 @@ Decision 80 (D). The review is the before-picture that D73 and every later repai
 ## Test Summary
 
 ## Files Changed
+none (closed with no implementation).
 
 ## Completion Summary
+Closed with no implementation (SUPERSEDED), 2026-12-25; see Disposition Rationale.

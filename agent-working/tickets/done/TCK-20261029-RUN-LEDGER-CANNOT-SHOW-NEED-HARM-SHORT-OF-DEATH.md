@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261029-RUN-LEDGER-CANNOT-SHOW-NEED-HARM-SHORT-OF-DEATH
-phase: open
+phase: done
 date: 2026-10-29
 tags: []
 ---
@@ -15,7 +15,23 @@ tags: []
 The run ledger counts deaths by cause but has no counter for sleep-debt collapses or time spent at the starvation line, so need harm short of death cannot be measured in a paired run
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The three measures now exist outside the run ledger. Counter 1 (collapses, per species) is the `collapses` count of `SleepLedger` (`src/observability/sleep_ledger.py`, #1113, commit f737a204d). Counters 2 and 3 are the `need-harm` and `compare` commands of `tools/rpg_measure/cause_record_reader.py` (#1192, commit 40516c415): the cause record's `starving` line, and its `pressing` line, which is `ESCALATION_ONSET * HUNGER_LINE`.
+
+From `docs/observability/cause_record.md` at origin/main (b8ad79791):
+
+```
+| `need-harm FILE` | per species: entity-ticks and distinct bodies at each line |
+```
+
+Never done: the counters in `RunLedger` keyed by kind group and person flag, their columns in `tools/rpg_measure/paired.py` output, the line in `docs/observability/how_to_run_simulation.md`. The cause record is off by default, so a paired run shows these only when it is switched on.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -79,4 +95,7 @@ New RunLedger counters, per world-run, keyed the same way as the existing behavi
 
 ## Test Summary
 ## Files Changed
+none (closed with no implementation).
+
 ## Completion Summary
+Closed with no implementation (SUPERSEDED), 2026-12-25; see Disposition Rationale.

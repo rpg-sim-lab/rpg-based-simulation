@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261026-PERF-COLLECTION-PHASE-GROWTH-ATTRIBUTION
-phase: open
+phase: done
 date: 2026-10-26
 tags: [performance, investigation]
 ---
@@ -15,7 +15,25 @@ tags: [performance, investigation]
 Attribute the collection phase's growth from about 50 ms to about 260 ms per tick (movement, measurement-only)
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+Not going to be run: its 50 to 260 ms figures are single runs on a loaded host, it was paused, and engine optimisation is off.
+
+From `agent-working/lead/rules_in_force.md` at origin/main (b8ad79791):
+
+```
+| #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
+```
+
+The later profile #957 (commit 169deedc0; `docs/performance/tick_cost_growth.md`, section 10) is newer, but it does not profile the `collection` phase at movement[1000], so it does not answer this ticket.
+
+Never done: the measurement, the attribution to callees and the CLOSE or FIX verdict.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -67,5 +85,7 @@ None yet.
 ## Test Summary
 
 ## Files Changed
+none (closed with no implementation).
 
 ## Completion Summary
+Closed with no implementation (WONT-DO), 2026-12-25; see Disposition Rationale.

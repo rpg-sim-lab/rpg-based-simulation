@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261120-COMBAT-ENGAGEMENT-COST-GAP-AT-THE-BIRTHS-FINAL-HEAD
-phase: open
+phase: done
 date: 2026-11-20
 tags: [performance]
 ---
@@ -15,7 +15,23 @@ tags: [performance]
 combat_engagement costs more per entity-tick at the births final head than on main, in frontier_living_world: confirm the cause and decide the fix
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+A November cost reading of the births head before it merged; births has since landed (commit 6331ff211) and engine optimisation is off.
+
+From `agent-working/lead/rules_in_force.md` at origin/main (b8ad79791):
+
+```
+| #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
+```
+
+Never done: the per-entity classification (population effect or cost rise) and any profile. No file under `docs/` cites this ticket ID, so the limits line it expected is not there.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -74,8 +90,10 @@ Not started. Waits on a go for any run; step 1 is a read of existing data and ne
 ## Test Summary
 
 ## Files Changed
+none (closed with no implementation).
 
 ## Completion Summary
+Closed with no implementation (WONT-DO), 2026-12-25; see Disposition Rationale.
 
 ## Durable state, lifecycle and clocks
 N/A: measurement and classification only.

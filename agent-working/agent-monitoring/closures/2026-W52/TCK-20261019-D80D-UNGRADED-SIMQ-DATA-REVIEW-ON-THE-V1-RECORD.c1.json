@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "32cc0cd6cbd02568f28aa9811802f2f8277830a4",
+  "close_ts": "2026-12-25T13:34:09Z",
+  "closure_id": "TCK-20261019-D80D-UNGRADED-SIMQ-DATA-REVIEW-ON-THE-V1-RECORD#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261019-D80D-UNGRADED-SIMQ-DATA-REVIEW-ON-THE-V1-RECORD",
+    "claude-TCK-20261019-D80D-UNGRADED-SIMQ-DATA-REVIEW-ON-THE-V1-RECORD-1798205647506"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261019-D80D-UNGRADED-SIMQ-DATA-REVIEW-ON-THE-V1-RECORD",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P2
 audience: agent
 ticket_id: TCK-20261201-THE-READ-ONLY-VIEW-DROPS-A-BODYS-STATUS-EFFECTS
-phase: open
+phase: done
 date: 2026-12-01
 tags: []
 ---
@@ -15,7 +15,23 @@ tags: []
 The read-only view deletes a body's status effects when its wounds or scars are lists
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+DUPLICATE
+
+## Disposition Rationale
+Duplicate of the done ticket TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW, landed in #1340 (commit a763840e2): `EntityState.to_readonly` carries `status_effects`, and `tests/mechanic_scenarios/test_a_status_effect_survives_a_kernel_tick.py` covers it.
+
+Never done: the second point of Scope (3). The parity rows COMB-122 and COMB-319 in `docs/parity_ledger/combat_movement.yaml` got no note that no mechanic produces a status effect, or that they rest on unit fixtures. #1340 did not touch that file. The fact is recorded elsewhere:
+
+From `docs/engine/known_limitations.md` at origin/main (b8ad79791):
+
+```
+- **A status effect does not end at its `expires_tick`**: nothing reads the field, and only an explicit `effects_remove` takes an effect off a body, so an effect stays for ever. Nothing creates one in play today; whoever first does must also add its end (by reading; `TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW`).
+```
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -64,3 +80,9 @@ Filed by rpg-planner on 2026-12-01, post-M1, not HARD, on rpg-designer's ruling 
 
 ## Durable state, lifecycle and clocks
 - None new.
+
+## Files Changed
+none (closed with no implementation).
+
+## Completion Summary
+Closed with no implementation (DUPLICATE), 2026-12-25; see Disposition Rationale.
