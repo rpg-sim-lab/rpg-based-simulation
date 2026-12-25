@@ -34,7 +34,7 @@ from src.observability.event_extractor import (
     _XP_PLATEAU_TICKS,
 )
 from src.observability.events import SimulationEvent, QuestEvent
-from src.observability.hit_events import hit_events, _combat_entity_snapshot
+from src.observability.hit_events import combat_entity_snapshot as _combat_entity_snapshot, hit_events
 from src.observability.extraction.faction import tension_events
 from src.observability.extraction.strategy import cognition_update_events
 from src.core.quests import QuestState
