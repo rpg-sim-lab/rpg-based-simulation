@@ -47,7 +47,7 @@ Filed by rpg-planner on 2026-12-02, from rpg-designer's ruling on the XP-refill 
 - TCK-20261201-GAINING-XP-WITHOUT-A-LEVEL-REFILLS-AN-ARMED-BODYS-HEALTH-AND-STAMINA (where this was found)
 - TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR, TCK-20261201-AN-AOE-ATTACK-WEARS-NO-WEAPON (wear rules; unexercised in the gate either way)
 
-- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE: when gear lands, heroes' rows describe their gear and lose `archetype_label_only`; scouts keep it while TCK-20261001 (stats) is open, so say here who owes their gear.
+- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE: when gear lands, heroes' rows describe their gear and lose `archetype_label_only`; scouts keep it while TCK-20261001 (stats) is open. Owed by this ticket, and it does not wait for the flag: no body takes worn gear from a row today on either path, so this work adds one new part, worn gear of the row, applied to every body whose row declares it, flagged or not; the flag keeps covering stats, goods, traits and profiles.
 
 ## Related Docs
 - docs/mechanics/02_combat_laws.md (durability decay)

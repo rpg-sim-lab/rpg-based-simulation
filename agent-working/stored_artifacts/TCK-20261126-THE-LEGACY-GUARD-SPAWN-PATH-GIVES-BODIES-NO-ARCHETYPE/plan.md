@@ -65,7 +65,7 @@ Not read from the archetype by id: sight (species sense profile), diet (species)
 
 **The flag.** A recipe field `PopulationRecipeSpec.archetype_label_only`, carried to `ResolvedEntityProfile.archetype_label_only` (PR 1, steps 1 and 2). PR 1 sets it on the five recipes it names. The classic compile and the spawner then build the body from the recipe and take only the id from the row. It is all-or-nothing: **naming goods or gear on a row does not reach a flagged body.**
 
-**Exit rule.** A population loses the flag when its row describes the body truly (goods, gear, stats) on both build paths. Losing it is deleting the recipe's `archetype_label_only` line; the body then takes the whole row, so the row's traits and profiles apply too and that ticket must make them true or get the designer's ruling on the change.
+**Exit rule.** A population loses the flag when its row describes the body truly (goods, gear, stats) on both build paths. Losing it is deleting the recipe's `archetype_label_only` line; the body then takes the whole row, so the row's traits and profiles apply too and that ticket must make them true or get the designer's ruling on the change. Worn gear is not behind the flag.
 
 | Population (recipes) | Loses the flag with | How its part is delivered |
 |---|---|---|
@@ -213,3 +213,8 @@ Principle: here the archetype is a label and a help value. It hands no body new 
 
 Tests: no living body without an archetype at start, after births, after lair, boss and territory spawns; stats, gold, items and faction of the 30 bodies the same before and after; a hero near a townsman under attack sets out; a merchant does not.
 Disclose: 15 more fighters who come to help, 3 in each of 5 worlds; more hero deaths and fewer town deaths are both possible. Not in one daily run with the help values of the other kinds, if the order allows.
+
+## Deviations (PR 1)
+- Step 2: no `label_only` local; the condition reads the recipe inline, and the recipe-built branch sets `archetype_label_only=bool(archetype_id)` (only a label-only id reaches it). `resolver.py` is at its line and complexity ceilings, so a few statements share a line and `population_recipes.get` lost its ternary.
+- Step 3: not run by the implementer (it needs `src` imported). `archetype_pr1_kit_v1.sh` regenerates and writes `regen.patch`.
+- The exit-rule table still says the scouts get their gear when they lose the flag; rpg-planner's later ruling (worn gear is not behind the flag) overrides that.
