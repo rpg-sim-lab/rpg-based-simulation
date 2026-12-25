@@ -16,6 +16,11 @@ Rules (identical for every registry):
   fail only through :func:`owner_of_finding`, which checks the finding's world, seed and (when a case names one) every example's ``entity_id``.
   The string lookups (:func:`owner_of`, :func:`classify`, :func:`stale_mappings`) never see a scoped entry. A scoped entry never shadows a later
   entry: when its cases do not cover a finding the search goes on, so several scoped entries can share one ``match``.
+* An entry of the slow registry may name the failure it was written for: ``message_contains: [text, ...]``. It owns a red only when the
+  failure message contains one of the texts and, with ``message_excludes: [text, ...]``, none of those (one header can be printed above
+  several kinds of failure). Otherwise the search goes on, and with no other entry the red is UNOWNED, so a crash or a timeout in the same
+  test is not hidden. A caller with no message for an id (a result carried over from an earlier run) matches by name alone. An entry with
+  either field never shadows a later one.
 * ``[`` is rejected in a pattern: ``fnmatch`` reads it as a character class, so an exact parametrized id would never match itself.
 
 Registries:
@@ -64,7 +69,7 @@ class RegistrySpec:
         return tuple(dict.fromkeys((*self.required_fields, *self.optional_fields)))
 
 
-SLOW_SPEC = RegistrySpec("slow", "known_reds", REQUIRED_ENTRY_FIELDS, kinds=KINDS, optional_fields=("note",))
+SLOW_SPEC = RegistrySpec("slow", "known_reds", REQUIRED_ENTRY_FIELDS, kinds=KINDS, optional_fields=("note", "message_contains", "message_excludes"))
 RPG_GATE_SPEC = RegistrySpec(
     "rpg_gate",
     "known",
@@ -74,6 +79,7 @@ RPG_GATE_SPEC = RegistrySpec(
     strict_fields=True,
 )
 CASE_KEYS = ("world", "seed", "entity_id")
+MESSAGE_FIELDS = ("message_contains", "message_excludes")
 
 # The three forms `glob.escape` writes: each matches that one character, so an exact parametrized id stays exact.
 _ESCAPED_RE = re.compile(r"\[([\[*?])\]")
@@ -120,9 +126,31 @@ def lint_known_reds(entries: Sequence[dict], spec: RegistrySpec = SLOW_SPEC) -> 
             problems.append(f"{label}: '[' is a character class in fnmatch; write the parameter part with '*' or '?' instead")
         if "cases" in entry:
             problems.extend(_lint_cases(label, entry, spec))
+        for name in MESSAGE_FIELDS:
+            if name in entry:
+                problems.extend(_lint_message_texts(label, entry, name, spec))
     problems.extend(shadowed_entries(entries))
     problems.extend(_overlapping_cases(entries))
     return problems
+
+
+def _lint_message_texts(label: object, entry: dict, name: str, spec: RegistrySpec) -> List[str]:
+    if name not in spec.optional_fields:
+        return [f"{label}: {name} is not allowed in the {spec.name} registry"]
+    texts = entry[name]
+    if not isinstance(texts, list) or not texts or not all(isinstance(t, str) and t.strip() for t in texts):
+        return [f"{label}: {name} must be a non-empty list of non-empty texts"]
+    return []
+
+
+def covers_message(entry: dict, message: Optional[str]) -> bool:
+    """Whether the entry's message texts (if any) allow this failure message; ``None`` is a message nobody has, so it is not judged."""
+    if message is None:
+        return True
+    if any(text in message for text in entry.get("message_excludes") or ()):
+        return False
+    texts = entry.get("message_contains")
+    return not texts or any(text in message for text in texts)
 
 
 def _lint_cases(label: object, entry: dict, spec: RegistrySpec) -> List[str]:
@@ -208,7 +236,7 @@ def shadowed_entries(entries: Sequence[dict]) -> List[str]:
             continue
         sample = _sample_id(pattern)
         for earlier in entries[:later_index]:
-            if earlier.get("state") != later.get("state") or earlier.get("cases"):
+            if earlier.get("state") != later.get("state") or earlier.get("cases") or any(earlier.get(n) for n in MESSAGE_FIELDS):
                 continue
             if earlier.get("match") and fnmatch.fnmatchcase(sample, earlier["match"]):
                 problems.append(f"{pattern}: shadowed by the earlier entry {earlier['match']!r}; move it before that entry")
@@ -222,16 +250,17 @@ def _require_state_when_entries_have_one(known: Sequence[dict], state: Optional[
         raise ValueError("this registry has entries with a state; pass state= so only that state's entries are considered")
 
 
-def owner_of(test_id: str, known: Sequence[dict], state: Optional[str] = None) -> Optional[dict]:
+def owner_of(test_id: str, known: Sequence[dict], state: Optional[str] = None, message: Optional[str] = None) -> Optional[dict]:
     """The first entry matching ``test_id``; with ``state`` given, only entries covering that state are considered.
-    A registry whose entries carry a ``state`` requires it (``ValueError`` otherwise)."""
+    A registry whose entries carry a ``state`` requires it (``ValueError`` otherwise). With ``message`` given, an entry with
+    message texts owns the id only if :func:`covers_message` allows the message."""
     _require_state_when_entries_have_one(known, state)
     for entry in known:
         if state is not None and entry.get("state") != state:
             continue
         if entry.get("cases"):
             continue  # a scoped entry owns only a finding it can verify: owner_of_finding
-        if fnmatch.fnmatchcase(test_id, entry["match"]):
+        if fnmatch.fnmatchcase(test_id, entry["match"]) and covers_message(entry, message):
             return entry
     return None
 
@@ -285,12 +314,15 @@ def days_to_expiry(entry: dict, today: dt.date) -> int:
     return (dt.date.fromisoformat(str(entry["expires_on"])) - today).days
 
 
-def classify(failing: Mapping[str, str], known: Sequence[dict], today: dt.date, state: Optional[str] = None) -> Tuple[List[str], List[str]]:
-    """(UNOWNED ids, EXPIRED ids) among the failing ids; with ``state`` given, only entries of that state own an id."""
+def classify(
+    failing: Mapping[str, str], known: Sequence[dict], today: dt.date, state: Optional[str] = None, messages: Optional[Mapping[str, str]] = None,
+) -> Tuple[List[str], List[str]]:
+    """(UNOWNED ids, EXPIRED ids) among the failing ids; with ``state`` given, only entries of that state own an id. ``messages``
+    holds the failure message of each id that has one (see :func:`covers_message`)."""
     _require_state_when_entries_have_one(known, state)
     unowned, expired = [], []
     for test_id in sorted(failing):
-        entry = owner_of(test_id, known, state)
+        entry = owner_of(test_id, known, state, (messages or {}).get(test_id))
         if entry is None:
             unowned.append(test_id)
         elif is_expired(entry, today):

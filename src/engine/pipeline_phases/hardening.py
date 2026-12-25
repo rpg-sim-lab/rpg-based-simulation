@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from src.core.health_rule import settle_health
 from src.core.updates import CombatUpdate
 from src.core.cognition_write import read_through_cognition
 from src.domains.emotion.emotion_service import EmotionUpdateService
@@ -85,7 +86,7 @@ class NearDeathHardeningPhase:
             current_hp = entity.combat.hp
             current_max_hp = entity.combat.max_hp
 
-            projected_hp = current_hp + combat_update.hp_delta
+            projected_hp = settle_health(current_hp, combat_update, current_max_hp + combat_update.max_hp_delta)
 
             survived = (
                 projected_hp > 0

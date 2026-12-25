@@ -131,9 +131,10 @@ def test_a_bare_hp_delta_on_a_living_body_leaves_it_alive():
     assert state.entities[1].combat.hp == 2 and state.entities[1].combat.alive is True
 
 
-def test_an_explicit_alive_set_false_stays_dead_and_true_is_the_callers_claim():
-    assert _run(_state(_dead(1, 1)), 1, first=_hp_update(1, alive_set=False)).entities[1].combat.alive is False
-    assert _run(_state(_dead(1, 1)), 1, first=_hp_update(1, alive_set=True)).entities[1].combat.alive is True
+@pytest.mark.parametrize("claim", [False, True])
+def test_no_alive_claim_brings_a_dead_body_back(claim):
+    """`alive_set` says what one writer's own loss left. A later resurrection feature needs its own declared path and must not use this flag."""
+    assert _run(_state(_dead(1, 1)), 1, first=_hp_update(1, alive_set=claim)).entities[1].combat.alive is False
 
 
 def test_a_bare_hp_delta_that_zeroes_a_living_body_still_kills_it():

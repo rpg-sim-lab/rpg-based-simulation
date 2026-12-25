@@ -730,7 +730,9 @@ One row per compaction of a seat with a compaction window: `testing-planner`, `t
 `rpg-implementer-ubuntu`, `rpg-implementer-ubuntu-2` and `rpg-implementer-ubuntu-3` (#1093 7999264225),
 `rpg-implementer`, `rpg-implementer-2`, `rpg-implementer-3` and `testing-implementer-2` (#1093 8025884441),
 `rpg-planner` (#1093 8027212283), `rpg-planner-ubuntu` (#1093 8027965051),
-`rpg-designer` (#1093 8028960831); built as a pilot, `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
+`rpg-designer` (#1093 8028960831), `agent-working-planner-u24`, `agent-working-implementer-u24`,
+`agent-working-implementer-u24-2` and `lead-planner-u24` (#1093 8052442722), `codebase-planner`, `codebase-implementer`,
+`agent-working-planner`, `platform-planner` and `lead-planner` (#1093 8053256420); built as a pilot, `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
 written by `tools/sessions/seat_notes.py::precompact_text()`. Fields: `ts`, `session_id`, `seat`, `trigger`, `state`
 (`current`, `stale`, `missing`, or `unknown` when the check failed), `reasons`. No message content. The check runs when the
 summary is precomputed, 5 to 34 minutes before the compaction in the pilot (fix:

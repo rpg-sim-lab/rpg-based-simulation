@@ -4,6 +4,7 @@ Real git worktrees, real child processes and a real `kill -9` stand in for the h
 claim is about /proc, so a stub would only prove our assumptions."""
 from __future__ import annotations
 
+import dataclasses
 import json
 import multiprocessing
 import os
@@ -19,6 +20,8 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
+from tests.tools import child_process_support  # noqa: E402
+from tests.tools.child_process_support import start_sleeper  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
 
 _ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -47,7 +50,7 @@ def _binding(role="r-one", sid="s1", process=None, worktree="/w", **kw):
 
 @pytest.fixture
 def child():
-    p = subprocess.Popen(["sleep", "60"])
+    p = start_sleeper(60)
     yield p
     if p.poll() is None:
         p.kill()
@@ -305,3 +308,34 @@ def test_append_to_a_clean_file_adds_no_blank_line(repo):
     st.append_binding(root, _binding(sid="a"))
     st.append_binding(root, _binding(sid="b"))
     assert len((root / "r-one" / st.BINDINGS).read_text().splitlines()) == 2
+
+
+# ---- the child-process helper ------------------------------------------------------------------
+
+def test_the_sleeper_is_returned_only_once_its_command_line_shows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first reads are the empty ones the kernel gives before the exec is complete."""
+    real, reads = st.process_identity, []
+
+    def late(pid: int) -> st.ProcessId | None:
+        reads.append(pid)
+        identity = real(pid)
+        return dataclasses.replace(identity, cmdline="") if len(reads) < 4 else identity
+
+    monkeypatch.setattr(st, "process_identity", late)
+    sleeper = start_sleeper(60)
+    try:
+        assert len(reads) >= 4
+        assert real(sleeper.pid).cmdline == "sleep 60"
+    finally:
+        sleeper.kill()
+        sleeper.wait()
+
+
+def test_a_command_line_that_never_shows_fails_with_the_pid(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The wait is bounded and leaves no child behind."""
+    seen = []
+    monkeypatch.setattr(child_process_support, "WAIT_S", 0.02)
+    monkeypatch.setattr(st, "process_identity", lambda pid: seen.append(pid))
+    with pytest.raises(AssertionError, match="no command line in /proc"):
+        start_sleeper(60)
+    assert not Path(f"/proc/{seen[0]}").exists()

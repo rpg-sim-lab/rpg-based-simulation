@@ -252,11 +252,13 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 
 ## 3. Tooling / Observability
 - **Metric Granularity**: Some runtime signals (e.g., per-entity strategic bandwidth) are visible in the engine but not yet exported to the external Prometheus/Grafana baseline.
+- **A heal hides a hit from the event stream**: combat events read the net health change of the tick, so a heal on the tick of a hit lowers the damage shown or drops the event. The death, its record, the attack rows and `entity_killed` are not affected. Ticket: `TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM`.
 
 ## 4. Combat
 - **A fight record alone does not mark a body dirty**: an attacker whose only change in a tick is its `CombatComponent.fight_record` (the blow is routed to it through `EntityUpdate.fight_blows`, with no CombatUpdate) is not in the pre-apply dirty set, so the `audit_dirty_set` check (`AuthoritativeState.validate_dirty_set`; off by default) would flag it, as it would a readiness-only change. The checkpoint and the proof digest read no dirty set and hold the record (inspected; TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, `tests/unit/engine/test_fight_record.py::test_a_record_on_a_body_in_no_dirty_set_survives_a_checkpoint_round_trip_and_is_in_the_digest`).
 - **A gather interrupted loses all its progress**: an interruption loses all gather progress, and a longer gather meets more of them (by reading and timing, not executed as the cause: the fused strategic pass's town fallback, `regroup_to_town_update`, resets the interaction of a gatherer that carries an item, at ticks that are multiples of 20; progress 2 -> 0 at tick 240 on main; 1 -> 0 at 260 and 7 -> 0 at 420 on the branch; the strip makes a gather 88 ticks instead of 44 (uninterrupted, in that scene)), ticket `TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM`.
 - **Ordinary attack wears no defender armour**: the defender's `HEAD`, `TORSO` and `LEGS` durability does not change on a landed ordinary attack (executed, `0.0` per slot), where ch02 section 3 states -0.5. Ticket: `TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR`.
+- **A status effect does not end at its `expires_tick`**: nothing reads the field, and only an explicit `effects_remove` takes an effect off a body, so an effect stays for ever. Nothing creates one in play today; whoever first does must also add its end (by reading; `TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW`).
 
 ---
 *Last updated: 2026-08-19.*

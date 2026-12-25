@@ -7,6 +7,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from src.ai.goals.food_observation import identity_of
 from src.core.death_cause import DeathCause
+from src.core.health_rule import losses_of
 from src.core.state import AuthoritativeState
 
 REMOVED = "REMOVED"
@@ -76,15 +77,18 @@ def _totals(stacks: Any) -> Dict[str, float]:
 
 
 def attacks(prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> Iterator[Tuple[Any, Any, str, int]]:
-    """``(attacker, victim, "hit" or "kill", damage)`` for every entity-on-entity combat resolution of the tick: the attacker as it was, the victim as it is."""
+    """``(attacker, victim, "hit" or "kill", damage)`` for every entity-on-entity combat resolution of the tick: the attacker as it was, the victim as it is.
+    The damage is the hits' own: the land's drain is not in it, and a heal of the same tick hides neither a hit nor a kill."""
     for eid, upd in (getattr(update, "entity_updates", None) or {}).items():
         combat = getattr(upd, "combat", None)
         attacker_id = getattr(combat, "attacker_id", None)
-        hp_delta = getattr(combat, "hp_delta", 0)
-        if attacker_id is None or hp_delta >= 0:
+        if attacker_id is None:
+            continue
+        damage = int(losses_of(combat)) - int(getattr(combat, "hazard_damage", 0) or 0)
+        if damage <= 0:
             continue
         victim, attacker = current.entities.get(eid), prior.entities.get(attacker_id)
         if victim is None or attacker is None:
             continue
         outcome = "kill" if getattr(combat, "outcome_kind", None) == "KILL" else "hit"
-        yield attacker, victim, outcome, -int(hp_delta)
+        yield attacker, victim, outcome, damage
