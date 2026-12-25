@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "a0dfaa7991c4a876dfa4b6b2dc44260876099e84",
+  "close_ts": "2026-12-25T02:41:28Z",
+  "closure_id": "TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED",
+    "claude-TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED-1798166486937"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "57015d8c-8517-4633-8675-b4b1602ef50a": "testing-implementer-2"
+  },
+  "session_ids": [
+    "57015d8c-8517-4633-8675-b4b1602ef50a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED",
+  "tier": "standard",
+  "writer": "hand"
+}

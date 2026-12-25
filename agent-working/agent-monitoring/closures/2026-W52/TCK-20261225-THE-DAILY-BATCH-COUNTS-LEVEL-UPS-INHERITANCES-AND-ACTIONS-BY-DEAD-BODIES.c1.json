@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e6bb63d0654a7a026c55800c9d69c7941bc96cdc",
+  "close_ts": "2026-12-25T02:57:09Z",
+  "closure_id": "TCK-20261225-THE-DAILY-BATCH-COUNTS-LEVEL-UPS-INHERITANCES-AND-ACTIONS-BY-DEAD-BODIES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-THE-DAILY-BATCH-COUNTS-LEVEL-UPS-INHERITANCES-AND-ACTIONS-BY-DEAD-BODIES",
+    "claude-TCK-20261225-THE-DAILY-BATCH-COUNTS-LEVEL-UPS-INHERITANCES-AND-ACTIONS-BY-DEAD-BODIES-1798167426916"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "2d1864d0-66e7-450b-b08b-05825ba1bccb": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "2d1864d0-66e7-450b-b08b-05825ba1bccb"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-THE-DAILY-BATCH-COUNTS-LEVEL-UPS-INHERITANCES-AND-ACTIONS-BY-DEAD-BODIES",
+  "tier": "standard",
+  "writer": "hand"
+}

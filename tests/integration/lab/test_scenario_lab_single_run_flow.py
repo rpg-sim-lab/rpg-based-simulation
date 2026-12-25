@@ -65,7 +65,7 @@ def test_single_run_flow_end_to_end(temp_repos_dir):
             {"id": "horde", "count": 2, "role": "monster", "faction": "monsters", "spawn_region": "wilds"}
         ],
         "resources": [
-            {"id": "ore_node", "resource_type": "ore", "count": 5, "region": "wilds"}
+            {"id": "ore_node", "resource_type": "iron_ore", "count": 5, "region": "wilds"}
         ],
         "buildings": [
             {"id": "tavern", "type": "inn", "region": "town_square"}

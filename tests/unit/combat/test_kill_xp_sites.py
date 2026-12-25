@@ -54,14 +54,14 @@ def test_a_hit_that_does_not_kill_records_the_blow_and_pays_nothing():
 
 def test_resolve_skill_usage_pays_kill_xp():
     hero, monster = _actor(1), _monster(level=2)
-    upd = CombatResolutionSystem.resolve_skill_usage(hero, monster, AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}), damage=50)
-    assert [t.xp_reward for t in _kill_rewards(upd)] == [16] and upd.fight_blows[0].damage == 50   # 8 x 2/1
+    upd = CombatResolutionSystem.resolve_skill_usage(hero, monster, AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}), skill_atk=500)
+    assert [t.xp_reward for t in _kill_rewards(upd)] == [16] and upd.fight_blows[0].damage == CombatResolutionSystem.calculate_damage(hero, monster, base_atk=500)   # 8 x 2/1
     assert upd.outcome_kind == "KILL"
 
 
 def test_a_skill_hit_that_does_not_kill_is_survived_and_pays_nothing():
     hero, monster = _actor(1), _monster(hp=1000)
-    upd = CombatResolutionSystem.resolve_skill_usage(hero, monster, AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}), damage=50)
+    upd = CombatResolutionSystem.resolve_skill_usage(hero, monster, AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}), skill_atk=50)
     assert upd.outcome_kind == "SURVIVE" and not _kill_rewards(upd)
 
 

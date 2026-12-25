@@ -1,7 +1,7 @@
 """Static guards for the rpg gate report workflow (TCK-20261009-RPG-GATE-SCHEDULED-AND-DISPATCH-WORKFLOW).
 
-Same `yaml.safe_load` pattern as `test_ci_slow_workflow_shape.py`; no live Actions execution is possible from pytest. Live evidence (a scheduled run and a
-dispatch run) is recorded in the ticket.
+Same `yaml.safe_load` pattern as `test_ci_slow_workflow_shape.py`; no live Actions execution is possible from pytest. Live evidence (a dispatch run; a
+scheduled one while the workflow had a schedule) is recorded in the ticket.
 """
 from pathlib import Path
 
@@ -32,16 +32,10 @@ def _run_text(job: str) -> str:
     return "\n".join(s.get("run", "") for s in _steps(job))
 
 
-def test_triggers_are_a_daily_off_hour_schedule_and_a_dispatch_with_a_ref_input_only():
+def test_the_only_trigger_is_a_dispatch_with_a_ref_input():
     triggers = _triggers()
-    assert set(triggers) == {"schedule", "workflow_dispatch"}  # no push, no pull_request
-    crons = [entry["cron"] for entry in triggers["schedule"]]
-    assert len(crons) == 1
-    minute, hour, dom, month, dow = crons[0].split()
-    assert minute not in ("0", "00") and hour.isdigit() and (dom, month, dow) == ("*", "*", "*")  # once a day, off the hour
+    assert set(triggers) == {"workflow_dispatch"}  # no schedule, no push, no pull_request
     assert "ref" in triggers["workflow_dispatch"]["inputs"]
-    # clear of the slow suite's slots
-    assert f"{minute}" != "41"
 
 
 def test_concurrency_group_is_non_cancelling():
