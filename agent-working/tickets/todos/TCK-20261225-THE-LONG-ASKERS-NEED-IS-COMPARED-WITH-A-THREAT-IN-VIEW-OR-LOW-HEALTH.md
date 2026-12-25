@@ -46,6 +46,7 @@ The two tick counts per body are reported to rpg-planner. If most ticks have nei
 
 ## Related Tickets
 TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH (starts after its partner PR)
+overlap scan: 2 hits, none duplicate (one is about a blocked service door, one about a retreat path; neither compares a need with its cause)
 
 ## Related Docs
 None.
