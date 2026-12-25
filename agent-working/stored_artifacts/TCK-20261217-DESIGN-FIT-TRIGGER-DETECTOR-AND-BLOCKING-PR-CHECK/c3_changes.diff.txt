@@ -1,0 +1,309 @@
+--- agent-working/stored_artifacts/TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK/control_inputs/review_record_plan.md.txt	2026-12-25 15:11:06.544545783 +0700
++++ agent-working/stored_artifacts/TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK/control_inputs/followed_body_plan.md.txt	2026-12-25 15:13:01.494229096 +0700
+@@ -4,19 +4,19 @@
+ authority: P1
+ audience: agent
+ artifact_type: plan
+-ticket_id: TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
++ticket_id: TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
+ phase: open
+ date: 2026-12-24
+ tags: []
+ ---
+ 
+-# Plan: TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
++# Plan: TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
+ 
+ Status: revision 1, for the design-fit review (architecture-reviewer, mode design-fit), then rpg-planner-ubuntu. No code before the planner's yes.
+ Read at origin/main 9678a43e7. The investigation (stored_artifacts, same id) is the source for size estimates and the reasons; this plan names only what is built.
+ 
+ ## What is added, in one line
+-A second opt-in observer on the per-tick hook the cause record already uses, writing one JSON-lines file per run: a header with the static world, a full frame every N ticks, one changed-fields row per tick, and typed marks (birth, death, fight). It writes no simulation state and nothing reads it inside the simulation.
++A second opt-in observer on the per-tick hook the cause record already uses, writing one JSON-lines file per review-page selection, for the one body the page follows: a header with the static world, a full frame every N ticks, one changed-fields row per tick, and typed marks (death, fight). It writes no simulation state and nothing reads it inside the simulation.
+ 
+ ## Facts this rests on (checked in code)
+ - `Kernel._phase_observability` calls `EventRecorder.observe_causes(prior, current, update)` before its observability-mode OFF return, and `_tick_once_inner` reaches it with no governor policy test; so it runs every tick, in SURVIVAL and with mode OFF. Replay's `replay_allowed` guards only the replay emits.
+@@ -34,9 +34,9 @@
+ 1. `row_file.py` (new): `RowFile(path_factory, queue_size, log_label, flush_each_drain)` — the cause record's `_RowFile` moved out unchanged in behaviour, with the four things that were fixed made arguments. `push(data) -> bool`, `close(footer)`. When `flush_each_drain` is set it passes `flush_fn=file.flush` to the drain worker, so a reader of the open file sees whole lines up to a recent tick. The cause record builds it with its current name rule, size and label, and no flush: its file is byte-for-byte the same (criterion 8 and a byte test on a fixed run).
+ 2. `tick_facts.py` (existing, grows): `death_fact(prior, current, eid) -> Optional[DeathFact]` and `removal_fact(...)`, moved out of `CauseRecord._death/_killer/_removal`; a frozen `DeathFact(body_id, tick, cause, hazard_kind, last_attacker_id, killer)` typed record. The cause record calls them and builds its own rows from them, unchanged.
+ 3. `review_record.py` (new): `ReviewRecord`, the observer.
+-   - `open_for(run_id, run_dir) -> Optional[ReviewRecord]`: None when the switch is off; raises when it is on and cannot start (settings missing or invalid, no run_dir), before any thread starts, as the cause record does.
++   - `open_for(run_id, run_dir, followed_body_id) -> Optional[ReviewRecord]`: None when the switch is off or the page follows no body; raises when it is on and cannot start (settings missing or invalid, no run_dir), before any thread starts, as the cause record does.
+    - `observe(prior, current, update) -> None`: never raises into the tick (a raise is caught, counted as `errors`, and forces a key row next).
+-   - `close(reason="shutdown") -> None`: writes the footer; never raises.
++   - `close(reason="page_closed") -> None`: writes the footer; never raises.
+ 4. `review_record_rows.py` (new, pure): the row shapes and the per-body field read, so the reader ticket and tests use one definition.
+    - `body_fields(entity) -> dict`: position, target, movement_mode, lodged_in, gold, hp, max_hp, alive, work_kind, goal.
+    - `goal_of(entity) -> Optional[dict]`: `{project_kind, objective_kind, target_body}`; the ONE function that knows where the goal lives (the cognition rework may move it).
+@@ -44,19 +44,19 @@
+    Floats that are whole numbers are written as integers.
+ 
+ ### Wiring (the only edits outside the new modules)
+-- `EventRecorder.for_run`: also `ReviewRecord.open_for(run_id, run_dir)` (before the recorder is built, like the cause record); `observe_causes` also calls `review.observe`; `_close_causes` also closes it. No new kernel hook, no kernel edit.
++- `EventRecorder.for_run`: also `ReviewRecord.open_for(run_id, run_dir, followed_body_id)` (before the recorder is built, like the cause record); `observe_causes` also calls `review.observe`; `_close_causes` also closes it. No new kernel hook, no kernel edit.
+ - `ObservabilityConfig.review_record_enabled()`: env `OBS_REVIEW_RECORD` (and the SIM_/RPG_ prefix), read as `cause_record_dir()` is. Off unless set to 1/on/true.
+-- `cli` and `serve` commands: `--review-record` sets that env value for the process before the kernel is built (one line each in src/cli/entry.py), so the live server's resets each get their own file too.
+-- `RunArtifactRepository.resolve_path`: key `review_record` -> `review_record.jsonl`.
++- `cli` and `serve` commands: `--review-record` sets that env value and `--review-page-body <id>` names the body the page follows, both before the kernel is built (src/cli/entry.py). A route `POST /review-page/closed` in src/api closes the record when the page closes.
++- `RunArtifactRepository.resolve_path`: key `review_record` -> `review_record_body_<followed_body_id>.jsonl`.
+ - Settings: `config/simulation_quality/review_record.yaml` with `keyframe_every_ticks` (100) and `size_cap_mb` (200), validated like `cause_record.yaml` (positive integers; a bad file refuses to start). A separate file: the two records are switched and tuned apart, and a shared file would make the cause record refuse to start over a review-record typo.
+ 
+ ### Rows (JSON lines, append only; every row has `seq` (+1 each) and `t` (tick); key order sorted, as the cause record)
+-- `header`: `schema` (1), `run_id`, `seed`, `world_id` if the state has one, `keyframe_every`, `world` (static_world).
+-- `body`: once per body, when first seen: id, kind, occupation, max_hp, birth_tick, parents (`lifecycle.parent_a/b_entity_id`).
+-- `key`: every living body's full `body_fields`, plus `mode`. The first row after the header is a key at the prior state's tick (tick 0 on a fresh run), then every `keyframe_every` ticks, and after any loss.
+-- `tick`: one per observed tick: `{body_id: {changed fields}}` (possibly empty), plus `mode` when `state.current_mode` changed. A dead body gets no field rows after its death mark.
+-- `mark`: `birth` (a body not in prior), `death` (from `death_fact`: cause, hazard_kind, last_attacker, killer), `fight` (from `tick_facts.attacks`: attacker, victim, hit or kill, damage).
+-- `footer`: last tick, rows enqueued/written, `dropped`, `errors`, `write_failures`, `keys_forced`, `reason` (`shutdown` or `size_cap`).
++- `header`: `schema` (1), `run_id`, `followed_body_id`, `seed`, `world_id` if the state has one, `keyframe_every`, `world` (static_world).
++- `body`: once, for the followed body: id, kind, occupation, max_hp, birth_tick, parents (`lifecycle.parent_a/b_entity_id`).
++- `key`: the followed body's full `body_fields`, plus `mode`. The first row after the header is a key at the prior state's tick (tick 0 on a fresh run), then every `keyframe_every` ticks, and after any loss.
++- `tick`: one per observed tick: the followed body's `{changed fields}` (possibly empty), plus `mode` when `state.current_mode` changed. The followed body gets no field rows after its death mark.
++- `mark`: `death` (from `death_fact`: cause, hazard_kind, last_attacker, killer), `fight` (from `tick_facts.attacks`, where the followed body is attacker or victim: attacker, victim, hit or kill, damage).
++- `footer`: last tick, rows enqueued/written, `dropped`, `errors`, `write_failures`, `keys_forced`, `reason` (`page_closed` or `size_cap`).
+ 
+ Order within a tick: marks, then the tick row (or a key row on a key tick). One `seq` counter, kept by the observer; a row not queued still uses its `seq`, so the hole shows.
+ 
+@@ -69,21 +69,21 @@
+ The observer counts the bytes it queues (length of each JSON line). When the next row would pass `size_cap_mb`, it closes with reason `size_cap` and observes nothing more for that kernel. Counting queued bytes, not file size, keeps the check off the disk.
+ 
+ ### Durable record: key, lifecycle, readers
+-- Key: one file per run, `data/runs/<run_id>/review_record.jsonl` (`resolve_path` key `review_record`); a reset of the live server gives a new run id and a new file.
+-- Lifecycle: opened at kernel construction when the switch is on; written every tick from the hook; closed at kernel shutdown or the size cap; deleted with its run folder (RetentionManager). Not simulation state, not hashed, not in checkpoints; the clock is the tick, no wall-clock value.
+-- Readers: the review page, the text timeline and the follow-a-live-run ticket (all later, read-only, outside src/ simulation code). Nothing in the simulation reads it.
+-- Functions called from outside the new modules: `ReviewRecord.open_for/observe/close` (EventRecorder only), `ObservabilityConfig.review_record_enabled` (ReviewRecord, cli), `RowFile` (both records), `death_fact`/`removal_fact` (both records), `review_record_rows.*` (tests and the later reader ticket; pure).
++- Key: `(run_id, followed_body_id)`, one file per review-page selection, `data/runs/<run_id>/review_record_body_<followed_body_id>.jsonl`; a new selection on the page gives a new file.
++- Lifecycle: opened when the review page selects a body and the switch is on; written every tick from the hook; closed when the page closes, selects another body, or at the size cap; deleted with its run folder (RetentionManager). Not simulation state, not hashed, not in checkpoints; the clock is the tick, no wall-clock value.
++- Reader: the review page (later, read-only, outside src/ simulation code). Nothing in the simulation reads it.
++- Functions called from outside the new modules: `ReviewRecord.open_for(run_id, run_dir, followed_body_id)`, `observe` (EventRecorder), `close` (EventRecorder, the review-page route), `ObservabilityConfig.review_record_enabled` (ReviewRecord, cli), `RowFile` (both records), `death_fact`/`removal_fact` (both records), `review_record_rows.*` (tests and the later reader ticket; pure).
+ 
+ ## Tick cost
+-Per tick: one read of ~10 fields per living body compared with the last written values (held in the observer), one dict built, one queue push; JSON encoding happens on the writer thread. The cost counts as tick time and the governor reads it, so equal hashes are promised only for pinned or audit runs (stated in the doc). Criterion 10 measures it.
++Per tick: one read of ~10 fields of the followed body compared with the last written values (held in the observer), one dict built, one queue push; JSON encoding happens on the writer thread. The cost counts as tick time and the governor reads it, so equal hashes are promised only for pinned or audit runs (stated in the doc). Criterion 10 measures it.
+ 
+ ## Tests
+ - Criterion 1: real kernel, pinned (as `test_cause_record.py`'s hash test), modes OFF and LIGHT: per-tick canonical hash equal with the record on and off.
+ - Criterion 2: governor held in SURVIVAL for some ticks (the pinned governor helper set to SURVIVAL): a tick row for each, and the mode change in the rows.
+-- Criterion 3: a real run; from every key, applying deltas gives for every tick the field values `body_fields` reads from that tick's state.
+-- Criterion 4: staged birth, hazard or hunger death, and kill (the worlds the chronicle route test uses): one mark each, with cause or killer.
++- Criterion 3: a real run with one followed body; from every key, applying deltas gives for every tick the field values `body_fields` reads from that tick's state.
++- Criterion 4: staged hazard or hunger death, and kill (the worlds the chronicle route test uses), each of the followed body: one mark each, with cause or killer.
+ - Criterion 5: a full queue (a RowFile with queue_size 1 and a stalled writer) and a raise (an observer patched to raise once): the run goes on, the footer counts, a `seq` hole, then a full key.
+-- Criterion 6: a second process reads whole lines while the run goes (flush); two kernels in one process write two files; no thread left after shutdown.
++- Criterion 6: a second process reads whole lines while the run goes (flush); two selections in one run write two files; no thread left after shutdown.
+ - Criterion 7: switch off: no file, no thread.
+ - Criterion 8: the cause record's tests unchanged, plus a byte-equal check of its file on a fixed short run before and after the writer move.
+ - Criterion 9: the observer architecture test lists the new modules (no state writes; no decision import).
+@@ -97,7 +97,7 @@
+ `docs/observability/review_record.md` beside `cause_record.md`: rows, loss rule, switch, settings, size, tick cost, the pinned-only hash promise, and the limit that buildings and nodes changed after the start are not recorded. One line in `cause_record.md` that its writer is shared.
+ 
+ ## Out of scope
+-As in the ticket: no page, route or text timeline; no goal scores, beliefs, items or trades; no later building or node changes; no change to replay, the event recorder's events, emitted events, or simulation and decision code; not on by default.
++As in the ticket: no page or drawing; no goal scores, beliefs, items or trades; no later building or node changes; no change to replay, the event recorder's events, emitted events, or simulation and decision code; not on by default.
+ 
+ ## Open for the reviewers
+ 1. Shared writer as a module in src/observability (not src/platform): both users are observers. Fine?
+--- agent-working/stored_artifacts/TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK/control_inputs/review_record_ticket.md.txt	2026-12-25 15:11:06.554545380 +0700
++++ agent-working/stored_artifacts/TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK/control_inputs/followed_body_ticket.md.txt	2026-12-25 15:13:01.495136565 +0700
+@@ -3,16 +3,16 @@
+ layer: observability
+ authority: P1
+ audience: agent
+-ticket_id: TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
++ticket_id: TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
+ phase: open
+ date: 2026-12-24
+ tags: [observability, reporting]
+ ---
+ 
+-# TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
++# TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
+ 
+ ## Title
+-A run writes where every body is, each tick, to one small file (the review record)
++A run writes where the followed body is, each tick, to one small file (the review record)
+ 
+ ## Status
+ OPEN
+@@ -33,32 +33,32 @@
+ files 12; src 151-400; layers 2
+ 
+ ## Request Summary
+-Owner decision, #1093 8028699356: a run review tool is built first. This is part 1, the file that every view reads.
++Owner decision, #1093 8028699356: a run review tool is built first. This is part 1, the file the review page reads.
+ 
+ Replay chunks cannot feed it: they lose every tick the governor spends in SURVIVAL, because the kernel then emits nothing (found by rpg-planner-ubuntu). SURVIVAL starts on wall-clock cost, so two runs of one seed can lose different ticks.
+ 
+ Suggested seat: rpg-implementer-ubuntu-2, planned with rpg-planner-ubuntu.
+ 
+ ## Scope
+-1. **Observer.** `src/observability/review_record.py`, a sibling of `cause_record.py`. It is called every tick from the same `EventRecorder` hook (`observe_causes`, kernel.py:957), and closed by the same shutdown. That hook has no governor or observability-mode test, so it runs in SURVIVAL and with mode OFF. Keep it so.
++1. **Observer.** `src/observability/review_record.py`, a sibling of `cause_record.py`. It records the one body the review page follows. It is called every tick from the same `EventRecorder` hook (`observe_causes`, kernel.py:957), and closed when the page closes. That hook has no governor or observability-mode test, so it runs in SURVIVAL and with mode OFF. Keep it so.
+ 2. **Shared writer.** Move `_RowFile` out of `cause_record.py` to its own module, with path, queue size, log label and "flush after each drain" as arguments. The cause record's file must not change.
+ 3. **Rows** (JSON lines, append only; every row has `seq`, +1 each):
+    - `header`: schema version, run id, seed, world id if known, keyframe interval, and the static world: terrain (run-length coded, with its terrain names), buildings, nodes, places.
+-   - `body`: once per body: id, kind, occupation, max hp, birth tick, parents.
+-   - `key`: all fields of every living body. First row after the header (tick 0, from the prior state), then every N ticks.
++   - `body`: once, for the followed body: id, kind, occupation, max hp, birth tick, parents.
++   - `key`: all fields of the followed body. First row after the header (tick 0, from the prior state), then every N ticks.
+    - `tick`: one row per tick, only the fields that changed. A tick with no change still has a row.
+-   - `mark`: `birth`, `death` (cause, hazard, last attacker), `fight` (attacker, victim, hit or kill, damage).
++   - `mark`: `death` (cause, hazard, last attacker), `fight` (attacker, victim, hit or kill, damage) of the followed body.
+    - `footer`: tick, counts, `dropped`, `errors`, `write_failures`, and why it closed.
+-4. **Fields per body**: position, target, movement mode, lodged_in, gold, hp, max hp, alive, work kind, and goal. Goal = the current project's kind plus the active objective's kind and target body, not the raw ids. Read the goal in one function: the cognition rework may move it.
++4. **Fields of the followed body**: position, target, movement mode, lodged_in, gold, hp, max hp, alive, work kind, and goal. Goal = the current project's kind plus the active objective's kind and target body, not the raw ids. Read the goal in one function: the cognition rework may move it.
+ 5. **Governor mode**: write `state.current_mode` when it changes. Bodies decide less often in SURVIVAL, and a viewer should see why.
+-6. **Marks come from typed state and the update**, not from events: `lifecycle.death_record`, a body that was not there before, and `tick_facts.attacks`. Move the cause record's death logic to `tick_facts`; both records call it.
++6. **Marks come from typed state and the update**, not from events: `lifecycle.death_record` and `tick_facts.attacks`. Move the cause record's death logic to `tick_facts`; both records call it.
+ 7. **Loss is never silent.** If a row cannot be queued, or observing raises, the next row is a full `key`. A missing `seq` or tick is a loss, whatever caused it.
+-8. **Switch: off by default.** One setting, read the way the cause record's is, plus `--review-record` on the `cli` and `serve` commands. File: `data/runs/<run_id>/review_record.jsonl`, with a `review_record` key in `RunArtifactRepository.resolve_path`.
++8. **Switch: off by default.** One setting, read the way the cause record's is, plus `--review-record` and `--review-page-body <id>` on the `cli` and `serve` commands. File: `data/runs/<run_id>/review_record_body_<id>.jsonl`, with a `review_record` key in `RunArtifactRepository.resolve_path`.
+ 9. **Size cap**, a setting: at the cap the recorder writes a footer with reason `size_cap` and stops. The keyframe interval and the cap live in a config file, not in code.
+ 10. A short doc beside `docs/observability/cause_record.md`: rows, loss rule, switch, size, tick cost.
+ 
+ ## Out of Scope
+-- Any page or drawing, any API route, and the text timeline (their own tickets).
++- Any page or drawing (its own ticket). The only API route is the one that reports the page closing.
+ - Goal scores, beliefs, inventory items, trades. A change in gold shows; the trade itself does not.
+ - Buildings or nodes that change after the start.
+ - Any change to replay chunks, the event recorder, emitted events, or simulation and decision code.
+@@ -68,9 +68,9 @@
+ 1. Real-kernel test, mode OFF and mode LIGHT: the state hash of every tick is equal with the record on and off (a pinned run, as in the cause record's test).
+ 2. Real-kernel test: the governor is held in SURVIVAL for some ticks. The file still has a row for each of them, and shows the mode change.
+ 3. Round trip on a real run: replaying the deltas from any keyframe gives, for every tick, the same field values as the state did.
+-4. A staged birth, a hazard or hunger death and a kill each give one mark, with the cause or the killer.
++4. A staged hazard or hunger death and a kill of the followed body each give one mark, with the cause or the killer.
+ 5. A full queue and a raised error each give: a run that goes on, a count in the footer, a hole a reader can find, and a full `key` as the next row.
+-6. While the run is going, another process can read whole lines up to a recent tick (flush test). Two kernels in one process write two files. No thread is left behind.
++6. While the run is going, another process can read whole lines up to a recent tick (flush test). Two selections in one run write two files. No thread is left behind.
+ 7. With the switch off: no file, no thread.
+ 8. The cause record's own tests pass unchanged.
+ 9. The observer architecture test covers the new modules: they write no state, and no decision code imports them.
+@@ -78,9 +78,7 @@
+ 11. A small file from a real run is committed as a test fixture for the other tickets.
+ 
+ ## Related Tickets
+-- TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY (reads the file)
+-- TCK-20261123-AN-ENTITY-ITINERARY-IS-READ-FROM-A-RUNS-REPLAY-CHUNKS-EVENTS-AND-DEATH-LEDGER (reads the file)
+-- TCK-20261224-THE-REVIEW-PAGE-FOLLOWS-A-RUN-THAT-IS-STILL-GOING (reads the file while it grows)
++- The review page ticket (reads the file)
+ - TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES (the cause record)
+ - TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES (keeps its own event rows and store; neither waits for the other)
+ - TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRONICLE
+@@ -91,24 +89,24 @@
+ - docs/core/state.md
+ 
+ ## Related Stored Artifacts
+-- agent-working/stored_artifacts/TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE/investigation.md
++- agent-working/stored_artifacts/TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE/investigation.md
+ 
+ ## Related Code Areas
+ src/observability/cause_record.py, event_recorder.py, queue.py, tick_facts.py, config.py, reporting/artifact_repository.py; src/engine/kernel.py (954-959); src/cli/entry.py
+ 
+ ## Assumptions / Open Questions
+-- Size, estimated not measured: about 1.4 MB per 1,000 ticks at 100 bodies, up to about 4 MB if every body moves on every tick.
++- Size, estimated not measured: well under 0.2 MB per 1,000 ticks for one body.
+ - Recording time counts as tick cost, and the governor reads tick cost. In a run that is not pinned, a slow recorder could change the run. So equal hashes are promised only for pinned or audit runs, and the cost is measured (criterion 10).
+ - One settings file or the cause record's: the plan decides.
+ - To check: does any test list the exact files of a run folder?
+ 
+ ## Durable state, lifecycle and clocks
+-One file per run, written only by the recorder. It is an observation output: not simulation state, not hashed, not in checkpoints. It starts at the first tick, closes at kernel shutdown or at the size cap, and is deleted with its run folder. The clock is the simulation tick; no wall-clock value is written.
++One file per review-page selection, keyed by run id and followed body id, written only by the recorder. It is an observation output: not simulation state, not hashed, not in checkpoints. It starts when the page selects a body, closes when the page closes or at the size cap, and is deleted with its run folder. The clock is the simulation tick; no wall-clock value is written.
+ 
+ **A design-fit review (architecture-reviewer, mode design-fit) runs on plan.md before any code**: this adds a durable record and a shared writer. The plan gives the key, the lifecycle and the list of functions called from outside.
+ 
+ ## Problem
+-No saved file says where every body was on every tick. The replay chunks lose ticks and are very large.
++No saved file says where the body a reviewer follows was on every tick. The replay chunks lose ticks and are very large.
+ 
+ ## Approach
+ A second small observer on the hook the cause record already uses, with a shared file writer, changed fields only, and regular full frames.
+--- agent-working/stored_artifacts/TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK/control_inputs/review_record_investigation.md.txt	2026-12-25 15:11:06.550545541 +0700
++++ agent-working/stored_artifacts/TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK/control_inputs/followed_body_investigation.md.txt	2026-12-25 15:13:01.495304659 +0700
+@@ -4,7 +4,7 @@
+ authority: P1
+ audience: agent
+ artifact_type: investigation
+-ticket_id: TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
++ticket_id: TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
+ phase: open
+ date: 2026-12-24
+ tags: []
+@@ -16,18 +16,18 @@
+ Labels: [I] inspected in the code. [E] estimated by arithmetic. [N] not checked.
+ 
+ ## 1. Short answer
+-- Record a small delta file with a **sibling of the cause record**, on the hook that already runs every tick. It shares the cause record's file writer. It is not a new mechanism.
++- Record a small delta file of the body the review page follows, with a **sibling of the cause record**, on the hook that already runs every tick. It shares the cause record's file writer. It is not a new mechanism.
+ - Build **completed runs first**, with a format a live reader can tail. Add live mode as a later, separate ticket.
+-- Recording is **opt-in**: a flag on the `cli` and `serve` commands. A live server writes about 100 MB an hour [E], so it also needs a size cap.
+-- Marks (birth, death, fight) come from **typed state and the tick's update**, not from events (section 4).
+-- The agent reads the file with a small standard-library script. Stills come from the same page.
++- Recording is **opt-in**: a flag on the `cli` and `serve` commands. A live server writes up to about 15 MB an hour [E], and it also has a size cap.
++- Marks (death, fight) come from **typed state and the tick's update**, not from events (section 4).
++- Stills come from the same page.
+ 
+ ## 2. The hook: every tick, headless and live
+ - `Kernel._phase_observability` runs right after the new state is applied (kernel.py:779-790). Its line 957 calls `EventRecorder.observe_causes(prior, current, update)` before the "mode OFF" return at 958. So it sees the final state of every tick, with or without events, in every mode. [I]
+ - Event listeners do not: they are called only `if generated_events` (kernel.py:1044). [I]
+ - `EventRecorder.for_run` opens the cause record once per kernel (event_recorder.py:77-83); `shutdown` closes it (425-431). [I]
+ - Headless: `_run_cli` builds a `Kernel` and shuts it down in `finally` (cli/entry.py:240, 263). [I]
+-- Live: `V2EngineManager._build` builds the same `Kernel` (engine_manager.py:140), the loop calls `tick_once` (301), and `stop` calls `kernel.shutdown` (265). A reset stops, then builds a new kernel, so it gives a new run id and a new file. **The live server goes through the same hook.** [I]
++- Live: `V2EngineManager._build` builds the same `Kernel` (engine_manager.py:140), the loop calls `tick_once` (301), and `stop` calls `kernel.shutdown` (265). A reset stops, then builds a new kernel, so it gives a new run id and a new file; a new selection on the page also gives a new file. **The live server goes through the same hook.** [I]
+ - The first observed tick is 1. Tick 0 is its `prior`, so the first keyframe is written from `prior`. [I]
+ - **Governor in SURVIVAL: the hook still runs.** rpg-planner-ubuntu found that replay chunks lose every SURVIVAL tick (`replay_allowed=False`; its trace, not repeated here). I checked the hook: `_tick_once_inner` calls `_phase_advancement` with no policy test (456), that calls `_phase_observability` (790), and 957 has no mode or policy test. `replay_allowed` guards only the two replay emits (654, 1115). [I]
+ - Recording time counts as tick cost (advancement phase), and the governor reads tick cost. So in a run that is not pinned, a slow recorder could push the run towards SURVIVAL and change it. "Equal hashes" can be promised only for pinned or audit runs. This is one more reason for opt-in and for a measured cost. [I for the path, N for the size]
+@@ -57,7 +57,7 @@
+ |---|---|---|
+ | position | `navigation.position` | floats; write whole numbers as integers |
+ | kind | `kind` (species id), `identity.occupation` | written once per body |
+-| alive | `combat.alive` | a dead body stays in `entities`. The ubuntu chronicle plan says nothing writes `entities_remove` today. Stop writing a body after its death row. |
++| alive | `combat.alive` | a dead body stays in `entities`. The ubuntu chronicle plan says nothing writes `entities_remove` today. Stop writing the followed body after its death row. |
+ | target | `navigation.target` | a coordinate, not a building id |
+ | movement mode | `navigation.movement_mode` | the default is WANDER, so WANDER may mean "no mode set" |
+ | lodging | `navigation.lodged_in` | building id |
+@@ -73,7 +73,7 @@
+ - So marks are written from those. The death logic in `CauseRecord._death` moves to `tick_facts` and both records call it.
+ - `chronicle_rows.py` stays the one place that turns **events** into rows. This tool does not call it, so neither ticket waits for the other. Trades are not a mark in v1; a change in gold shows.
+ 
+-Static world: the header holds terrain (run-length coded, with terrain names), buildings, nodes and places, read from the first state. So the file is self-contained: no 0-tick compile and no server. `StatePresenter.present_map/present_static` (state_presenter.py:355, 390) make the same shapes, but observability code does not import `src/api` today, and should not start. Limit: later changes to buildings or nodes are not recorded.
++Static world: the header holds terrain (run-length coded, with terrain names), buildings, nodes and places, read from the first state. So the file is self-contained: no 0-tick compile. `StatePresenter.present_map/present_static` (state_presenter.py:355, 390) make the same shapes, but observability code does not import `src/api` today, and should not start. Limit: later changes to buildings or nodes are not recorded.
+ 
+ ## 5. What exists already
+ | Thing | Does it do this? |
+@@ -114,10 +114,10 @@
+ 
+ ## 10. Size and cost
+ - Change rates come from one saved run with 57 bodies (700 ticks read, October code): per tick 24 bodies moved, 9 targets, 2.3 modes, 1.4 work kinds, 1 objective and 0.6 hp changes. Scaled to 100 bodies.
+-- Made-up rows at those rates, a keyframe every 100 ticks: **about 1.4 MB per 1,000 ticks** (0.13 MB of it keyframes); about 0.3 MB zipped. Every body moving on every tick: about 4 MB. [E]
+-- So 5,000 ticks is about 7 MB. The lead measured 249 MB of replay chunks for a run that long. The header adds under 0.1 MB. [E]
+-- Live server: at most 20 ticks/s, so up to about **100 MB an hour, 2.5 GB a day** [E]. /mnt/data here has 15 GB free now.
+-- Tick cost: one compare of about 10 fields per body, so probably well under 1 ms for 100 bodies [E]. The recorder ticket measures it.
++- Made-up rows at those rates, a keyframe every 100 ticks, for one body: **well under 0.2 MB per 1,000 ticks**. [E]
++- So 5,000 ticks is under 1 MB. The lead measured 249 MB of replay chunks for a run that long. The header adds under 0.1 MB. [E]
++- Live server: at most 20 ticks/s, so up to about **15 MB an hour** [E].
++- Tick cost: one compare of about 10 fields of one body, so well under 1 ms [E]. The recorder ticket measures it.
+ 
+ ## 11. On by default?
+ | | On by default | **Opt-in (recommended)** |
+@@ -128,7 +128,7 @@
+ Switch: one setting, read as the cause record's is, plus `--review-record` on `cli` and `serve`. Look again after the measured cost.
+ 
+ ## 12. Completed only first, or both at once?
+-Completed first gives both views, the agent text and stills, and tests the format. Live then adds:
++Completed first gives the one-body view and stills, and tests the format. Live then adds:
+ 1. a read-only route that returns whole lines from a byte offset, plus "closed" or not;
+ 2. page polling, "follow the newest tick", and rewind while it grows;
+ 3. finding the current run id, and moving to the new file after a world reset;
+@@ -144,7 +144,6 @@
+ - Owner questions: see the report.
+ 
+ ## 14. Tickets
+-1. TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE
+-2. TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY (after 1)
+-3. AMENDMENT-TCK-20261123-AN-ENTITY-ITINERARY.md: text for the existing ticket (after 1; side by side with 2)
+-4. TCK-20261224-THE-REVIEW-PAGE-FOLLOWS-A-RUN-THAT-IS-STILL-GOING (after 2)
++1. TCK-20261224-A-RUN-WRITES-A-REVIEW-RECORD-IN-ONE-SMALL-FILE
++2. The review page ticket (after 1)
++
