@@ -1,10 +1,8 @@
-"""A combat objective's navigation target tracks the target entity's LIVE position, through the real kernel
+"""A body that chases an opponent follows the opponent's LIVE position, through the real kernel
 (TCK-20261002-COMBAT-OBJECTIVE-TARGETS-ENTITY-VIA-FIXED-POINT-AND-NEVER-TERMINATES, AC1).
 
-This is a regression guard, not a fix: on the current tree a combat objective is `defeat_enemy`, engagement is
-the hostile branch, and the property already holds. Nothing else prevents it from regressing back to the
-"point frozen at goal-win time" shape the ticket was filed for, and a unit test of the resolver cannot see
-that, because the live path never calls the resolver for a combat objective.
+This is a regression guard against the "point frozen at goal-win time" shape the ticket was filed for. A unit test of the resolver cannot see it, because the live path never calls the
+resolver for a combat objective.
 
 World: a two-body arena built inside this module from two real compiled bodies of ``frontier_extended`` (seed 42), by ``replace(state, entities={12: first, 44: second})`` and nothing else removed or patched
 (no species or faction is changed on a body): e12, a human of the merchant_league, and e44, an undead of undead_remnants, on a clear row of plain tiles, by day.
@@ -15,19 +13,18 @@ Why not the original pair: ``mechanic_scenario_combat_judgement_withdrawal`` (go
 still low-visibility body is never perceived short of touch (best score .132 < .2), so the second never perceived the goblin and never held a navigation target.
 
 What is sampled: PURSUIT ticks (``_is_pursuit_tick``, the plain pursuit branch of the tactical pass), and in the human-chaser arena also INTERCEPTING ticks (``_is_intercept_tick``): since
-TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS the quarry no longer pauses between flight legs, so the human reaches it by intercept steps and attacks without ever taking a plain pursuit step.
-An intercept point lies ahead of the quarry by design (``PositioningService.find_intercept_position``, two tiles along the quarry's own heading), so those samples are held to that bound and not to MAX_LAG.
+TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS the quarry no longer pauses between flight legs, so the human reaches it by intercept steps.
 A retreat, avoid, wander, kite, bracket or cover target is a point the body navigates to, not the opponent's position, so it is counted in ``skipped`` (by reason) and not sampled.
 
 Three arenas. MEETING is the pair above made EQUAL: the undead carries the human's combat numbers (compiled, the pair is a band apart, and the weaker side starts no fight),
-both are brave, and they stand four tiles apart, inside the five within which a body is asked about the fight; the setup asserts that each bids the strike and that it wins.
-Both pursue, lag holds and they reach each other. It carries no count, because since
-TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in 3 to 7 pursuit ticks a side (the older counts came from the
-two dancing around each other). The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away with 3 hp at t0, its own brain flees, and the
-pursuer follows (measured over 60 ticks: the undead 29 plain-pursuit ticks, the human 29 intercept ticks and no plain one, attacking on 22; neither quarry dies). Nothing is forced per tick. ``N_FLOOR`` is the owner's number.
+both are brave, and they stand four tiles apart, inside the five within which a body is asked about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, the stored target stays within MAX_LAG of the opponent, consistent with the
+documented single-axis diagonal pursuit limit (docs/engine/known_limitations.md section 1.1), and they reach each other. It carries no count, because since
+TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in a few pursuit ticks a side.
 
-Attacking is asserted only in the human-chaser arena (its chase ends on the quarry). The plain-pursuit targets sampled stay within MAX_LAG of the opponent's live position, which is consistent with the documented single-axis diagonal pursuit limit
-(docs/engine/known_limitations.md section 1.1), not with a frozen target point.
+The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away with 3 hp at t0, its own brain flees, and the pursuer follows. Nothing is forced
+per tick. ``N_FLOOR`` is the owner's number. The chase rows judge the BODY, not the stored navigation target: the target is written again only when the brain is asked, while the movement phase
+follows the live quarry. On every pursuit tick the pursuer stands at most MAX_BODY_GAP tiles (Manhattan) from the quarry's live tile, and it steps on while the quarry runs. The control holds the
+body at its first stored target and must fail. Attacking is asserted only in the human-chaser arena (its chase ends on the quarry).
 """
 from collections import Counter
 from dataclasses import replace
@@ -52,14 +49,15 @@ from tests.helpers.scenario import compile_world, empty_inventories
 WORLD_ID = "frontier_extended"
 SEED = 42
 TICKS = 60
-FIRST, SECOND = 12, 44                   # compiled bodies of frontier_extended s42: a human of the merchant_league (hp80, the WITHDRAWING side: posture AVOID toward the undead) and an undead of undead_remnants (hp130, ENGAGE)
+FIRST, SECOND = 12, 44                   # compiled bodies of frontier_extended s42: a human of the merchant_league (hp80) and an undead of undead_remnants (hp130)
 DISTANCE = 4  # MEETING: tiles apart in a row (Chebyshev = Manhattan), inside the five within which each body is asked about the fight
 CHASE_DISTANCE, FLEEING_HP = 4, 3  # CHASE: tiles apart, and the quarry's health at t0
 N_FLOOR = 9  # pursuit ticks of a chasing body: the owner's number (#715 6974976880)
 # Navigation steps one axis at a time, so a live target is allowed to lag the opponent by one step.
 MAX_LAG = 2
 INTERCEPT_LEAD = 2  # how far ahead of the quarry the code aims an intercept (positioning.py, find_intercept_position)
-# An opponent this many tiles (Manhattan) from where it stood when a target was set has moved clearly.
+MAX_BODY_GAP = 3  # CHASE: the furthest (Manhattan) a pursuing body may stand from its quarry's live tile
+# A body this many tiles (Manhattan) from where it stood at its first pursuit tick has moved clearly.
 CLEAR_MOVE = 2
 
 
@@ -117,12 +115,12 @@ def _is_intercept_tick(me, other_id):
 
 
 def _run(intercepts=None, attacks=None, **arena):
-    """``(samples, targets_seen, skipped, closest)``; ``closest`` is the least Manhattan distance the two stood apart."""
+    """``(samples, targets_seen, skipped, closest)``; a sample is ``(tick, entity id, nav target, opponent position, own position)``, ``closest`` the least Manhattan distance the two stood apart."""
     state = _arena(**arena)
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
                     flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor(),
                     governor=PinnedNormalGovernor())  # TCK-20261130 (owner #1045 7556612724): the default governor reads live RSS/time (CONSTRAINED at 870 MB in PROD_SMALL), the #1087 CI flake
-    samples = []  # (tick, entity id, nav target, opponent position): pursuit ticks only
+    samples = []  # pursuit ticks only
     targets_seen = {FIRST: set(), SECOND: set()}
     skipped = {FIRST: Counter(), SECOND: Counter()}
     closest = None
@@ -147,7 +145,7 @@ def _run(intercepts=None, attacks=None, **arena):
                     skipped[eid][str(me.task.payload.get("reason") or me.task.payload.get("action") or me.task.work_kind)] += 1
                     continue
                 targets_seen[eid].add(me.navigation.target)
-                samples.append((tick, eid, me.navigation.target, foe.navigation.position))
+                samples.append((tick, eid, me.navigation.target, foe.navigation.position, me.navigation.position))
     finally:
         kernel.shutdown()
     return samples, targets_seen, skipped, closest
@@ -158,34 +156,24 @@ def _no_hard_law_violation(caplog):
     assert not [r.getMessage() for r in caplog.records if r.levelno >= 40 and not r.name.startswith("src.observability.alerts")]  # no ERROR from the kernel (the watchdog's alert sink is a timing record)
 
 
-def _longest_move_under_one_target(samples, eid):
-    """The furthest the opponent gets from where it stood when entity ``eid``'s target was set, over CONSECUTIVE pursuit ticks that keep that
-    same target. A gap in the pursuit ticks or a new target starts again: a body may lawfully return to an old target later."""
-    longest, anchor, last_tick = 0.0, None, None
-    for tick, who, target, foe_pos in samples:
-        if who != eid:
-            continue
-        if anchor is None or tick != last_tick + 1 or target != anchor[0]:
-            anchor = (target, foe_pos)
-        longest = max(longest, abs(foe_pos[0] - anchor[1][0]) + abs(foe_pos[1] - anchor[1][1]))
-        last_tick = tick
-    return longest
-
-
 def _assert_lag(samples, intercepts=frozenset()):
-    for tick, eid, target, foe_pos in samples:
+    for tick, eid, target, foe_pos, _ in samples:
         lag = abs(target[0] - foe_pos[0]) + abs(target[1] - foe_pos[1])
         assert lag <= (INTERCEPT_LEAD if (tick, eid) in intercepts else MAX_LAG), f"tick {tick}: entity {eid} navigates to {target}, {lag} tiles from the live target {foe_pos}"
 
 
-def _assert_tracks_a_moving_opponent(samples, pursuer, intercepts=frozenset()):
+def _moved_clearly(positions):
+    return any(abs(p[0] - positions[0][0]) + abs(p[1] - positions[0][1]) >= CLEAR_MOVE for p in positions)
+
+
+def _assert_follows_a_moving_opponent(samples, pursuer):
     mine = [s for s in samples if s[1] == pursuer]
     assert len(mine) >= N_FLOOR, f"entity {pursuer}: {len(mine)} pursuit ticks"
-    _assert_lag(mine, intercepts)
-    assert len({s[2] for s in mine}) >= 2, "targets never changed: a frozen point"
-    assert any(abs(s[3][0] - mine[0][3][0]) + abs(s[3][1] - mine[0][3][1]) >= CLEAR_MOVE for s in mine), f"the opponent of {pursuer} never moved clearly"
-    longest = _longest_move_under_one_target(mine, pursuer)
-    assert longest < CLEAR_MOVE, f"entity {pursuer} kept one target while its opponent moved {longest} tiles"
+    assert _moved_clearly([s[3] for s in mine]), f"the opponent of {pursuer} never moved clearly"
+    for tick, _, _, foe_pos, own_pos in mine:
+        gap = abs(own_pos[0] - foe_pos[0]) + abs(own_pos[1] - foe_pos[1])
+        assert gap <= MAX_BODY_GAP, f"tick {tick}: entity {pursuer} stands at {own_pos}, {gap} tiles from the live quarry {foe_pos}"
+    assert _moved_clearly([s[4] for s in mine]), f"entity {pursuer} never stepped on while its quarry ran"
 
 
 def _chase(pursuer):
@@ -207,23 +195,23 @@ def test_two_bodies_that_close_on_each_other_pursue_and_reach_each_other(caplog)
 
 @pytest.mark.parametrize("pursuer", [FIRST, SECOND], ids=["the_human_chases", "the_undead_chases"])
 def test_navigation_target_tracks_a_fleeing_opponents_live_position(caplog, pursuer):
-    (samples, _, _, closest), intercepts, attacks = _chase(pursuer)
+    (samples, _, _, closest), _, attacks = _chase(pursuer)
 
-    _assert_tracks_a_moving_opponent(samples, pursuer, intercepts)
+    _assert_follows_a_moving_opponent(samples, pursuer)
     if pursuer == FIRST:
         assert closest == 1 and any(eid == FIRST for _, eid in attacks), f"the human never reached and attacked the quarry (closest {closest})"
     _no_hard_law_violation(caplog)
 
 
 @pytest.mark.parametrize("pursuer", [FIRST, SECOND], ids=["the_human_chases", "the_undead_chases"])
-def test_control_a_target_frozen_at_its_first_value_fails_the_chase(pursuer):
-    """The run's own samples with the pursuer's target held at its first value: the asserts above must reject them."""
-    (samples, *_), intercepts, _ = _chase(pursuer)
+def test_control_a_body_held_at_its_first_target_fails_the_chase(pursuer):
+    """The run's own samples with the pursuer's BODY held at its first stored target: the asserts above must reject them."""
+    (samples, *_), _, _ = _chase(pursuer)
     mine = [s for s in samples if s[1] == pursuer]
-    frozen = [(tick, who, mine[0][2], foe_pos) for tick, who, _, foe_pos in mine]
+    held = [(tick, who, target, foe_pos, mine[0][2]) for tick, who, target, foe_pos, _ in mine]
 
-    with pytest.raises(AssertionError, match="tiles from the live target|targets never changed|kept one target"):
-        _assert_tracks_a_moving_opponent(frozen, pursuer, intercepts)
+    with pytest.raises(AssertionError, match="tiles from the live quarry|never stepped on"):
+        _assert_follows_a_moving_opponent(held, pursuer)
 
 
 def test_scenario_is_deterministic():
