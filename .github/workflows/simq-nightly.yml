@@ -2,11 +2,13 @@ name: SimQ nightly
 
 # TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE (owner rule #1093 7836193209: SimQ measured nightly on main, bisected on a move).
 # Replaces test.yml's informational `simq-grade-drift` job. Runs every anchored key in tests/simulation_quality/fixtures/grade_anchors.json at k0 (audit_mode),
-# judges each (key, pillar) against the pins and against the previous scheduled night, lists the merges behind a NEW move, and keeps one rolling issue.
+# lists each (key, pillar) that moved against the pins and against the previous scheduled night and the merges behind the moves, and keeps one rolling issue.
+# It also runs each anchored 200-tick key at 1,000 ticks without a pin: those are only counted.
 #   - schedule + workflow_dispatch only; never a push or pull_request trigger (a separate file so test.yml's cancel-in-progress cannot evict a nightly);
 #   - baseline = the newest COMPLETED scheduled run of this workflow on main (any conclusion) whose `simq-nightly-rows` artifact is unexpired. Only scheduled runs
 #     upload that name, so a dispatch or a confirm_keys run never moves the baseline;
-#   - red on a NEW move, a status flip or a run failure; KNOWN drift stays green with a listing; moves back inside the pins are listed as improved;
+#   - red only for a dramatic change of a whole pillar (at least half its runs lost data, or moved a grade the same way; owner #1093 8052442722), a failed
+#     pinned run, or no earlier night to compare with (lookup failed or found none); single moves are listed and raise no alarm;
 #   - the rolling issue (label `simq-nightly`) is written by scheduled runs on main only; a dispatch writes the summary and its own artifact;
 #   - every shard tests ONE commit, resolved once by `plan`.
 
@@ -22,7 +24,7 @@ on:
         required: false
         default: ""
       inject_fixture:
-        description: "Demo only: move one scored pillar by hand, so the run must go red (needs a baseline night)"
+        description: "Demo only: take one pillar's data away in every pinned run, so the run must go red (needs a baseline night)"
         type: boolean
         default: false
       confirm_keys:

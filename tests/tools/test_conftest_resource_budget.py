@@ -47,7 +47,7 @@ def _disable_alarm_after_each_test():
     signal.alarm(0)
 
 
-def test_resource_budget_marker_applies_large_to_named_grade_stability_tests(monkeypatch):
+def test_resource_budget_marker_applies_large_to_a_marked_item(monkeypatch):
     """A marked item resolves to the "large" branch's limits regardless of a
     smaller CLI default (medium)."""
     captured_limits = {}

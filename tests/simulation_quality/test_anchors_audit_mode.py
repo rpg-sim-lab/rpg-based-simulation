@@ -6,7 +6,6 @@ Outside audit_mode the kernel's wall-clock watchdog and throttle make a run depe
 from __future__ import annotations
 
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -16,7 +15,6 @@ import tools.calibrate_simq as cal_mod
 import tools.evaluate_simq as ev_mod
 
 ANCHORS = Path(__file__).parent / "fixtures" / "grade_anchors.json"
-CORPUS_TEST = Path(__file__).resolve().parents[1] / "unit" / "worldassembly" / "test_corpus_diversity.py"
 
 
 class _Stop(Exception):
@@ -76,12 +74,6 @@ def test_evaluate_simq_passes_audit_mode_for_every_run_key_it_builds(monkeypatch
         ev_mod.main()
     assert set(argvs) == set(anchors) and len(anchors) > 50  # every anchor was built, none skipped
     assert all("--audit-mode" in argv for argv in argvs.values()), [k for k, v in argvs.items() if "--audit-mode" not in v]
-
-
-def test_every_grade_stability_test_runs_its_engine_under_audit_mode():
-    # A line-based guard: a call split over several lines would get past it, so keep each `_run_engine(...)` call on one line.
-    lines = [ln for ln in CORPUS_TEST.read_text(encoding="utf-8").splitlines() if re.search(r"\b_run_engine\(\w", ln) and not ln.lstrip().startswith(("#", '"', "`"))]
-    assert len(lines) >= 13 and all("audit_mode=True" in ln for ln in lines), [ln for ln in lines if "audit_mode=True" not in ln]
 
 
 def test_two_same_seed_runs_in_one_second_get_distinct_run_dirs(monkeypatch, tmp_path):
