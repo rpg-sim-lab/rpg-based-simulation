@@ -104,7 +104,14 @@ Revert the PR. The page is dev-only; the live map goes back to its own copy.
 - The page and the text reader are held to one fixture of expected timelines. One independent review: 8 findings, fixed except the memory use on a file near the size cap, which is written as a limit in `docs/observability/review_record.md`.
 
 ## Test Summary
+- Result: frontend 401 tests, build and lint pass; tests/tools 8694 passed, 1 known local failure; typecheck, code health and import contracts pass. RUN-PENDING: 5,000-tick run wall time, record size, page load time, whether playback keeps up at top speed.
+- Known gap: tests/tools/test_delivery_cost_measurement.py::test_bash_command_mix_own_tests_unaffected fails locally: its nested pytest run hits its time limit, alone too, as it did on the #1357 branch without these files.
+- Known gap: both readers load the whole file; a record near the 200 MB cap is too big (a 209 MB synthetic one took 13 s and 2.3 GB of heap to parse under node). Limit written in docs/observability/review_record.md.
 
 ## Files Changed
+- frontend/src/lib/scene/, frontend/src/lib/reviewRecord/, frontend/src/review/, frontend/review.html, frontend/src/hooks/useCanvas.ts
+- frontend/playwright.review.config.ts, frontend/review-capture/review.stills.ts, Makefile (review-page)
+- frontend/src/test/, frontend/src/visualAssets/__tests__/pilotScene.test.ts, docs/observability/review_record.md
 
 ## Completion Summary
+A dev-only page (make review-page) plays back a finished run's review record, for the whole world or for one body, with gaps shown as gaps; the live map now draws through the same shared functions and looks the same.
