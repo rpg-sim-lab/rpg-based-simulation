@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-A-PLACE-SELLS-MEALS-BEDS-AND-REPAIRS-WITHOUT-CHECKING-WHO-IS-BUYING
-phase: open
+phase: done
 date: 2026-12-07
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A town place sells meals, beds and repairs without checking the buyer's relationship, so a hostile warlord eats at its enemies' inn
 
 ## Status
-BLOCKED
+DONE
 
 ## Tier
 standard
@@ -82,7 +82,24 @@ Revert the commit.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+DUPLICATE
+
+## Disposition Rationale
+Merged into TCK-20261109-M1-WHO-A-PLACE-REFUSES, which carries what is left: refuse a person with a held record or a visible mark such as a wanted notice and serve a stranger, with a test per service; close the v1 disclosure N8 row; update Bible and parity. Evidence for the merge: Its own text says it was folded into the who-a-place-refuses ticket and closes with it. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261207-A-PLACE-SELLS-MEALS-BEDS-AND-REPAIRS-WITHOUT-CHECKING-WHO-IS-BUYING: merge into TCK-20261109-M1-WHO-A-PLACE-REFUSES
+```
