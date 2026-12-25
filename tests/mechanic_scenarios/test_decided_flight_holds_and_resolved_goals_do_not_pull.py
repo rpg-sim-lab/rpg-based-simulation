@@ -57,7 +57,7 @@ REGROUP_ROW = ("TCK-20261225-A-REGROUP-STEP-IS-READ-AS-A-PULL-TOWARD-A-FINISHED-
 KNOWN_REDS = {
     "test_a1_a_still_predator_outside_threat_range_gives_no_flight": {NEED_WALK: ("goblin-43",)},
     "test_a3_a_decided_flight_holds_while_the_threat_holds": {
-        FLIGHT_HOLDS: ("goblin-43", "small_plant_eater-43", "small_plant_eater-45")},
+        FLIGHT_HOLDS: ("small_plant_eater-43", "small_plant_eater-45")},
     "test_a4_a_resolved_objective_gives_no_direction": {REGROUP_ROW: ("6-True-goblin-43",)},
 }
 XFAILS = {f"{name}[{case_id}]": ticket for name, by_ticket in KNOWN_REDS.items() for ticket, ids in by_ticket.items() for case_id in ids}
