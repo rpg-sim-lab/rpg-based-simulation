@@ -45,7 +45,12 @@ def _work_kinds(body):
     return [item.work_kind for item in DeterministicScheduler().select_work(_state(body))[0] if item.owner_id == body.id]
 
 
-@pytest.mark.parametrize("body", [_body(), _body("LEASH_RETURN", home=AT)], ids=["panic_retreat", "leash_return"])
+BESIDE = (11.0, 10.0)  # one tile from the body: the leg has arrived, and its target is not the body's own tile
+
+
+@pytest.mark.parametrize("body", [_body(), _body("LEASH_RETURN", home=AT), _body("FLEE_THREAT", target=BESIDE, moved=None),
+                                  _body("FLEE_THREAT", target=BESIDE, moved=TICK - 2)],
+                         ids=["panic_retreat", "leash_return", "ended_without_a_step", "ended_after_an_earlier_step"])
 def test_a_finished_flight_leg_is_brain_work_on_the_next_tick_at_no_readiness(body):
     assert _work_kinds(body) == ["ENTITY_BRAIN"]
 
