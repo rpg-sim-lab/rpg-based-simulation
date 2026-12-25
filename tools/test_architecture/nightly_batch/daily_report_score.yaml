@@ -1,0 +1,32 @@
+# The daily report's stability score and glance tables (tools/test_architecture/daily_report_score.py;
+# TCK-20261225-THE-DAILY-REPORT-SHOWS-A-STABILITY-SCORE-AND-THE-WORLD-AT-A-GLANCE).
+
+# Weights of the parts inside a half, and of the halves inside a world's score. A part that does not apply is left out of the average.
+life_weights: {creatures: 1, replacement: 1, kinds: 1, townspeople: 1}
+land_weights: {resources: 1, livable_land: 1, working_buildings: 1}
+half_weights: {life: 1, land: 1}
+
+# The first limit the rounded score is below gives the colour; a score below none of them has the last colour.
+colours: [[40, red], [70, orange], [90, yellow]]
+top_colour: green
+
+# The kind rows of the glance tables: label -> species. A species in no row gets a row under its own name.
+kind_groups:
+  Small plant eaters: [small_plant_eater]
+  Orcs: [orc]
+  Goblins: [goblin]
+  Humans, bandits included: [human]
+  Wolves: [wolf]
+  Spiders: [spider]
+  Undead: [undead]
+  Lizardfolk: [lizardfolk]
+  Elves: [elf]
+  Spirits: [spirit]
+
+# Where meals came from: label -> the record's ways.
+meal_sources:
+  Food they carried: [CARRIED_FOOD]
+  Town (inn and services): [TOWN_SERVICE]
+  A dead body: [CORPSE_FOOD]
+
+fight_rows: 6  # killer kind against victim kind, the most common this time
