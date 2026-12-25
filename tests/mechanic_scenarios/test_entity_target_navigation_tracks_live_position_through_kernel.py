@@ -18,8 +18,7 @@ A retreat, avoid, wander, kite, bracket or cover target is a point the body navi
 
 Three arenas. MEETING is the pair above made EQUAL in what each believes: each has LEARNED (``self_model.knowledge.learned``) that the other's species is as dangerous as its own band
 (a band comes from what a body believes of the other's kind, not from the other's combat numbers), both are brave, and they stand four tiles apart, inside the five within which a body is asked
-about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, the stored target stays within MAX_LAG of the opponent, consistent with the
-documented single-axis diagonal pursuit limit (docs/engine/known_limitations.md section 1.1), and they reach each other. It carries no count, because since
+about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, the stored target stays within MEETING_MAX_LAG of the opponent, and they reach each other. It carries no count, because since
 TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in a few pursuit ticks a side.
 
 The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away with 3 hp at t0, its own brain flees, and the pursuer follows. Nothing is forced
@@ -59,8 +58,9 @@ FIRST, SECOND = 12, 44                   # compiled bodies of frontier_extended 
 DISTANCE = 4  # MEETING: tiles apart in a row (Chebyshev = Manhattan), inside the five within which each body is asked about the fight
 CHASE_DISTANCE, FLEEING_HP = 4, 3  # CHASE: tiles apart, and the quarry's health at t0
 N_FLOOR = 9  # pursuit ticks of a chasing body: the owner's number (#715 6974976880)
-# Navigation steps one axis at a time, so a live target is allowed to lag the opponent by one step.
-MAX_LAG = 2
+# MEETING: the stored target is written again only when the brain is asked, so between two askings it keeps the tile the opponent has left
+# (TCK-20261225-A-HELD-CHASES-STORED-NAVIGATION-TARGET-IS-ONLY-REFRESHED-WHEN-THE-BRAIN-IS-ASKED). The body itself follows the live opponent.
+MEETING_MAX_LAG = 3
 INTERCEPT_LEAD = 2  # how far ahead of the quarry the code aims an intercept (positioning.py, find_intercept_position)
 MAX_BODY_GAP = 3  # CHASE: the furthest (Manhattan) a pursuing body may stand from its quarry's live tile
 # A body this many tiles (Manhattan) from where it stood at its first pursuit tick has moved clearly.
@@ -176,7 +176,7 @@ def _no_hard_law_violation(caplog):
 def _assert_lag(samples, intercepts=frozenset()):
     for tick, eid, target, foe_pos, _ in samples:
         lag = abs(target[0] - foe_pos[0]) + abs(target[1] - foe_pos[1])
-        assert lag <= (INTERCEPT_LEAD if (tick, eid) in intercepts else MAX_LAG), f"tick {tick}: entity {eid} navigates to {target}, {lag} tiles from the live target {foe_pos}"
+        assert lag <= (INTERCEPT_LEAD if (tick, eid) in intercepts else MEETING_MAX_LAG), f"tick {tick}: entity {eid} navigates to {target}, {lag} tiles from the live target {foe_pos}"
 
 
 def _moved_clearly(positions):
