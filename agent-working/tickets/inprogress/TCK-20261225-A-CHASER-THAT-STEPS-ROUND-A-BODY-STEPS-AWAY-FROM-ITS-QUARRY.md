@@ -54,7 +54,7 @@ Ruled by rpg-planner (2026-12-25): found in the scored-brain trace (step 21) and
 ## Related Docs
 - docs/mechanics/02_combat_laws.md
 - docs/combat/combat_movement_overhaul_spec.md, section 3
-- docs/guidelines/intentional_divergences.md 2.295
+- The divergence entry waits for the milestone (#1093 8024911069).
 - docs/engine/known_limitations.md, section 4
 
 ## Related Stored Artifacts
