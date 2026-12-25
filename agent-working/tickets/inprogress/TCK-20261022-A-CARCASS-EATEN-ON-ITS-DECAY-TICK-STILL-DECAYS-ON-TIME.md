@@ -4,7 +4,7 @@ layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261022-A-CARCASS-EATEN-ON-ITS-DECAY-TICK-STILL-DECAYS-ON-TIME
-phase: open
+phase: inprogress
 date: 2026-10-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A carcass partly eaten on its decay tick is re-inserted by the apply order and decays a tick late; its MEAT_DECAYED record overstates (V2 fail on 2 of 15 v1 gate runs)
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ bug
 
 ## Priority
 P1
+
+## Route
+R3
+
+## Estimate
+files 4 src; src S; layers 2
 
 ## Request Summary
 v1 gate run 39710919027 (main e6a6a3e10) failed V2 (meat books) on crowded_frontier/44 (meat_decayed_events 148 vs vanished_with_bodies 145) and frontier_living_world/46 (139 vs 138). Traced by rpg-implementer (Lane A), write-up `/mnt/data/scratch-rpg-implementer/v1_v2_meat_trace.md`, evidence `v2meat/focus_crowded44.json`, `v2meat/focus_frontier46.json`.
@@ -47,6 +53,9 @@ Designer ruling 2026-10-22 (shape ii is the law; record-only fix is not acceptab
 ## Out of Scope
 The record-only (emitter) fix alone (rejected by the designer). Other corpse lifecycle changes. Any v1 disclosure text (rpg-designer, N16 if the owner chooses disclose).
 
+## Checking rule (rpg-planner, 2026-12-25; wins over Scope 6 and 7 and the criteria's paired step and parity entry)
+#1093 8024911069: one real-kernel scenario with a control; no paired run, no parity entry. The Bible sentence stays.
+
 ## Acceptance Criteria
 - crowded_frontier/44 and frontier_living_world/46 at the fix sha: V2 0 violations; the traced bodies absent at their decay tick; MEAT_DECAYED equals the applied remainder.
 - Unit fixtures as in Scope 5 pass; existing whole-body loot test unchanged and passing.
@@ -68,6 +77,15 @@ src/engine/apply_plan.py (corpse apply order); src/engine/economy.py (`_without_
 - Timing vs v1 is the OWNER's choice: (a) fix before v1 (v1 sha moves; 1b + gate re-run) or (b) disclose as N16 (false record + one-tick-late decay, conservation verified) and fix after v1. Designer recommends (b).
 - Zero-meat decay record convention to be confirmed in code at investigation.
 - Designer 2026-10-22 recommends SPLIT to the owner: (a1) emitter-only filter before v1 (separate ticket; no apply_plan/world change; proof = 3-world hashes + paired counters equal vs e6a6a3e10 except MEAT_DECAYED down by exactly 3.0 + 1.0) and (b1) = THIS ticket after v1. If (a1) lands first, its filter ("body in corpses_remove AND re-added in corpses_add_or_update -> no decay record") becomes unreachable under shape (ii) and is REMOVED in this ticket.
+
+## Problem
+A carcass partly eaten on its decay tick is put back and leaves a tick late.
+
+## Approach
+The take applies first, then the body leaves with what is left, by the usual sinks.
+
+## Revert Path
+Revert the commit.
 
 ## Implementation Notes
 
