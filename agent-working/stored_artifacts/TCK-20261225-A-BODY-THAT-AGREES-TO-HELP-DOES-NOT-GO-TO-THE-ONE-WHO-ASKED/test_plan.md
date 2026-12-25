@@ -24,18 +24,22 @@ tags: []
 
 | # | stage | expect | control |
 |---|---|---|---|
-| 1 | helper 13 tiles away, within speech range; asker's task has a place | helper takes it, walks there, is in the band once within 10 | no need: no offer |
+| 1 | helper within sight of the asker; asker's task has a place | helper takes it, walks there, is in the band once within 10 | no need: no offer; outside sight: no offer |
 | 2 | same | one agreement, on the asker; no second offer to the pair while live | |
 | 3 | helper starving | eats first, then takes the task up | fed helper starts at once |
 | 4 | asker dies out of the helper's sight | CANCELLED next tick, trust and reputation unchanged (also with a formed band); helper drops the task on perceiving the body, arriving or at until | in sight: drops at once |
 | 5 | final state of 1 | no helper project has the asker's position or id as target | |
 | 6 | expiry | outcome applied once; project RESOLVED | death and expiry in one pass: CANCELLED |
 | 7 | hurt asker resting where it is (`rest_here`) | no offer | hurt asker walking elsewhere offers |
-| 8 | trusted body out of sight and speech range | no offer | within range: offer |
-| 9 | asker changes place | in range: helper follows the new place | out of range: walks to the old one |
+| 8 | trusted body out of sight; asker asleep or helper asleep | no offer | in sight and awake: offer |
+| 9 | same task, new place | in sight: helper follows the new place | out of sight: walks to the old one |
 | 10 | task names an enemy | helper walks to the told tile; the project does not end on the way; it may decline the fight | |
 | 11 | helper with an agreed task has a need | no offer from that task | its own task: offers |
 | 12 | helper arrives, nobody there | looks, task over, does not stand | |
+| 13 | asker takes another task | the helper's task is over, not re-pointed | |
+| 14 | asker eats or sleeps (project SUSPENDED) | entry and place stay | |
+| 15 | asker already in a band | no offer | not in a band: offer |
+| 16 | helper cannot be told at acceptance | offer lapses, no entry | |
 
 Also: LOAN project unaffected; save, load and replay round trip of `agreed_tasks`; old checkpoint still loads; worker-packet run equals sequential.
 

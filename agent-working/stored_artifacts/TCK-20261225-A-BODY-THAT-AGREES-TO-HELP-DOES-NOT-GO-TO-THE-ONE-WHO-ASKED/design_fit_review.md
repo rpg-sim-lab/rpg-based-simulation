@@ -107,3 +107,40 @@ Yes. The offer's place, the helper's entry, the upkeep, the scorer and the remov
 - Items 2 and 4 are safe alone but gain little from it.
 - Make the removal of `apply_leadership_influence` its own commit so its effect can be measured.
 - Joining an existing band (item 8) is the one part that could split off, if its binding rule needs more design.
+
+## Rerun (plan at 35984552d, partner plan at 4aef95ba2, source on origin/main c87e57cbf; read only, nothing run)
+
+```
+DESIGN-FIT TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED
+Identity: agreement_id on the helper's StrategicComponent.agreed_tasks; neutral
+Lifecycle: created at acceptance; ends on arrival, at until, on being told it is over, or on learning of the death; AgreedTaskPhase clears it
+Consumers: guild/paid work at a place no (refresh reads the asker's own objective); guard at a post no (same). Both yes after change 1. Neither has a planned ticket I could confirm
+Coupling: the refresh policy inside the shared upkeep phase
+Accepted coupling: none
+Seams: told_place: its `needs` argument names the help use, and AgreedTaskPhase calls it; the other five are neutral
+Principles: P1, P2, P7 met; P6 broken by told_place only
+Verdict: COUPLED
+Reason: one seam ties the upkeep to help needs; change 1 fixes it and makes this FIT.
+```
+
+**Earlier changes 1-11.** Met: 1, 3, 4, 5, 6, 8, 9, 10 and 11. Change 6 leaves the speech range open, as ruled. Change 10's band join is split off as PR B. Partly met: 2 (see change 3 below) and 7 (see change 1 below).
+
+## Remaining required changes
+1. **Give the upkeep one neutral read of the task, and define "finished".**
+   - `AgreedTaskPhase` calls `told_place(state, asker, needs)`, so the shared lifecycle must compute help needs and assumes the task is the asker's own current objective. For paid work, an employer finishing an errand of its own would end the job.
+   - `told_place` returns only a place, so the phase cannot tell "same task, new place" from "different task". By the partner plan's key, a different (kind, target) is a new task that may ask a new helper. If the old helper is re-pointed to it as well, that task has two helpers, against one live agreement per task.
+   - Fix: the phase calls something like `task_as_told(state, asker, agreement: ContractState) -> Optional[ContractTask]`. Same key: update the place. None: the task is over. `told_place` with `needs` stays private to cooperation, for making the offer. No policy table is needed now.
+   - State the case where the asker only pauses the task (it eats, and its project is SUSPENDED). I suggest that is not finished: the entry and the told place stay. Otherwise the helper drops the task while the ACTIVE agreement stops the asker from asking anyone else for it until +100.
+
+2. **Compare tasks by key, not by record equality.** The partner plan counts contracts "with an equal task". Once `place` is appended to the frozen `ContractTask`, `==` includes it, so a moved place would look like a new task and allow a second helper. Use one key function returning (kind, target) in both PRs, best added in the partner PR. `ContractTask.place` also needs its own `FIELD_RULES` row, because checkpoints from between the two PRs hold a `ContractTask` without it.
+
+3. **Make the end status derivable.** The table gives RESOLVED for most ends and ABANDONED when the asker is dead. `agreed_task_outcome(hero, state, project, objective)` runs after the phase has removed the entry, so the cause is gone; `report_outcome` avoids this by having a single result. Either use one status for every removed entry (simplest: RESOLVED / COMPLETED, with the cause in the phase's counters), or have the phase close the project in the update that removes the entry.
+
+## Notes
+- Take-on: say what happens when the helper can no longer be told at acceptance. The offer should stay OFFERED and lapse, never become ACTIVE without an entry.
+- `can_be_told`: require the told body to be awake too. The plan requires it only of the asker; danger reports treat a sleeper as perceiving nothing.
+- If the speech range is ruled out, the bound is perception (10 tiles), and scenario row 1 must start inside it.
+- Name the module of `AgreedTaskPhase` and `can_be_told`. They need `perceives` from the engine layer, and `src/systems` may import the engine only through pinned exceptions.
+- My earlier change 7 cited the near-death turning point as a cause of relayed requests. The partner plan reports that nothing writes it, so that example is weak; I did not recheck it. The relay ruling stands on its own.
+- Recheck the generic branch and `_target_position_moves` after scored brain PR 2, as the plan already says.
+- One PR for A with PR B split off is right.

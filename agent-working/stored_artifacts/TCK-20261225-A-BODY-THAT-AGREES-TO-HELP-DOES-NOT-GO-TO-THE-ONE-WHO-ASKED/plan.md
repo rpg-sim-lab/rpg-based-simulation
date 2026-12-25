@@ -25,7 +25,7 @@ The partner PR builds, and this relies on: the re-ask rule (somebody new, or the
 | | content |
 |---|---|
 | agreement | the RECRUITMENT `ContractState`, on the asker only; it alone settles |
-| task value | `ContractTask(kind, target, place)`: this appends `place`; `place` is never part of the task's key |
+| task value | `ContractTask(kind, target, place)`: this appends `place`, with its own `FIELD_RULES` row. Tasks are compared by the partner PR's key (kind, target), never by record equality |
 | helper's entry | `StrategicComponent.agreed_tasks[agreement_id]` = `AgreedTask(agreement_id, asker_id, task, accepted_tick, until_tick)` |
 | not a second agreement | no status, settles nothing, may be out of date |
 | several | one per pair; the helper works for the oldest (`accepted_tick`, then id) |
@@ -37,7 +37,8 @@ A copy on each side would settle twice. A project installed at acceptance would 
 
 ## Telling
 
-- A body can be told, and told again, only when the asker is alive and awake and the body perceives it or is within speech range, whatever the trust. **No speech range exists in data** (the alarm cry's 20 tiles is not it, and the sight radius is 10): rpg-planner asks. Scenario row 1 (13 tiles) needs it.
+- A body can be told, and told again, only when it perceives the asker by the existing sight rules and both are alive and awake, whatever the trust. No speech range.
+- An asker already in a band makes no offer (until PR B).
 - The place is decided before a partner is chosen. It comes from the asker's own objective (a position, a node or building id, coordinates; for a body the asker's sighting, else the objective's `target_position`), else the need's own place (guide: `navigation.target`), else there is no offer. Never a live position. `rest_here`, `blocker_congestion` and a bare `town_center` or `wolf_den` give no offer.
 - No offer from an objective that is itself an agreed task.
 
@@ -50,13 +51,17 @@ The scorer offers a goal of its own `GoalKind`, taken up by the generic branch: 
 | event | agreement (asker) | helper's entry and project |
 |---|---|---|
 | offered / not accepted in 10 ticks | OFFERED / removed | none |
+| accepted, helper can no longer be told | stays OFFERED and lapses, never ACTIVE without an entry | none |
 | accepted, helper can still be told | ACTIVE, expiry +100 | written, until = expiry |
-| asker tells a new place | unchanged | place updated, project re-pointed |
-| asker tells: finished, or no place now | unchanged | removed; project RESOLVED |
+| asker tells: same key, new place | unchanged | place updated, project re-pointed |
+| asker tells: another (kind, target) | unchanged | task over, never re-pointed to the new one: removed; project RESOLVED |
+| asker only pauses the task (it eats or sleeps; project SUSPENDED) | unchanged | entry and told place stay |
 | helper arrives, asker there or not | unchanged: stays to its end (**accepted limit**: the pair stays blocked and both get FULFILLED even if nothing was done) | removed; project RESOLVED, after it has looked |
 | until reached | FULFILLED, once to both | removed; project RESOLVED |
-| a party dead or missing (checked before expiry) | CANCELLED next tick, no consequences (new transition ACTIVE to CANCELLED, with a test) | asker dead: removed when the helper learns it (perceives the body), arrives or at until; project ABANDONED. Helper dead: cleared |
+| a party dead or missing (checked before expiry) | CANCELLED next tick, no consequences (new transition ACTIVE to CANCELLED, with a test) | asker dead: removed when the helper learns it (perceives the body), arrives or at until; project RESOLVED. Helper dead: cleared |
 | asker dies, B had been asked by A | unchanged rows | B asks nobody for it; it ends at until or when B learns |
+
+Every removed entry ends its project with the one status RESOLVED; the cause is in the phase's counters.
 
 `AgreedTaskPhase` is the one writer of updates and removals: always on, every tick, after combat (the `DangerReportPhase` pattern), counting ends by cause. `CooperationPhase` (flagged) only takes on.
 
@@ -71,22 +76,24 @@ The scorer offers a goal of its own `GoalKind`, taken up by the generic branch: 
 7. Own commit: remove `apply_leadership_influence`. It fires only on the asker, as a second candidate with no `target_pos` that can displace its real project.
 8. The asker leads a band it starts. Closes TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE.
 
-**PR B (split off):** joining a band the asker is already in. A `GroupRecord` is bound to one contract and never rebound, so what keeps a joined helper in needs its own design. In A such an asker's helper walks the task without joining, and the band's leader stays.
+**PR B (split off):** offers from an asker already in a band, and joining that band. A `GroupRecord` is bound to one contract and never rebound, so what keeps a joined helper in needs its own design. In A such an asker makes no offer. If that removes most offers, PR B follows at once. The PR body says how long bands last after the agreement ends.
 
 ## Seams
 
 | function | called by |
 |---|---|
-| `told_place(state, asker, needs) -> Optional[tuple[float, float]]` | `select_for_own_needs`, `AgreedTaskPhase` |
+| `task_as_told(state, asker, agreement: ContractState) -> Optional[ContractTask]` (same key: the current place, or the told one if the objective has none of its own; paused: unchanged; else None) | `AgreedTaskPhase` |
 | `can_be_told(state, asker, other) -> bool` | candidate filter, take-on, `AgreedTaskPhase` |
 | `take_on_task(agreement_id, asker_id, task: ContractTask, tick, until) -> StrategicUpdate` | `CooperationPhase` |
 | `AgreedTaskPhase.apply(state, update) -> StateUpdate` | pipeline |
 | `current_agreed_task(entity, tick) -> Optional[AgreedTask]` | the scorer |
 | `agreed_task_outcome(hero, state, project, objective)` | `objective_outcome` |
 
+Modules: the record, `take_on_task`, `current_agreed_task` and `is_agreed_task_objective` are pure, in `src/core/agreed_task.py`. `can_be_told`, `task_as_told`, `agreed_task_outcome` and the scorer are in `src/ai/goals/agreed_task.py` (as the danger report's answer is), which `src/systems` and `src/domains` already import. `AgreedTaskPhase` is in `src/engine/agreed_task_phase.py`. `told_place(state, asker, needs)` stays private to cooperation, for making the offer. No new systems-to-engine import.
+
 ## Counts (before the partner PR)
 
-One world, `frontier_living_world` seed 42, 1,000 ticks: 769 offers, 147 pairs; combat support need 645, a named-enemy task 104; 34 offers have only a bare `town_center` or `wolf_den`. No offer repeats every tick (one unexpired offer per asker); at most 10 accepted per pair per 1,000 ticks; the number is measured with A. The probe runs again after the partner PR and also counts: offers that only trust allowed (PR body), and how often the leadership candidate wins today.
+One world, `frontier_living_world` seed 42, 1,000 ticks: 769 offers, 147 pairs; combat support need 645, a named-enemy task 104; 34 offers have only a bare `town_center` or `wolf_den`. No offer repeats every tick (one unexpired offer per asker); at most 10 accepted per pair per 1,000 ticks; the number is measured with A. The probe runs again after the partner PR and also counts: offers that only trust allowed (PR body), offers from an asker in a band, and how often the leadership candidate wins today.
 
 ## Out of scope and closing notes
 
