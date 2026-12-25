@@ -12,73 +12,84 @@ tags: []
 
 # Plan: a helper that agrees takes on the asker's task
 
-Under SOC-05: the helper is never sent to the asker. Facts and lines: investigation.md. No code until scored brain PR 2 is merged.
+Under SOC-05 the helper is never sent to the asker. Facts: investigation.md. No code until scored brain PR 2 is merged.
+
+## Rulings (rpg-planner)
+
+- The task is the asker's active objective if it has a place; else the need's own place; else no offer.
+- The asker leads; if it is already in a band, that band's leader stays.
+- A party's death ends the agreement: no success, no failure, reputation and trust untouched.
+- The helper acts on what it was told. It learns of a change or a death when it perceives the asker, on arrival, or at the agreement's end time.
 
 ## The record (for the design-fit review)
 
-| question | proposal |
+| | content |
 |---|---|
-| what | the existing RECRUITMENT `ContractState` |
-| owner | the asker (`source_id`); at acceptance the helper gets the same record, same id |
-| added terms | `need` (the asking need's key), `place` (where its task is) |
-| who settles | the source side only; every status change is written to both records in the same tick by one function |
-| saved, loaded | already serialised and hashed with strategic state; nothing new |
-| several on one body | one per pair; a helper holding several works for the oldest (accept tick, then id) |
-| later users | escort and guide jobs, hired guards, hunting bands, paid work: all need "who am I working for, on what, where" |
+| agreement | the existing RECRUITMENT `ContractState`, on the asker only; it alone settles |
+| helper's knowledge (new) | `StrategicState.agreed_tasks[agreement_id]`: asker id, need, objective kind, place, typed target, until tick |
+| written | both in one tick by `CooperationPhase` at acceptance |
+| not a second agreement | it has no status and settles nothing; it may be out of date, which is the point |
+| several on one body | one per pair; the helper works for the oldest (accept tick, then id) |
+| save, load, hash | a new typed field in the serialiser, the canonical strata and the replay fingerprint: hashes move |
+| worker packets | the helper reads only its own body (and a perceived asker), so nothing outside its packet |
+| later users | escort, guide, hired guard, hunting band, paid work: "who for, what, where, until when" |
 
-### One record with two readers, compared
+Compared with a copy on each side: a copy is a second record with a status, settled twice today and needing every change written to both, which also tells the helper of a death at any distance. Against one record: nothing in hashing or snapshots beyond the one new field; no scan of other bodies.
 
-| | copy on both (proposed) | one record on the asker |
-|---|---|---|
-| helper finds its agreement | its own records | a per-tick index over all bodies |
-| strategy workers | only needs the asker's body, as today | the index must also see every asker; a packet may not hold it |
-| keeping equal | one writer function; settle from one side | nothing to keep equal |
-| goal code in A | the contract scorer changes | none: no reader on the helper sees it |
-| who leads | formation must gather from the source only | the asker, as today |
-
-The copy is proposed because every reader reads its own body's records. If the review prefers one record, A loses the scorer change and B gains the index.
+Compared with installing the helper's project directly at acceptance: that skips goal choice (every action comes from the brain), and losing to hunger would drop the task with the project. So the knowledge is the durable thing and the project comes from the competition.
 
 ## Lifecycle
 
-| event | asker's record | helper's record |
+| event | asker's agreement | helper's `agreed_tasks` |
 |---|---|---|
 | offered | OFFERED | none |
 | not accepted in 10 ticks | removed, retry cooldown (today) | none |
-| accepted | ACTIVE, expiry +100 | the same |
-| expiry | FULFILLED, outcome applied once to both | FULFILLED, no second outcome |
-| either dies | FAILED, no social penalty (new) | the same |
-| band dissolves | unchanged (today) | unchanged |
-| refusal | no refusal path exists; none is added | |
+| accepted | ACTIVE, expiry +100 | written, until = expiry |
+| asker changes its aim | unchanged | updated when the helper perceives the asker |
+| expiry | FULFILLED, applied once to both (today) | removed at its own until tick |
+| either dies | CANCELLED, no consequences | removed when it perceives the dead asker, arrives, or at until |
+| helper reaches the place, asker not perceived | unchanged | removed |
+| band dissolves | unchanged | unchanged |
 
-## PR A: the agreement, known to both, no repeat
+A removed entry ends its project (contract project id, so the existing close path is used, reading `agreed_tasks` instead of the helper's contracts).
 
-1. `CooperationPhase`, JOIN_PARTY block: write the accepted record to the helper too.
-2. `CooperationIntentBridge.map_decision`: record `need` and `place`; make no offer for a need without a place. Place: guide = `navigation.target`; combat = the objective's place; healer and carry = none.
-3. `CooperationDecisionService.select_for_own_needs`: a candidate with a live record with this asker (OFFERED or ACTIVE, either direction) is not asked again.
-4. `ContractLifecyclePhase.resolve_expirations`: settle from the source side, write both; end as FAILED when a party is dead.
-5. `GroupSystem._formation_partner`: only the source gathers, so the asker leads.
-6. `SocialContractGoalScorer`: skips RECRUITMENT, whose target would be the asker's position. LOAN is unchanged.
-7. Closes TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE.
+## PR A: an agreed helper does the asker's task
 
-**Does A touch goal code? Yes**: item 6, and item 1 also wakes `apply_leadership_influence` (the asker's objective becomes a goal of the helper). So A waits for PR 2 with B. Items 2, 3 and 4 alone touch none and could go first if the owner of the order wants a smaller first step.
+One behaviour. Items:
 
-## PR B: what is still missing, decided on what A shows
+1. `HelpNeed` carries a place (guide: `navigation.target`); `CooperationIntentBridge` records need, objective kind, place and typed target on the offer, and makes no offer without a place.
+2. `CooperationDecisionService.select_for_own_needs`: a candidate with a live record with this asker (OFFERED or ACTIVE, either direction) is not asked again.
+3. `CooperationPhase` JOIN_PARTY: besides accepting on the asker, write the helper's entry.
+4. `ContractLifecyclePhase`: CANCELLED when a party is dead.
+5. A scorer over the body's own `agreed_tasks` puts the task into goal choice, with `obj_kind`, `target_pos`, `target_entity_id` (the generic branch reads all three).
+6. `SocialContractGoalScorer` skips RECRUITMENT. LOAN is unchanged.
+7. `apply_leadership_influence`: it reads the leader's live objective from any distance. Under one record the helper has no contract, so it can only fire on the asker itself, as a bonus on its own objective. Remove it; item 5 replaces it.
+8. `_gather_formation`: the asker already holds the record, so it leads; add the case where it is in a band.
+9. Closes TCK-20261101-A-PAIR-HOLDS-MANY-ACTIVE-RECRUIT-CONTRACTS-AT-ONCE.
 
-Measure first: how often the asker still has an objective at acceptance; which goal the helper adopts; whether it reaches the place; whether the pair comes within 10.
+A touches goal code (5, 6, 7), so it waits for PR 2. Items 1, 2 and 4 alone touch none.
 
-Expected gaps, from reading:
+Is there a PR B? Only if the measurement after A shows one: the utility against hunger and threats (25 to 40 today, moved to data), or a band that never comes within 10.
 
-- the copied goal loses `target_position` and `target_entity_id` and becomes REACH_LOCATION: read `place` from the record instead;
-- its project does not end with the agreement: give it the contract project id so `contract_objective_outcome` ends it;
-- a pressing need or a present danger must outrank it: check the 25 to 40 utility against hunger and threat scores, with the number moved to data;
-- a typed-body task (guard or hunt a body) keeps its `target_entity_id`, never when that body is the asker.
+## Keeping the objective kind
 
-Lines leaned on, for the check against PR 2: `social_contract_scorer.py` `score` (not touched by PR 2); `party.py` `apply_leadership_influence`; `intelligence.py` line 56 (the call) and the generic branch of `evaluate_strategic_intent` (about lines 1484 to 1505); `goals/base.py` `GoalScore`.
+| reader | effect of the asker's kind on the helper | proposed |
+|---|---|---|
+| `pursue_objective` | `reach_location` walks; other kinds run their action (`_other_objective_step`) | walk kinds stay walks |
+| `ObjectiveIntentResolver` | BUY_ITEM, ACCEPT_QUEST, REQUEST_CRAFT, REST would make the helper buy, accept or rest | these become REACH_LOCATION: help is going there |
+| harvest at a node | REACH_RESOURCE with a node: the helper harvests too, for itself | keep, the node is shared |
+| hostile engagement, danger reports | DEFEAT_ENEMY with a typed body: the helper fights it | keep; never when the body is the asker |
+| craft/collect completion, detour | item targets, which have no place | cannot arise |
+| typed target not perceived | walks to the told tile, reads no live position (PERC-02) | keep the told tile with the body |
 
-## Out of scope
+## Count before code (run only on rpg-planner's word)
 
-Bands for hunting, journeys or guarding; thresholds of the help needs; a refusal path; acceptance by trust or need.
+A scratchpad script, not in the PR: one world, sequential, default flags. It wraps `HelpNeedEvaluator.evaluate` and `accept_contract` to record, changing nothing: per need, whether the objective has a place, only the need has one, or neither; and at acceptance whether the asker still has an objective. The run's hash is compared with an unwrapped run.
+
+## Out of scope and closing notes
+
+Bands for hunting, journeys or guarding; thresholds of help needs; a refusal path; acceptance by trust or need. Follow-up ticket "help that travels to a body" (a hurt or loaded asker with nowhere to go); rpg-planner files it.
 
 ## Bible and ledger
 
-Chapter 07 (contracts) gets a sentence for the second record and the end on death; SOC-05 is unchanged. Ledger and divergences at the milestone.
+Chapter 07 (contracts): the helper's told task and the end on death; SOC-05 unchanged. Ledger and divergences at the milestone.

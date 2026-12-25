@@ -24,15 +24,16 @@ tags: []
 
 | # | stage | expect | control |
 |---|---|---|---|
-| 1 | helper 13 tiles from the asker, asker has a task with a place | helper takes the task, goes there, is in the band once within 10 | no need: no offer, no band |
-| 2 | same | the pair holds one agreement, one record on each side | |
-| 3 | helper starving | it eats first | fed helper starts at once |
-| 4 | asker dies on the way | helper drops the task; record FAILED on both | |
+| 1 | helper 13 tiles from the asker, asker's task has a place | helper takes it, goes there, is in the band once within 10 | no need: no offer, no band |
+| 2 | same | the pair holds one agreement, on the asker; no second offer while live | |
+| 3 | helper starving | it eats first, then takes the task up | fed helper starts at once |
+| 4 | asker dies on the way, out of the helper's sight | the agreement is CANCELLED at once, trust and reputation unchanged; the helper drops the task when it perceives the body, arrives or the time runs out, and does not walk on | asker in sight: drops at once |
 | 5 | final state of 1 | no helper objective targets the asker's position or id | |
-| 6 | expiry | the social outcome is applied once | |
-| 7 | need without a place (healer, carry) | no offer | a guide need offers |
-| 8 | helper has the lower id | the asker leads the band | |
+| 6 | expiry | the outcome is applied once | |
+| 7 | hurt asker with no objective and no need place | no offer | hurt asker walking to rest offers, and the helper goes there |
+| 8 | asker already in a band | that leader stays | otherwise the asker leads, also with the higher id |
+| 9 | asker changes its aim out of sight | helper walks to the told place | in sight: follows the new place |
 
-A proves 2, 4 (record), 6, 7, 8 and the scorer half of 5; B proves 1, 3, 4 (task) and 5.
+Also: serialise and replay round trip of `agreed_tasks`; a worker-packet run equals the sequential one.
 
-Existing tests expected to change: those that assert the one-sided record, or a recruitment goal from `SocialContractGoalScorer`. Each goes to rpg-planner before it is edited.
+Existing tests expected to change: those that assert a recruitment goal from `SocialContractGoalScorer` or a party goal from `apply_leadership_influence`. Each goes to rpg-planner before it is edited.
