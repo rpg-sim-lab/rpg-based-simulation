@@ -15,7 +15,7 @@ tags: [testing]
 One real run checks that a learned recipe is reported, instead of two runs of which one checks nothing
 
 ## Status
-BLOCKED
+INPROGRESS
 
 ## Tier
 hotfix
@@ -38,10 +38,15 @@ Source: finding of rpg-planner-ubuntu, 2026-12-25 (measured by rpg-implementer-u
 `test_recipe_learned_fires_through_real_kernel_tick_once` stopped at its 60 s limit on the ubuntu host. Without the limit it takes 67 to 70 s on a copy of main and 60 to 69 s on a branch, at load 6 to 8.
 
 ## Scope
-1. Delete that test. Its comment says that the result is documented and not asserted: when no recipe is learned it only warns.
-2. `test_organically_learned_recipes_resolve_in_live_registry_after_real_ticks` runs the same world, seed and 500 ticks. In its loop, compare the `recipe_learned` events of the extractor with the recipes that bodies really gained in that tick; the two must be equal.
-3. Record at which tick the first recipe is learned. If one is learned, the test fails when none is, and the run stops as soon as both checks have a case. If none is learned in 500 ticks, say so here and ask testing-planner before going on: then neither test ever checked anything.
-4. Correct the texts in two other tests that name the deleted one.
+Changed on 2026-12-25 by testing-planner, after q607 (Implementation Notes): no compiled world can give the old scene a case.
+1. Delete both 500-tick tests: `test_recipe_learned_fires_through_real_kernel_tick_once` and
+   `test_organically_learned_recipes_resolve_in_live_registry_after_real_ticks`.
+2. One test instead, through a real kernel in `audit_mode`: a hand-built state with `building_tiles` set, one body with no recipes on a
+   blacksmith tile and one body off it. It stops when recipes are gained (a few ticks at most) and checks that the recipes gained equal the
+   extractor's `recipe_learned` events, that the set is not empty, that every id resolves in `RecipeRegistry`, and that the second body
+   learns nothing and has no event.
+3. The test's text says that compiled worlds have no `building_tiles`, so no body learns this way in the game today.
+4. Correct the texts that name the deleted tests, and the two comments that blame pathing.
 
 ## Out of Scope
 - Raising the time limit of a test.
@@ -49,11 +54,11 @@ Source: finding of rpg-planner-ubuntu, 2026-12-25 (measured by rpg-implementer-u
 
 ## Acceptance Criteria
 1. One real run is left, and it fails when the extractor drops a `recipe_learned` event (shown once with a patched extractor).
-2. The ticket gives the tick of the first learned recipe and the time of the test before and after.
+2. The ticket gives the time of the test before and after.
 3. The hand-built tests of the event stay as they are and pass.
 
 ## Related Tickets
-None
+`TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD`
 
 ## Related Docs
 None
@@ -67,7 +72,7 @@ None
 - `tests/integration/strategic/test_occupation_change_reachability.py`
 
 ## Assumptions / Open Questions
-- Whether a recipe is learned in these 500 ticks today is not known.
+- Answered by q607: no recipe is learned in the 500 ticks.
 
 ## Durable state, lifecycle and clocks
 N/A: no src change
@@ -89,7 +94,7 @@ mode changes. So neither test ever exercised its check in this scene, as far as 
 The cause is in the source, not in chance: a compiled world has an empty `building_tiles`, and the learning step of the blacksmith system
 reads only that map, so it never matches there (comment at `BlacksmithSystem.enforce`; rpg-planner ruling of 2026-10-08, ticket
 `TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD`). No compiled world can give either test a case. A state built by
-hand with a blacksmith tile could. Waiting for testing-planner to choose the scene.
+hand with a blacksmith tile could. testing-planner chose the hand-built scene. Nothing is wired in `src/`: that is the designer's choice.
 
 ## Test Summary
 
