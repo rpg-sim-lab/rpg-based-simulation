@@ -33,7 +33,7 @@ R2
 files 8; src 51-150; layers 2
 
 ## Request Summary
-Found by rpg-designer on 2026-12-25 while reading q640 (source read, nothing executed; the cause is NOT CONFIRMED yet). In q640's seed 44, 103 offers of help produced no band.
+Found by rpg-designer on 2026-12-25 while reading q640 (source read) and CONFIRMED the same day by q647 (seed 44: 101 agreements, no helper walks to the asker). In q640's seed 44, 103 offers of help produced no band.
 - An offer may go to anybody within 15 tiles, or to a trusted body at any distance, and is accepted as soon as the other body is asked.
 - A band forms only while the two stand within 10 tiles.
 - The accepted agreement is stored only on the asker. The code that makes a member follow its leader looks for it on the member, so the helper agreed and does not know it.
@@ -99,6 +99,7 @@ Store the agreement on both sides and give the helper a scored goal to walk to t
 Revert the PR that lands it.
 
 ## Implementation Notes
+2026-12-25: rpg-implementer-ubuntu writes the plan. Two PRs: A, the agreement held by both sides and no repeated offer (records only, no goal code); B, the scored goal, after scored brain PR 2, with its tunable numbers in data. Design-fit review before code.
 
 ## Test Summary
 
