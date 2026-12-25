@@ -2,7 +2,7 @@
 (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
 
 Real kernel ticks. A badly hurt body has just been hit by a townsperson beside it.
-MAIN     bodies of its own people, which never act, stand on its other three sides: it strikes and does not move.
+MAIN     terrain walls stand on its other three sides: it strikes and does not move.
 CONTROL  the tile away from the enemy is free: it leaves by it.
 """
 from __future__ import annotations
@@ -40,13 +40,13 @@ def _body(eid, who, pos, *, hp=100, atk=10, readiness=100.0):
 
 
 def _run(people, walls):
-    """The tiles the subject stood on, and the least hp the enemy had."""
+    """The tiles the subject stood on, and the least hp the enemy had. ``walls`` are WALL terrain tiles."""
     me = _body(SUBJECT, people, AT, hp=30)
     me = replace(me, combat=replace(me.combat, last_attacker_id=ENEMY, last_hit_tick=START - 1, last_hit_damage=5, last_hit_attackers=(ENEMY,),
                                     last_hit_damages=(5,)))
     bodies = [me, _body(ENEMY, ("human", "town_council"), (21.0, 20.0), atk=12, readiness=0.0)]  # it stays where it stands
-    bodies += [_body(3 + i, people, pos, readiness=0.0) for i, pos in enumerate(walls)]
     state = AuthoritativeState(tick=START, seed=42, entities={b.id: b for b in bodies}, world_time=DAY_WORLD_TIME,
+                               terrain={(int(x), int(y)): "WALL" for x, y in walls},
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True, "no_replay": True},
                     executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
