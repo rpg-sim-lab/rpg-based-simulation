@@ -85,7 +85,7 @@ return base + step_cost(entity, TerrainCostService.get_tile_cost(tile, state))
 
 `step_cost` returns the tile cost itself when no held effect has a row, so an unslowed body keeps today's path exactly, the half tick a road saves up included. With a slowing state it returns `max(tile_cost, 1.0) * pace`, the largest `pace` among the held states (not multiplied together): the pace multiplies the time a healthy body really needs, never under one tick, so a road and plain ground both cost 1.4 (rpg-designer's ruling). Movement names no state and no health.
 
-Overlap: the reroute rung ticket has no open branch and its hunks are elsewhere in `movement.py`; scored brain PR 2 edits `movement.py` but not this function; the region-edge fix touches no movement file.
+Overlap: the reroute rung ticket has no open branch and its hunks are elsewhere in `movement.py`; scored brain PR 2 (at 94f3409cb) does not change `movement.py`, the movement phase or `apply.py`; the region-edge fix touches no movement file.
 
 The step takes the pace of the body as last committed: a blow slows the next step, not the one being taken (accepted by rpg-designer).
 
@@ -128,3 +128,12 @@ A new family changes `catalog_fingerprint` (all raw content is hashed). Read fro
 ## Known gap, for the PR body
 
 A slowed body still weighs flight at full chance, because the scored brain's chance to get away counts only hits taken (TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN). Not built here.
+
+## Against PR 2 (read at 94f3409cb, not run)
+
+The design and every seam hold. To take into account when coding:
+
+- Two new readers of step timing, no code change: the scheduler's idle-strike wake (the body stepped on the previous tick or is in reach) and `observed_acts.closed_the_distance`, by which a flight holds while the pursuer closed within 10 ticks. A 1.4 pace stays inside that window.
+- Test row 10: the flight is now a scored comparison, and the eater may also hold a strike candidate after a blow. Assert the held flee as well as the catch.
+- Test row 11: an injured body weighs its hurt in danger, and below 0.7 every threat in view reads near. The quarry must be no threat to the hunter.
+- `threat_reading.WOUNDED_HP_RATIO` (0.7, no hysteresis) is separate from this plan's data value: a body healing between 0.70 and 0.80 is slowed but not "wounded" to the brain, and changing the data does not move that constant.

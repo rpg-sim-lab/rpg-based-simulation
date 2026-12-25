@@ -44,4 +44,4 @@ Read on main at 62c5c1511. Line numbers are re-read when code starts (after scor
 
 ## Overlap
 
-- Scored brain PR 2 edits `movement.py`, not the step-time sites. The region-edge fix touches no movement file. The reroute rung has no open branch.
+- Scored brain PR 2 (at 94f3409cb) changes neither `movement.py` nor the step-time sites. The region-edge fix touches no movement file. The reroute rung has no open branch.
