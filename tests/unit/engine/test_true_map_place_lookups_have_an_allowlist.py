@@ -70,6 +70,7 @@ ALLOWLIST = {
     ('src/domains/world_emergence/quest_grammar.py', 'check_resource_availability', 'resource_nodes'): 'WORLD_SIM',
     ('src/engine/apply.py', 'ApplyPath.apply_generation', 'town_center'): 'INFRA',
     ('src/engine/apply.py', 'ApplyPath.apply_generation', 'town_tiles'): 'INFRA',
+    ('src/engine/apply_plan.py', 'ApplyPlanBuilder._makes_body', 'corpses'): 'INFRA',
     ('src/engine/apply_plan.py', 'ApplyPlanBuilder.build_plan', 'buildings'): 'INFRA',
     ('src/engine/apply_plan.py', 'ApplyPlanBuilder.build_plan', 'corpses'): 'INFRA',
     ('src/engine/apply_plan.py', 'ApplyPlanBuilder.build_plan', 'resource_nodes'): 'INFRA',

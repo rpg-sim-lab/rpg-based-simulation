@@ -255,7 +255,7 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 
 ## 3. Tooling / Observability
 - **Metric Granularity**: Some runtime signals (e.g., per-entity strategic bandwidth) are visible in the engine but not yet exported to the external Prometheus/Grafana baseline.
-- **The older event extractor still hides a hit behind a heal**: with `ENABLE_PUSH_EVENT_SHAPERS` or `_AGENCY` off, combat and `commitment_abandoned` events come from state differences, so a heal or the land's drain on the tick of a hit changes or drops them. The default (ON) path reads the tick's hits. Ticket: `TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM`.
+- **The older event extractor still hides a hit behind a heal**: with `ENABLE_PUSH_EVENT_SHAPERS` or `_AGENCY` off, combat and `commitment_abandoned` events come from state differences, so a heal or the land's drain on the tick of a hit changes or drops them. With `ENABLE_PUSH_EVENT_SHAPERS` off, a non-lethal blow on the tick a body dies of old age may also be reported as lethal. The default (ON) path reads the tick's hits. Ticket: `TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM`.
 - **Two attackers on one body in one tick: some readers name only the last**: the `combat_engagement_ended` CAUGHT_FLEEING row, the review record and the cause record read the merged `attacker_id`; `combat_damage` has one row each. Ticket: `TCK-20261225-TWO-ATTACKERS-ON-ONE-BODY-IN-ONE-TICK-ONLY-THE-LAST-IS-NAMED`.
 
 ## 4. Combat

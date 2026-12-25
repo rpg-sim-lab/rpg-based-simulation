@@ -125,11 +125,7 @@ class ResourceTransactionSystem:
                             building_pending=new_building_updates,
                             entity_pending=refined_entity_updates
                         )
-                        if result.accepted and intent.source_kind == "INHERIT" and not (result.inventory_update.items_add or result.inventory_update.gold_delta):
-                            continue  # an heir who got nothing shows no inheritance: the goods stay on the body
-                        
                         if result.accepted:
-                            new_trace.append(f"TRANSACTION ACCEPT: {intent.source_kind} {intent.source_id} for entity {e_id}")
                             # Apply success (sliding)
                             if result.inventory_update:
                                 final_accumulated_inv_upd = result.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else result.inventory_update
@@ -156,10 +152,7 @@ class ResourceTransactionSystem:
                             if intent.transaction_id:
                                 in_tick_processed_ids[intent.transaction_id] = None
                                 
-                            final_intent_results.append(IntentResult(
-                                transaction_id=intent.transaction_id, accepted=True, reason=result.reason,
-                                source_kind=intent.source_kind, source_id=intent.source_id
-                            ))
+                            ResourceTransactionSystem._note_accepted(intent, result, e_id, new_trace, final_intent_results)
                         else:
                             reason_str = result.reason.name if hasattr(result.reason, 'name') else str(result.reason)
                             new_trace.append(f"TRANSACTION FAIL: {intent.source_kind} {intent.source_id} for Entity {e_id} - Reason: {reason_str}")
@@ -337,6 +330,15 @@ class ResourceTransactionSystem:
             ResourceTransactionSystem._apply_world_effects(res, entity.id, w.nodes, w.buildings, w.home_storage, w.ground_rem, w.corpses_rem, w.reservations, w.corpses_upd)
             ResourceTransactionSystem._note_effects(res, w.resources, w.source_debits, w.owed)
         return trial_results, True
+
+    @staticmethod
+    def _note_accepted(intent: ResourceTransferIntent, result: Any, entity_id: int, trace: List[str], results: List[IntentResult]) -> None:
+        """Record an accepted transfer on its entity: the trace line and the result. An heir who got nothing shows no inheritance (the goods stay on the body)."""
+        got = result.inventory_update
+        if intent.source_kind == "INHERIT" and got and not (got.items_add or got.gold_delta):
+            return
+        trace.append(f"TRANSACTION ACCEPT: {intent.source_kind} {intent.source_id} for entity {entity_id}")
+        results.append(IntentResult(transaction_id=intent.transaction_id, accepted=True, reason=result.reason, source_kind=intent.source_kind, source_id=intent.source_id))
 
     @staticmethod
     def _note_effects(res: Any, resource_updates: Dict[str, float], source_debits: Dict[int, InventoryUpdate], owed: list, intent: Optional[ResourceTransferIntent] = None) -> None:
