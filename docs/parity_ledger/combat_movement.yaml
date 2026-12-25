@@ -5215,7 +5215,7 @@
   status: verified
   priority: P1
   legacy_evidence: null
-  v2_evidence: "src/engine/candidate_selector.py (end_overwritten_move), src/engine/apply.py (ApplyPath._apply_entity_update_to_dict), src/systems/strategic_systems/intelligence.py (both town fallbacks)."
+  v2_evidence: "src/engine/candidate_selector.py (end_overwritten_move) and src/engine/apply.py (ApplyPath._apply_entity_update_to_dict)."
   proof_type: regression
   test_path: tests/unit/engine/test_held_move_mode_overwrite.py
   divergence_note: See docs/guidelines/intentional_divergences.md Section 2.272.

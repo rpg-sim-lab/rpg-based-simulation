@@ -537,8 +537,8 @@ class StrategicIntelligenceSystem:
                 # Entity-typed objective (TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK):
                 # strategy names WHICH entity; the tactical pass resolves WHERE to step this tick. Writing the
                 # creation-time `target_position` snapshot here dragged the entity back to a stale point one
-                # strategic pass after its pursuit ended. The objective still owns the direction, so the
-                # "no other navigation update" fallbacks below stay suppressed, but no point is set.
+                # strategic pass after its pursuit ended. The objective still owns the direction, but it
+                # names no point, so no walk target is set.
                 if getattr(active_obj, 'target_entity_id', None) is None and not is_rest_here(active_obj):  # a rest-here step also names no point
                     target_pos = getattr(active_obj, 'target_position', None)
                     purpose = purpose_of(entity, _staged())
