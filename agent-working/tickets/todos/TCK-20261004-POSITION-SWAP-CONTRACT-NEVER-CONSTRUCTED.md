@@ -191,3 +191,6 @@ _(not started)_
 ## Completion Summary
 
 _(not started)_
+
+## Ruling 2026-12-25
+New scope: delete the unused swap contract and its readers in movement.py, contracts.py, appraisal.py and the contract scorer. Bodies already swap places without it. Small, behaviour neutral. (rpg-designer, shown to the owner without objection, #1093 8067514804.)

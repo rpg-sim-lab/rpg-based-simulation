@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b8ad797918641ba76a833e1dc0ca79e49dc9e027",
+  "close_ts": "2026-12-25T13:34:43Z",
+  "closure_id": "TCK-20261117-INTELLIGENCE-RAW-TIME-PATHS-ARE-UNCALLED#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261117-INTELLIGENCE-RAW-TIME-PATHS-ARE-UNCALLED",
+    "claude-TCK-20261117-INTELLIGENCE-RAW-TIME-PATHS-ARE-UNCALLED-1798205680894"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261117-INTELLIGENCE-RAW-TIME-PATHS-ARE-UNCALLED",
+  "tier": "standard",
+  "writer": "hand"
+}

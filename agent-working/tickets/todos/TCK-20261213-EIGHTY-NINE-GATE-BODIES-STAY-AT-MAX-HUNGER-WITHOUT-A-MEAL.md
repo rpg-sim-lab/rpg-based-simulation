@@ -114,3 +114,7 @@ The trace stage changes no source.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261103-BROKE-HUNGRY-WORKERS-STILL-TAKE-NO-SHIFT-ON-MAIN: report why broke, hungry frontier workers take no shift while ways are open (the three counts, marked read or inferred) and get rpg-designer's ruling; no hot-loop change for counts.
+- Carries TCK-20261109-A-CROWDED-HERO-STARVES-WITH-NO-WAY-TRIED-AFTER-ITS-LAST-MEAL: name why crowded_frontier seed 45 hero 31 starved with no way tried after its last meal (its old gate exception is already removed).

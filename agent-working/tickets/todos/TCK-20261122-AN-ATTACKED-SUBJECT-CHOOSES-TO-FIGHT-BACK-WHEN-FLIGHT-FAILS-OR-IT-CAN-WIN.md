@@ -126,3 +126,6 @@ A typed count of hits taken in flight on `FightOpponent`: added when the defende
 ## Files Changed
 
 ## Completion Summary
+
+## Closes With
+Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
