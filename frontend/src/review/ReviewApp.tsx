@@ -1,11 +1,11 @@
 // The dev-only review page: plays back one run's review record. It reads a file the user gives it and calls no server.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CELL_SIZE } from '@/constants/colors'
-import { bodyName, buildingName, gapLine, gaps, parseRecord, type ReviewRecord } from '@/lib/reviewRecord/record'
-import { SIGN_TICKS, bodiesAt, markTicks, objectsOf, signsAt, terrainOf, trailOf } from '@/lib/reviewRecord/scene'
+import { bodyName, buildingName, firstFields, gapLine, gaps, parseRecord, peopleName, type ReviewRecord } from '@/lib/reviewRecord/record'
+import { SIGN_TICKS, bodiesAt, countsAt, markTicks, objectsOf, peopleMarksAt, signsAt, terrainOf, trailOf } from '@/lib/reviewRecord/scene'
 import { fights, goalText, heading, itinerary } from '@/lib/reviewRecord/timeline'
 import { drawBodies, drawObjects, drawTerrain } from '@/lib/scene/draw'
-import { drawFocus, drawMarks } from '@/lib/scene/overlay'
+import { drawFocus, drawMarks, drawPeoples } from '@/lib/scene/overlay'
 
 const SPEEDS = [1, 5, 20, 100]
 const FRAMES_PER_SECOND = 20
@@ -36,6 +36,7 @@ function Stage({ record, tick, signSpan, bodyId, follow, zoom, onPick }: {
     drawBodies(ctx, bodies, bodyId, null)
     const fields = bodyId === null ? undefined : record.states.get(tick)?.get(bodyId)
     if (bodyId !== null) drawFocus(ctx, trailOf(record, bodyId, tick), fields?.position ?? null, fields?.target ?? null)
+    drawPeoples(ctx, peopleMarksAt(record, tick))
     drawMarks(ctx, signsAt(record, tick, signSpan))
   }, [record, tick, signSpan, bodyId, bodies, width, height])
 
@@ -75,6 +76,7 @@ function BodyPanel({ record, tick, bodyId }: { record: ReviewRecord; tick: numbe
       {death && <p data-testid="death">died at tick {death.t}: {death.cause}</p>}
       {fields && !death && (
         <ul>
+          <li>people {peopleName(record, fields.faction_id) ?? 'unknown'}</li>
           <li>goal {goalText(record, fields.goal)}</li>
           <li>action {fields.work_kind ?? 'UNKNOWN'}</li>
           <li>mode {fields.movement_mode ?? 'UNKNOWN'}</li>
@@ -94,8 +96,6 @@ function WorldPanel({ record, tick }: { record: ReviewRecord; tick: number }) {
   const found = useMemo(() => fights(record), [record])
   if (!record.states.has(tick)) return <div><h2>World</h2><p data-testid="counts">not recorded at this tick</p></div>
   const bodies = bodiesAt(record, tick)
-  const byKind = new Map<string, { count: number; color: string }>()
-  for (const body of bodies) byKind.set(body.kind, { count: (byKind.get(body.kind)?.count ?? 0) + 1, color: body.color })
   const past = record.marks.filter((m) => m.t <= tick)
   const births = past.filter((m) => m.kind === 'arrival' && typeof m.how === 'object' && m.how.kind === 'BIRTH').length
   return (
@@ -103,7 +103,11 @@ function WorldPanel({ record, tick }: { record: ReviewRecord; tick: number }) {
       <h2>World</h2>
       <p data-testid="counts">living {bodies.length}, born {births}, died {past.filter((m) => m.kind === 'death').length}, fights {found.filter((f) => f.first <= tick).length}</p>
       <ul>
-        {[...byKind].sort().map(([kind, row]) => <li key={kind} style={{ color: row.color }}>{kind} {row.count}</li>)}
+        {countsAt(record, tick).map((row) => (
+          <li key={row.label} style={{ color: row.color }}>
+            {row.peopleColor && <span aria-hidden style={{ color: row.peopleColor }}>■ </span>}{row.label}: {row.count}
+          </li>
+        ))}
       </ul>
     </div>
   )
@@ -166,7 +170,10 @@ export function ReviewApp() {
             <label> zoom <select data-testid="zoom" value={zoom} onChange={(e) => setZoom(Number(e.target.value))}>{[0.25, 0.5, 1, 2].map((z) => <option key={z} value={z}>{z}</option>)}</select></label>
             <label> body <select data-testid="body" value={bodyId ?? ''} onChange={(e) => setBodyId(e.target.value ? Number(e.target.value) : null)}>
               <option value="">whole world</option>
-              {ids.map((id) => <option key={id} value={id}>{bodyName(record, id)}</option>)}
+              {ids.map((id) => {
+                const people = peopleName(record, firstFields(record, id)?.faction_id)
+                return <option key={id} value={id}>{people ? `${bodyName(record, id)} (${people})` : bodyName(record, id)}</option>
+              })}
             </select></label>
             <label> <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />follow</label>
           </div>
