@@ -96,10 +96,26 @@ jobs:
           WORLD: ${{ matrix.world }}
           SEEDS: ${{ matrix.seeds }}
           SHA: ${{ needs.plan.outputs.sha }}
+          OBS_REVIEW_RECORD: "1"  # where every body is each tick (docs/observability/review_record.md)
         run: |
           python -m tools.test_architecture.nightly_batch_runs shard-config --world "$WORLD" --seeds "$SEEDS" --out shard.yaml
           OBS_CAUSE_RECORD_DIR="$PWD/cause-records" python -m tools.test_architecture.rpg_gate_harness --config shard.yaml \
-            --metrics-module tools.test_architecture.nightly_batch_metrics --out docs-out --workers 2 --timeout 3000 --sha "$SHA"
+            --metrics-module tools.test_architecture.nightly_batch_metrics --out docs-out --workers 2 --timeout 3000 --sha "$SHA" --keep-runs
+      - name: Pack the review records  # --keep-runs above keeps the run folders for this step; it never fails a cell
+        if: ${{ always() }}
+        continue-on-error: true
+        env:
+          WORLD: ${{ matrix.world }}
+          SEEDS: ${{ matrix.seeds }}
+        run: |
+          python -m tools.test_architecture.nightly_batch_runs keep-records --world "$WORLD" --seeds "$SEEDS" --out review-records --docs docs-out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: nightly-batch-review-records-${{ matrix.world }}
+          path: review-records/
+          retention-days: 14
+          overwrite: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
@@ -133,6 +149,7 @@ jobs:
       - name: Run the pair cell under the other hash seed
         env:
           SHA: ${{ needs.plan.outputs.sha }}
+          OBS_REVIEW_RECORD: "1"  # the same setting as the shard cell it is compared with
         run: |
           OBS_CAUSE_RECORD_DIR="$PWD/cause-records" python -m tools.test_architecture.nightly_batch_runs hash-cell --sha "$SHA" --out hash-out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -153,7 +170,10 @@ jobs:
     permissions:
       actions: read
       contents: read
+      issues: read  # the earlier daily reports and the owner's answers
       pull-requests: read  # the Watch lines of merged PR bodies
+    outputs:
+      collected: ${{ steps.daily.outputs.collected }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -189,6 +209,33 @@ jobs:
           python -m tools.test_architecture.nightly_batch_runs report --summary summary.json --repo "$REPO" --reference-run-ids "$REFERENCE" --out-md report.md || rc=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+      # The plain daily report (issue #1355). Nothing here changes the batch's result; the posting is a job of its own.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ always() && needs.plan.outputs.batch == 'true' }}
+        continue-on-error: true
+        with:
+          pattern: nightly-batch-records-*
+          path: records-in
+          merge-multiple: true
+      - name: Write the daily report
+        id: daily
+        if: ${{ always() && needs.plan.outputs.batch == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -f summary.json ]; then echo "collected=true" >> "$GITHUB_OUTPUT"; fi
+          python -m tools.test_architecture.daily_report_gather --repo "$REPO" --summary summary.json --records records-in --technical report.md --out daily-report.md
+          cat daily-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && needs.plan.outputs.batch == 'true' }}
+        with:
+          name: nightly-batch-daily-report
+          path: daily-report.md
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
@@ -198,3 +245,44 @@ jobs:
             report.md
           retention-days: 30
           overwrite: true
+
+  # The only job that may write to issues (owner #1093 8056159586). It runs main's own code, never a branch's, and gets the report as a file.
+  post-report:
+    name: "Post the daily report"
+    needs: [plan, report]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.plan.outputs.batch == 'true' || (github.event_name == 'schedule' && needs.plan.result != 'success')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read  # when the run was started, for the report's day
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: nightly-batch-daily-report
+          path: report-in
+      - name: Post it, or say that there is none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          SKIPPED: ${{ needs.plan.outputs.skip }}
+          COLLECTED: ${{ needs.report.outputs.collected }}
+        run: |
+          if [ ! -s report-in/daily-report.md ]; then
+            kind=failed
+            if [ "$SKIPPED" = "true" ]; then kind=skipped; fi
+            if [ "$COLLECTED" = "true" ]; then kind=unwritten; fi
+            mkdir -p report-in
+            python3 -m tools.test_architecture.daily_report_post outage --kind "$kind" --run-id "$RUN_ID" --repo "$REPO" --out report-in/daily-report.md
+          fi
+          cat report-in/daily-report.md >> "$GITHUB_STEP_SUMMARY"
+          python3 -m tools.test_architecture.daily_report_post post --repo "$REPO" --issue 1355 --run-id "$RUN_ID" --body report-in/daily-report.md
