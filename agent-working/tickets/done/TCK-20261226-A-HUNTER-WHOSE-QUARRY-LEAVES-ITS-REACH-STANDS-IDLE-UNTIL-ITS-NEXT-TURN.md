@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-A-HUNTER-WHOSE-QUARRY-LEAVES-ITS-REACH-STANDS-IDLE-UNTIL-ITS-NEXT-TURN
-phase: open
+phase: done
 date: 2026-12-26
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 A hunter whose quarry leaves its reach stands idle until its next turn
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -42,8 +42,8 @@ Widen the existing wake `DeterministicScheduler._has_idle_strike`; no second wak
 The stored navigation target of a held chase (TCK-20261225-A-HELD-CHASES-STORED-NAVIGATION-TARGET-IS-ONLY-REFRESHED-WHEN-THE-BRAIN-IS-ASKED) and the held-pursuit follow-ups (TCK-20261215-HELD-PURSUIT-FRESH-EYES-FOLLOW-UPS): neither holds this defect. Tuning of kill rates.
 
 ## Acceptance Criteria
-- [ ] A hunter whose pursuit ended on reaching its quarry decides on the next tick, also when the quarry has stepped out of reach (kernel scenario, wolf and human, with a control on the old rule).
-- [ ] A body standing idle with no way to its target is not woken every tick (unit rows).
+- [x] A hunter whose pursuit ended on reaching its quarry decides on the next tick, also when the quarry has stepped out of reach (kernel scenario, wolf and human, with a control on the old rule).
+- [x] A body standing idle with no way to its target is not woken every tick (unit rows).
 
 ## Related Tickets
 - TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (the wake)
@@ -55,7 +55,7 @@ The stored navigation target of a held chase (TCK-20261225-A-HELD-CHASES-STORED-
 - docs/engine/contracts/tactical_contract.md (section 5, "Wakes of a fight")
 
 ## Related Stored Artifacts
-None.
+- agent-working/stored_artifacts/TCK-20261226-A-HUNTER-WHOSE-QUARRY-LEAVES-ITS-REACH-STANDS-IDLE-UNTIL-ITS-NEXT-TURN/plan.md, test_plan.md (written at close, route R2)
 
 ## Related Code Areas
 - src/engine/scheduler.py, src/engine/tactical_hold.py
@@ -71,7 +71,7 @@ None.
 No new state. Reads `NavigationComponent.last_position` and `last_moved_tick` (the tick clock) of the held strike's subject.
 
 ## Problem
-A pursuit that ends on reaching its quarry takes no step, so when the quarry steps away in that tick nothing wakes the hunter and it stands until its 10-tick turn.
+A pursuit that ends on reaching its quarry takes no step, so when the quarry steps away in that tick nothing wakes the hunter and it stands until its 10-tick turn (the wake is `src/engine/scheduler.py:133`, `_has_idle_strike`).
 
 ## Approach
 The existing idle-strike wake also fires when a held subject stepped on the previous tick from a tile in the body's attack reach (`just_left_swing_reach`). A still target, or one moving where the body never reached it, does not fire it, so a body with no way to its target keeps its turn.
@@ -82,8 +82,14 @@ Revert the commit; no saved data changes.
 ## Implementation Notes
 `src/engine/tactical_hold.py`: new `just_left_swing_reach`. `src/engine/scheduler.py`: `_has_idle_strike` asks it. The scenario was first written without being run; a planner-run probe then showed the guard row reaching the wake and standing, so the guard row now asserts only the re-decision and a spider row joined the wolf.
 
+The woken guard's trace: woken at tick 2, strike bid 18 against danger 45, no winner, held strike cleared, no new goal (project stays COMBAT_ENGAGE). It lets a fleeing unhurt orc go.
+
+Watch: kills by hunters and fights per day rise; wrong if small plant eaters die out in several worlds. More kills are expected: disclose, do not tune.
+
+Design-fit: not triggered, because no new record or mechanism.
+
 ## Test Summary
-Result: no pytest run (no host slot), 0 run. ast.parse ok; code health check rc 0 (2 new, 2 worse, all report-only jscpd in files this does not touch); import contracts 17 kept, 0 broken. Planner-run probe of the previous head: 6 passed, 1 failed (the guard chase assertion, since replaced). The changed rows are not run. Kit, not run: /mnt/data2/rpg-measure/goal-sweep/hunter_wake/probe_kit_v3.sh.
+Result: units 3061 passed, mechanic_scenarios 600 passed (host run at 129e4a6af; the only red was the new scenario, on its staging); final scenario + shared-runner run at 3848068a6: 8 passed. mypy gate, code health and import contracts clean at 129e4a6af; src unchanged since.
 
 ## Files Changed
 - src/engine/tactical_hold.py
@@ -93,7 +99,10 @@ Result: no pytest run (no host slot), 0 run. ast.parse ok; code health check rc 
 - docs/mechanics/02_combat_laws.md
 - docs/engine/kernel.md
 - docs/engine/contracts/tactical_contract.md
-- agent-working/tickets/inprogress/TCK-20261226-A-HUNTER-WHOSE-QUARRY-LEAVES-ITS-REACH-STANDS-IDLE-UNTIL-ITS-NEXT-TURN.md
+- agent-working/tickets/done/TCK-20261226-A-HUNTER-WHOSE-QUARRY-LEAVES-ITS-REACH-STANDS-IDLE-UNTIL-ITS-NEXT-TURN.md
+- agent-working/stored_artifacts/TCK-20261226-A-HUNTER-WHOSE-QUARRY-LEAVES-ITS-REACH-STANDS-IDLE-UNTIL-ITS-NEXT-TURN/plan.md
+- agent-working/stored_artifacts/TCK-20261226-A-HUNTER-WHOSE-QUARRY-LEAVES-ITS-REACH-STANDS-IDLE-UNTIL-ITS-NEXT-TURN/test_plan.md
+- agent-working/agent-monitoring/ (closure rows)
 
 ## Completion Summary
-The idle-strike wake now also fires on the tick after the held target walks out of reach, with unit rows, a kernel scenario (wolf and spider go on; a guard decides again) and doc text. Not verified by any test run.
+The idle-strike wake now also fires on the tick after the held target walks out of reach, so a hunter is not left standing until its brain turn. Unit rows, a kernel scenario (wolf and spider go on; a guard decides again) and doc text cover it, and the recorded host runs pass.
