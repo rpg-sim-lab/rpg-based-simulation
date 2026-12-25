@@ -1,7 +1,7 @@
 """TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED (divergence 2.272): an update that changes the movement mode of a body holding
 ENTITY_MOVE, and decides no task, ends the held move in the apply path. Left held, the task re-emits its old point over the new walk and the mode read by
-``tracked_move_kind`` no longer tracks, so neither the cadence wake nor the dead-target completion fires. A held move also owns the direction: the strategic
-pass's two town fallbacks stay quiet while one is held."""
+``tracked_move_kind`` no longer tracks, so neither the cadence wake nor the dead-target completion fires. A held move also owns the direction: the pass writes no walk
+of its own over one."""
 from __future__ import annotations
 
 import ast
