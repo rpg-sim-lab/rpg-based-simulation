@@ -14,6 +14,11 @@ tags: []
 
 `core/inventory.py`: one function does "remove, then carry the shortfall into the adds": remove `items_remove` from the start bag; what could not be taken, per item id, is subtracted from `items_add`. `apply_update` and `can_add_items_with_removals` both use it. `merge` and `taking` are unchanged.
 
-Result: item totals equal the parts applied in order, whatever side `merge` put first. A removal larger than bag plus adds takes what there is, as today.
+Result: item totals equal the parts applied in order, whatever side `merge` put first, **as long as every accepted removal was checked against goods held at that moment**. (A removal that came before the receipt and found nothing would, in order, leave the receipt whole; this rule shrinks it.) With several adds of one item, they shrink in the bag order of the adds, and an add that reaches zero is dropped. A removal larger than bag plus adds takes what there is, as today.
+
+## Who produces a removal (planner point 1)
+Checked against the running bag or stock: sale (`_shop_sell_result`, also the progression resolver's `broken_mug`), craft and blacksmith (`CRAFTING`), carried meal, corpse meal (against the corpse), shop buy (`_stock_now` counts staged stock), storage deposit (the depositor's running bag), estate (`taking`). `repair.py` removes a kit the start bag holds, with no resolver.
+
+**Not fully: `HOME_STORAGE` withdrawal** (`conservation.py`) checks the storage as the tick began and ignores what was already staged, so two withdrawals on one tick can both be accepted for one stock. The goods are doubled today, with or without this fix. Nothing in the game calls the withdrawal. Code waits for the planner's ruling.
 
 No new state or seam, no design-fit. No state hash or pin is expected to move (only an update whose removal the start bag cannot cover changes). Code after the goods branch is in main.

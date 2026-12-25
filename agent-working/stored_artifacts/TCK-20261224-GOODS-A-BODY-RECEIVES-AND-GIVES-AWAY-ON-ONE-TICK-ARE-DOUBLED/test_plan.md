@@ -17,3 +17,5 @@ tags: []
 - Removal larger than bag plus adds; gold unchanged by the new step.
 - The existing split-stack suite (its 3000 merged runs) and the goods tests.
 - Run: unit resource, engine, observability; architecture.
+- A storage that receives and gives one item on one tick (held_after, building stock and home storage all go through `apply_update`).
+- PR body: play cannot reach it; Watch line "nothing should change"; no hash or pin moved. It rides as its own commit in the decay-tick PR; if a hash or pin moves it gets its own PR.
