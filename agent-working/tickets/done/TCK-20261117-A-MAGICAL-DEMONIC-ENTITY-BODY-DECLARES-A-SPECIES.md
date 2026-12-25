@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P2
 audience: agent
 ticket_id: TCK-20261117-A-MAGICAL-DEMONIC-ENTITY-BODY-DECLARES-A-SPECIES
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A magical or demonic entity body declares a species, and `magical_demonic_entity` leaves the non-living allowlist
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -65,7 +65,24 @@ src/core/species.py, src/world/
 None yet.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261117-A-WORLD-BOSS-BODY-DECLARES-A-SPECIES, which carries what is left: the magical and demonic spawn writes a species id as `kind`, `magical_demonic_entity` leaves the allowlist, with tests with ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH on. Evidence for the merge: Same small declaration job as the world boss, both on switched-off spawn paths. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261117-A-MAGICAL-DEMONIC-ENTITY-BODY-DECLARES-A-SPECIES: merge into TCK-20261117-A-WORLD-BOSS-BODY-DECLARES-A-SPECIES
+```
