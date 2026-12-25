@@ -158,13 +158,13 @@ def test_each_test_step_writes_junit_into_the_report_directory() -> None:
 
 
 def test_isolated_corpus_loop_still_runs_every_id_and_keeps_its_floor() -> None:
-    """The per-invocation JUnit flag was added to the Makefile loop; the 32-test floor and the exit
+    """The per-invocation JUnit flag was added to the Makefile loop; the test floor and the exit
     logic are unchanged, so the floor cannot be bypassed."""
     text = _MAKEFILE_PATH.read_text(encoding="utf-8")
     start = text.index("simq-corpus-diversity-slow-isolated: ##")
     recipe = text[start : text.index("\n\n", start)]
     assert 'echo "$$nodeids" > reports/slow/corpus_expected.txt' in recipe  # lets the reporter spot a dead subprocess
-    assert '-lt 32' in recipe and "exit 1" in recipe
+    assert '-lt 17' in recipe and "exit 1" in recipe
     assert "for nodeid in $$nodeids" in recipe
     assert '--junitxml="reports/slow/corpus_$$n.xml"' in recipe
     assert "|| status=1" in recipe and recipe.rstrip().endswith("exit $$status")

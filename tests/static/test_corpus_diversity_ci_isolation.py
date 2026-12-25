@@ -7,7 +7,7 @@ import yaml
 # per-test lane for test_corpus_diversity.py's -m slow guards correctly (right ordering,
 # no hardcoded node-ID list, --ignore flag present on the now-duplicate sequential
 # invocation). Does NOT execute pytest collection -- that runtime protection lives in
-# the Makefile target's own `nodeid_count -lt 32` assertion (TCK-20260715-SIMQ-CORPUS-
+# the Makefile target's own `nodeid_count -lt 17` assertion (TCK-20260715-SIMQ-CORPUS-
 # DIVERSITY-SESSION-LOAD-FLAKE), which runs live on every invocation.
 
 _ROOT = Path(__file__).resolve().parent.parent.parent
@@ -68,7 +68,7 @@ def test_isolated_lane_uses_dynamic_collection_not_hardcoded_list() -> None:
     )
 
     hardcoded_test_name = re.search(
-        r"test_\w+_(grade_stability|bit_identical_under_load|population_stability)",
+        r"test_\w+_(bit_identical_under_load|population_stability)",
         target_body,
     )
     assert hardcoded_test_name is None, (

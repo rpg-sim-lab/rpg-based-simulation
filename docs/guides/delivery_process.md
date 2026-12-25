@@ -496,9 +496,9 @@ to this marker in CLAUDE.md's closure guidance is left for the owner to decide (
 
 ---
 
-### CI Failure Triage (read-only follow-up to an already-authorized push — no separate opt-in needed to check)
+### CI Failure Triage (read-only follow-up to a push — no opt-in needed to check)
 
-Checking CI status and diagnosing a failure is read-only — do it proactively once a push the user already authorized triggers a run, without asking again just to look. What the check finds determines the next step, which is bounded by `CLAUDE.md`'s Proactive Tool Use table (a fix still needs its own ticket/pipeline run; pushing that fix rides on the same standing push authorization already granted for the batch, not a fresh ask each time).
+Checking CI status and diagnosing a failure is read-only — do it proactively once a push triggers a run, without asking just to look. What the check finds determines the next step, which is bounded by `CLAUDE.md`'s Proactive Tool Use table (a fix still needs its own ticket/pipeline run; pushing that fix follows "Who may push" below: the planner checks the new commit, the owner is not asked).
 
 1. **An absent CI run is diagnosed differently from a failing one — check for absence first.** A `pull_request:`-triggered workflow (this repo's `test.yml`: `pull_request:` with no branch filter, `push:` restricted to `branches: [main]`) fires against the merge ref `refs/pull/N/merge`, which GitHub cannot compute while the PR is `CONFLICTING` — no run is created in any state, not a failing or pending one. This presents identically to a slow queue from the outside (PR open, commit pushed, checks area empty), so "no run yet" and "no run ever" are indistinguishable without checking directly. Confirmed real and recurring, not hypothetical (`TCK-20260915-CI-TRIAGE-HAS-NO-ABSENT-RUN-BRANCH`): three separate PRs in one batch, two diagnosed only in passing and never recorded.
    - Before assuming a missing run is a delivery/webhook problem, check `gh pr view <N> --json mergeable,headRefOid` and the workflow's own trigger block (`on:` in the relevant `.github/workflows/*.yml`). `CONFLICTING` plus a `pull_request:`-only trigger for that branch fully explains a `total_count: 0` from `gh api repos/{owner}/{repo}/actions/runs?head_sha=<sha>` — nothing else needs investigating. `tools/delivery/pr_status.py` automates this exact check and returns the `ABSENT` verdict with the cause attached.
@@ -522,9 +522,24 @@ Every workflow pins each `uses:` by its full 40-character commit SHA with a `# v
 
 The "Semgrep OSS" and code-health code-scanning check runs are advisory: their failure threshold is None (a repo setting the owner keeps), so a red result there is not a CI failure to triage. Suppress a Semgrep finding in the code with `# nosemgrep: <rule id>` plus a reason, never with a Security-tab dismissal; `security-scan.yml` drops in-source-suppressed results from the SARIF it uploads, because code scanning would otherwise still raise them as alerts.
 
-### PR Lifecycle (once the user has authorized landing a batch)
+### PR Lifecycle (from the planner-checked push to the merge)
 
 The steps above cover diagnosing a failure; this covers the surrounding push→PR→merge→sync cadence itself, since it isn't a `Workflow` and has no other home.
+
+**Who may push** (owner decision, #1093 8055495132, corrected on force pushes by #1093 8055557865; both hosts). A seat
+pushes its own feature branch and opens its PR without asking the owner, once its planner has checked the exact commit.
+Other pages cite this paragraph.
+
+- **What the planner checks,** on the full sha: it holds the right content, the related tests were run, and it holds no
+  secrets or private data, because the repository is public. The seat pushes that sha and nothing newer.
+- **Fix commits on an open PR** follow the same rule: each new commit is checked before it is pushed.
+- **A force push on the seat's own feature branch** follows it too: the planner checks the new commit first, and the push
+  uses `--force-with-lease`. Never on `main`, never on another seat's branch. A review of the replaced commits no longer
+  counts. A missing CI run is never a reason for one ("CI Failure Triage", step 1).
+- **Still the owner's:** every merge outside the no-game-code rule ("Who merges"), any push to `main`, and deleting a
+  remote branch.
+- **A push that a permission check refuses stays refused:** send the planner and the host lead one line, then stop. Never
+  route around it (#1093 7933612626).
 
 **PR size (owner rule, 2026-11-07).** Every PR delivers complete work and closes at least one completed ticket. Ticket
 filings and seat-ticket notes ride in the next implementation PR on that track, never in a PR of their
@@ -641,8 +656,8 @@ option changes a rule the owner set.
      and PATCH again, then re-check. Missing this step is exactly how PR #252 merged with a title
      reading "(1 ticket)" while its squash commit actually closed two, and how the `gh pr edit`
      no-op above was first caught.
-   Every PATCH here is an edit on an already-user-authorized PR — same no-attribution rule as
-   step 3, not a fresh authorization ask.
+   Every PATCH here edits a PR that is already open: same no-attribution rule as step 3, and nobody
+   is asked again.
 5. **Monitor CI** per the Triage steps above until every check is green or a failure is triaged and fixed.
 6. Report the PR link and CI status back to the user — landing the PR (merge) is their call, not something to do automatically once CI is green.
 6a. **Why `gh pr merge` refuses, and why the usual check misleads.** `main` is protected by a repository

@@ -152,7 +152,7 @@ counter were retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`
 
 `resolve_aoe_attack()`:
 - **Primary target:** full formula damage (Steps 1–5 above)
-- **Splash victims** (enemy faction, within radius, with LOS from target_pos): `splash_damage = attacker.combat.atk // 2`, minimum 1
+- **Splash victims** (enemy faction, within radius, with LOS from target_pos): `splash_damage = attacker.combat.atk // 2` struck against the victim's defence (ch02 section 6), minimum 1
 - **Friendly fire:** faction-matched entities are skipped entirely
 - **Rewards:** each kill pays the same kill XP as any other kill (`kill_xp`) and no coin
 
