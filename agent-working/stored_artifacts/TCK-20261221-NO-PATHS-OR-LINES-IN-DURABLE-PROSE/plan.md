@@ -24,6 +24,8 @@ New `tools/gate_checks/doc_line_references.py`, shaped like `historical_doc_edit
 - **No arguments:** count per doc, living docs with each reference and its place, the other two groups with counts only.
 - **`--base <ref>` (with `--head`, default HEAD):** only references a change adds, in living and RPG docs. Compare how often each reference text occurs in the doc at base and at head, and report the surplus, so moved or untouched text is silent. A new doc is all surplus.
 
+Built as planned, with one refinement: the "base" side of `--base` is the merge base of the base ref and head, so a reference the base branch removed after the branch point is not reported as added.
+
 ## 2. The rule text
 In `docs/guides/delivery_process.md`, "Docs as the review source", after the docs step: a paragraph of at most five lines. Durable docs name the mechanism id or the code symbol, never a line number; where code lives is held by `implemented_by` in the mechanism registry; records (dated reports, results, the behaviour-change log) keep theirs; the command with `--base origin/main` lists what a change adds, report-only. The planner writes the matching line in the doc-updater prompt; do not edit `.claude/`.
 

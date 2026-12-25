@@ -82,9 +82,24 @@ State the rule once, name symbols in place of line numbers in the living docs, a
 Revert the PR: docs text, one report-only script and its tests.
 
 ## Implementation Notes
+- Scan: `tools/gate_checks/doc_line_references.py`. `--base` compares from the merge base (plan.md, section 1). No gate, CI step, hook or close command reads it.
+- Acceptance criterion 1 is open on one half: `.claude/agents/doc-updater.md` is edited by the planner.
+- Claims the code or doc no longer supports (number dropped, sentence left as it was):
+  1. `docs/simulation_quality/current_state.md`: "`ActionIntentAdapter.execute()` ... has no production call site anywhere" and "no equivalent line exists for intent execution". `InformationIntentExecutionPhase.execute` calls it, `pipeline.py` runs the `information_intent_execution` phase (`ENABLE_INFORMATION_INTENT_EXECUTION`, default OFF), and `tactical_objective.py` calls it too.
+  2. `docs/agent-monitoring/schema.md`: "physical lines 22830–22908 (79 lines) are byte-for-byte identical ... to lines 23239–23317". In `2026-W36/tools.jsonl` the first row of that range has a `ts` that occurs once, so it has no identical copy at +409.
+  3. `docs/simulation_quality/quality_scoring_contract.md` section 7.6, World row: names `trauma_accumulation_broken` as a WORLD check; section 7.2.1 lists it as a deleted row.
+- Not caught by the scan's forms and left in place: `.gitignore:N` and `Makefile:N` references in `docs/guidelines/artifact_retention_classification.md` and `docs/guidelines/agent_working_environment.md`. `tests/docs/test_artifact_retention_classification_doc.py` asserts some of them as evidence tokens.
 
 ## Test Summary
+- Line references in living non-RPG docs: 49 in 10 docs before, 0 after (per doc in investigation.md). RPG 290 in 39 docs and records 191 in 4 docs, unchanged.
+- `tests/tools/test_doc_line_references.py`: 36 passed.
+- One light run of 28 files, 1127 passed and 1 xfailed: under `tests/tools`, `test_` + `doc_line_references`, `historical_doc_edits`, `agent_working_paths_guard`, `add_frontmatter_live`, `architecture_reviewer_design_fit`, `ci_no_code_skip`, `context_search_hook`, `current_run_sidecar_orchestrator`, `delivery_ci_lanes`, `delivery_ci_triage_classifier`, `delivery_pr_render`, `doc_staleness_check`, `done_checker_static`, `gate_cli`, `observability_skill_content`, `phase_prompts_gate_preconditions`, `post_close_check`, `query`, `record_run`, `retrieval_baseline_metrics`, `retrieval_events`, `session_card_citations`, `shadow_packet_call_site`, `simq_dev_skill_content`, `test_workflow_agent_prose`, `validate_frontmatter`, `workflow_meta_conformance`, `workflow_timestamp_capture`.
+- Not run: the `tests/docs` files that name an edited doc (`test_artifact_retention_classification_doc`, `test_ci_per_directory_steps_documented`, `test_ci_triage_absent_run_branch`, `test_subsystem_ownership_lifecycle_doc`); the light script takes `tests/tools` and `tests/static` only. ruff was not run.
 
 ## Files Changed
+- `tools/gate_checks/doc_line_references.py`, `tests/tools/test_doc_line_references.py` (new)
+- `docs/guides/delivery_process.md` (rule text)
+- The ten living docs listed in investigation.md
+- This ticket, plan.md, investigation.md
 
 ## Completion Summary
