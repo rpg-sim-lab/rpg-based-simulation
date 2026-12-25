@@ -31,7 +31,7 @@ NIGHT0 = doc([row("AGENCY", "B", 0.60), row("COMBAT", "C", 0.50)], "n0")
 
 def test_grade_beyond_band_is_a_pin_move_and_new_against_last_night():
     res = run(doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)
-    assert [c["pillar"] for c in res["new"]] == ["AGENCY"] and res["red"]
+    assert [c["pillar"] for c in res["new"]] == ["AGENCY"] and not res["red"]
 
 
 def test_score_exactly_at_tolerance_is_not_a_move():
@@ -47,8 +47,8 @@ def test_score_just_above_tolerance_is_a_move():
 
 def test_any_letter_change_against_last_night_is_new_even_inside_the_pins():
     res = run(doc([row("AGENCY", "A", 0.60), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)  # B -> A is inside the +-1 band
-    assert [(c["kind"]) for c in res["new"]] == ["drift"] and res["red"]
-    assert list(sn.tracked_state(res)) == [f"{KEY}/AGENCY/drift"]  # a red night is never silent: the drift is tracked, so the issue posts it
+    assert [(c["kind"]) for c in res["new"]] == ["drift"] and not res["red"]
+    assert not sn.tracked_state(res)  # a move is listed, never tracked
 
 
 def test_status_flip_has_its_own_section():
@@ -78,7 +78,7 @@ def test_move_back_into_the_pins_is_improved_not_a_regression():
 
 def test_no_previous_rows_reports_against_the_pins_only_and_is_not_new():
     res = run(doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1"), None)
-    assert [c["pillar"] for c in res["pins_only"]] == ["AGENCY"] and not res["new"] and not res["red"] and not res["baseline"]
+    assert [c["pillar"] for c in res["pins_only"]] == ["AGENCY"] and not res["new"] and res["red"] and not res["baseline"]
     assert "No baseline tonight" in sn.render_report(res, [])
 
 
@@ -105,10 +105,11 @@ def test_a_failed_key_makes_the_night_red():
     assert res["red"] and res["failures"]
 
 
-def test_green_on_known_only_red_on_new():
+def test_a_new_move_and_a_known_one_are_both_listed_and_green():
     out = doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1")
     assert not run(doc(out["rows"], "n2"), out)["red"]
-    assert run(out, NIGHT0)["red"]
+    res = run(out, NIGHT0)
+    assert res["new"] and not res["red"]
 
 
 def test_plan_shards_cover_every_anchor_key_once():
@@ -219,4 +220,85 @@ def test_a_key_without_a_pin_last_night_is_no_baseline_tonight():
 
 def test_the_injected_demo_move_skips_a_row_without_a_pin():
     moved = sn.inject_move(doc([long_row("AGENCY", "B", 0.6), row("AGENCY", "B", 0.6)]))
-    assert [r["grade"] for r in moved["rows"]] == ["B", "F"]
+    assert [r["grade"] for r in moved["rows"]] == ["B", None]
+
+
+# --- red only for a dramatic change (TCK-20261225-THE-SIMQ-NIGHTLY-GOES-RED-ONLY-FOR-A-DRAMATIC-CHANGE-OR-A-FAILED-RUN) ----------------------------------
+
+
+def _night(grades, sha="n"):
+    """One AGENCY row per letter, each on its own pinned key; ``-`` is no data."""
+    rows = []
+    for i, grade in enumerate(grades):
+        key = f"w_seed{i}_200t"
+        rows.append(row("AGENCY", grade, 0.6, key=key) if grade != "-" else
+                    {"key": key, "pillar": "AGENCY", "status": "no-data", "grade": None, "score": None, "min_events": 3, "events": 1})
+    return doc(rows, sha)
+
+
+def _judge(before, now, failed=()):
+    anchors = {f"w_seed{i}_200t": {"AGENCY": {"grade": "B", "score": 0.6}} for i in range(len(before))}
+    last = _night(before, "n0")
+    last["failures"] = [{"key": k, "reason": "rc=1"} for k in failed]
+    return sn.compare(anchors, _night(now, "n1"), last)
+
+
+@pytest.mark.parametrize("before, now, fired", [
+    ("B" * 10, "-" * 4 + "B" * 6, []),                          # just under half lost
+    ("B" * 10, "-" * 5 + "B" * 5, [("data-lost", 5, 10)]),      # exactly half
+    ("B" * 11, "-" * 5 + "B" * 6, []),
+    ("B" * 11, "-" * 6 + "B" * 5, [("data-lost", 6, 11)]),
+    ("B" * 9, "-" * 8 + "B", []),                               # fewer than 10 had data: all of them must have lost it
+    ("B" * 9, "-" * 9, [("data-lost", 9, 9)]),
+    ("B" * 9 + "-", "-" * 9 + "-", [("data-lost", 9, 9)]),      # a run without data before is not counted
+    ("B" * 10, "A" * 4 + "B" * 6, []),
+    ("B" * 10, "A" * 5 + "B" * 5, [("grade-up", 5, 10)]),
+    ("B" * 10, "C" * 4 + "B" * 6, []),
+    ("B" * 10, "C" * 3 + "D" * 2 + "B" * 5, [("grade-down", 5, 10)]),
+    ("B" * 9, "C" * 9, []),                                     # grades need 10 runs
+    ("B" * 10, "A" * 4 + "C" * 4 + "B" * 2, []),                # half moved, but not in one direction
+])
+def test_the_rule_at_its_limits(before, now, fired):
+    res = _judge(before, now)
+    assert [(d["rule"], d["count"], d["of"]) for d in res["dramatic"]] == fired
+    assert res["red"] == bool(fired)
+
+
+def test_many_moves_under_the_limits_stay_green_and_listed():
+    res = _judge("B" * 10 + "-" * 3, "A" * 4 + "C" * 4 + "-" * 2 + "BBB")
+    assert not res["red"] and len(res["new"]) == 8 and len(res["status_flips"]) == 5
+    text = sn.render_report(res, [])
+    assert "**GREEN**" in text and "raise no alarm" in text and "NEW moves against last night (8)" in text
+
+
+def test_the_report_starts_with_the_reason_and_the_issue_tracks_it():
+    res = _judge("B" * 10, "C" * 10)
+    text = sn.render_report(res, [])
+    assert text.index("AGENCY: grade-down, 10 of 10 runs") < text.index("raise no alarm")
+    assert sn.tracked_state(res) == {"AGENCY/(all keys)/grade-down": "10 of 10 runs"}
+
+
+def test_a_key_that_failed_last_night_is_not_counted():
+    res = _judge("B" * 10, "C" * 5 + "B" * 5, failed=["w_seed0_200t"])
+    assert not res["dramatic"] and not res["red"]
+
+
+def test_no_earlier_night_is_red_with_its_own_reason_and_still_becomes_the_next_baseline():
+    res = sn.compare({KEY: PIN}, NIGHT0, None)
+    assert res["red"] and not res["baseline_failed"]  # the rows upload is held back only by a failed lookup
+    assert "no earlier night to compare with: nothing was compared" in sn.render_report(res, [])
+    assert sn.tracked_state(res) == {"baseline/(all)/no-earlier-night": "no earlier night to compare with"}
+    workflow = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "simq-nightly.yml").read_text(encoding="utf-8")
+    assert "if: ${{ always() && github.event_name == 'schedule' && steps.baseline.outputs.failed != 'true' }}" in workflow
+
+
+def test_a_failed_run_without_a_pin_stays_green():
+    assert not run(doc(NIGHT0["rows"], "n1", [{"key": LONG, "reason": "rc=1", "unpinned": True}]), NIGHT0)["red"]
+
+
+@pytest.mark.parametrize("runs", [1, 9, 10, 24])
+def test_the_injected_demo_fires_the_rule(runs):
+    night = _night("B" * runs, "n1")
+    anchors = {r["key"]: {"AGENCY": {"grade": "B", "score": 0.6}} for r in night["rows"]}
+    res = sn.compare(anchors, sn.inject_move(night), _night("B" * runs, "n0"))
+    assert res["red"] and [(d["rule"], d["count"]) for d in res["dramatic"]] == [("data-lost", runs)]

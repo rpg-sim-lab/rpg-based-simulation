@@ -1,8 +1,11 @@
-"""SimQ nightly: run every anchored key at k0, judge it against the pins and against last night, name the merges behind a move.
+"""SimQ nightly: run every anchored key at k0, list its moves against the pins and last night, go red for a dramatic change or a failed run.
 
 TCK-20261220-SIMQ-RUNS-EVERY-ANCHOR-NIGHTLY-ON-MAIN-AND-NAMES-THE-MERGES-BEHIND-A-MOVE. The judgement against the pins is ``simq_pillar_compare.compare_pillar``
 (the rule the pytest anchor tests use), so the two can never disagree about what a pin move is. Against last night a pillar moved when its grade letter
-changes, its status flips, or its score moves by more than max(0.05, 20% of last night's score). ``compare``/``report``/``plan``/``merge-range`` import
+changes, its status flips, or its score moves by more than max(0.05, 20% of last night's score). Moves are listed and raise no alarm: the night is red only
+when ``dramatic_changes`` fires (a whole pillar, over all pinned keys that ran both nights), a pinned run failed, or there is no earlier night to compare with (the baseline lookup failed, or it found none; a night that found none
+still uploads its rows, so the next night has one)
+(TCK-20261225-THE-SIMQ-NIGHTLY-GOES-RED-ONLY-FOR-A-DRAMATIC-CHANGE-OR-A-FAILED-RUN). ``compare``/``report``/``plan``/``merge-range`` import
 nothing from src; only ``run`` and ``confirm`` start simulations (fresh subprocess per key).
 
 Rows document: ``{"sha": str, "rows": [{key, pillar, status, grade, score, min_events, events}], "failures": [{key, reason}]}``.
@@ -38,13 +41,19 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.test_architecture.simq_pillar_compare import (  # noqa: E402
-    NO_DATA, OK, SCORE_ABS_FLOOR, SCORE_REL_PCT, Pillar, anchor_grade_label, compare_pillar, parse_anchor, parse_report_pillar,
+    GRADE_ORDER, NO_DATA, OK, SCORE_ABS_FLOOR, SCORE_REL_PCT, Pillar, anchor_grade_label, compare_pillar, parse_anchor, parse_report_pillar,
 )
 
 ANCHORS = Path("tests/simulation_quality/fixtures/grade_anchors.json")
 SPREAD_OFFSETS = tuple(range(1, 9))  # confirm: anchor seed + k, as the re-anchor spread kit
 MERGE_SCOPE = ("src/", "data/", "config/simulation_quality/")
 OWN_CAUSE = ("src/simulation_quality/", "tests/simulation_quality/fixtures/grade_anchors.json", "tests/simulation_quality/fixtures/at_the_line_cells.json")
+
+# owner #1093 8052442722: a pillar is a dramatic change when this share of its runs lost data, or moved a grade the same way, counted over this many runs or more.
+DRAMATIC_SHARE = 0.5
+DRAMATIC_MIN_RUNS = 10
+
+NO_EARLIER_NIGHT = "no earlier night to compare with"
 
 Cell = Tuple[str, str]
 
@@ -170,12 +179,34 @@ def _by_cell(doc: Optional[Mapping[str, Any]]) -> Dict[Cell, Pillar]:
     return {(r["key"], r["pillar"]): _row_pillar(r) for r in doc["rows"] if not r.get("unpinned")}
 
 
+def dramatic_changes(now: Mapping[Cell, Pillar], before: Mapping[Cell, Pillar], keys: Sequence[str]) -> List[Dict[str, Any]]:
+    """Per pillar, over ``keys`` (pinned, run on both nights): ``data-lost`` among the runs that had data (all of them when fewer than
+    ``DRAMATIC_MIN_RUNS`` had any), ``grade-up``/``grade-down`` among the runs with data both nights (only from ``DRAMATIC_MIN_RUNS`` runs)."""
+    ran = set(keys)
+    pairs: Dict[str, List[Tuple[Pillar, Pillar]]] = {}
+    for cell, prev in before.items():
+        if cell[0] in ran and cell in now and prev.status == OK:
+            pairs.setdefault(cell[1], []).append((prev, now[cell]))
+    found: List[Dict[str, Any]] = []
+    for pillar, had in sorted(pairs.items()):
+        lost = sum(live.status != OK for _, live in had)
+        if lost >= (DRAMATIC_SHARE * len(had) if len(had) >= DRAMATIC_MIN_RUNS else len(had)):
+            found.append({"pillar": pillar, "rule": "data-lost", "count": lost, "of": len(had)})
+        steps = [GRADE_ORDER.index(live.grade) - GRADE_ORDER.index(prev.grade) for prev, live in had if live.status == OK]
+        if len(steps) >= DRAMATIC_MIN_RUNS:
+            for rule, count in (("grade-up", sum(s > 0 for s in steps)), ("grade-down", sum(s < 0 for s in steps))):
+                if count >= DRAMATIC_SHARE * len(steps):
+                    found.append({"pillar": pillar, "rule": rule, "count": count, "of": len(steps)})
+    return found
+
+
 def _cell(key: str, pillar: str, kind: str, detail: str) -> Dict[str, str]:
     return {"key": key, "pillar": pillar, "kind": kind, "detail": detail, "id": f"{key}/{pillar}/{kind}"}
 
 
 def compare(anchors: Mapping[str, Any], tonight: Mapping[str, Any], previous: Optional[Mapping[str, Any]], baseline_failure: Optional[str] = None) -> Dict[str, Any]:
     """Classify every anchored (key, pillar). New and improved are moves against last night; known is out of the pins both nights with no move between.
+    The moves are a listing: ``red`` comes only from ``dramatic_changes``, a failed pinned run and no earlier night (``previous`` is ``None``).
 
     ``baseline_failure`` (the baseline lookup failed, which is not the same as there being none) makes the night red as a run failure ``baseline``."""
     now, before = _by_cell(tonight), _by_cell(previous)
@@ -220,7 +251,10 @@ def compare(anchors: Mapping[str, Any], tonight: Mapping[str, Any], previous: Op
                 result["new"].append(_cell(key, pillar, verdict.code, detail))
             elif out_of_pins:
                 result["known"].append(_cell(key, pillar, verdict.code, detail))
-    result["red"] = bool(result["new"] or result["status_flips"] or result["failures"])
+    ran_before = {f["key"] for f in previous["failures"]} if previous else set()
+    ran = [k for k in anchor_keys(anchors) if k not in failed and k not in ran_before]
+    result["dramatic"] = dramatic_changes(now, before, ran)
+    result["red"] = bool(result["dramatic"] or result["failures"] or previous is None)
     long = long_summary(tonight)
     if long:
         result["long"] = long
@@ -247,11 +281,10 @@ def _show(p: Pillar) -> str:
 
 
 def tracked_state(result: Mapping[str, Any]) -> Dict[str, str]:
-    """What the rolling issue follows: every pillar out of its pins (new, known, against the pins only, no baseline row) every NEW drift inside the pins, every status flip and every run failure, as ``key/pillar/kind`` (``key/(all)/failure`` for a failed key).
-
-    A drift is tracked so a red night is never silent; the next night it is neither new nor known, so it leaves the set and the issue says RESOLVED."""
-    cells = result["new"] + result["known"] + result["pins_only"] + result["no_baseline_row"] + result["status_flips"]
-    tracked = {c["id"]: c["detail"] for c in cells}
+    """What the rolling issue follows: the reasons for a red night, as ``pillar/(all keys)/rule`` and ``key/(all)/failure``. A move is not tracked."""
+    tracked = {f"{d['pillar']}/(all keys)/{d['rule']}": f"{d['count']} of {d['of']} runs" for d in result["dramatic"]}
+    if not result["baseline"] and not result["baseline_failed"]:
+        tracked["baseline/(all)/no-earlier-night"] = NO_EARLIER_NIGHT
     tracked.update({f"{f['key']}/(all)/failure": f["reason"] for f in result["failures"]})  # one id per key, so a key that keeps failing posts once
     return tracked
 
@@ -305,18 +338,22 @@ def render_report(result: Mapping[str, Any], merges: Sequence[Mapping[str, Any]]
         lines += ["**No baseline tonight** (first night, or the previous artifact is missing or expired): every out-of-pins pillar is listed against the pins only; nothing is NEW.", ""]
     else:
         lines += [f"Baseline: the previous scheduled run, head `{result['previous_sha']}`.", ""]
-    lines += [f"**{'RED' if result['red'] else 'GREEN'}**: {len(result['new'])} NEW, {len(result['status_flips'])} status flip(s), {len(result['failures'])} run failure(s), "
-              f"{len(result['known'])} KNOWN, {len(result['improved'])} improved.", ""]
+    reasons = [f"- {d['pillar']}: {d['rule']}, {d['count']} of {d['of']} runs" for d in result["dramatic"]]
+    reasons += [f"- {len(result['failures'])} run failure(s), listed below"] if result["failures"] else []
+    reasons += [f"- {NO_EARLIER_NIGHT}: nothing was compared"] if not result["baseline"] and not result.get("baseline_failed") else []
+    lines += ["**RED**, because:", "", *reasons, ""] if result["red"] else ["**GREEN**: no dramatic change and no failed run.", ""]
     lines += _section("Run failures", [{"key": f["key"], "pillar": "(all)", "kind": "failure", "detail": f["reason"]} for f in result["failures"]])
+    lines += _long_section(result.get("long"))
+    lines += ["## Moves: listed only, they raise no alarm", "",
+              f"{len(result['new'])} NEW, {len(result['status_flips'])} status flip(s), {len(result['known'])} KNOWN, {len(result['improved'])} improved.", ""]
     lines += _section("NEW moves against last night", result["new"])
     lines += _section("Status flips (scored <-> no-data) against last night", result["status_flips"])
     lines += _section("Improved: back inside the pins (not a regression)", result["improved"])
     lines += _section("KNOWN: outside the pins both nights, no move between", result["known"])
     lines += _section("Against the pins only (no baseline tonight)", result["pins_only"])
     lines += _section("No baseline row for this pillar (judged against the pins only, never a move)", result["no_baseline_row"])
-    lines += _long_section(result.get("long"))
     if result["new"] or result["improved"] or result["status_flips"]:
-        lines += ["### Merges on main since the previous night that touch src/, data/ or config/simulation_quality/", ""]
+        lines += ["### Merges on main since the previous night that touch src/, data/ or config/simulation_quality/ (listed only, no alarm)", ""]
         lines += [f"- `{m['sha'][:10]}` {m['subject']}" + ("  **touches a scorer or the anchors: its own cause**" if m["own_cause"] else "") for m in merges] or ["- none"]
         lines.append("")
     return "\n".join(lines)
@@ -329,17 +366,17 @@ ISSUE_MARKER = "<!-- simq-nightly-tracker -->"
 
 
 def issue_title(count: int) -> str:
-    return f"SimQ nightly: {count} pillar(s) outside their pins on main"
+    return f"SimQ nightly: {count} reason(s) for a red night on main"
 
 
 def post_issue(client, result: Mapping[str, Any], run_id: str, repo: str) -> str:
-    """Scheduled runs on main only: the generic rolling-issue core with the out-of-pins cells as the tracked set (the same move next night posts nothing)."""
+    """Scheduled runs on main only: the generic rolling-issue core with the reasons for a red night as the tracked set (a green night closes the issue)."""
     from tools.test_architecture.rpg_gate_issue import run_tracker
 
     tracked = tracked_state(result)
     body = "\n".join([
         ISSUE_MARKER,
-        f"Latest scheduled run: [{run_id}](https://github.com/{repo}/actions/runs/{run_id}), head `{result['sha']}`. Advisory. Tracked: every pillar outside its pins.",
+        f"Latest scheduled run: [{run_id}](https://github.com/{repo}/actions/runs/{run_id}), head `{result['sha']}`. Advisory. Tracked: every reason for a red night.",
         "", render_report(result, []), "```json", json.dumps({"tracked": tracked}, sort_keys=True, indent=2), "```",
     ])
     return run_tracker(client, tracked, body, run_id, result["sha"], label=ISSUE_LABEL, marker=ISSUE_MARKER, title_fn=issue_title)
@@ -392,7 +429,7 @@ def fetch_baseline(out: Path, exclude_run_id: str, gh=_gh) -> Tuple[str, str]:
     """``(kind, message)``: ``ok`` (rows written to ``out``), ``none`` (no earlier scheduled run has an unexpired rows artifact: a new baseline starts) or ``failed``.
 
     A lookup that fails (API error, an artifact that is listed but will not download) is ``failed``, never ``none``: judging that night against the pins only would
-    make it green and upload rows that the next night then trusts, so a real move would never be NEW (testing-planner B5). Never raises."""
+    upload rows that the next night then trusts, so a real move would never be NEW (testing-planner B5). Never raises."""
     try:
         runs = json.loads(gh(["run", "list", "--workflow", "simq-nightly.yml", "--branch", "main", "--event", "schedule", "--status", "completed", "--limit", "20",
                               "--json", "databaseId,event,status,conclusion,headSha"]))
@@ -417,11 +454,14 @@ def fetch_baseline(out: Path, exclude_run_id: str, gh=_gh) -> Tuple[str, str]:
 
 
 def inject_move(doc: Dict[str, Any]) -> Dict[str, Any]:
-    """The red-demo fixture of a dispatch: the first scored pillar of the first key jumps to the far end of the grade order."""
-    for r in doc["rows"]:
-        if r["status"] == OK and not r.get("unpinned"):
-            r["grade"], r["score"] = ("F", 0.0) if r["grade"] != "F" else ("S", 1.0)
-            break
+    """The red-demo fixture of a dispatch: the pillar with the most scored pinned rows loses its data in all of them, so ``data-lost`` fires."""
+    scored = [r for r in doc["rows"] if r["status"] == OK and not r.get("unpinned")]
+    if scored:
+        names = [r["pillar"] for r in scored]
+        pillar = max(sorted(set(names)), key=names.count)
+        for r in scored:
+            if r["pillar"] == pillar:
+                r.update(status=NO_DATA, grade=None, score=None, min_events=(r.get("events") or 0) + 1)
     return doc
 
 
@@ -479,7 +519,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     elif args.cmd == "post":
         from tools.test_architecture.slow_regression_report import GhClient
 
-        print(post_issue(GhClient(args.repo, ISSUE_LABEL, "SimQ nightly: pillars outside their pins"), json.loads(Path(args.result).read_text(encoding="utf-8")), args.run_id, args.repo))
+        print(post_issue(GhClient(args.repo, ISSUE_LABEL, "SimQ nightly: reasons for a red night"), json.loads(Path(args.result).read_text(encoding="utf-8")), args.run_id, args.repo))
     elif args.cmd == "baseline":
         kind, message = fetch_baseline(Path(args.out), args.exclude_run_id)
         print(message)
