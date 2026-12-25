@@ -63,16 +63,17 @@ def decay_triggers_phase(phase_name: str, state: AuthoritativeState) -> bool:
 
 def leave_decayed_goods(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
     """`update` with the coin and the items of each corpse that decays this tick left on the ground at its tile (raw meat leaves through the MEAT_DECAYED event,
-    written with the decay itself). Run it once a tick, after the transfers resolved: a body that an accepted loot or meal touched is not included. What was
-    taken has its new owner, and what was left went back into the world as a smaller body, which leaves its goods when that one decays."""
-    kept = _bodies_a_transfer_touched(update) | {c.id for c in update.corpses_add_or_update}
+    written with the decay itself). Run it once a tick, after the transfers resolved: a body an accepted loot or meal shrank leaves what those left of it, and
+    one they took whole leaves nothing."""
+    shrunk = {c.id: c for c in update.corpses_add_or_update}
+    taken_whole = _bodies_a_transfer_touched(update) - set(shrunk)
     next_item_id = first_item_id = max(state.next_item_instance_id, update.next_item_instance_id_set or 0)
     ground: List[GroundItemState] = []
     for corpse_id in sorted(state.corpses):
         corpse = state.corpses[corpse_id]
-        if corpse_id in kept or not decays_this_tick(corpse, state.tick):
+        if corpse_id in taken_whole or not decays_this_tick(corpse, state.tick):
             continue
-        remains = corpse_remains(corpse, state.tick, next_item_id)
+        remains = corpse_remains(shrunk.get(corpse_id, corpse), state.tick, next_item_id)
         next_item_id = remains.next_item_id
         # The purse last: a body acts on the last thing left on a tile, and coin always fits, so an item it cannot carry does not keep it from the coin.
         ground.extend([*remains.ground_items, *([remains.purse] if remains.purse is not None else [])])
