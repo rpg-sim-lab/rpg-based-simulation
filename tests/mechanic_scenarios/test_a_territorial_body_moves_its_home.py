@@ -1,0 +1,214 @@
+"""A territorial body's land through the real kernel (Bible 04 section 15): a hunt off the land is not broken off, a home moves only when the land stopped feeding the body and never
+into a settlement, a refused meal writes nothing, a moved home survives a save, danger on the rounds is answered, and a newborn walks its own rounds.
+
+The bodies are wolves of the compiled world, on calm land with no building and no resource node; each arm differs from its control in one thing.
+"""
+from __future__ import annotations
+
+import pickle
+from dataclasses import replace
+
+import pytest
+
+from src.content.perception_settings import perception_settings
+from src.core.calendar import TICKS_PER_DAY
+from src.core.models.inventory import ItemStack
+from src.core.models.world_records import CorpseState
+from src.core.pregnancy import PregnancyState
+from src.core.species import species_of
+from src.core.strategic import GoalKind
+from src.domains.world_emergence.schema import WorldEventCategory
+from src.engine.checkpoint import CanonicalStateHasher
+from src.engine.known_places import is_settlement
+from src.engine.own_land import is_on_own_land, land_of
+from src.engine.spatial_query import SpatialQueryService
+from src.systems.lifecycle_systems.genetics import GeneticsSystem
+from tests.helpers.clock import DAWN_WORLD_TIME
+from tests.helpers.scenario import compile_world, run_scenario
+
+pytestmark = [pytest.mark.domain("world"), pytest.mark.level("mechanic_scenario")]
+
+WORLD, SEED = "frontier_living_world", 42
+HUNGRY, MEAT = 85.0, "raw_meat"
+CARCASS_ID, DEAD_ID = 1_000_000, 999_999
+MEAL_WINDOW = 80
+
+
+def _wolves(state):
+    return [e for e in sorted(state.entities.values(), key=lambda e: e.id) if species_of(e) == "wolf"]
+
+
+def _bare(state, *bodies):
+    """The world with only ``bodies``, on calm land with nothing to eat and nothing lying about."""
+    calm = {region_id: replace(region, hazard_level=0.0) for region_id, region in state.regions.items()}
+    return replace(state, entities={b.id: b for b in bodies}, buildings={}, building_tiles={}, resource_nodes={}, ground_items={}, corpses={},
+                   regions=calm, world_time=DAWN_WORLD_TIME)
+
+
+def _put(body, position, *, hunger=0.0, fed_tick=None, items=()):
+    navigation = replace(body.navigation, position=position, target=None, home_fed_tick=body.navigation.home_fed_tick if fed_tick is None else fed_tick)
+    return replace(body, navigation=navigation, biological=replace(body.biological, hunger=hunger),
+                   inventory=replace(body.inventory, items=[ItemStack(item_id, 2) for item_id in items]))
+
+
+def _away(body, state):
+    """A tile two radii from home, toward the middle of the map, that is not in a settlement."""
+    (hx, hy), radius = land_of(body)
+    xs = [e.navigation.position[0] for e in state.entities.values()]
+    return (hx + (2.0 * radius if hx < sum(xs) / len(xs) else -2.0 * radius), hy)
+
+
+def _a_settlement_tile(state, home, radius):
+    settings = perception_settings()
+    for dx in range(0, 200, 2):
+        for dy in range(0, 200, 2):
+            tile = (float(dx), float(dy))
+            region = SpatialQueryService.get_region_at(state, tile)
+            if region is not None and is_settlement(region, settings) and abs(dx - home[0]) + abs(dy - home[1]) > radius:
+                return tile
+    raise AssertionError("no settlement tile off the land")
+
+
+def _meal_scene(*, source, days_unfed, settlement=False, food=MEAT):
+    """A hungry wolf off its land beside its one meal: a carcass, or meat (or ``food``) it carries."""
+    world = compile_world(WORLD, SEED)
+    wolf = _wolves(world)[0]
+    home, radius = land_of(wolf)
+    spot = _a_settlement_tile(world, home, radius) if settlement else _away(wolf, world)
+    wolf = _put(wolf, spot, hunger=HUNGRY, fed_tick=world.tick - days_unfed * TICKS_PER_DAY, items=(food,) if source == "carried" else ())
+    state = _bare(world, wolf)
+    if source == "carcass":
+        carcass = CorpseState(id=CARCASS_ID, original_entity_id=DEAD_ID, position=(spot[0] + 1.0, spot[1]), items=[ItemStack(MEAT, 2)], decay_tick=state.tick + 4 * MEAL_WINDOW)
+        state = replace(state, corpses={CARCASS_ID: carcass})
+    return state, wolf.id, home
+
+
+def _run_meal(state, body_id, ticks=MEAL_WINDOW):
+    def read(s):
+        return [e for e in s.recent_world_events if e.category == WorldEventCategory.HOME_MOVED and e.subject == str(body_id)]
+
+    return run_scenario(state, ticks=ticks, seed=SEED, observe=lambda s: s.entities[body_id], trace=read)
+
+
+def _ate(run):
+    return run.observed.biological.hunger < HUNGRY
+
+
+@pytest.mark.parametrize("source", ["carcass", "carried"])
+def test_a_meal_off_land_that_stopped_feeding_moves_the_home_and_one_that_still_feeds_does_not(source):
+    state, body_id, home = _meal_scene(source=source, days_unfed=3)
+    moved = _run_meal(state, body_id)
+    assert _ate(moved)
+    body = moved.observed
+    assert body.navigation.home_position != home and is_on_own_land(body, body.navigation.position)
+    assert any(moved.trace), "the move is a world event"
+
+    fed_state, fed_id, fed_home = _meal_scene(source=source, days_unfed=1)
+    fed = _run_meal(fed_state, fed_id)
+    assert _ate(fed) and fed.observed.navigation.home_position == fed_home and not any(fed.trace)
+
+
+def test_a_meal_in_a_settlement_moves_no_home():
+    state, body_id, home = _meal_scene(source="carried", days_unfed=3, settlement=True)
+    run = _run_meal(state, body_id)
+    assert _ate(run), "the meal happened, so the settlement is what kept the home"
+    assert run.observed.navigation.home_position == home and not any(run.trace)
+
+
+def test_food_a_wolf_cannot_eat_writes_nothing():
+    state, body_id, home = _meal_scene(source="carried", days_unfed=3, food="wild_berries")
+    fed_tick = state.entities[body_id].navigation.home_fed_tick
+    run = _run_meal(state, body_id)
+    assert not _ate(run)
+    assert (run.observed.navigation.home_position, run.observed.navigation.home_fed_tick) == (home, fed_tick)
+
+
+def test_a_moved_home_keeps_what_the_body_knew_and_survives_a_save():
+    state, body_id, home = _meal_scene(source="carried", days_unfed=3)
+    knew = set(state.entities[body_id].cognition.memory.spatial.known_places)
+    run = _run_meal(state, body_id)
+    body = run.observed
+    assert body.navigation.home_position != home
+    assert knew and knew <= set(body.cognition.memory.spatial.known_places), "a move forgets no place"
+
+    restored = pickle.loads(pickle.dumps(run.final_state, protocol=pickle.HIGHEST_PROTOCOL))
+    assert CanonicalStateHasher.get_hash(restored) == CanonicalStateHasher.get_hash(run.final_state)
+    again = run_scenario(restored, ticks=40, seed=SEED, observe=lambda s: s.entities[body_id].navigation)
+    assert again.observed.home_position == body.navigation.home_position
+
+
+def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten():
+    def scene(hunger):
+        world = compile_world(WORLD, SEED)
+        wolf = _wolves(world)[0]
+        prey = next(e for e in sorted(world.entities.values(), key=lambda e: e.id) if species_of(e) == "goblin")
+        spot = _away(wolf, world)
+        wolf = _put(wolf, spot, hunger=hunger, fed_tick=world.tick)
+        prey = replace(prey, navigation=replace(prey.navigation, position=(spot[0] + 1.0, spot[1]), target=None), combat=replace(prey.combat, hp=5, max_hp=5))
+        return _bare(world, wolf, prey), wolf.id, spot
+
+    def walk(state, body_id):
+        def read(s):
+            body = s.entities[body_id]
+            project = body.strategic.projects.get(body.strategic.current_project_id or "")
+            return (body.biological.hunger, None if project is None else project.kind)
+
+        return run_scenario(state, ticks=MEAL_WINDOW, seed=SEED, observe=lambda s: s.entities[body_id], trace=read).trace
+
+    state, body_id, _spot = scene(HUNGRY)
+    trace = walk(state, body_id)
+    fed_at = next((i for i, (hunger, _) in enumerate(trace) if hunger < HUNGRY - 5.0), None)
+    assert fed_at is not None, "the hunt ended in a meal"
+    assert GoalKind.OWN_LAND not in [kind for _, kind in trace[:fed_at]]
+
+    sated, sated_id, _spot = scene(0.0)
+    assert GoalKind.OWN_LAND in [kind for _, kind in walk(sated, sated_id)]   # the control: a fed one is called back at once
+
+
+def test_danger_on_the_rounds_is_answered():
+    def scene(with_enemy):
+        world = compile_world(WORLD, SEED)
+        wolf = _wolves(world)[0]
+        spot = _away(wolf, world)
+        wolf = _put(wolf, spot, fed_tick=world.tick)
+        enemy = max((e for e in world.entities.values() if species_of(e) == "orc"), key=lambda e: (e.combat.hp, -e.id))
+        enemy = replace(enemy, navigation=replace(enemy.navigation, position=(spot[0] + 1.0, spot[1]), target=None))
+        return _bare(world, *([wolf, enemy] if with_enemy else [wolf])), wolf.id
+
+    def kinds(with_enemy):
+        state, body_id = scene(with_enemy)
+
+        def read(s):
+            body = s.entities[body_id]
+            project = body.strategic.projects.get(body.strategic.current_project_id or "")
+            return (None if project is None else project.kind, body.task.payload.get("action"))
+
+        return run_scenario(state, ticks=40, seed=SEED, observe=lambda s: None, trace=read).trace
+
+    threatened = kinds(True)
+    assert any(kind == GoalKind.COMBAT_RETREAT or action == "ATTACK" for kind, action in threatened), threatened
+    calm = kinds(False)
+    assert any(kind == GoalKind.OWN_LAND for kind, _ in calm)
+    assert not any(kind == GoalKind.COMBAT_RETREAT or action == "ATTACK" for kind, action in calm)
+
+
+def test_a_newborn_wolf_walks_the_rounds_of_its_family_land():
+    world = compile_world(WORLD, SEED)
+    mother, father = _wolves(world)[:2]
+    pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=world.tick, due_tick=world.tick + 1, litter_size=1,
+                               father_genetic_profile=GeneticsSystem.generate_profile_from_seed(father.id))
+    mother = replace(mother, lifecycle=replace(mother.lifecycle, pregnancy=pregnancy))
+    state = _bare(world, mother, father)
+    first_new = max(world.entities) + 1
+
+    def read(s):
+        born = [e for i, e in sorted(s.entities.items()) if i >= first_new]
+        if not born:
+            return None
+        project = born[0].strategic.projects.get(born[0].strategic.current_project_id or "")
+        return (born[0].navigation.home_position, None if project is None else project.kind)
+
+    trace = [row for row in run_scenario(state, ticks=200, seed=SEED, observe=lambda s: None, trace=read).trace if row is not None]
+    assert trace, "no birth: the scenario shows nothing"
+    assert trace[0][0] == mother.navigation.home_position
+    assert any(kind == GoalKind.OWN_LAND for _, kind in trace)
