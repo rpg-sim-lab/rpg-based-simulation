@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-KERNEL-RUNS-FIXTURE-IS-RE-RECORDED-BY-BEHAVIOUR-PRS-THAT-DO-NOT-TOUCH-THE-EXTRACTOR
-phase: open
+phase: done
 date: 2026-12-22
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Short investigation: kernel_runs.jsonl moves with every behaviour change although it pins only the event extractor
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -76,7 +76,24 @@ Nothing to revert: a report.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Done another way: #1240 (commit 1611d593f) replaced the recorded kernel_runs.jsonl with live checks.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261222-KERNEL-RUNS-FIXTURE-IS-RE-RECORDED-BY-BEHAVIOUR-PRS-THAT-DO-NOT-TOUCH-THE-EXTRACTOR: close, done
+```
