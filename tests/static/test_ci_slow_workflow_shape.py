@@ -59,7 +59,7 @@ def _step_running(needle: str) -> dict:
 def _summary_step() -> dict:
     # The outcome summary, by its reads of step outcomes: the annotate steps also write GITHUB_STEP_SUMMARY
     # (TCK-20261204-A-SLOW-LANE-RED-SHOWS-ITS-FAILING-VALUE-AND-A-SKIPPED-RUN-SAYS-IT-TESTED-NOTHING).
-    matches = [s for s in _slow_job_steps() if "GITHUB_STEP_SUMMARY" in s.get("run", "") and ".outcome" in s.get("run", "")]
+    matches = [s for s in _slow_job_steps() if "GITHUB_STEP_SUMMARY" in s.get("run", "") and ".outcome" in str(s.get("env", {}))]
     assert len(matches) == 1, "expected exactly one slow-job step summarising the test steps' outcomes"
     return matches[0]
 
@@ -108,7 +108,8 @@ def test_summary_step_reports_every_test_step_outcome() -> None:
     assert summary.get("if") == _NOT_CANCELLED
     for needle in (_CORPUS_RUN, _SLOW_TESTS_RUN, _LEGACY_RUN):
         step_id = _step_running(needle)["id"]
-        assert f"steps.{step_id}.outcome" in summary["run"], step_id
+        names = [name for name, value in summary["env"].items() if value == f"${{{{ steps.{step_id}.outcome }}}}"]
+        assert len(names) == 1 and f"${{{names[0]}}}" in summary["run"], step_id
 
 
 def test_summary_step_runs_after_the_three_test_steps() -> None:

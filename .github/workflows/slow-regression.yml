@@ -152,12 +152,16 @@ jobs:
           fi
       - name: Slow regression step outcomes
         if: ${{ !cancelled() }}
+        env:
+          CORPUS_DIVERSITY: ${{ steps.corpus_diversity.outcome }}
+          SLOW_TESTS: ${{ steps.slow_tests.outcome }}
+          LEGACY_REGRESSION: ${{ steps.legacy_regression.outcome }}
         run: |
           {
             echo "### Slow regression step outcomes"
-            echo "- corpus diversity: ${{ steps.corpus_diversity.outcome }}"
-            echo "- slow tests: ${{ steps.slow_tests.outcome }}"
-            echo "- legacy regression: ${{ steps.legacy_regression.outcome }}"
+            echo "- corpus diversity: ${CORPUS_DIVERSITY}"
+            echo "- slow tests: ${SLOW_TESTS}"
+            echo "- legacy regression: ${LEGACY_REGRESSION}"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Report failing-set changes
         if: ${{ !cancelled() }}

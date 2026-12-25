@@ -1120,10 +1120,12 @@ jobs:
                  --junit-xml=reports/junit/scenario-lane.xml
       - name: Job summary
         if: always()
+        env:
+          STARTED_AT: ${{ steps.started.outputs.t }}
         run: |
           python3 tools/ci_junit_summary.py "reports/junit/scenario-lane.xml" "scenario-lane" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Scenario lane wall time (test step onward): $(( $(date +%s) - ${{ steps.started.outputs.t }} ))s" >> "$GITHUB_STEP_SUMMARY"
+          echo "Scenario lane wall time (test step onward): $(( $(date +%s) - ${STARTED_AT} ))s" >> "$GITHUB_STEP_SUMMARY"
 
   # ── Migration lanes + expansion gate ─────────────────────────────────────
   migration-lanes:
