@@ -17,9 +17,11 @@ import os
 import pytest
 
 import tools.calibrate_simq as cal_mod
+from tests.named_run_dirs import remove_run_dir
 
 
 @pytest.mark.slow
+@pytest.mark.real_data_runs  # calibrate_simq reads each episode's events from data/runs/<episode run id>, so they must be written there
 def test_calibrate_simq_campaign_profile_runs_multiple_episodes(monkeypatch):
     """AC1: the campaign-mode branch actually drives CampaignOrchestrator.run_episode()
     at least twice and merges every episode's own per-Kernel JSONL into one file that
@@ -37,33 +39,54 @@ def test_calibrate_simq_campaign_profile_runs_multiple_episodes(monkeypatch):
 
     monkeypatch.setattr(CampaignOrchestrator, "run_episode", _spy_run_episode)
 
-    run_dir, elapsed, run_id = cal_mod._run_campaign_engine(
-        name="campaign_life_arc_test",
-        seed=42,
-        ticks=5,
-        episodes=2,
-        entity_count=4,
-    )
+    campaign_dirs = []
+    real_init = CampaignOrchestrator.__init__
 
-    assert len(episode_calls) == 2, "run_episode() must be called once per manifest episode"
-    assert run_id.startswith("campaign_")
-    assert os.path.isdir(run_dir)
+    def _spy_init(self, *args, **kwargs):
+        campaign_dirs.append(kwargs["scenario_event_recorder"].run_dir)
+        real_init(self, *args, **kwargs)
 
-    jsonl_path = os.path.join(run_dir, "simulation_events.jsonl")
-    assert os.path.exists(jsonl_path)
+    monkeypatch.setattr(CampaignOrchestrator, "__init__", _spy_init)
 
-    with open(jsonl_path, encoding="utf-8") as fh:
-        lines = [ln for ln in fh if ln.strip()]
-    assert lines, "merged simulation_events.jsonl must not be empty"
+    try:
+        run_dir, elapsed, run_id = cal_mod._run_campaign_engine(
+            name="campaign_life_arc_test",
+            seed=42,
+            ticks=5,
+            episodes=2,
+            entity_count=4,
+        )
 
-    event_types = {json.loads(line)["event_type"] for line in lines}
-    # scenario_objective_completed only reaches the merged JSONL because Step 1b
-    # (orchestrator.py:172) wires self._scenario_event_recorder through to ScenarioRuntimeService —
-    # this is the real end-to-end proof that a genuine CampaignOrchestrator.run_episode()
-    # call, not test scaffolding, produced this data.
-    assert "scenario_objective_completed" in event_types, (
-        "each episode's own scenario-lifecycle event must be present in the merged JSONL"
-    )
+        assert len(episode_calls) == 2, "run_episode() must be called once per manifest episode"
+        assert run_id.startswith("campaign_")
+        assert os.path.isdir(run_dir)
+
+        jsonl_path = os.path.join(run_dir, "simulation_events.jsonl")
+        assert os.path.exists(jsonl_path)
+
+        with open(jsonl_path, encoding="utf-8") as fh:
+            lines = [ln for ln in fh if ln.strip()]
+        assert lines, "merged simulation_events.jsonl must not be empty"
+
+        event_types = {json.loads(line)["event_type"] for line in lines}
+        # scenario_objective_completed only reaches the merged JSONL because Step 1b
+        # (orchestrator.py:172) wires self._scenario_event_recorder through to ScenarioRuntimeService —
+        # this is the real end-to-end proof that a genuine CampaignOrchestrator.run_episode()
+        # call, not test scaffolding, produced this data.
+        assert "scenario_objective_completed" in event_types, (
+            "each episode's own scenario-lifecycle event must be present in the merged JSONL"
+        )
+
+        # Each episode's own events are merged, not only the campaign recorder's (which stamps no episode run id).
+        merged_run_ids = {json.loads(line).get("run_id") for line in lines}
+        for summary in episode_calls:
+            assert summary.run_id and summary.run_id in merged_run_ids, f"no event of episode run {summary.run_id!r} was merged"
+    finally:
+        for summary in episode_calls:
+            if summary.run_id:
+                remove_run_dir(summary.run_id)
+        for campaign_dir in campaign_dirs:
+            remove_run_dir(os.path.basename(str(campaign_dir)))
 
 
 def test_load_profile_campaign_episodes_reads_new_profile():
