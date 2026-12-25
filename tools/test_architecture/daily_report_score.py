@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import math
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
-
-import yaml
 
 from tools.test_architecture import cause_tally
 from tools.test_architecture import daily_report_pick as picker
@@ -40,6 +38,9 @@ class Settings:
     kind_groups: Mapping[str, Sequence[str]]
     meal_sources: Mapping[str, Sequence[str]]
     fight_rows: int
+    land_worlds_left_out: int  # up to this many worlds without the land record are left out of the total
+    died_out_percent: int  # "nearly die out": died out in at least this share of the runs that start with the kind
+    never_ate_percent: int  # "never ate": at least this share of those that lived a day or more
 
 
 @dataclass(frozen=True)
@@ -126,6 +127,8 @@ class HistoryRow:
 
 def load_settings(path: Path = CONFIG) -> Settings:
     """The settings file."""
+    import yaml  # noqa: PLC0415 - the posting job imports this module with the standard library alone
+
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     data["colours"] = [(int(limit), str(name)) for limit, name in data["colours"]]
     return Settings(**data)
@@ -399,3 +402,66 @@ def history_row(side: Cells, records: Records, keys: Sequence[Cell], settings: S
     causes = None if runs is None else Counter(death["cause"] for run in runs.values() for death in run.deaths)
     return HistoryRow(all_worlds.score, all_worlds.life, all_worlds.land, None if causes is None else causes[STARVATION],
                       None if causes is None else causes[HAZARD], None if causes is None else causes[COMBAT])
+
+
+@dataclass(frozen=True)
+class Day:
+    """One of the two days compared. ``worlds`` holds every world's score; a score is its Life half without the land half in the total, and
+    for a world left out of the total because a land record is missing, so its two days compare."""
+
+    worlds: Mapping[str, Score]
+    total: Score
+    land_counted: bool
+    parts: Parts  # the Life parts with every counted run added together
+    land_parts: Parts  # the land parts averaged over the counted worlds; empty when the total has no land half
+
+
+@dataclass(frozen=True)
+class Comparison:
+    """Today against the batch before it. ``last`` is ``None`` without that batch or without any of its records."""
+
+    now: Day
+    last: Optional[Day]
+    counted: Sequence[str]  # the worlds in the total, the same for both days
+    no_record: Sequence[str]  # left out of both totals: a run has no whole record
+    no_land: Sequence[str]  # left out of both totals: no land record
+    land_missing: int  # worlds without a land record when the total has no land half for that reason
+    records_gone: bool  # there is an earlier batch and none of its cause records could be read
+
+
+def _day(side: Cells, records: Records, scores: Mapping[str, Score], keys: Mapping[str, List[Cell]], counted: Sequence[str],
+         land: bool, left: Set[str]) -> Day:
+    shown = {world: score if land and world not in left else replace(score, score=score.life) for world, score in scores.items()}
+    mine = [world for world in counted if world in shown]
+    summed = total(shown, mine)
+    run_keys = [key for world in mine for key in keys[world]]
+    averaged = {name: _mean([shown[w].land_parts.get(name) for w in mine]) for name in shown[mine[0]].land_parts} if land and mine else {}
+    return Day(shown, summed if land else replace(summed, land=None), land, pooled_parts(side, records, run_keys), averaged)
+
+
+def compare_days(now: Cells, now_records: Records, ref: Optional[Cells], ref_records: Records, settings: Settings) -> Comparison:
+    """Both days over the same runs. A world both days have is read over the runs both have; a world only one day has, over its own."""
+    both = sorted(set(now) & set(ref or {}))
+    shared_worlds = world_keys(both)
+    now_keys = {world: shared_worlds.get(world, mine) for world, mine in world_keys(list(now)).items()}
+    ref_keys = dict(shared_worlds)
+    gone = ref is not None and not any(ref_records.get(key) for key in both)
+    now_scores = {world: world_score(now, now_records, keys, settings) for world, keys in now_keys.items()}
+    ref_scores = {} if ref is None else {world: world_score(ref, ref_records, keys, settings) for world, keys in ref_keys.items()}
+    common = sorted(ref_keys) if ref is not None else sorted(now_keys)
+    no_record = sorted({w for w in common if now_scores[w].life is None or (ref is not None and not gone and ref_scores[w].life is None)}
+                       | {w for w in now_keys if now_scores[w].life is None})
+    usable = [w for w in common if w not in no_record]
+    days = [now_scores] if ref is None or gone else [now_scores, ref_scores]
+    lacking = [{w for w in usable if day[w].land is None} for day in days]
+    has = [len(missing) <= settings.land_worlds_left_out and len(missing) < len(usable) for missing in lacking]
+    left: Set[str] = set().union(*(missing for missing, land in zip(lacking, has) if land))
+    missing_count = 0
+    if any(has) and (len(left) > settings.land_worlds_left_out or len(left) >= len(usable)):
+        missing_count, has, left = len(left), [False] * len(has), set()
+    elif not has[0]:
+        missing_count = len(lacking[0]) if len(lacking[0]) < len(usable) else 0  # all of them: not recorded at all
+    counted = [w for w in usable if w not in left]
+    today = _day(now, now_records, now_scores, now_keys, counted, has[0], left)
+    last = None if ref is None or gone else _day(ref, ref_records, ref_scores, ref_keys, counted, has[1], left)
+    return Comparison(today, last, counted, no_record, sorted(left), missing_count, gone)

@@ -4,7 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-DAILY-REPORT-SHOWS-A-STABILITY-SCORE-AND-THE-WORLD-AT-A-GLANCE
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily report on issue 1355 has the accepted format: what changed, the stability score, the world at a glance, the history and the trust section
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -46,7 +46,7 @@ The target is the draft on issue 1355 (comment 8056156713; copy: `/mnt/data2/tmp
 6. "Last" needs the earlier batch's cause records: read them from that run's artifacts (kept 14 days). If they are gone, "last" shows "–" and the report says so.
 7. The history gets one row per batch. The report's own key numbers carry total, Life, Land and towns and the three death counts, so a row outlives the artifacts. The rows for 12-24 and 12-25 are computed by the new script from the two saved batches and kept in a small file.
 8. What works today keeps working on the new layout: the owner's replies ("1 watch"), the ticket reply, hidden items, explanations written into an item, days without a report, watch lines, outage texts, the comment size limit, and reading old-format reports.
-9. Sentences on what is hard to undo must be true. Checked against the code by testing-planner on 2026-12-25: nothing lowers a region's danger; a closed building reopens when it or its owner can pay the upkeep, and a wrecked one never does. So the draft's words "only if somebody does its upkeep" become "only when its upkeep can be paid". Before you print them, check "too few left no longer find mates", "a kind that died out does not come back by itself" (undead rise, and camps can add bodies) and "an empty town is not settled again by itself"; soften what is not true for every kind, and tell testing-planner which.
+9. Sentences on what is hard to undo must be true. Checked against the code by testing-planner on 2026-12-25: nothing lowers a region's danger; a closed building reopens when it or its owner can pay the upkeep, and a wrecked one never does. So the draft's words "only if somebody does its upkeep" become "only when its upkeep can be paid". Before you print them, check "too few left no longer find mates", "a kind that died out does not come back by itself" (undead rise from corpses; camps add no bodies) and "an empty town is not settled again by itself"; soften what is not true for every kind, and tell testing-planner which.
 
 ## Out of Scope
 - Any change in src/, data/ or config/.
@@ -99,9 +99,29 @@ Compute the score and the tables from the cause records and the summary that the
 Revert the commit: the old report is written again, and old-format reports are still read.
 
 ## Implementation Notes
+- Rulings of testing-planner taken: a land record missing in one or two worlds leaves them out of both days' total (the limit is in the settings
+  file), in more than two the day is Life only; a note under the part rows; a line when the last score reads differently from its own report; the
+  run duration from GitHub's run times, left out when unreadable; cause details such as "15 of 32" are not computed. A world left out for a land
+  record shows its Life half on both days.
+- New: `daily_report_sections.py`; `daily_report_history.json` (rows of 12-24 and 12-25). No workflow change: the report job downloads the earlier
+  run's cause records with `gh run download`, under the permissions it already has. `yaml` is imported inside `load_settings`, because the posting
+  job runs the system python with nothing installed and its module now reaches the score module.
+
+AC1, the report for the saved batches against the draft: the score, the 12 world scores, the glance numbers and the history rows are equal. What
+differs: the draft's explanations written by hand (the item paragraphs, "probably since #1304 ...", the "Check next time" line on
+`highland_traverse`) are not written by the script, which prints its own facts per item; "Your answer" shows the reply words where no answer is
+logged; the hungry kinds are named highest share first (spiders, orcs, wolves); "never ate" also lists lizardfolk (1 of 16); the softened wording;
+the added note under the part rows; "Recorded since #1359, not in this report yet" (the draft's "from the next run" would be wrong from the second
+day); "One row per batch, over the runs it shares with the batch before it"; "22 of 24 runs exist in both" added; no duration (the saved batches
+hold no run times); the folded key numbers at the end.
 
 ## Test Summary
+Written, not yet run under pytest (the host queue).
 
 ## Files Changed
+- `tools/test_architecture/daily_report_{score,sections,text,post,gather}.py`
+- `tools/test_architecture/nightly_batch/daily_report_score.yaml`, `daily_report_history.json`
+- `tests/unit/tools/test_daily_report.py`, `tests/unit/tools/test_daily_report_score.py`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary

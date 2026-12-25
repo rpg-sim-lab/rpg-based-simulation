@@ -30,3 +30,11 @@ meal_sources:
   A dead body: [CORPSE_FOOD]
 
 fight_rows: 6  # killer kind against victim kind, the most common this time
+
+# Up to this many worlds without a land record are left out of both days' total; with more, the total is Life only.
+land_worlds_left_out: 2
+
+# The fixed rule of the "In short" line: a kind "nearly dies out" when it died out in at least this share of the runs that start with it,
+# and "lives without a meal" when at least this share of those that lived a day or more never ate.
+died_out_percent: 40
+never_ate_percent: 40
