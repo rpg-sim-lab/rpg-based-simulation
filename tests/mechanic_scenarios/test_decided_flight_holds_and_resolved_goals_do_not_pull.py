@@ -37,7 +37,7 @@ pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
 WORLD = "frontier_living_world"
 CADENCE = 10
-CARRIED_ITEM = "iron_ore"  # not food: the carried load is what makes the town walk ask the subject back
+CARRIED_ITEM = "iron_ore"  # not food: a carried load that no goal asks about
 FLIGHT = MovementCandidateSelector.FLIGHT_REASONS
 RETREATING = str(MovementMode.RETREAT)
 # Seeds are picked only for non-vacuity (the predator closes inside THREAT_RANGE in the sated, starving and carrying scenes), never on a result: first three from 42 that pass (screen of 2026-12-22, run q277).
@@ -47,14 +47,11 @@ case = pytest.mark.parametrize("prey_species,seed", CASES)
 
 NEED_WALK = "TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE"
 FLIGHT_HOLDS = "TCK-20261223-A-DECIDED-FLIGHT-HOLDS-WHILE-THE-THREAT-HOLDS"
-REGROUP_ROW = ("TCK-20261225-A-REGROUP-STEP-IS-READ-AS-A-PULL-TOWARD-A-FINISHED-GOAL: the step at tick 19 goes to the group anchor, "
-               "east like the finished target; the row reads it as a pull")
 # Known reds, one strict xfail per case (rpg-planner 2026-12-23), each with the ticket that owns it: test name and case id -> ticket.
 KNOWN_REDS = {
     "test_a1_a_still_predator_outside_threat_range_gives_no_flight": {NEED_WALK: ("goblin-43",)},
     "test_a3_a_decided_flight_holds_while_the_threat_holds": {
         FLIGHT_HOLDS: ("goblin-43", "goblin-49", "small_plant_eater-43", "small_plant_eater-45")},
-    "test_a4_a_resolved_objective_gives_no_direction": {REGROUP_ROW: ("6-True-goblin-43",)},
 }
 XFAILS = {f"{name}[{case_id}]": ticket for name, by_ticket in KNOWN_REDS.items() for ticket, ids in by_ticket.items() for case_id in ids}
 

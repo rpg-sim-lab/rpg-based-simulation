@@ -82,6 +82,7 @@ None.
 - CAUSE, shown by the code: an idle body's brain runs every 10 ticks (`strategic_intelligence`), and the wake for a body beside a danger asks for a perceived hostile, which means an attack target. A hunter the body cannot beat is THREATENING, so it never wakes the body.
 - Decision code is on hold (#1093 8024823309); this ticket waits for the scored brain work.
 - How often this happens in a world is not measured.
+- Second trace, 2026-12-25, the hunter's side (the hunting scenario with the prey staged 4 tiles off, frontier_living_world seed 42): the wolf reaches distance 1 at tick 8 and does not strike on arrival; the goblin flees from tick 9; the wolf stands ticks 9-15 in movement mode PURSUE with no target (seven ticks), then follows at equal speed and does not kill in 80 ticks.
 
 ## Durable state, lifecycle and clocks
 None expected: the wake is worked out from this tick's positions.
