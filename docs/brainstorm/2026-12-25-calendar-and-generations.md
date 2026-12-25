@@ -32,6 +32,8 @@ A generation is taken as childhood plus about 3.5 days (mean wait for a concepti
 | One full adult life: meals / sleeps | 11,500 / 4,800 | 320 / 130 | **160 / 65** | 48 / 20 |
 | Birth chances per pair, if both live | hundreds | about 20 | **about 10** | about 3 |
 
+**The meals, sleeps and birth rows assume a full life. At the death rate below an adult would live about 12 days on average, so the long adult lives in this table would not happen.**
+
 - The daily batch starts every world afresh, so its runs do not add up: a generation needs **one** run of that length.
 - Computer time uses the batch of 2026-12-24: 7,200 ticks took 3 to 21 minutes (middle 7 minutes) on a GitHub runner running two at once. It assumes a long run costs the same per tick; that is not tested.
 - Meals are 2 a day and sleep cycles about 0.8 a day, from today's hunger and sleep rates.
@@ -46,12 +48,14 @@ In that batch (12 worlds, 2 seeds, 3 days each), 153 of 428 townspeople died on 
 | A newborn that reaches adulthood | 3% | 17% | 59% |
 | Highest daily death rate that still replaces a couple | about 3% | about 4% | about 6% |
 
-An adult would live about 12 days on average, so the long adult lives in the options table would not happen. The second row is a rough model: a steady death rate, a partner at once, 1.5 children a birth, one birth per 7.5 days. It is optimistic. The rate comes from two days of one batch and from townspeople only.
+The second row is a rough model: a steady death rate, a partner at once, 1.5 children a birth, one birth per 7.5 days. It is optimistic. The rate comes from two days of one batch and from townspeople only.
 
 ## Why not fewer ticks a day
 Halving the day to 1,200 ticks only halves the computer time per generation, where option B cuts it sixty times. It also changes everything counted in ticks: walking distance in a day, hunger, sleep, healing, cooldowns. Nearly all of those are written as plain tick numbers, not as parts of a day.
 
 ## Choosing between B and C
+What you choose now is the direction: B, with C allowed for a test world. The exact numbers per species are a design step with rpg-designer.
+
 - **B (recommended):** a life long enough to have a trade, friends, several fights and a family. It needs the death rate at about 4% a day or lower.
 - **C:** generations can be watched within one long run sooner, and it survives a higher death rate. Lives are thin: about 20 nights and 3 chances of a child. Useful as a test world's setting.
 - **A:** the richest lives, but it needs the lowest death rate of the three.
@@ -63,7 +67,7 @@ Because the values would live in data files, a test world could use C while ordi
 2. Founders need spread starting ages. All of them start as adults of age zero, so they would grow old and die together.
 3. The "young" rule (first fifth of the longest life) disagrees with the adult line and needs one definition.
 4. The world-evolution chapter of the Mechanics Bible still states old thresholds.
-5. Deaths: find what kills people after day one and bring it down. This is the larger part of the work.
+5. Deaths: find what kills people after day one and bring it down. This is the larger part of the work. Already known: a single enemy can kill a whole town one person at a time (TCK-20261225-A-SINGLE-ENEMY-KILLS-A-WHOLE-TOWN-ONE-PERSON-AT-A-TIME), and defenders do not yet strike back together (town defence step B).
 6. One long run on main now and then (option B: about an hour), to see a generation actually happen.
 
 ## Not measured

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS
-phase: open
+phase: done
 date: 2026-11-18
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Temporal-scale audit: can the approved 2,400-ticks/day calendar practically carry multi-generation simulation? Compare a few ticks/day values with biological compression under the current calendar, and recommend
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -93,9 +93,14 @@ The terms, all from the owner's text:
 - Whether any measurement run is needed, beyond the engine profile and code reading, is decided per question. Each run needs its own S9.
 
 ## Implementation Notes
+Paper and data study, no code and no new run (dispatch of 2026-12-25). Named rest: the non-time tuning values of scope item 7 (prices, radii and the like) are not inventoried; they do not decide this choice. Fewer ticks a day is compared on paper only. Run times come from the 2026-12-24 daily batch, not an engine profile. Follow-up: TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES.
 
 ## Test Summary
+None run: no code. Figures recomputed by rpg-planner for the survival row.
 
 ## Files Changed
+- docs/brainstorm/2026-12-25-calendar-and-generations.md (new)
+- agent-working/stored_artifacts/TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS/ (inventory, plan, test plan)
 
 ## Completion Summary
+The calendar can stay. Recommended to the owner: age in days per species, about 20 days to adulthood; no option sustains a village at the death rate of the last batch.
