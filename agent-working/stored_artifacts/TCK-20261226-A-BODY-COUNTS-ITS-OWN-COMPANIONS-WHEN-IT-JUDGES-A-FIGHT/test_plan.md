@@ -11,4 +11,4 @@ tags: [cognition, combat]
 
 # Test plan: own-side company
 
-From `agent-working/stored_artifacts/TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK/test_plan.md`: scenario A with a control (one companion too few), for a pack animal and people, default flags; the unit rows for `test_power_judgement` (0/1/2 companions, radius 4 and 5, moving away, dead, unperceived, mixed kind, different verdict, order). Existing and architecture tests as listed there.
+From `agent-working/stored_artifacts/TCK-20261224-TOWN-DEFENCE-STEP-B-A-DEFENDER-COUNTS-ITS-COMPANIONS-AND-STRIKES-BACK/test_plan.md`: scenario A with a control (the own-company count switched off), for a pack animal and people, default flags; the unit rows for `test_power_judgement` (0/1/2 companions, radius 4 and 5, moving away, dead, unperceived, mixed kind, different verdict, order). Existing and architecture tests as listed there.

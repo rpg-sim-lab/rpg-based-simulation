@@ -4342,7 +4342,7 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 
 ### 2.299 A Body Counts Its Own Companions When It Judges A Fight (ch04 §13.2; ch02; TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT)
 - **Legacy Behavior**: the power judgement raised only the other body's band by company, so three bodies judged an opponent as one did.
-- **New Behavior**: two or more companions within 4 tiles of the observer (of the same faction) raise its own band by one, for every kind, in every "can I win?" read.
+- **New Behavior**: two or more companions within 4 tiles of the observer (of the same faction, whatever their species) raise its own band by one, for every kind, in every "can I win?" read.
 - **Rationale**: **Intentional Gameplay Change**.
-- **Limits**: a mixed-kind party is not company. The other body's company still counts faction or species. Two bodies without a people both read `neutral` and count for each other, as on the other body's side. Company alone does not make a defender stand against a stronger attacker. Packs of three now judge lone people beatable.
+- **Limits**: a party of mixed factions is not company. The remembered strength estimate moves when companions come and go. With exactly two companions, one step away from the other body by one of them can turn the judgement for `closing_recent_ticks`. The other body's company still counts faction or species. Two bodies without a people both read `neutral` and count for each other, as on the other body's side. Company alone does not make a defender stand against a stronger attacker. Packs of three now judge lone people beatable.
 - **Verification**: `tests/unit/engine/test_power_judgement_own_company.py`, `tests/mechanic_scenarios/test_a_body_counts_its_own_companions.py`.

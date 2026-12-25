@@ -48,7 +48,7 @@ Rulings (rpg-planner 2026-12-26): companions are centred on the observer, radius
 - Any change to data values, hostility data or `cannot_win_factor`.
 
 ## Acceptance Criteria
-- [x] A guard strikes an attacker it judges it can beat with its companions counted, in a real-kernel scenario with a control one companion short (scenario A).
+- [x] A guard strikes an attacker it judges it can beat with its companions counted, in a real-kernel scenario with a control in which the own-company count is switched off (scenario A).
 - [x] The rule runs for two kinds or more, one a pack animal and one people.
 - [x] Law text (chapters 02 and 04) and one divergence entry.
 
@@ -71,7 +71,7 @@ Rulings (rpg-planner 2026-12-26): companions are centred on the observer, radius
 
 ## Assumptions / Open Questions
 - Ruling (rpg-planner 2026-12-26): an own-side companion is of the same faction and gives the same `can_eat` answer; no faction verdict is asked. The foe's side still counts faction OR species. Disclosed: two bodies without a people both read "neutral" and count for each other, as they already do on the foe's side.
-- A mixed-kind party does not count as company; group or contract membership is not read.
+- A party of mixed factions does not count as company; group or contract membership is not read.
 - To disclose in the PR body: packs of three now judge lone people beatable (more raids and wolf attacks); group judgements change in every "can I win" reader; SimQ pillars may move.
 
 ## Durable state, lifecycle and clocks
