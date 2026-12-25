@@ -20,6 +20,7 @@ REAL_ROOT = Path(__file__).resolve().parents[2]
 if str(REAL_ROOT) not in sys.path:
     sys.path.insert(0, str(REAL_ROOT))
 
+from tests.tools.child_process_support import start_sleeper  # noqa: E402
 from tools.sessions import launch as ln  # noqa: E402
 from tools.sessions import state as st  # noqa: E402
 from tools.sessions.roster import handover_rel, load_roster  # noqa: E402
@@ -60,7 +61,7 @@ def _plan(repo, tmp_path, **kw):
 
 
 def _orphan(repo):
-    p = subprocess.Popen(["sleep", "60"])
+    p = start_sleeper(60)
     st.record_start(st.state_root(repo), _binding(repo, process=st.process_identity(p.pid)))
     return p
 
@@ -87,8 +88,9 @@ def test_build_command_forms():
 
 
 @pytest.mark.parametrize("resume", [None, "abc-123"])
-def test_only_the_twelve_named_instances_get_the_compaction_window(resume):
-    """TCK-20261222-CONTEXT-PILOT-SWITCH-ON (owner, #1093 7944111649), extended by #1093 7999264225, 8025884441, 8027212283, 8027965051 and 8028960831."""
+def test_only_the_twenty_one_named_instances_get_the_compaction_window(resume):
+    """TCK-20261222-CONTEXT-PILOT-SWITCH-ON (owner, #1093 7944111649), extended by #1093 7999264225, 8025884441, 8027212283, 8027965051,
+    8028960831, 8052442722 and 8053256420."""
     pilot = []
     for role in ROSTER.roles:
         for instance in ln.instance_ids(role.role, role.max_sessions):
@@ -97,7 +99,9 @@ def test_only_the_twelve_named_instances_get_the_compaction_window(resume):
             if "--autocompact" in cmd:
                 pilot.append(instance)
                 assert cmd[cmd.index("--autocompact") + 1] == env["SEAT_AUTOCOMPACT_WINDOW"] == "283000"
-    assert sorted(pilot) == ["rpg-designer", "rpg-implementer", "rpg-implementer-2", "rpg-implementer-3", "rpg-implementer-ubuntu",
+    assert sorted(pilot) == ["agent-working-implementer-u24", "agent-working-implementer-u24-2", "agent-working-planner", "agent-working-planner-u24",
+                             "codebase-implementer", "codebase-planner", "lead-planner", "lead-planner-u24", "platform-planner",
+                             "rpg-designer", "rpg-implementer", "rpg-implementer-2", "rpg-implementer-3", "rpg-implementer-ubuntu",
                              "rpg-implementer-ubuntu-2", "rpg-implementer-ubuntu-3", "rpg-planner", "rpg-planner-ubuntu", "testing-implementer",
                              "testing-implementer-2", "testing-planner"]
 

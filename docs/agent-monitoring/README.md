@@ -282,7 +282,8 @@ the limit to reset at its next non-critical stop, once per crossing, and writes 
 
 The compaction-window seats (`COMPACTION_PILOT_SEATS`, from
 `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`) also get a note line at
-225k and, on `PreCompact`, a note check that steers the compaction summary and writes a `precompact` row; the rules are in
+225k and two note checks per compaction, each with a `precompact` row: on `PreCompact`, which steers the summary, and at the
+`SessionStart` after it, which prints one line when the note is stale or missing. The rules are in
 `docs/guides/agent_session_reset_boundaries.md`, "Over 250k context".
 
 After a compaction (`SessionStart`, matcher `compact`) it prints the owner rules in force, for any session, with or without a

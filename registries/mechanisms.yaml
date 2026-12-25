@@ -505,6 +505,8 @@ mechanisms:
     state: done
     implemented_by:
       - src/engine/interaction.py::InteractionSystem
+      # 2026-12-25, TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE: which thing on a tile the channel takes.
+      - src/engine/tile_offer.py::first_takeable
     verified:
       instrument: code_trace
       verdict: observed
@@ -556,6 +558,7 @@ mechanisms:
       - src/engine/apply.py::ApplyPath::_compute_entity_changes
       - src/engine/biological_needs.py::need_rates
       - src/engine/starvation.py::hp_loss
+      - src/core/health_rule.py::settle_health
       - src/worldbuilding/diet_declaration.py::require_declared_diet
       - src/engine/natural_healing.py::hp_gain
       - src/ai/goals/kind_group.py::kind_group
@@ -1701,6 +1704,7 @@ mechanisms:
       - src/systems/strategic_systems/entity_target_objective.py::contract_objective_outcome
       - src/ai/goals/escalation.py::escalated_need_wins
       - src/systems/strategic_systems/project_switch_rules.py::escalated_need_takes_switch
+      - src/systems/strategic_systems/goal_end.py::choose_after_end
       - src/engine/need_pull.py::step_travel_tiles
       - src/ai/goals/live_record_route.py::route_live_record
       - src/ai/goals/live_record_route.py::orphan_switch_candidate
@@ -3884,6 +3888,7 @@ mechanisms:
       - src/ai/goals/report_answer.py::report_outcome
       - src/core/danger_report_objective.py::is_report_objective
       - src/core/danger_report_objective.py::has_new_report
+      - src/engine/side_defence.py::attacked_my_side
     verified:
       instrument: scenario
       verdict: observed

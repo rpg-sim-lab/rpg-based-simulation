@@ -67,6 +67,21 @@ def test_hazard_drain_is_its_own_source_even_beside_a_hit():
     assert _lost(p, HpLossSource.HAZARD) == 4 and _lost(p, HpLossSource.HIT) == 6
 
 
+def test_a_heal_of_the_same_tick_hides_no_hit():
+    prior, cur = _states(3, 0, alive=False)
+    DeathLedger.observe(prior, cur, _update(hp_delta=-3 + 1, damage_taken=3, attacker_id=7))
+    p = _tally()
+    assert _lost(p, HpLossSource.HIT) == 3 and p["unattributed_hp"] == 0
+
+
+@pytest.mark.parametrize("land, hazard_lost", [(1, 0), (3, 0), (0, 0)])
+def test_the_hit_that_took_the_last_health_is_not_booked_to_the_land(land, hazard_lost):
+    prior, cur = _states(3, 0, alive=False)
+    DeathLedger.observe(prior, cur, _update(hp_delta=-3 - land, damage_taken=3, hazard_damage=land, attacker_id=7))
+    p = _tally()
+    assert (_lost(p, HpLossSource.HIT), _lost(p, HpLossSource.HAZARD)) == (3, hazard_lost)
+
+
 def test_a_starving_body_losing_hp_with_no_update_is_the_starvation_drain():
     """The two hp the D75 attribution could not place: no update's hp_delta carries them, the apply path's passive branch takes them."""
     prior, cur = _states(50, 48, hunger=STARVING_LINE + 1.0)
@@ -79,6 +94,15 @@ def test_a_loss_nothing_explains_is_counted_unattributed():
     prior, cur = _states(50, 49, hunger=0.0)
     DeathLedger.observe(prior, cur, SimpleNamespace(entity_updates={}))
     assert _tally()["unattributed_hp"] == 1
+
+
+@pytest.mark.parametrize("blow", [0, 5])
+def test_the_health_old_age_takes_is_booked_to_old_age_and_a_blow_on_that_tick_to_the_hit(blow):
+    record = DeathRecord(cause=DeathCause.OLD_AGE, tick=11)
+    prior, cur = _states(50, 0, alive=False, record=record)
+    DeathLedger.observe(prior, cur, _update(hp_delta=-blow, damage_taken=blow, attacker_id=7 if blow else None, alive_set=False))
+    p = _tally()
+    assert (_lost(p, HpLossSource.HIT), _lost(p, HpLossSource.OLD_AGE), p["unattributed_hp"]) == (blow, 50 - blow, 0)
 
 
 def test_healing_is_not_a_loss():

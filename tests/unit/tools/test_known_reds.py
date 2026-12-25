@@ -334,3 +334,58 @@ def test_a_drift_entry_with_cases_is_a_lint_error():
 def test_the_slow_registry_rejects_cases():
     problems = kr.lint_known_reds([_slow("tests.a*", cases=[{"world": "w", "seed": 1}])], SLOW_SPEC)
     assert any("cases is not allowed in the slow registry" in p for p in problems)
+
+
+# --- message texts: an entry owns only the failure it was written for ---
+
+_BAND = "drifted beyond anchor band"
+_SCORE = "drifted beyond evidence-derived score tolerance"
+_EXCLUDED = ["contract failure", "threshold changed"]
+
+
+def _worded(match="tests.a::t_grade_stability", **extra):
+    return _slow(match, message_contains=[_BAND, _SCORE], message_excludes=_EXCLUDED, **extra)
+
+
+@pytest.mark.parametrize("message", [f"w -- 1 trial(s) {_BAND}:\n  COGNITION: pillar gained data", f"w -- 1 pillar(s) {_SCORE}:\n  X"])
+def test_a_listed_test_that_fails_with_its_own_text_is_known(message):
+    known = [_worded()]
+    assert kr.classify({"tests.a::t_grade_stability": "s"}, known, TODAY, messages={"tests.a::t_grade_stability": message}) == ([], [])
+
+
+@pytest.mark.parametrize("message", [
+    "ZeroDivisionError: division by zero",
+    "Failed: Timeout >600.0s",
+    "",
+    f"w -- 1 trial(s) {_BAND}:\n  t: contract failure: no grade",
+    f"w -- 1 trial(s) {_BAND}:\n  t: threshold changed (min_events anchor=3 live=5)",
+    f"w -- {_BAND}:\n  t: contract failure: no grade\n  u: actual_score=1.0 outside tolerance of anchor_score=2.0\n {_SCORE}",
+])
+def test_a_listed_test_that_fails_for_another_reason_is_unowned(message):
+    known = [_worded()]
+    failing = {"tests.a::t_grade_stability": "s"}
+    assert kr.classify(failing, known, TODAY, messages={"tests.a::t_grade_stability": message}) == (list(failing), [])
+
+
+def test_a_red_with_no_message_to_judge_and_an_entry_without_texts_match_by_name():
+    assert kr.owner_of("tests.a::t_grade_stability", [_worded()]) is not None
+    assert kr.owner_of("tests.a::t", [_slow("tests.a::t")], message="ZeroDivisionError") is not None
+
+
+def test_an_entry_with_message_texts_passes_the_search_on_and_shadows_nothing():
+    broad = _slow("tests.a*")
+    known = [_worded("tests.a::t*"), broad]
+    assert kr.lint_known_reds(known, SLOW_SPEC) == []
+    assert kr.owner_of("tests.a::t_x", known, message="ZeroDivisionError") is broad
+
+
+@pytest.mark.parametrize("field", ["message_contains", "message_excludes"])
+@pytest.mark.parametrize("value", [[], [""], ["  "], "drifted", [1], None])
+def test_lint_rejects_a_malformed_message_field(field, value):
+    problems = kr.lint_known_reds([_slow("tests.a*", **{field: value})], SLOW_SPEC)
+    assert problems == [f"tests.a*: {field} must be a non-empty list of non-empty texts"]
+
+
+@pytest.mark.parametrize("field", ["message_contains", "message_excludes"])
+def test_the_gate_registry_refuses_the_message_fields(field):
+    assert f"{field} is not allowed in the rpg_gate registry" in " ".join(kr.lint_known_reds([_gate("V1", **{field: ["x"]})], RPG_GATE_SPEC))

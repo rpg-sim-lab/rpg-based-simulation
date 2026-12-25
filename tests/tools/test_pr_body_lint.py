@@ -67,6 +67,18 @@ def test_workflow_passes_the_changed_files_and_keeps_the_body_out_of_shell_text(
     assert "pulls/$PR_NUMBER/files" in lint["run"] and "PR_FILES_FILE" in lint["run"] and "${{" not in lint["run"]
 
 
+def test_a_watch_line_in_the_review_notes_is_optional_for_the_lint(tmp_path, capsys):
+    files = tmp_path / "files.txt"
+    files.write_text("src/core/x.py\n", encoding="utf-8")
+    watch = "Watch: traders restock within a day. Wrong if: no trade all run [count=trade; wrong=starved]"
+    plain = _SIMQ_BODY.format(text="SimQ pillar economy")
+    with_line = plain.replace("## Review notes\nok\n", f"## Review notes\nok\n{watch}\n")
+    assert watch in with_line
+    for body in (plain, with_line):
+        assert pr_body_lint.main(environ={"PR_BODY": body, "PR_FILES_FILE": str(files)}) == 0
+    assert "::error::" not in capsys.readouterr().out
+
+
 def test_generated_with_line_is_found():
     assert pr_body_lint.find_attribution(f"## Review notes\nok\n\n{_GENERATED}\n") == [_GENERATED]
 

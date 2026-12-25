@@ -196,45 +196,6 @@ def test_the_real_known_reds_file_is_loadable_and_lints_clean():
     assert srr.lint_known_reds(known) == []
 
 
-@pytest.mark.parametrize(
-    "anchor",
-    [
-        "urban_political_seed123_1000t_social_economy",
-        # urban_political_seed123_1000t_social_economy: known-red entry removed 2026-12-09 (U7, TCK-20261207-SUBJECTS-CHOOSE-FOOD-FROM-THEIR-KNOWN-PLACES,
-        # owner #1045 7551489695 / 7554399831): no yaml entry may quietly re-own it; a new red is triaged to a ticket and any entry needs its own owner exemption.
-        # frontier_marches_seed42_200t_narrative and frontier_extended_seed42_200t_narrative: moved by the due-goal-pass fix, owned by owner decision #1093 8017110746 (pinned below).
-        # urban_political_seed42_1000t_social: owned again by owner decision #1093 7984251615 (R3b, pinned below).
-        # The two entries formerly listed here: known-red entries retired 2026-12-12 (rpg-planner's ruling; both passed every nightly that ran them
-        # from db574c48b to 6eea61b4c). A new red is triaged to a ticket, like any other.
-    ],
-)
-def test_real_file_has_no_owner_for_a_corpus_anchor_after_the_baseline_v1_reanchor(anchor):
-    # TCK-20261014-SIMQ-SINGLE-REANCHOR-ON-BASELINE-V1 retired the family entries and the corpus catch-all: a corpus anchor red again is UNOWNED, unless it is owned as
-    # `kind: flaky`. Owner ruling #715 7090968271 (TCK-20261123-FOUR-CORPUS-GRADE-STABILITY-GUARDS-PASS-AND-FAIL-ON-THE-SAME-SHA-GET-FLAKY-ENTRIES): a guard that passes and fails on
-    # the same sha is owned as flaky; a broken-kind owner (a standing red) still fails here.
-    known = srr.load_known_reds(REAL_KNOWN_REDS)
-    owner = srr.owner_of(f"{CORPUS}{anchor}_grade_stability", known)
-    assert owner is None or owner["kind"] == "flaky"
-
-
-# Retired at the combined re-anchor (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL, rpg-planner): all eight passed on the re-anchored head.
-RETIRED_AT_THE_COMBINED_REANCHOR = (
-    "hero_guild_routing_seed42_1000t_cognition",
-    "urban_political_selfmodel_probe_seed42_200t_social_world",
-    # generated_frontier_3_42_seed123_200t_combat_narrative: moved by the due-goal-pass fix, owned by owner decision #1093 8017110746 (pinned below).
-    "frontier_extended_seed123_200t_combat_progression_narrative",
-    # simq_routing_test_seed42_500t_cognition and _1000t_cognition: red again on main, owned by owner exemption #1093 7897963334 (pinned below).
-    # urban_political_seed123_500t_cognition: moved by R3b, owned by owner decision #1093 7984251615 (pinned below).
-    "unit_selfmodel_pilot_seed42_1000t_cognition_economy_narrative",
-)
-
-
-@pytest.mark.parametrize("guard", RETIRED_AT_THE_COMBINED_REANCHOR)
-def test_real_file_no_longer_owns_a_corpus_guard_retired_at_the_combined_reanchor(guard):
-    known = srr.load_known_reds(REAL_KNOWN_REDS)
-    assert srr.owner_of(f"{CORPUS}{guard}_grade_stability", known) is None
-
-
 HELD_V1_KEYS = {
     "test_grade_within_anchor_band": ("hero_guild_routing_seed42_500t", "simq_routing_test_seed42_500t", "urban_political_seed456_500t", "wilderness_survival_seed123_200t",
                                         "generated_frontier_3_42_seed42_200t", "simq_scale_stress_seed42_seed42_200t", "hero_guild_routing_seed123_500t", "simq_routing_test_seed123_500t", "frontier_marches_seed123_200t"),
@@ -259,31 +220,6 @@ def test_real_file_no_longer_owns_the_arena_tests_whose_gold_assertions_were_fix
         assert srr.owner_of(test_id, known) is None
 
 
-@pytest.mark.parametrize("ticks", ["500t", "1000t"])
-def test_real_file_owns_the_routing_cognition_guards_only_by_their_owner_exemption(ticks):
-    # Owner #1093 7897963334 (2026-12-21) approved a broken-kind entry for these two retired guards, each matched by its exact id.
-    known = srr.load_known_reds(REAL_KNOWN_REDS)
-    owner = srr.owner_of(f"{CORPUS}simq_routing_test_seed42_{ticks}_cognition_grade_stability", known)
-    assert owner is not None and owner["kind"] == "broken" and "7897963334" in owner["note"]
-    assert owner["ticket"] == "TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED"
-    assert srr.owner_of(f"{CORPUS}simq_routing_test_seed123_{ticks}_cognition_grade_stability", known) is None
-
-
-@pytest.mark.parametrize("guard", ["urban_political_seed123_500t_cognition", "urban_political_seed42_1000t_social", "frontier_living_world_seed123_200t_combat_narrative"])
-def test_real_file_owns_the_guards_moved_by_r3b_only_by_their_exact_owner_approved_entry(guard):
-    # Owner #1093 7984251615 (2026-12-23): broken-kind entries until the one SimQ re-pin on main.
-    known = srr.load_known_reds(REAL_KNOWN_REDS)
-    test_id = f"{CORPUS}{guard}_grade_stability"
-    owner = srr.owner_of(test_id, known)
-    assert owner is not None and owner["match"] == test_id and owner["kind"] == "broken" and "7984251615" in owner["note"]
-    assert owner["ticket"] == "TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN"
-
-
-@pytest.mark.parametrize("guard", ["urban_political_seed123_1000t_social_economy", "urban_political_seed123_500t_social", "frontier_living_world_seed42_200t_combat_narrative"])
-def test_the_r3b_entries_own_no_neighbouring_guard(guard):
-    assert srr.owner_of(f"{CORPUS}{guard}_grade_stability", srr.load_known_reds(REAL_KNOWN_REDS)) is None
-
-
 @pytest.mark.parametrize("test_id", [
     "tests.perf.test_perf_movement::test_perf_movement[5000]",
     "tests.perf.test_perf_passive_scaling::test_perf_passive_scaling[5000]",
@@ -301,22 +237,6 @@ def test_real_file_still_owns_each_parked_perf_test_that_fails(test_id):
 ])
 def test_real_file_no_longer_owns_the_parked_perf_tests_that_pass(test_id):
     assert srr.owner_of(test_id, srr.load_known_reds(REAL_KNOWN_REDS)) is None
-
-
-@pytest.mark.parametrize("guard", ["generated_frontier_3_42_seed123_200t_combat_narrative", "frontier_extended_seed42_200t_narrative", "frontier_marches_seed42_200t_narrative"])
-def test_real_file_owns_the_guards_moved_by_the_due_goal_pass_fix_only_by_their_exact_owner_approved_entry(guard):
-    # Owner #1093 8017110746 (2026-12-24): broken-kind entries until the one SimQ re-pin on main.
-    known = srr.load_known_reds(REAL_KNOWN_REDS)
-    test_id = f"{CORPUS}{guard}_grade_stability"
-    owner = srr.owner_of(test_id, known)
-    assert owner is not None and owner["match"] == test_id and owner["kind"] == "broken" and "8017110746" in owner["note"]
-    assert owner["ticket"] == "TCK-20261223-SIMQ-PINS-ARE-RE-MEASURED-ONCE-ON-MAIN-AFTER-THE-ITEM-8-LANDING-CHAIN"
-
-
-@pytest.mark.parametrize("name", ["frontier_extended_seed123_200t_combat_progression_narrative_grade_stability", "frontier_living_world_seed42_200t_social_grade_stability",
-                                  "generated_frontier_3_42_extended_population_stability"])
-def test_the_due_goal_pass_entries_own_no_neighbouring_guard(name):
-    assert srr.owner_of(f"{CORPUS}{name}", srr.load_known_reds(REAL_KNOWN_REDS)) is None
 
 
 def test_real_file_has_no_corpus_catch_all_any_more():
@@ -742,3 +662,18 @@ def test_many_blocks_split_into_comments_each_under_the_limit():
 def test_failure_messages_are_read_from_the_step_files(tmp_path):
     _junit(tmp_path / "slow_tests.xml", [("a.b", "one", "fail"), ("a.b", "two", "pass")])
     assert srr.failure_messages(tmp_path) == {"a.b::one": "boom"}
+
+
+def test_the_report_says_why_a_listed_test_is_unowned_and_judges_a_carried_red_by_name():
+    test_id = "tests.perf.test_perf_combat::test_a"
+    known = [{**KNOWN[0], "message_contains": ["drifted"]}]
+    client = FakeClient([_issue_with({})])
+    result = _run(client, {test_id: "slow tests"}, known=known, messages={test_id: "ZeroDivisionError: `x`"})
+    body = client.updated[-1][2]
+    assert "**UNOWNED** (listed for `TCK-PERF`" in body and "ZeroDivisionError: 'x'" in body
+    assert result.exit_code == 1 and any(test_id in w and "ZeroDivisionError" in w for w in result.warnings)
+    owned = FakeClient([_issue_with({})])
+    assert _run(owned, {test_id: "slow tests"}, known=known, messages={test_id: "scores drifted"}).exit_code == 0
+    carried = FakeClient([_issue_with({test_id: "slow tests"})])
+    _run(carried, {}, steps=ALL_STEPS - {"slow tests"}, known=known, messages={})
+    assert "**UNOWNED**" not in carried.updated[-1][2]

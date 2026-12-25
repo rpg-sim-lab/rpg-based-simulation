@@ -6,6 +6,12 @@ from src.core.strategic import ContractStatus, ContractKind
 if TYPE_CHECKING:
     from src.core.state import EntityState, AuthoritativeState
 
+
+def _leader_body(entity: EntityState, state: AuthoritativeState, leader_id: int) -> Optional[EntityState]:
+    """The leader's body. A body can lead itself: then it is the body this pass was handed, which may be newer than the one the state holds."""
+    return entity if leader_id == entity.id else state.entities.get(leader_id)
+
+
 class PartyCoordinationSystem:
     """
     Authoritative logic for group-based strategic synchronization.
@@ -36,7 +42,7 @@ class PartyCoordinationSystem:
             return scores
             
         # 2. Identify the Leader
-        leader = state.entities.get(active_contract.source_id)
+        leader = _leader_body(entity, state, active_contract.source_id)
         if not leader or not leader.combat.alive or not leader.lifecycle.active:
             return scores
             

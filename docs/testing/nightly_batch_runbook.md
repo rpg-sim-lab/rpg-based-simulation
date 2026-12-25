@@ -47,6 +47,46 @@ change nothing else. File no new balance ticket for them.
 - Tick time is wall time minus the metric module's own time, divided by ticks. It includes compile and imports, and runner speed varies.
 - Repeated moves do not look at kiting or guarding. Pursuit, intercept and bracketing are measured to the target body, other moves to their target position.
 
+## New game logic
+
+So that a merged change with no effect does not look like one that works, the report counts per world, summed over its seeds, beside the reference
+batch. None of these raises an alarm.
+
+| Count | Read from | What a 0 means |
+|---|---|---|
+| level-ups | the recorder's `level_up` count, taken before any event is dropped | no body gained a level |
+| inheritances, accepted and rejected | the run ledger's transfer tally, kind INHERIT | no estate moved: no body with an heir died holding coin or goods |
+| acts after death: blows, meals, loot, moves | blows and moves from the replay, meals and loot from the cause record | expected; no body did anything in a tick after the one it died in |
+
+Acts in the tick of death itself are never counted: no record holds the order inside a tick. `not measured` means the data was missing or not
+whole (the reason is listed under the table) and is never a 0.
+
+## Merged changes and watch lines
+
+The report lists every merge since the reference batch that touches `src/`, `data/` or `config/`. A PR body may hold lines such as these (one per
+line, in the Review notes; lines in HTML comments or code fences do not count):
+
+```
+Watch: hungry bodies eat at carcasses. Wrong if: a body eats with no food in reach [count=record:meal; wrong=InvariantViolation]
+Watch: nobody is refused at the inn for good. Wrong if: a body is refused all day [wrong=record:refusal]
+```
+
+A plain name is an event type; `record:<kind>` is a cause-record row kind. Both names and the whole bracket part are optional. Per world the report
+says one of:
+
+| Result | Meaning |
+|---|---|
+| seen and wrong | the `wrong` name occurred |
+| seen and fine | the `count` name occurred and the named `wrong` did not |
+| seen, read by hand | the `count` name occurred and no `wrong` is named |
+| never happened | the `count` name did not occur (the name is printed: check the spelling) |
+| wrong not seen | only `wrong` is named and it did not occur |
+| not read | a cell of the world has no counts, so nothing can be said |
+
+A line with no bracket part (read by hand), a malformed line and an unknown name are listed once. A name is known when a cell counted it or it is a
+string literal in `src/`; there is no event registry, so a mistyped name that equals another literal reads "never happened". A line that the batch
+does not settle is carried for 7 batches, then listed once as "never seen" and dropped. None of this turns the report red.
+
 ## Worlds
 
 `wilderness_survival` (animals only, no people) is the spare. A world whose cell does not fit the 3,000 s limit is replaced by it, after asking

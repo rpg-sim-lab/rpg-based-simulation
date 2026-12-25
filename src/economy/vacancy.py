@@ -40,16 +40,7 @@ class EconomicVacancyService:
             for other_id, other in state.entities.items():
                 if other_id == entity.id:
                     continue
-                # Deliberately stricter than OccupationChangeGoalScorer's combat.alive-only filter
-                # (occupation_change_scorer.py:47-48). Verified: resolve_lifecycle's death-marking
-                # block (lifecycle.py:109-121) sets lifecycle.active=False on every death regardless
-                # of reason, but never writes combat.alive_set for OLD_AGE deaths -- alive_set is
-                # only ever written in src/engine/combat.py (KILL) and
-                # src/engine/world_dynamics.py:39 (HAZARD). An old-age-dead entity's combat.alive
-                # therefore stays True forever. Filtering on combat.alive alone would count that
-                # stale corpse as a permanent occupant and this check would never fire for a region
-                # whose real occupants all died of old age. lifecycle.active is the reliable
-                # liveness signal here.
+                # Both reads, as a body can be inactive without being dead (not yet spawned): neither alone says it can hold the job.
                 if not other.lifecycle.active or not other.combat.alive:
                     continue
                 if other.identity.role != entity.identity.role:
