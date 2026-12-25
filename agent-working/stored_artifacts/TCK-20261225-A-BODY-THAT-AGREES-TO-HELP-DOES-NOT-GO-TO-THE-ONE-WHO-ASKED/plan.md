@@ -54,8 +54,8 @@ The scorer offers a goal of its own `GoalKind`, taken up by the generic branch: 
 | accepted, helper can no longer be told | stays OFFERED and lapses, never ACTIVE without an entry | none |
 | accepted, helper can still be told | ACTIVE, expiry +100 | written, until = expiry |
 | asker tells: same key, new place | unchanged | place updated, project re-pointed |
-| asker tells: another (kind, target) | unchanged | task over, never re-pointed to the new one: removed; project RESOLVED |
-| asker only pauses the task (it eats or sleeps; project SUSPENDED) | unchanged | entry and told place stay |
+| asker tells: no live project holds the key | unchanged | task over, never re-pointed to another one: removed; project RESOLVED |
+| a live project of the asker (ACTIVE or SUSPENDED, `LIVE_PROJECT_STATUSES`) still holds the key | unchanged | entry stays; told place stays while that project is paused |
 | helper arrives, asker there or not | unchanged: stays to its end (**accepted limit**: the pair stays blocked and both get FULFILLED even if nothing was done) | removed; project RESOLVED, after it has looked |
 | until reached | FULFILLED, once to both | removed; project RESOLVED |
 | a party dead or missing (checked before expiry) | CANCELLED next tick, no consequences (new transition ACTIVE to CANCELLED, with a test) | asker dead: removed when the helper learns it (perceives the body), arrives or at until; project RESOLVED. Helper dead: cleared |
@@ -82,14 +82,14 @@ Every removed entry ends its project with the one status RESOLVED; the cause is 
 
 | function | called by |
 |---|---|
-| `task_as_told(state, asker, agreement: ContractState) -> Optional[ContractTask]` (same key: the current place, or the told one if the objective has none of its own; paused: unchanged; else None) | `AgreedTaskPhase` |
+| `task_as_told(state, asker, agreement: ContractState) -> Optional[ContractTask]` (a live project of the asker holds the key: the current place if that project is current and gives one, else the told one; none holds it: None) | `AgreedTaskPhase` |
 | `can_be_told(state, asker, other) -> bool` | candidate filter, take-on, `AgreedTaskPhase` |
 | `take_on_task(agreement_id, asker_id, task: ContractTask, tick, until) -> StrategicUpdate` | `CooperationPhase` |
 | `AgreedTaskPhase.apply(state, update) -> StateUpdate` | pipeline |
 | `current_agreed_task(entity, tick) -> Optional[AgreedTask]` | the scorer |
 | `agreed_task_outcome(hero, state, project, objective)` | `objective_outcome` |
 
-Modules: the record, `take_on_task`, `current_agreed_task` and `is_agreed_task_objective` are pure, in `src/core/agreed_task.py`. `can_be_told`, `task_as_told`, `agreed_task_outcome` and the scorer are in `src/ai/goals/agreed_task.py` (as the danger report's answer is), which `src/systems` and `src/domains` already import. `AgreedTaskPhase` is in `src/engine/agreed_task_phase.py`. `told_place(state, asker, needs)` stays private to cooperation, for making the offer. No new systems-to-engine import.
+Modules: the record, `take_on_task`, `current_agreed_task` and `is_agreed_task_objective` are pure, in `src/core/agreed_task.py`. `can_be_told`, `task_as_told` and `AgreedTaskPhase` are in `src/engine/agreed_task_phase.py`. The scorer and `agreed_task_outcome` are in `src/ai/goals/agreed_task.py` and read the engine, as `report_answer.py` reads `danger_reports.py`. `told_place(state, asker, needs)` stays private to cooperation, for making the offer. No new upward import into `src/ai/goals`, no new systems-to-engine import.
 
 ## Counts (before the partner PR)
 

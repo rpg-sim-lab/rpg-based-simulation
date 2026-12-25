@@ -144,3 +144,25 @@ Reason: one seam ties the upkeep to help needs; change 1 fixes it and makes this
 - My earlier change 7 cited the near-death turning point as a cause of relayed requests. The partner plan reports that nothing writes it, so that example is weak; I did not recheck it. The relay ruling stands on its own.
 - Recheck the generic branch and `_target_position_moves` after scored brain PR 2, as the plan already says.
 - One PR for A with PR B split off is right.
+
+## Rerun 2 (plan at c39400144, source on origin/main c87e57cbf; read only, nothing run)
+
+```
+DESIGN-FIT TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED
+Identity: agreement_id on the helper's StrategicComponent.agreed_tasks; neutral
+Lifecycle: created at acceptance; ends on arrival, at until, on being told it is over, or on learning of the death; AgreedTaskPhase clears it
+Consumers: guild/paid work at a place unchanged yes; guard at a post unchanged yes (no planned ticket confirmed for either)
+Coupling: none
+Accepted coupling: none
+Seams: none (all neutral; told_place is private to cooperation)
+Principles: P1, P2, P6, P7 met
+Verdict: FIT
+Reason: the upkeep reads the task through the agreement, and all three remaining changes are met.
+```
+
+- **My three changes:** met. **The two rulings** (sight only; no offer from an asker in a band): in the plan and in test rows 1, 8 and 15.
+- **Keeping the told place (guide case):** right. The same key means the same task, nothing new was told, and arrival or `until` ends it. Add a test row for it.
+- **Correct before code, no new review needed:**
+  1. **Modules.** The plan says `src/domains` already imports `src/ai/goals`. It does not, and neither does `src/engine`; only `src/systems` and `src/observability` do. As placed, `AgreedTaskPhase` and `CooperationPhase` would add two new upward imports. Put `can_be_told` and `task_as_told` in `src/engine`, beside the phase. Keep the scorer and `agreed_task_outcome` in `src/ai/goals`, reading the engine, as `report_answer.py` does with `danger_reports.py`.
+  2. **"Paused" against "another task".** While the asker eats, its current key also differs, so rows 13 and 14 can both match. Use one test: the task is paused while any live project of the asker (ACTIVE or SUSPENDED, `LIVE_PROJECT_STATUSES`) still holds the key, and over when none does. Row 13 then needs the old project ended, not only suspended.
+- **Note:** sight reaches 10 tiles and a band forms under 10, so in row 1 the band will usually form at once. Assert the walk separately from the band.
