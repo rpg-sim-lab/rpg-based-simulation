@@ -37,6 +37,7 @@ KINDS = ["wolf", "spider"]
 PREY = {"wolf": "goblin_scout", "spider": "wild_small_plant_eater"}   # what each believes it can overcome and eat
 CARCASS_ID, DEAD_ID = 1_000_000, 999_999
 MEAL_WINDOW = 80
+HUNT_WINDOW = 300   # a chase: prey flees, a spider was seen to kill about 120 ticks in
 
 
 def _of_kind(state, kind):
@@ -180,7 +181,7 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
             project = body.strategic.projects.get(body.strategic.current_project_id or "")
             return (body.biological.hunger, None if project is None else project.kind)
 
-        return run_scenario(state, ticks=MEAL_WINDOW, seed=SEED, observe=lambda s: s.entities[body_id], trace=read).trace
+        return run_scenario(state, ticks=HUNT_WINDOW, seed=SEED, observe=lambda s: s.entities[body_id], trace=read).trace
 
     state, body_id, _spot = scene(HUNGRY)
     trace = walk(state, body_id)
