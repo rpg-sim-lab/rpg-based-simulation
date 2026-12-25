@@ -50,7 +50,10 @@ def _arrange(species: str, in_region: bool):
 
     def alone(world: AuthoritativeState) -> AuthoritativeState:
         body, foe = world.entities[body_id], world.entities[foe_id]
-        body = replace(body, combat=replace(body.combat, hp=max(1, body.combat.max_hp // 5), last_attacker_id=foe_id, last_hit_attackers=(foe_id,),
+        hp, max_hp = max(1, body.combat.max_hp // 5), body.combat.max_hp
+        if species == "wolf":  # more health than a blow, at the same low share: a body that has felt a blow as big as its health does not run into the free swing (ch02, divergence 2.202)
+            hp, max_hp = 100, 1000
+        body = replace(body, combat=replace(body.combat, hp=hp, max_hp=max_hp, last_attacker_id=foe_id, last_hit_attackers=(foe_id,),
                                             last_hit_tick=world.tick),
                        strategic=replace(body.strategic, home_region_id=None))
         foe = replace(foe, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": body_id}))
