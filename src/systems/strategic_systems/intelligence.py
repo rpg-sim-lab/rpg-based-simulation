@@ -130,8 +130,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, contract_project_id
-from src.systems.strategic_systems.work_queue import StrategicWorkQueue
-from src.core.danger_report_objective import has_new_report
+from src.systems.strategic_systems.work_queue import StrategicWorkQueue, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 from src.systems.strategic_systems.town_targeting import nearest_town_tile
@@ -229,7 +228,7 @@ class StrategicIntelligenceSystem:
     def fused_strategic_pass(
         state: AuthoritativeState,
         update: StateUpdate,
-        cadence: SystemCadence = None
+        cadence: SystemCadence = None, woken: frozenset[int] = frozenset()
     ) -> StateUpdate:
         """
         Fused pass for strategic intelligence (Blockers, Concerns, Intents).
@@ -260,7 +259,7 @@ class StrategicIntelligenceSystem:
             state, update, get_dirty_set(update), 
             budget=policy.strategic_budget, 
             sweep_interval=policy.background_sweep_interval,
-            due_cadence=cad_val
+            due_cadence=cad_val, woken=woken
         )
         for e_id in candidate_ids:
             entity = state.entities[e_id]
@@ -278,7 +277,7 @@ class StrategicIntelligenceSystem:
                 pending_inventory = InventoryService.apply_update(entity.inventory, ent_upd.inventory)
             
             eval_concerns = should_run(state.tick, e_id, cadence.concern_evaluation)
-            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or has_new_report(entity, state.tick)
+            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or weighs_now(entity, state.tick, woken)
             
             if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads and not entity.navigation.giveup_records:  # F2 v2.2a C(a): a pending give-up record takes the slow pass (the one consume site)
                 nav_changed = False

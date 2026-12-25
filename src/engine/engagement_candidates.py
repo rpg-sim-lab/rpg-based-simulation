@@ -24,7 +24,7 @@ def select_engagement_candidate(
     The one body `actor` appraises this tick, as (body, is_attack_target), judged by the same test as tactical
     targeting (`engine/hostility.relation`, decision 47), nearest first. Legality is wider (see divergence 2.269).
 
-    An attack target of `relation()` (FACTION_HOSTILE or PREDATION), the set tactical fights, wins. Only with none does a
+    An attack target of `relation()` (FACTION_HOSTILE, PREDATION or SIDE_ATTACKER), the set tactical fights, wins. Only with none does a
     wild pair with a recent hit (which legality also permits) count as one: it must not take the posture from an enemy
     tactical will fight. Failing both, the nearest WARY/THREATENING body is returned with False: it informs the risk
     belief and opponent memory and never gets a posture. Otherwise (None, False).

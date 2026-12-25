@@ -97,7 +97,8 @@ A dead body is a source of food, and the only one that is not a resource node.
     fertility band: 6 / 12 / 20 charges, regrowing 1 / 2 / 3 per ecology check, a patch emptied stays bare 4800 / 2400 / 1200 ticks and regrows
     from zero). It yields `grass_cover`, food class `graze` (20 hunger), eaten only by a diet that includes `graze`.
 *   **Wild creatures and factions** (decision 47): a faction verdict never decides a fight with a wild creature (a body with a diet whose faction
-    has the `wild` alignment). Appraisal decides, in both directions: hunt if hungry and able to overcome, defend or flee if threatened.
+    has the `wild` alignment). Appraisal decides, in both directions: hunt if hungry and able to overcome, defend or flee if threatened. A body that knows the other
+    attacked its own side has one more reason to fight it (chapter 4, section 14).
 
 *Sources: `src/engine/carcass.py`, `src/core/conservation.py` (`_corpse_food_result`), `src/engine/domain/core_actions.py` (`corpse_meal`),
 `src/engine/appraisal.py` (`can_eat_item`), `data/content/living/body_models.yaml`, `data/content/world/items.yaml`.*

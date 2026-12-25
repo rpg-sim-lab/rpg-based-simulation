@@ -164,7 +164,7 @@ directly, 2026-10-09; rows 47 and 49 of the memo):**
 
 - **Decided by the owner with it, 2026-12-24 (#1093 8030563932):** the attacker may still be struck after it stopped attacking, while the report lasts (at most 300 ticks after its last known strike); and a creature that only struck back also counts as an attacker.
 - **Alternatives not taken:** decision 47 unchanged, so that only the victim itself fights an animal; asking who started a fight, which needs a lasting record of it.
-- **Evidence: MISSING.** Today a guard that can win stands beside the wolf without a blow, because neither the relation, nor the permission, nor the goal's own hostility test knows this reason. Ticket: TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING.
+- **Evidence: SUPPORTED, with two gaps.** `tests/mechanic_scenarios/test_a_body_strikes_a_wild_creature_that_attacked_its_own_side.py` (real kernel, default flags): a guard strikes a wolf for a neighbour, for a merchant and, from a faction at peace with wolves, for one of its own; a wolf strikes a person for a packmate; each stays its hand when the reason is missing. Still missing: a body that judges it cannot win gets no target from the reason, and the reason ends 300 ticks after the last known strike even in a fight the defender is winning (TCK-20261224-A-DEFENDER-THAT-IS-WINNING-DROPS-THE-FIGHT-WHEN-ITS-REPORT-RUNS-OUT).
 
 **Disposition: ACCEPT — decided by world-rule-catalog-design under owner delegation, 2026-10-06**
 (row 18 of `docs/plans/systemic_world/owner_decision_memo.md`; the owner confirmed the
