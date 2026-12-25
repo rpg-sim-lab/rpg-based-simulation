@@ -70,6 +70,7 @@ Facts (inspected, rpg-implementer-3 at births-2 c791b3b2b):
 
 ## Implementation Notes
 - Not started.
+- 2026-12-25, TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN: a newborn now carries its species' newborn archetype id, so a grown raider's child keeps the raider role. Left here: the typed membership, and the goblin archer and scout lines, which can flip from CITIZEN to MONSTER at the grandchild.
 
 ## Test Summary
 - None.

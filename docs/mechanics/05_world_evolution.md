@@ -605,6 +605,8 @@ the birth region's `young`-bracket count by `+1` via `WorldUpdate.population_you
 see "Individual-Birth Population-Pressure Nudge" below
 (`TCK-20260902-REPRODUCTION-POPULATION-PRESSURE-CLOSURE`).
 
+**Newborn archetype id:** a body born through the species births check carries the id of its species' newborn archetype, not its mother's. It brings no job, gear, role or occupation.
+
 ---
 
 ## 7. Cultural Drift (E62)
