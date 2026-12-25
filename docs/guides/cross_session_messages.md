@@ -161,6 +161,16 @@ The entry in `session_authority.yaml` is the owner's: until it is on `main`, `st
 - **Out-of-boundary edits are requests, not edits.** To change something another domain owns, send
   the owner the exact before and after text.
 
+## Branch overlap report
+
+`python3 -m tools.sessions.branch_overlap` lists the pairs of live worktree branches that change the same files, so
+a planner can warn the other side before a conflict. It is advisory: no lock, no hook, exit 0 with or without
+overlaps (2 only when git cannot answer). It compares committed changes against `origin/main` without fetching (the
+header shows the base commit), adds the backticked paths in the "Files" section of each branch's plan.md (marked
+`(planned)`), leaves out monitoring shards, the working log and `docs/REGISTRY.yaml`, and lists stacked branches
+separately. Uncommitted files and line-level conflicts are not seen. `--branch <name>` limits it to one branch,
+`--json` prints every path, `--no-gh` skips the merged-PR filter.
+
 ## Acting on a user approval
 
 Owner decision 2026-10-22, narrowed 2026-12-10 (#1045 7580614369). The owner log is the open GitHub issue #1093,
