@@ -55,8 +55,12 @@ New `GoalKind`, `SellGoodsScorer` in `GoalRegistry`, a `goals` row in `activity_
 
 With two known buyers, the first unable to pay, the body goes on to the second.
 
-## "Needs"
-An item a blocker names is kept, as a rule inside `spare_quantity` so both sell paths share it (it changes the hunger ladder too; PR 2; with the designer).
+## "Needs" (waits for the designer)
+One rule inside `spare_quantity`, so both sell paths share it (PR 2; it changes the hunger ladder too):
+- a body keeps the material its own crafting waits for (the item a `blocker_mat_` names);
+- a body whose hunger is pressing (`need_pull.entity_hunger_is_pressing`, the reading that exists) may sell it rather than die beside it.
+
+rpg-planner agrees with this and with the two refusal marks; the designer's ruling is open.
 
 ## TownScorer
 Remove `len(items)/max_slots * 40`; TOWN_RETURN keeps needs and hit points. A full-bag body that knows no buyer stays put. PR 2 updates: the `need_pull` docstring (134.8), `TOWN_RETURN_CEILING` in `test_need_pull`, the "~200" comment in `intelligence.py`, the full-bag row of the #1365 scenario, and the row of the blocker plan that relies on TOWN_RETURN (right until then). Open for the designer: TCK-20261225-GOAL-SCORES says selling replaces town return; this plan keeps it for needs and hp.

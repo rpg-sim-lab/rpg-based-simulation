@@ -74,4 +74,5 @@ Never `pytest tests/`. Do not run while another seat measures memory on this hos
 - A score cap at or above the pressing hunger line fails the load.
 - `coin_purpose` names each spend and its shortfall.
 - The hungry body does not walk to a nearer shop that does not buy what it holds.
-- An item a blocker names is not spare, on both sell paths.
+- Waits for the designer: a fed body keeps the material its crafting waits for (not spare, both sell paths).
+- Waits for the designer: a body whose hunger is pressing sells that material.
