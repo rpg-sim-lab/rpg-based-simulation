@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261031-SDLC-RULESET-M1-AND-TAG-PROTECTION
-phase: open
+phase: done
 date: 2026-10-31
 tags: [ai, governance, security]
 ---
@@ -15,7 +15,18 @@ tags: [ai, governance, security]
 The production ruleset is set per OD-3 (M1), and a tag ruleset protects the frozen baselines.
 
 ## Status
-BLOCKED
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The merge rule only made sense with a separate machine account (TCK-20261031-SDLC-MACHINE-USER-AND-OWNER-CREDENTIAL-REMOVAL), which the owner closed. The other half, protecting the baseline tags, was split out and is done: TCK-20261115-SDLC-BASELINE-TAG-RULESET, ruleset 27374064.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+9. Separate GitHub account for agents: ticket closes.
+```
 
 ## Tier
 hotfix
@@ -66,13 +77,13 @@ Phase 1 ruleset item. OD-3 is M1 subject to E6b: keep the `update` rule with the
 - Undecided, and not to be written as decided: OD-4 to OD-9, OD-11 to OD-13, OD-16 to OD-21.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. The merge rule only made sense with a separate machine account (TCK-20261031-SDLC-MACHINE-USER-AND-OWNER-CREDENTIAL-REMOVAL), which the owner closed.
