@@ -11,6 +11,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Any, Callable, Optional
 
+from src.core.immutability import shallow_freeze
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import ProjectState, ProjectStatus, project_target_matches
 from src.core.updates import StrategicUpdate
@@ -33,7 +34,7 @@ def _staged_view(entity: EntityState, update: StrategicUpdate) -> EntityState:
     boredom = dict(strat.boredom)
     for kind, delta in (update.boredom_delta or {}).items():
         boredom[kind] = boredom.get(kind, 0.0) + delta
-    turning_points = (*strat.turning_points, *update.turning_points_add)[-getattr(strat.profile, "max_turning_points", 20):]
+    turning_points = shallow_freeze([*strat.turning_points, *update.turning_points_add][-getattr(strat.profile, "max_turning_points", 20):])   # a tuple, as apply stores it
     view = replace(
         strat,
         projects=_merged(strat.projects, update.projects_add_or_update, update.projects_remove),
