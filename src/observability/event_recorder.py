@@ -6,6 +6,7 @@ from enum import Enum
 from typing import Any, Callable, Dict, List, Optional
 from src.core.state import AuthoritativeState
 from src.observability.cause_record import CauseRecord
+from src.observability.review_record import ReviewRecord
 from src.observability.config import ObservabilityMode as _RunObservabilityMode
 from src.observability.event_extractor import EventExtractor
 from src.observability.event_shapers import FactionShaper, ProgressionShaper, SocialShaper, StrategyShaper
@@ -77,15 +78,24 @@ class EventRecorder:
     def for_run(cls, run_id: str, **kwargs: Any) -> "EventRecorder":
         """Build a recorder that stamps ``run_id`` on every event envelope it emits (arguments as for the constructor)."""
         causes = CauseRecord.open_for(run_id)  # before the recorder is built: a raise leaves no drain thread behind
+        try:
+            review = ReviewRecord.open_for(run_id, kwargs.get("run_dir"))
+        except Exception:
+            if causes is not None:
+                causes.close()
+            raise
         recorder = cls(**kwargs)
         recorder.run_id = run_id
         recorder._causes = causes
+        recorder._review = review
         return recorder
 
     def observe_causes(self, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
-        """One tick for the cause record (TCK-20261220), in every observability mode; nothing when it is off."""
+        """One tick for the cause record (TCK-20261220) and the review record (TCK-20261224), in every observability mode; nothing for one that is off."""
         if self._causes is not None:
             self._causes.observe(prior, current, update)
+        if self._review is not None:
+            self._review.observe(prior, current, update)
 
     def __init__(
         self,
@@ -98,6 +108,7 @@ class EventRecorder:
         self.enabled = enabled
         self.run_id: Optional[str] = None  # set by the owner (the kernel) once the run id is resolved
         self._causes: Optional[CauseRecord] = None  # set by for_run only
+        self._review: Optional[ReviewRecord] = None  # set by for_run only
         self.max_events = max_events
         self.run_dir = run_dir
         self.events: List[SimulationEvent] = []
@@ -429,10 +440,13 @@ class EventRecorder:
         self._close_causes()
 
     def _close_causes(self) -> None:
-        """Close the cause record (its close never raises); nothing when it is off."""
+        """Close the cause record and the review record (their closes never raise); nothing for one that is off."""
         if self._causes is not None:
             self._causes.close()
             self._causes = None
+        if self._review is not None:
+            self._review.close()
+            self._review = None
 
 
 EventRecorder.closing_event_sources.extend([StarvationRecorder.closing_event, RunLedger.closing_event, DeathLedger.closing_event, SleepLedger.closing_event])

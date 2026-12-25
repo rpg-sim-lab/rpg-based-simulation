@@ -159,6 +159,9 @@ ALLOWLIST = {
     ('src/observability/hard_law_monitor.py', 'HardLawMonitor.check_initial_placement', 'resource_nodes'): 'OBSERVER',
     ('src/observability/hard_law_monitor.py', '_lodger_violations', 'buildings'): 'OBSERVER',
     ('src/observability/rpg_gate_metrics.py', '_final_meat', 'corpses'): 'OBSERVER',
+    # the run review record's static world rows: observer output; no decision reads it
+    ('src/observability/review_record_rows.py', 'static_world', 'buildings'): 'OBSERVER',
+    ('src/observability/review_record_rows.py', 'static_world', 'resource_nodes'): 'OBSERVER',
     ('src/observability/run_ledger.py', 'RunLedger._count_meat', 'corpses'): 'OBSERVER',
     ('src/observability/tick_facts.py', 'items_that_left', 'corpses'): 'OBSERVER',
     ('src/ai/goals/food_observation.py', '_objective_corpse', 'corpses'): 'OBSERVER',
