@@ -78,3 +78,6 @@ No code yet.
 ## Files Changed
 
 ## Completion Summary
+
+## Ruling 2026-12-25
+Guards, adventurers and raiders start with the plain gear of their role; townspeople and animals with none. Its own PR, after scored brain PR 2. (Owner, #1093 8067514804.)
