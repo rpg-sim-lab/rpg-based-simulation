@@ -23,7 +23,7 @@ approximate: anything that refreshes the index counts as activity. A fresh filin
 
 **Known gap, `<domain> (seat not recorded)`:** the Seat is the one the launcher recorded for the worktree. Worktrees made by hand with
 `git worktree add` have no record, so they show the branch-prefix domain and this label. It is a gap in the records, not a sync fault.
-Filed as `TCK-20261112-HAND-ADDED-WORKTREES-ARE-NOT-RECORDED-AGAINST-A-SEAT`.
+It stays as it is: `TCK-20261112-HAND-ADDED-WORKTREES-ARE-NOT-RECORDED-AGAINST-A-SEAT` was closed unbuilt on 2026-12-25.
 
 ## Writing to the Project (`--init`, `--apply`)
 
