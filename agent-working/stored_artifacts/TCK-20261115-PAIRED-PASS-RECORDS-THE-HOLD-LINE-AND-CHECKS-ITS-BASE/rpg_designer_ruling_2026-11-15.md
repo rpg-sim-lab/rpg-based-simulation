@@ -4,6 +4,7 @@ layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE
+artifact_type: investigation
 phase: open
 date: 2026-11-15
 tags: []

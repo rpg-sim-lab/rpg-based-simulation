@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE
-phase: open
+phase: done
 date: 2026-11-15
 tags: [determinism, benchmarking]
 ---
@@ -15,7 +15,7 @@ tags: [determinism, benchmarking]
 The paired measurement records a spy's data in the same pass, proves the spy changes nothing with plain-twin controls, and refuses a fix arm that is not built on the announced base
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -139,25 +139,27 @@ This supersedes items 1-3 above where they differ. testing's T2 (TCK-20261023-PA
 - Assumption: wrapping read-only functions does not change the state hash. The cell run on 2026-11-15 showed MATCH on both arms (crowded s42 2000t); the twin controls are what prove it each time.
 
 ## Implementation Notes
-Size estimate: medium. About 150-250 lines in tools/rpg_measure plus tests, no src/ change, no heavy run beyond one real cell for AC1/AC5 (that cell needs lead's go and the heavy slot). Dispatch is the owner's, via lead-planner.
-
-Dispatch: owner yes #715 6891711816 (2026-11-15), to rpg-implementer-ubuntu, via lead-planner. Starts only after all three gates:
-1. the #918 arm_child fix (testing's digest-light item 3, u24 rpg-planner's rule) is on main;
-2. testing's off-host AC1 comparison (TCK-20261023-PAIRED-ARMS-RUN-OFF-THE-SHARED-HOST) has been read;
-3. the ubuntu group-combat batch has gone to the owner's push ask.
-Before then: planning only, no code. The one real cell needs lead-planner's heavy-slot go, with --jobs 2 (#715 6891576449).
-
-Order with the two OPEN paired-child todos (rpg-planner-ubuntu, 2026-11-15):
-1. this ticket (owner-dispatched);
-2. TCK-20261023-PAIRED-WRITES-ONE-RUN-LEDGER-ROW-PER-INVOCATION. Its T1 dependency (run_ledger.py) is on main, but it needs its own dispatch go. Its runs[] then lists spy-control twins as their own entries, so it lands after this ticket's control shape is fixed.
-3. TCK-20261023-PAIRED-ARMS-RUN-WITHOUT-THE-PER-TICK-REPLAY-DIGEST: still blocked on perf-planner's PERF-D1 A2 ruling.
-Each of the three moves the child hash and cache keys; each says so in its PR.
+rpg_designer_ruling_2026-11-15.md lacked the required `artifact_type` frontmatter field, which the close check found when the folder moved to stored_artifacts/. `artifact_type: investigation` is added at close (testing-planner, 2026-12-25); the ruling's body is unchanged.
 
 ## Test Summary
-(not started)
+None: closed without implementation.
 
 ## Files Changed
-(not started)
+none — decision-only
 
 ## Completion Summary
-(not started)
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+It adds checks to paired runs. Before-and-after comparison runs are no longer needed for a PR (#1093 8024911069 a).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261115-PAIRED-PASS-RECORDS-THE-HOLD-LINE-AND-CHECKS-ITS-BASE: close, retired
+```
