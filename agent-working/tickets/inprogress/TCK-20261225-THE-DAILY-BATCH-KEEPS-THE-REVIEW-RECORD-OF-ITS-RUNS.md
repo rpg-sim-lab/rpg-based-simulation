@@ -97,7 +97,7 @@ Revert the commit; the record is off by default.
 - The +10.8% is one pair and doubtful: `compute_seconds`, which the record does not touch, went from 44 to 72 s in the same pair, and the record's own ticket found no cost within about 5%.
 - Only the most-bodies world was probed, not the slowest one (testing-planner: no second pair).
 
-**Decision (testing-planner, 2026-12-25): the record of all seeds of every world.** About 0.5 MB packed per cell, about 12 MB a batch, against 500 MB. The first filed limit, 10% growth of a shard, was stricter than what it protects, the 90 min job limit: the slowest shard took 1,274 s on 2026-12-24. The limit is now "no shard over 45 min"; a shard over it falls back to the first seed.
+**Decision (testing-planner, 2026-12-25): the record of all seeds of every world.** About 0.5 MB packed per cell, about 12 MB a batch, against 500 MB. The first filed limit, 10% growth of a shard, was stricter than what it protects, the 90 min job limit: the slowest shard took 1,274 s in the batch of 2026-12-24; in the newest batch it is swamp_border_world with 2,394 s (39.9 min). With the probe's +10.8% that would be about 44 min, close under the 45 min limit. The limit is now "no shard over 45 min"; a shard over it falls back to the first seed, which testing-planner decides from the first batch.
 
 **Governor:** every batch cell uses `PinnedNormalGovernor` with the sequential executor and audit mode (`rpg_gate_run.build_kernel`), so equal hashes with the record on and off are promised. The hash-seed pair job gets the same record setting as the shards.
 
