@@ -1,7 +1,8 @@
 """AGENCY-07, standing for one's side: against the body a held report names as having struck its side, a body that is only the attacker's equal strikes too.
 
 One guard and one attacker on a line in a small built world at midday, real kernel, default flags. The claim is read from the typed hit records as the
-opening blow: a hit by the guard before the attacker ever hit it. The guard reaches three tiles and the attacker one, so the guard can open.
+opening blow: a hit by the guard before the attacker ever hit it. The attacker reaches as far as the guard and the world has a region, so it has a flight
+point: what it does after the opening blow is its own choice, and only the return-fire row asks that it hits back.
 The rows the ruling also names that are not here: several guards counting one another (this base has no own-company rule) and waiting in view (no
 held wait action on this base).
 """
@@ -13,12 +14,16 @@ from dataclasses import replace
 import pytest
 
 from src.core.cognition import DangerKind, DangerReport, DangerSense
-from src.core.state import AuthoritativeState, EntityState, PersonalityComponent
+from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
+from src.core.state import AuthoritativeState, EntityState, PersonalityComponent, RegionState
 from src.engine import appraisal, hostility
 from src.engine.body_verdicts import can_eat, faction_hostile
 from src.engine.decision import strike_candidates
+from src.engine.decision.decide import _can_step
 from src.engine.power_judgement import judge_power
 from src.engine.side_defence import attacked_my_side, struck_my_side
+from src.engine.tactical_destinations import retreat_destination
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import Arm, run_with_control
@@ -28,6 +33,8 @@ pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario
 TICKS = 60
 ATTACKER, VICTIM, GUARD = 1, 2, 3
 TOWN, WARDENS, WOLF_PACK = "town_council", "forest_wardens", "wild_beast_pack"
+REACH = 3
+GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 10))
 
 
 def _body(body_id: int, x: float, kind: str, faction: str, archetype: str, *, hp: int, max_hp: int, atk: int, def_stat: int, reach: int = 1, hunger: float = 0.0) -> EntityState:
@@ -37,20 +44,20 @@ def _body(body_id: int, x: float, kind: str, faction: str, archetype: str, *, hp
 
 
 def _guard(atk: int = 18, faction: str = TOWN) -> EntityState:
-    return _body(GUARD, 28.0, "human", faction, "frontier_guard", hp=60, max_hp=60, atk=atk, def_stat=4, reach=3)
+    return _body(GUARD, 28.0, "human", faction, "frontier_guard", hp=60, max_hp=60, atk=atk, def_stat=4, reach=REACH)
 
 
 def _wolf(hunger: float = 0.0) -> EntityState:
-    return _body(ATTACKER, 19.0, "wolf", WOLF_PACK, "hungry_wolf", hp=45, max_hp=45, atk=16, def_stat=2, hunger=hunger)
+    return _body(ATTACKER, 19.0, "wolf", WOLF_PACK, "hungry_wolf", hp=45, max_hp=45, atk=16, def_stat=2, reach=REACH, hunger=hunger)
 
 
 # A raider of a faction that holds no taboo against eating people, which the wardens rate hostile, so no wild creature is in the scene.
-RAIDER = _body(ATTACKER, 19.0, "orc", "undead_remnants", "orc_brute", hp=45, max_hp=45, atk=16, def_stat=2)
+RAIDER = _body(ATTACKER, 19.0, "orc", "undead_remnants", "orc_brute", hp=45, max_hp=45, atk=16, def_stat=2, reach=REACH)
 WORKER = _body(VICTIM, 20.0, "human", TOWN, "village_worker", hp=12, max_hp=100, atk=10, def_stat=0)
 
 
 def _world(attacker: EntityState, guard: EntityState, worker: EntityState = WORKER) -> AuthoritativeState:
-    return make_state(entities=(attacker, worker, guard), tick=1, seed=42, world_time=DAY_WORLD_TIME)
+    return make_state(entities=(attacker, worker, guard), tick=1, seed=42, world_time=DAY_WORLD_TIME, regions={GROUND.id: GROUND})
 
 
 def _as_built(state: AuthoritativeState) -> AuthoritativeState:
@@ -85,6 +92,14 @@ def _strictly_stronger(entity, other, state, perceived=None, band_gap=None) -> b
     return band_gap > 0 if band_gap is not None else appraisal.can_overcome(entity, other, state, perceived)
 
 
+def _assert_attacker_is_free(state: AuthoritativeState) -> None:
+    """The attacker reaches as far as the guard and can leave it, so a blow it does not return is its choice."""
+    attacker, guard = state.entities[ATTACKER], state.entities[GUARD]
+    assert attacker.combat.attack_range >= guard.combat.attack_range
+    assert _can_step(attacker, state)
+    assert retreat_destination(state, attacker, [guard], purpose_of(attacker, None, MovementMode.RETREAT)) is not None
+
+
 @contextmanager
 def _tie_rule_off():
     with pytest.MonkeyPatch.context() as patch:
@@ -100,6 +115,7 @@ def _gap(state: AuthoritativeState) -> int:
 
 def test_a_guard_that_is_the_wolfs_equal_strikes_the_wolf_that_attacked_a_townsman():
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+        _assert_attacker_is_free(state)
         assert _gap(state) == 0 and not state.entities[GUARD].cognition.memory.dangers
         return True
 
@@ -113,6 +129,7 @@ def test_a_guard_that_is_the_wolfs_equal_strikes_the_wolf_that_attacked_a_townsm
 def test_a_weaker_guard_does_not_strike_that_wolf():
     """The control is the same scene with a guard that is the wolf's equal."""
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+        _assert_attacker_is_free(state)
         assert _gap(state) == (-1 if arm == "treatment" else 0)
         return True
 
@@ -130,6 +147,7 @@ def test_a_weaker_guard_does_not_strike_that_wolf():
 def test_an_equal_guard_leaves_a_wolf_that_struck_nobody():
     """The control is the same scene with a report that names the wolf."""
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+        _assert_attacker_is_free(state)
         assert _gap(state) == 0 and bool(state.entities[GUARD].cognition.memory.dangers) is (arm == "control")
         return True
 
@@ -142,6 +160,7 @@ def test_an_equal_guard_leaves_a_wolf_that_struck_nobody():
 
 def test_an_equal_guard_strikes_first_at_a_raider_that_could_eat_it():
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+        _assert_attacker_is_free(state)
         guard, raider = state.entities[GUARD], state.entities[ATTACKER]
         assert _gap(state) == 0 and can_eat(raider, guard)
         assert struck_my_side(guard, raider, state.entities) and not attacked_my_side(guard, raider, state.entities), "no wild creature in the scene"
@@ -156,16 +175,35 @@ def test_an_equal_guard_strikes_first_at_a_raider_that_could_eat_it():
     assert not _opened(result.control.trace)
 
 
+def test_an_attacker_as_strong_as_the_guard_returns_its_fire():
+    """The raider row with the raider given the guard's hp, attack and defence: the control arm is the tie rule off."""
+    strong = _body(ATTACKER, 19.0, "orc", "undead_remnants", "orc_brute", hp=60, max_hp=60, atk=18, def_stat=4, reach=REACH)
+
+    def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+        _assert_attacker_is_free(state)
+        assert _gap(state) == 0
+        return True
+
+    worker = replace(WORKER, identity=replace(WORKER.identity, properties={**WORKER.identity.properties, "faction_id": WARDENS}))
+    result = run_with_control(lambda: _world(strong, _guard(faction=WARDENS), worker), ticks=TICKS, observe=_hits, trace=_hits, stage_treatment=_told,
+                              control_rule_off=_tie_rule_off, check_setup=check_setup)
+
+    assert _opened(result.treatment.trace), f"the guard never opened: {result.treatment.trace[-1]}"
+    assert any(guard_hit_by == ATTACKER for _, guard_hit_by in result.treatment.trace), f"the attacker never hit back: {result.treatment.trace[-1]}"
+    assert not _opened(result.control.trace)
+
+
 def test_a_wolf_that_is_the_attackers_equal_strikes_for_its_packmate():
     """The second kind: a wolf holds the report that a person it could be eaten by struck a wolf of its own."""
-    person = _body(ATTACKER, 19.0, "human", TOWN, "village_worker", hp=45, max_hp=45, atk=16, def_stat=2)
-    packmate = replace(_wolf(), id=VICTIM, navigation=replace(_wolf().navigation, position=(20.0, 0.0)))
-    holder = _body(GUARD, 28.0, "wolf", WOLF_PACK, "hungry_wolf", hp=45, max_hp=45, atk=16, def_stat=2, reach=3)
+    person = _body(ATTACKER, 19.0, "human", TOWN, "village_worker", hp=45, max_hp=45, atk=16, def_stat=2, reach=REACH)
+    packmate = replace(_wolf(), id=VICTIM, navigation=replace(_wolf().navigation, position=(20.0, 0.0)), combat=replace(_wolf().combat, attack_range=1))
+    holder = _body(GUARD, 28.0, "wolf", WOLF_PACK, "hungry_wolf", hp=45, max_hp=45, atk=16, def_stat=2, reach=REACH)
 
     def told(state: AuthoritativeState) -> AuthoritativeState:
         return _told(replace(state, entities={**state.entities, VICTIM: packmate}))
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+        _assert_attacker_is_free(state)
         assert _gap(state) == 0 and can_eat(state.entities[ATTACKER], state.entities[GUARD])
         assert attacked_my_side(state.entities[GUARD], state.entities[ATTACKER], state.entities)
         return True
