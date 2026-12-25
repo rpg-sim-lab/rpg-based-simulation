@@ -57,6 +57,8 @@ Keep the order "heir first, then corpse" in one place, so that it could be turne
 Acceptance: one real-kernel scenario with default flags, killed, starved and old age, at least two differing kinds, one heir that cannot carry it all, and a control on the old code. Total goods and coin before the death equal those after it, and each leftover can really be picked up by somebody. Move things only through the typed transfer; no second path. State hashes move; say so.
 For the plan: check whether a loot in the same tick can take goods the heir is also given, and name which phase wins.
 
+Planner additions (2026-12-25): the old-age and no-heir cases are solved by TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE. Add one limits line to docs/engine/known_limitations.md: a refused heirloom is destroyed (unreachable today: no act in the game makes an heirloom).
+
 ## Out of Scope
 - Giving a refused estate to a second heir (not asked).
 - Looting itself: nothing in play sends a body to loot a corpse for goods yet.

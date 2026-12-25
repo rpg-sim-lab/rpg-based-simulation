@@ -10,73 +10,40 @@ date: 2026-12-25
 tags: []
 ---
 
-# Plan
+# Plan (revision 2)
 
-**Depends on** the split-stack ticket (branch `rpg-ubuntu-2-split-stack-room`): `place_stacks` is not on origin/main yet. Build on top of it.
+Depends on: split-stack (merged, #1337: `place_stacks`), the heal fix (#1339) and old age ending the life (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE). After those, every death makes a corpse and an heirless body's goods reach it. No ground drop and no new resolver field.
 
 ## 1. Same-tick loot against the heir
+At a death-ruling tick N, loot and pickup resolve before lifecycle and read start-of-tick `state.corpses`; the dying body's corpse is written by apply afterwards, so a CORPSE intent is refused `SOURCE_MISSING`. Only INHERIT takes from a body's inventory. A starved body breaks this today: its corpse exists one tick before the ruling, so a looter at N+1 would beat the heir. Step 3 closes it.
 
-No loot can beat the heir once the corpse waits for the death ruling (step 3 below).
+## 2. "Heir first, then corpse", in one place
+`_inherit_result` (`src/core/conservation.py`):
+- A heir that is not alive after this tick takes nothing. "Not alive" = stored `combat.alive` False, or its pending update ends it (`alive_set` False, or `losses_of` >= its hp).
+- Otherwise it takes the coin and what `place_stacks` fits into its running bag, per item id. Never `INVENTORY_FULL`; the source is debited only what was taken.
+- The rest stays in the dead body's bag, and apply moves it to the corpse with the body meat (existing path).
 
-- At a ruling tick N, loot and pickup resolve first (`pipeline.py:391`), but they read start-of-tick `state.corpses` and `state.ground_items` (`conservation.py`, GROUND_ITEM `:411-426`, CORPSE `_corpse_result` `:206-227`). The dying body's corpse and its dropped goods do not exist yet: they are written by apply, after lifecycle (`pipeline.py:428`, `apply_plan.py:397`). A CORPSE intent is refused `SOURCE_MISSING`. No transfer takes from a body's inventory except INHERIT. So nothing is copied or lost.
-- Today a starved body breaks this: its corpse exists from tick N, and a loot or meal at N+1 resolves before lifecycle. Any "heir takes from the corpse" design would let the looter win. Hence step 3.
+Heirlooms stay a separate grant, unchanged. A heir that only the hunger drain empties on this tick is not yet known dead here: it receives, and its own ruling passes the goods on next tick.
 
-## 2. One place for "heir first, then corpse"
+## 3. The starved corpse is made at the ruling
+`apply_plan.py`, the corpse condition on the computed `changes`: (death record newly set and not alive) or (alive flips False, no record, and `passive_death_cause` not newly set). The second arm keeps today's behaviour for any unruled drop.
 
-**`_inherit_result` (`src/core/conservation.py:143`)**, fed by one estate intent per death from `LifecycleSystem._estate_transfers`.
-
-1. Lifecycle always emits the INHERIT intent for a body with goods or coin: on the heir's update, or, with no usable heir, on the dead body's own update (`source_id == receiver`). No new intent field.
-2. The resolver decides what the receiver takes: nothing if it is the dead body itself, or if it is dead after this tick (pending death record or `combat.alive` False). Otherwise coin, plus what `place_stacks` fits into its running bag; `taken = carried - left_over` per item id. Accepted; never `INVENTORY_FULL`. `source_debit` debits only what was taken.
-3. The rest: if the dead body is not alive after the tick, it stays in the bag and apply moves it to the corpse (existing path). If it is still `combat.alive` (old age), the result carries it as ground items and a purse, and debits it from the body in the same result.
-
-Order of moves is therefore written once: take, then leave. To turn it round later, change this function.
-
-Typed transfer only: the drop is a new field on the transient `TransactionResult` (`ground_add`), collected by `economy._apply_world_effects` / `_trial_group` into `ground_items_add_or_update`. Build the records with a helper split out of `corpse_remains` (`corpse_goods.py:30-51`): purse id `1000000 + e_id`, items from `next_item_instance_id` (take the max with the update's value, the decay drop may have used some), purse last. No second writer.
-
-Body meat is added only at corpse creation (`apply_plan.py:100`), so it is never in the estate. Meat the body was carrying is ordinary goods.
-
-## 3. How each cause reaches it
-
-- One predicate, "alive after this update", the formula of `patches.py:439`, used by the resolver.
-- Combat, DEFEAT, hazard: unchanged path; ruled and corpse made on the same tick.
-- Starvation: apply must **not** make the corpse on the tick the passive cause is first recorded with no death record. It makes it on the tick the death record is set (N+1).
-- Corpse condition in `apply_plan.py:397`, on the computed `changes`: (death record newly set and not alive) **or** (alive flips False, no record, and `passive_death_cause` not newly set). The second arm keeps today's behaviour for any unruled drop.
-- A starved body that also reaches max age at N+1 is not alive, so it gets a corpse as today.
-- Old age: no corpse; drop on the tile (step 2.3).
-
-## Durable records and design-fit
-
-No new durable record or field. It does add a resolver outcome (`ground_add`) and changes when apply creates a corpse, which depends on lifecycle's record. Recommendation: treat it as a shared-mechanism change and run `architecture-reviewer` design-fit before code (`docs/guides/delivery_process.md`, "Design-fit review"). All files route to rpg.
+In between (tick N to N+1) the body reads dead, has no corpse and still holds its goods. A run restored from a checkpoint there rules the death on its next tick and makes the one corpse. Ch01 describes this picture.
 
 ## Files
+- `src/core/conservation.py`, `src/engine/apply_plan.py`.
+- Docs: ch05 succession (every cause; heir first, rest on the corpse; no heir: all on the corpse), ch01 (the in-between tick), `known_limitations.md` (remove the starved-heir line; add: "A refused heirloom is destroyed: the chest path ignores a full bag (unreachable today: no act in the game makes an heirloom)", citing this ticket).
+- No parity ledger or divergence edit; name the rows in the PR body.
 
-- `src/core/conservation.py`: split, drop, result field.
-- `src/engine/economy.py`: collect `ground_add` (commit loop and group trial), item id counter.
-- `src/engine/corpse_goods.py`: shared goods-to-ground helper.
-- `src/systems/lifecycle_systems/lifecycle.py`: always emit the estate intent.
-- `src/engine/apply_plan.py`: corpse condition.
-- Docs: ch05 `:217` (every cause, heir first, rest to corpse or tile) and `:244-245` (no heir); `known_limitations.md:103` removed; a new entry in `intentional_divergences.md` (starved corpse one tick later, partial inheritance, old-age drop); parity ledger `progression.yaml`/`town_resource.yaml` if an entry covers it.
+## Design-fit
+Corpse timing is shared (sighting, decay, rising, meat shift one tick for a starved body): `architecture-reviewer` design-fit before code.
 
-## Expected test-expectation changes
+## Changed test expectations (named in the PR body)
+- `test_split_stack_transfers_conserve_goods.py`, heir with one free slot: takes wood that fits and the 5 coin; the rest on the corpse; docstring.
+- `test_estate_is_what_the_dying_body_still_holds.py`: the no-room case (heir gets the coin); the heir-dies-on-the-same-tick case (it takes nothing).
+- Anything that expects a starved body's corpse on the alive-to-dead tick shifts by one tick.
 
-- `tests/mechanic_scenarios/test_split_stack_transfers_conserve_goods.py::test_an_heir_with_one_free_slot_inherits_none_of_three_part_full_stacks`: now takes wood 20 and 5 coin, wood 8 on the tile; rename and fix the module docstring.
-- `tests/unit/resource/test_estate_is_what_the_dying_body_still_holds.py::test_goods_and_coin_gained_on_the_death_tick_stay_with_the_body_when_the_heir_has_no_room`: heir now gets the coin.
-- Same file, `test_an_heir_that_dies_on_the_same_tick_keeps_what_it_inherits`: under Q1 the dying heir takes nothing.
-- Same file, `_goods` helper and old-age cases: check ground records too.
-- Run, expected unchanged: `test_the_heir_gets_what_the_dying_body_still_holds.py`, `test_inheritance_moves_goods_once.py`, `test_resolver_every_accepted_result_balances.py` (its `gold_net` must count `ground_add`), `test_corpse_gold.py`, `test_carcass_and_meat.py`, `test_passive_death_cause_and_rebirth_defeat_lifecycle.py`, `test_lifecycle.py`, `test_decayed_body_leaves_its_goods.py`.
-
-State hashes and goldens move: say so in the PR.
-
-## Open questions for rpg-planner
-
-- **Q1.** A heir that dies on the same tick (or is already at 0 HP, unruled). Proposed: it takes nothing, goods go to the corpse or tile. Today a heir dying of old age keeps them on its record, which the ruling forbids.
-- **Q2.** Old age leaves no corpse, so no body meat, against ch03 `:83` "whatever the cause". Proposed: leave as is and state it as a limit.
-- **Q3.** A starved body's corpse (and so its meat) appears one tick later. Acceptable? The alternative lets a same-tick looter beat the heir.
-- **Q4.** A heir that takes only part: heirlooms stay a separate all-or-nothing CHEST grant. Proposed: out of scope.
+State hashes move where a body starves: say so in the PR.
 
 ## Risks
-
-- A run that ends between N and N+1 shows a starved body with its goods still on the record and no corpse.
-- Code that expects a corpse on the alive-to-dead tick (ledgers, carcass sighting, rising timers) shifts by one tick.
-- Several dropped records on one tile: an item a picker cannot carry hides those under it (TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE).
-- Dropped goods never decay (known_limitations line 24), so old-age drops accumulate.
+A run that ends between N and N+1 shows a starved body with its goods on the record and no corpse.
