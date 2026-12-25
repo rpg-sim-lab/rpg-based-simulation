@@ -23,7 +23,7 @@ def _entity(eid: int = 1, pos: tuple = (0.0, 0.0), project_count: int = 0):
             projects[f"p{i}"] = ProjectState(id=f"p{i}", kind="harvesting", status=ProjectStatus.ACTIVE)
     return (
         V2EntityBuilder(eid)
-        .kind("hero")
+        .kind("human")
         .location(*pos)
         .strategic(projects=projects)
         .build()

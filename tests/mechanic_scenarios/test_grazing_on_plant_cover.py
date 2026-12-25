@@ -105,7 +105,6 @@ def test_night_graze_a_grazer_two_tiles_from_cover_perceives_it_by_scent_and_eat
     assert min(r["hunger"] for r in rows) < 70.0 - 15.0
 
 
-@pytest.mark.xfail(strict=True, reason="TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN: while it holds TOO_DARK the plant eater is walked to the town centre by TownScorer (trace v9), so at dawn it searches the hometown, not the cover it started beside")
 def test_night_graze_a_grazer_with_cover_fifteen_tiles_off_holds_too_dark_until_dawn_and_then_finds_it():
     """At midnight the probe fails for the plant eater (no night vision; the scent at the search distance is below the threshold), so SEARCH is closed TOO_DARK and the cover 15 tiles away stays untouched until dawn (tick 600); by day the
     search resumes and finds it."""

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN
-phase: open
+phase: done
 date: 2026-12-09
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 TOWN_RETURN scores every body, so a wild grazer walks to a town it cannot use
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -94,10 +94,15 @@ A property gate in TownScorer, by the designer's rule, with tests per property.
 Revert the single scorer commit.
 
 ## Implementation Notes
-- The same class of fault, added 2026-12-13: `GuildNeedScorer` sends an orc to a human village's guild building, on main too (two orcs walk there at ticks 25-26, crowded_frontier seed 42, 600-tick trace). Retreat also names the town centre for every kind. Recover no longer does (TCK-20261117).
+`held_against` (src/engine/serves.py) is the one holder test, read by `serves` and by the town return. The guild visit uses `nearest_building(.., accept=)` with the rule `functional and serves`, not `nearest_serving`: same pick as `nearest_serving` for one serving hall, the same distance and tie order as before, and no second true-map read site. The one change in pick: a non-functional hall was visited before and is not now.
+Left for the milestone (#1093 8024911069): the intentional_divergences entry and the parity ledger row.
+Worlds whose hall or town region has no holder: none. All 25 worlds read from their resolved data: every town region and every town hall's region is held by TOWN_COUNCIL; five worlds have no town hall.
 
 ## Test Summary
+Not run locally (no host job); CI is the verdict. New scenario `test_only_a_body_a_town_serves_walks_there_for_the_guild.py` and unit file `test_a_town_return_needs_a_town_that_serves_the_body.py`. Two existing tests give their hand-built body a kind that keeps coin (`test_guild_need_scorer.py`, `test_town_scorer_bridge`). The graze-night expected failure that cited this ticket is switched back on. Local: mypy, import contracts, code health and the lookup allowlist scan are clean.
 
 ## Files Changed
+src/engine/serves.py, src/engine/spatial_query.py, src/ai/goals/scorers.py, docs/mechanics/04_strategic_cognition.md, tests (two new, three changed)
 
 ## Completion Summary
+Wild kinds keep no coin and are drawn to no town; a body the holder is hostile to is not drawn to its town or hall; townspeople still visit.
