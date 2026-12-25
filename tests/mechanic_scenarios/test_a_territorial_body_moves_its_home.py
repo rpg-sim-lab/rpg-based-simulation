@@ -1,7 +1,7 @@
 """A territorial body's land through the real kernel (Bible 04 section 15): a hunt off the land is not broken off, a home moves only when the land stopped feeding the body and never
 into a settlement, a refused meal writes nothing, a moved home survives a save, danger on the rounds is answered, and a newborn walks its own rounds.
 
-The bodies are wolves of the compiled world, on calm land with no building and no resource node; each arm differs from its control in one thing.
+The bodies are wolves (and, for the moved home and the hunt, cave spiders too) of the compiled world, on calm land with no building and no resource node; each arm differs from its control in one thing.
 """
 from __future__ import annotations
 
@@ -30,12 +30,17 @@ pytestmark = [pytest.mark.domain("world"), pytest.mark.level("mechanic_scenario"
 
 WORLD, SEED = "frontier_living_world", 42
 HUNGRY, MEAT = 85.0, "raw_meat"
+KINDS = ["wolf", "spider"]
 CARCASS_ID, DEAD_ID = 1_000_000, 999_999
 MEAL_WINDOW = 80
 
 
+def _of_kind(state, kind):
+    return [e for e in sorted(state.entities.values(), key=lambda e: e.id) if species_of(e) == kind]
+
+
 def _wolves(state):
-    return [e for e in sorted(state.entities.values(), key=lambda e: e.id) if species_of(e) == "wolf"]
+    return _of_kind(state, "wolf")
 
 
 def _bare(state, *bodies):
@@ -69,10 +74,10 @@ def _a_settlement_tile(state, home, radius):
     raise AssertionError("no settlement tile off the land")
 
 
-def _meal_scene(*, source, days_unfed, settlement=False, food=MEAT):
-    """A hungry wolf off its land beside its one meal: a carcass, or meat (or ``food``) it carries."""
+def _meal_scene(*, source, days_unfed, kind="wolf", settlement=False, food=MEAT):
+    """A hungry body of ``kind`` off its land beside its one meal: a carcass, or meat (or ``food``) it carries."""
     world = compile_world(WORLD, SEED)
-    wolf = _wolves(world)[0]
+    wolf = _of_kind(world, kind)[0]
     home, radius = land_of(wolf)
     spot = _a_settlement_tile(world, home, radius) if settlement else _away(wolf, world)
     wolf = _put(wolf, spot, hunger=HUNGRY, fed_tick=world.tick - days_unfed * TICKS_PER_DAY, items=(food,) if source == "carried" else ())
@@ -94,16 +99,17 @@ def _ate(run):
     return run.observed.biological.hunger < HUNGRY
 
 
+@pytest.mark.parametrize("kind", KINDS)
 @pytest.mark.parametrize("source", ["carcass", "carried"])
-def test_a_meal_off_land_that_stopped_feeding_moves_the_home_and_one_that_still_feeds_does_not(source):
-    state, body_id, home = _meal_scene(source=source, days_unfed=3)
+def test_a_meal_off_land_that_stopped_feeding_moves_the_home_and_one_that_still_feeds_does_not(source, kind):
+    state, body_id, home = _meal_scene(source=source, days_unfed=3, kind=kind)
     moved = _run_meal(state, body_id)
     assert _ate(moved)
     body = moved.observed
     assert body.navigation.home_position != home and is_on_own_land(body, body.navigation.position)
     assert any(moved.trace), "the move is a world event"
 
-    fed_state, fed_id, fed_home = _meal_scene(source=source, days_unfed=1)
+    fed_state, fed_id, fed_home = _meal_scene(source=source, days_unfed=1, kind=kind)
     fed = _run_meal(fed_state, fed_id)
     assert _ate(fed) and fed.observed.navigation.home_position == fed_home and not any(fed.trace)
 
@@ -137,10 +143,11 @@ def test_a_moved_home_keeps_what_the_body_knew_and_survives_a_save():
     assert again.observed.home_position == body.navigation.home_position
 
 
-def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten():
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kind):
     def scene(hunger):
         world = compile_world(WORLD, SEED)
-        wolf = _wolves(world)[0]
+        wolf = _of_kind(world, kind)[0]
         prey = next(e for e in sorted(world.entities.values(), key=lambda e: e.id) if species_of(e) == "goblin")
         spot = _away(wolf, world)
         wolf = _put(wolf, spot, hunger=hunger, fed_tick=world.tick)
