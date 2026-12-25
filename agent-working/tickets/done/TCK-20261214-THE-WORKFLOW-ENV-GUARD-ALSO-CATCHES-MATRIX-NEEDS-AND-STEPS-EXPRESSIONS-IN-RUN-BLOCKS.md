@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261214-THE-WORKFLOW-ENV-GUARD-ALSO-CATCHES-MATRIX-NEEDS-AND-STEPS-EXPRESSIONS-IN-RUN-BLOCKS
-phase: open
+phase: done
 date: 2026-12-14
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The workflow env guard also catches matrix., needs. and steps. expressions in run: blocks
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -96,9 +96,19 @@ Widen the regex, move the six current uses to env, add self-tests.
 Revert the PR; the workflows return to inline expressions and the guard to its old regex.
 
 ## Implementation Notes
+The guard's regex covers `matrix.`, `needs.` and `steps.`; the six uses in testing's workflows read the same value from the step's `env:`. `rpg-stage.yml` was already guarded and had no use. The rpg-gate-report matrix is built with `fromJSON` from a `needs` output. rpg-planner was sent the two changed run lines. The shape test of the slow workflow now reads the outcomes from `env:`.
 
 ## Test Summary
+Host job q700 on a9f6bcf48ab0b791e87fdd2107ed470507aba82a (run_todo_closes_tests.v1.sh): 239 passed, 64 skipped, rc=0.
 
 ## Files Changed
+- .github/workflows/test.yml
+- .github/workflows/slow-regression.yml
+- .github/workflows/rpg-gate-report.yml
+- tests/static/test_workflow_run_blocks_take_github_context_via_env.py
+- tests/static/test_ci_slow_workflow_shape.py
 
 ## Completion Summary
+AC1 and AC2 are met. AC3: the repo has no actionlint; the guard and shape tests parse the workflows. `publish-images.yml` has `matrix.` and `steps.` uses in `run:` blocks and is not covered by the guard (outside this ticket's scope).
+
+AC4 is left open for testing-planner: the slow-regression summary can be read in the first scheduled run after the merge, and the rpg-gate-report steps only run by hand, so they are covered by the shape tests until someone starts one.
