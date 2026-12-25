@@ -118,7 +118,6 @@ rows:
 - {file: src/domains/combat_engagement/power.py, symbol: UNCERTAINTY_FLOOR, value: 0.05, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _APPARENT_POWER_CRITICAL_HP_RATIO, value: 0.3, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _APPARENT_POWER_CRITICAL_MULTIPLIER, value: 0.6, count: 1, class: unruled}
-- {file: src/domains/combat_engagement/power.py, symbol: _APPARENT_POWER_WOUNDED_HP_RATIO, value: 0.7, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _APPARENT_POWER_WOUNDED_MULTIPLIER, value: 0.85, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _GAP_SHARPNESS_BASE, value: 0.05, count: 1, class: unruled}
 - {file: src/domains/combat_engagement/power.py, symbol: _PERCEPTION_SCALE_MAX, value: 99.0, count: 1, class: unruled}
@@ -314,7 +313,6 @@ rows:
 - {file: src/engine/tactical_rest.py, symbol: EAT_CARRIED_MIN_HUNGER, value: 40.0, count: 1, class: unruled}
 - {file: src/engine/decision/threat_reading.py, symbol: ADJACENT_DISTANCE, value: 1.0, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: ADJACENT_DISTANCE}}
 - {file: src/engine/decision/threat_reading.py, symbol: CAUTIOUS_SAFETY_PRESSURE, value: 0.75, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: CAUTIOUS_SAFETY_PRESSURE}}
-- {file: src/engine/decision/threat_reading.py, symbol: WOUNDED_HP_RATIO, value: 0.7, count: 1, class: unruled, renamed_from: {file: src/engine/tactical_threat.py, symbol: WOUNDED_HP_RATIO}}
 - {file: src/engine/town_resolution.py, symbol: PASSIVE_HEAL_AMT, value: 1, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: SHIFT_TICKS, value: 200, count: 1, class: unruled}
 - {file: src/engine/work_shift.py, symbol: WAGE_GOLD, value: 6, count: 1, class: unruled}

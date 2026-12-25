@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A badly hurt body walks and runs slower until it heals
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard

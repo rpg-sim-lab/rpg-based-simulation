@@ -1,0 +1,19 @@
+# data/content/combat/body_states.yaml
+# The states a body enters and leaves by a measure of itself (rpg-designer's ruling 2026-12-25; owner #1093 8061637941). One row per state. A catalog family: the values are part of the catalog
+# fingerprint (the run's identity) and are read through the warmed catalog by src/content/body_states.py, never from the file at tick time. Provisional tuning values.
+#
+# id: the state's name, also the status effect kind the body holds. Unique.
+# measure: what is read on the body. "health_share": hp / max_hp, 0 to 1.
+# worse_when: "below" or "above": which side of the thresholds is worse.
+# enter: the state is held once the measure is strictly worse than this. The "injured" value is also what every judgement of "wounded" reads.
+# leave: the state ends once the measure is this good or better. Not worse than enter.
+# pace: a step of a body holding the state takes this many times as long; the slowest held state counts. >= 1.
+- id: "injured"
+  display_name: "Injured"
+  description: "A badly hurt body, until it heals"
+  schema_version: "bodystate.v1"
+  measure: health_share
+  worse_when: below
+  enter: 0.70
+  leave: 0.80
+  pace: 1.4
