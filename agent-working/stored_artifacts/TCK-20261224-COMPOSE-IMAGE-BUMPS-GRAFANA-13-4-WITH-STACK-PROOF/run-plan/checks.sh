@@ -85,15 +85,15 @@ for g in json.load(sys.stdin)["data"]["groups"]:
   stamp "negative control, bound 10"; pq "$U and (100 * $M / $S < 10)"
   stamp "positive control, bound 101 (every mount passes the guard)"; pq "$U and (100 * $M / $S < 101)"
   stamp "synthetic falling series: predict_linear below 0, unguarded"
-  local F="(1e9 - (time() - $(date +%s)) * 1e6)"
+  local F="vector(1e9 - (time() - $(date +%s)) * 1e6)"
   pq "predict_linear($F[10m:10s], 86400)"
   stamp "same, guarded by /data's live free percent (kept only if it is under 25)"; pq "predict_linear($F[10m:10s], 86400) and on() (100 * node_filesystem_avail_bytes{mountpoint=\"/data\"} / node_filesystem_size_bytes{mountpoint=\"/data\"} < 25)"
   stamp "lowest unguarded value over the run"; pq "min_over_time(($U)[20m:15s])"
-  stamp "oldest node_filesystem sample kept (15 d range, 5 m step)"
-  curl -s -G "$PROM/api/v1/query_range" --data-urlencode "query=$M" --data-urlencode "start=$(( $(date +%s) - 15*86400 ))" --data-urlencode "end=$(date +%s)" --data-urlencode step=300 \
+  stamp "oldest node_filesystem sample kept (15 d range, 180 s step)"
+  curl -s -G "$PROM/api/v1/query_range" --data-urlencode "query=$M" --data-urlencode "start=$(( $(date +%s) - 15*86400 ))" --data-urlencode "end=$(date +%s)" --data-urlencode step=180 \
     | python3 -c 'import json,sys,datetime
 for r in json.load(sys.stdin)["data"]["result"]:
-  v=r["values"]; f=lambda t: datetime.datetime.utcfromtimestamp(float(t)).strftime("%FT%TZ")
+  v=r["values"]; f=lambda t: datetime.datetime.fromtimestamp(float(t), datetime.timezone.utc).strftime("%FT%TZ")
   print(r["metric"]["mountpoint"],"first",f(v[0][0]),"last",f(v[-1][0]),"points",len(v))'; } > "$RUN/checks_9_disk_rule.txt" 2>&1
 
 case "${1:?1-6, 8, 9 or all}" in all) c1; c2; c3; c4; c5; c6;; [1-689]) "c$1";; *) echo "unknown check $1" >&2; exit 2;; esac

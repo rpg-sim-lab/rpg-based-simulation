@@ -307,6 +307,18 @@ Read by a research subagent; the redis and grafana digests and the grafana break
   keeps positions on reload; `loki.process` stage validation moved to load time (we use stage.json and stage.labels).
 - tempo 3.1.2: dependency CVEs and an overrides race fix. No config key change.
 
+### Step 0a (2026-12-25 08:5xZ)
+Removed by id, one `docker image rm` each, none tagged or used by a container. `/data` used 72.60 -> 69.49 GiB.
+| id | repository | size | frees | why it is not needed |
+|---|---|---|---|---|
+| `488984b716c0` | grafana/grafana | 2.01 GB | 1,504 MB | 13.3.0 (compose.yaml at 7ff6e74d8); main pins 13.3.2 |
+| `8ab871206bd2` | grafana/alloy | 946 MB | 722 MB | v1.21.3 (7ff6e74d8); main pins v1.22.0 |
+| `71885d8cc6e4` | redis | 162 MB | 113 MB | 8.10.3 (`REDIS_VERSION` env; 4226f3bfc); main pins 8.12.0 (#1066) |
+| `1875ddcf815c` | binwiederhier/ntfy | 124 MB | 87 MB | v2.37.2 (image label; 4226f3bfc); main pins v2.38.3 |
+| `1f5038b54f06` | tecnativa/docker-socket-proxy | 65.8 MB | 45 MB | v0.5.0 (image label; 7ff6e74d8); main pins 3.4 (#1002) |
+| `1b4e4438faca` | prom/node-exporter | 41 MB | 28 MB | v1.12.1 (7f2b87b37); main pins v1.13.1 |
+| `f5f903fbe775` | oliver006/redis_exporter | 15.9 MB | 11 MB | v1.97.0 (image label; 4226f3bfc); main pins v1.99.0 |
+
 ## Test Summary
 
 ## Files Changed
