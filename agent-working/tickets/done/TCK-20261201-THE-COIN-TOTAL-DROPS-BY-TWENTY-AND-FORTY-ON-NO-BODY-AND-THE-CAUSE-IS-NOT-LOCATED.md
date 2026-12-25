@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED
-phase: open
+phase: done
 date: 2026-12-01
 tags: [economy]
 ---
@@ -15,7 +15,7 @@ tags: [economy]
 The world coin total drops by 20 (tick 142) and 40 (tick 2196) on no body in frontier_living_world, and the cause is not located
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -75,7 +75,24 @@ Revert the fix commit; no state migration.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+DECISION-RECORDED
+
+## Disposition Rationale
+PR #1311 (commit 457dcbb9f) runs the coin check on every tick and names the tick and the amount of a leak. The two drops this ticket saw were never located.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261201-THE-COIN-TOTAL-DROPS-BY-TWENTY-AND-FORTY-ON-NO-BODY-AND-THE-CAUSE-IS-NOT-LOCATED: close, retired
+```
