@@ -31,6 +31,8 @@ class TownNavigation:
     @staticmethod
     def is_in_town(entity: EntityState, state: AuthoritativeState) -> bool:
         """Simple check if entity is within town radius (landmark based)."""
+        if state.town_center is None:
+            return False
         tx, ty = state.town_center
         ex, ey = entity.position
         dist = math.sqrt((tx - ex)**2 + (ty - ey)**2)

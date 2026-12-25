@@ -38,7 +38,7 @@ def test_home_storage_atomicity():
         .location(0, 0)
         .inventory(items=[ItemStack("iron_ore", 1)])
         .build())
-    state = AuthoritativeState(tick=1, seed=42, entities={1: entity}, home_storage={})
+    state = AuthoritativeState(tick=1, seed=42, entities={1: entity}, home_storage={}, town_center=(0.0, 0.0))
     
     # 2. Deposit
     raw_upd = HomeStorageAction.deposit(entity, "iron_ore", 1, state)
