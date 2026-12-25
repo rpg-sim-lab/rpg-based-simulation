@@ -6,9 +6,11 @@ literal-(0.0, 0.0) code: the regions used here all start at x,y >= 5, so (0, 0) 
 """
 from dataclasses import replace
 
-from src.core.navigation_purpose import TargetPurpose
+import pytest
+
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
+from src.core.navigation_purpose import TargetPurpose
 from src.core.state import AuthoritativeState, RegionState, TaskComponent
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_destinations import (
@@ -19,6 +21,7 @@ from src.engine.tactical_destinations import (
     wander_destination,
 )
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.unit.strategic.experience_fixture import refuse
 
 REGION = RegionState(id="field", name="Field", bounds=(5, 5, 30, 30))
 OTHER = RegionState(id="far", name="Far", bounds=(100, 100, 120, 120))
@@ -159,3 +162,64 @@ class TestBranchesNeverTargetTheOrigin:
         state = _state(me, foe)
         update = TacticalDecisionSystem.evaluate_entity_intent(state, me)
         assert update.task.payload_set["target_position"] == (50.0, 50.0)
+
+
+BETWEEN = (60.0, 60.0)  # inside the extent of (REGION, OTHER), in neither region
+NONE_PURPOSE = TargetPurpose("none", "WANDER")
+
+
+@pytest.mark.parametrize("faction", [Faction.HERO_GUILD, Faction.MONSTER_HORDE])
+class TestFlightBetweenRegions:
+    """TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE."""
+
+    def _pair(self, faction, pos, foe_pos, **state_fields):
+        me = _entity(1, faction, pos=pos)
+        foe = _entity(2, Faction.MONSTER_HORDE if faction == Faction.HERO_GUILD else Faction.HERO_GUILD, pos=foe_pos)
+        return replace(_state(me, foe, regions=(REGION, OTHER)), **state_fields), me, foe
+
+    def test_heads_away_from_the_threat(self, faction):
+        state, me, foe = self._pair(faction, BETWEEN, (60.0, 58.0))
+        assert containing_region(state, BETWEEN) is None
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) == (60.0, 60.0 + RETREAT_STEP)
+
+    def test_a_home_behind_the_threat_is_not_walked_to_past_it(self, faction):
+        state, me, foe = self._pair(faction, BETWEEN, (62.0, 62.0))
+        me = replace(me, strategic=replace(me.strategic, home_region_id=OTHER.id))
+        dest = retreat_destination(state, me, [foe], NONE_PURPOSE)
+        assert dest is not None and dest[0] < BETWEEN[0] and dest[1] < BETWEEN[1]
+
+    def test_cornered_with_the_home_behind_the_threat_gives_no_step(self, faction):
+        state, me, foe = self._pair(faction, (60.0, 120.0), (60.0, 118.0))
+        me = replace(me, strategic=replace(me.strategic, home_region_id=REGION.id))  # north, past the threat
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) is None
+
+    def test_the_corner_of_the_world_holds(self, faction):
+        state, me, foe = self._pair(faction, (120.0, 5.0), (118.0, 7.0))
+        assert containing_region(state, (120.0, 5.0)) is None and retreat_destination(state, me, [foe], NONE_PURPOSE) is None
+
+    def test_the_same_point_as_before_inside_a_region(self, faction):
+        state, me, foe = self._pair(faction, (20.0, 20.0), (20.0, 18.0), blocked_tiles={(20, 30)})
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) == (20.0, 30.0)
+
+    def test_at_the_edge_of_the_world_holds_without_a_home(self, faction):
+        state, me, foe = self._pair(faction, (60.0, 120.0), (60.0, 118.0))
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) is None
+
+    def test_at_the_edge_of_the_world_takes_the_home(self, faction):
+        state, me, foe = self._pair(faction, (60.0, 120.0), (60.0, 118.0))
+        me = replace(me, strategic=replace(me.strategic, home_region_id=OTHER.id))
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) == OTHER.center
+
+    def test_an_unstandable_point_gives_the_nearest_open_tile(self, faction):
+        state, me, foe = self._pair(faction, BETWEEN, (60.0, 58.0), blocked_tiles={(60, 70)})
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) == (59.0, 69.0)
+
+    def test_no_open_tile_near_the_point_gives_way_to_the_half_step(self, faction):
+        walls = {(x, y) for x in range(57, 64) for y in range(67, 74)}
+        state, me, foe = self._pair(faction, BETWEEN, (60.0, 58.0), blocked_tiles=walls)
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) == (60.0, 60.0 + RETREAT_STEP / 2.0)
+
+    def test_a_refused_point_gives_way_to_the_half_step(self, faction):
+        state, me, foe = self._pair(faction, BETWEEN, (60.0, 58.0))
+        me = refuse(me, (60, 70), until=1000)
+        assert retreat_destination(state, me, [foe], NONE_PURPOSE) == (60.0, 60.0 + RETREAT_STEP / 2.0)

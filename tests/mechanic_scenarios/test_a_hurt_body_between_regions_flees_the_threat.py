@@ -1,0 +1,78 @@
+"""TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: a hurt body on ground in no region still gets away from what hurts it.
+
+frontier_living_world with the real kernel and default flags. Both arms print (-s) the tile, walk target and distance to the foe per tick. The control is the same body inside a region."""
+from __future__ import annotations
+
+from dataclasses import replace
+from functools import lru_cache
+
+import pytest
+
+from src.core.standable_tile import static_obstruction
+from src.core.state import AuthoritativeState, TaskComponent
+from src.engine.tactical_destinations import containing_region
+from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.scenario import compile_world, run_scenario
+from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
+
+pytestmark = [pytest.mark.domain("tactical"), pytest.mark.level("mechanic_scenario")]
+
+SEED = 42
+TICKS = 30
+FOE_OF = {"human": "goblin", "wolf": "human"}
+
+
+@lru_cache(maxsize=1)
+def _compiled() -> AuthoritativeState:
+    return compile_world("frontier_living_world", SEED)
+
+
+def _open(state: AuthoritativeState, x: int, y: int) -> bool:
+    return static_obstruction((x, y), state) is None
+
+
+def _spot(state: AuthoritativeState, in_region: bool):
+    """The first tile (by x, then y) with open ground 12 tiles west of it and the foe's tile east of it, all inside a region or all in none."""
+    for x in range(20, 140):
+        for y in range(5, 140):
+            tiles = [(x + dx, y) for dx in range(-12, 2)]
+            if all(_open(state, *t) for t in tiles) and all((containing_region(state, (float(t[0]), float(t[1]))) is not None) is in_region for t in tiles):
+                return float(x), float(y)
+    raise LookupError(f"no spot with in_region={in_region}")
+
+
+def _arrange(species: str, in_region: bool):
+    state = _compiled()
+    body_id = pick_body(state, species=species)
+    foe_id = pick_body(state, species=FOE_OF[species])
+    spot = _spot(state, in_region)
+    beside = (spot[0] + 1.0, spot[1])
+
+    def alone(world: AuthoritativeState) -> AuthoritativeState:
+        body, foe = world.entities[body_id], world.entities[foe_id]
+        body = replace(body, combat=replace(body.combat, hp=max(1, body.combat.max_hp // 5), last_attacker_id=foe_id, last_hit_attackers=(foe_id,),
+                                            last_hit_tick=world.tick),
+                       strategic=replace(body.strategic, home_region_id=None))
+        foe = replace(foe, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": body_id}))
+        return replace(world, entities={body_id: body, foe_id: foe})
+
+    world = stage(alone, at(body_id, spot), at(foe_id, beside), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME))(state)
+    return world, body_id, foe_id, spot
+
+
+@pytest.mark.parametrize("in_region", [False, True], ids=["in_no_region", "control_in_a_region"])
+@pytest.mark.parametrize("species", ["human", "wolf"])
+def test_a_hurt_body_gets_farther_from_the_foe_beside_it(species, in_region):
+    world, body_id, foe_id, spot = _arrange(species, in_region)
+    assert (containing_region(world, spot) is not None) is in_region and world.entities[body_id].strategic.home_region_id is None
+
+    def read(state: AuthoritativeState):
+        body, foe = state.entities[body_id], state.entities[foe_id]
+        here, there = body.navigation.position, foe.navigation.position
+        row = (state.tick, here, body.navigation.target, abs(here[0] - there[0]) + abs(here[1] - there[1]), body.combat.hp)
+        print(species, "in_region" if in_region else "no_region", row)
+        return row
+
+    rows = run_scenario(world, ticks=TICKS, seed=SEED, observe=lambda s: None, trace=read).trace
+
+    assert max(row[3] for row in rows) >= 5, f"it never got away: {rows[-1]}"
