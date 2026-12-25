@@ -4,7 +4,7 @@ layer: platform
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-COMPOSE-MEMORY-HEADROOM-JUDGED-ON-ANON
-phase: open
+phase: inprogress
 date: 2026-12-25
 tags: [platform, observability]
 ---
@@ -15,7 +15,7 @@ tags: [platform, observability]
 Compose memory limits: measure alloy and grafana on a long run and judge headroom on memory that cannot be freed
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -87,6 +87,8 @@ Long-run sample with `memory.events`, judging rule written once, limits from the
 Revert the commit; limits and the judging rule go back to today's.
 
 ## Implementation Notes
+- 2026-12-25: kit in `stored_artifacts/<ticket>/run-plan/` (`run.sh gate|up|down`); the judging rule is in `docs/runbooks/memory-limits.md`
+  with platform-planner's margin (1.5 x anon peak and `oom_kill` delta 0, else 2 x rounded up to 64 MiB). The long run has not started.
 
 ## Test Summary
 
