@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-THE-BEHAVIOUR-KIT-WORDING-GAPS-AND-ITS-UNUSED-RUFF-PARSER-ARE-CLEANED-UP-AFTER-M1
-phase: open
+phase: done
 date: 2026-12-22
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The behaviour kit wording gaps and its unused ruff parser are cleaned up after M1
 
 ## Status
-BLOCKED
+DONE
 
 ## Tier
 hotfix
@@ -77,7 +77,24 @@ Revert the PR.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+Wording clean-up of the per-PR behaviour kit, which one scenario per PR replaces (#1093 8024911069 a).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261222-THE-BEHAVIOUR-KIT-WORDING-GAPS-AND-ITS-UNUSED-RUFF-PARSER-ARE-CLEANED-UP-AFTER-M1: close, retired
+```
