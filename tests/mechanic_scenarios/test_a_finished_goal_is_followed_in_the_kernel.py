@@ -76,9 +76,9 @@ def test_a_body_that_ends_a_goal_takes_the_goal_its_twin_takes_in_the_same_pass(
 @pytest.mark.parametrize("seed", [42, 43, 49])
 def test_a_held_body_served_before_its_twin_takes_what_a_body_with_no_goal_would(monkeypatch, seed: int, second_choice: bool) -> None:
     """The three A4 rows where the two arms part on queue order alone: the resolved goal puts the held body in the work queue at once, the twin waits
-    for its sweep. The finished target lies north and the town west. The control takes nothing on all three seeds. With the stabilise goal retired
-    (TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING), a body with no goal adopts one only on seed 43;
-    on 42 and 49 both arms take nothing."""
+    for its sweep. The finished target lies north and the town west. The control takes nothing on all three seeds. The goblin is hungry: with the
+    stabilise goal retired (TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING) a body with no need
+    and nothing in view adopts nothing, so both arms would be empty."""
     real = goal_end.choose_after_end if second_choice else _without_the_second_choice
     sweeps: set[int] = set()
     served: list[tuple[int, int]] = []
@@ -107,7 +107,7 @@ def test_a_held_body_served_before_its_twin_takes_what_a_body_with_no_goal_would
 
     def arm(resolved_at: tuple[int, int] | None) -> tuple[int, list[Any], tuple[float, float]]:
         nonlocal prey_id
-        state, prey_id, _ = _stage("goblin", seed, Scene(gap=40, carried=True, resolved_at=resolved_at))
+        state, prey_id, _ = _stage("goblin", seed, Scene(gap=40, carried=True, prey_hunger=95.0, resolved_at=resolved_at))
         served.clear()
         start = state.entities[prey_id].navigation.position
         bodies = _run(state, prey_id, seed, 30)
@@ -122,5 +122,5 @@ def test_a_held_body_served_before_its_twin_takes_what_a_body_with_no_goal_would
     assert all(body.navigation.target != finished for body in held), "the held body took a step made for its finished target"
     assert len(ends) == 1, f"setup: the held body ends its goal in one goal pass, within the run: {ends}"
     taken, alone = ends[0]
-    assert (alone is not None) is (seed == 43), f"setup: what a body with no goal adopts there: {alone}"
+    assert alone is not None, f"setup: what a body with no goal adopts there: {alone}"
     assert taken == (alone if second_choice else None), f"held adopts {taken}, a body with no goal adopts {alone}"
