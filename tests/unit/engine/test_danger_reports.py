@@ -13,6 +13,7 @@ from src.ai.goals.scorers import CombatEngageScorer
 from src.content.danger_settings import danger_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.danger_report_objective import has_new_report
+from src.core.movement_modes import MovementMode
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.update_models.combat import CombatUpdate, FightBlow
 from src.core.updates import EntityUpdate, StateUpdate
@@ -132,6 +133,67 @@ def test_with_room_for_one_the_answered_report_stays_and_the_eviction_is_counted
     update = dr.DangerReportPhase.apply(state, _hit(state))
     assert _reports(update, 3) == ()  # no write: the body keeps the report it holds
     assert update.metric_counters["danger_report_end_evicted"] == 1
+
+
+def _fighting(guard, target_id):
+    """The guard on a step to defeat ``target_id``."""
+    step = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(target_id), target_entity_id=target_id, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, score=10.0, objectives=[step], active_objective_id="step")
+    return dataclasses.replace(guard, strategic=dataclasses.replace(guard.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"))
+
+
+def _on_task(body, target_id, work_kind, mode=MovementMode.HOLD, **payload):
+    """The body with no project, on a task of ``work_kind`` that names ``target_id``."""
+    return dataclasses.replace(body, task=dataclasses.replace(body.task, work_kind=work_kind, payload={"target_id": target_id, **payload}),
+                               navigation=dataclasses.replace(body.navigation, movement_mode=mode))
+
+
+def _after_one_more_hit(guard, *others):
+    """The reports the guard holds, as (victim, attacker), after it sees one more attack than its list has room for."""
+    state = _state(_bandit(), _victim(), guard, *others)
+    return [(r.affected_id, r.source_id) for r in _reports(dr.DangerReportPhase.apply(state, _hit(state)), 3)]
+
+
+OTHER_ATTACKER = 77  # the body being fought; it attacks nobody this tick
+
+
+def _held(sources):
+    return [_report(affected=100 + i, place=(50.0 + 10 * i, 0.0), tick=50 + i, source=source, sense=DangerSense.SEEN) for i, source in enumerate(sources)]
+
+
+@pytest.mark.parametrize("attacker", [_body(OTHER_ATTACKER, "bandit_company", 7, "bandit_cutpurse"),
+                                      make_entity(OTHER_ATTACKER, kind="wolf", pos=(7.0, 0.0), properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})], ids=["person", "wolf_attacker"])
+@pytest.mark.parametrize("holder", [_guard(3, 5), make_entity(3, kind="wolf", pos=(5.0, 0.0), properties={"faction_id": "wild_beast_pack", "archetype_id": "hungry_wolf"})], ids=["guard", "wolf"])
+@pytest.mark.parametrize("fighting", [lambda b, target: _fighting(b, target), lambda b, target: _on_task(b, target, "ENTITY_ACT", action="ATTACK"), lambda b, target: _on_task(b, target, "ENTITY_MOVE", MovementMode.PURSUE)],
+                         ids=["by_its_step", "by_a_blow", "by_a_chase"])
+def test_the_report_that_names_the_body_being_fought_outlives_newer_reports(holder, attacker, fighting):
+    others = [None] * (danger_settings().danger_reports_max - 1)
+    held = _held([OTHER_ATTACKER, *others])
+    kept = _after_one_more_hit(fighting(_with(holder, *held), OTHER_ATTACKER), attacker)
+    assert (100, OTHER_ATTACKER) in kept and (101, None) not in kept and (VICTIM, BANDIT) in kept
+    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(_with(holder, *held), attacker)  # control: in no fight it is the oldest and goes
+    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(fighting(_with(holder, *held), OTHER_ATTACKER + 1), attacker)  # or when it fights another body
+
+
+@pytest.mark.parametrize("task", [("ENTITY_MOVE", MovementMode.GUARD, {}), ("ENTITY_MOVE", MovementMode.RETREAT, {}), ("ENTITY_ACT", MovementMode.HOLD, {"action": "HOLD"}),
+                                  ("ENTITY_ACT", MovementMode.HOLD, {"action": "TRADE"})], ids=["guarding", "fleeing", "watching", "trading"])
+def test_a_task_that_names_a_body_without_fighting_it_protects_no_report(task):
+    work_kind, mode, payload = task
+    held = _held([OTHER_ATTACKER] + [None] * (danger_settings().danger_reports_max - 1))
+    holder = _on_task(_with(_guard(3, 5), *held), OTHER_ATTACKER, work_kind, mode, **payload)
+    assert (100, OTHER_ATTACKER) not in _after_one_more_hit(holder)
+
+
+def test_when_every_report_names_the_body_being_fought_only_the_oldest_goes():
+    limit = danger_settings().danger_reports_max
+    kept = _after_one_more_hit(_fighting(_with(_guard(3, 5), *_held([BANDIT] * limit)), BANDIT))
+    assert sorted(victim for victim, _ in kept) == sorted([VICTIM, *range(101, 100 + limit)])
+
+
+def test_two_equally_new_reports_about_the_body_being_fought_keep_the_same_one_in_any_order():
+    guard = _fighting(_guard(3, 5), BANDIT)
+    pair = [_report(affected=i, source=BANDIT, tick=50) for i in (100, 101)]
+    assert dr._acted_on(pair, guard) is dr._acted_on(pair[::-1], guard) is pair[1]
 
 
 def _two_hits(state, first, last):
