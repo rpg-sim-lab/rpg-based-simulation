@@ -24,7 +24,7 @@ standard
 bug
 
 ## Priority
-P2
+P1
 
 ## Request Summary
 Found by rpg-implementer-3's churn trace (TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION).
@@ -33,17 +33,32 @@ Found by rpg-implementer-3's churn trace (TCK-20261117-A-RESOLVE-BLOCKER-PROJECT
 - In urban_political s42 1000t they account for 21 + 5 of 93 resolve_blocker projects.
 rpg-designer ruled these OUT of the churn fix: with its merge, typed timeout and backoff they're bounded, so they're no longer a liveness failure. But a blocker whose subject can't match anything is a real bug. It's a Phase 1 ticket that does NOT gate run 1.
 
+2026-12-25 (rpg-planner): the partner blocker is not bounded, so this goes before ambitions (slice 6). Goal baseline q664 (base 316a69d82, seed 42, 7,200 ticks): resolve_blocker wins 20.6% of the choices in sandbox_world and 17.2% in crowded_frontier, 51% for the crowded world's merchant and 36% for the sandbox guard. Source read, not run: `block_no_partner_<eid>_<tick>` gets a new id each time no partner is found, so a timeout suppresses only the old one; nothing ends these blockers, so they pile up. The goal takes the first open blocker at a flat 80 and, when the blocker has no place, sends the body to the town centre. How much of the 17 to 21% is this blocker is a GUESS until the next goal baseline, which records kind and subject.
+
 ## Scope
-1. For each writer: decide, through the designer, whether to fix the subject key (the real item id, or a partner predicate) or remove the writer.
-2. Add a test that every blocker kind a writer can produce has a reachable resolution path.
+RULED by rpg-designer, 2026-12-25 (source read, nothing run). Three PRs, one behaviour each:
+PR 1, partner:
+- No partner found writes no blocker. Nothing useful reads it: its subject matches no goal, its only effect found is the walk to the town centre. Confirm the reader list (detour, export, tests). The posture stays in the trace.
+- The body does nothing special; its other goals decide. It asks again when it meets somebody it has not asked, or the same person after one day (number in data; today 15 ticks after an expired offer).
+- An own open offer, or the wait after one, is waiting, not "no partner".
+- One live agreement per task stops further asking for that task (number per task in data, value 1); asking starts again when the agreement ends.
+- A blocker of any kind without a place offers no walk: the town centre fallback goes completely, and the scorer looks at the next blocker that has a place.
+PR 2, the need behind it: OPEN until the count is in; rpg-designer then rules. The first cause (one near-death memory creates the need "combat support") is withdrawn: nothing in src was found that writes a "near_death" turning point (read, not run), so that branch is probably never true and is only a clean-up.
+PR 3, material and shops: a record is written only when the real item is known AND the body needs it for what it is doing; one per item. A harvest that failed at a node is a give-up record on that place. "out_of_stock" and "liquidity" are failed errands to that shop, not items.
+Before PR 1: count the choices by blocker kind and subject for one day, to show which of these is the merchants' 51%.
+Also: a test that every blocker kind a writer can produce has a reachable resolution path.
 
 ## Out of Scope
 - The congestion blocker (handled in the churn fix).
 
 ## Acceptance Criteria
+- Real kernel, two kinds: a body that finds no partner for 500 ticks holds no partner blocker and does not walk to the town centre for it; control: a blocker with a place is still walked to.
+- Real kernel: a body with several willing neighbours gets one helper for a task; control: when that agreement ends, it asks the next one.
+- The share of resolve_blocker wins per kind before and after, from the goal baseline tool.
 - No blocker writer produces a subject its resolver can never satisfy (a static or unit test).
 
 ## Related Tickets
+- TCK-20261225-A-BODY-THAT-AGREES-TO-HELP-DOES-NOT-GO-TO-THE-ONE-WHO-ASKED (same writer, domains/cooperation/services.py: agree the order)
 - TCK-20261117-A-RESOLVE-BLOCKER-PROJECT-IS-RE-CREATED-EVERY-80-TICKS-AND-STALLS-COOPERATION
 - TCK-20261101-A-NO-PARTNER-BLOCKER-IS-RE-CREATED-EVERY-TICK
 

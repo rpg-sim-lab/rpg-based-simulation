@@ -12,7 +12,7 @@ tags: []
 # TCK-20261121-RPG-GATE-REBASELINE-AFTER-THE-NONE-KIND-GROUP-HASH-MOVE
 
 ## Title
-Re-record the rpg gate baseline from a main run after the `none` kind-group change moves the harness hash
+Record one new reference for the rpg gate after the Milestone 1 close, if the gate is kept
 
 ## Status
 OPEN
@@ -27,24 +27,24 @@ chore
 P2
 
 ## Request Summary
-Steps 2-4 of the plan in TCK-20261121-RPG-GATE-METRICS-REJECT-A-NON-EATING-KIND-GROUP-AS-UNDECLARED. The owner chose "Fix + re-baseline before births" on #715 (comment 7056998775 per lead-planner's relay), which approves the re-record inside M1. Once the config and metric change merge, `harness_hash` differs, every baseline is stale and gives no pass, and the rerun-skip falls back to the full rerun (baseline_format.md, "Staleness").
+Rewritten by rpg-planner on 2026-12-25 to match row G5 of the Milestone 1 disclosure (`docs/plans/systemic_world/m1_disclosure.md`). The gate's reference (v2) is past its stale date, and its harness hash differs (run 51586756071: 280 rows stale, no comparison possible). The first version of this ticket (2026-11-21, #715 7056998775) allowed a new reference only when no existing value had changed. Months of behaviour changes make that impossible, so the changed values go to the owner instead.
 
 ## Scope
-1. After the fix PR merges, dispatch `rpg-gate-report.yml` on main (a CI run, not the local heavy slot). The gate is schedule and dispatch only, so no PR check is blocked while baselines read stale.
-2. Build the candidate from that run's documents (`rpg_gate_candidate`); it refuses on a `no-data` document or a `sha` / `harness_hash` / ticks disagreement. Expect no existing row to change value. Declaring `none` in every world (row-set choice (A), 2026-11-21) ADDS zero-valued `none` count rows in all three worlds; they appear in the before/after as appear-only rows and are named in the fix PR body, so they are expected, not a finding. A changed VALUE on an existing row is a finding that goes back to the owner, not an automatic re-baseline (owner, #715).
-3. Re-record with `python -m tools.test_architecture.rpg_gate_baseline rebaseline ...`, citing the fix ticket, a memo row and the PR, from a main run (model: #948, bb26e4e5f, run 43840618903 at 9c398a068). No `owner_ruling` is expected if no row changes.
-4. A fresh main gate run after the re-record restores the rerun-skip's baseline; its report is read and recorded here.
+1. FIRST, at the first milestone review after the close: rpg-planner brings the question "keep or retire the gate report" (what it caught since the close, what the daily batch and the nightly quality run already catch). If it is retired, this ticket closes with that decision and nothing below is done.
+2. If it is kept: read the causes of the red starvation cells first (TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS, TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL), so that a defect is not saved as normal.
+3. Take one full gate run on main. Build the candidate from its documents (`rpg_gate_candidate` refuses missing data and any disagreement of sha, harness hash or ticks).
+4. List every changed value of an existing row, grouped by cause, and take the list to the owner. Only after his answer, record the new version with `python -m tools.test_architecture.rpg_gate_baseline rebaseline ...`, citing this ticket and his comment.
+5. Read the first gate run on main after it.
 
 ## Out of Scope
-- Editing `rpg_gate_known.yaml`, the config, or any metric.
-- Normalising a validity fail by re-baselining (never allowed).
-- Re-recording anything but the hash, provenance and the expected appear-only `none` rows if no existing value changed.
+- Changing a metric, the config or `rpg_gate_known.yaml`.
+- Recording a value whose cause is a known defect as if it were normal.
 
 ## Acceptance Criteria
-1. The main run id and head sha used for the candidate are recorded, with the `harness_hash` it carries.
-2. The before/after record from `rebaseline` shows only the expected appear-only `none` rows and no changed value on an existing row, or each changed value is reported to the owner before any re-record.
-3. The re-record PR cites this ticket, the fix ticket and a memo row; the new baseline is not stale against the current harness.
-4. The first gate run on main after the re-record is read: baseline fresh, rerun-skip source run named, `vs_main` fallback empty.
+1. The keep-or-retire decision is recorded here with its comment id.
+2. If kept: the run id, head sha and harness hash of the candidate are recorded here.
+3. If kept: the owner has seen the list of changed values, and his answer is cited in the PR that records the new version.
+4. If kept: the first gate run on main afterwards reads the reference as fresh.
 
 ## Related Tickets
 - TCK-20261121-RPG-GATE-METRICS-REJECT-A-NON-EATING-KIND-GROUP-AS-UNDECLARED (the change that moves the hash)
@@ -61,15 +61,14 @@ None.
 - `tests/simulation_quality/rpg_gate/baselines/`
 
 ## Assumptions / Open Questions
-- Whether the re-record PR needs `owner_ruling`: not expected if no row changes; decided by the step 2 result.
-- Who runs `rebaseline`: testing-planner plans it; the testing implementer seat is closed, so the author of the PR is to be named when step 1 is reached.
+- Keep or retire: decided at the first milestone review (scope 1).
+- Who runs `rebaseline`: testing-planner plans it.
 
 ## Durable state, lifecycle and clocks
 The baseline file is a durable, versioned, immutable artefact (a new version is written; the old one is kept). Its lifecycle is defined by baseline_format.md; this ticket adds one version.
 
 ## Implementation Notes
-- 2026-12-25 (rpg-planner; suggested by the lead): the new reference is recorded once, after the milestone 1 close (#1093 8061810744), and only after the causes of the red starvation cells are read (TCK-20261202-TWO-UNOWNED-V3-STARVATIONS-ON-MAIN-AND-THE-V3-CELLS-THAT-COME-AND-GO-BETWEEN-RUNS, TCK-20261213-EIGHTY-NINE-GATE-BODIES-STAY-AT-MAX-HUNGER-WITHOUT-A-MEAL), so that a defect is not saved as normal. The scope's condition "no existing value changed" cannot hold any more: list the changed values and take them to the owner.
-Filing only. Starts when the fix PR is merged.
+- 2026-12-25 (rpg-planner): scope rewritten after #1389 (da8b18ed7). Starts at the first milestone review, not before.
 
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): The fix ticket (…-METRICS-REJECT-A-NON-EATING-KIND-GROUP-AS-UNDECLARED) is done, but no re-record has followed: the last baseline commit is bb26e4e5f (11-17). The v3 re-record is HELD until the O3 fix and the attacker-motive redesign land. Disposition: this re-record goes in with the v3 re-record and stays HELD with it, not run on its own.
 
