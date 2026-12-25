@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d69e67820f0fa1d8e1333e63188c968eec1e458d",
+  "close_ts": "2026-12-25T03:23:47Z",
+  "closure_id": "TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-c539181776574c55",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM",
+    "claude-TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM-1798169025923"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "256e3b2d-4060-4394-91ab-9e3533656b70": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "256e3b2d-4060-4394-91ab-9e3533656b70"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM",
+  "tier": "standard",
+  "writer": "hand"
+}
