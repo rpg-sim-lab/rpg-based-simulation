@@ -13,7 +13,8 @@ name: SimQ nightly
 on:
   schedule:
     # Off the hour, and clear of the other scheduled runs: test.yml, slow-regression.yml and rpg-gate-report.yml hold their own times.
-    - cron: "37 6 * * *"
+    # In the evening, after most of the day's merges; GitHub usually starts it several hours late.
+    - cron: "37 17 * * *"
   workflow_dispatch:
     inputs:
       ref:
