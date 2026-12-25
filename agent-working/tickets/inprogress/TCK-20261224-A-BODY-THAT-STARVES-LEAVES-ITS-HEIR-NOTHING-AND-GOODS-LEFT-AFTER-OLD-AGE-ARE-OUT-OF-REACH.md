@@ -15,7 +15,7 @@ tags: []
 A body that starves leaves its heir nothing, and goods left after a death of old age are out of reach
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -58,6 +58,14 @@ Acceptance: one real-kernel scenario with default flags, killed, starved and old
 For the plan: check whether a loot in the same tick can take goods the heir is also given, and name which phase wins.
 
 Planner additions (2026-12-25): the old-age and no-heir cases are solved by TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE. Add one limits line to docs/engine/known_limitations.md: a refused heirloom is destroyed (unreachable today: no act in the game makes an heirloom).
+
+## Design-fit verdict
+Read-only review of plan revision 2 (`9973dd406`) by `architecture-reviewer`, 2026-12-25. **First verdict: changes needed; the shape fits.**
+- High: a body that dropped unruled already has its corpse; ruled later (old age) it would get a second one with the same id, overwriting the goods on the first.
+- Medium: the resolver got only a full-bag flag, not the heir's running bag.
+- Low: test rows missing.
+Changed in revision 3 (`dec0d7e0a`): the corpse is decided in one place (a flip, unless deferred; or the deferred ruling) and an existing corpse is never written again; the resolver takes the running bag; rows added. `rpg-planner-ubuntu` read revision 3: OK, code may start.
+One change in code: a transfer that would move nothing (no coin, nothing fits) is still refused `INVENTORY_FULL`.
 
 ## Out of Scope
 - Giving a refused estate to a second heir (not asked).
