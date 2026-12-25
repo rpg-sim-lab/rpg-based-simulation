@@ -147,7 +147,8 @@ The implementer re-reads `df -B1` at step 0 and after 0a and applies the 79 % ru
 grafana `81556409ba48`, alloy `9acc2529bc1e`, prometheus `e04987641b57`, redis `5af80107c1ee`, tempo `64e2fbd56d9c`,
 ntfy `874299b207a9`, redis_exporter `2c0cdc245209`. Also remove the backend and ai_worker images that the rebuild
 left untagged (their ids from `build.txt`). Keep loki, node-exporter and docker-socket-proxy, which are unchanged.
-- Frees about 3 GB (the implementer records the measured value).
+- Frees at most 2.87 GB = 2.67 GiB (layers no remaining image shares, counted 2026-12-25 after step 0a: grafana 1508 MB, alloy 732, prometheus 273, tempo 132, redis 131, ntfy 79, redis_exporter 11). The new pins share base layers with these, so the real figure is lower; the implementer records the measured value.
+- `docker builder prune` frees only the private 88 MB of the 3.07 GB build cache: the rest is shared with images that stay (lead-planner, 2026-12-25), so it is not a disk source.
 - If a check fails, nothing is removed in step 10: the old pins stay for the revert.
 - A later run of main's old pins would pull them again by digest.
 
