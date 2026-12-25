@@ -1,5 +1,6 @@
 """The scored brain's one decision: flight, keeping away and the strikes are built here, the caller's ready proposals join them, and ``choose`` compares.
 The tactical pass decides with it; the goal layer asks it ``flee_bid`` and ``beats_keeping_away``. The router does not read it.
+A body chosen to fight, or asked about for one, is read as near whenever it is in view (``_answers``).
 
 ``decide`` returns a choice, never an update; ``with_intent`` is the one writer of the held intent. The danger reading is the caller's one
 ``read_danger`` of the same entity and state. Other bodies are read only from that reading's perceived set.
@@ -53,6 +54,7 @@ from src.engine.decision.strike_candidates import (
     chosen_target,
     may_start_on,
     pair_permitted,
+    sight_blocked,
 )
 from src.engine.domain_logic import SimulationDomainLogic
 from src.engine.felt_swing import felt_lethal_attacker
@@ -96,6 +98,7 @@ class _Candidate:
 class _Answers:
     proposals: Tuple[Proposal, ...]
     bids: AnswerBids
+    reading: DangerReading
 
 
 TieBreak = Callable[["EntityState"], Any]
@@ -106,7 +109,7 @@ def decide(entity: "EntityState", state: "AuthoritativeState", reading: DangerRe
     offered. ``tie_break`` orders two bodies of equal strike weight (the lower key is taken)."""
     answers = _answers(entity, state, reading, chosen_target(entity), tie_break)
     choice = choose((*answers.proposals, *others), _held_now(entity, reading), decision_settings())
-    return Decision(choice, reading, answers.bids)
+    return Decision(choice, answers.reading, answers.bids)
 
 
 def flee_bid(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> float:
@@ -118,25 +121,12 @@ def flee_bid(entity: "EntityState", state: "AuthoritativeState", reading: Danger
 
 
 def beats_keeping_away(entity: "EntityState", other: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> bool:
-    """True when, with ``other`` as the body chosen to fight, the comparison's winner is the strike on ``other``."""
+    """True when, with ``other`` as the body chosen to fight (and so read as near whenever in view), the comparison's winner is the strike on ``other``.
+    A fight not yet begun and a running one are asked this one question."""
     winner = _compare_answers(entity, state, reading, other.id)
     if winner is None or winner.proposal.action is not HeldAction.STRIKE or winner.proposal.subject is None:
         return False
     return other.id in winner.proposal.subject.ids
-
-
-def beats_to_start(entity: "EntityState", other: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> bool:
-    """``beats_keeping_away``, asked of a fight not yet begun (not yet chosen, or chosen with ``other`` only in view): the strike as it bids now must
-    also beat flight from a danger that reads ``other`` as at least near. For an ``other`` that is near or acting it is ``beats_keeping_away``."""
-    winner = _compare_answers(entity, state, reading, other.id)
-    if winner is None or winner.proposal.action is not HeldAction.STRIKE or winner.proposal.subject is None or other.id not in winner.proposal.subject.ids:
-        return False
-    feared = read_as_near(reading, other.id)
-    if feared is reading:
-        return True
-    flights = [p for p in _answers(entity, state, feared, other.id).proposals if p.action in (HeldAction.FLEE, HeldAction.KEEP_AWAY)]
-    against = choose((winner.proposal, *flights), _held_now(entity, reading), decision_settings()).winner
-    return against is not None and against.proposal is winner.proposal
 
 
 def chosen_in_view(entity: "EntityState", reading: DangerReading) -> bool:
@@ -248,7 +238,10 @@ def _answers(  # noqa: PLR0913 -- the decision's inputs
 ) -> _Answers:
     """Everything about danger beyond the reading: the way out, caution, the hits counted, and the strikes. A strike answers only the danger of the
     kind of threat it is aimed at: the defence strike (an engaged or closing body, or the chosen target when it is near) takes the danger's share, and
-    a chosen target that is another body bids its motive alone."""
+    a chosen target that is another body bids its motive alone. ``chosen`` (the body chosen to fight, or the one being asked about) is read as near
+    whenever it is in view, for the danger and the strike alike; the reading so weighed is returned."""
+    if chosen is not None:
+        reading = read_as_near(reading, chosen)
     fled = tuple(t for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW)
     body = _body_inputs(entity, state, reading, [t.body for t in fled])
     candidates = _candidates(entity, state, reading, chosen)
@@ -266,7 +259,7 @@ def _answers(  # noqa: PLR0913 -- the decision's inputs
         # No danger and no grudge: answered at danger 0, the bid is the motive times the chance to win.
         inputs = replace(_strike_inputs(entity, reading, picked, chosen, rules), grudge=0.0)
         proposals.append(_strike_proposal(picked.body, answer_bids(0.0, body, inputs, rules)))
-    return _Answers(tuple(proposals), bids)
+    return _Answers(tuple(proposals), bids, reading)
 
 
 def _flight_proposal(fled: Sequence[DangerThreat], danger_value: float, bids: AnswerBids) -> Proposal:
@@ -304,7 +297,7 @@ def _can_step(entity: "EntityState", state: "AuthoritativeState") -> bool:
 
 def _candidates(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, chosen: Optional[int]) -> Sequence[_Candidate]:
     """The bodies it may strike: each acting or near threat, and the chosen target while perceived, prey or not."""
-    found = [_Candidate(t.body, t.standing, t.band_gap) for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW or t.body.id == chosen]
+    found = [_Candidate(t.body, t.standing, t.band_gap) for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW]
     if chosen is not None and all(c.body.id != chosen for c in found):
         for other in reading.perceived:
             if other.id == chosen and other.combat.alive:
@@ -318,12 +311,13 @@ def _defence_candidate(  # noqa: PLR0913 -- the answers' inputs, one call site
     tie_break: Optional[TieBreak],
 ) -> Optional[_Candidate]:
     """The one body the defence strike is aimed at. It answers engaged and closing threats only: the highest of those standings present, and none when
-    no body of that standing is a candidate. With neither present a near body is answered only if it is the chosen target (no attack on sight). Then: in
+    no body of that standing is a candidate. With neither present a near body is answered only if it is the chosen target (no attack on sight). A body
+    the attack law refuses for want of line of sight is not answered. Then: in
     reach now, the chosen target, the larger strike weight, the body a held STRIKE names, ``tie_break``, the nearer body, the lower id. The held body
     gets no bonus here: the head start is ``choose``'s."""
     standing_now = {t.standing for t in reading.threats}
     top = next((s for s in (ThreatStanding.ENGAGED, ThreatStanding.CLOSING) if s in standing_now), ThreatStanding.NEAR)
-    pool = [c for c in candidates if c.standing is top and (top is not ThreatStanding.NEAR or c.body.id == chosen)]
+    pool = [c for c in candidates if c.standing is top and (top is not ThreatStanding.NEAR or c.body.id == chosen) and not sight_blocked(entity, c.body, state)]
     rules = decision_settings()
     held = entity.task.held_intent
     struck_at = held.subject.ids if held is not None and held.action is HeldAction.STRIKE and held.subject is not None else ()

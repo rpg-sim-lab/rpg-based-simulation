@@ -1,10 +1,9 @@
-"""When the goal layer asks whether a body may start or resume a fight, the target is read as at least near, whatever its distance
-(TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
+"""A body chosen to fight, or asked about for one, reads that opponent as near whenever in view, for the danger and the strike alike
+(TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA). So a fight to start and a running one are one question, asked the same far
+and near. A body neither chosen nor asked about is read as it is: only seen, it is no danger.
 
-A stronger foe only in view is left alone: not picked, not fled, and the body goes on with what it was doing.
-
-The rows with a stronger foe rely on the flight weight of a body with no way lost and no dread, 0.8 + 0.4 x safety pressure: between 0.8 and 1.2 the
-half-brave body keeps away and the brave one fights. The head start is not in play: nothing is held."""
+The rows with a stronger foe rely on the flight weight of a body with no way lost and no dread, 0.8 + 0.4 x safety pressure: between 0.8 and 1.2 a body
+of bravery 0.3 or 0.5 keeps away from a foe one band stronger and a body of bravery 1.0 fights it. The head start is not in play: nothing is held."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -16,6 +15,7 @@ from src.ai.goals.present_threat import still_beats_keeping_away
 from src.ai.goals.scorers import CombatEngageScorer
 from src.config.profiles import PROD_SMALL
 from src.core.cognition import DangerKind, DangerReport, DangerSense
+from src.core.decision_bids import ThreatStanding
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, RegionState
@@ -35,7 +35,7 @@ from src.engine import danger_reports as dr
 from src.engine.cadence import should_run
 from src.engine.decision import decide as decide_module
 from src.engine.decision.danger_reading import read_as_near, read_danger
-from src.engine.decision.decide import carry_on_proposal, decide, flee_bid
+from src.engine.decision.decide import beats_keeping_away, carry_on_proposal, decide, flee_bid
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -107,22 +107,28 @@ def test_a_half_brave_body_never_picks_a_stronger_foe(world, templates, pinned, 
     assert _chosen(me, scene(world, me, foe)) is None
 
 
-@pytest.mark.parametrize("tiles", [1, 4])
-def test_a_brave_body_picks_a_stronger_foe_that_is_near(world, templates, pinned, tiles):
+@pytest.mark.parametrize("tiles", [1, 4, 5, 9])
+def test_a_brave_body_picks_a_stronger_foe_at_every_distance(world, templates, pinned, tiles):
     me, foe = _pair(templates, bravery=1.0, foe_band=2, tiles=tiles)
     assert _chosen(me, scene(world, me, foe)) == FOE
 
 
-@pytest.mark.parametrize("tiles", [5, 9])
-def test_a_brave_body_leaves_a_stronger_foe_only_in_view_alone(world, templates, pinned, tiles):
-    me, foe = _pair(templates, bravery=1.0, foe_band=2, tiles=tiles)
-    me = _walking(me)
-    state = scene(world, me, foe)
-    assert _chosen(me, state) is None
-    _assert_left_alone(me, state)
+@pytest.mark.parametrize("foe_band", [0, 1, 2, 3], ids=["weaker", "equal", "one_stronger", "two_stronger"])
+@pytest.mark.parametrize("bravery", [0.3, 0.5, 1.0])
+def test_the_answer_is_the_same_in_view_and_near_with_no_head_start(world, templates, pinned, bravery, foe_band):
+    """A weaker or equal foe is always taken, one stronger only by the brave, two stronger by nobody."""
+    answers = []
+    for tiles, standing in ((1, ThreatStanding.NEAR), (9, ThreatStanding.IN_VIEW)):
+        me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=tiles)
+        assert me.task.held_intent is None, "setup: nothing held, so no head start"
+        state = scene(world, me, foe)
+        reading = read_danger(me, state)
+        assert [t.standing for t in reading.threats] == [standing], "setup: how the foe stands before it is asked about"
+        answers.append(beats_keeping_away(me, foe, state, reading))
+    assert answers == [foe_band <= 1 or (foe_band == 2 and bravery == 1.0)] * 2
 
 
-@pytest.mark.parametrize("bravery, foe_band, fights", [(0.5, 2, False), (1.0, 2, False), (0.5, 1, True)])
+@pytest.mark.parametrize("bravery, foe_band, fights", [(0.5, 2, False), (1.0, 3, False), (1.0, 2, True), (0.5, 1, True)])
 def test_an_answer_to_a_report_takes_up_a_seen_foe_by_the_same_question(world, templates, pinned, bravery, foe_band, fights):
     me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=7)
     victim = _of(fighter(templates, OTHER, 8), "town_council")
@@ -183,8 +189,8 @@ def test_on_compiled_bodies_a_goblin_starts_a_fight_with_an_equal_foe_seven_tile
 
 @pytest.mark.parametrize("second", [False, True], ids=["alone", "a_stronger_body_near"])
 @pytest.mark.parametrize("tiles", [1, 9], ids=["near", "in_view"])
-@pytest.mark.parametrize("foe_band", [1, 2, 3])
-@pytest.mark.parametrize("bravery", [0.5, 1.0])
+@pytest.mark.parametrize("foe_band", [0, 1, 2, 3])
+@pytest.mark.parametrize("bravery", [0.3, 0.5, 1.0])
 def test_whatever_is_newly_picked_passes_the_ending_test(world, templates, pinned, bravery, foe_band, tiles, second):
     me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=tiles)
     others = [_of(fighter(templates, OTHER, 7, band=3), "goblin_warband")] if second else []
@@ -194,9 +200,9 @@ def test_whatever_is_newly_picked_passes_the_ending_test(world, templates, pinne
 
 
 def _first_sight(world, templates, *, foe_atk):
-    """An average, half-hearted human that has not met the goblin nine tiles away. The goblin cannot move: it has no readiness and gains none."""
+    """A half-hearted human one band above what it believes of a goblin, and has not met the one nine tiles away. The goblin cannot move: it has no readiness and gains none."""
     goblin = next(e for e in world.entities.values() if species_of(e) == "goblin")
-    me = fighter(templates, ME, 20)
+    me = fighter(templates, ME, 20, band=2)
     me = replace(me, identity=replace(me.identity, personality=replace(me.identity.personality, bravery=0.3)),
                  stamina=replace(me.stamina, current=me.stamina.max_stamina))
     foe = fighter(templates, FOE, 29)
@@ -227,7 +233,7 @@ def _run(state, ticks):
 
 
 def test_a_start_made_on_a_wrong_belief_is_given_up_before_the_body_walks_up(world, templates):
-    state = _first_sight(world, templates, foe_atk=40)  # truly one band above
+    state = _first_sight(world, templates, foe_atk=80)  # truly one band above it
     held, distances = [], []
     for tick, me, foe in _run(state, 80):
         distances.append(abs(me.navigation.position[0] - foe.navigation.position[0]) + abs(me.navigation.position[1] - foe.navigation.position[1]))
@@ -240,8 +246,25 @@ def test_a_start_made_on_a_wrong_belief_is_given_up_before_the_body_walks_up(wor
 
 
 def test_a_truly_weaker_foe_first_sighted_far_off_is_walked_to_and_struck(world, templates):
-    state = _first_sight(world, templates, foe_atk=1)  # truly one band below
+    state = _first_sight(world, templates, foe_atk=20)  # truly one band below it
     assert any(foe.combat.hp < foe.combat.max_hp for _, _, foe in _run(state, 200)), "the body goes on and strikes"
+
+
+def test_it_turns_away_one_tick_after_seeing_the_real_strength(world, templates):
+    """The goal pass takes the fight on the kind belief while the same tick writes the memory that shows the real strength; the next tick keeps away."""
+    state = _first_sight(world, templates, foe_atk=80)
+    taken_at = None
+    for tick, me, foe in _run(state, 40):
+        if taken_at is None:
+            if _engaged_on(me, FOE):
+                taken_at = tick
+            continue
+        assert tick == taken_at + 1
+        assert opponent_subject_key(FOE) in me.cognition.memory.combat.opponent_stats, "setup: it has seen the real strength"
+        held = me.task.held_intent
+        assert held is not None and held.action in (HeldAction.KEEP_AWAY, HeldAction.FLEE), held
+        return
+    pytest.fail("setup: the fight is never taken up on the belief")
 
 
 def test_a_brave_bodys_begun_fight_survives_the_foe_stepping_back_and_returning(world, templates, pinned):

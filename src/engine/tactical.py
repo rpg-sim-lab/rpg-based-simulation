@@ -303,12 +303,12 @@ class TacticalDecisionSystem:
             if action is HeldAction.EAT_HERE and meal is not None:
                 return _eat(state, entity, meal)
             if winner is not None and (action is HeldAction.FLEE or action is HeldAction.KEEP_AWAY):
-                fled = [t.body for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW]
+                fled = [t.body for t in decision.reading.threats if t.standing is not ThreatStanding.IN_VIEW]
                 flees = action is HeldAction.FLEE
                 move_reason, reflex = ("FLEE_THREAT", ReflexId.FLEE_THREAT) if flees else ("KEEP_DISTANCE", ReflexId.KEEP_DISTANCE)
                 suspension = _suspension_for(entity, None, fled, state.tick) if flees else None
                 move = flight_from(state, entity, fled, move_reason, suspension)
-                return _leave(entity, note_reflex(state, entity, reflex, (ReflexInput("danger", reading.total, None, None),), move), state.tick, action, winner.proposal.subject)
+                return _leave(entity, note_reflex(state, entity, reflex, (ReflexInput("danger", decision.reading.total, None, None),), move), state.tick, action, winner.proposal.subject)
             if action is HeldAction.STRIKE:
                 target = decision.target
             elif _holds_act_task(entity, state) and (winner is not None or may_carry_on(entity, reading)):

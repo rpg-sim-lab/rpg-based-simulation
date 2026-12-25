@@ -11,8 +11,8 @@ A pure read of the state.
 
 The goal layer reads the brain (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA): ``present_threat_to`` is now ``danger_to`` above 0
 (``decision.danger_reading``, not ``read_threats``), and an engagement is worth holding only while ``decision.decide`` would strike that body rather than
-keep away, never against a body that has landed a blow on the subject in the open fight. While the target is only in view the fight has not begun, chosen or
-not, and it is weighed as a fight to start (``decide.beats_to_start``).
+keep away, never against a body that has landed a blow on the subject in the open fight. A fight to start and a running one are the same question
+(``decide.beats_keeping_away``), in which the target is read as near whenever in view.
 
 ACTING (TCK-20261023-AN-ACTING-HOSTILE-IS-AN-ACT-NOT-A-STATE, owner decision memo row 88): a hostile ACTS on a subject only by an act, never by a state.
 `present_threat_to` keeps AGENCY-07's full terms (they are why flight is warranted); `acting_threat_to` is the narrower test that decides whether a hostile
@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING, Iterable, NamedTuple, Optional
 from src.core.strategic import GoalKind, live_projects, same_kind
 from src.engine.cadence import should_run
 from src.engine.decision.danger_reading import DangerReading, read_danger
-from src.engine.decision.decide import beats_to_start
+from src.engine.decision.decide import beats_keeping_away
 from src.engine.decision.strike_candidates import (
     chosen_target,
     may_start_on,
@@ -74,9 +74,8 @@ def present_threat_to(entity: "EntityState", state: "AuthoritativeState", readin
 def still_beats_keeping_away(
     entity: "EntityState", target: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None
 ) -> bool:
-    """True while striking ``target`` still wins the comparison: the test a running engagement ends on. A blow from the target does not end it. A chosen
-    target that is only in view is a fight not yet begun, so it must still pass as a start would."""
-    return beats_to_start(entity, target, state, read_danger(entity, state) if reading is None else reading)
+    """True while striking ``target`` still wins the comparison: the test a running engagement ends on. A blow from the target does not end it."""
+    return beats_keeping_away(entity, target, state, read_danger(entity, state) if reading is None else reading)
 
 
 def threat_holds(entity: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> bool:
@@ -93,12 +92,12 @@ def still_worth_engaging(
     entity: "EntityState", target: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None
 ) -> bool:
     """True when ``entity`` may start, resume or go on engaging ``target``: a body that has landed a blow on it in the open fight earns no engagement
-    unless it is already the chosen one. Until the fight has begun, flight is also weighed with the target read as at least near."""
+    unless it is already the chosen one."""
     if target.id == chosen_target(entity):
         return still_beats_keeping_away(entity, target, state, reading)
     if _landed_a_blow(entity, target.id):
         return False
-    return beats_to_start(entity, target, state, read_danger(entity, state) if reading is None else reading)
+    return beats_keeping_away(entity, target, state, read_danger(entity, state) if reading is None else reading)
 
 
 def nearest_worth_engaging(
@@ -112,7 +111,7 @@ def nearest_worth_engaging(
             continue
         if reading is None:
             reading = read_danger(entity, state)
-        if beats_to_start(entity, other, state, reading):
+        if beats_keeping_away(entity, other, state, reading):
             return other
     return None
 

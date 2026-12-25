@@ -35,7 +35,7 @@ rows:
   kind: call
   count: 1
   pair: true
-  reason: 'disclosed: the engage goal also weighs a body that relation() reads as an attacker of its own side, the same reading tactics fights on (R2); it asks what the body did, not its name'
+  reason: 'disclosed per #1093 7836541049: the engage goal also weighs a body that relation() reads as an attacker of its own side, the same reading tactics fights on (R2); it asks what the body did, not its name'
   ticket: TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS
 - file: src/engine/perceived_neighbours.py
   symbol: perceived_hostiles

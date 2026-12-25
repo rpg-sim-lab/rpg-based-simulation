@@ -19,6 +19,8 @@ import pytest
 
 from src.config.profiles import PROD_SMALL
 from src.core.state import AuthoritativeState, TaskComponent
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.combat import CombatResolutionSystem
 from src.engine.domain.combat_actions import CombatActions
 from src.engine.power_judgement import judge_power
@@ -130,6 +132,9 @@ def test_cp_s18_control_cautious_fighter_leaves_and_pays_the_opportunity_attack(
     state = _stage(empty_inventories(compile_world(WORLD_ID)), h_pos=ADJ, need_profile=CAUTIOUS, readiness=0.0)
     f = state.entities[F]
     f = replace(f, combat=replace(f.combat, max_hp=12000))  # under half its hp, so it counts one band under the hostile
+    met = OpponentModel(subject_key=opponent_subject_key(H), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())  # it reads H's real strength
+    memory = f.cognition.memory
+    f = replace(f, cognition=replace(f.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats={met.subject_key: met}))))
     f = struck_by(f, H, tick=state.tick)
     object.__setattr__(state, "entities", {**state.entities, F: f})
     judged = judge_power(f, state.entities[H], state)

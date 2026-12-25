@@ -1,7 +1,8 @@
 """TCK-20261224-A-FLEEING-BODY-DECIDES-AGAIN-ON-THE-TICK-AFTER-ITS-FLIGHT-LEG-ENDS through the real kernel: a hunted, badly hurt body flees over several legs and never stands idle between them.
 
 The arena is the chase arena of the live-target scenario (a human and an undead of the compiled world, four tiles apart, the eastern one at 3 hp), run with each kind as the hunted body.
-The controls switch the wake off."""
+The controls switch the wake off.
+A body with no way out is test_a_walled_in_body_fights_the_one_beside_it.py's: it strikes and does not flee."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -20,14 +21,6 @@ HUNTED = [pytest.param(arena.SECOND, id="the_undead_flees"), pytest.param(arena.
 def _state(hunted):
     hunter = arena.FIRST if hunted == arena.SECOND else arena.SECOND
     return arena._arena(left=hunter, distance=arena.CHASE_DISTANCE, right_hp=arena.FLEEING_HP)
-
-
-def _cornered(hunted):
-    """The same hunt with no region to flee inside and no home: the retreat has no destination, so a fleeing body holds its own tile."""
-    state = _state(hunted)
-    body = state.entities[hunted]
-    body = replace(body, strategic=replace(body.strategic, home_region_id=None))
-    return replace(state, regions={}, entities={**state.entities, hunted: body})
 
 
 def _run(state, hunted):
@@ -72,21 +65,3 @@ def test_control_without_the_wake_the_hunted_body_stands_between_legs(hunted, mo
     _without_the_wake(monkeypatch)
 
     assert _idle(_flight(_run(_state(hunted), hunted)))
-
-
-@pytest.mark.parametrize("hunted", HUNTED)
-def test_control_a_cornered_body_keeps_its_cadence(hunted, monkeypatch):
-    real, asked = MovementCandidateSelector.flight_leg_done, []
-
-    def spy(entity, tick):
-        answer = real(entity, tick)
-        if entity.id == hunted:
-            holds_own_tile = MovementCandidateSelector.is_decided_flight(entity) and entity.navigation.target == entity.navigation.position
-            asked.append((holds_own_tile, answer))
-        return answer
-
-    monkeypatch.setattr(MovementCandidateSelector, "flight_leg_done", staticmethod(spy))
-    _run(_cornered(hunted), hunted)
-
-    assert any(held for held, _ in asked), "the setup never gave a flight that holds the body's own tile"
-    assert not any(answer for _, answer in asked), "a cornered body was woken"

@@ -5,7 +5,7 @@ from src.core.updates import StateUpdate, EntityUpdate, TaskUpdate
 from src.core.enums import ReasonCode, EntityRole
 from src.engine.tactical import TacticalDecisionSystem
 from src.core.builder import V2EntityBuilder
-from tests.helpers.chosen_fight import choosing
+from tests.helpers.chosen_fight import choosing, struck_by
 from tests.helpers.clock import DAY_WORLD_TIME
 
 def test_tactical_legality_filtering():
@@ -17,9 +17,10 @@ def test_tactical_legality_filtering():
     attacker = (V2EntityBuilder(1)
                 .kind("hero")
                 .location(0.0, 0.0)
-                .combat(readiness=100.0, attack_range=5)
+                .combat(readiness=100.0, attack_range=5, atk=100)
                 .identity(faction=1)
                 .build())
+    attacker = struck_by(attacker, 2, 3, tick=state.tick)  # both have struck it; it is by far the stronger, so it strikes back
     
     # Target 1 (Illegal): Closest but behind wall at (2, 0), Faction 2
     t1 = (V2EntityBuilder(2)

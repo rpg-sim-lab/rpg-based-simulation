@@ -12,9 +12,12 @@ That is ``TCK-20261002-COMBAT-OBJECTIVE-TARGETS-ENTITY-VIA-FIXED-POINT-AND-NEVER
 a fixed-point target), which this ticket's plan forbids fixing here.
 """
 import os
+from dataclasses import replace
 
 from src.config.profiles import PROD_SMALL
 from src.core.strategic import ObjectiveKind
+from src.domains.combat_engagement.memory_store import opponent_subject_key
+from src.domains.combat_engagement.schema import OpponentModel
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
@@ -26,17 +29,30 @@ WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 SEED = 42
 
 
+def _equal_and_met(state):
+    """Body 1 is given body 2's fighting numbers, and each has met the other, so each judges its foe equal."""
+    one, two = state.entities[1], state.entities[2]
+    one = replace(one, combat=replace(one.combat, hp=two.combat.hp, max_hp=two.combat.max_hp, atk=two.combat.atk, def_stat=two.combat.def_stat))
+    bodies = dict(state.entities)
+    for body, other_id in ((one, 2), (two, 1)):
+        met = OpponentModel(subject_key=opponent_subject_key(other_id), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
+        memory = body.cognition.memory
+        stats = {**memory.combat.opponent_stats, met.subject_key: met}
+        bodies[body.id] = replace(body, cognition=replace(body.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats=stats))))
+    return replace(state, entities=bodies)
+
+
 def _run(ticks: int):
     repo = WorldRepository(os.path.join("data", "worlds"))
     spec, context = repo.load_world_with_context(WORLD_ID)
     state, _report = WorldCompiler.compile(spec, SEED, context=context)
     # The scenario stages two fighters with nothing in their packs; since inventory profiles are applied at compile (owner decision 34)
     # they would otherwise carry their profile coin and items. Staging only, no assertion changed.
-    state = empty_inventories(state)
+    state = _equal_and_met(empty_inventories(state))
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
                     flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor())
     objectives = {}
-    answered = False  # body 1, struck first, issued a swing at body 2
+    answered = False  # body 1, once struck, issued a swing at body 2
     try:
         for _ in range(ticks):
             kernel.tick_once()
@@ -58,8 +74,8 @@ def test_won_combat_engage_materialises_a_defeat_enemy_objective_targeting_the_h
 
     assert objectives, "COMBAT_ENGAGE must win for a catalog-hostile pair"
     assert {kind for kind, _ in objectives.values()} == {ObjectiveKind.DEFEAT_ENEMY}
-    # Only the body that starts the fight gets a project; the one struck first answers by the defence strike.
-    assert {(eid, target) for (eid, _), (_, target) in objectives.items()} == {(2, "1")}
+    # An equal foe is always taken, so each takes up the other.
+    assert {(eid, target) for (eid, _), (_, target) in objectives.items()} == {(1, "2"), (2, "1")}
     assert answered, "the struck body answers by a strike"
 
 

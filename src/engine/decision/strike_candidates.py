@@ -39,6 +39,11 @@ def pair_permitted(me: "EntityState", other: "EntityState", state: "JudgementCon
     return LegalityServiceV2.verify_attack_legality(me, other, state, is_opportunity_attack=True)[1] in _PERMITTED_PAIR
 
 
+def sight_blocked(me: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
+    """True when ``verify_attack_legality`` (readiness bypassed) refuses a blow on ``other`` from here for want of line of sight."""
+    return LegalityServiceV2.verify_attack_legality(me, other, state, is_opportunity_attack=True)[1] is ReasonCode.LOS_OBSTRUCTED
+
+
 def chosen_target(entity: "EntityState") -> Optional[int]:
     """The body the current active project chose to fight: the target of a DEFEAT_ENEMY objective, or the quarry a hunger project's step hunts. A
     finished objective gives no direction, so it names nobody."""
