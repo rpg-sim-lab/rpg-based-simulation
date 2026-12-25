@@ -36,9 +36,13 @@ def _run(ticks: int):
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
                     flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor())
     objectives = {}
+    answered = False  # body 1, struck first, issued a swing at body 2
     try:
         for _ in range(ticks):
             kernel.tick_once()
+            first = kernel._state.entities[1]
+            if 2 in first.combat.last_hit_attackers and first.task.payload.get("action") in ("ATTACK", "SKILL") and first.task.payload.get("target_id") == 2:
+                answered = True
             for entity in kernel._state.entities.values():
                 for project in entity.strategic.projects.values():
                     if str(getattr(project.kind, "value", project.kind)) == "combat_engage":
@@ -46,15 +50,17 @@ def _run(ticks: int):
                             objectives[(entity.id, obj.id)] = (obj.kind, str(obj.target))
     finally:
         kernel.shutdown()
-    return objectives
+    return objectives, answered
 
 
 def test_won_combat_engage_materialises_a_defeat_enemy_objective_targeting_the_hostile():
-    objectives = _run(40)
+    objectives, answered = _run(40)
 
-    assert objectives, "COMBAT_ENGAGE must win for a catalog-hostile adjacent pair"
+    assert objectives, "COMBAT_ENGAGE must win for a catalog-hostile pair"
     assert {kind for kind, _ in objectives.values()} == {ObjectiveKind.DEFEAT_ENEMY}
-    assert {(eid, target) for (eid, _), (_, target) in objectives.items()} == {(1, "2"), (2, "1")}
+    # Only the body that starts the fight gets a project; the one struck first answers by the defence strike.
+    assert {(eid, target) for (eid, _), (_, target) in objectives.items()} == {(2, "1")}
+    assert answered, "the struck body answers by a strike"
 
 
 def test_objective_materialisation_is_deterministic():

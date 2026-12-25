@@ -8,13 +8,17 @@ the existing hp_percent/hp_ratio-only checks.
 """
 from unittest.mock import patch
 
+from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import (
-    AuthoritativeState, GroupRecord, WoundState, ScarState,
+    AuthoritativeState, GroupRecord, RegionState, WoundState, ScarState,
 )
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.rpg_depth import WoundService
+from src.engine.tactical_destinations import retreat_destination
+from tests.helpers.chosen_fight import choosing, struck_by
 from tests.helpers.clock import DAY_WORLD_TIME
 
 
@@ -64,6 +68,8 @@ _THREAT_POS = (0.0, 3.0)
 
 
 def _cover_seeking_state(entity):
+    """``entity`` has chosen to fight the ranged threat: the cover step is a way of carrying out a won strike."""
+    entity = choosing(entity, 2)
     threat = _build_entity(2, Faction.MONSTER_HORDE, pos=_THREAT_POS, attack_range=3)
     return AuthoritativeState(
         tick=1, seed=42, world_time=DAY_WORLD_TIME,
@@ -82,7 +88,7 @@ def test_severe_wound_triggers_cover_seeking_at_high_hp():
     entity = _build_entity(1, Faction.HERO_GUILD, hp=90, max_hp=100, wounds=[wound])
     state = _cover_seeking_state(entity)
 
-    update = TacticalDecisionSystem.evaluate_entity_intent(state, entity)
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, state.entities[entity.id])
 
     assert update.task.payload_set["reason"] == "SEEK_COVER"
     assert update.task.payload_set["target_position"] == (-1.0, 0.0)
@@ -92,7 +98,7 @@ def test_unwounded_entity_at_same_hp_does_not_trigger_wound_branch():
     entity = _build_entity(1, Faction.HERO_GUILD, hp=90, max_hp=100, wounds=[])
     state = _cover_seeking_state(entity)
 
-    update = TacticalDecisionSystem.evaluate_entity_intent(state, entity)
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, state.entities[entity.id])
 
     assert update.task.payload_set.get("reason") not in ("SEEK_COVER", "PANIC_RETREAT")
 
@@ -108,13 +114,34 @@ def test_scarred_entity_differs_from_unwounded_entity_at_same_hp_ratio():
 
     entity_a = _build_entity(1, Faction.HERO_GUILD, hp=44, max_hp=100, scars=[])
     state_a = _cover_seeking_state(entity_a)
-    update_a = TacticalDecisionSystem.evaluate_entity_intent(state_a, entity_a)
+    update_a = TacticalDecisionSystem.evaluate_entity_intent(state_a, state_a.entities[entity_a.id])
     assert update_a.task.payload_set.get("reason") not in ("SEEK_COVER", "PANIC_RETREAT")
 
     entity_b = _build_entity(1, Faction.HERO_GUILD, hp=44, max_hp=100, scars=scars)
     state_b = _cover_seeking_state(entity_b)
-    update_b = TacticalDecisionSystem.evaluate_entity_intent(state_b, entity_b)
+    update_b = TacticalDecisionSystem.evaluate_entity_intent(state_b, state_b.entities[entity_b.id])
     assert update_b.task.payload_set["reason"] == "SEEK_COVER"
+
+
+def test_a_badly_wounded_body_fleeing_a_ranged_attacker_goes_to_cover():
+    wound = WoundState(
+        id="w1", kind="SLASH", severity=0.6, tick_inflicted=0,
+        atk_penalty=1.0, def_penalty=1.0, speed_penalty=1.0, max_hp_penalty=6.0,
+    )
+    entity = struck_by(_build_entity(1, Faction.HERO_GUILD, hp=20, max_hp=100, wounds=[wound]), 2, tick=1)
+    threat = _build_entity(2, Faction.MONSTER_HORDE, pos=_THREAT_POS, attack_range=3)
+    region = RegionState(id="field", name="Field", bounds=(-10, -10, 10, 10))
+    state = AuthoritativeState(
+        tick=1, seed=42, world_time=DAY_WORLD_TIME,
+        entities={1: entity, 2: threat}, terrain=dict(_COVER_TERRAIN), regions={"field": region},
+    )
+    way_out = retreat_destination(state, entity, [threat], purpose_of(entity, None, MovementMode.RETREAT))
+    assert way_out is not None and way_out != (-1.0, 0.0), "setup: a way out that is not the cover tile"
+
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, entity)
+
+    assert update.task.payload_set["reason"] == "FLEE_THREAT"
+    assert update.task.payload_set["target_position"] == (-1.0, 0.0)
 
 
 def test_protector_guards_wound_distressed_ally_over_healthier_ally():
@@ -135,6 +162,7 @@ def test_protector_guards_wound_distressed_ally_over_healthier_ally():
     hostile = _build_entity(99, Faction.MONSTER_HORDE, pos=(0.0, 1.0))
 
     group = GroupRecord(id=100, leader_id=10, member_ids={1, 2, 3, 10}, anchor=(0.0, 0.0), roles={1: "PROTECTOR"})
+    protector = choosing(protector, 99)
     state = AuthoritativeState(
         tick=1, seed=1, world_time=1,
         entities={1: protector, 10: leader, 2: ally_x, 3: ally_y, 99: hostile},
@@ -161,7 +189,7 @@ def test_wound_scar_tactical_reads_reuse_woundservice_aggregators():
     ) as wound_spy, patch.object(
         WoundService, "get_scar_stat_penalties", wraps=WoundService.get_scar_stat_penalties
     ) as scar_spy:
-        update = TacticalDecisionSystem.evaluate_entity_intent(state, entity)
+        update = TacticalDecisionSystem.evaluate_entity_intent(state, state.entities[entity.id])
 
     assert wound_spy.call_count >= 1
     assert scar_spy.call_count >= 1

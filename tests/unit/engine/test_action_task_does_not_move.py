@@ -27,6 +27,7 @@ from src.engine.kernel import Kernel
 from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.judgement import clock
+from tests.helpers.chosen_fight import choosing
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -104,7 +105,7 @@ def test_an_action_holder_does_move_on_a_tick_that_sets_a_target():
 
 
 def test_an_attack_emission_clears_the_navigation_target_it_inherits():
-    hero = _holder("ENTITY_MOVE", {"target_id": 2, "target_position": (40.0, 40.0)})
+    hero = choosing(_holder("ENTITY_MOVE", {"target_id": 2, "target_position": (40.0, 40.0)}), 2)
     monster = _fighter(2, (11.0, 10.0), Faction.MONSTER_HORDE, strong=False)
     state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, hero, [monster], 0.0)

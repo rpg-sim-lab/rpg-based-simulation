@@ -18,6 +18,7 @@ from src.engine.tactical_destinations import (
     retreat_destination,
     wander_destination,
 )
+from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
 
 REGION = RegionState(id="field", name="Field", bounds=(5, 5, 30, 30))
@@ -147,7 +148,7 @@ class TestBranchesNeverTargetTheOrigin:
 
     def test_stalemate_break(self):
         me = _entity(1, Faction.HERO_GUILD, pos=(20.0, 20.0))
-        me = replace(me, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 11}))
+        me = choosing(replace(me, task=TaskComponent(payload={"target_id": 2, "stale_ticks": 11})), 2)
         foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 23.0))  # not adjacent: the breaker is for chases (CONFLICT-04)
         state = _state(me, foe)
         assert state.entities

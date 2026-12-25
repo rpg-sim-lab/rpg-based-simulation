@@ -1,7 +1,7 @@
 """A dead body is not a perceived threat (TCK-20261020-A-DEAD-BODY-IS-NOT-A-PERCEIVED-THREAT), through the real kernel.
 
 Raider 27 of crowded_frontier seed 45 (the v1 gate's V3 death) at hp 2/70 stands at (54,40), east of an inn at (23,39). A guard and two workers lie (or stand) at
-x 44-46 on its walk. When they lie there DEAD the raider must not panic from them; when they stand there ALIVE it still does. In the gate run they were corpses and
+x 44-46 on its walk. When they lie there DEAD the raider must neither flee nor keep away from them; when they stand there ALIVE it does. In the gate run they were corpses and
 the raider shuttled between the corpses and the inn until it starved (the neighbour view lists the dead, and the panic gate counted them as threats).
 """
 from __future__ import annotations
@@ -19,6 +19,7 @@ PINNED = {11: (45.0, 41.0), 3: (46.0, 40.0), 2: (44.0, 40.0)}
 # active), so no other live body (the wild hunters, the caravan escorts that survive bandit_road since its hazard is 0, bandits) can be the
 # threat the raider sees (TCK-20261204-CARAVAN-GUARDS-ON-BANDIT-ROAD-ARE-GONE-BY-TICK-5-NOT-SLOW-ATTRITION, owner #1045 7439011294).
 KEPT = {27, *PINNED}
+AWAY_REASONS = ("FLEE_THREAT", "KEEP_DISTANCE")  # fled when the townsfolk act on it, kept away from when they only stand
 
 
 # 2026-12-10, rpg-planner decision (owner Q1(a) #1045 7580116693, S2b-i): the finders read the subject's KNOWN places, so the subject here knows the building(s) it was staged beside or walking to, built with S1's own record constructor (the S2a known-inn device). Nothing else about the scene or any assertion changes.
@@ -31,11 +32,11 @@ def _knowing(entity, state):
 
 
 def _run_raider(run_id, *, alive, hunger, ticks):
-    """Panic ticks and the lowest hunger of raider 27 over `ticks` ticks, with the three townsfolk pinned alive or dead on its walk."""
+    """The ticks of a flight or keep-away and the lowest hunger of raider 27 over `ticks` ticks, with the three townsfolk pinned alive or dead on its walk."""
     from tools.test_architecture.rpg_gate_run import build_kernel
 
     kernel = build_kernel("crowded_frontier", 45, run_id)
-    panic_ticks, lowest_hunger = [], hunger
+    away_ticks, lowest_hunger = [], hunger
     try:
         state = kernel.state
         entities = dict(state.entities)
@@ -55,12 +56,12 @@ def _run_raider(run_id, *, alive, hunger, ticks):
             object.__setattr__(kernel.state, "entities", held)
             kernel.tick_once()
             raider = kernel.state.entities[27]
-            if (raider.task.payload or {}).get("reason") == "PANIC_RETREAT":
-                panic_ticks.append(kernel.state.tick)
+            if (raider.task.payload or {}).get("reason") in AWAY_REASONS:
+                away_ticks.append(kernel.state.tick)
             lowest_hunger = min(lowest_hunger, raider.biological.hunger)
             if not raider.combat.alive:
                 break
-        return panic_ticks, lowest_hunger
+        return away_ticks, lowest_hunger
     finally:
         try:
             kernel.shutdown()
@@ -69,16 +70,21 @@ def _run_raider(run_id, *, alive, hunger, ticks):
         shutil.rmtree(Path("data") / "runs" / run_id, ignore_errors=True)
 
 
-def test_a_corpse_in_view_gives_no_panic_retreat():
-    panic_ticks, _ = _run_raider("corpse_no_panic", alive=False, hunger=50.0, ticks=60)
-    assert panic_ticks == []
+def test_a_corpse_in_view_gives_no_flight_or_keep_away():
+    away_ticks, _ = _run_raider("corpse_no_panic", alive=False, hunger=50.0, ticks=60)
+    assert away_ticks == []
 
 
-def test_a_live_hostile_in_view_still_panics():
-    panic_ticks, _ = _run_raider("live_hostile_panics", alive=True, hunger=50.0, ticks=60)
-    assert panic_ticks, "a hp-2 raider in sight of a live guard and two live workers must still flee"
+def test_a_live_hostile_in_view_is_fled_or_kept_away_from():
+    away_ticks, _ = _run_raider("live_hostile_panics", alive=True, hunger=50.0, ticks=60)
+    assert away_ticks, "a hp-2 raider in sight of a live guard and two live workers must still get away from them"
 
 
 def test_a_hungry_raider_with_the_townsfolk_dead_on_its_walk_reaches_a_meal_and_eats():
-    panic_ticks, lowest = _run_raider("corpse_raider_eats", alive=False, hunger=80.0, ticks=300)
+    _, lowest = _run_raider("corpse_raider_eats", alive=False, hunger=80.0, ticks=300)
     assert lowest < 70.0, "the raider never ate"
+
+
+def test_the_same_hungry_raider_with_the_townsfolk_alive_on_its_walk_counts_them():
+    away_ticks, _ = _run_raider("live_raider_counts", alive=True, hunger=80.0, ticks=300)
+    assert away_ticks, "the live townsfolk on its walk are counted as threats"

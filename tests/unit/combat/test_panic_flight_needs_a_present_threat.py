@@ -8,6 +8,10 @@ from src.core.enums import Faction
 from src.engine.cognition import AppraisalSystem, HAZARD_GROWTH_TRAUMA_THRESHOLD
 from src.engine.tactical import TacticalDecisionSystem
 from tests.unit.combat.test_tactical_destinations import _entity, _state
+from tests.helpers.chosen_fight import struck_by
+from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
+from src.engine.tactical_destinations import retreat_destination
 
 
 def _reason(update):
@@ -42,10 +46,12 @@ def test_an_idle_foe_at_nine_tiles_is_kept_away_from_not_fled():
     assert update.task.payload_set["target_position"][1] < me.navigation.position[1]
 
 
-def test_a_cornered_subject_with_a_threat_still_holds_its_tile():
-    """MOV-03 is unchanged: with a threat and no valid destination the flight is a hold on the current tile."""
-    me = _entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0))
+def test_a_cornered_subject_with_an_engaged_threat_fights_on_its_tile():
+    """MOV-03: with no valid destination there is no flight and no step; a body cornered by an enemy that struck it strikes back."""
     foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 21.0))
+    me = struck_by(_entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0)), 2, tick=1)
     state = _state(me, foe, regions=())  # no region: no destination
+    assert retreat_destination(state, me, [foe], purpose_of(me, None, MovementMode.RETREAT)) is None, "setup: no way out"
     update = TacticalDecisionSystem.evaluate_entity_intent(state, me)
-    assert _reason(update) == "PANIC_RETREAT" and update.task.payload_set["target_position"] == me.navigation.position
+    assert update.task.payload_set["action"] == "ATTACK" and update.task.payload_set["target_id"] == 2
+    assert update.navigation is None or update.navigation.target_set is None

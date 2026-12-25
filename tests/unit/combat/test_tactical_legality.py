@@ -5,6 +5,7 @@ from src.core.updates import StateUpdate, EntityUpdate, TaskUpdate
 from src.core.enums import ReasonCode, EntityRole
 from src.engine.tactical import TacticalDecisionSystem
 from src.core.builder import V2EntityBuilder
+from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
 
 def test_tactical_legality_filtering():
@@ -73,6 +74,7 @@ def test_tactical_blocked_kite():
               .combat(hp=100)
               .build())
     
+    attacker = choosing(attacker, 2)
     state = replace(state, entities={1: attacker, 2: target})
     
     # Evaluate intent

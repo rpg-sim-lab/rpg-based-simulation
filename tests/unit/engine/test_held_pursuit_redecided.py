@@ -131,6 +131,8 @@ def test_the_release_and_the_choice_end_the_lock_within_a_cadence_for_many_seeds
 
 @pytest.mark.usefixtures("lock_from_before_the_closing_rules")
 def test_without_the_cadence_release_no_seed_ends_it_that_soon(monkeypatch):
+    # A started engagement also hands both bodies back to their brains, so that wake is off too.
+    monkeypatch.setattr(scheduler_module, "fight_was_started", lambda *a: False)
     monkeypatch.setattr(scheduler_module.DeterministicScheduler, "_is_pursuit_woken", staticmethod(lambda *a: False))
     assert _hits_soon() == 0
 

@@ -1,6 +1,5 @@
-"""SURV-07 on one scale (owner memo row 88, TCK-20261020-HUNGER-AND-RETREAT-ON-ONE-ESCALATION-SCALE): the goal-level retreat score escalates with the wound the way a
-need escalates with its level (`need_pull`: onset 0.6, full 0.85 of the damage fraction `1 - hp/max_hp`, death the consequence line), and only while a hostile ACTS on the
-subject (`acting_threat_to`). A watching, adjacent, non-attacking hostile adds nothing, so row 83's fix (a starving subject eats) is not undone."""
+"""SURV-07 on one scale: the retreat goal bids what flight bids (the brain's own winning flight bid, ch04), so a wounded subject under an engaged hostile it can get away from
+outbids the starving pull. A watching, adjacent, non-attacking hostile adds nothing over that, so a starving subject beside one eats."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -9,8 +8,12 @@ import pytest
 
 from src.ai.goals.scorers import CombatRetreatScorer
 from src.core.movement_modes import MovementMode
-from src.core.state import TaskComponent
-from src.engine.need_pull import ESCALATION_AMPLITUDE, ESCALATION_FULL, ESCALATION_ONSET, retreat_pull, smoothstep
+from src.core.navigation_purpose import purpose_of
+from src.core.state import RegionState, TaskComponent
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import flee_bid
+from src.engine.need_pull import ESCALATION_AMPLITUDE, retreat_pull
+from src.engine.tactical_destinations import retreat_destination
 from tests.helpers.scenario import compile_world
 
 MERCHANT, HUNTER = 37, 45
@@ -38,13 +41,36 @@ def _retreat(hp, acting, **kw):
     return CombatRetreatScorer().score(m, state).utility
 
 
-def test_an_acting_hostile_at_the_bottom_of_the_wound_scale_outbids_the_starving_pull():
+WAY_OUT = "fixture_way_out"
+
+
+def _wounded_under_a_blow(share):
+    """hp 10 of 85, struck this tick by the adjacent hunter for ``share``, with a home region away from it to flee to."""
+    state, m = _scene(10, acting=True)
+    m = replace(m, combat=replace(m.combat, last_hit_damages=(share,), last_hit_damage=share), strategic=replace(m.strategic, home_region_id=WAY_OUT))
+    region = RegionState(id=WAY_OUT, name="Fixture way out", bounds=(40, 37, 42, 39), kind="WILDERNESS")
+    state = replace(state, regions={**state.regions, WAY_OUT: region}, entities={**state.entities, MERCHANT: m})
+    hunter = state.entities[HUNTER]
+    assert retreat_destination(state, m, [hunter], purpose_of(m, None, MovementMode.RETREAT)) is not None, "setup: a way out"
+    return state, m
+
+
+def test_the_retreat_goal_bids_what_flight_bids_and_outbids_the_starving_pull():
     from src.engine.need_pull import hunger_pull
     from src.engine.starvation import STARVING_LINE
 
     starving_pull = hunger_pull(100.0, 100.0, 0.0, 0.0)
     assert STARVING_LINE == 95.0 and starving_pull == 160.0
-    assert _retreat(hp=10, acting=True) > starving_pull  # hp 10 of 85 (11.8%): past the full edge, so the whole amplitude is added
+    state, m = _wounded_under_a_blow(1)
+    utility = CombatRetreatScorer().score(m, state).utility
+    assert utility == flee_bid(m, state, read_danger(m, state))
+    assert utility > starving_pull
+
+
+def test_a_felt_blow_that_would_kill_leaves_no_retreat_to_bid():
+    """Control: the same scene with the last blow as large as the hp left; leaving would only take it again."""
+    state, m = _wounded_under_a_blow(10)
+    assert CombatRetreatScorer().score(m, state).utility == 0.0
 
 
 def test_a_hostile_whose_task_names_the_merchant_but_has_not_hit_it_adds_no_escalation():
@@ -56,22 +82,10 @@ def test_the_same_scene_with_a_hostile_that_does_not_act_stays_under_the_old_cei
     assert _retreat(hp=10, acting=False) <= 150.0  # the row 83 pin's scene: an adjacent hunter with no task adds no escalation
 
 
-def test_the_escalation_is_exactly_the_need_pull_term_of_the_damage_fraction():
-    for hp in (10, 20, 30, 40):
-        gap = _retreat(hp, acting=True) - _retreat(hp, acting=False)
-        assert gap == pytest.approx(ESCALATION_AMPLITUDE * smoothstep(ESCALATION_ONSET, ESCALATION_FULL, 1.0 - hp / MAX_HP))
-
-
 def test_no_escalation_while_the_wound_is_below_its_onset():
     hp = 60  # damage fraction 0.29 (< 0.6): the subject still flees by the raw score if panicking, but the wound adds nothing
     state, m = _scene(hp, acting=True)
     assert CombatRetreatScorer().score(m, state).utility == _retreat(hp, acting=False)
-
-
-def test_the_escalation_grows_with_the_wound_between_its_onset_and_its_full_edge():
-    onset_hp, full_hp = MAX_HP * (1 - ESCALATION_ONSET), MAX_HP * (1 - ESCALATION_FULL)
-    values = [_retreat(hp, acting=True) - _retreat(hp, acting=False) for hp in (onset_hp + 1, 0.5 * (onset_hp + full_hp), full_hp - 1)]
-    assert values == sorted(values) and values[0] < values[-1]
 
 
 def test_with_no_hostile_in_view_nothing_is_added():
