@@ -45,15 +45,23 @@ Second evidence, the first daily batch with the scored brain (run 51853933233, m
 Almost every level-up came within 50 ticks of the body's own fight; a further blow by or against the body followed within 50 ticks in 23 of 61 (undead) and 17 of 45 (orcs). On this evidence rpg-designer asked for the owner question to go out now.
 
 ## Scope
-- Decide with rpg-designer and the owner whether a level-up during an open fight should add only the health it gains, and restore in full outside a fight.
-- If yes: one rule for every kind, with a scenario for at least two kinds and a control.
+rpg-designer's rule (2026-12-26; read in chapter 01, nothing run). It replaces the earlier "only in an open fight": most combat experience is paid when a fight closes, so the level comes just after the fight.
+- On a level-up maximum health rises by what the level gives and current health by the same amount. Missing health stays missing. Every kind, every way of gaining a level.
+- Stamina keeps its refill. Everything else about levelling stays.
+- Chapter 01 "Level Up Rewards" (Restore) changes in the same PR, with a new divergence entry; 2.259 stays as history.
+- Order: after TCK-20261213-RECOVER-NEVER-RESTS-AND-NEVER-COMPLETES; its own PR; not in one daily run with TCK-20261226-A-NEARLY-DEAD-FOE-IS-JUDGED-AS-STRONG-AS-ONE-AT-JUST-UNDER-HALF-HEALTH.
 
 ## Out of Scope
 - The goblin's strength, and how much XP a kill gives.
 
 ## Acceptance Criteria
-- [ ] The owner has answered.
-- [ ] If the answer is yes, the Bible chapter, the code and a scenario with two kinds agree.
+- [ ] The owner has answered yes.
+- [ ] A wounded body that levels gains only the added health; twice in one tick: the sum of both.
+- [ ] A body at full health is still at full health after a level.
+- [ ] A body that levels in the tick it is killed stays dead.
+- [ ] An undead and a person give the same result, in the real kernel, with the refill as the control.
+- [ ] A level that adds no health leaves health unchanged.
+- [ ] The PR body discloses: people lose the refill too, and hurt people stay weak longer after a fight.
 
 ## Related Tickets
 - TCK-20261225-A-SINGLE-ENEMY-KILLS-A-WHOLE-TOWN-ONE-PERSON-AT-A-TIME
