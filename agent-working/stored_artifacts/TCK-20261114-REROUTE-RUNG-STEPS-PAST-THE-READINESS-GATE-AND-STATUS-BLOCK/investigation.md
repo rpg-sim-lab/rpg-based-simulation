@@ -3,8 +3,9 @@ status: active
 layer: combat
 authority: P2
 audience: agent
+artifact_type: investigation
 ticket_id: TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [combat, legality, engine]
 ---
