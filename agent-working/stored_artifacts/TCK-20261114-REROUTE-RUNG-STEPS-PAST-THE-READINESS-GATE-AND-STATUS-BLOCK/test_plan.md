@@ -11,7 +11,7 @@ tags: [combat, legality, engine]
 
 # Test plan
 
-Real kernel, `run_with_control`, default flags, at least two kinds (human and goblin). Stored walk target, step tile occupied, sidesteps closed, one free neighbour, `wait_count` 2.
+Real kernel, `run_with_control`, default flags, at least two kinds (goblin and orc). Stored walk target, step tile occupied, sidesteps closed, one free neighbour, `wait_count` 2.
 
 | row | treatment | control | expected |
 |---|---|---|---|
