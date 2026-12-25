@@ -226,7 +226,7 @@ class ArchetypeEntityFactory:
         personality = build_personality_for_entity(entity_id, properties.get("faction_id"), birth.seed)
         role = birth.newborn_role
 
-        return (
+        newborn = (
             V2EntityBuilder(entity_id)
             .kind(contract.kind)
             .location(*birth.position)
@@ -250,6 +250,7 @@ class ArchetypeEntityFactory:
             .replace_self_model(default_self_model())
             .build()
         )
+        return with_home_given(newborn, birth.tick)
 
 
 def _newborn_properties(contract: ResolvedEntityRuntimeContract, mother: EntityState) -> dict:
