@@ -92,6 +92,9 @@ dev-backend: ## Start only the backend server
 dev-frontend: ## Start only the frontend dev server
 	cd frontend && npm run dev
 
+review-page: ## Dev only: serve the run review page (frontend/review.html), no backend; open the printed URL and pick a review_record.jsonl
+	cd frontend && npx vite --port 5177 --open /review.html
+
 # ── Production ───────────────────────────────────────────
 
 serve: build ## Build frontend + start production server
