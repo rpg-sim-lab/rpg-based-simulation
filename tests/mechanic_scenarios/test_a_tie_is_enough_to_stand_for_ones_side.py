@@ -38,7 +38,7 @@ GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 
 
 
 def _body(body_id: int, x: float, kind: str, faction: str, archetype: str, *, hp: int, max_hp: int, atk: int, def_stat: int, reach: int = 1, hunger: float = 0.0) -> EntityState:
-    body = make_entity(body_id, kind=kind, pos=(x, 0.0), hp=hp, max_hp=max_hp, atk=atk, def_stat=def_stat, readiness=100, range=reach,
+    body = make_entity(body_id, kind=kind, pos=(x, 0.0), hp=hp, max_hp=max_hp, atk=atk, def_stat=def_stat, readiness=100, attack_range=reach,
                        properties={"faction_id": faction, "archetype_id": archetype})
     return replace(body, biological=replace(body.biological, hunger=hunger), identity=replace(body.identity, personality=PersonalityComponent(bravery=1.0)))
 
