@@ -9,9 +9,11 @@ import pytest
 from src.ai.goals.base import GoalScore
 from src.ai.goals.live_record_route import retarget_search_objective, route_live_record
 from src.ai.goals.scorers import RecoverScorer
+from src.content.perception_settings import perception_settings
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, BuildingState
 from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.known_places import _building_place, with_known_places
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
 INN = 20003
@@ -27,9 +29,15 @@ def _state_of(body):
     return AuthoritativeState(tick=500, seed=1, entities={body.id: body})
 
 
+def _knows_the_inns(body, state):
+    """The body is told of every building of the scene (the record constructor starting knowledge uses): the sleep and recover goals choose among the places a body knows."""
+    return with_known_places(body, [_building_place(b, int(state.tick), perception_settings()) for b in state.buildings.values()], 8)
+
+
 def _score(body, inn_at=None):
     buildings = {} if inn_at is None else {INN: BuildingState(id=INN, kind="inn", position=inn_at)}
-    return RecoverScorer().score(body, AuthoritativeState(tick=500, seed=1, entities={1: body}, buildings=buildings, town_center=(0.0, 0.0)))
+    state = AuthoritativeState(tick=500, seed=1, entities={1: body}, buildings=buildings, town_center=(0.0, 0.0))
+    return RecoverScorer().score(_knows_the_inns(body, state), state)
 
 
 def test_a_hurt_body_the_inn_admits_within_reach_goes_to_it():

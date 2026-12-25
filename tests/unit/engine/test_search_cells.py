@@ -562,10 +562,10 @@ def test_a_lodged_body_on_the_town_centre_writes_no_arrival_mark():
 def test_a_refusal_dated_in_the_future_does_not_lock_a_place():
     """Review item 5b: a refusal tick later than the state's tick (a hand-built or loaded state) kept the place locked past the window."""
     place = kp.KnownPlace("building:9", "shop", (1.0, 1.0), 1, kp.PlaceSign(open=True)).with_refusal(TRADE, 5000)
-    assert kp._open_to_try(place, 100, S) is True
-    assert kp._open_to_try(place.with_refusal(TRADE, 100), 100, S) is False   # a refusal this tick still locks
+    assert kp.refused_for(place, TRADE, 100, S) is False
+    assert kp.refused_for(place.with_refusal(TRADE, 100), TRADE, 100, S) is True   # a refusal this tick still locks
     spatial = SpatialMemory(known_places={"building:9": place})
-    assert kp.with_refusals(spatial, {"building:9": 100}, S).known_places["building:9"].refusal_tick(TRADE) == 100   # the door refusing NOW replaces the future date, so it locks
+    assert kp.with_refusals(spatial, {("building:9", TRADE): 100}, S).known_places["building:9"].refusal_tick(TRADE) == 100   # the door refusing NOW replaces the future date, so it locks
 
 
 def test_with_refusals_reads_the_settings_it_is_given():
@@ -573,9 +573,9 @@ def test_with_refusals_reads_the_settings_it_is_given():
     short = replace(S, place_recheck_ticks=10)
     held = kp.KnownPlace("building:9", "shop", (1.0, 1.0), 1, kp.PlaceSign(open=True)).with_refusal(TRADE, 100)
     spatial = SpatialMemory(known_places={"building:9": held})
-    again = kp.with_refusals(spatial, {"building:9": 150}, short)       # 50 ticks on, past the short window of 10: renewed
+    again = kp.with_refusals(spatial, {("building:9", TRADE): 150}, short)       # 50 ticks on, past the short window of 10: renewed
     assert again.known_places["building:9"].refusal_tick(TRADE) == 150
-    kept = kp.with_refusals(spatial, {"building:9": 105}, short)        # 5 ticks on, inside the window: the held tick stays
+    kept = kp.with_refusals(spatial, {("building:9", TRADE): 105}, short)        # 5 ticks on, inside the window: the held tick stays
     assert kept is spatial
 
 

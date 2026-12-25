@@ -77,6 +77,17 @@ def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", o
     return not rest_would_lodge(state, entity, state.buildings.get(building_id)) and in_danger(entity, hostiles, state)
 
 
+def _place_is_gone(state: "AuthoritativeState", obj: "ObjectiveState") -> bool:
+    """For an arrived objective that resolved to no node and no building: True when its target is a place id (a number naming no entity target) with nothing of that id standing, a carcass included."""
+    if obj.target_entity_id is not None:
+        return False
+    try:
+        place = int(obj.target)
+    except (TypeError, ValueError):
+        return False
+    return place not in state.corpses
+
+
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
     target_pos, node_id, building_id = resolve(state, obj)
     if is_rest_here(obj):
@@ -96,9 +107,10 @@ def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", pro
         )
     if building_id is not None:
         return building_arrival_update(state, entity, project, building_id)
-    if obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger":
-        # Arrived at the SEEK_WORK target, the town centre (decision 73, divergence 2.218): the step's guard closes it here, and the project ends with the typed way-closed end, as a fatigue project
-        # that finds no bed does (`building_arrival`); the next tick re-decides, so `earn_then_buy` can open here if there is work or a buyer.
+    seeking_work = obj.target == SEEK_WORK_TARGET_ID and str(getattr(project.kind, "value", project.kind)).lower() == "hunger"
+    if seeking_work or _place_is_gone(state, obj):
+        # Arrived, and the way is closed: at the SEEK_WORK target, the town centre (decision 73, divergence 2.218: the next tick re-decides, so `earn_then_buy` can open here), or at the remembered
+        # spot of a place that no longer stands. The project ends with the typed way-closed end, as a fatigue project that finds no bed does (`building_arrival`).
         return EntityUpdate(entity_id=entity.id, strategic=StrategicUpdate(projects_add_or_update=[end_record(project, ProjectStatus.ABANDONED, ProjectEnd.WAY_CLOSED, state.tick)],
                                                                           current_project_id_set="", current_objective_id_set=""))
     # Arrived at a carcass the hunger goal pointed at (decision 44): eat where it lies.

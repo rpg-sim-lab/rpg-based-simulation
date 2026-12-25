@@ -599,11 +599,12 @@ class GoalRhythm(BaseModel):
 
 
 class SleepNumbers(BaseModel):
-    """When a sleep ends and where its pull escalates."""
+    """When a sleep ends, where its pull escalates and how far a body walks for a bed."""
     model_config = ConfigDict(extra="forbid")
     rested_debt: float = Field(..., ge=0.0, le=100.0, description="sleep debt below which a sleeper is rested and its sleep ends")
     pull_onset: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation starts")
     pull_full: float = Field(..., gt=0.0, le=1.0, description="fraction of the sleep line at which the escalation is full")
+    bed_reach_tiles: float = Field(..., gt=0.0, description="tiles (Manhattan) a body walks for a bed it remembers; a farther one is not a way")
 
     @model_validator(mode="after")
     def onset_below_full(self) -> "SleepNumbers":

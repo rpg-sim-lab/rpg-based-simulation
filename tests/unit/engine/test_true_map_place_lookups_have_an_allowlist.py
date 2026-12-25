@@ -18,7 +18,6 @@ S2B_II = "S2B_II: TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN
 ALLOWLIST = {
     ('src/actions/harvest.py', 'HarvestAction.start_harvest', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/actions/loot.py', 'LootAction.start_loot', 'corpses'): 'ARRIVAL_OR_ACTION',
-    ('src/ai/goals/adventure_scorer.py', 'AdventureGoalScorer._resolve_placeholder_target_pos', 'nearest_building'): S2B_II,
     ('src/ai/goals/adventure_scorer.py', 'AdventureGoalScorer._resolve_placeholder_target_pos', 'town_center'): S2B_II,
     ('src/ai/goals/live_record_route.py', '_earn_objective', 'buildings'): 'CHOSEN_TARGET',
     ('src/ai/goals/opening_steps.py', '_forage_step', 'resource_nodes'): 'CHOSEN_TARGET',
@@ -26,9 +25,7 @@ ALLOWLIST = {
     ('src/ai/goals/guild_join_scorer.py', 'GuildJoinScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'GuildNeedScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'HarvestScorer.score', 'resource_nodes'): 'CHOSEN_TARGET',
-    ('src/ai/goals/scorers.py', 'RecoverScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'ResolveBlockerScorer.score', 'town_center'): S2B_II,
-    ('src/ai/goals/scorers.py', 'SleepScorer.score', 'nearest_building'): S2B_II,
     ('src/ai/goals/scorers.py', 'TownScorer.score', 'town_center'): S2B_II,
     ('src/engine/pipeline_phases/guild_join.py', 'GuildJoinPhase._hall_reached', 'buildings'): 'CHOSEN_TARGET',
     ('src/api/presenters/manifest_presenter.py', 'ManifestPresenter.present_manifest', 'buildings'): 'OBSERVER',
@@ -101,8 +98,8 @@ ALLOWLIST = {
     ('src/engine/interaction.py', 'InteractionSystem.can_take', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/engine/tile_offer.py', 'held_on_tile', 'corpses'): 'ARRIVAL_OR_ACTION',
     ('src/engine/interaction.py', 'InteractionSystem.enforce', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
-    ('src/engine/known_places.py', '_earn_door', 'buildings'): 'ARRIVAL_OR_ACTION',   # the door verdict: the errand's building read on arrival (S2b-i review fix 2)
-    ('src/engine/known_places.py', '_earn_door', 'resource_nodes'): 'ARRIVAL_OR_ACTION',   # a node id wins over a building id, as the resolver reads the objective's target
+    ('src/engine/known_places.py', '_errand_building', 'buildings'): 'ARRIVAL_OR_ACTION',   # the door verdict: the errand's building read on arrival (S2b-i review fix 2)
+    ('src/engine/known_places.py', '_errand_building', 'resource_nodes'): 'ARRIVAL_OR_ACTION',   # a node id wins over a building id, as the resolver reads the objective's target
     ('src/engine/known_places.py', '_candidates', 'buildings'): 'KNOWN_PLACE_MODULE',
     ('src/engine/known_places.py', '_candidates', 'corpses'): 'KNOWN_PLACE_MODULE',
     ('src/engine/known_places.py', '_candidates', 'get_nodes_near'): 'KNOWN_PLACE_MODULE',
@@ -145,6 +142,7 @@ ALLOWLIST = {
     ('src/engine/tactical.py', 'TacticalDecisionSystem._resolve_target_position', 'resource_nodes'): 'CHOSEN_TARGET',
     ('src/engine/tactical_avoid.py', 'eat_at_hunger_corpse', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/tactical_objective.py', '_fatigue_arrival_waits', 'buildings'): 'CHOSEN_TARGET',
+    ('src/engine/tactical_objective.py', '_place_is_gone', 'corpses'): 'ARRIVAL_OR_ACTION',   # read on arrival only: a standing carcass is not a gone place
     ('src/engine/tactical_rest.py', '_fatigue_target', 'buildings'): 'CHOSEN_TARGET',
     ('src/engine/tactical_rest.py', '_carcass_beside', 'corpses'): 'CHOSEN_TARGET',
     ('src/engine/town_resolution.py', 'TownResolutionSystem.resolve', 'buildings'): 'WORLD_SIM',
