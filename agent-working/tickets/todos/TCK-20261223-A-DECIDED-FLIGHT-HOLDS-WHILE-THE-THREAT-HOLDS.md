@@ -102,3 +102,5 @@ still steps closer. goblin-43, small_plant_eater-43 and small_plant_eater-45 rem
 
 ## Closes With
 Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
+
+**Checked 2026-12-26 on main 19770e06f (rpg-planner): stays open** for the two known failures (small_plant_eater, seeds 43 and 45) and the cause at seed 45, tick 42. The re-trace of R6 and R7 is dropped (#1093 8024911069).

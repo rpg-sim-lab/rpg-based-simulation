@@ -73,3 +73,5 @@ Overlap scan: search_docs (flee direction, retreat destination, wary) and the to
 
 ## Closes With
 Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
+
+**Checked 2026-12-26 on main 19770e06f (rpg-planner): stays open.** The old avoid step is gone; by reading, the scored brain counts a still foe only when it is near. The scene with two eaters has not been run. The criterion is unchanged.

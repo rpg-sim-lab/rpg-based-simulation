@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261021-A-SUBJECT-IN-A-FIGHT-IT-CHOSE-NEVER-DISENGAGES-AT-ITS-FLEE-LINE
-phase: open
+phase: done
 date: 2026-10-21
 tags: []
 ---
@@ -15,7 +15,17 @@ tags: []
 A subject in a fight it chose never disengages at its flee line (crowded s44 merchant 12, hp 9 to 1 over about 200 ticks)
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Cause (as recorded in the v1 disclosure): neither the flee line nor the sleep line was checked while a held attack was in progress. PR #1394 removed that order: a body in a fight it chose weighs flight against the strike at every tactical turn, with its wound in the danger it feels.
+
+Shown by the real-kernel scenario of a brave body that loses a chosen fight and turns to flight once. Not shown: the replay of crowded_frontier seed 44 (merchant 12), and a flee line as a number, which no longer exists. The multi-seed and v1-comparison criteria are dropped: #1093 8024911069 moved whole-run evidence to the daily batch on main.
+
+Owner approval to close with the scored brain: #1093 8067514804 (2026-12-25). Checked by rpg-planner against main 19770e06f by reading source and tests; nothing was run for this check.
 
 ## Tier
 standard
@@ -92,8 +102,10 @@ The designer's ruling (2026-10-21): a defect independent of the corpse fix, sinc
 ## Test Summary
 
 ## Files Changed
+none of its own (built by PR #1394).
 
 ## Completion Summary
+Closed as superseded by TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (PR #1394), 2026-12-26; see Disposition Rationale.
 
 ## Closes With
 Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.

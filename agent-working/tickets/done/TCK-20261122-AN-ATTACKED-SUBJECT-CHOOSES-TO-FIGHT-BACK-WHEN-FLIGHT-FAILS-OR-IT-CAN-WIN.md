@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261122-AN-ATTACKED-SUBJECT-CHOOSES-TO-FIGHT-BACK-WHEN-FLIGHT-FAILS-OR-IT-CAN-WIN
-phase: open
+phase: done
 date: 2026-11-22
 tags: []
 ---
@@ -15,7 +15,17 @@ tags: []
 Step B of the goblin-30 fix: an attacked subject chooses to fight back when its flight fails or it judges it can win (AGENCY-07 amendment "when to fight back")
 
 ## Status
-BLOCKED
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+PR #1394 builds what this ticket asked for, for every body and not only for one that already flees: one comparison weighs flight against the strike, hits taken in flight lower the chance to get away, and bravery and the power judgement enter the strike.
+
+Orderings of scope 4: cornered fights (walled-in scenario); caught again and again turns after the fourth or fifth counted hit (unit tables for a guard and for a foe two bands stronger); an equal opponent is decided by bravery (0.5 flees, 0.9 strikes). Not shown: the 2 pairs x 3 seeds matrix, a sweep over the whole bravery range, and the report rows of scope 6. The multi-seed and v1-comparison criteria are dropped: #1093 8024911069 moved whole-run evidence to the daily batch on main.
+
+Owner approval to close with the scored brain: #1093 8067514804 (2026-12-25). Checked by rpg-planner against main 19770e06f by reading source and tests; nothing was run for this check.
 
 ## Tier
 standard
@@ -124,8 +134,10 @@ A typed count of hits taken in flight on `FightOpponent`: added when the defende
 ## Test Summary
 
 ## Files Changed
+none of its own (built by PR #1394).
 
 ## Completion Summary
+Closed as superseded by TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (PR #1394), 2026-12-26; see Disposition Rationale.
 
 ## Closes With
 Closes with TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA, with scored brain PR 2, approved #1093 8067514804.
