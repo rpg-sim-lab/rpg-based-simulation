@@ -112,6 +112,7 @@ def test_the_command_carries_every_limit_and_the_prompt_follows_p(world):
     pairs = dict(zip(argv, argv[1:], strict=False))
     assert pairs["--permission-mode"] == "dontAsk" and pairs["--setting-sources"] == "user,project"
     assert pairs["--tools"] == "Bash,Read,Edit,Write" and pairs["--name"] == f"{ROLE}-3"
+    assert argv.count("--model") == 1 and pairs["--model"] == "sonnet"
     assert "--strict-mcp-config" in argv and "bypassPermissions" not in " ".join(argv)
 
 

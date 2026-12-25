@@ -109,6 +109,12 @@ its worktree exists (a missing one is recreated from the role's recorded branch,
 may run `<role>-2` .. `<role>-N`. Runtime state lives in `<git-common-dir>/session-roles/` (see
 `tools/sessions/state.py`); liveness is computed from `/proc`, never stored.
 
+**Model.** The launcher passes `--model` with the alias of the role's function, from `function_models` in the role
+registry: planner and designer seats (the leads included) `opus`, implementer seats `sonnet` (owner rule, #1093
+8056112941; 5.6 or newer). It does so for a new session, a `--resume` and a headless worker, and it wins over a set
+`ANTHROPIC_MODEL`. `--model <name>` overrides it for one launch and says so. A running seat keeps its model until its
+next launch.
+
 - a **live** role is refused; a **released** or unknown one starts fresh;
 - an **orphaned** role (its process is gone, no clean end) is never started or resumed silently: the launcher
   prints the evidence (transcript age, dirty and unpushed state, any git operation left in progress, handover
