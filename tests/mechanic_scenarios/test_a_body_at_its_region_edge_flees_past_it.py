@@ -10,7 +10,7 @@ from functools import lru_cache
 import pytest
 
 from src.core.navigation_purpose import TargetPurpose
-from src.core.region_resolution import world_extent
+from src.core.region_resolution import is_inside_world, world_extent
 from src.core.standable_tile import static_obstruction
 from src.core.state import AuthoritativeState, TaskComponent
 from src.engine.tactical_destinations import RETREAT_STEP, containing_region, retreat_destination
@@ -114,6 +114,8 @@ def test_a_hurt_body_on_the_worlds_edge_holds(species):
     """
     point, spot, rows = _run(species, "world_edge")
     assert point is None
+    off = [row for row in rows if not is_inside_world(_compiled(), row[1])]
+    assert not off, f"it left the world: {off}"
     beside = [row for row in rows if row[3] <= 1]
     assert len(beside) >= 10, f"the foe was not beside it long enough: {len(beside)} rows"
     assert all(row[1] == spot for row in beside), f"it left its tile with the foe beside it: {beside}"
