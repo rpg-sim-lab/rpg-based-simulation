@@ -152,6 +152,12 @@ def weakest(parts: Parts) -> List[str]:
     return [name for name, value in known.items() if value == low]
 
 
+def shown_parts(mine: Score, land_counted: bool) -> Parts:
+    """The parts a world's weakest part is chosen from: the Life parts, and the land parts when the land half counts. The world
+    table and the "What it says" line both use it."""
+    return {**mine.parts, **(mine.land_parts if land_counted and mine.land is not None else {})}
+
+
 def read_run(rows: Sequence[Mapping[str, Any]]) -> Optional[Run]:
     """The run of one record, or ``None`` when the record is not whole (no footer, or rows lost)."""
     footer = next((row for row in rows if row["type"] == "footer"), None)

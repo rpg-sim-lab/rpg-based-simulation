@@ -23,7 +23,10 @@ LAND_ROWS = (("resources", "**Resources** (what the land can still give)", "Food
              ("working_buildings", "**Working buildings** (shops, inns and others still open)",
               "A closed one reopens only when its upkeep can be paid"))
 WEAK_SENTENCES = {"creatures": "Few of the creatures at the start are left at the end.", "kinds": "Kinds are dying out.",
-                  "townspeople": "Few townspeople are left at the end."}
+                  "townspeople": "Few townspeople are left at the end.",
+                  "resources": "The land can give less than it could at the start.",
+                  "livable_land": "More of the land is dangerous than at the start.",
+                  "working_buildings": "Fewer buildings are open than at the start."}
 HISTORY_FIELDS = ("total", "life", "land", "starved", "hazard", "combat")
 
 
@@ -174,7 +177,7 @@ def _world_rows(f: Facts) -> List[str]:
     worlds = f.compare.now.worlds
     for world in sorted(worlds, key=lambda w: (worlds[w].score is None, worlds[w].score or 0, w)):
         mine = worlds[world]
-        parts = {**mine.parts, **(mine.land_parts if f.compare.now.land_counted and mine.land is not None else {})}
+        parts = score.shown_parts(mine, f.compare.now.land_counted)
         weak = score.weakest(parts) if mine.score is not None else []
         said = f"{_join([PART_NAMES[name] for name in weak])} ({num(parts[weak[0]])})" if weak else NONE
         icon = f"{ICONS[score.colour(mine.score, f.settings)]} " if mine.score is not None else ""
@@ -194,7 +197,7 @@ def _says(f: Facts) -> str:
     found: Dict[str, int] = {}
     scored = [s for s in f.compare.now.worlds.values() if s.score is not None]
     for mine in scored:
-        for name in score.weakest(mine.parts):
+        for name in score.weakest(score.shown_parts(mine, f.compare.now.land_counted)):
             found[name] = found.get(name, 0) + 1
     if not found:
         return ""

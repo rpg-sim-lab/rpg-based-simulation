@@ -77,6 +77,13 @@ def test_a_full_land_block_is_the_other_half():
     assert "Life only" not in said and "jumped" not in said and "80 → **80**" in said
 
 
+def test_a_land_part_can_be_the_weakest_in_the_table_and_in_what_it_says():
+    now = worlds(land={**LAND, "resources": 10})
+    said = page(now, now, now_records=records(now, deaths=0), ref_records=records(now, deaths=0))
+    assert "resources (10)" in said
+    assert "**What it says:** resources is the weakest part in 4 of the 4 worlds. The land can give less than it could at the start." in said
+
+
 def test_a_not_read_block_is_a_dash_and_never_zero():
     broken = worlds(land={"not_read": "no region"})
     found = compared(broken, broken)
