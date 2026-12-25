@@ -109,6 +109,31 @@ Seed 43, the people goblin 22 killed, from the cause record (attack rows only: i
 
 9 of the 14 hit goblin 22 and 6 hit it first. It took 253 damage over the run (175 from people) and lived; never more than two people hit it within 22 ticks of each other.
 
+### Traces in the real kernel (hero_guild_routing, seed 43)
+
+Main has moved since the batch: on the batch commit d1641d699 the replay gives the record's deaths exactly; on a later main (99cd80891) it does not (24 dies at tick 143, 23 at 198). The traces below name their commit.
+
+**Why they open the fight, and lose it (d1641d699).**
+- Numbers: goblin 22 has attack 24, defence 8, 120 hit points; a townsperson has attack 10, defence 0, 100 (9, 10 and 11: attack 12, defence 4). Damage is attack² / (attack + 2·defence + 1): 22 does 23 (17 on defence 4), a townsperson 3 to 5. Attributes are all 5, level 1, no equipment.
+- 22 gains a level during a fight and is healed to full: tick 431, 33 to 129 hit points, attack 27.
+- Six who opened the fight (23, 24, 11, 10, 2, 5) judged it stronger (band 2 against their own 1, cannot overcome) and still took the engage goal 1 to 9 tiles away, before any blow. The engage score is 40 + bravery × 40 + stamina and never asks whether the body can overcome. All 15 that targeted it while seeing it read "cannot overcome".
+
+**Why neighbours stand beside it without striking (d1641d699 and main 7b7b0f1ea).**
+The combat engagement posture, not the tactical strength check. Verdict against 22: win 0.33, death risk 0.6, "risk rejected". One band up is not above the avoid ratio and 0.6 is not above 0.7, so the posture is WATCH. An adjacent body not yet hit then holds (`HOLD`, `WATCH_HOSTILE`), and the action router withholds any attack it does decide on. No flight is weighed for a full-health body on those ticks.
+
+| arm | ticks adjacent with the engage goal | decisions among them | HOLD / WATCH_HOSTILE | attacks withheld / let through |
+|---|---|---|---|---|
+| d1641d699 | 223 | 53 | 49 | 3 / 0 |
+| main 7b7b0f1ea | 209 | 36 | 24 | 9 / 2 |
+
+Body 8 stood so from tick 660 to 954 at full health (d1641d699).
+
+**What scored brain PR 2 (a3b7133ed) changes.** It removes both the watch hold and the router's posture veto and lets the held intent decide, so the refusal itself changes, not only flight. With it 8 townspeople are dead by tick 1100 (batch commit 10, main 12) and the opening is the same. Its comparison rows: from 7 to 10 tiles danger is 0, so the strike bid (22 to 28) is the only proposal; on the first tick within 4 tiles of a near goblin the strike bid (35 to 45) is below keep-away (45) but the 15 head start for the held strike carries it; against an engaged or closing goblin (danger 180) flight usually wins.
+
+**No way out, and how the fight goal is taken (PR 2 a3b7133ed).** Bodies 23 (tick 83) and 10 (tick 331) had goblin 22 next to them or closing and no retreat point, so flight bid 0. Placed at the same positions on the region-edge fix (#1373, 1efbbbe5d; it conflicts with PR 2, so no merged tree) they have one, at full chance. 9 and 10 both took the goal through the ordinary engage score, which asks whether striking beats keeping away: 10 at 3 tiles, where striking won only because flight was 0; 9 as an answer to a danger report, turned onto 22 at 7 tiles when there was no danger yet.
+
+**Not only this world.** Batch run 51674504298, 12 worlds, seeds 42 and 43, 7,200 ticks: one killer took 5 or more humans in 6 of the 12 worlds (9 of 24 runs): crowded_frontier 15 of 26, hero_guild_routing 14 of 16, generated_frontier_3_42 14 of 25, urban_political 11 of 33, frontier_extended 9 of 26, frontier_living_world 9 of 25.
+
 ## Test Summary
 
 ## Files Changed
