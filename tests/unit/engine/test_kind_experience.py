@@ -261,9 +261,10 @@ def test_a_campaign_survivor_keeps_what_it_learned_and_a_record_without_it_is_un
 
 def test_a_checkpoint_from_before_the_three_fields_restores_with_their_defaults(templates, monkeypatch):
     record = FightRecord(opponents=(FightOpponent(B, 1, None),), started_tick=1, last_blow_tick=1, own_level=1, own_band=None)
-    for cls, name in ((KnowledgeModelComponent, "learned"), (FightOpponent, "species"), (FightRecord, "moves")):
+    # an older save lacks each new field and every field appended after it: FightOpponent.hits_since_fleeing came after species
+    for cls, names in ((KnowledgeModelComponent, ("learned",)), (FightOpponent, ("species", "hits_since_fleeing")), (FightRecord, ("moves",))):
         monkeypatch.setattr(cls, "__getstate__",
-                            lambda self, name=name: [getattr(self, f.name) for f in dataclasses.fields(self) if f.name != name], raising=False)
+                            lambda self, names=names: [getattr(self, f.name) for f in dataclasses.fields(self) if f.name not in names], raising=False)
     blob = pickle.dumps(_state(_body(templates, A, record=record)))
     monkeypatch.undo()
     old = pickle.loads(blob)

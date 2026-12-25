@@ -1,13 +1,13 @@
 """TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK.
 
-A kill resolved earlier in the actions pass must survive the victim's own failed action in the same tick.
+A kill resolved earlier in the actions pass must survive the victim's own queued action in the same tick.
 Before the fix, the failed-legality and failed-readiness branches of `ActionsPhase` rebuilt the victim's update from
 its ORIGINAL update, discarding the defender update already merged for it (hp 0, death), so a body the goblin killed
 stayed alive at its old hp with a `FAILURE / TARGET_INVALID` task.
 
-Rule stated (docs/mechanics/02_combat_laws.md, same-tick resolution): a rejected action keeps every update already
-merged for its actor in the pass and changes only the actor's task, and the rejection is still recorded.
-Turn order (lowest id acts first) and whether a body killed earlier in the pass takes its turn are NOT changed here.
+Rule stated (docs/mechanics/02_combat_laws.md, A Kill Is Final Within The Tick): a body killed earlier in the pass takes no
+turn, its queued action ends and no rejection is recorded; everything already merged for it stays. A living body's rejected
+action keeps every update already merged for it, changes only its task, and is recorded. Turn order: lowest id acts first.
 """
 from __future__ import annotations
 
@@ -66,22 +66,21 @@ def test_baseline_kill_without_a_victim_action_lands_and_grants_the_reward():
     assert final.entities[GOBLIN_ID].identity.evolution_points == 18  # kill_xp: 8 x 1 x large/small 2.25 = 18, held at level 1 (step 2: owner #1045 7374417532 E2)
 
 
-def test_kill_lands_when_the_victim_also_attacks_in_the_same_tick_legality_branch():
-    """The victim (id 2) acts after the killer (id 1); its attack fails legality on the dead body (TARGET_INVALID)."""
+def test_kill_lands_when_the_victim_also_has_an_attack_queued_in_the_same_tick():
+    """The victim (id 2) would act after the killer (id 1); it is dead by then, so it takes no turn."""
     state = _with_orc(_force_lethal_attack(_compile_world()), task=_attack(GOBLIN_ID))
     final = _tick(state)
     _assert_orc_killed(final)
     assert final.entities[GOBLIN_ID].identity.evolution_level == 1, "the kill reward must be granted"  # 18 XP, below level 2 (owner #1045 7410894649)
     assert final.entities[GOBLIN_ID].identity.evolution_points == 18, "the kill reward must be granted"  # 8 x 2.25 = 18, held at level 1 (step 2: owner #1045 7374417532 E2)
-    assert final.entities[ORC_ID].task.payload.get("outcome") == "FAILURE"
-    assert final.entities[ORC_ID].task.payload.get("reason") == "TARGET_INVALID"
+    assert final.entities[ORC_ID].task.payload == {}
 
 
-def test_rejection_is_still_recorded_when_the_kill_is_kept_legality_branch():
+def test_no_rejection_is_recorded_for_the_killed_bodys_queued_attack():
     state = _with_orc(_force_lethal_attack(_compile_world()), task=_attack(GOBLIN_ID))
     final = _tick(state)
     _assert_orc_killed(final)
-    assert _rejection_count(final, "TARGET_INVALID") >= 1, dict(final.rejection_registry)
+    assert _rejection_count(final, "TARGET_INVALID") == 0, dict(final.rejection_registry)
 
 
 def test_a_hit_is_kept_when_the_victim_action_is_rejected_for_readiness():

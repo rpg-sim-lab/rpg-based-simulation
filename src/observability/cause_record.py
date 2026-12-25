@@ -12,11 +12,9 @@ footer of counts, so a partial record never reads as zero.
 """
 from __future__ import annotations
 
-import json
 import logging
 import os
-import threading
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, cast
 
@@ -47,18 +45,21 @@ from src.core.enums import ReasonCode
 from src.core.items import food_class
 from src.core.state import AuthoritativeState, EntityState
 from src.observability.config import ObservabilityConfig
-from src.observability.queue import (
-    BoundedObservabilityQueue,
-    PushStatus,
-    QueueDrainWorker,
-)
+from src.observability.row_file import RowFile, open_next_free
 from src.observability.starvation_watch import (
     EAT_SOURCES,
     WatchSettings,
     is_meal,
     load_watch_settings,
 )
-from src.observability.tick_facts import attacks, items_that_left
+from src.observability.tick_facts import (
+    KILLED,
+    DeathFact,
+    attacks,
+    death_fact,
+    items_that_left,
+    removal_fact,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,6 @@ NEED_HUNGER = "hunger"
 # The order of the rows of one tick.
 ROW_TYPES = ("header", "body", "death", "meal", "refusal", "line", "food_known", "food_true", "loot", "hunger", "attack")
 COUNTERS = ("errors", "unknown_killers", "unsourced_meals", "unresolved_eat_targets", "unexplained_refusals", "removed_alive")
-_KILLED = (DeathCause.COMBAT, DeathCause.DEFEAT)
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,70 +96,6 @@ def load_cause_settings(path: Optional[os.PathLike] = None) -> CauseSettings:
     return CauseSettings(**values)
 
 
-def _open_next_free(directory: str, run_id: str) -> Tuple[Any, str]:
-    """A new file for this run; a taken name gets the next suffix, so nothing is overwritten."""
-    os.makedirs(directory, exist_ok=True)
-    suffix = 1
-    while True:
-        tail = "" if suffix == 1 else f"_{suffix}"
-        path = os.path.join(directory, f"cause_record_{run_id}{tail}.jsonl")
-        try:
-            return open(path, "x", encoding="utf-8"), path
-        except FileExistsError:
-            suffix += 1
-
-
-@dataclass
-class _Row:
-    data: Dict[str, Any] = field(default_factory=dict)
-    severity: str = "INFO"  # only to satisfy BoundedObservabilityQueue's shared interface
-
-
-class _RowFile:
-    """The off-tick writer: a bounded queue, its drain worker, and the footer written directly at close."""
-
-    def __init__(self, directory: str, run_id: str) -> None:
-        self._file, self.path = _open_next_free(directory, run_id)
-        self._lock = threading.Lock()
-        self._closed = False
-        self.enqueued = 0
-        self.written = 0
-        self.write_failures = 0
-        self.queue = BoundedObservabilityQueue(max_size=QUEUE_SIZE)
-        self._worker = QueueDrainWorker(queue=self.queue, file_write_fn=self._write)
-        self._worker.start()
-
-    def push(self, data: Dict[str, Any]) -> bool:
-        if self.queue.try_push(cast(Any, _Row(data=data))) is not PushStatus.SUCCESS:
-            return False
-        self.enqueued += 1
-        return True
-
-    def _write(self, row: Any) -> None:  # a _Row; Any because the shared drain worker is typed for event envelopes
-        with self._lock:
-            if self._closed:
-                return  # counted by the footer: enqueued and written differ
-            try:
-                self._file.write(json.dumps(row.data, sort_keys=True) + "\n")
-                self.written += 1
-            except Exception:
-                if not self.write_failures:
-                    logger.exception("cause record: a row could not be written")
-                self.write_failures += 1
-
-    def close(self, footer: Dict[str, Any]) -> None:
-        self._worker.stop()
-        for row in self.queue.drain():
-            self._write(row)
-        with self._lock:
-            self._closed = True
-            footer.update(rows_enqueued=self.enqueued, rows_written=self.written, write_failures=self.write_failures, dropped=self.queue.dropped_count)
-            try:
-                self._file.write(json.dumps(footer, sort_keys=True) + "\n")
-            finally:
-                self._file.close()
-
-
 class CauseRecord:
     """One run's observer. ``observe`` once per tick, ``close`` once."""
 
@@ -178,7 +114,7 @@ class CauseRecord:
         self._unrecorded: Set[int] = set()  # dead with no death record yet
         self._unknown_cause = 0
         self._loot_asked: Dict[Tuple[int, int], bool] = {}  # (body, corpse) -> the arrived row is written
-        self.file = _RowFile(directory, run_id)
+        self.file = RowFile(lambda: open_next_free(directory, f"cause_record_{run_id}"), QUEUE_SIZE, "cause record")
 
     @classmethod
     def open_for(cls, run_id: str) -> Optional["CauseRecord"]:
@@ -246,15 +182,15 @@ class CauseRecord:
             if eid not in self._bodies:
                 self._bodies[eid] = self._identity(entity)
                 rows.append({"type": "body", "tick": tick, "eid": eid, "kind_group": kind_group(entity), "hunger": entity.biological.hunger, **self._bodies[eid]})
-            self._death(prior, eid, entity, tick, rows)
+            self._death(prior, current, eid, entity, rows)
         for eid, before in prior.entities.items():
             if eid not in current.entities:
-                self._removal(eid, before, tick, rows)
+                self._removal(prior, current, eid, before, rows)
 
-    def _death(self, prior: AuthoritativeState, eid: int, entity: EntityState, tick: int, rows: List[Dict[str, Any]]) -> None:
+    def _death(self, prior: AuthoritativeState, current: AuthoritativeState, eid: int, entity: EntityState, rows: List[Dict[str, Any]]) -> None:
         record = entity.lifecycle.death_record
-        before = prior.entities.get(eid)
         if record is None:
+            before = prior.entities.get(eid)
             if not entity.combat.alive and before is not None and before.combat.alive:
                 self._unrecorded.add(eid)
             elif entity.combat.alive:
@@ -265,35 +201,42 @@ class CauseRecord:
         if eid in self._dead:
             return
         self._dead.add(eid)
-        if before is not None and before.lifecycle.death_record is not None:
+        fact = death_fact(prior, current, eid)
+        if fact is None:
             return  # died before the record saw it
         if record.cause is DeathCause.UNKNOWN:
             self._unknown_cause += 1
-        row: Dict[str, Any] = {"type": "death", "tick": tick, "eid": eid, "cause": record.cause.value, "hazard_kind": record.hazard_kind,
+        row: Dict[str, Any] = {"type": "death", "tick": fact.tick, "eid": eid, "cause": fact.cause, "hazard_kind": fact.hazard_kind,
                "killer": None, "last_attacker": None, "hunger": entity.biological.hunger, **self._identity(entity)}
-        if record.cause in _KILLED:
-            row["killer"] = self._killer(prior, record.last_attacker_id)
+        if record.cause in KILLED:
+            row["killer"] = self._killer(fact)
         else:
-            row["last_attacker"] = record.last_attacker_id
+            row["last_attacker"] = fact.last_attacker_id
         rows.append(row)
 
-    def _killer(self, prior: AuthoritativeState, attacker_id: Optional[int]) -> Optional[Dict[str, Any]]:
-        attacker = prior.entities.get(attacker_id) if attacker_id is not None else None
-        identity = self._identity(attacker) if attacker is not None else self._bodies.get(cast(int, attacker_id))
+    def _killer(self, fact: DeathFact) -> Optional[Dict[str, Any]]:
+        """The fact's killer, else the identity of an attacker seen earlier and gone since; an attacker known to neither is counted."""
+        if fact.killer is not None:
+            return fact.killer
+        attacker_id = fact.last_attacker_id
+        identity = self._bodies.get(cast(int, attacker_id))
         if identity is None:
             self._counters["unknown_killers"] += 1
             return None if attacker_id is None else {"eid": attacker_id, "species": None, "culture": None}
         return {"eid": attacker_id, **identity}
 
-    def _removal(self, eid: int, before: EntityState, tick: int, rows: List[Dict[str, Any]]) -> None:
+    def _removal(self, prior: AuthoritativeState, current: AuthoritativeState, eid: int, before: EntityState, rows: List[Dict[str, Any]]) -> None:
         self._hunger.pop(eid, None)
-        if eid in self._dead or before.lifecycle.death_record is not None:
+        if eid in self._dead:
+            return
+        fact = removal_fact(prior, current, eid)
+        if fact is None:
             return
         self._dead.add(eid)
         if before.combat.alive:
             self._counters["removed_alive"] += 1
-        rows.append({"type": "death", "tick": tick, "eid": eid, "cause": "REMOVED", "hazard_kind": None, "killer": None,
-                     "last_attacker": before.combat.last_attacker_id, "hunger": before.biological.hunger, **self._identity(before)})
+        rows.append({"type": "death", "tick": fact.tick, "eid": eid, "cause": fact.cause, "hazard_kind": fact.hazard_kind, "killer": fact.killer,
+                     "last_attacker": fact.last_attacker_id, "hunger": before.biological.hunger, **self._identity(before)})
 
     # ── meals and accepted loot ──────────────────────────────────────────
 

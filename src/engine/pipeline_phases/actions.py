@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional, cast
 
 from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
@@ -11,6 +11,7 @@ from src.core.updates import (
     NavigationUpdate,
     RejectionEvent,
     StrategicUpdate,
+    TaskUpdate,
 )
 from src.core.state import EntityState, _readonly_mapping
 from src.engine.domain_logic import SimulationDomainLogic
@@ -164,6 +165,18 @@ def _annotation_base_payload(payload: dict) -> dict:
     return {k: v for k, v in payload.items() if not (k == "reason" and "outcome" in payload)}
 
 
+def _failed_task(task: TaskUpdate, payload: dict[str, Any], reason: Any) -> TaskUpdate:
+    """The actor's own ``task`` marked as refused before it ran (legality or readiness), with the reason in its payload."""
+    return replace(task, payload_set={**payload, "outcome": "FAILURE", "reason": str(getattr(reason, "value", reason))})
+
+
+def _with_refusal(update: StateUpdate, event: RejectionEvent) -> StateUpdate:
+    """``update`` with one refused action recorded and counted under its reason."""
+    key, counts = str(getattr(event.reason, "value", event.reason)), dict(update.rejections_delta)
+    counts[key] = counts.get(key, 0) + 1
+    return replace(update, rejection_events=[*update.rejection_events, event], rejections_delta=counts)
+
+
 class ActionRoutingPhase:
     """
     Routes ENTITY_ACT task intents through authoritative domain logic.
@@ -255,7 +268,7 @@ class ActionRoutingPhase:
             if not entity or not entity.lifecycle.active:
                 continue
 
-            task_upd = ent_upd.task
+            task_upd = cast(TaskUpdate, ent_upd.task)  # actors_with_tasks holds only bodies with a task
             payload = dict(task_upd.payload_set or {})
             action = payload.get("action")
             if not action:
@@ -267,42 +280,30 @@ class ActionRoutingPhase:
 
             working_entity = working_entities.get(eid, entity)
 
+            # A body killed earlier in this pass takes no turn: its queued action ends here, and nothing was refused, so nothing is counted as a rejection.
+            if not (working_entity.combat.alive and working_entity.lifecycle.active):
+                refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
+                continue
+
             legal, reason = LegalityServiceV2.verify_action_legality(
                 working_entity, action, sliding_state
             )
 
             if not legal:
-                reason_value = reason.value if hasattr(reason, "value") else str(reason)
-                failed_task = replace(task_upd, payload_set={**payload, "outcome": "FAILURE", "reason": reason_value})
-                refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=failed_task)  # keep what earlier actors merged for this body this pass (a kill), change only its task
-
-                new_rejection_events = list(update.rejection_events)
-                new_rejections_delta = dict(update.rejections_delta)
-                new_rejections_delta[reason_value] = new_rejections_delta.get(reason_value, 0) + 1
-                new_rejection_events.append(RejectionEvent(
-                    tick=state.tick, actor_id=eid, action_kind=action, reason=reason,
-                    target_id=payload.get("target_id") or payload.get("target_pos")
-                ))
-                update = replace(update, entity_updates=refined_entity_updates, rejection_events=new_rejection_events, rejections_delta=new_rejections_delta, world_events_add=new_world_events_add)
+                refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=_failed_task(task_upd, payload, reason))  # keep what earlier actors merged for this body this pass (a kill), change only its task
+                event = RejectionEvent(tick=state.tick, actor_id=eid, action_kind=action, reason=reason, target_id=payload.get("target_id") or payload.get("target_pos"))
+                update = replace(_with_refusal(update, event), entity_updates=refined_entity_updates, world_events_add=new_world_events_add)
                 continue
 
             if not is_survival:
                 ready, r_reason = LegalityServiceV2.verify_readiness(working_entity)
                 if not ready:
-                    reason_value = r_reason.value if hasattr(r_reason, "value") else str(r_reason)
-                    failed_task = replace(task_upd, payload_set={**payload, "outcome": "FAILURE", "reason": reason_value})
-                    new_rejection_events = list(update.rejection_events)
-                    new_rejections_delta = dict(update.rejections_delta)
-                    new_rejections_delta[reason_value] = new_rejections_delta.get(reason_value, 0) + 1
-                    new_rejection_events.append(RejectionEvent(
-                        tick=state.tick, actor_id=eid, action_kind=action, reason=r_reason,
-                        target_id=payload.get("target_id") or payload.get("target_pos")
-                    ))
                     # A queued action waiting for readiness is a wait, not a capability gap: the task is kept and the swing lands
                     # at readiness 100, so no blocker is written (it was never resolved and fed RESOLVE_BLOCKER;
                     # verify_readiness has no other failure reason, so this was the only blocker write in the phase).
-                    refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=failed_task)  # keep what earlier actors merged for this body this pass (a kill), change only its task
-                    update = replace(update, entity_updates=refined_entity_updates, rejection_events=new_rejection_events, rejections_delta=new_rejections_delta, world_events_add=new_world_events_add)
+                    refined_entity_updates[eid] = replace(refined_entity_updates.get(eid, ent_upd), task=_failed_task(task_upd, payload, r_reason))  # keep what earlier actors merged for this body this pass (a kill), change only its task
+                    event = RejectionEvent(tick=state.tick, actor_id=eid, action_kind=action, reason=r_reason, target_id=payload.get("target_id") or payload.get("target_pos"))
+                    update = replace(_with_refusal(update, event), entity_updates=refined_entity_updates, world_events_add=new_world_events_add)
                     continue
 
             action_updates = SimulationDomainLogic.execute_action(

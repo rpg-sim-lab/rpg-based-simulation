@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "1b94509f2bad54f3283bbf7f611606469ec1153f",
+  "close_ts": "2026-12-24T14:13:29Z",
+  "closure_id": "TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN",
+    "claude-TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN-1798121602785"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "256e3b2d-4060-4394-91ab-9e3533656b70": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "256e3b2d-4060-4394-91ab-9e3533656b70"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261129-A-BODY-KILLED-EARLIER-IN-THE-ACTIONS-PASS-TAKES-NO-TURN",
+  "tier": "standard",
+  "writer": "hand"
+}

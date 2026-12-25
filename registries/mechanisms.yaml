@@ -126,7 +126,9 @@ mechanisms:
     systems: [combat]
     depends_on: [movement, status_effects, entity_role]
     state: done
-    implemented_by: [src/engine/combat.py::CombatResolutionSystem]
+    implemented_by:
+      - src/engine/combat.py::CombatResolutionSystem
+      - src/engine/killed_this_tick.py::killed_this_tick
     verified:
       instrument: scenario
       verdict: observed
@@ -229,6 +231,8 @@ mechanisms:
       - src/engine/decision/threat_reading.py::ThreatReading
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::in_place_survival_update
+      - src/strategy/resting_in_place.py::walk_left_over
+      - src/strategy/resting_in_place.py::end_walk
       - src/engine/tactical_avoid.py::avoid_what_can_eat_me
       - src/engine/tactical_hold.py::leash_return_update
       - src/engine/sleep_debt.py::collapse_update
@@ -1666,6 +1670,19 @@ mechanisms:
         claim is about internal logic with an accidentally-unevaluated negative arm (the
         `goal_hierarchy` cadence case); it does not apply here, since reach-vs-no-reach is the
         claim, not an accident of staging.
+  - id: scored_decision
+    layer: entity
+    summary: "NOT YET CALLED: no creature decides anything with this. The one scored comparison of the scored brain (design v3, slice 1): danger from the perceived threats, flight and strike as two answers to it, carry on, and the intent a body holds. Only the start-up check of its numbers runs."
+    systems: [cognition]
+    depends_on: []
+    state: skeleton
+    implemented_by:
+      - src/core/decision_bids.py::choose
+      - src/core/decision_bids.py::answer_bids
+      - src/core/decision_bids.py::danger
+      - src/content/decision_settings.py::decision_settings
+      - src/core/held_intent.py::HeldIntent
+
   - id: goal_hierarchy
     layer: entity
     summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept. A held entity target ends (failed, abandoned) when the creature no longer perceives it, and a dead target it cannot perceive is no longer counted as resolved (PERC-02b, divergence 2.211). A finished objective gives no direction."
@@ -3796,13 +3813,14 @@ mechanisms:
     state: partial
     implemented_by:
       - src/engine/corpse_goods.py::corpse_remains
+      - src/engine/corpse_goods.py::leave_decayed_goods
     verified:
       instrument: code_trace
       verdict: observed
       date: "2026-11-18"
       note: >-
-        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND. Partial until TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK switches _decay_corpses to the helper. Today only the rising path
-        uses it. It must never be called at world_dynamics time (a loot or meal may still undo the decay): a guard test pins that.
+        TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND and TCK-20261118-A-DECAYING-CORPSE-DESTROYS-EVERY-ITEM-EXCEPT-GOLD-AND-MEAT-WITH-NO-SINK. Both ways a corpse ends, rising and decay, leave its goods through the helper.
+        Decay does so in the resource transactions phase, after that tick's loots and meals. The helper must never be called at world_dynamics time, because a loot or meal may still undo the decay.
 
   - id: role_model_imitation
     layer: entity
@@ -3870,7 +3888,7 @@ mechanisms:
       instrument: scenario
       verdict: observed
       date: "2026-12-24"
-      note: "Real kernel, default flags, seed 42 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): on a flat line two guards answer and close on the attack and do neither without the attacker; in a town region they hear it, and their walking is not shown to come from it. Guards do not strike a stronger attacker."
+      note: "Real kernel, default flags, seed 42 (TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT): on a flat line two guards answer and close on the attack and do neither without the attacker; in a town region they hear it, and their walking is not shown to come from it. Guards do not strike a stronger attacker. A second scenario (TCK-20261224, PR #1308): the report a body is answering is not evicted when its list is full, and every body that struck the victim in the tick is reported."
 
   - id: known_places
     layer: entity

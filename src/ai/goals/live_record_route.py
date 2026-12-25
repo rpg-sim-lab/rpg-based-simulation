@@ -24,6 +24,7 @@ from src.core.strategic import (
     ProjectState,
     ProjectStatus,
     ended_blocker_stamps,
+    is_rest_here,
     live_projects,
     project_target_matches,
     same_kind_record,
@@ -112,7 +113,7 @@ def repoint_rest_here_to_bed(entity: EntityState, existing: ProjectState, best_c
     if existing.id != entity.strategic.current_project_id or kind not in ("fatigue", "recover"):
         return None
     active = next((o for o in existing.objectives if o.id == existing.active_objective_id), None)
-    if active is None or getattr(active, "target", None) != REST_HERE_TARGET_ID:
+    if not is_rest_here(active):
         return None
     if best_candidate.target_id is None or best_candidate.target_id == REST_HERE_TARGET_ID:
         return None
@@ -169,7 +170,7 @@ def _rest_here_at_candidate(project: ProjectState, best_candidate: Any) -> Proje
     """`project` with its rest-here objective moved to the candidate's tile (the body's own). A record that was not current kept the tile it was made on, and the strategic pass writes that tile as the
     navigation target the moment the record is current again: the body would walk back to where it first lay down. Any other record is returned as it is."""
     active = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    if active is None or active.target != REST_HERE_TARGET_ID or best_candidate.target_id != REST_HERE_TARGET_ID or best_candidate.target_pos is None:
+    if not is_rest_here(active) or best_candidate.target_id != REST_HERE_TARGET_ID or best_candidate.target_pos is None:
         return project
     if active.target_position is not None and tuple(active.target_position) == tuple(best_candidate.target_pos):
         return project

@@ -6,6 +6,7 @@ from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 from src.core.approach_memory import approach_after
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
+from src.core.strategic import with_project_scores
 from src.core.navigation_experience import with_navigation_experience
 
 if TYPE_CHECKING:
@@ -579,6 +580,7 @@ class StrategicPatch(ComponentPatch):
             nl = merge_dict(new_strat.leads, u_strat.leads_add_or_update, u_strat.leads_remove)
             nd = merge_dict(new_strat.directives, u_strat.directives_add_or_update, u_strat.directives_remove)
             np = merge_dict(new_strat.projects, u_strat.projects_add_or_update, u_strat.projects_remove)
+            np = with_project_scores(np, u_strat.project_scores_set, replace)
             nc = merge_dict(new_strat.concerns, u_strat.concerns_add_or_update, u_strat.concerns_remove)
             ncz = merge_dict(new_strat.candidate_zones, u_strat.candidate_zones_add_or_update, u_strat.candidate_zones_remove)
             nh = merge_dict(new_strat.hypotheses, u_strat.hypotheses_add_or_update, u_strat.hypotheses_remove)
@@ -692,8 +694,11 @@ class TaskPatch(ComponentPatch):
         if self.task:
             work_kind = self.task.work_kind_set if self.task.work_kind_set is not None else entity.task.work_kind
             payload = self.task.payload_set if self.task.payload_set is not None else entity.task.payload
+            held = self.task.held_intent_set
+            if held is None and not self.task.held_intent_clear:
+                held = entity.task.held_intent
             new_task = replace(entity.task, work_kind=work_kind, payload=payload,
-                               approach=approach_after(entity.task.approach, self.task.approach_set, work_kind, payload))
+                               approach=approach_after(entity.task.approach, self.task.approach_set, work_kind, payload), held_intent=held)
             if new_task != entity.task:
                 changes["task"] = new_task
 
