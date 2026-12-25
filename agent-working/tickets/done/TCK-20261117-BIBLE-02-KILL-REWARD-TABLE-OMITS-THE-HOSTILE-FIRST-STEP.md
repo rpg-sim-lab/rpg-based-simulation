@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261117-BIBLE-02-KILL-REWARD-TABLE-OMITS-THE-HOSTILE-FIRST-STEP
-phase: open
+phase: done
 date: 2026-11-17
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Bible 02's kill-reward table omits the hostile-first step
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -63,7 +63,24 @@ SEQUENCED PAIR with Q8 (owner #715 6937049127: Q8 (a) keys XP and gold to the de
 - Binding M1 rule: new species reads use species_of(), label reads use occupation_of(); never read `kind`.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+PR #1052 (commit a0f5e471b) and the kill-gold ticket removed role-based kill rewards, and `docs/mechanics/02_combat_laws.md:66` (Kill Rewards) states the rule now in code. The role table this ticket compares against is gone.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261117-BIBLE-02-KILL-REWARD-TABLE-OMITS-THE-HOSTILE-FIRST-STEP: close, retired
+```
