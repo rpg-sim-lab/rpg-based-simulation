@@ -20,5 +20,8 @@ Real kernel, `run_with_control`, default flags, at least two kinds (human and go
 | exhausted and frozen, yield | higher priority than the occupant | fit body | nobody moves; control displaces and steps |
 | refused past 5 beside a hostile | exhausted, engaged | fit body | no free swing, target dropped |
 | recovery | regeneration on | none | steps once ready, `wait_count` 0 |
+| HOLD recovery (10 ticks) | exhausted, HOLD, regeneration on | none | target kept, no congestion blocker, then steps (holds only under ruling c) |
+| free swing, exhausted past 5 | refused, engaged | fit body steps away | no swing; the control is struck |
+| free swing, occupancy past 5 | fit body, jam, engaged | fit body steps away | no swing (ruling b); the control is struck |
 
 Every treatment row must fail on main. Then: unit engine, mechanic_scenarios, tools, architecture.
