@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import List, Tuple, Optional, TYPE_CHECKING, Dict
+from typing import Any, List, Tuple, Optional, TYPE_CHECKING, Dict
 
 from src.core.region_resolution import resolve_region_among, world_extent
 
@@ -135,9 +135,15 @@ class SpatialQueryService:
 
     @staticmethod
     def get_ground_item_at(state: AuthoritativeState, pos: tuple[float, float]) -> Optional[Any]:
-        """Returns the ground item at a specific position."""
+        """Returns the first ground item a specific position offers (see `get_ground_items_at`)."""
+        items = SpatialQueryService.get_ground_items_at(state, pos)
+        return items[0] if items else None
+
+    @staticmethod
+    def get_ground_items_at(state: AuthoritativeState, pos: tuple[float, float]) -> Tuple[Any, ...]:
+        """The ground items at a position in the order they are offered: newest drop first, within one tick the purse before the items, then the higher id."""
         mapping = SpatialQueryService._get_ground_item_map(state)
-        return mapping.get(pos)
+        return mapping.get(pos, ())
 
     @staticmethod
     def _get_node_map(state: AuthoritativeState) -> Dict[tuple[float, float], ResourceNodeState]:
@@ -158,11 +164,14 @@ class SpatialQueryService:
         return mapping
 
     @staticmethod
-    def _get_ground_item_map(state: AuthoritativeState) -> Dict[tuple[float, float], Any]:
+    def _get_ground_item_map(state: AuthoritativeState) -> Dict[tuple[float, float], Tuple[Any, ...]]:
         cache_key = "_ground_item_map_cache"
         mapping = getattr(state, cache_key, None)
         if mapping is None:
-            mapping = {g.position: g for g in state.ground_items.values()}
+            tiles: Dict[tuple[float, float], List[Any]] = {}
+            for g in sorted(state.ground_items.values(), key=lambda g: (g.dropped_tick, g.quantity <= 0, g.id), reverse=True):
+                tiles.setdefault(g.position, []).append(g)
+            mapping = {pos: tuple(items) for pos, items in tiles.items()}
             object.__setattr__(state, cache_key, mapping)
         return mapping
 
