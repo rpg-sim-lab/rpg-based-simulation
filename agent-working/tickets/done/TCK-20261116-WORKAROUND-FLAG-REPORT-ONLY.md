@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-WORKAROUND-FLAG-REPORT-ONLY
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, governance, process-improvement]
 ---
@@ -15,7 +15,18 @@ tags: [ai, governance, process-improvement]
 A report-only check flags added comments that say TODO, HACK, workaround or "for now" without a ticket id.
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+A report-only comment check that was never started. It changes nothing that speeds work up and nobody waits for it, so it falls under the process freeze (#1093 7836193209).
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261116-WORKAROUND-FLAG-REPORT-ONLY: close, retired
+```
 
 ## Tier
 standard
@@ -72,13 +83,13 @@ Evidence and options: `agent-working/stored_artifacts/sdlc-decisions/agent_pract
 - Proposed, not owner-decided: bug tickets would state which layer holds the root cause (producer or consumer). That changes the ticket format in CLAUDE.md, so it needs the owner's direct yes. It is not part of this ticket.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. A report-only comment check that was never started.
