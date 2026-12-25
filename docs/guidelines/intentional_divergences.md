@@ -4339,3 +4339,10 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Intentional Gameplay Change**.
 - **Limits**: a strike pressed against a body that could eat the attacker is refused until it has cost health in the open fight or can be overcome.
 - **Verification**: `tests/unit/tactical/test_no_strike_on_sight_and_the_lethal_blow.py`.
+
+### 2.299 A Body Counts Its Own Companions When It Judges A Fight (ch04 §13.2; ch02; TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT)
+- **Legacy Behavior**: the power judgement raised only the other body's band by company, so three bodies judged an opponent as one did.
+- **New Behavior**: two or more companions within 4 tiles of the observer raise its own band by one, for every kind, in every "can I win?" read.
+- **Rationale**: **Intentional Gameplay Change**.
+- **Limits**: a mixed-kind party is not company. Company alone does not make a defender stand against a stronger attacker. Packs of three now judge lone people beatable.
+- **Verification**: `tests/unit/engine/test_power_judgement_own_company.py`, `tests/mechanic_scenarios/test_a_body_counts_its_own_companions.py`.
