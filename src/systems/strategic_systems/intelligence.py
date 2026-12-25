@@ -198,6 +198,18 @@ def _threat_resolved(hero: EntityState, state: AuthoritativeState) -> bool:
 _SWITCH_ENV = SwitchEnv(_score_scale_max, _GOAL_UTILITY_SCORE_MAX, _INTERRUPTION_URGENCY_FLOOR_PCT, _threat_resolved)
 
 
+def _purpose_is_met(entity: EntityState, project: ProjectState) -> bool:
+    """True when an active project's purpose can be read as met: hunger gone, rested enough, a job taken (career_change: without this the finished
+    project would hold the project budget for good), or the own-land walk arrived."""
+    if project.kind == "hunger":
+        return entity.biological.hunger < 20.0
+    if project.kind == "fatigue":
+        return is_rested_enough(entity.biological.sleep_debt)
+    if project.kind == ProjectKind.CAREER_CHANGE:
+        return not may_take_open_job(entity.identity)
+    return walk_ended(entity, project)
+
+
 class StrategicIntelligenceSystem:
     """
     Analyzes character outcomes to generate or resolve strategic markers.
@@ -1152,41 +1164,8 @@ class StrategicIntelligenceSystem:
                     except ValueError:
                         pass
                 
-                # Hunger/fatigue: complete project when biological need is satisfied
-                if project.kind == "hunger" and entity.biological.hunger < 20.0:
-                    return StrategicUpdate(
-                        projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
-                        current_project_id_set="",
-                        current_objective_id_set="",
-                        boredom_delta=boredom_upd,
-                        leads_add_or_update=memory_upd.leads_add_or_update,
-                        leads_remove=memory_upd.leads_remove
-                    )
-                if project.kind == "fatigue" and is_rested_enough(entity.biological.sleep_debt):
-                    return StrategicUpdate(
-                        projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
-                        current_project_id_set="",
-                        current_objective_id_set="",
-                        boredom_delta=boredom_upd,
-                        leads_add_or_update=memory_upd.leads_add_or_update,
-                        leads_remove=memory_upd.leads_remove
-                    )
-
-                if walk_ended(entity, project):   # own land: arrived at the point of the rounds
-                    return StrategicUpdate(
-                        projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
-                        current_project_id_set="",
-                        current_objective_id_set="",
-                        boredom_delta=boredom_upd,
-                        leads_add_or_update=memory_upd.leads_add_or_update,
-                        leads_remove=memory_upd.leads_remove
-                    )
-
-                # career_change: complete once the body may no longer take a job (it has one) -- a
-                # discrete, verifiable, one-shot transition. Without this check the project
-                # would permanently occupy the entity's max_active_projects budget after a
-                # successful transition.
-                if project.kind == ProjectKind.CAREER_CHANGE and not may_take_open_job(entity.identity):
+                # The kinds whose purpose can be read as met: a fed or rested body, a job taken, a point of the rounds reached
+                if _purpose_is_met(entity, project):
                     return StrategicUpdate(
                         projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
                         current_project_id_set="",

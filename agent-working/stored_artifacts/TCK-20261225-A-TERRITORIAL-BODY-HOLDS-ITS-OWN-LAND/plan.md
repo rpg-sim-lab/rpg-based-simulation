@@ -107,3 +107,10 @@ Revert the merge commit. A save made after it carries `home_fed_tick`; the old c
 
 ## Design-fit reply (architecture-reviewer, on 01a7cbc48)
 FIT, no coupling. Four fixes before code, all taken above: drive through the property first; the move rule out of the economy code into `after_meal`; the other readers of a moved home; the aim point in `own_land`.
+
+## Changes after reading the merged scored brain (rpg-planner ruling, 2026-12-26)
+These replace the matching lines above. No new stored field and no new shared mechanism, so no new design-fit.
+1. **No "arrival distance" value.** Arrival is `src/core/arrival.has_arrived`, the rule the walk itself uses. A larger value would end the goal early; a smaller one cannot be reached.
+2. **No "go to a known place".** The ordinary reach-location walk, with a constant objective target and the aim point as its position. The record follows a moved aim through the existing list of objectives whose position moves (`live_record_route`), now one named set; without this a given-up point is never skipped. Arrival reads the objective's recorded position.
+3. **A time-of-day row for the goal** (`activity_settings.yaml`, active 1.0, rest 0.2, as other errands): the loader refuses an unlisted goal kind. A night animal's rounds are weak by day.
+Also: the boredom tax applies to this goal as to any other.

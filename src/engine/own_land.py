@@ -15,8 +15,8 @@ from src.core.strategic import GoalKind
 from src.core.updates import NavigationUpdate
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.known_places import is_settlement
-from src.world.motivation.pressure_resolver import drive_level
 from src.engine.spatial_query import SpatialQueryService
+from src.world.motivation.pressure_resolver import drive_level
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
