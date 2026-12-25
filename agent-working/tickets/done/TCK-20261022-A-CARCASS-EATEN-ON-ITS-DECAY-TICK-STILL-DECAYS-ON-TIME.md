@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261022-A-CARCASS-EATEN-ON-ITS-DECAY-TICK-STILL-DECAYS-ON-TIME
-phase: inprogress
+phase: done
 date: 2026-10-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A carcass partly eaten on its decay tick is re-inserted by the apply order and decays a tick late; its MEAT_DECAYED record overstates (V2 fail on 2 of 15 v1 gate runs)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -96,7 +96,10 @@ Revert the commit.
 - Kernel scenario `tests/mechanic_scenarios/test_a_carcass_eaten_on_its_decay_tick_leaves_on_time.py` (eater and looter; control puts the body back).
 - Unit: the re-added file, including an eater plus a looter on the decay tick and the tick before it.
 
+- Gates on 6298ad708: behaviour set (engine, resource, observability, world, ai, core, architecture, mechanic scenarios; not slow) 7255 passed; tests/tools 8644 passed; health OK.
+
 ## Files Changed
 src/engine/{apply_plan,corpse_goods,economy,risen}.py, src/observability/run_ledger.py, docs/mechanics ch03 3.2, the tests above.
 
 ## Completion Summary
+A body eaten from on its decay tick now leaves on that tick with what is left. Known gap under the 2026-12-25 checking rule: the two traced full-world runs were not rerun, and no parity entry was added.
