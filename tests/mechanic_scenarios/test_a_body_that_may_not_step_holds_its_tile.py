@@ -158,3 +158,36 @@ def test_a_body_that_takes_no_step_is_not_struck_for_stepping(kind, combat):
     assert run.observed == 100
     assert control.final_state.entities[kind].navigation.position == WEST
     assert control.observed < 100
+
+
+def _head_on(kind, **mover):
+    """The mover at HERE and a copy of it on the next tile, each walking to the far side of the other: the movement phase's mutual swap."""
+    return _arena(kind, mover=mover, others=[(EAST, {"mode": MovementMode.REGROUP, "target": WEST})])
+
+
+@KINDS
+@pytest.mark.parametrize("refusal", ["exhausted", "frozen"])
+def test_a_refused_body_is_not_moved_by_a_head_on_swap(kind, refusal):
+    combat, effects = REFUSALS[refusal]
+    run = _run(kind, lambda: _head_on(kind), ticks=1, refused_combat=combat, effects=effects)
+
+    assert run.treatment.observed.position == HERE
+    assert run.control.observed.position == EAST
+    assert run.control.final_state.entities[10].navigation.position == HERE
+
+
+@KINDS
+def test_two_resting_bodies_head_on_in_a_corridor_swap_once_rested(kind):
+    """The check causes no lasting jam: walls close every other tile, so only the swap gets them past each other."""
+    resting = {"readiness": 0.0, "readiness_speed": 1.0}
+
+    def build():
+        walls = [(t, {}) for t in (NORTH, SOUTH, WEST, (2.0, 0.0), (2.0, 2.0), (3.0, 1.0))]
+        other = (EAST, {"mode": MovementMode.REGROUP, "target": WEST, "combat": resting})
+        return _arena(kind, mover={"combat": resting}, others=[other, *walls])
+
+    run = run_scenario(build(), ticks=30, observe=_nav(kind),
+                       trace=lambda s: (s.entities[kind].navigation.position, s.entities[10].navigation.position))
+
+    assert run.trace[0] == (HERE, EAST)
+    assert (EAST, HERE) in run.trace
