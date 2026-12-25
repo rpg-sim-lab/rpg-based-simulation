@@ -63,6 +63,7 @@ rows:
 - {file: src/core/faction_thresholds.py, symbol: DEFEND_BORDER_TENSION, value: 0.5, count: 1, class: unruled}
 - {file: src/core/giveup_records.py, symbol: GIVEUP_NEAR_RADIUS, value: 1, count: 1, class: unruled}
 - {file: src/core/giveup_records.py, symbol: GIVEUP_RECORDS_CAP, value: 4, count: 1, class: unruled}
+- {file: src/core/inventory.py, symbol: WEIGHT_TOLERANCE, value: 1.0e-06, count: 1, class: not_tuning, reason: "rounding tolerance of a float sum, no game choice"}
 - {file: src/core/need_lines.py, symbol: SLEEP_LINE, value: 98.0, count: 1, class: unruled}
 - {file: src/core/need_lines.py, symbol: STARVING_LINE, value: 95.0, count: 1, class: unruled}
 - {file: src/core/need_lines.py, symbol: WEAKENED_LINE, value: 85.0, count: 1, class: unruled}
