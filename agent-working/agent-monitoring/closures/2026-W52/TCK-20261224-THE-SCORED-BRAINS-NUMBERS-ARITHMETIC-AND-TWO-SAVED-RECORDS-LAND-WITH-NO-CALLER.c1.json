@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d1c3f7e5942cf1f659fa051206c54e0c06aba15c",
+  "close_ts": "2026-12-24T15:52:22Z",
+  "closure_id": "TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER",
+    "claude-TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER-1798127539226"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a7900e13-8848-40e4-abe7-819d7167e0b1": "rpg-implementer-3"
+  },
+  "session_ids": [
+    "a7900e13-8848-40e4-abe7-819d7167e0b1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LAND-WITH-NO-CALLER",
+  "tier": "standard",
+  "writer": "hand"
+}
