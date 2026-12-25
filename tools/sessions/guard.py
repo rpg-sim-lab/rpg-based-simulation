@@ -21,7 +21,9 @@ Decision, per action, most severe wins (deny > ask > allow):
   4. an uncertain classification asks only when the action set includes push, merge or delete_remote_branch, or the
      raw command text names push, a PR merge, a delete or a worktree removal (`critical_text`, the deliberate
      residual fail-closed); a push whose target branch cannot be determined asks too; any other uncertain command
-     is allowed
+     is allowed. Owner, 2026-12-25 (#1093 8059222653): harmless commands do not ask, so `merge` counts only as part of
+     a `gh` command (not `git merge` beside one), and a push does not count when every push in the command names
+     literal branches other than the default one (`readable_push`)
   5. otherwise allow (exit 0, no output)
 An unresolved role (a plain `claude` session) is not role-governed in v1: ask when a critical action is present,
 allow the rest.
@@ -76,13 +78,34 @@ _UNCERTAIN_ASKS = frozenset({"push", "merge", "delete_remote_branch"})
 # Residual fail-closed (planner, 2026-10-07): an UNCERTAIN command (shell indirection, unparseable text) whose raw text
 # names a critical operation still asks even when no action could be parsed out of it. Deliberately narrow: no
 # commit, no governing-file names.
-_CRITICAL_TEXT = re.compile(r"\bpush\b|\bpr\s+merge\b|--delete|-X\s*DELETE|--method\s+DELETE|\bworktree\s+remove\b")
+_CRITICAL_TEXT = re.compile(r"\bpr\s+merge\b|--delete|-X\s*DELETE|--method\s+DELETE|\bworktree\s+remove\b")
+_PUSH_TEXT = re.compile(r"\bpush\b")
+# `merge` in the arguments of one `gh` command (or of a variable run as one: `$GH pr ...`), or the merge API path. The
+# word may be a variable only right after `gh pr`.
+_GH_MERGE_TEXT = re.compile(
+    r"(?:\bgh\b|\$\{?\w+\}?\s+(?:pr|api)\b)[^;|&\n]*(?<![\w-])merge(?![\w-])|\bgh\s+pr\s+\$|\bpulls/\S+/merge\b")
+_SUBSTITUTIONS = (re.compile(r"\$\([^()]*\)"), re.compile(r"`[^`]*`"))  # collapsed in this order
 
 
-def critical_text(command: str) -> bool:
-    """Whether a raw command text names push, a PR merge, a delete or a worktree removal (`merge` counts only with `gh`)."""
-    command = cl.strip_text(command)
-    return bool(_CRITICAL_TEXT.search(command) or (re.search(r"\bmerge\b", command) and re.search(r"\bgh\b", command)))
+def _names_gh_merge(command: str) -> bool:
+    """Whether a `gh` command in the text has `merge` among its arguments. Checked again with every substitution
+    collapsed from the inside out, since one can hold the `|` or `;` that would seem to end the `gh` command."""
+    for text in (cl.strip_text(command), cl.strip_text(command, keep_substitutions=False)):
+        text = text.replace("\\\n", " ")
+        for substitution in _SUBSTITUTIONS:
+            collapsed = 1
+            while collapsed:
+                if _GH_MERGE_TEXT.search(text):
+                    return True
+                text, collapsed = substitution.subn("_", text)
+    return False
+
+
+def critical_text(command: str, readable_push: bool = False) -> bool:
+    """Whether a raw command text names push (unless the classifier read every push), a PR merge, a delete or a worktree
+    removal. `git merge` is not a PR merge, also not beside a `gh` command."""
+    text = cl.strip_text(command)
+    return bool(_CRITICAL_TEXT.search(text) or (not readable_push and _PUSH_TEXT.search(text)) or _names_gh_merge(command))
 _WRITER_ACTIONS = frozenset({"commit", "push", "open_pr"})
 _EDIT_TOOL_NAMES = ("Edit", "Write", "MultiEdit", "NotebookEdit")  # kept local: `cl` may have failed to import
 _AUTHORITY_TEXT = re.compile(
@@ -204,7 +227,9 @@ def decide(classification, caller: Caller, authority, lease_role: str | None, le
     if not classification.is_authority:
         return None, ""
     action_set = set(classification.actions)
-    uncertain_critical = classification.uncertain and (bool(_UNCERTAIN_ASKS & action_set) or critical_text(command))
+    readable_push = classification.readable_push
+    uncertain_asks = _UNCERTAIN_ASKS - {"push"} if readable_push else _UNCERTAIN_ASKS
+    uncertain_critical = classification.uncertain and (bool(uncertain_asks & action_set) or critical_text(command, readable_push))
     if "push" in action_set and classification.push_implicit and on_default:
         action_set.add("push_default_branch")
     actions = sorted(action_set)

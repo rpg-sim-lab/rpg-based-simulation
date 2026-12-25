@@ -145,9 +145,10 @@ def _substitutions(text: str) -> list[str]:
     return found
 
 
-def _strip_quotes(command: str) -> str | None:
+def _strip_quotes(command: str, keep_substitutions: bool = True) -> str | None:
     """Replace quoted text strings with `''`, keeping what runs: command substitutions inside double quotes are
-    re-emitted as `; <inner> ;`. A quoted plain word (an operand such as `"main"`) stays. None on an unbalanced quote."""
+    re-emitted as `; <inner> ;` (dropped without `keep_substitutions`, so the words around them stay one command). A quoted
+    plain word (an operand such as `"main"`) stays. None on an unbalanced quote."""
     out: list[str] = []
     i = 0
     while i < len(command):
@@ -167,7 +168,8 @@ def _strip_quotes(command: str) -> str | None:
             else:
                 subs = _substitutions(body) if c == '"' else []
                 out.append('"$_"' if subs else "''")  # a substitution's value is unknown, not empty
-                out.extend(f" ; {sub} ; " for sub in subs)
+                if keep_substitutions:
+                    out.extend(f" ; {sub} ; " for sub in subs)
             i = j + 1
         else:
             out.append(c)
@@ -175,7 +177,7 @@ def _strip_quotes(command: str) -> str | None:
     return "".join(out)
 
 
-def strip_text(command: str) -> str:
+def strip_text(command: str, keep_substitutions: bool = True) -> str:
     """The command with its data removed (heredoc bodies and quoted text strings), for classifying what is left.
 
     `eval` / `sh -c` payloads are code, so quoted text is kept when one is present. An unbalanced quote also keeps the
@@ -183,7 +185,7 @@ def strip_text(command: str) -> str:
     text = _strip_heredocs(command)
     if _CODE_PAYLOAD_RE.search(text):
         return text
-    stripped = _strip_quotes(text)
+    stripped = _strip_quotes(text, keep_substitutions)
     return text if stripped is None else stripped
 
 
@@ -194,6 +196,7 @@ class Classification:
     detail: str = ""
     push_implicit: bool = False  # a push with no explicit destination: it goes to the call's current branch
     cd_chain: tuple[str, ...] = ()  # literal `cd`/`pushd` targets that precede the first commit/push, in order
+    readable_push: bool = False  # every push the command names was parsed, with only literal, non-default destination branches
     governing_mentions: tuple[str, ...] = ()  # reported governing paths named by a non-read-only Bash segment (never a decision input)
 
     @property
@@ -256,6 +259,24 @@ def _is_delete_push(args: list[str]) -> bool:
 
 _PUSH_OPTS_WITH_ARG = frozenset({"-o", "--push-option", "--repo", "--receive-pack", "--exec"})
 _REPO_REDIRECTING_GIT_OPTS = frozenset({"-C", "--git-dir", "--work-tree"})
+_REDIRECTION = re.compile(r"^(?:\d*|&)[<>]{1,2}(&?\S*)$")
+_PUSH_WORD = re.compile(r"\bpush\b")
+_LITERAL_BRANCH = re.compile(r"^(?!refs/|heads/)\w[\w./-]*$")  # no variable, glob, brace list or short ref path
+
+
+def _without_redirections(args: list[str]) -> list[str]:
+    """The arguments without shell redirections (`2>&1`, `> log`), which are not refspecs."""
+    kept: list[str] = []
+    skip = False
+    for a in args:
+        m = _REDIRECTION.match(a)
+        if skip:
+            skip = False
+        elif m:
+            skip = not m.group(1)  # `> log`: the target is the next token
+        else:
+            kept.append(a)
+    return kept
 
 
 def _push_destinations(args: list[str]) -> tuple[list[str], bool, bool]:
@@ -267,7 +288,7 @@ def _push_destinations(args: list[str]) -> tuple[list[str], bool, bool]:
     positionals: list[str] = []
     all_refs = tags_only = False
     skip = False
-    for a in args:
+    for a in _without_redirections(args):
         if skip:
             skip = False
         elif a in _PUSH_OPTS_WITH_ARG:
@@ -293,6 +314,20 @@ def _push_destinations(args: list[str]) -> tuple[list[str], bool, bool]:
         else:
             explicit.append(dst)
     return explicit, implicit, all_refs
+
+
+def _is_readable_push(segment: str, tokens: list[str], default_branches: tuple[str, ...]) -> bool:
+    """Whether one segment is a single `git push` whose destinations are all literal branches other than the default one.
+    A `$` or a backtick anywhere in its arguments makes it unreadable: it could add a refspec."""
+    tokens = _unwrap(tokens)
+    if not tokens or tokens[0].rsplit("/", 1)[-1] != "git" or len(_PUSH_WORD.findall(segment)) != 1:
+        return False
+    sub, args = _git_subcommand(tokens)
+    if sub != "push" or _is_delete_push(args) or any("$" in a or "`" in a for a in args):
+        return False
+    explicit, implicit, all_refs = _push_destinations(args)
+    return bool(explicit) and not implicit and not all_refs and all(
+        _LITERAL_BRANCH.match(dst) and dst not in default_branches for dst in explicit)
 
 
 _PLAIN_WRAPPERS = frozenset({"nohup", "time", "exec", "setsid", "command", "builtin", "nice", "timeout", "sudo", "stdbuf", "watch"})
@@ -614,17 +649,22 @@ def classify_command(command: str, default_branches: tuple[str, ...] = DEFAULT_B
     cd_chain: list[str] = []
     mentions: list[str] = []
     bad_cd = cd_after_action = False
+    # never readable: a push in an `eval` / `sh -c` payload or in a quoted substitution, where nested quotes hide words
+    readable_push = not _CODE_PAYLOAD_RE.search(command) and (
+        len(_PUSH_WORD.findall(command)) == len(_PUSH_WORD.findall(strip_text(raw_command, keep_substitutions=False))))
     mentions_governed = any(f in command for f in (AUTHORITY_FILE, *GOVERNING_FILES))
 
     api_actions, api_uncertain, api_details = _gh_api_calls(raw_command, default_branches)
     actions |= api_actions
     uncertain = uncertain or api_uncertain
     details += api_details
+    readable_push = readable_push and PUSH not in api_actions
     for payload in _interpreter_payloads(raw_command):
         payload_actions, payload_detail = _payload_actions(payload)
         if payload_actions:
             actions |= payload_actions
             uncertain = True
+            readable_push = False
             details.append(payload_detail)
 
     if _INDIRECTION.search(command) and _AUTHORITY_WORDS.search(command):
@@ -636,6 +676,8 @@ def classify_command(command: str, default_branches: tuple[str, ...] = DEFAULT_B
         if not segment:
             continue
         tokens = _tokens(segment)
+        if _PUSH_WORD.search(segment) and not _is_readable_push(segment, tokens or [], default_branches):
+            readable_push = False
         if tokens is None:
             if _AUTHORITY_WORDS.search(segment):
                 uncertain = True
@@ -679,4 +721,4 @@ def classify_command(command: str, default_branches: tuple[str, ...] = DEFAULT_B
     if DELETE_REMOTE_BRANCH in actions:
         details.append("remote branch deletion")
     return Classification(frozenset(actions), uncertain, "; ".join(dict.fromkeys(details)), push_implicit, tuple(cd_chain),
-                          tuple(dict.fromkeys(mentions)))
+                          readable_push and PUSH in actions, tuple(dict.fromkeys(mentions)))
