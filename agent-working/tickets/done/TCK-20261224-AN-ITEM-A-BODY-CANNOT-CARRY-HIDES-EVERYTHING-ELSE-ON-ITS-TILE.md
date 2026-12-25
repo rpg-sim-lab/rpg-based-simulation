@@ -89,6 +89,7 @@ Revert the commit.
 - PR body, under Review notes (#1093 8039611449, rpg-planner's request): "Watch: bodies take goods and corpse loot from tiles where the last item does not fit them (the report does not count this today). Wrong if a new V6 or V8 break appears, or loot takes fall in several worlds."
 - Run data (S12): the deleted run ids are filed in `.claude/handover/codebase-implementer-cleaned-runs-2026-12-25.txt` (main checkout).
 - PR body (rpg-planner): state hashes move in every world with an item on the ground, because the canonical record now holds `dropped_tick` and `source_entity_id`; no pinned hash value moved.
+- CI on #1347: a fixture node yielded `wood_log`, no catalog item, so the picker skipped it; the fixture now yields `wood`, assertions unchanged. `tile_offer.py::first_takeable` is bound under `interaction_channeling` (rpg-planner's ruling).
 
 ## Test Summary
 - `tests/mechanic_scenarios/test_an_item_a_body_cannot_carry_hides_nothing_else.py`: human and wolf, older item / purse / corpse under an item that does not fit, control with room; 6 pass, all 6 fail without the change.
