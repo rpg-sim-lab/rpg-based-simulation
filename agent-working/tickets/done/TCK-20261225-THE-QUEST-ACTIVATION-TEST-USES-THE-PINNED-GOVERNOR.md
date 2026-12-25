@@ -77,6 +77,8 @@ Revert the commit.
 The kernel now takes the pinned governor. The reason text of the mark says so.
 
 ## Test Summary
+The test file with `--runxfail --resource-budget large`, PYTHONHASHSEED 0 and 1, at f6451b678: each run 1 failed (the quest test, "found 0"),
+1 passed, 1 skipped. The quest test took 10.7 s and 10.6 s, against about 203 s before. The skipped test, the other user of the helper, was not run.
 
 ## Files Changed
 - `tests/integration/scenarios/test_content_foundation.py`
