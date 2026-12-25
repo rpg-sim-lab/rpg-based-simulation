@@ -8,6 +8,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 from src.ai.goals.food_observation import identity_of
 from src.core.death_cause import DeathCause
 from src.core.health_rule import losses_of
+from src.core.items import food_class
 from src.core.state import AuthoritativeState
 
 REMOVED = "REMOVED"
@@ -74,6 +75,37 @@ def _totals(stacks: Any) -> Dict[str, float]:
     for stack in stacks:
         totals[stack.item_id] = totals.get(stack.item_id, 0.0) + stack.quantity
     return totals
+
+
+def loot_food(update: Any, corpses_before: Dict[int, Any], corpses_after: Dict[int, Any], bags_before: Dict[int, Any],
+              bags_after: Dict[int, Any]) -> Dict[Tuple[int, int], List[dict]]:
+    """``(looter, corpse) -> food stacks`` for every accepted CORPSE loot of the tick. A looter is credited with what its bag gained, out of what left the
+    body; one stock per body is counted down in the resolver's order (looter id), so the rows of one body never add up to more than left it."""
+    left: Dict[int, Dict[str, float]] = {}
+    found: Dict[Tuple[int, int], List[dict]] = {}
+    for eid, corpse in _loots(update, corpses_before, bags_after):
+        if corpse.id not in left:
+            left[corpse.id] = _left_the_body(corpse, corpses_after.get(corpse.id))
+        held, holds = _totals(bags_before[eid]), _totals(bags_after[eid])
+        took = {item: max(0, min(n, holds.get(item, 0) - held.get(item, 0))) for item, n in left[corpse.id].items()}
+        left[corpse.id] = {item: n - took[item] for item, n in left[corpse.id].items()}
+        found[(eid, corpse.id)] = [{"item": item, "quantity": n} for item, n in sorted(took.items()) if n > 0 and food_class(item) is not None]
+    return found
+
+
+def _loots(update: Any, corpses_before: Dict[int, Any], bags_after: Dict[int, Any]) -> Iterator[Tuple[int, Any]]:
+    """``(looter, corpse as it was)`` of every accepted CORPSE loot, in looter id order."""
+    for eid in sorted(update.entity_updates or {}):
+        for result in update.entity_updates[eid].intent_results or ():
+            corpse = corpses_before.get(result.source_id) if result.accepted and result.source_kind == "CORPSE" else None
+            if corpse is not None and eid in bags_after:
+                yield eid, corpse
+
+
+def _left_the_body(before: Any, after: Any) -> Dict[str, float]:
+    """Units per item that the body held and holds no more (all of them when the body is gone)."""
+    still = _totals(after.items) if after is not None else {}
+    return {item: n - still.get(item, 0) for item, n in _totals(before.items).items()}
 
 
 def attacks(prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> Iterator[Tuple[Any, Any, str, int]]:

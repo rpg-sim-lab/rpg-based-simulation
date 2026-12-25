@@ -30,7 +30,6 @@ from src.ai.goals.food_observation import (
     hunger_corpse_target,
     identity_of,
     known_food,
-    loot_food,
     loot_refusal,
     open_ways,
     refused_carcasses,
@@ -58,6 +57,7 @@ from src.observability.tick_facts import (
     attacks,
     death_fact,
     items_that_left,
+    loot_food,
     removal_fact,
 )
 
@@ -287,8 +287,10 @@ class CauseRecord:
 
     @staticmethod
     def _loot_food(prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> Dict[Tuple[int, int], List[dict]]:
-        bags = {eid: current.entities[eid].inventory.items for eid in update.entity_updates or {} if eid in current.entities}
-        return loot_food(prior, update, bags, current.corpses or {})
+        takers = [eid for eid in update.entity_updates or {} if eid in prior.entities and eid in current.entities]
+        before = {eid: prior.entities[eid].inventory.items for eid in takers}
+        after = {eid: current.entities[eid].inventory.items for eid in takers}
+        return loot_food(update, prior.corpses or {}, current.corpses or {}, before, after)
 
     def _loot(self, prior: AuthoritativeState, current: AuthoritativeState, eid: int, corpse_id: Any, food: Dict[Tuple[int, int], List[dict]]) -> Dict[str, Any]:
         return {"type": "loot", "tick": current.tick, "eid": eid, "food": food.get((eid, corpse_id), []), **self._corpse_source(prior, corpse_id)}
