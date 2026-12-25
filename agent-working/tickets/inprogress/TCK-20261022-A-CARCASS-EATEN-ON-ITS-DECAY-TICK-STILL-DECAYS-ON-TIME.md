@@ -88,9 +88,15 @@ The take applies first, then the body leaves with what is left, by the usual sin
 Revert the commit.
 
 ## Implementation Notes
+- A shrunk body on its decay tick is not put back; its goods go to the ground and the MEAT_DECAYED record holds the remainder. apply_plan, corpse_goods, risen and the record writer ask `decays_this_tick`.
+- The run ledger splits a gone body's meat: what it left with is vanished, the rest taken; a body a loot emptied after an eater's meal is split by what the looters' bags gained (handed over by the looter change).
+- Old expectations changed: three tests in the re-added file, two in the decayed-body file, one in the food-taboo file. Ledger rows naming the old behaviour are for the milestone update.
 
 ## Test Summary
+- Kernel scenario `tests/mechanic_scenarios/test_a_carcass_eaten_on_its_decay_tick_leaves_on_time.py` (eater and looter; control puts the body back).
+- Unit: the re-added file, including an eater plus a looter on the decay tick and the tick before it.
 
 ## Files Changed
+src/engine/{apply_plan,corpse_goods,economy,risen}.py, src/observability/run_ledger.py, docs/mechanics ch03 3.2, the tests above.
 
 ## Completion Summary

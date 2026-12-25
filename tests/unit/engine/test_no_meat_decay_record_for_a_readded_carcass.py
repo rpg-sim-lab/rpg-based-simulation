@@ -14,6 +14,7 @@ import src.core.registries  # noqa: F401  (seeds the item registry from content)
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState, ItemStack
+from src.core.update_models.resources import ResourceTransferIntent
 from src.core.updates import CombatUpdate, EntityUpdate, StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import behavior_consumers
@@ -131,3 +132,26 @@ def test_a_body_that_decays_with_nobody_eating_keeps_its_one_record():
     assert [float(e.payload["quantity"]) for e in _records(resolved)] == [3.0]
     assert body.id not in current.corpses
     assert _books(current)[0] == (0, [])
+
+
+@pytest.mark.parametrize("asked, meat_left, looted", [(3, 0.0, 2.0), (1, 1.0, 0.0)])
+def test_an_eater_and_a_looter_on_the_decay_tick_leave_the_books_balanced(asked, meat_left, looted):
+    """The eater (id 9) resolves first, then the looter (id 10): a whole take gets the two units left, a part take leaves one that decays on this tick."""
+    state, body = _world_with_a_body_of(3)
+    state = replace(state, entities={**state.entities, 10: _creature(10, "orc", (11.0, 10.0), hunger=0.0)})
+    tick_state = replace(state, tick=body.decay_tick)
+    update = WorldDynamicsSystem.resolve_dynamics(tick_state, StateUpdate(), EntityGenerator(42))
+    meal = corpse_meal(tick_state.entities[9], body, tick_state.tick)
+    loot = ResourceTransferIntent(source_id=body.id, source_kind="CORPSE", items_add=[ItemStack(RAW_MEAT_ITEM, asked)])
+    update = replace(update, entity_updates={9: EntityUpdate(entity_id=9, resource_transfers=meal), 10: EntityUpdate(entity_id=10, resource_transfers=[loot])})
+
+    resolved = ResourceTransactionSystem.resolve_all(tick_state, update)
+    current = ApplyPath.apply_generation(tick_state, resolved, next_tick=tick_state.tick + 1)
+    RunLedger._count_world_events(resolved)
+    RunLedger._count_meat(tick_state, current, resolved)
+
+    assert body.id not in current.corpses
+    assert sum(float(e.payload["quantity"]) for e in _records(resolved)) == meat_left
+    (count, found), ledger = _books(current)
+    assert (count, found) == (0, []), found
+    assert (ledger["meat"].get("taken", 0.0), ledger["meat"].get("looted", 0.0), ledger["meat"].get("vanished", 0.0)) == (3.0 - looted - meat_left, looted, meat_left)
