@@ -326,7 +326,7 @@ def _can_win(state: "AuthoritativeState", holder: "EntityState", report: DangerR
 
 
 def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tuple[ReportedDanger, ...]:
-    """The held reports the subject would answer at all, with the factor of each (weight x closeness x relation to the victim x can-win, every one in [0, 1]).
+    """The held reports the subject would answer at all, with the factor of each (weight x life-stage factor x closeness x relation to the victim x can-win, every one in [0, 1]).
 
     A report whose known attacker the subject may not fight gets no answer (``_against_attacker``)."""
     reports = entity.cognition.memory.dangers
@@ -334,6 +334,7 @@ def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tupl
     if weight <= 0.0:
         return ()
     settings = danger_settings()
+    weight *= settings.life_stage_answer_factor[entity.identity.life_stage]
     answers: List[ReportedDanger] = []
     for report in reports:
         if not _against_attacker(state, entity, report, settings):

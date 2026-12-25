@@ -14,6 +14,7 @@ from src.content.danger_settings import danger_settings
 from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.danger_report_objective import has_new_report
 from src.core.movement_modes import MovementMode
+from src.core.state import LifeStage
 from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.update_models.combat import CombatUpdate, FightBlow
 from src.core.updates import EntityUpdate, StateUpdate
@@ -282,6 +283,21 @@ def test_the_answer_follows_the_archetype_weight_and_the_relation_to_the_victim(
     assert factor(_body(3, "bandit_company", 15, "frontier_guard")) == 0.0
     assert factor(_body(3, "town_council", 15)) == 0.0
     assert factor(_guard(3, 5)) > factor(_guard(3, 15))
+
+
+def test_a_child_does_not_answer_a_report_and_an_elder_answers_as_an_adult(monkeypatch):
+    victim = _victim()
+
+    def factors(stage):
+        guard = _guard(3, 15)
+        guard = _with(dataclasses.replace(guard, identity=dataclasses.replace(guard.identity, life_stage=stage)), _report())
+        return [a.factor for a in dr.reported_dangers(guard, _state(victim, guard))]
+
+    assert factors(LifeStage.CHILD) == []
+    assert factors(LifeStage.ADULT) == factors(LifeStage.ELDER) != []
+    open_to_children = dataclasses.replace(danger_settings(), life_stage_answer_factor={"CHILD": 1.0, "ADULT": 1.0, "ELDER": 1.0})
+    monkeypatch.setattr(dr, "danger_settings", lambda: open_to_children)
+    assert factors(LifeStage.CHILD) == factors(LifeStage.ADULT)  # the rule is the data's
 
 
 @pytest.mark.parametrize("holder_faction, victim_faction, expected", [
