@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-BIBLES-STAMINA-NUMBERS-DIFFER-FROM-THE-CODE
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The Bible's stamina numbers differ from the code
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -63,7 +63,7 @@ The Bible wins in doubt, so its history was checked: the source has held these v
 None.
 
 ## Problem
-Readers of the Bible count with wrong costs.
+Readers of the Bible count with wrong costs (src/core/state.py:96, docs/mechanics/01_entity_anatomy.md:102).
 
 ## Approach
 Edit the chapter.
@@ -72,7 +72,7 @@ Edit the chapter.
 Revert the commit.
 
 ## Implementation Notes
-Done on rpg-planner's branch on 2026-12-25; closes with the PR that carries it.
+Chapter 01 now reads move 3, attack 8, harvest 5, regeneration 2 per tick and 8 at rest.
 
 ## Test Summary
 None: docs only.
@@ -81,3 +81,4 @@ None: docs only.
 docs/mechanics/01_entity_anatomy.md
 
 ## Completion Summary
+The four numbers in chapter 01 equal the source's. No behaviour change.
