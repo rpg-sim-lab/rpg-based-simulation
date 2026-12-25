@@ -235,7 +235,10 @@ def test_the_retreat_scorer_is_zero_without_a_present_threat_whatever_the_hp_or_
     hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=5)
     assert CombatRetreatScorer().score(hero, _state(hero)).utility == 0.0
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
-    assert CombatRetreatScorer().score(hero, _state(hero, foe)).utility > 0.0
+    assert CombatRetreatScorer().score(hero, _state(hero, foe)).utility == 0.0  # an idle foe starts no retreat
+    struck = _struck(hero)
+    acting = CombatRetreatScorer().score(struck, _state(struck, foe))
+    assert acting.utility > 0.0 and acting.target_pos == (0.0, 0.0)
 
 
 def test_the_whole_arc_recover_then_retreat_then_complete_when_the_hostile_leaves():

@@ -64,9 +64,13 @@ def test_the_town_goal_scores_zero_without_a_town_and_aims_at_the_town_with_one(
 def test_the_retreat_goal_scores_zero_without_a_town_and_aims_at_the_town_with_one():
     body, foe = _body(hp=10), _foe()
     open_ground = {"open": RegionState(id="open", name="Open", bounds=(0, 0, 100, 100))}  # a way out, so that a flight can be bid
-    none = CombatRetreatScorer().score(body, replace(_state(body, foe), regions=open_ground))
+    idle = CombatRetreatScorer().score(body, replace(_state(body, foe, town_center=TOWN), regions=open_ground))
+    assert (idle.utility, idle.target_pos) == (0.0, None)  # an idle foe starts no retreat
+    struck = replace(body, combat=replace(body.combat, last_attacker_id=2, last_hit_tick=99, last_hit_damage=1, last_hit_attackers=(2,), last_hit_damages=(1,)))
+    none = CombatRetreatScorer().score(struck, replace(_state(struck, foe), regions=open_ground))
     assert (none.utility, none.target_pos) == (0.0, None)
-    assert CombatRetreatScorer().score(body, replace(_state(body, foe, town_center=TOWN), regions=open_ground)).target_pos == TOWN
+    with_town = CombatRetreatScorer().score(struck, replace(_state(struck, foe, town_center=TOWN), regions=open_ground))
+    assert with_town.utility > 0 and with_town.target_pos == TOWN
 
 
 def test_an_explicit_origin_is_still_a_town_centre_as_an_old_checkpoint_holds_it():

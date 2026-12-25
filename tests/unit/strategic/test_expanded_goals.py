@@ -126,9 +126,17 @@ def test_combat_retreat_scorer(base_state):
     open_ground = {"open": RegionState(id="open", name="Open", bounds=(-50, -50, 50, 50))}
     state = replace(base_state, entities={1: brave_entity, 2: hostile, 3: coward_entity}, town_center=(0.0, 0.0), world_time=DAY_WORLD_TIME, regions=open_ground)
     
-    score_brave = scorer.score(brave_entity, state)
-    score_coward = scorer.score(coward_entity, state)
-    
+    # An idle foe starts no retreat.
+    assert scorer.score(brave_entity, state).utility == 0.0
+    assert scorer.score(coward_entity, state).utility == 0.0
+
+    # The goblin has landed a small blow on each, so it is acting: flight wins.
+    blow = dict(last_attacker_id=2, last_hit_tick=state.tick, last_hit_damage=1, last_hit_attackers=(2,), last_hit_damages=(1,))
+    brave_hit, coward_hit = (replace(e, combat=replace(e.combat, **blow)) for e in (brave_entity, coward_entity))
+    hit_state = replace(state, entities={1: brave_hit, 2: hostile, 3: coward_hit})
+    score_brave = scorer.score(brave_hit, hit_state)
+    score_coward = scorer.score(coward_hit, hit_state)
+
     # A flee bid is the danger, or the share of it that the strike weight leaves: bravery lowers it only where the brave one's strike is the larger.
     assert score_coward.utility > 0
     assert score_coward.utility >= score_brave.utility
@@ -136,8 +144,7 @@ def test_combat_retreat_scorer(base_state):
     assert score_brave.target_pos == (0.0, 0.0)
 
     # The same wounded pair, now much the stronger of the two sides, so that the brave one's strike outbids its flight.
-    # The goblin has landed a small blow on each: an idle stranger is not struck, so without it there is no strike to weigh.
-    blow = dict(last_attacker_id=2, last_hit_tick=state.tick, last_hit_damage=1, last_hit_attackers=(2,), last_hit_damages=(1,))
+    # An idle stranger is not struck, so without the blow there is no strike to weigh.
     brave_strong, coward_strong = (replace(e, combat=replace(e.combat, atk=400, **blow)) for e in (brave_entity, coward_entity))
     strong_state = replace(state, entities={1: brave_strong, 2: hostile, 3: coward_strong})
     bids = decide(brave_strong, strong_state, read_danger(brave_strong, strong_state)).answers
