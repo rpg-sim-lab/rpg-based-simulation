@@ -338,6 +338,11 @@ materialized `ProjectState.score` equals `best_candidate.utility` directly (the 
 scale) — this is scale-consistent by construction, unlike the three special branches, which
 must use `metadata["raw_score"]` to avoid the 2.9-ceiling `ProjectKind` scale.
 
+**A town draws only the bodies it has a use for.** The guild visit goes only to a town hall that serves the body: the body keeps coin and trades,
+and the faction holding the hall's region is not hostile to it. A nearer hostile hall is passed over for a serving one. The return to town is scored
+only for a body that keeps coin or whose home lies in a settlement region, and only while the town is not held against it. Limits: the holder is
+known only by the old faction bucket, a region nobody holds serves any coin keeper, and the hall and the town centre are still read from the true map.
+
 **Objective kind of a generic winner.** The kind of the single objective a generic (non-bespoke) tier-5
 winner materializes is decided by its scorer, not by the consumer. A scorer may publish
 `metadata["obj_kind"]`; `evaluate_strategic_intent()`'s generic branch reads it and falls back to
@@ -1910,13 +1915,11 @@ implicit in the resolver:
   the other's in-progress result.
 - **The mapping lives in one place**, tested directly, with the translation explicit — scattering
   this logic across the resolver call sites is how a second, divergent mapping appears later.
-  Implemented as `src/domains/combat_engagement/learning_outcome.py`. **Wired at
-  `src/engine/domain/combat_actions.py`'s `CombatActions.execute_attack()`, not
-  `src/engine/combat.py` itself**: that module's own `CombatResolutionSystem.resolve_attack()`
-  returns a single `CombatUpdate` for the defender only and never has both real `EntityState`
-  objects in scope together, so it structurally cannot write both sides' `OpponentModel` at once;
-  `combat_actions.py` is the real action-handler call site that already builds both
-  `attacker_up`/`defender_up` `EntityUpdate`s from that same `CombatUpdate`.
+  Implemented as `src/domains/combat_engagement/learning_outcome.py`. **A plain attack and a skill
+  blow run the same learning, `with_fight_learning`, not `src/engine/combat.py` itself**: that module's resolver returns a single
+  `CombatUpdate` for the defender only and never has both real `EntityState` objects in scope together, so it structurally cannot write
+  both sides' `OpponentModel` at once; the two action handlers build both `EntityUpdate`s from that same `CombatUpdate`. Limit:
+  opportunity, group and area blows teach nothing.
 - **Gated on `ENABLE_COMBAT_ENGAGEMENT`, same as the passive-observation writes in
   `CombatEngagementPhase.apply()`** — deliberate, not an oversight: the flag stays the single real
   on/off switch for the whole feature. Without this gate, opponent memory would start accumulating

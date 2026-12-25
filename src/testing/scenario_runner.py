@@ -74,7 +74,7 @@ class ScenarioRunner:
 
             # Generate a standard resource node for opportunities
             node = ResourceNodeState(
-                id=101, kind="node_wood", position=(1.0, 1.0), yields_item="wood_log",
+                id=101, kind="node_wood", position=(1.0, 1.0), yields_item="wood",
                 remaining_charges=5, max_charges=5, required_ticks=10
             )
 

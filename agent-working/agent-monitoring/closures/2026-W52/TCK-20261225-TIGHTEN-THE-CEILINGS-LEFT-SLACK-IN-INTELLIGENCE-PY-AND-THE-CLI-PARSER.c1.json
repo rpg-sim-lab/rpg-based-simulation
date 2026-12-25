@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0fc9a4713e979cd248f00610ee9f2f4ae9a60aed",
+  "close_ts": "2026-12-25T05:47:58Z",
+  "closure_id": "TCK-20261225-TIGHTEN-THE-CEILINGS-LEFT-SLACK-IN-INTELLIGENCE-PY-AND-THE-CLI-PARSER#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-TIGHTEN-THE-CEILINGS-LEFT-SLACK-IN-INTELLIGENCE-PY-AND-THE-CLI-PARSER",
+    "claude-TCK-20261225-TIGHTEN-THE-CEILINGS-LEFT-SLACK-IN-INTELLIGENCE-PY-AND-THE-CLI-PARSER-1798177672253"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-TIGHTEN-THE-CEILINGS-LEFT-SLACK-IN-INTELLIGENCE-PY-AND-THE-CLI-PARSER",
+  "tier": "hotfix",
+  "writer": "hand"
+}

@@ -33,7 +33,7 @@ def create_base_valid_spec() -> dict:
             {"id": "horde", "count": 2, "role": "monster", "faction": "monsters", "spawn_region": "wilds"}
         ],
         "resources": [
-            {"id": "ore_node", "resource_type": "ore", "count": 5, "region": "wilds"}
+            {"id": "ore_node", "resource_type": "iron_ore", "count": 5, "region": "wilds"}
         ],
         "buildings": [
             {"id": "tavern", "type": "inn", "region": "town_square"}
@@ -74,7 +74,7 @@ def test_compiler_minimal_world():
     # Check resources
     assert len(state.resource_nodes) == 1
     node = list(state.resource_nodes.values())[0]
-    assert node.kind == "ore"
+    assert node.kind == "iron_ore"
     assert node.remaining_charges == 5
     
     # Check buildings
@@ -621,7 +621,7 @@ def test_compiler_resource_node_explicit_zero_regen():
     """regen_rate: 0 in spec produces a static (non-regenerating) node."""
     data = create_base_valid_spec()
     data["resources"] = [
-        {"id": "static_ore", "resource_type": "ore", "count": 3, "region": "wilds", "regen_rate": 0}
+        {"id": "static_ore", "resource_type": "iron_ore", "count": 3, "region": "wilds", "regen_rate": 0}
     ]
     spec = WorldSpec.model_validate(data)
     state, _ = WorldCompiler.compile(spec, seed=42)
@@ -661,7 +661,7 @@ def test_quest_location_tag_matches_region_explicit_tag():
         {"id": "spider_group", "count": 3, "role": "monster", "faction": "monsters", "spawn_region": "old_mine"}
     ]
     data["resources"] = [
-        {"id": "iron_vein", "resource_type": "ore", "count": 5, "region": "old_mine"}
+        {"id": "iron_vein", "resource_type": "iron_ore", "count": 5, "region": "old_mine"}
     ]
     data["buildings"] = []
     data["factions"] = [{"id": "monsters", "type": "hostile"}]

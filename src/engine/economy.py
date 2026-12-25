@@ -8,7 +8,7 @@ from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolve
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
 from src.core.state import IntentResult, ItemStack
-from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate
+from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, XpCredit
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
@@ -36,6 +36,14 @@ class _WorldRecords:
         replaced, never mutated in place. `entities` is shared too, because no transfer writes it."""
         written = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "entities"}
         return replace(self, **{name: type(v)(v) for name, v in written.items()})
+
+
+def _note_xp_credit(ent_upd: EntityUpdate, result: Any, intent: ResourceTransferIntent) -> EntityUpdate:
+    """Notes on ``ent_upd`` the XP an accepted transfer gave (``xp_credits``), for observers: the transfer itself is cleared once resolved."""
+    xp = (result.identity_update.evolution_points_delta if result.identity_update else 0) + (result.reward_update.xp_gain if result.reward_update else 0)
+    if not xp and not intent.xp_grant:
+        return ent_upd
+    return replace(ent_upd, xp_credits=ent_upd.xp_credits + (XpCredit(amount=xp, source_kind=intent.source_kind, grant=intent.xp_grant),))
 
 
 class ResourceTransactionSystem:
@@ -133,7 +141,7 @@ class ResourceTransactionSystem:
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, result)
+                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -193,7 +201,7 @@ class ResourceTransactionSystem:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, res)
+                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
