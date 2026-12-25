@@ -140,6 +140,8 @@ Searched for the same pattern (a Kernel without `run_id`, then a read of a hard-
 - Ruled out: `src/api/routes/decisions.py` reads `data/runs`; its tests patch those symbols. The Kernel's own recorders and the SimQ wiring get the folder from the artifact repository. The sweeper, mining and lab paths pass explicit run ids. `calibrate_simq.py`'s own runs pass a run id.
 - Ruled out: the tests with a `data/runs` literal that build a default-id Kernel do not read that folder (`test_run_artifact_flow.py`) or test the redirect on purpose (`test_kernel_run_output_stays_out_of_data_runs.py`, `test_default_run_id_cannot_collide.py`).
 
+Proof of the correction (host job at daecf3086, 2026-12-25): the five test files that hold the six CI reds and the redirect tests, slow tests included, 63 passed, 0 failed. Control, the campaign test without its marker: failed as intended, no event of the episode's run was merged (the merged lines carried only `unknown_run`). Code-health check on the merge with main 108685e7c (cb195e095): passed; the only new or worse rows are four report-only duplicate-block findings in `src/observability`.
+
 ## Files Changed
 tests/conftest.py; tests/unit/engine/test_default_run_id_cannot_collide.py; tests/unit/engine/test_kernel_feature_flags_propagation.py; tests/unit/engine/test_kernel_run_output_stays_out_of_data_runs.py; tools/entity_lifecycle_score.py; tests/integration/tools/test_calibrate_simq_campaign_mode.py; tests/unit/perf/test_profile_tick_contract.py
 
