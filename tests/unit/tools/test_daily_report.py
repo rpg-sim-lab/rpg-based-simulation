@@ -207,6 +207,20 @@ def test_a_missing_world_is_a_hard_item():
     assert "did not run or crashed" in written(batch(cell(), gone), batch(cell(), run=0))
 
 
+def test_a_seat_explanation_refuses_an_invented_number_and_accepts_a_right_one():
+    body = _report(1)["body"]
+    with pytest.raises(ValueError, match="977"):
+        post.explain(body, 1, "Fighting went up to 977.")
+    said = post.explain(body, 1, "Fighting went from 10 to 40 (TCK-20261226-LOOK) in generated_frontier_3_42 @all")
+    assert "**Explanation (by a seat):** Fighting went from 10 to 40" in said and "@" not in said.split("by a seat):**")[1].splitlines()[0]
+    assert post.answers([_comment(1, post.BOT, said), _comment(2, post.OWNER, "1 watch")])["deaths:COMBAT:up"]["word"] == "watch"
+    changed = []
+    post.post([_comment(9, post.BOT, said)], 5, body, None, lambda i, b: changed.append(b))
+    assert "Explanation (by a seat)" in changed[0] and "not explained yet" not in changed[0]
+    with pytest.raises(ValueError, match="takes no explanation"):
+        post.explain(body, 2, "no such item")
+
+
 def test_only_the_posting_job_may_write_to_issues():
     jobs = yaml.safe_load((Path(__file__).resolve().parents[3] / ".github/workflows/nightly-batch.yml").read_text(encoding="utf-8"))["jobs"]
     writers = [name for name, job in jobs.items() if "write" in job.get("permissions", {}).values()]

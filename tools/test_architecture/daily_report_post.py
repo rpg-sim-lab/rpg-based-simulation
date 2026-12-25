@@ -2,6 +2,7 @@
 
 The posting job runs this and nothing from a pull request: it gets the report as a file and hands it to GitHub as a file, never through a shell line.
 ``post --repo R --issue N --run-id ID --body FILE`` writes one comment per run (a second attempt changes it).
+``explain --repo R --issue N --run-id ID --item N --text-file F`` puts a seat's explanation into that comment (never the workflow).
 ``outage --kind failed|skipped --run-id ID --date D --out FILE`` writes the text for a run that left no batch.
 """
 from __future__ import annotations
@@ -16,12 +17,17 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 from tools.test_architecture.daily_report_pick import MIN_CHANGE, MIN_SHARE
-from tools.test_architecture.daily_report_text import COMMENT_LIMIT, MARKER
+from tools.test_architecture.daily_report_text import COMMENT_LIMIT, MARKER, harmless
 
 BOT = "github-actions[bot]"
 OWNER = "ttnhan18062000"
 _ANSWER = re.compile(r"^([1-9]) (fine|watch|investigate)$")
 _TICKET = re.compile(r"\bticket (\S+) (TCK-[0-9]{8}-[A-Z0-9-]+)")  # how a seat records the ticket for an item asked to be investigated
+NOT_EXPLAINED = "- **Explanation:** not explained yet"
+EXPLANATION_LIMIT = 800
+_HEAD = re.compile(r"^## \S+ (\d)\. ")
+_NUMBER = re.compile(r"(?<![A-Za-z_0-9])[0-9]+")  # the digits of a world name such as generated_frontier_3_42 are not numbers
+_TICKET_ID = re.compile(r"TCK-[0-9]{8}-[A-Z0-9-]+")
 _NUMBERS = re.compile(r"```json\n(\{.*\})\n```")
 _TITLE = re.compile(r"^# Daily world review: (\d{4}-\d{2}-\d{2})", re.MULTILINE)
 OUTAGES = {"failed": "**The run failed, so there is no report today.** Open the run for the step that failed.",
@@ -113,10 +119,67 @@ def post(comments: Sequence[Mapping[str, Any]], run_id: Any, body: str, create: 
     text = with_run_mark(body, run_id)
     same = [c for c in reports(comments) if run_mark(run_id) in c["body"]]
     if same:
-        update(same[-1]["id"], text)
+        update(same[-1]["id"], keep_explanations(same[-1]["body"], text))
         return "updated"
     create(text)
     return "created"
+
+
+def _blocks(body: str) -> Dict[str, str]:
+    """item id -> its Explanation line, for the items that have one."""
+    ids = {i["n"]: i["id"] for i in (numbers_of(body) or {}).get("items", [])}
+    found, number = {}, None
+    for line in body.splitlines():
+        head = _HEAD.match(line)
+        if head:
+            number = int(head.group(1))
+        elif line.startswith("- **Explanation") and number in ids:
+            found[ids[number]] = line
+    return found
+
+
+def _put(body: str, item_id: str, explanation: str) -> str:
+    numbers = {i["id"]: i["n"] for i in (numbers_of(body) or {}).get("items", [])}
+    lines, number = body.split("\n"), None
+    for at, line in enumerate(lines):
+        head = _HEAD.match(line)
+        if head:
+            number = int(head.group(1))
+        elif line.startswith("- **Explanation") and number is not None and number == numbers.get(item_id):
+            lines[at] = explanation
+    return "\n".join(lines)
+
+
+def keep_explanations(old: str, new: str) -> str:
+    """A second attempt of a run writes its report again; what a seat explained stays with the same item."""
+    for item_id, line in _blocks(old).items():
+        if line != NOT_EXPLAINED:
+            new = _put(new, item_id, line)
+    return fit(new)
+
+
+def _known_numbers(body: str, batch: Optional[Path]) -> set:
+    """Every number the report holds, the totals of its stored counts, and with ``batch`` every number of its summary and cause records."""
+    texts = [body]
+    numbers = numbers_of(body) or {}
+    texts += [str(sum(column)) for column in zip(*numbers.get("cells", {}).values())]
+    for path in sorted(batch.glob("**/*")) if batch else []:
+        if path.name == "summary.json" or path.name.startswith("cause_record_"):
+            texts.append(path.read_text(encoding="utf-8"))
+    return {found for text in texts for found in _NUMBER.findall(text)}
+
+
+def explain(body: str, item: int, said: str, batch: Optional[Path] = None) -> str:
+    """The report with a seat's explanation at one item. Refused: an item the report does not have, an item that asks for none, and any number
+    that is not in the data of that batch (ticket ids aside)."""
+    ids = {i["n"]: i["id"] for i in (numbers_of(body) or {}).get("items", [])}
+    if ids.get(item) not in _blocks(body):
+        raise ValueError(f"item {item} of this report takes no explanation")
+    said = harmless(said, EXPLANATION_LIMIT)
+    unknown = sorted(set(_NUMBER.findall(_TICKET_ID.sub(" ", said))) - _known_numbers(body, batch), key=int)
+    if unknown:
+        raise ValueError(f"not in the data of this batch: {', '.join(unknown)}")
+    return fit(_put(body, ids[item], f"- **Explanation (by a seat):** {said}"))
 
 
 class Gh:
@@ -152,11 +215,27 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p.add_argument("--run-id", required=True, type=int); p.add_argument("--body", required=True, type=Path)
     o = sub.add_parser("outage"); o.add_argument("--kind", required=True, choices=sorted(OUTAGES)); o.add_argument("--run-id", required=True, type=int)
     o.add_argument("--date", required=True); o.add_argument("--repo", required=True); o.add_argument("--out", required=True, type=Path)
+    e = sub.add_parser("explain"); e.add_argument("--repo", required=True); e.add_argument("--issue", required=True, type=int)
+    e.add_argument("--run-id", required=True, type=int); e.add_argument("--item", required=True, type=int); e.add_argument("--text-file", required=True, type=Path)
+    e.add_argument("--batch", type=Path); e.add_argument("--out", type=Path, help="write the new text here and change nothing on the issue")
     args = parser.parse_args(argv)
     if args.cmd == "outage":
         args.out.write_text(outage_text(args.kind, args.run_id, args.date, args.repo), encoding="utf-8")
         return 0
     client = Gh(args.repo, args.issue)
+    if args.cmd == "explain":
+        found = [c for c in reports(client.comments()) if run_mark(args.run_id) in c["body"]]
+        if not found:
+            raise SystemExit(f"no report of run {args.run_id} on issue {args.issue}")
+        try:
+            body = explain(found[-1]["body"].replace("\r\n", "\n"), args.item, args.text_file.read_text(encoding="utf-8"), args.batch)
+        except ValueError as refused:
+            raise SystemExit(f"refused: {refused}")
+        if args.out:
+            args.out.write_text(body, encoding="utf-8")
+        else:
+            client.update(found[-1]["id"], body)
+        return 0
     print(post(client.comments(), args.run_id, args.body.read_text(encoding="utf-8"), client.create, client.update))
     return 0
 

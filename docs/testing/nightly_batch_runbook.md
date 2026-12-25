@@ -117,6 +117,11 @@ Seats never answer an item: they post from the same account. Every comment a sea
 read as an answer. A seat that filed the ticket (through rpg-planner) writes a comment with `ticket <item id> <TCK-id>`; the id is in the folded
 block of the report.
 
+**Explanations** are a seat's addition; the report is complete without them and says "not explained yet". Write the why, the related merges
+and your confidence to a file and run `python -m tools.test_architecture.daily_report_post explain --repo <owner/repo> --issue 1355 --run-id <run>
+--item <n> --text-file <file>` (`--out <file>` shows the result and changes nothing; `--batch <dir>` of downloaded artifacts allows numbers from
+the summary and the cause records). It refuses a number that is not in the data of that batch.
+
 **No comment appeared:** open the run. A run that failed or was skipped posts a comment that says so. If the posting job itself failed, the text
 is in the run summary and in the artifact `nightly-batch-daily-report` (kept 30 days); run that job again. The next report names the days that
 have none.

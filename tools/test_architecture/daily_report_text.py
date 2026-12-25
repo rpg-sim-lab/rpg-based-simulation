@@ -164,11 +164,11 @@ def moved_line(misses: Sequence[Sequence[Any]]) -> str:
     return f"Moved, but not enough to count: {'; '.join(said)}."
 
 
-def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]], merges: Sequence[Mapping[str, Any]] = ()) -> Dict[str, Any]:
     """What the next reports need once the files have expired: the counts of every run, and the items with their values."""
     side = picker.cells(summary)
     rows = {f"{world}:{seed}": [picker.totals(side, [(world, seed)]).get(name, 0) for name in COLUMNS] for world, seed in sorted(side)}
-    return {"run": summary["run_id"], "sha": summary["sha"], "cols": list(COLUMNS), "cells": rows,
+    return {"run": summary["run_id"], "sha": summary["sha"], "prs": [m["pr"] for m in merges if m.get("pr")], "cols": list(COLUMNS), "cells": rows,
             "items": [{"n": n, "id": i["id"], "value": i.get("now")} for n, i in enumerate(items, 1)]}
 
 
@@ -202,7 +202,7 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
         lines += ["", "## Hard checks", "No crash, no people eating people, no broken hard rule, same result under both hash seeds."
                   if summary.get("hash_pair") else "No crash, no people eating people, no broken hard rule. The hash-seed pair was not read."]
     lines += ["", "<details><summary>Key numbers</summary>", "",
-              "Each run's six numbers, in order: deaths from fighting, defeat, hazards, starvation; townspeople left; townspeople at the start.", "", "```json", json.dumps(key_numbers(summary, items), sort_keys=True, separators=(",", ":")), "```", "</details>", ""]
+              "Each run's six numbers, in order: deaths from fighting, defeat, hazards, starvation; townspeople left; townspeople at the start.", "", "```json", json.dumps(key_numbers(summary, items, merges), sort_keys=True, separators=(",", ":")), "```", "</details>", ""]
     return "\n".join(lines)
 
 
