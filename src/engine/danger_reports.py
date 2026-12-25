@@ -24,7 +24,9 @@ from src.core.cognition_write import read_through_cognition
 from src.core.combat_constants import WITNESSED_COMBAT_RADIUS
 from src.core.danger_report_objective import is_report_objective, report_target_id
 from src.core.lodging_rules import is_lodged
+from src.core.movement_modes import MovementMode
 from src.core.species import species_of
+from src.core.strategic import ObjectiveKind
 from src.core.updates import EntityUpdate, TaskUpdate
 from src.domains.combat_engagement.real_combat import real_combat_pairs
 from src.engine.behavior_consumers import (
@@ -32,10 +34,11 @@ from src.engine.behavior_consumers import (
     get_kind_properties,
     get_perception_gate,
 )
-from src.engine.body_verdicts import perceives, source_identity
+from src.engine.body_verdicts import is_wild_creature, perceives, source_identity
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.perceived_neighbours import perceived_hostiles
 from src.engine.power_judgement import judge_power
+from src.engine.side_defence import attacked_my_side, on_own_side
 from src.engine.sleep_debt import is_asleep
 from src.engine.tile_distance import manhattan_tile_distance
 
@@ -123,8 +126,6 @@ def _attackers(victim_id: int, combat: "CombatUpdate", attacker_id: int) -> Tupl
 
 def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tuple[DangerReport, ...], attacks: Sequence[_Attack], ends: Dict[str, int]) -> Tuple[DangerReport, ...]:
     settings = danger_settings()
-    step = _answering_step(holder)
-    answered = None if step is None else step.target
     reports: List[DangerReport] = []
     for report in held:
         cause = _end_cause(state, holder, report, settings)
@@ -135,17 +136,49 @@ def _reports_after(state: "AuthoritativeState", holder: "EntityState", held: Tup
     for attack in attacks:
         incoming = _learnt(state, holder, attack)
         if incoming is not None:
-            _merge(reports, incoming, settings, ends, answered)
+            _merge(reports, incoming, settings, ends, holder)
     return tuple(reports)
 
 
-def _answering_step(holder: "EntityState") -> Optional["ObjectiveState"]:
-    """The report step the holder's current project is on, or None when it answers no report now."""
+def _current_step(holder: "EntityState") -> Optional[Tuple["ProjectState", "ObjectiveState"]]:
+    """The holder's current project and the step it is on, or None."""
     project = holder.strategic.projects.get(holder.strategic.current_project_id or "")
     if project is None:
         return None
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
-    return objective if objective is not None and is_report_objective(project, objective) else None
+    return None if objective is None else (project, objective)
+
+
+def _answering_step(holder: "EntityState") -> Optional["ObjectiveState"]:
+    """The report step the holder's current project is on, or None when it answers no report now."""
+    step = _current_step(holder)
+    return step[1] if step is not None and is_report_objective(*step) else None
+
+
+def _acted_on(reports: Sequence[DangerReport], holder: "EntityState") -> Optional[DangerReport]:
+    """The one report ``holder`` acts on: the one it walks to answer, else the newest that names the body it is fighting. One at most, so another can always be dropped."""
+    current = _current_step(holder)
+    step = None if current is None else current[1]
+    answered = [] if step is None else [r for r in reports if report_target_id(r) == step.target]
+    fought = _fought_body(holder, step)
+    named = [] if fought is None else [r for r in reports if r.source_id == fought]
+    return max(answered or named, key=_age_key, default=None)
+
+
+def _fought_body(holder: "EntityState", step: Optional["ObjectiveState"]) -> Optional[int]:
+    """The body ``holder`` is fighting: the target of its step to defeat, else of a task that is a blow or a chase, because a fight often runs without a project. A task that guards,
+    watches or flees a body names it too, and is no fight with it."""
+    if step is not None and step.kind == ObjectiveKind.DEFEAT_ENEMY and step.target_entity_id is not None:
+        return step.target_entity_id
+    task = holder.task
+    strikes = task.work_kind == "ENTITY_ACT" and task.payload.get("action") in ("ATTACK", "SKILL")
+    chases = task.work_kind == "ENTITY_MOVE" and holder.navigation.movement_mode in (MovementMode.PURSUE, MovementMode.INTERCEPT)
+    return task.payload.get("target_id") if strikes or chases else None
+
+
+def _age_key(report: DangerReport) -> Tuple[int, int, int, int]:
+    """Oldest news first; the ids make the order total."""
+    return report.last_tick, report.first_tick, report.affected_id, -1 if report.source_id is None else report.source_id
 
 
 def _end_cause(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> Optional[str]:
@@ -163,8 +196,12 @@ def _end_cause(state: "AuthoritativeState", holder: "EntityState", report: Dange
 
 
 def _hostile_source_in_view(state: "AuthoritativeState", holder: "EntityState", report: DangerReport) -> bool:
-    """True when the shared perceived-hostile list holds the report's source, or any hostile at all while the source is unknown."""
-    return any(report.source_id in (None, hostile.id) for hostile in perceived_hostiles(holder, state))
+    """True when the shared perceived-hostile list holds the report's source, or any hostile at all while the source is unknown; or when the holder perceives the source and may
+    fight it for its own side (a wild creature its faction is at peace with is on no hostile list)."""
+    if any(report.source_id in (None, hostile.id) for hostile in perceived_hostiles(holder, state)):
+        return True
+    source = state.entities.get(report.source_id) if report.source_id is not None else None
+    return source is not None and attacked_my_side(holder, source, state.entities) and perceives(holder, source, night=is_night(state.world_time), tick=state.tick)
 
 
 def _learnt(state: "AuthoritativeState", holder: "EntityState", attack: _Attack) -> Optional[DangerReport]:
@@ -215,8 +252,8 @@ def _match(reports: Sequence[DangerReport], incoming: DangerReport, radius: int)
     return None
 
 
-def _merge(reports: List[DangerReport], incoming: DangerReport, settings: DangerSettings, ends: Dict[str, int], answered: Optional[str]) -> None:
-    """Fold ``incoming`` into ``reports`` (in place), evicting the oldest ``last_tick`` over the bound, never the report ``answered`` stands for."""
+def _merge(reports: List[DangerReport], incoming: DangerReport, settings: DangerSettings, ends: Dict[str, int], holder: "EntityState") -> None:
+    """Fold ``incoming`` into ``reports`` (in place), evicting the oldest ``last_tick`` over the bound, never the report ``holder`` acts on."""
     index = _match(reports, incoming, settings.report_merge_radius_tiles)
     if index is None:
         reports.append(incoming)
@@ -226,8 +263,8 @@ def _merge(reports: List[DangerReport], incoming: DangerReport, settings: Danger
         source_id = held.source_id if incoming.source_id is None else incoming.source_id
         reports[index] = replace(held, place=incoming.place, last_tick=incoming.last_tick, sense=sense, source_id=source_id)
     while len(reports) > settings.danger_reports_max:
-        droppable = [r for r in reports if report_target_id(r) != answered]
-        reports.remove(min(droppable, key=lambda r: (r.last_tick, r.first_tick, r.affected_id, -1 if r.source_id is None else r.source_id)))
+        kept = _acted_on(reports, holder)
+        reports.remove(min((r for r in reports if r is not kept), key=_age_key))
         ends["evicted"] = ends.get("evicted", 0) + 1
 
 
@@ -259,14 +296,20 @@ def _relation(holder: "EntityState", other: Optional["EntityState"], at: Tuple[f
 
 def _victim_relation(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> Tuple[float, bool, bool]:
     victim = state.entities.get(report.affected_id)
+    if victim is None or not on_own_side(holder, victim):
+        return 0.0, False, False
     return _relation(holder, victim, report.place, settings)
 
 
 def _against_attacker(state: "AuthoritativeState", holder: "EntityState", report: DangerReport, settings: DangerSettings) -> bool:
-    """True when the report names no attacker, or one the holder is hostile to. It can only remove an answer. The attacker is placed where the report says."""
+    """True when the report names no attacker, one the holder is hostile to, or, when either is a wild creature, one that attacked the holder's own side. It can only remove an answer.
+    The attacker is placed where the report says."""
     if report.source_id is None:
         return True
-    return _relation(holder, state.entities.get(report.source_id), report.place, settings)[2]
+    attacker = state.entities.get(report.source_id)
+    if attacker is not None and (is_wild_creature(holder) or is_wild_creature(attacker)):
+        return attacked_my_side(holder, attacker, state.entities)
+    return _relation(holder, attacker, report.place, settings)[2]
 
 
 def _closeness(holder: "EntityState", report: DangerReport, settings: DangerSettings) -> float:
@@ -285,7 +328,7 @@ def _can_win(state: "AuthoritativeState", holder: "EntityState", report: DangerR
 def reported_dangers(entity: "EntityState", state: "AuthoritativeState") -> Tuple[ReportedDanger, ...]:
     """The held reports the subject would answer at all, with the factor of each (weight x closeness x relation to the victim x can-win, every one in [0, 1]).
 
-    A report whose known attacker the subject is not hostile to gets no answer."""
+    A report whose known attacker the subject may not fight gets no answer (``_against_attacker``)."""
     reports = entity.cognition.memory.dangers
     weight = _defend_weight(entity) if reports else 0.0
     if weight <= 0.0:
