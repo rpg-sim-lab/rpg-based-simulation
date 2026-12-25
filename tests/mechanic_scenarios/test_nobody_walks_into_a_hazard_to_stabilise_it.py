@@ -103,7 +103,11 @@ def _watch(scene: Scene, state: AuthoritativeState, ticks: int = TICKS) -> list[
         target = body.navigation.target
         return tuple(body.navigation.position), None if project is None else project.kind, None if target is None else tuple(target)
 
-    return list(run_scenario(state, ticks=ticks, observe=lambda _: None, trace=read).trace)
+    trace = list(run_scenario(state, ticks=ticks, observe=lambda _: None, trace=read).trace)
+    who = species_of(scene.state.entities[scene.body_id])
+    for tick, (tile, kind, target) in enumerate(trace):
+        print(f"TRACE {who} tick={tick} tile={tile} goal={getattr(kind, 'value', kind)} target={target}")  # shown with -s
+    return trace
 
 
 def _assert_no_walk_to_the_centre(scene: Scene, trace: list[Any]) -> None:
