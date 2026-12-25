@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: frontend
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY
-phase: open
+phase: done
 date: 2026-12-24
 tags: [live-map, rendering, reporting]
 ---
@@ -15,7 +15,7 @@ tags: [live-map, rendering, reporting]
 A review page plays back a completed run, for the whole world or for one body
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -100,9 +100,18 @@ Take the drawing out into plain functions, then add one small page that plays th
 Revert the PR. The page is dev-only; the live map goes back to its own copy.
 
 ## Implementation Notes
+- Shared drawing is `frontend/src/lib/scene/` (`draw.ts` for terrain, objects, bodies; `overlay.ts` for trail, target line and signs); the live map calls `draw.ts`.
+- The page and the text reader are held to one fixture of expected timelines. One independent review: 8 findings, fixed except the memory use on a file near the size cap, which is written as a limit in `docs/observability/review_record.md`.
 
 ## Test Summary
+- Result: final head: frontend 401 tests, build, lint, mypy gate, code health, import contracts pass; 16,269 pytest passed in five groups, 3 local failures, 2 of which pass alone. 5,000-tick run of 74 bodies: 10 min 57 s, record 3.7 MB, page opens it in 0.3-0.4 s, playback keeps up at 100 ticks/s.
+- Known gap: tests/tools/test_delivery_cost_measurement.py::test_bash_command_mix_own_tests_unaffected fails locally: its nested pytest run hits its time limit, alone too, as it did on the #1357 branch without these files.
+- Known gap: both readers load the whole file; a record near the 200 MB cap is too big (a 209 MB synthetic one took 13 s and 2.3 GB of heap to parse under node). Limit written in docs/observability/review_record.md.
 
 ## Files Changed
+- frontend/src/lib/scene/, frontend/src/lib/reviewRecord/, frontend/src/review/, frontend/review.html, frontend/src/hooks/useCanvas.ts
+- frontend/playwright.review.config.ts, frontend/review-capture/review.stills.ts, Makefile (review-page)
+- frontend/src/test/, frontend/src/visualAssets/__tests__/pilotScene.test.ts, docs/observability/review_record.md
 
 ## Completion Summary
+A dev-only page (make review-page) plays back a finished run's review record, for the whole world or for one body, with gaps shown as gaps; the live map now draws through the same shared functions and looks the same.
