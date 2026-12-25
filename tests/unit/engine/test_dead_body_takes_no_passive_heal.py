@@ -131,9 +131,10 @@ def test_a_bare_hp_delta_on_a_living_body_leaves_it_alive():
     assert state.entities[1].combat.hp == 2 and state.entities[1].combat.alive is True
 
 
-def test_an_explicit_alive_set_false_stays_dead_and_true_is_the_callers_claim():
-    assert _run(_state(_dead(1, 1)), 1, first=_hp_update(1, alive_set=False)).entities[1].combat.alive is False
-    assert _run(_state(_dead(1, 1)), 1, first=_hp_update(1, alive_set=True)).entities[1].combat.alive is True
+@pytest.mark.parametrize("claim", [False, True])
+def test_no_alive_claim_brings_a_dead_body_back(claim):
+    """`alive_set` says what one writer's own loss left. A later resurrection feature needs its own declared path and must not use this flag."""
+    assert _run(_state(_dead(1, 1)), 1, first=_hp_update(1, alive_set=claim)).entities[1].combat.alive is False
 
 
 def test_a_bare_hp_delta_that_zeroes_a_living_body_still_kills_it():
@@ -200,9 +201,8 @@ def test_the_same_tick_control_a_living_body_gets_the_passive_heal_and_the_updat
     assert state.entities[2].combat.hp == 5 and state.entities[2].combat.alive is True
 
 
-# OLD_AGE is excluded from the law: resolve_lifecycle deactivates an old-age body and records its death but never writes combat.alive, so a record with alive True
-# is the ORDINARY old-age state (a separate post-M1 finding, TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE); every other cause with alive True is flagged.
-def test_an_old_age_death_through_the_pipeline_is_not_flagged():
+# Every cause with a record and alive True is flagged, old age included (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE).
+def test_an_old_age_death_through_the_pipeline_leaves_a_body_that_reads_dead():
     from src.systems.lifecycle import LifecycleSystem
 
     b = _body(1, hp=50)
@@ -212,20 +212,15 @@ def test_an_old_age_death_through_the_pipeline_is_not_flagged():
     after = ApplyPath.apply_generation(state, refined, state.tick + 1, state.tick + 1)
     body = after.entities[1]
     assert body.lifecycle.death_record is not None and body.lifecycle.death_record.cause == DeathCause.OLD_AGE
-    assert body.combat.alive is True and body.lifecycle.active is False   # the ordinary old-age state this law must not call a violation
+    assert (body.combat.alive, body.combat.hp, body.lifecycle.active) == (False, 0, False)
     assert _law(after, 1) == []
 
 
-@pytest.mark.parametrize("cause", [DeathCause.COMBAT, DeathCause.DEFEAT, DeathCause.HAZARD, DeathCause.STARVATION, DeathCause.SLEEP_DEPRIVATION])
-def test_every_other_cause_with_a_record_and_alive_true_is_flagged(cause):
+@pytest.mark.parametrize("cause", [DeathCause.COMBAT, DeathCause.DEFEAT, DeathCause.HAZARD, DeathCause.STARVATION, DeathCause.SLEEP_DEPRIVATION, DeathCause.OLD_AGE])
+def test_every_cause_with_a_record_and_alive_true_is_flagged(cause):
     bad = _dead(1, 2, cause=cause)
     bad = replace(bad, combat=replace(bad.combat, alive=True))
     assert [v.entity_id for v in _law(_state(bad), 1)] == [1]
-
-
-def test_an_old_age_record_reading_alive_is_the_only_cause_the_law_skips():
-    skipped = [c for c in DeathCause if not _law(_state(replace(_dead(1, 2, cause=c), combat=replace(_dead(1, 2, cause=c).combat, alive=True))), 1)]
-    assert skipped == [DeathCause.OLD_AGE]
 
 
 # The passive health step is one helper (apply._passive_health_step): for a living body its calls are those of the inline code it was lifted from.

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d1641d699d4b3b5d3f3bb6415ffe5cb871cad988",
+  "close_ts": "2026-12-25T01:20:29Z",
+  "closure_id": "TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT",
+    "claude-TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT-1798161627689"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "256e3b2d-4060-4394-91ab-9e3533656b70": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "256e3b2d-4060-4394-91ab-9e3533656b70"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-HEAL-ON-THE-TICK-A-BODY-DIES-LEAVES-IT-DEAD-WITH-HEALTH-LEFT",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -1,0 +1,41 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3f40724c9e326aa19eb4c478e6e701871ac48c88",
+  "close_ts": "2026-12-25T02:05:02Z",
+  "closure_id": "TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-56883928ff834ed4",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-5a2299e17cbe46e7",
+      "outcome": null,
+      "verdict": "FAIL"
+    },
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-ce8a3123fbe1438e",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE",
+    "claude-TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE-1798164300054"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "99d961a5-debb-4624-a912-6afe849e7d58": "rpg-implementer-ubuntu-2"
+  },
+  "session_ids": [
+    "99d961a5-debb-4624-a912-6afe849e7d58"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE",
+  "tier": "standard",
+  "writer": "hand"
+}

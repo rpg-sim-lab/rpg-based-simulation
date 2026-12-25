@@ -23,6 +23,15 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 *   **Minimum Damage**: Every successful hit deals at least **1 damage**, regardless of Defense.
 *   **Rounding**: Damage is always cast to an integer (`int`) after calculations.
 
+### Skill Blows
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in.
+
+*   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
+*   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).
+*   **Magical, elemental and hybrid skills** keep their attribute formulas (`Atk + attribute part * skill power`) and then take the same Def.
+
+Limits (interim): magic has no defence of its own yet, so Def reduces it like any blow. Those formulas start from Atk, so a strong body throws a stronger fireball.
+
 ---
 
 ## 2. Tactical Modifiers
@@ -59,7 +68,9 @@ When an entity's HP reaches 0, the resolution system determines the final outcom
 *   **Gold**: no kill creates coin, whether by a single-target attack, a skill, a multi-attack or an area attack (EXCH-02, decision 38; the area attack's `LVL × 5` was deleted by owner #1093 8025134361). The dead body's own coin is looted. No gold term reads a role (`TCK-20261203-KILL-GOLD-STILL-READS-THE-VICTIMS-ROLE`).
 
 ### Death (No Role Is Exempt)
-No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack, e.g. an opportunity attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning. A body that is dead stays dead: the passive branch gives it no natural heal or starvation drain and never rewrites it alive, a bare health change does not read it alive, and a death record (other than an old-age one, which leaves `combat.alive` as it was) with `combat.alive` True is a hard-law violation (`LAW-DEAD-BODY-READS-ALIVE`, `intentional_divergences.md` §2.256).
+No role is exempt from death. When combat takes a defender to 0 HP the outcome is `KILL` (a lethal attack) or terminal `DEFEAT` (a non-lethal attack, e.g. an opportunity attack); both are recorded by the lifecycle phase as real, final deaths (`death_reason` `COMBAT` / `DEFEAT`, `is_permadeath` set). There is no rebirth, no generation counter and no hero-only exemption: the former "Hero's Journey" rebirth law (generations 1-3 reborn, generation 4 permadeath) was an undeclared resurrection and was retired (`TCK-20261001-RETIRE-HERO-REBIRTH-UNDECLARED-RESURRECTION`, `intentional_divergences.md` §2.63). Continuity after a death is carried by new identities through reproduction, heirs and heirlooms, not by the same entity returning. A body that is dead stays dead: the passive branch gives it no natural heal or starvation drain and never rewrites it alive, a bare health change does not read it alive, and a death record with `combat.alive` True is a hard-law violation (`LAW-DEAD-BODY-READS-ALIVE`, `intentional_divergences.md` §2.256).
+
+A death of old age is a death like any other: on the tick the body reaches its maximum age the lifecycle ends its life (0 HP, not alive, `death_record` `OLD_AGE`) and it leaves a corpse with its meat and whatever no heir took. No hit is involved, so there is no damage, kill reward, grudge, danger report or violent effect on the region.
 
 ### A Kill Is Final Within The Tick
 Within one actions pass, actors resolve in ascending id order against a sliding state. A kill resolved earlier in the pass is kept even if the victim has an action of its own queued that tick: the victim takes no turn, its queued action ends, and nothing is recorded as rejected, because nothing was refused. The hp, death, last hit and reward already merged for it stay (`intentional_divergences.md` §2.230, `TCK-20261129-A-KILL-IS-LOST-WHEN-THE-VICTIM-ALSO-ACTS-IN-THE-SAME-TICK`). A living body's action that is refused is still recorded, also when the reason is that its target died earlier in the pass, and it changes only that body's task. Who strikes first (lowest id) is not changed by this rule.
@@ -111,14 +122,14 @@ is_wound = damage > (defender.max_hp * 0.25) and defender.alive
     checks.
 
 ### 5.5 Skill Selection Tie-Break (COMB-264, COMB-265; divergence 2.144)
-Among the ready, in-range, affordable skills the entity picks the highest power. Deterministic tie-break: power, then skill id.
+Only active skills are picked: a passive skill is never a blow, and a body that knows only passives attacks plainly. Among the ready, in-range, affordable active skills the entity picks the highest power. Deterministic tie-break: power, then skill id.
 
 ---
 
 ## 6. Area of Effect (AoE) Logic
 For skills with a `splash_radius`:
 1.  **Primary Target**: Receives 100% of the calculated skill damage.
-2.  **Splash Victims**: All other entities in the radius receive **50%** of the attacker's base ATK as damage.
+2.  **Splash Victims**: All other entities in the radius are struck with **50%** of the attacker's base ATK, reduced by their own Def by the section 1 formula. A splash is not aimed, so no section 2 modifier applies. Limit: the area attack's primary target takes no section 2 modifier either today.
 3.  **Line of Sight**: Splash damage is blocked by solid walls/terrain.
 4.  **Friendly Fire**: A splash victim is hit only if the content catalog calls it hostile to the attacker (`content_semantics.faction.are_entities_hostile`, real distance, `combat_engaged=True`) -- the same test the primary-target Friendly-Fire Law below uses. It is not decided by the four-value legacy `Faction` enum, which collapses content factions (`goblin_warband` and `orc_clan` share `MONSTER_HORDE`): same-bucket enemies are splashed, different-bucket allies and neutrals are not (`TCK-20260919-RAW-LEGACY-FACTION-ENUM-HOSTILITY-SWEEP`).
 
@@ -243,9 +254,9 @@ perceive it. When there is no attack target, a posture and posture target stored
     range they compare it with is one too (divergence 2.270): `LegalityServiceV2.effective_attack_range`
     (range x the weather perception factor of the attacker's region) judged by `in_attack_reach` (melee
     needs distance 1), read by attack legality, pursuit completion and the decision-32 wake, so
-    a pursuer stops exactly when the range allows a swing. Known inherited limit: the factor takes a
-    melee range of 1 below 1, so adjacent melee is out of range in rain, storm and blizzard
-    (`TCK-20261215-ADJACENT-MELEE-IS-OUT-OF-RANGE-IN-BAD-WEATHER`; latent, nothing writes weather). The long-distance flow-field step toward the
+    a pursuer stops exactly when the range allows a swing. Weather never puts an adjacent body out of
+    reach: the factor applies only to reach beyond adjacency, so the effective range never drops below 1
+    for a body whose range is 1 or more. The long-distance flow-field step toward the
     town centre (`NavigationSystem.get_next_step`) is a one-tile step along the flow vector's
     dominant axis (a tie takes the y axis, as the local step does); it used to add a unit vector
     and leave the entity between tiles, where the truncated legality distance and the float

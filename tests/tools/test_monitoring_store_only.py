@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from tools.agent_working_paths import AGENT_MONITORING
-from tools.sessions import context_size
+from tools.sessions import context_size, seat_notes
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(_REPO_ROOT / "tools" / "agent-monitoring"))
@@ -105,6 +105,13 @@ def test_the_precompact_writer_reaches_the_store(clone):
     context_size.append_row("precompact", {"session_id": "s"}, str(clone))
     rows = list((clone / ".git" / store.STORE_DIRNAME / store.ONLY_DIRNAME).glob("*/precompact.jsonl"))
     assert len(rows) == 1 and not list(_data(clone).glob("*/*.precompact.jsonl"))
+
+
+def test_the_check_after_a_compaction_reaches_the_store(clone: Path) -> None:
+    """The second row goes to the host store and not to a git shard."""
+    assert "missing" in seat_notes.compacted_note_line({"session_id": "s", "cwd": str(clone)}, clone, "seat", "none.md")
+    (path,) = (clone / ".git" / store.STORE_DIRNAME / store.ONLY_DIRNAME).glob("*/precompact.jsonl")
+    assert json.loads(path.read_text())["check"] == "after" and not list(_data(clone).glob("*/*.precompact.jsonl"))
 
 
 def test_readers_see_store_rows_once_before_and_after_an_export(clone):

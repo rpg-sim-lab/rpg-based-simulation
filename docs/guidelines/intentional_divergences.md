@@ -4305,3 +4305,11 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Rationale**: **Bug Fix** (rpg-planner rulings 2026-12-23 and 2026-12-24: walking over to start a fight is standing enmity, which has its own row).
 - **Limits**: nothing detects trespass, so an intruder label starts no fight (TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS). A body that answers a report (2.288) whose attacker is a contextual enemy 6 to 10 tiles off waits around the place until the report is forgotten.
 - **Verification**: `tests/mechanic_scenarios/test_a_border_dispute_starts_no_fight_from_a_distance.py`, `tests/unit/world/test_council_people_and_their_relations.py`, `tests/mechanic_scenarios/test_hunting_kill_to_meat.py`.
+
+### 2.294 A Finished Goal Is Followed In The Same Pass (ch04; TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS)
+- **Legacy Behavior**: the goal pass that ended a project cleared it and chose nothing. The body had no goal until its next pass, up to one sweep interval later, and the same body with no finished goal chose one.
+- **New Behavior**: the same pass chooses again, reading the subject and the state with the ending applied. Once per ended goal.
+- **Cost** (frontier_living_world, seed 42, 100 ticks): 11 second choices, mean 1.04 ms, maximum 1.74 ms. State hashes change wherever a goal ends.
+- **Rationale**: **Bug Fix**.
+- **Limits**: an ending written outside the goal pass still waits (TCK-20261225-A-GOAL-ENDED-OUTSIDE-THE-GOAL-PASS-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-THE-NEXT-PASS). A contract's source still scores a copy of its own live objective (TCK-20261224-A-PARTY-FOLLOWER-IS-DRAWN-TO-ITS-LEADERS-FINISHED-OBJECTIVE).
+- **Verification**: `tests/unit/strategic/test_a_finished_goal_is_followed_in_the_same_pass.py`, `tests/mechanic_scenarios/test_a_finished_goal_is_followed_in_the_kernel.py`.

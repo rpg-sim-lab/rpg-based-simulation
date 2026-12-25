@@ -61,6 +61,8 @@ None.
 tools/agent-monitoring/monitoring_store.py, tests/agent_replay/, tests/agent_codex_pilot_executor/, tests/agent_codex_realrepo_pilot_harness/, tests/agent_codex_posttool_adapter/
 
 ## Assumptions / Open Questions
+Owner: agent-working-planner-u24 (agreed with agent-working-planner, 2026-12-24: no implementer free on ubuntu). Starts after the W52 close. rpg-planner owns the test files and agrees to the changes there first.
+
 - The test folders are rpg-owned: rpg-planner's yes of 2026-12-24 covers the flip PR only, so ask again before editing them.
 - A write that bypasses `monitoring_store.py` and names the real store path itself stays unseen. No such writer is known.
 - After the epic's main pieces; not needed for the flip.

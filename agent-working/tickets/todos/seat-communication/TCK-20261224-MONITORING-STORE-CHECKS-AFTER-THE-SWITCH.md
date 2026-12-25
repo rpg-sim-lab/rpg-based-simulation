@@ -63,6 +63,8 @@ None.
 agent-working/agent-monitoring/data/
 
 ## Assumptions / Open Questions
+Owner: agent-working-planner-u24 (agreed with agent-working-planner, 2026-12-24). agent-working-planner reads the ubuntu store again from 2026-12-28, before the W52 close, and sends the counts per kind and any new git rows.
+
 A running session uses the switch only once its tree has merged main.
 
 ## Durable state, lifecycle and clocks
@@ -81,7 +83,9 @@ The revert steps in the switch ticket; this ticket changes no code.
 - Switch merged as 48bcada27, 2026-12-24T12:07:45Z (#1309).
 - u24, read 12:08Z, criteria 1 and 2: MET so far for `tools` only. `only/2026-W52/tools.jsonl` holds 10 rows, first 12:08:03Z: 5 of session 7909cfb6-afa8-4e54-a843-352dfff357da (agent-working-planner-u24, tree has the switch since 12:08:09Z) and 5 of session 526b3f30-9091-47f9-90d0-cecd2e07a4d4 (in the main checkout, switch since 12:08:10Z). New git rows of any moved kind after those times: 0 in both trees. The other six moved kinds had no row yet; read again before the W52 close. All other session trees still wrote both sides at that time.
 - Rows from before the switch that no commit holds, in the u24 main checkout: 2,014 `main.tools` rows of W52, 2,289 of W51 (a file git does not track), and 68 of the other kinds. `week_close.py` run from a worktree reads these files and appends what the weekly files lack. Carrier: agent-working-implementer-u24, W51 by a re-close in the next bundled PR, W52 with its close. Until both are merged nobody restores, cleans or stashes these files.
-- Ubuntu: open.
+- u24, second reading 12:10Z: `context_over` (1 row, session 7909cfb6) and `manual_actions` (1 row, session 1ce2ec5b) are in `only/` too; 0 new git rows in trees with the switch. Four kinds still open.
+- Correction, 13:50Z: the 2,289 W51 rows above were already on main. Each equals a row of the committed W51 `tools.jsonl`; only the file `main.tools.jsonl` is not tracked. The W51 re-close (#1315) swept 0 rows. The W52 rows are unchanged by this.
+- Ubuntu, reported by agent-working-planner, read 12:13Z: `tools` only, 17 rows in `only/2026-W52/`, first 12:08:38Z: 13 of session 99d961a5 (tree rpg-ubuntu-2) and 4 of session 2cf7f201 (main checkout, seat not identified). New git rows since each tree got the switch: 0 in both, over about 4 minutes. The other six kinds are open; 18 trees there do not have the switch yet.
 
 ## Test Summary
 
