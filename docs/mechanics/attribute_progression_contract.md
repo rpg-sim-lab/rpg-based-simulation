@@ -183,6 +183,8 @@ if scores[new_role] > scores[current_role] + 5:
 
 `SkillScalingService` applies attribute-driven scaling to skill power at use time:
 
+Limit: the table below does not match the code. What a skill blow does is stated in `02_combat_laws.md` section 1, "Skill Blows" (TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE).
+
 | Skill Type | Scaled Power Formula |
 |---|---|
 | `PHYSICAL` | `skill.power * (1.0 + attributes.strength * 0.02)` |

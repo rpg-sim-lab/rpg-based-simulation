@@ -335,9 +335,10 @@ class SkillScalingService:
         category: str,
         attributes,
         base_atk: int = 10
-    ) -> int:
+    ) -> float:
         """
-        Physical: base_atk + strength * 0.8 * power
+        The skill's attack before armour; ``CombatResolutionSystem.calculate_damage`` applies the defence.
+        Physical: base_atk * power, unrounded (base_atk already holds strength, so it is not added again)
         Magical:  base_atk + intelligence * 0.9 * power
         Elemental: base_atk + (spirit * 0.5 + intelligence * 0.4) * power
         Hybrid:   base_atk + (strength * 0.4 + intelligence * 0.4) * power
@@ -347,8 +348,8 @@ class SkillScalingService:
         # VERIFIED v2: magical_skill_scaling
         # VERIFIED v2: elemental_skill_scaling
         if category == "PHYSICAL":
-            raw = base_atk + attributes.strength * 0.8 * skill_power
-        elif category == "MAGICAL":
+            return base_atk * skill_power
+        if category == "MAGICAL":
             raw = base_atk + attributes.intelligence * 0.9 * skill_power
         elif category == "ELEMENTAL":
             raw = base_atk + (attributes.spirit * 0.5 + attributes.intelligence * 0.4) * skill_power

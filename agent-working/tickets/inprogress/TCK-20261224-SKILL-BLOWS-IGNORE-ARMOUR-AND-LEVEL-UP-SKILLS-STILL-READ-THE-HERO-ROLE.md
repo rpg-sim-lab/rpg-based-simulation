@@ -15,7 +15,7 @@ tags: [combat, progression]
 Skill blows ignore armour and passives can be picked as attacks, so learning skills by level still reads the hero role
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -81,6 +81,11 @@ Make the blow fair first, then open the grant.
 Revert the PR.
 
 ## Implementation Notes
+PR A (scope 1-3). rpg-planner approved the plan; rpg-designer ruled that the Power Strike text is right (150% attack), moved into PR A by rpg-planner.
+- Skill blows run through `calculate_damage` with the plain blow's tactical modifiers; a physical skill is power x attack, unrounded; magical, elemental and hybrid keep their formulas. Splash takes the victim's defence only.
+- Item 3, `judge_power` unchanged in PR A: it would read skills of another body, which the observer cannot know; counting only one's own makes the sides unequal; the band cuts are set on the current number. PR B must settle it, from what an observer can perceive.
+- Readers of a skill's power or scaled damage outside the resolution: the picker (ranks by power, predicts no damage), `progression/leveling.py` (passive evasion), legality (no damage), frontend ClassHallPanel and InspectPanel (show the multiplier). None predicts a blow; none changed.
+- The area attack's primary target gets no tactical modifier today (`resolve_aoe_attack` calls `calculate_damage` without them). Not changed.
 
 ## Test Summary
 
