@@ -84,12 +84,12 @@ class SkillActions:
              )}
 
         # 5. Resolve
-        skill_dmg = SkillScalingService.calculate_skill_damage(
+        skill_atk = SkillScalingService.calculate_skill_damage(
             skill.power, skill.category.name, entity.attributes, base_atk=entity.combat.atk
         )
         
         combat_up = CombatResolutionSystem.resolve_skill_usage(
-            entity, target, context, skill_dmg
+            entity, target, context, skill_atk
         )
         
         if combat_up.outcome_kind == "REJECTED":
