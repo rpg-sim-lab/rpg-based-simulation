@@ -192,6 +192,15 @@ class LegalityServiceV2:
         return True, ReasonCode.LEGAL
 
     @staticmethod
+    def verify_mover(entity: EntityState, move_speed_mult: float = 1.0) -> Tuple[bool, ReasonCode]:
+        """Whether the body itself may take a step now, whatever tile it steps to: not frozen or stunned, and readiness enough for one step."""
+        if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
+            return False, ReasonCode.ATTACKER_STATUS_BLOCKED
+        if entity.combat.readiness < entity.combat.move_cost / max(0.1, move_speed_mult):
+            return False, ReasonCode.ACTION_EXHAUSTION
+        return True, ReasonCode.LEGAL
+
+    @staticmethod
     def verify_movement_legality(
         entity: EntityState,
         target_pos: Tuple[float, float],
@@ -203,9 +212,10 @@ class LegalityServiceV2:
         Validates if entity has enough readiness for the specific terrain cost of the target tile.
         VERIFIED v2: movement_readiness_gating
         """
-        # 0. Status Check
-        if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
-            return False, ReasonCode.ATTACKER_STATUS_BLOCKED
+        # 0. The mover's own checks: status refuses before occupancy, readiness after it
+        mover_ok, mover_reason = LegalityServiceV2.verify_mover(entity, move_speed_mult)
+        if mover_reason == ReasonCode.ATTACKER_STATUS_BLOCKED:
+            return False, mover_reason
         # 1. Occupancy Check
         ok, reason = LegalityServiceV2.verify_occupancy(target_pos, state_or_context, ignore_entity_id=entity.id)
         if not ok:
@@ -213,10 +223,8 @@ class LegalityServiceV2:
 
         # 2. Readiness cost. The terrain's cost is NOT here (D75): it is time, not a readiness charge. A step onto a tile of cost N takes
         # N ticks (MovementSystem.resolve_move, NavigationComponent.step_ready_tick).
-        readiness_cost = entity.combat.move_cost / max(0.1, move_speed_mult)
-        
-        if entity.combat.readiness < readiness_cost:
-            return False, ReasonCode.ACTION_EXHAUSTION
+        if not mover_ok:
+            return False, mover_reason
             
         return True, ReasonCode.LEGAL
 

@@ -40,7 +40,7 @@ Designer ruling (rpg-designer, 2026-11-14, session message): the ladder is a CON
 4. Parity: the movement_readiness_gating ledger entry (VERIFIED v2 tag at movement.py:258) gets a support_boundary naming rung 3.3 until the fix lands; check Bible 02 / 01 readiness-gating text for an unqualified claim; before/after to the designer. Ledger edits via tools/parity_ledger_writer.py only.
 
 ## Out of Scope
-- wait_count counting readiness refusals as congestion (leave as is).
+- ~~wait_count counting readiness refusals as congestion (leave as is).~~ Replaced by rpg-planner's ruling of 2026-12-25 (relayed by rpg-planner-ubuntu): a refusal for exhaustion or status leaves wait_count unchanged, decided by the mover check. Also ruled in: the yield rung checks the mover, and a free swing follows only a step actually taken. Sizing and the full measurement are replaced by one kernel scenario (#1093 8024911069).
 - HOLD mode lifecycle (TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP).
 - The collapsed sleeper's walk intent (TCK-20261114-A-COLLAPSED-SLEEPER-WALKS-UNDER-A-LIVE-SLEEP-TASK).
 

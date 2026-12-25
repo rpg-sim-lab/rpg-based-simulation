@@ -507,6 +507,7 @@ class MovementSystem:
         success, reason_code = LegalityServiceV2.verify_movement_legality(
             entity, effective_target, state_or_context, move_speed_mult=move_speed_mult
         )
+        may_step = LegalityServiceV2.verify_mover(entity, move_speed_mult)[0]  # a body that may not step does not step and is not counted as blocked
         
         updates: Dict[int, EntityUpdate] = {}
         wait_delta = 0
@@ -529,7 +530,7 @@ class MovementSystem:
                 success = True; reason_code = None
             
             # 3.2 Yielding
-            if not success:
+            if not success and may_step:
                 yield_update = MovementSystem._yield_update(entity, effective_target, state_or_context, current_tick)
                 if yield_update is not None:
                     updates[yield_update.entity_id] = yield_update
@@ -541,15 +542,15 @@ class MovementSystem:
                 neighbors.sort(key=lambda d: LegalityServiceV2.get_manhattan_dist((entity.navigation.position[0]+d[0], entity.navigation.position[1]+d[1]), target_pos))
                 for dx_r, dy_r in neighbors:
                     reroute_tile = (entity.navigation.position[0] + dx_r, entity.navigation.position[1] + dy_r)
-                    r_ok, _ = LegalityServiceV2.verify_occupancy(reroute_tile, state_or_context, ignore_entity_id=entity.id)
+                    r_ok, _ = LegalityServiceV2.verify_movement_legality(entity, reroute_tile, state_or_context, move_speed_mult=move_speed_mult)
                     if r_ok:
                         effective_target = reroute_tile
                         success = True; reason_code = None; break
 
         # 4. Post-Movement Counters & Replan Logic
         if not success:
-            wait_delta = 1
-            if entity.navigation.wait_count >= 5: replan = True
+            wait_delta = int(may_step)
+            if may_step and entity.navigation.wait_count >= 5: replan = True
             effective_target = None
         else:
             # Oscillation Detection
