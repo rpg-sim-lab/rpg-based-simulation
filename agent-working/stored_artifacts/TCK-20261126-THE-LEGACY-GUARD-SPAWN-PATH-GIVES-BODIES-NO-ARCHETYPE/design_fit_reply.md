@@ -45,3 +45,25 @@ Confirmed by reading the 'resolved' yaml files. Bodies without an archetype: 30 
 
 ## Open question 2: three PRs, one ticket
 Each PR must close at least one completed ticket (delivery_process.md, "PR size"), and a commit names one ticket. File a child ticket for PR 1 and one for PR 2, each closing with its PR; this ticket closes with PR 3.
+
+## Version 2 (plan.md at ee7f9b62b, read only, nothing run)
+
+```
+DESIGN-FIT TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE
+Identity: population id; fields archetype_id, archetype_label_only
+Lifecycle: set in module yaml, fixed at load/resolve, read at spawn; flag removed per population by the exit rule, fields with the last
+Consumers: typed identity fields (TCK-20261127) unchanged yes; merchant goods (TCK-20261226) unchanged yes for the id, ends the flag
+Coupling: none
+Accepted coupling: none
+Seams: none tied (require_recipe_archetype_matches, archetype_id_for_new_body, the three fields)
+Principles: P5, P6, P7, P8 met; no break found in P1-P4, P9
+Verdict: FIT
+Reason: names, keys and seams are neutral to kind and use, and the flag is per-recipe data with a stated end.
+```
+
+Flag against override fields: the flag is the better choice. On the plan's own reading (source not read), ordinary overrides cannot keep bodies identical on the spawner path without new "none" handling or a body change.
+
+Advisory, not conditions:
+- The exit rule needs carriers. TCK-20261226 (merchants) already names the label-only handling in its Scope. TCK-20261202 (gear) has no mention of the flag or archetype by grep, and the scouts' stats part under TCK-20261001 was not checked. Add the line to both, since plan.md is a historical artifact.
+- Scouts: the gear ticket cannot remove their flag while TCK-20261001 is open, so it can close for heroes and leave scouts without gear. Say which ticket then owes it.
+- The consumers come from related tickets; no planned consumer was found in the epic's Scope list, which I did not check child by child.
