@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING
-phase: inprogress
+phase: done
 date: 2026-12-24
 tags: [combat, cognition]
 ---
@@ -15,7 +15,7 @@ tags: [combat, cognition]
 A guard never strikes a wild creature that is attacking somebody else, even one it can clearly beat
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -113,8 +113,10 @@ Revert the pull request. Nothing new is stored, so no saved state needs repair.
 
 ## Test Summary
 At 1d22da8d6 (before the merge of main 98e397773): the related tests and every architecture and scenario file gave 7934 passed, 20 xfailed, 1 failed. The failure is the 60 s time limit in `tests/unit/observability/test_event_extractor_identity.py::test_recipe_learned_fires_through_real_kernel_tick_once` (500 ticks of a real world). It also ran out of time alone on a loaded host. This change is not the cause: the same loop needs 44 and 53 s CPU on main 0b2d10db8 and 53 and 53 s here, and makes 0.3% more function calls (257.1 to 257.9 million). mypy and the health check pass.
+After the merge of main d1641d699: mypy and health pass, the touched tests give 1618 passed, 2 skipped, 1 xpassed; the scenario file 10 passed with the same trace in every scene as before the merge (state hashes differ); the recipe test passes alone on a quiet host (51 s).
 
 ## Files Changed
 src/engine/side_defence.py (new), hostility.py, appraisal.py, danger_reports.py, tactical_avoid.py, engagement_candidates.py; src/core/cognition.py; tools/rpg_measure/person_attack_summary.py; registries/mechanisms.yaml; the two test files of the test plan and one scenario file; docs/mechanics chapters 02 and 04; docs/world_rules/capability-progression/conflict-combat.md.
 
 ## Completion Summary
+A body that knows a wild creature attacked its own side may now strike it, and the attacker may strike back. Staged kernel scenes show a guard for a neighbour, a merchant and its own people, and a wolf for its packmate; each leaves the attacker alone without the reason. In four short world runs (seed 42) the reason was never given: no wild creature attacked or was attacked in them. Gaps: no target when the body cannot win; the reason ends after 300 ticks even in a winning fight; divergence 2.288 and the parity ledger wait for the milestone.

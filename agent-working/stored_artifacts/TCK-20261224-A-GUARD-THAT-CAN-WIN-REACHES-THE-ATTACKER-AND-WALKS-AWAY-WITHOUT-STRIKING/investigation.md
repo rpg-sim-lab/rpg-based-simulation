@@ -1,10 +1,11 @@
 ---
-status: active
+status: historical
 layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-GUARD-THAT-CAN-WIN-REACHES-THE-ATTACKER-AND-WALKS-AWAY-WITHOUT-STRIKING
 artifact_type: investigation
+phase: done
 date: 2026-12-24
 tags: []
 ---
