@@ -195,7 +195,7 @@ def with_intent(entity: "EntityState", update: EntityUpdate, action: Optional[He
 
 
 def comparison_row(entity_id: int, tick: int, decision: Decision) -> Dict[str, Any]:
-    """The trace row of one comparison, as plain values. Nothing writes it yet."""
+    """The trace row of one comparison, as plain values (written by the tactical pass under ``OBS_REFLEX_TRACE``)."""
     winner = decision.choice.winner
     return {
         "tick": tick,

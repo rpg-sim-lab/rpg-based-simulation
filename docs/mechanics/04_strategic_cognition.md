@@ -547,7 +547,8 @@ A won flight or strike suspends the current project (never a retreat project, no
 *   The movement guard against a killing free swing reads faction hostiles only.
 *   After danger is out of sight a retreating body walks to town even if the foe was last seen on that side; it remembers no place of danger.
 *   A chase at equal speed has no other end than the falling motive.
-*   The other rules that set an action without a bid (collapse, leash, rest in place, the contract guard, regrouping, the ways of carrying out a strike) are traced under `OBS_REFLEX_TRACE`; nothing writes the comparison's own row yet.
+*   The other rules that set an action without a bid (collapse, leash, rest in place, the contract guard, regrouping, the ways of carrying out a strike) are traced under `OBS_REFLEX_TRACE`, and each comparison writes one record of its own (threats, every proposal with its terms, head start and bid, and the winner).
+*   A resumed committed intention injects the engage goal without the start test; it is covered from the next ending test.
 
 ---
 

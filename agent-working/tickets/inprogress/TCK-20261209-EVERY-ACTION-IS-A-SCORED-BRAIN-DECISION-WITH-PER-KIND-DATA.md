@@ -122,7 +122,8 @@ PR 1 (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LA
 - 2.6: a resolved swing, a hit and an idle held strike in reach wake the brain; a fight the pass started is taken up on the next tick. The flight-leg wake is not on this branch.
 - Cost: one perception-gate call per body for judgements, one danger reading per body per pass, company radius tested first, ending test only near the brain turn.
 - Docs step here: `registries/mechanisms.yaml` (`scored_decision` is `partial`) and an atlas card. The card is in the card mapping (q505), so the atlas test no longer lists `scored_decision` as unmapped. Also done: Mechanics ch04 and ch02 section 7, `tactical_contract.md`, `kernel.md`, divergences 2.294-2.296, and a kernel scenario for a struck wolf with and without a way out. The parity ledger, the AGENCY-07 lines and `cognition_milestone_design.md` section 3 wait for the milestone.
-- Steps 2.7 (trace) and 2.8 (final scan) are not done. PR body limits are in plan.md.
+- 2.7: one record per comparison under `OBS_REFLEX_TRACE`; the reflex ids with no emission site, `ReflexGate` and `REASON_TO_REFLEX` are removed. Its rows have not been run.
+- Step 2.8 (final scan) is not done. PR body limits are in plan.md.
 
 - Step 2.2 bullet C2, missed at first, landed after the docs step: `recently_fought` reads the engagement hold (21 ticks), so permission and `engagement_candidates` go from 10 to 21 ticks (divergence 2.297). Its rows have not been run.
 - q518 rulings applied: the ruled rows are restated (a landed blow or a chosen fight), a cover row for a fleeing wounded body added, ch02 and ch04 lines. `test_tactical_legality_filtering` is left red: the defence order does not read line of sight. Not run.

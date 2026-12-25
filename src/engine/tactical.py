@@ -20,7 +20,7 @@ from src.content.decision_settings import decision_settings
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.rpg_depth import WoundService
 from src.engine.decision.danger_reading import DangerReading, read_danger
-from src.engine.decision.decide import carry_on_proposal, comparison_due, decide, eat_here_proposal, may_carry_on, with_intent
+from src.engine.decision.decide import carry_on_proposal, comparison_due, comparison_row, decide, eat_here_proposal, may_carry_on, with_intent
 from src.engine.decision.strike_candidates import chosen_target
 from src.engine.tactical_destinations import wander_destination
 from src.strategy.destination_suppression import propose_target  # F2 v2.2 D2: the one proposal point of a place target
@@ -34,7 +34,7 @@ from src.engine.tactical_objective import arrived_meal, pursue_objective
 from src.engine.danger_reports import reported_ally_attackers
 from src.engine.tactical_avoid import classify_neighbours, flight_from
 from src.core.reflex_id import ReflexId, ReflexInput
-from src.engine.tactical_reflex import note_reflex
+from src.engine.tactical_reflex import note_comparison, note_reflex
 from src.engine.work_shift import shift_held
 
 if TYPE_CHECKING:
@@ -297,6 +297,7 @@ class TacticalDecisionSystem:
         if due:
             others, meal = _ready_proposals(entity, reading, at_hand, arrived_meal(state, entity, TacticalDecisionSystem._resolve_target_position))
             decision = decide(entity, state, reading, others, target_score)
+            note_comparison(lambda: comparison_row(entity.id, state.tick, decision))
             winner = decision.choice.winner
             action = None if winner is None else winner.proposal.action
             if action is HeldAction.EAT_HERE and meal is not None:
