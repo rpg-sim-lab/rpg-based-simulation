@@ -76,9 +76,9 @@ _EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 _READ_ONLY_VERBS = frozenset({"cat", "head", "tail", "grep", "rg", "ls", "wc", "diff", "stat", "less", "file"})
 _READ_ONLY_GIT = frozenset({"diff", "log", "show", "blame", "status", "ls-files", "grep", "cat-file"})
 _GIT_OPTS_WITH_ARG = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path"})
-_SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\||\n")
+_SEGMENT_SPLIT = re.compile(r"&&|\|\||;|\||\n|(?<![&<>])&(?![&>])")  # the last one: a single `&`, not `2>&1` or `&>log`
 _ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=\S*$")
-_CODE_PAYLOAD = r"(?:^|[\s;&|(])(?:eval|(?:ba|z|da)?sh\s+-\w*c|xargs\s+(?:git|gh))\b"
+_CODE_PAYLOAD = r"(?:^|[\s;&|(])(?:eval|(?:ba|z|da)?sh\s+(?:-\S+\s+(?:pipefail\s+)?)*-\w*c|xargs\s+(?:git|gh))\b"
 _INDIRECTION = re.compile(
     _CODE_PAYLOAD
     + r"|\$\{?[A-Za-z_]\w*\}?\s+(?:push|commit|pr\b|api\b)"
@@ -568,7 +568,8 @@ def _gh_words(args: list[str]) -> list[str]:
 
 
 # the words that can stand before a command in a loop, a condition, a `case` branch or a function body
-_SHELL_KEYWORDS = re.compile(r"^(?:(?:do|then|else|elif|if|while|until|!)\s+|case\s+\S+\s+in\s+|[\w*.-]+\)\s*|[\w-]+\s*\(\)\s*(?=\{))+")
+_SHELL_KEYWORDS = re.compile(r"^(?:(?:do|then|else|elif|if|while|until|!)\s+|case\s+\S+\s+in\s+|[\w*.-]+\)\s*"
+                             r"|(?:function\s+)?[\w-]+\s*\(\)\s*(?=[{(])|function\s+[\w-]+\s*(?=\{))+")
 
 
 def _strip_grouping(segment: str) -> str:

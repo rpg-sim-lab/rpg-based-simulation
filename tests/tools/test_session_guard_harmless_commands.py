@@ -82,6 +82,16 @@ CRITICAL = {
     "gh pr merge, repo from a file": "gh pr -R <(cat r | head) merge 5",
     "merge API by curl": 'T=$(gh auth token); curl -X PUT -H "Authorization: Bearer $T" "$API/merge"',
     "push to main in a loop": "for i in 1; do git push origin main; done",
+    "push to main after a background command": "sleep 1 & git push origin main",
+    "gh pr merge after a background command": "sleep 1 & gh pr merge 5",
+    "remote branch delete after a background command": "sleep 1 & git push origin --delete x",
+    "worktree remove after a background command": "sleep 1 & git worktree remove w",
+    "push to main in bash -x -c": "bash -x -c 'git push origin main'",
+    "push to main in bash with pipefail": "bash -euo pipefail -c 'git push origin main'",
+    "push to main in bash with a long option": "bash --norc -c 'git push origin main'",
+    "push to main in a function by keyword": "function f { git push origin main; }; f",
+    "push to main in a function by keyword and brackets": "function f() { git push origin main; }; f",
+    "push to main in a function in a subshell": "f() (git push origin main); f",
     "push to main in a case branch": "case x in x) git push origin main;; esac",
     "gh pr merge in a condition": "if true; then gh pr merge 5; fi",
     "gh pr merge in a loop over lines": "for i in 1 2\ndo\n  gh pr merge $i\ndone",
@@ -140,6 +150,7 @@ def test_a_redirection_that_overwrites_by_force_keeps_the_push_unreadable():
 @pytest.mark.parametrize("command", [
     "for b in a c; do git commit -m x; done", "gh api graphql -f query='query { viewer { login } }'", "gh pr view 5 # don't\ngit merge x",
     "gh pr create --title 'merge it' --body x", "if git diff --quiet; then git push origin my-feature; fi", "git worktree list",
+    "sleep 1 & git push origin my-feature > push.log 2>&1", "git merge x &> merge.log; gh pr view 5", "bash -euo pipefail -c 'git status'",
 ])
 def test_the_closed_gaps_bring_no_prompt_for_ordinary_commands(command):
     assert not _asks(command)
