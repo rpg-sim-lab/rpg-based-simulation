@@ -1,19 +1,24 @@
 """A territorial body's own land (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND): the data, the answers of ``own_land``, the meal rule through the transfer resolution,
-and the home fact through the navigation patch and the canonical form. The goal and the real-kernel scenarios are separate."""
+and the home fact through the navigation patch and the canonical form. Then the goal: its bid, its aim and the end of its walk. The real-kernel scenarios are in tests/mechanic_scenarios."""
 from __future__ import annotations
 
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 import yaml
 
+from src.ai.goals import own_land_scorer
+from src.ai.goals.live_record_route import retarget_search_objective
+from src.ai.goals.own_land_scorer import OwnLandScorer
 from src.content.own_land_settings import OWN_LAND_SETTINGS_FILE, OwnLandSettingsError, own_land_settings
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
 from src.core.navigation_component import with_home_given
 from src.core.state import AuthoritativeState, ItemStack, RegionState
+from src.core.strategic import OWN_LAND_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import own_land
@@ -220,3 +225,51 @@ def test_a_merge_keeps_the_home_writes_of_either_side():
 def test_a_body_without_the_tick_keeps_its_canonical_form():
     assert "home_fed_tick" not in _body().navigation.to_canonical_dict()
     assert _body(fed_tick=5).navigation.to_canonical_dict()["home_fed_tick"] == 5
+
+
+# --- the goal ---
+
+def _score(body, *, tick=LATE):
+    return OwnLandScorer().score(body, _state(body, tick=tick))
+
+
+def test_the_walk_is_bid_off_the_point_and_not_at_it():
+    body = _body()
+    bid = _score(body)
+    assert bid.utility == 20.0 + 15.0 * own_land.territory_drive(body)
+    assert bid.target_pos == own_land.aim_point(body, LATE) and bid.target_id == OWN_LAND_TARGET_ID
+    there = _body(at=own_land.aim_point(body, LATE))
+    assert _score(there).utility == 0.0
+
+
+def test_a_body_without_a_land_bids_nothing():
+    assert _score(_body(home=None)).utility == 0.0
+
+
+def test_a_given_up_point_is_skipped_and_the_next_aim_is_taken(monkeypatch):
+    body = _body()
+    first, second = own_land.aim_point(body, LATE), own_land.aim_point(body, LATE + 300)
+    monkeypatch.setattr(own_land_scorer, "propose_target", lambda entity, point, tick, purpose: None if point == first else point)
+    assert _score(body).target_pos == second
+
+
+def test_a_moved_aim_follows_on_the_same_record():
+    body = _body()
+    objective = ObjectiveState(id="own_land_own_land", kind=ObjectiveKind.REACH_LOCATION, target=OWN_LAND_TARGET_ID,
+                               target_position=own_land.aim_point(body, LATE), status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj_own_land_1", kind=GoalKind.OWN_LAND, status=ProjectStatus.ACTIVE, objectives=[objective],
+                           active_objective_id=objective.id, lock_until_tick=7, created_tick=3, score=30.0)
+    body = replace(body, strategic=replace(body.strategic, projects={project.id: project}, current_project_id=project.id, current_objective_id=objective.id))
+    later = _score(body, tick=LATE + 300)
+    update = retarget_search_objective(body, project, later)
+    (moved,) = update.projects_add_or_update
+    assert moved == replace(project, objectives=[replace(objective, target_position=later.target_pos)])
+    assert update.current_project_id_set is None
+
+
+def test_the_walk_ends_when_the_body_arrives_at_its_recorded_point():
+    objective = ObjectiveState(id="own_land_own_land", kind=ObjectiveKind.REACH_LOCATION, target=OWN_LAND_TARGET_ID,
+                               target_position=(56.0, 50.0), status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj_own_land_1", kind=GoalKind.OWN_LAND, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
+    assert own_land.walk_ended(_body(at=(55.0, 50.0)), project)
+    assert not own_land.walk_ended(_body(at=(54.0, 50.0)), project)

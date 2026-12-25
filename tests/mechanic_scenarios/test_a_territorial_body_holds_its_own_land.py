@@ -1,0 +1,101 @@
+"""A territorial body walks rounds of its own land, comes home when it is off it, and moves home when the land stops feeding it (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND).
+
+Two kinds that differ in the size of their land: a wolf and a cave spider, each the compiled body, alone in its world. Land is data (a territory drive and a size word), so no kind is named by the rule.
+Regions are calm, so no terrain harms the body."""
+from __future__ import annotations
+
+from dataclasses import replace
+
+import pytest
+
+from src.core.arrival import has_arrived
+from src.core.calendar import TICKS_PER_DAY
+from src.core.species import species_of
+from src.engine.own_land import aim_point, is_on_own_land, land_of, territory_drive
+from tests.helpers.scenario import compile_world, run_scenario
+from tests.helpers.staging import at
+
+pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
+
+WORLD, SEED = "frontier_living_world", 42
+NOON = TICKS_PER_DAY // 2
+NO_LAND_PROFILE = "cautious_commoner"   # a drive profile with no territory
+KINDS = ("wolf", "spider")
+
+
+def _alone(kind, *, off=0.0, world_time=None, hunger=0.0, sleep_debt=0.0, profile=None):
+    """The compiled world with only the first body of ``kind``, ``off`` tiles from its home toward the middle of the map."""
+    state = compile_world(WORLD, SEED)
+    body = next(e for e in sorted(state.entities.values(), key=lambda e: e.id) if species_of(e) == kind)
+    hx, hy = body.navigation.home_position
+    xs = [e.navigation.position[0] for e in state.entities.values()]
+    step = 1.0 if hx < sum(xs) / len(xs) else -1.0
+    properties = dict(body.identity.properties)
+    if profile:
+        properties["drive_profile_id"] = profile
+    body = replace(body, navigation=replace(body.navigation, target=None),
+                   identity=replace(body.identity, properties=properties),
+                   biological=replace(body.biological, hunger=hunger, sleep_debt=sleep_debt))
+    calm = {region_id: replace(region, hazard_level=0.0) for region_id, region in state.regions.items()}
+    state = replace(state, entities={body.id: body}, buildings={}, building_tiles={}, resource_nodes={}, regions=calm,
+                    world_time=state.world_time if world_time is None else world_time)
+    return at(body.id, (hx + step * off, hy))(state), body.id
+
+
+def _walk(state, body_id, ticks):
+    """The position of the body after each tick, with the tick."""
+    run = run_scenario(state, ticks=ticks, seed=SEED, observe=lambda s: s.entities[body_id],
+                       trace=lambda s: (s.tick, s.entities[body_id].navigation.position))
+    return run
+
+
+def _points_reached(run, body):
+    return {aim_point(body, tick) for tick, position in run.trace if has_arrived(position, aim_point(body, tick))}
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_fed_body_walks_round_its_land_and_stays_on_it(kind):
+    state, body_id = _alone(kind)
+    body = state.entities[body_id]
+    assert land_of(body) is not None
+    run = _walk(state, body_id, 1500)
+    assert len(_points_reached(run, body)) >= 4
+    assert all(is_on_own_land(body, position) for _, position in run.trace)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_control_without_the_territory_drive_it_walks_no_rounds(kind):
+    state, body_id = _alone(kind, profile=NO_LAND_PROFILE)
+    body = state.entities[body_id]
+    assert territory_drive(body) == 0.0
+    with_land = _alone(kind)[0].entities[body_id]
+    run = _walk(state, body_id, 1500)
+    assert len(_points_reached(run, with_land)) <= 1
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_body_far_off_its_land_comes_home(kind):
+    radius = land_of(_alone(kind)[0].entities[_alone(kind)[1]])[1]
+    state, body_id = _alone(kind, off=2 * radius)
+    body = state.entities[body_id]
+    assert not is_on_own_land(body, body.navigation.position)
+    run = _walk(state, body_id, 600)
+    assert any(is_on_own_land(body, position) for _, position in run.trace)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_tired_body_sleeps_at_its_rest_time_rather_than_walk_its_rounds(kind):
+    rest = NOON
+    radius = land_of(_alone(kind)[0].entities[_alone(kind)[1]])[1]
+    tired, body_id = _alone(kind, off=2 * radius, world_time=rest, sleep_debt=95.0)
+    fresh, _ = _alone(kind, off=2 * radius, world_time=rest)
+    body = tired.entities[body_id]
+    start = body.navigation.position
+    assert not any(is_on_own_land(body, position) for _, position in _walk(tired, body_id, 40).trace)
+    assert _walk(fresh, body_id, 40).observed.navigation.position != start
+
+
+def test_a_small_plant_eater_has_a_home_and_no_land():
+    state = compile_world(WORLD, SEED)
+    eater = next(e for e in state.entities.values() if e.identity.properties.get("archetype_id") == "wild_small_plant_eater")
+    assert territory_drive(eater) == 0.0 and land_of(eater) is None

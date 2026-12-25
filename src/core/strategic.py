@@ -34,6 +34,7 @@ SEARCH_TARGET_ID = "search"  # the SEARCH opening step's objective target (S2a, 
 
 
 REST_HERE_TARGET_ID = "rest_here"  # the sleep and recover goals' target when no bed is a way: the body's own tile. The rest step reads a sleep's as "no walk"; either is re-pointed to a bed once one is open.
+OWN_LAND_TARGET_ID = "own_land"  # the own-land goal's objective target; its position is the current point of the rounds
 
 
 class ProjectEnd(str, Enum):
@@ -174,6 +175,7 @@ class GoalKind(str, Enum):
     TOWN_RETURN = "town_return"
     COMBAT_ENGAGE = "combat_engage"
     COMBAT_RETREAT = "combat_retreat"
+    OWN_LAND = "own_land"  # a territorial body's rounds of its own land
     RECOVER = "recover"
     RESOLVE_BLOCKER = "resolve_blocker"
     GUILD = "guild"

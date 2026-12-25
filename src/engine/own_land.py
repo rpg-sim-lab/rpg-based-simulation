@@ -9,7 +9,9 @@ from typing import TYPE_CHECKING, Optional, Tuple
 from src.content.common_knowledge_seed import warmed_catalog
 from src.content.own_land_settings import own_land_settings
 from src.content.perception_settings import perception_settings
+from src.core.arrival import has_arrived
 from src.core.species import species_of
+from src.core.strategic import GoalKind
 from src.core.updates import NavigationUpdate
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.known_places import is_settlement
@@ -18,6 +20,7 @@ from src.engine.spatial_query import SpatialQueryService
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
+    from src.core.strategic import ProjectState
 
 Position = Tuple[float, float]
 LAND_NOT_FEEDING = "land_not_feeding"
@@ -74,6 +77,15 @@ def aim_point(body: "EntityState", tick: int) -> Optional[Position]:
     side, step = divmod(index * 4 * ring // settings.rounds_points, ring)  # a walk around the diamond |dx|+|dy| = ring, in whole tiles
     dx, dy = ((ring - step, step), (-step, ring - step), (step - ring, -step), (step, step - ring))[side]
     return (hx + dx, hy + dy)
+
+
+def walk_ended(body: "EntityState", project: "ProjectState") -> bool:
+    """True when an own-land project's walk has arrived at the point its objective records (the structural arrival the walk itself uses)."""
+    if project.kind != GoalKind.OWN_LAND:
+        return False
+    objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
+    target = None if objective is None else objective.target_position
+    return target is not None and has_arrived(body.navigation.position, target)
 
 
 def after_meal(state: "AuthoritativeState", body: "EntityState", position: Position) -> Optional[Tuple[NavigationUpdate, Optional[WorldEvent]]]:
