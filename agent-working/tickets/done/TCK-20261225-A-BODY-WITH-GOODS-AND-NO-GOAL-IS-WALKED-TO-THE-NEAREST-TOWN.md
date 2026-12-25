@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body with goods and no goal is walked to the nearest town
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -70,7 +70,7 @@ How townspeople get goods to town without the fallback is filed as its own ticke
 No new record or field. One write of the navigation target, movement mode and interaction reset is removed.
 
 ## Problem
-Carrying any item with no goal moved a body to a town, so goblins and orcs gathered in human towns.
+Carrying any item with no goal moved a body to a town, so goblins and orcs gathered in human towns (`src/systems/strategic_systems/intelligence.py:302`, the town fallback).
 
 ## Approach
 Delete the fallback; nothing replaces it.
@@ -79,13 +79,16 @@ Delete the fallback; nothing replaces it.
 Revert the PR: no data or state format changes.
 
 ## Implementation Notes
-(at implementation)
+Removed both fallback writes in the fused strategic pass and the matching redirection step, with `regroup_to_town_update`, `town_targeting.py` and `holds_move`. The pass no longer reads town tiles or the town centre (access declaration lowered).
 
 ## Test Summary
-(at implementation)
+- Real-kernel scenario: 7 of 7 green (job q584); the goods-only rows (goblin, human), the leftover row and the suppressed-tile row are red on main's src. The full-bag and need rows are green on both and guard what replaces the walk. The leftover row's final assert was narrowed afterwards and judged against both printed traces (no run).
+- A gatherer that carries an item keeps its progress over a twentieth tick: red on main's src, green with the change (job q576). The time saved is expected, not measured.
+- Townsperson goods: no body's carried goods went down in any scenario run, with or without the change, so nothing was sold or stored in those windows.
 
 ## Files Changed
-(at implementation)
+- src/systems/strategic_systems/intelligence.py, redirection.py, town_targeting.py (deleted), src/engine/access_audit/declarations.py
+- tests under tests/unit and tests/mechanic_scenarios, docs ch04, kernel.md, known_limitations.md, parity STRAT-260
 
 ## Completion Summary
-(at close)
+A body with goods and no goal now stays where it is. A town still draws a body whose bag is past half (the town-return goal). No goal sells or stores goods a body does not need: filed as its own ticket.

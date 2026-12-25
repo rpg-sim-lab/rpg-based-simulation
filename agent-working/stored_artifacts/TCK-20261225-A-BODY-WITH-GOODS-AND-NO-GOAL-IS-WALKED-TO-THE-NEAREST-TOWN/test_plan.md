@@ -4,6 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN
+artifact_type: test_plan
 phase: open
 date: 2026-12-25
 tags: [strategy]
@@ -15,3 +16,10 @@ tags: [strategy]
 - The same file once against main's src, to show the first row is red there.
 - Unit: no walk is written for a loaded body by the strategic pass or the redirection pass; a gatherer carrying an item keeps its progress over a twentieth tick (also run against main's src); the true-map allowlist count drops from 15 to 9.
 - Affected: unit/strategic, unit/ai, unit/engine, the mutation baseline records test.
+
+## Proof Plan
+- level: unit and real-kernel mechanic scenario
+- proof kind: behaviour with the same test on main's src
+- oracle source: the designer ruling rpg-planner dispatched on 2026-12-25
+- expected effect: a body with goods and no goal stays where it is
+- selected commands: pytest on the scenario and tests/unit/strategic/test_intelligence_routine_blockers.py
