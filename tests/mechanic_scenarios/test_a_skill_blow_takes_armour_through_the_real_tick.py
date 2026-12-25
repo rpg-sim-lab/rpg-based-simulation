@@ -6,13 +6,9 @@ import dataclasses
 
 import pytest
 
-from src.config.profiles import PROD_SMALL
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
 from src.engine.power_judgement import judge_power
-from src.platform.rng import DeterministicRNG
 from tests.helpers.entities import make_entity, make_state
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_scenario
 
 SEED = 42
 ATTACKER, TARGET = 1, 2
@@ -34,26 +30,26 @@ def _world(name, armour, skills):
     return make_state(entities=[attacker, _body(TARGET, 1, *TARGETS[name], armour)], tick=1, seed=SEED, world_time=1200)
 
 
+def _after_the_tick(state):
+    """When Power Strike is next ready, and the target's last hit: its tick, its attackers, its damage and the target's defence."""
+    target = state.entities[TARGET].combat
+    return state.entities[ATTACKER].identity.cooldowns.get("power_strike", 0), target.last_hit_tick, target.last_hit_attackers, target.last_hit_damage, target.def_stat
+
+
 def _blows(name, armour, skills, ticks: int = 40):
     """The attacker's landed blows on the target: (damage, whether it was struck with Power Strike), and the target's hp at the end."""
     state = _world(name, armour, skills)
     assert judge_power(state.entities[ATTACKER], state.entities[TARGET], state).can_overcome, "the attacker must judge it can beat the target, or it never starts the fight"
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
-                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+    run = run_scenario(state, ticks=ticks, seed=SEED, flags={"no_frame_pacing": True, "no_replay": True}, trace=_after_the_tick,
+                       observe=lambda final: final.entities[TARGET].combat.hp)
     blows, defences, seen, ready = [], [], None, 0
-    try:
-        for _ in range(ticks):
-            kernel.tick_once()
-            attacker, target = kernel._state.entities[ATTACKER], kernel._state.entities[TARGET]
-            next_ready = attacker.identity.cooldowns.get("power_strike", 0)
-            struck_with_skill, ready = next_ready > ready, next_ready
-            if target.combat.last_hit_tick != seen and ATTACKER in target.combat.last_hit_attackers:
-                seen = target.combat.last_hit_tick
-                blows.append((target.combat.last_hit_damage, struck_with_skill))
-                defences.append(target.combat.def_stat)
-        hp = target.combat.hp
-    finally:
-        kernel.shutdown()
+    for next_ready, hit_tick, attackers, damage, defence in run.trace:
+        struck_with_skill, ready = next_ready > ready, next_ready
+        if hit_tick != seen and ATTACKER in attackers:
+            seen = hit_tick
+            blows.append((damage, struck_with_skill))
+            defences.append(defence)
+    hp = run.observed
     print(f"BLOWS attacker={name!r} armour={armour} skills={sorted(skills)} blows={blows} target_defence={defences} target_hp={hp}")
     return blows, hp
 
