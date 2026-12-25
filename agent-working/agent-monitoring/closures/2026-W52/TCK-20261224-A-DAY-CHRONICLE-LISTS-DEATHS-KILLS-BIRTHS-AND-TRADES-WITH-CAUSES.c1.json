@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "3f40724c9e326aa19eb4c478e6e701871ac48c88",
+  "close_ts": "2026-12-25T02:07:19Z",
+  "closure_id": "TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES",
+    "claude-TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES-1798164436625"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "99d961a5-debb-4624-a912-6afe849e7d58": "rpg-implementer-ubuntu-2"
+  },
+  "session_ids": [
+    "99d961a5-debb-4624-a912-6afe849e7d58"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES",
+  "tier": "standard",
+  "writer": "hand"
+}

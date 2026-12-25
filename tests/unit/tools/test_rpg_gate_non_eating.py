@@ -63,7 +63,9 @@ def test_the_run_child_hands_the_declaration_to_compute_and_pool_and_writes_the_
         return []
 
     monkeypatch.setattr(run, "_resolve", lambda spec, attr: compute if attr == "compute" else pool)
-    monkeypatch.setattr(run, "build_kernel", lambda *a: type("K", (), {"state": None, "tick_once": lambda s: None, "shutdown": lambda s: None})())
+    recorder = type("R", (), {"get_stats": lambda s: {"event_count_by_type": {}, "queue_dropped_count": 0}, "observability_status": lambda s: {"events_dropped": 0}})()
+    fake = {"state": None, "event_recorder": recorder, "tick_once": lambda s: None, "shutdown": lambda s: None}
+    monkeypatch.setattr(run, "build_kernel", lambda *a: type("K", (), fake)())
     monkeypatch.setattr(run, "runner_header", lambda d: {})
     monkeypatch.setattr(run, "_peak_rss_mb", lambda: 0.0)
     out = tmp_path / "doc.json"

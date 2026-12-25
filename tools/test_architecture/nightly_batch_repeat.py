@@ -17,7 +17,7 @@ from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
-from tools.rpg_measure.replay_reader import ReplayError, iter_updates
+from tools.rpg_measure.replay_reader import ReplayError, iter_updates, replay_incomplete
 
 STUCK_TICKS = 100
 EXAMPLES = 3
@@ -156,10 +156,9 @@ def check_manifest(run_dir: Path) -> None:
     path = run_dir / "manifest.json"
     if not path.is_file():
         raise ReplayError("the run wrote no replay manifest")
-    manifest = json.loads(path.read_text(encoding="utf-8"))
-    dropped = manifest.get("metrics", {}).get("dropped_events")
-    if manifest.get("status") != "COMPLETED" or dropped != 0:
-        raise ReplayError(f"the replay is not complete: status {manifest.get('status')}, {dropped} dropped record(s)")
+    problem = replay_incomplete(json.loads(path.read_text(encoding="utf-8")))
+    if problem:
+        raise ReplayError(f"the replay is not complete: {problem}")
 
 
 def walk(run_dir: Path, bodies: Dict[int, Body], ticks: int) -> List[List[Any]]:

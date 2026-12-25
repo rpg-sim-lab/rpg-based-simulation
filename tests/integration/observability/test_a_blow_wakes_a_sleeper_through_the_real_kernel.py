@@ -32,14 +32,14 @@ def test_each_blow_wakes_the_sleeper_on_the_following_tick_only(monkeypatch):
     striker = replace(striker, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": SLEEPER}))
     state = AuthoritativeState(tick=1, seed=42, entities={SLEEPER: sleeper, STRIKER: striker}, world_time=DAY_WORLD_TIME)
 
-    asked, original = [], scheduler.is_interrupted
+    asked, original = [], scheduler.wakes_now   # the check itself; the brain also runs the tick after it, for the step
 
-    def recording(ent, tick, held_action):
-        woke = original(ent, tick, held_action)
+    def recording(ent, tick):
+        woke = original(ent, tick)
         asked.append((tick, ent.combat.last_hit_tick, woke))
         return woke
 
-    monkeypatch.setattr(scheduler, "is_interrupted", recording)
+    monkeypatch.setattr(scheduler, "wakes_now", recording)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(42), flags={"audit_mode": True, "no_frame_pacing": True},
                     executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
     try:

@@ -75,6 +75,13 @@ def test_a_bed_too_far_to_reach_in_time_means_resting_where_it_stands():
     assert update.navigation.target_clear
 
 
+def test_a_lodged_body_keeps_the_rest_its_bed_was_granted_for():
+    hero = _hero(sleep_debt=89.0)
+    lodged = replace(hero, navigation=replace(hero.navigation, lodged_in=INN_ID))
+    assert _action(rest_in_place_update(_state(hero), hero, [])) == "REST"  # the same body out of bed rests where it stands
+    assert rest_in_place_update(_state(lodged), lodged, []) is None
+
+
 def test_a_bed_reachable_in_time_keeps_the_walk_going():
     hero = _hero(sleep_debt=50.0)  # (50 + 10) / 98 = 0.61
     assert rest_in_place_update(_state(hero), hero, []) is None

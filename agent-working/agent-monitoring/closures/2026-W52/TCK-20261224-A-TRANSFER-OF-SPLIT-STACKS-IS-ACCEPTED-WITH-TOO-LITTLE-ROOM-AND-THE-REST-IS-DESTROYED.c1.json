@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d1641d699d4b3b5d3f3bb6415ffe5cb871cad988",
+  "close_ts": "2026-12-25T00:56:31Z",
+  "closure_id": "TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-86ee2f3f128e4964",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED",
+    "claude-TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED-1798160187506"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "99d961a5-debb-4624-a912-6afe849e7d58": "rpg-implementer-ubuntu-2"
+  },
+  "session_ids": [
+    "99d961a5-debb-4624-a912-6afe849e7d58"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED",
+  "tier": "standard",
+  "writer": "hand"
+}

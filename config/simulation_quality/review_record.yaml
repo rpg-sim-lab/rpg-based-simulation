@@ -1,0 +1,3 @@
+# The review record (docs/observability/review_record.md). Read only when a run switches it on (OBS_REVIEW_RECORD, --review-record).
+keyframe_every_ticks: 100   # ticks between full key rows (a key is also written first, and after any loss)
+size_cap_mb: 200            # at this size the record writes its footer (reason size_cap) and stops; about 2 hours of a live server at 100 bodies

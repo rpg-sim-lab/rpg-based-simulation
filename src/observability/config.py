@@ -300,6 +300,15 @@ class ObservabilityConfig:
         return None
 
     @classmethod
+    def review_record_enabled(cls) -> bool:
+        """OBS_REVIEW_RECORD (or the SIM_ / RPG_ prefix) set to 1, on or true: the review record writes into the run folder. Otherwise off, whatever the mode."""
+        for key in ("OBS_REVIEW_RECORD", "SIM_OBS_REVIEW_RECORD", "RPG_OBS_REVIEW_RECORD"):
+            value = os.environ.get(key)
+            if value and value.strip():
+                return value.strip().lower() in ("1", "on", "true")
+        return False
+
+    @classmethod
     def get_mode(cls) -> ObservabilityMode:
         """Resolves the current active observability mode with precedence."""
         with cls._lock:

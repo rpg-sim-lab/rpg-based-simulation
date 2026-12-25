@@ -4,6 +4,7 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING
+from src.core.health_rule import losses_of
 from src.core.resource_regrowth import REGROW_MODE
 from src.core.updates import WorldUpdate, EntityUpdate, CombatUpdate, ResourceNodeUpdate
 from src.core.combat_constants import TERMINAL_COMBAT_OUTCOME_KINDS
@@ -97,7 +98,7 @@ class WorldDynamicsSystem:
                     if hazard_dmg > 0:
                         e_upd = refined_entity_updates.get(e_id, EntityUpdate(entity_id=e_id))
                         c_upd = e_upd.combat or CombatUpdate()
-                        new_hp = max(0, entity.combat.hp + c_upd.hp_delta - hazard_dmg)
+                        new_hp = max(0, entity.combat.hp - losses_of(c_upd) - hazard_dmg)  # no heal of this tick counts against it
                         # Combat resolves first (pipeline order): a terminal combat outcome already
                         # holds the entity's classification and is never overwritten; hazard
                         # application stays observable through `hazard_damage` regardless. When no

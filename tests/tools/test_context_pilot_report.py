@@ -169,7 +169,15 @@ def test_monitoring_rows_are_read_once_across_worktrees(tmp_path):
     rows = cpr.monitoring_rows(tmp_path, "precompact")
     assert len(rows) == 1
     assert _report([], precompact=rows)["precompact"] == [
-        {"seat": "testing-planner", "state": "stale", "reasons": "old", "rows": 1}]
+        {"seat": "testing-planner", "check": "before", "state": "stale", "reasons": "old", "rows": 1}]
+
+
+def test_the_two_checks_of_one_compaction_are_counted_apart() -> None:
+    """One compaction gives one `before` and one `after` count; a row without the field is a `before` row."""
+    row = {"ts": _at(0), "seat": "testing-planner", "state": "current", "reasons": []}
+    counted = _report([], precompact=[row, {**row, "check": "before"}, {**row, "check": "after"}])
+    assert [(r["check"], r["rows"]) for r in counted["precompact"]] == [("after", 1), ("before", 2)]
+    assert "testing-planner after current - 1" in cpr.render(counted)
 
 
 def test_main_prints_no_message_text_and_writes_only_json(tmp_path, capsys):

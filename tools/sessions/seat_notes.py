@@ -7,7 +7,8 @@
 A handover note is stale when it has no `Reconciled against:` line naming a `rules_in_force <sha|date>`, when that
 version is older than the last change to the page, or when it cites a superseded rule's comment id, outside its Lessons
 and History sections, on a line that does not say it is superseded. The page is read from `origin/main` as last fetched, so a stale worktree hides no change.
-`precompact_state` and `precompact_text` are what `seat_hook.py` runs before a pilot seat's compaction, and
+`precompact_state` and `precompact_text` are what `seat_hook.py` runs before a pilot seat's compaction, minutes to hours
+early; `compacted_note_line` is the same check at the SessionStart after it, and
 `compact_rules_text` is what it prints after any compaction: the rules in force, joined from both copies of the page.
 `--fetch` asks GitHub for each comment id; it is run by hand, never by a test or a hook.
 """
@@ -49,7 +50,8 @@ _VERSION = re.compile(r"rules_in_force[\s:=`]+(\d{4}-\d{2}-\d{2}|[0-9a-f]{7,40})
 _DISPATCH = re.compile(r"\A\W*(?:[\w-]+-(?:planner|implementer|designer)(?:-\w+)*[,:]?\s+)?\W*"
                        r"(?:(?:dispatch|request|handoff)\b|work:)|^\s*type:\s*(?:request|handoff)\b",
                        re.IGNORECASE | re.MULTILINE)
-DISPATCH_TAIL_BYTES = 2 * 1024 * 1024
+# About four stretches between compactions: a dispatch the check saw before a compaction must still be found after it
+DISPATCH_TAIL_BYTES = 8 * 1024 * 1024
 STALE_TOLERANCE_SECONDS = 600  # covers writing the note just before the commit or dispatch it records
 PRECOMPACT_ROWS_KIND = "precompact"
 PRECOMPACT_TEXT_CAP = 2000
@@ -296,6 +298,25 @@ def precompact_state(note_path: Path, page: Page | None, root: Path,
     return ("stale" if reasons else "current"), reasons
 
 
+def _checked_state(note_path: Path, root: Path, transcript: str | None) -> tuple[str, list[str]]:
+    """`precompact_state` from the live page and activity; `unknown` when the check fails."""
+    try:
+        return precompact_state(note_path, load_page(root), root, last_activity(root, transcript))
+    except Exception:  # noqa: BLE001 - a broken check costs neither the summary nor the card
+        return "unknown", []
+
+
+def compacted_note_line(payload: dict, root: Path, seat: str, rel_note: str) -> str | None:
+    """The note check after a pilot seat's compaction: one line when the note is stale or missing, else None. Writes the
+    `precompact` row with `check: after`."""
+    state, reasons = _checked_state(handover_base(root) / rel_note, root, payload.get("transcript_path"))
+    append_row(PRECOMPACT_ROWS_KIND, {"session_id": str(payload.get("session_id") or ""), "seat": seat, "check": "after",
+                                      "state": state, "reasons": reasons}, payload.get("cwd") or str(root))
+    if state not in ("stale", "missing"):
+        return None
+    return f"seat-notes: your note was {state} at the compaction ({'; '.join(reasons)}): update it before any other step."
+
+
 def precompact_text(payload: dict) -> str | None:
     """For a pilot seat: what the compaction summary must keep, plus a line when the note is stale; None for any other
     seat. Writes one `precompact` row. Never blocks."""
@@ -314,14 +335,13 @@ def precompact_text(payload: dict) -> str | None:
     state, reasons = "unknown", []
     try:
         root = Path((_git(Path(cwd), "rev-parse", "--show-toplevel") or cwd).strip())
-        state, reasons = precompact_state(handover_base(root) / rel, load_page(root), root,
-                                          last_activity(root, payload.get("transcript_path")))
-    except Exception:  # noqa: BLE001 - a broken check still steers the summary
+        state, reasons = _checked_state(handover_base(root) / rel, root, payload.get("transcript_path"))
+    except Exception:  # noqa: BLE001 - a broken lookup still steers the summary
         pass
     if state in ("stale", "missing"):
         lines.append(f"The note was {state} at compaction ({'; '.join(reasons)}): update it before any other step.")
-    append_row(PRECOMPACT_ROWS_KIND, {"session_id": session_id, "seat": seat, "trigger": payload.get("trigger"),
-                                      "state": state, "reasons": reasons}, cwd)
+    append_row(PRECOMPACT_ROWS_KIND, {"session_id": session_id, "seat": seat, "check": "before",
+                                      "trigger": payload.get("trigger"), "state": state, "reasons": reasons}, cwd)
     return "\n".join(lines)[:PRECOMPACT_TEXT_CAP]
 
 
