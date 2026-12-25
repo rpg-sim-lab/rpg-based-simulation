@@ -99,7 +99,7 @@ Revert the PR: old age stops writing the combat update; no data shape changes.
 
 ## Test Summary
 Result: old-age scenario 2 pass, unit 5 pass, ledger rows pass; wide run (engine, observability, resource, economy, strategic, progression, api, architecture, static, mechanic scenarios, two integration folders): 7133 passed; the 14 old expectations since updated; 3 others pass alone: `test_live_anomaly_worker::test_worker_lifecycle_in_process` (its memory limit under two workers), `test_simulation_mining_pipeline::{test_pattern_mining_engine,test_priority_scorer_and_backlog}` (DuckDB memory cap, TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP). Type gate and code health OK.
-The changed expectations follow from the ruling of 2026-12-25 and are listed in the test plan.
+The changed expectations follow from the ruling of 2026-12-25 and are listed in the test plan, with a 15th from a test that reached main later (split-stack heir: old, no corpse and goods on the record; new, one corpse with them).
 
 ## Files Changed
 See Related Code Areas; docs: ch01, ch02, known_limitations, hard_law_monitor, api_protocol_contract; tests as in the test plan.
