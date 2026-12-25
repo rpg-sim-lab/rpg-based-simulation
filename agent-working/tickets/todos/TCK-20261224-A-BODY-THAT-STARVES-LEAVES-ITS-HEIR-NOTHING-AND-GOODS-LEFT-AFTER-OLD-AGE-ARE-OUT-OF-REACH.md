@@ -47,6 +47,16 @@ Measured with the real kernel, default flags, frontier_living_world, seed 42, a 
 2. Goods no heir takes after a death of old age (refused, or no heir) end up somewhere reachable, by the rule chosen in point 3.
 3. The game rule, open, for rpg-planner (or the owner): should an heir have a claim on goods lying on a corpse, or does whoever reaches the corpse first take them? Suggestion recorded: a death of old age leaves a corpse like any other death, so every death follows one rule and all goods stay reachable.
 
+Ruling (rpg-planner, 2026-12-25): one rule for every cause of death and every kind.
+1. The heir takes what it can carry. The heir is the one set, or the default heir of ch05's succession rule.
+2. The rest lies with the corpse; when the death leaves no corpse, on the tile. Nothing stays on a dead body's record.
+3. No heir: everything goes to the corpse or the tile.
+4. The body's own meat is not part of the estate; it stays with the corpse (ch03, meat from bodies).
+Not an owner question: ch05 already gives the goods to the heir. It names only OLD_AGE and COMBAT, so the starved case is a gap, and unreachable goods break conservation (EXCH-02). Correct that line in ch05 in the same PR.
+Keep the order "heir first, then corpse" in one place, so that it could be turned round later.
+Acceptance: one real-kernel scenario with default flags, killed, starved and old age, at least two differing kinds, one heir that cannot carry it all, and a control on the old code. Total goods and coin before the death equal those after it, and each leftover can really be picked up by somebody. Move things only through the typed transfer; no second path. State hashes move; say so.
+For the plan: check whether a loot in the same tick can take goods the heir is also given, and name which phase wins.
+
 ## Out of Scope
 - Giving a refused estate to a second heir (not asked).
 - Looting itself: nothing in play sends a body to loot a corpse for goods yet.

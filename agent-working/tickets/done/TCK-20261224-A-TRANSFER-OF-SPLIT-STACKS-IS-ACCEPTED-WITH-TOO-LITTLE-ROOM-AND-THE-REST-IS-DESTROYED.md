@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A transfer of several stacks of one item is accepted with too little room, and what does not fit is destroyed
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -77,7 +77,7 @@ A second fault in the same check: it looks at the first stack of the item only, 
 No new durable state.
 
 ## Problem
-The room check and the apply step placed goods by different code. The check counted the same free space again for each stack of one transfer and looked only at the first stack of an item, so it accepted goods that did not fit, and the apply step destroyed the rest.
+The room check and the apply step placed goods by different code. The check counted the same free space again for each stack of one transfer and looked only at the first stack of an item, so it accepted goods that did not fit, and the apply step destroyed the rest. (before the fix: src/core/inventory.py:80, `can_add_items`).
 
 ## Approach
 One placement function, `place_stacks`, places all stacks of a transfer together against one working bag (top up every part-full stack of the item, then open new stacks, unit by unit under one weight rule with a small stated tolerance). The room checks (`can_add_items`, `can_add_item`, `can_add_items_with_removals`) and the apply step (`apply_update`) all use it, and removals use one shared `remove_stacks`. What the check accepts, the apply step stores in full. Entry point and signature of `can_add_items` unchanged.
@@ -97,7 +97,16 @@ Revert the PR: the room check and the apply step go back to their own placement 
 ## Test Summary
 - tests/unit/resource/test_split_stack_room.py: 9 passed, 1 strict xfail (the same-tick receive-and-give case, on its own ticket).
 - tests/mechanic_scenarios/test_split_stack_transfers_conserve_goods.py (real kernel, run_with_control, a human looter and a goblin heir): 2 passed; both fail on the old inventory code (8 wood destroyed).
-- State hashes of frontier_living_world, frontier_marches and simq_scale_stress_seed42, seed 42, 300 ticks: equal to the old code on every tick.
+- State hashes of frontier_living_world, frontier_marches and simq_scale_stress_seed42, seed 42, 300 ticks: equal to the old code on every tick, run again on the tree merged with main d1641d699.
+- On that tree codebase.health is OK and the import contracts are 17 kept, 0 broken.
 - Not slow: tests/unit/resource, economy, core, engine, the resource-conservation kernel test and the heir scenarios: 3439 passed; 3 failed under two workers and passed alone (a digest audit test, a guild flag test, the heir scenario).
 ## Files Changed
+- src/core/inventory.py
+- tests/unit/resource/test_split_stack_room.py (new)
+- tests/mechanic_scenarios/test_split_stack_transfers_conserve_goods.py (new)
+- docs/engine/known_limitations.md (split-stack line removed; doubled-goods line says doubled or lost; inheritance line added)
+- agent-working/tickets/todos/: the doubled-goods ticket (loss case added) and the new inheritance ticket
+
 ## Completion Summary
+What the room check accepts, the apply step now stores in full: both use one placement function, so a looter or an heir with too little room is refused and the goods stay where they were. No state hash moves in the three gate worlds. Found on the way and filed, not fixed here: goods received and given away on one tick can be doubled or lost (existing ticket, strict xfail); a starved body's heir gets nothing and goods left after a death of old age are out of reach (new ticket, with rpg-planner's ruling).
+Parity: rows RPG-RES-003/004/005/201 and TOWN-011/012/013 cover this behaviour; not edited (ledger updates are per milestone).
