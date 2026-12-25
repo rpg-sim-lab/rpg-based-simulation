@@ -623,7 +623,7 @@ class WorldCompiler:
 
         # 2a. Derive town_center as the centroid of the first type=="town" region in
         # spec.regions declaration order (SUB-387; docs/mechanics/06_worldbuilding_foundation.md).
-        # Left unset (dataclass default (0.0, 0.0)) if no town-type region exists.
+        # Left None if no town-type region exists: a world with no town has no town centre.
         town_center: Optional[tuple[float, float]] = None
         for r_spec in spec.regions:
             if r_spec.type == "town":
@@ -933,7 +933,7 @@ class WorldCompiler:
             global_resources=global_resources,
             blocked_tiles=blocked_tiles,
             town_tiles=town_tiles,
-            town_center=town_center if town_center is not None else (0.0, 0.0),
+            town_center=town_center,
             town_entity_ids=town_entity_ids,
             factions=factions,
             guilds=guilds,

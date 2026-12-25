@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 from typing import Any, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
@@ -14,7 +15,7 @@ from src.content_semantics.relation import RelationContext
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
+from src.core.strategic import REST_HERE_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
@@ -207,7 +208,8 @@ class TownScorer(GoalScorer):
         if hp_ratio < 0.5:
             utility += (1.0 - hp_ratio) * 60.0
             
-        # Target is town center
+        if state.town_center is None:
+            return GoalScore(kind=GoalKind.TOWN_RETURN, utility=0.0)
         return GoalScore(kind=GoalKind.TOWN_RETURN, utility=utility, target_id="town_center", target_pos=state.town_center)
 
 
@@ -304,6 +306,8 @@ class CombatRetreatScorer(GoalScorer):
             return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=0.0)
         if not present_threat_to(entity, state):  # a retreat begins on the test it ends on (divergence 2.156, amends 2.76): low hp, dread or is_fleeing alone adopt nothing, the hurt subject re-decides to RECOVER
             return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=0.0)
+        if state.town_center is None:  # no town to retreat to; the tactical flight keeps its own destination (divergence 2.66)
+            return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=0.0)
             
         utility = (1.0 - hp_ratio) * 100.0
         utility += emotion.panic_level * 50.0
@@ -339,9 +343,24 @@ class RecoverScorer(GoalScorer):
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
         if best_bldg and _bed_is_a_way(entity, state, best_bldg):
             return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        if present_threat_to(entity, state):  # nobody lies down to rest beside a threat: with no usable bed there is nothing to recover by
+            return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
 
         here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
         return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
+
+
+def _blocker_place(state: AuthoritativeState, entity: EntityState, blocker: BlockerState) -> Optional[Tuple[float, float]]:
+    """The place the blocker itself names (an access blocker's coordinates, a material's known source), else None."""
+    if blocker.kind == "access":
+        import ast
+        with contextlib.suppress(ValueError, SyntaxError, TypeError):
+            coords = ast.literal_eval(blocker.subject)
+            if isinstance(coords, tuple) and len(coords) == 2:
+                return (float(coords[0]), float(coords[1]))
+    if blocker.kind == "material":
+        return material_destination(state, entity, blocker.subject)
+    return None
 
 
 class ResolveBlockerScorer(GoalScorer):
@@ -358,31 +377,16 @@ class ResolveBlockerScorer(GoalScorer):
         if not active_blockers:
             return GoalScore(kind=GoalKind.RESOLVE_BLOCKER, utility=0.0)
             
-        blocker = active_blockers[0]
-        target_pos = None
-        target_id = str(blocker.id)
-        
-        if blocker.kind == "access":
-            import ast
-            try:
-                coords = ast.literal_eval(blocker.subject)
-                if isinstance(coords, tuple) and len(coords) == 2:
-                    target_pos = (float(coords[0]), float(coords[1]))
-            except:
-                pass
-                
-        if blocker.kind == "material":
-            target_pos = material_destination(state, entity, blocker.subject)
-                    
-        if target_pos is None:
-            target_pos = state.town_center
-
-        return GoalScore(
-            kind=GoalKind.RESOLVE_BLOCKER,
-            utility=80.0,
-            target_id=target_id,
-            target_pos=target_pos
-        )
+        for blocker in active_blockers:
+            target_pos = _blocker_place(state, entity, blocker) or state.town_center
+            if target_pos is not None:
+                return GoalScore(
+                    kind=GoalKind.RESOLVE_BLOCKER,
+                    utility=80.0,
+                    target_id=str(blocker.id),
+                    target_pos=target_pos
+                )
+        return GoalScore(kind=GoalKind.RESOLVE_BLOCKER, utility=0.0)
 
 
 class GuildNeedScorer(GoalScorer):

@@ -92,7 +92,8 @@ def test_town_scorer_bridge():
         seed=42, 
         entities={1: ent}, 
         world_time=1200, 
-        regions={"forest": region}
+        regions={"forest": region},
+        town_center=(5.0, 5.0),
     )
     
     # 2. Verify Scorer returns correct target details

@@ -1,0 +1,136 @@
+"""TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT: with no town there is no town goal and no walk to a sentinel point; the body still acts.
+
+frontier_living_world with the real kernel and default flags, one subject (a person, who has a use for a town, or a wolf, who has none) away from the origin with a full bag. The control is the
+same scene with the town kept: it shows the town goals the treatment must not adopt. Each tick's tile, goal and target are printed (-s)."""
+from __future__ import annotations
+
+from dataclasses import replace
+from functools import lru_cache
+
+import pytest
+
+from src.core.models.inventory import ItemStack
+from src.core.state import AuthoritativeState, TaskComponent
+from src.core.strategic import GoalKind
+from src.engine.legality import LegalityServiceV2
+from src.engine.spatial_query import SpatialQueryService
+from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.scenario import compile_world, run_scenario, run_with_control
+from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
+
+pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("mechanic_scenario")]
+
+SEED = 42
+TICKS = 30
+SPOT, BESIDE = (90.0, 50.0), (91.0, 50.0)
+TOWN_GOALS = {GoalKind.TOWN_RETURN, GoalKind.COMBAT_RETREAT}
+FOE_OF = {"human": "goblin", "wolf": "human"}
+
+
+@lru_cache(maxsize=1)
+def _compiled() -> AuthoritativeState:
+    return compile_world("frontier_living_world", SEED)
+
+
+def _scene(species: str, hp_percent: int, hunger: float, *, foe: bool):
+    """The stage and the two ids: the subject, and the foe (None) that is acting on it."""
+    state = _compiled()
+    body_id = pick_body(state, species=species)
+    foe_id = pick_body(state, species=FOE_OF[species]) if foe else None
+
+    def arrange(world: AuthoritativeState) -> AuthoritativeState:
+        body = world.entities[body_id]
+        slots = max(body.inventory.max_slots, 1)
+        body = replace(body, inventory=replace(body.inventory, max_slots=slots, items=[ItemStack(item_id="wood", quantity=1) for _ in range(slots)]),
+                       combat=replace(body.combat, hp=max(1, body.combat.max_hp * hp_percent // 100)))
+        entities = {body_id: body}
+        if foe_id is not None:
+            enemy = world.entities[foe_id]
+            entities[foe_id] = replace(enemy, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": body_id}))
+            entities[body_id] = replace(body, combat=replace(body.combat, last_attacker_id=foe_id, last_hit_attackers=(foe_id,), last_hit_tick=world.tick))
+        return replace(world, entities=entities)
+
+    steps = [arrange, at(body_id, SPOT), with_needs(body_id, hunger=hunger, sleep_debt=0.0), at_time(DAY_WORLD_TIME)]
+    if foe_id is not None:
+        steps.append(at(foe_id, BESIDE))
+    return stage(*steps), body_id, foe_id
+
+
+def _without_town(world: AuthoritativeState) -> AuthoritativeState:
+    return replace(world, town_center=None, town_tiles=set())
+
+
+def _trace(body_id: int, foe_id):
+    def read(state: AuthoritativeState):
+        body = state.entities[body_id]
+        project = body.strategic.projects.get(body.strategic.current_project_id or "")
+        objective = next((o for o in project.objectives if o.id == project.active_objective_id), None) if project else None
+        foe = state.entities.get(foe_id) if foe_id is not None else None
+        row = {
+            "tick": state.tick, "tile": body.navigation.position, "goal": project.kind if project else None,
+            "goal_target": objective.target_position if objective else None, "walk_target": body.navigation.target,
+            "action": (body.task.payload or {}).get("action"), "alive": body.combat.alive,
+            "foe_beside": bool(foe and foe.combat.alive and LegalityServiceV2.get_manhattan_dist(body.navigation.position, foe.navigation.position) <= 1),
+            "foe_hp": foe.combat.hp if foe else None,
+            "goal_adopted": [p.kind for p in body.strategic.projects.values()],
+        }
+        print(row)
+        return row
+    return read
+
+
+def _adopted(rows) -> set:
+    return {kind for row in rows for kind in row["goal_adopted"]}
+
+
+def _assert_no_sentinel(rows, state: AuthoritativeState) -> None:
+    for row in rows:
+        assert row["goal_target"] != (0.0, 0.0) and row["walk_target"] != (0.0, 0.0), row
+        if row["goal_target"] is not None:
+            assert SpatialQueryService.get_region_at(state, row["goal_target"]) is not None, f"a goal target outside every region: {row}"
+
+
+def _run_pair(species: str, hp_percent: int, hunger: float, *, foe: bool):
+    arrange, body_id, foe_id = _scene(species, hp_percent, hunger, foe=foe)
+
+    def check_setup(state: AuthoritativeState, arm: str) -> bool:
+        assert (state.town_center is None) == (arm == "treatment")
+        assert state.entities[body_id].navigation.position == SPOT and len(state.entities[body_id].inventory.items) > 0
+        return True
+
+    return run_with_control(lambda: arrange(_compiled()), ticks=TICKS, seed=SEED, observe=lambda state: None, trace=_trace(body_id, foe_id),
+                            stage_treatment=_without_town, check_setup=check_setup)
+
+
+@pytest.mark.parametrize("species", ["human", "wolf"])
+def test_a_hurt_body_beside_an_acting_foe_is_given_no_town_goal_without_a_town(species):
+    result = _run_pair(species, 20, 0.0, foe=True)
+
+    assert not (_adopted(result.treatment.trace) & TOWN_GOALS)
+    _assert_no_sentinel(result.treatment.trace, result.treatment.final_state)
+    assert GoalKind.COMBAT_RETREAT in _adopted(result.control.trace), "the control must retreat to town, or the treatment proves nothing"
+
+
+@pytest.mark.parametrize("species", ["human", "wolf"])
+def test_a_hurt_hungry_body_with_a_full_bag_looks_for_food_without_a_town(species):
+    result = _run_pair(species, 30, 65.0, foe=False)
+
+    adopted = _adopted(result.treatment.trace)
+    assert not (adopted & TOWN_GOALS)
+    assert GoalKind.HUNGER in adopted, "with no town goal a hungry body goes on to look for food"
+    _assert_no_sentinel(result.treatment.trace, result.treatment.final_state)
+    assert GoalKind.TOWN_RETURN in _adopted(result.control.trace), "the control must head for town, or the treatment proves nothing"
+
+
+@pytest.mark.parametrize("hp_percent", [30, 45])
+@pytest.mark.parametrize("species", ["human", "wolf"])
+def test_a_calm_hurt_body_does_not_rest_beside_an_acting_foe_it_fights_or_moves(species, hp_percent):
+    arrange, body_id, foe_id = _scene(species, hp_percent, 0.0, foe=True)
+
+    run = run_scenario(_without_town(arrange(_compiled())), ticks=TICKS, seed=SEED, observe=lambda state: None, trace=_trace(body_id, foe_id))
+
+    beside = [row for row in run.trace if row["alive"] and row["foe_beside"]]
+    assert beside, "the foe must be beside the body, or nothing is shown"
+    assert not [row for row in beside if row["goal"] == GoalKind.RECOVER]
+    foe_hp = run.initial_state.entities[foe_id].combat.hp
+    assert any(row["action"] == "ATTACK" or row["tile"] != SPOT or row["foe_hp"] < foe_hp for row in run.trace), "the body stood idle beside its attacker"

@@ -1,10 +1,11 @@
 """A walk "to town" heads for the world's town centre, which is derived from a region of type "town".
 
-highland_traverse with the real kernel and default flags. The control compiles the same world with its hometown typed "settlement", as the content had it: there is then no town centre, and the walk heads for the map's corner through the mountain pass.
+highland_traverse with the real kernel and default flags. The control compiles the same world with its hometown typed "settlement", as the content had it: with the town centre at the map's corner, the walk heads there through the mountain pass.
 """
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 
@@ -29,6 +30,11 @@ def _world(hometown_type: str = "town") -> AuthoritativeState:
     return state
 
 
+def _walks_to_the_corner() -> AuthoritativeState:
+    """The content as it was, with the map's corner as the town centre: the walk the old default of `town_center` made (a world with no town has none now)."""
+    return replace(_world("settlement"), town_center=(0.0, 0.0))
+
+
 def _in_the_pass(state: AuthoritativeState) -> frozenset:
     return frozenset(e.id for e in state.entities.values() if e.kind == "human" and e.combat.alive and e.navigation.region_id == PASS_REGION)
 
@@ -40,7 +46,7 @@ def test_a_town_of_type_town_keeps_the_walk_to_town_out_of_the_mountain_pass():
         return True
 
     result = run_with_control(_world, ticks=150, seed=SEED, observe=_in_the_pass, trace=_in_the_pass, stage_treatment=lambda state: state,
-                              stage_control=lambda _state: _world("settlement"), check_setup=check_setup)
+                              stage_control=lambda _state: _walks_to_the_corner(), check_setup=check_setup)
 
     assert not frozenset().union(*result.treatment.trace)
     assert frozenset().union(*result.control.trace), "the control must show the walk into the pass, or the treatment proves nothing"

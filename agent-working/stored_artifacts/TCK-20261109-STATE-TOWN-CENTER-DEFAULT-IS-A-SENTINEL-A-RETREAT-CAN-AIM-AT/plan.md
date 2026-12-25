@@ -83,3 +83,9 @@ Tests to add:
 - The scenario asserts that no goal target lies outside every region, not only that none is (0,0).
 
 Also: `ResolveBlockerScorer` takes the first active blocker that has a destination, not only the first.
+
+## Deviations
+
+- Adventure RECOVER with no inn goes to the body's own tile in every world, not the town centre (from "no new branch by world"): a town-world change too, to be stated in the PR body.
+- The highland townspeople scenario's control arm had relied on the `(0.0, 0.0)` default; it now stages that point itself.
+- Existing unit tests and the lodging fixture that relied on the default now set `town_center` explicitly.
