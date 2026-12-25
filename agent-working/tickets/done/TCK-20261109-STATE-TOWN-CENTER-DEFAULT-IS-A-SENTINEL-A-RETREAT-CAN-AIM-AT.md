@@ -93,6 +93,7 @@ Revert the commit. No data migration; a state saved with `town_center` None woul
 - Behaviour change in town worlds: a brave, tired body no longer rests beside a foe; the adventure RECOVER with no inn now stays on its own tile instead of walking to the town centre. The canonical state hash changes for town-less states only.
 - Highland scenario: its control arm now stages `(0.0, 0.0)` itself, as the old default did.
 - Existing unit tests that relied on the default now give `town_center` explicitly.
+- No-town scenario: the buildings stay, only the town is gone. The hungry human walks to the shop on (10, 14), its HUNGER goal's own target, so a former town tile is a fault only when it is not the adopted goal's target.
 - Found by rpg-implementer on 2026-11-09 with a unit-run spy on NavigationUpdate.
 
 ## Test Summary

@@ -2,7 +2,7 @@
 
 frontier_living_world with the real kernel and default flags, one subject (a human, the one kind here a town serves, or a wolf, which has no use for one) away from the origin with a full bag.
 The result is judged over a window longer than the wait before an idle body is next asked: with a town the human ends nearer to it (the control), without one nobody takes a town goal or walks to
-where the town was. Each body has more health than a blow, so the free-swing rule does not hold it. Each tick's tile, goal and target are printed (-s)."""
+where the town was. The buildings stay, only the town is gone: a walk to a former town tile is allowed only as the adopted goal's own target. Each body has more health than a blow, so the free-swing rule does not hold it. Each tick's tile, goal and target are printed (-s)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -123,7 +123,8 @@ def test_without_a_town_nobody_takes_a_town_goal_or_walks_to_where_the_town_was(
     _assert_no_sentinel(rows, result.treatment.final_state)
     for row in rows:
         walk = row["walk_target"]
-        assert walk is None or (int(walk[0]), int(walk[1])) not in town_tiles, f"a walk to the missing town: {row}"
+        for_a_goal = row["goal"] is not None and row["goal"] not in TOWN_GOALS and walk == row["goal_target"]
+        assert walk is None or (int(walk[0]), int(walk[1])) not in town_tiles or for_a_goal, f"a walk to the missing town: {row}"
     if not foe:
         assert GoalKind.HUNGER in _adopted(rows), "with no town goal a hungry body goes on to look for food"
 
