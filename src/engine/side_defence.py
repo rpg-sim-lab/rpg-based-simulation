@@ -34,11 +34,18 @@ def on_own_side(holder: "EntityState", victim: "EntityState") -> bool:
     return row is not None and row.axes.get("hostility") == "none" and row.axes.get("trust") not in (None, "none")
 
 
-def attacked_my_side(holder: "EntityState", other: "EntityState", bodies: Mapping[int, "EntityState"]) -> bool:
-    """True when ``holder`` holds a report that names ``other`` as the attacker of a body on its own side, and one of the two is a wild creature.
+def struck_my_side(holder: "EntityState", other: "EntityState", bodies: Mapping[int, "EntityState"]) -> bool:
+    """True when ``holder`` holds a report that names ``other``, not of its own group, as the attacker of a body on its own side. Wild or not.
 
-    Fights between people are the factions' matter and get no reason here. A victim gone from ``bodies`` is on nobody's side."""
+    A victim gone from ``bodies`` is on nobody's side."""
     victims = holder.cognition.memory.attack_victims_by(other.id)
-    if not victims or not (is_wild_creature(holder) or is_wild_creature(other)) or _same_group(holder, other):
+    if not victims or _same_group(holder, other):
         return False
     return any(victim_id in bodies and on_own_side(holder, bodies[victim_id]) for victim_id in victims)
+
+
+def attacked_my_side(holder: "EntityState", other: "EntityState", bodies: Mapping[int, "EntityState"]) -> bool:
+    """``struck_my_side`` when one of the two is a wild creature: the reason to fight that the report itself gives.
+
+    Fights between people are the factions' matter and get no reason here."""
+    return (is_wild_creature(holder) or is_wild_creature(other)) and struck_my_side(holder, other, bodies)

@@ -11,8 +11,8 @@ from src.core.calendar import is_night
 from src.engine.appraisal import (  # noqa: F401  (callers import source_identity from here)
     Relation,
     appraise,
+    at_least_equal,
     can_eat,
-    can_overcome,
     source_identity,
 )
 
@@ -55,8 +55,8 @@ def relation(
 
     "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, SIDE_ATTACKER, THREATENING, WARY or NONE.
 
-    Two limits until fighting and leaving are weighed against each other (AGENCY-07): a body that can win fights before it leaves, and one that cannot win gets no target from
-    an attack on its side. ``perceived`` is ``entity``'s
+    Two limits until fighting and leaving are weighed against each other (AGENCY-07): a body at least the attacker's equal is given it as a target before it leaves, and a weaker one gets no
+    target from an attack on its side. ``perceived`` is ``entity``'s
     uncapped perceived set, for a caller that already holds it."""
     night, tick = is_night(state.world_time), state.tick
     if faction_hostile(entity, other, source, night=night, tick=tick):
@@ -64,18 +64,18 @@ def relation(
     regard = Relation.NONE
     if can_eat(entity, other) or can_eat(other, entity):  # else neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
         regard = appraise(entity, other, state=state, perceived=perceived)
-    if regard is not Relation.PREDATION and _answers_attacker(entity, other, state) and can_overcome(entity, other, state, perceived=perceived):
+    if regard is not Relation.PREDATION and _answers_attacker(entity, other, state) and at_least_equal(entity, other, state, perceived=perceived):
         return Relation.SIDE_ATTACKER
     return regard
 
 
 def _answers_attacker(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
-    """True when ``entity`` perceives ``other`` and knows it attacked its own side. The reason only: whether it can win is not asked."""
+    """True when ``entity`` perceives ``other`` and knows it attacked its own side. The reason only: strength is not asked."""
     return attacked_my_side(entity, other, state.entities) and perceives(entity, other, night=is_night(state.world_time), tick=state.tick)
 
 
 def perceived_hostile(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, state: "JudgementContext") -> bool:
-    """True when ``other`` is an attack target of ``entity``: a faction hostile, prey it hunts, or a known attacker of its own side it can beat. WARY and THREATENING are not (they are
+    """True when ``other`` is an attack target of ``entity``: a faction hostile, prey it hunts, or a known attacker of its own side it is at least the equal of. WARY and THREATENING are not (they are
     avoided, never engaged), so they never enter the hostile list."""
     return relation(entity, other, source, state=state) in ATTACK_RELATIONS
 

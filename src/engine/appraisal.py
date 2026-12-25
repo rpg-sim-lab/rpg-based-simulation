@@ -51,7 +51,7 @@ class Relation(str, Enum):
 
     FACTION_HOSTILE = "FACTION_HOSTILE"  # the faction semantics rate it hostile (people and monster factions)
     PREDATION = "PREDATION"  # I am hungry, my diet can eat its body and I believe I can overcome it
-    SIDE_ATTACKER = "SIDE_ATTACKER"  # it attacked my own side, one of us is a wild creature, and I believe I can overcome it
+    SIDE_ATTACKER = "SIDE_ATTACKER"  # it attacked my own side, one of us is a wild creature, and I believe I am at least its equal
     THREATENING = "THREATENING"  # it can eat me, is within THREAT_RANGE and is coming for me
     WARY = "WARY"  # it can eat me and I believe I cannot overcome it (what it IS; hunger is never read)
     NONE = "NONE"
@@ -89,6 +89,18 @@ def can_overcome(entity: "EntityState", other: "EntityState", state: "JudgementC
 
     It sees the other's visible condition, the subject's own condition and a group, and reads the other individual only as far as the subject knows it. A tie is "cannot overcome"."""
     return judge_power(entity, other, state, perceived=perceived).can_overcome
+
+
+def at_least_equal(
+    entity: "EntityState", other: "EntityState", state: "JudgementContext", perceived: Optional["UncappedPerceived"] = None, band_gap: Optional[int] = None,
+) -> bool:
+    """True when ``entity``'s band is not below the band it can read for ``other``, a tie included: the threshold for standing for one's own side (AGENCY-07), and for nothing else.
+
+    The same judgement as ``can_overcome``. ``band_gap`` is my band minus the other's, from a caller that already judged the pair."""
+    if band_gap is None:
+        judged = judge_power(entity, other, state, perceived=perceived)
+        band_gap = judged.own_band - judged.perceived_band
+    return band_gap >= 0
 
 
 def _distance(entity: "EntityState", other: "EntityState") -> float:
