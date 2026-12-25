@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-M1-RECORD-AND-M1-DISCLOSURE
-phase: open
+phase: done
 date: 2026-11-09
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Record milestone 1 on one commit: a green gate, the cumulative watch read, m1_disclosure.md, and 5k and SimQ anchors re-recorded
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -89,7 +89,10 @@ tools/test_architecture/ (gate), SimQ anchors
 - AMENDMENT 2026-12-25 (rpg-planner; the Scope and Acceptance Criteria text above is kept as filed): the red gate report no longer holds the close (#1093 8061810744), and unmeasured items (the decision-76 watch, the 5k behaviour test, the SimQ anchors) are listed as known gaps (#1093 8024823309).
 
 ## Test Summary
+No test run by this close. The one run cited is the content-alone probe in CI run 51783980390.
 
 ## Files Changed
+docs/plans/systemic_world/m1_disclosure.md, docs/plans/systemic_world/roadmap.md, ticket files.
 
 ## Completion Summary
+Milestone 1 closed 2026-12-25 by the owner (#1093 8066747749) on record commit e5ba1823ee29baf9bee12a31e16d0d753d82d4c0; rpg-planner signed the disclosure rows (#1389, 8066391850). The acceptance criteria are not all met. What is not met, not measured or still open is disclosed in docs/plans/systemic_world/m1_disclosure.md and accepted by the owner; it is not claimed as met. Not met: D1, D2, D4, D6. Not measured: the decision-76 watch, the 5k behaviour test, the SimQ anchors. Open: the 16 of O5.

@@ -12,7 +12,8 @@ last_verified: "2026-12-25"
 **What this is.** Everything that the Milestone 1 (systemic_foundation) record states but does not claim: a done item that is not met, work moved out of
 the milestone, a property that is built and not measured, and a red gate cell. The format follows the v1 disclosure list.
 
-**Record commit:** e5ba1823ee29baf9bee12a31e16d0d753d82d4c0 (main), rows re-read 2026-12-25. **Sign-off:** rpg-planner, open.
+**Record commit:** e5ba1823ee29baf9bee12a31e16d0d753d82d4c0 (main), rows re-read 2026-12-25. **Sign-off:** rpg-planner, 8066391850 (#1389).
+**Milestone 1 closed 2026-12-25 by the owner** (#1093 8066747749).
 Every check on this page is **read** (files, tickets and CI records at the record commit), except G8, which is a CI **run** on that commit. Gate cells are
 from the gate report of run 51586756071 on head 48bcada27, the latest RPG gate report run when read; they were not re-run on the record commit.
 
@@ -20,7 +21,7 @@ from the gate report of run 51586756071 on head 48bcada27, the latest RPG gate r
 
 **Three goals disclosed, not met** (owner, #1093 8061810744, 2026-12-25). Milestone 1 may close with them listed as not met and finished later:
 rows D4 (true-map place lookups), D2 (the name rows) and D6 (the red gate report). They no longer hold the close. No gate rule, known entry or test
-changes with this, and each keeps its ticket. The content-alone probe is green on the record commit (row G8); rpg-planner's sign-off is open.
+changes with this, and each keeps its ticket. The content-alone probe is green on the record commit (row G8).
 
 **The original done conditions** (roadmap 12.5), and where each stands:
 
@@ -97,4 +98,4 @@ Defects found after the record commit are ordinary tickets.
 | G8 | The content-alone probe (done item 1: a kind declared only in content perceives, eats and fights) passed in CI on the record commit (run 51783980390, job Integration 160090110736: 7 cases collected from tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py, 7 passed, 0 skipped). "Fights" is shown for a kind with a medium safety need. A kind that judges itself too weak does not attack: that is the judgement working, not the kind failing. | TCK-20261115-M1-A-TEST-KIND-DECLARED-ONLY-IN-CONTENT-PERCEIVES-EATS-AND-FIGHTS | that ticket |
 | G9 | A kind with a high safety need (human, goblin, orc, elf, dwarf, troll, lizardfolk, small plant eater) does not strike an adjacent hostile it could beat: the safety retreat does not read whether it can win. Scored brain PR 2 closes this. | TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN | scored brain PR 2 |
 
-The tuning-literal allow-list (design principle P7) has 440 rows still unruled on the record commit (443 on the list, 3 ruled; 446 is the frozen baseline). rpg-planner sets the date for these 440 at the close.
+The tuning-literal allow-list (design principle P7) has 440 rows still unruled on the record commit (443 on the list, 3 ruled; 446 is the frozen baseline). Each of the 440 is ruled by 2027-01-31 (TCK-20261225-THE-440-UNRULED-TUNING-ROWS-ARE-EACH-RULED-BY-2027-01-31).
