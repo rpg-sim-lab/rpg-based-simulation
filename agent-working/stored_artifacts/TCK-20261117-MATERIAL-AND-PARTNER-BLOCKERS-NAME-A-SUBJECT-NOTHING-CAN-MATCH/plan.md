@@ -83,3 +83,6 @@ No change of its own (rpg-designer withdrew the near-death cause: nothing writes
 - Own commit: blacksmith.py assigns the crafting blockers as the entity's whole strategic update; merge instead. Row: a blocker staged earlier in the same tick survives. Named in that PR body; no separate ticket.
 - Own commit (clean-up): the near-death branch in `HelpNeedEvaluator.evaluate` is never true; remove it. No behaviour change in a live run. Left named in the ticket if it does not fit.
 - Owner of the blocker records: the strategic pass (`blocker_lifecycle`), unchanged.
+
+## Note on scored brain PR 2 (from rpg-planner; re-read the code when it merges)
+The fight decision is one comparison; a chosen foe in view is weighed as near; a COMBAT_RETREAT project starts only from a real flight, not from keeping away.
