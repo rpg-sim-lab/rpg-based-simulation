@@ -160,8 +160,8 @@ def _is_companion(
 ) -> bool:
     """The whole test of who is the observer's companion against ``other``.
 
-    A living body, not the observer or ``other``, within the company radius of the observer and perceived by it; of its faction or species; answering
-    ``can_eat`` and the faction verdict about ``other`` as the observer does; and not moving away from ``other``. It need not be fighting."""
+    A living body, not the observer or ``other``, within the company radius of the observer and perceived by it; of its faction, or of its species when neither has a faction;
+    answering ``can_eat`` about ``other`` as the observer does; and not moving away from ``other``. It need not be fighting."""
     if body.id in (observer.id, other.id) or not body.combat.alive:
         return False
     if manhattan_tile_distance(body.navigation.position, observer.navigation.position) > rules.company_radius_tiles:
@@ -169,15 +169,12 @@ def _is_companion(
     night, tick = is_night(state.world_time), state.tick
     if not _gated(observer, body, night, tick, perceived):
         return False
-    faction, species = source_identity(observer)[0], species_of(observer)
-    if not ((faction and source_identity(body)[0] == faction) or (species and species_of(body) == species)):
+    faction, body_faction = source_identity(observer)[0], source_identity(body)[0]
+    species = species_of(observer)
+    # Kin by faction; by species only when neither has one. The other body's company (``_reads_alike``) still counts faction or species.
+    if not (body_faction == faction if faction or body_faction else species and species_of(body) == species):
         return False
     if can_eat(body, other) != can_eat(observer, other):
-        return False
-    # One context for both verdicts, the observer's distance to the other and not engaged, so only the faction decides.
-    distance = float(manhattan_tile_distance(observer.navigation.position, other.navigation.position))
-    if (faction_hostile_in(body, other, relation_context(body, other, distance=distance, engaged=False), night=night, tick=tick)
-            != faction_hostile_in(observer, other, relation_context(observer, other, distance=distance, engaged=False), night=night, tick=tick)):
         return False
     return not drew_away(body, other, state.tick)
 

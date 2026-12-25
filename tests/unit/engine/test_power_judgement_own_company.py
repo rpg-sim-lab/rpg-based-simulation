@@ -84,15 +84,24 @@ def test_dead_lodged_and_mixed_kind_bodies_are_not_counted(world, templates):
     assert judge(world, observer, other, dead, lodged, mixed).own_company_count == 0
 
 
-@pytest.mark.parametrize("verdict", ["faction_hostile_in", "can_eat"])
-def test_a_body_that_reads_the_other_differently_is_not_counted(world, templates, monkeypatch, verdict):
+def test_a_body_that_reads_the_other_differently_is_not_counted(world, templates, monkeypatch):
     observer, other, species, faction = scene(templates)
     pair = mates(templates, species, faction, 9, 9)
-    if verdict == "faction_hostile_in":
-        monkeypatch.setattr(power_judgement, verdict, lambda x, _other, context, **_: x.id == 3)
-    else:
-        monkeypatch.setattr(power_judgement, verdict, lambda x, _other: x.id == 3)
+    monkeypatch.setattr(power_judgement, "can_eat", lambda x, _other: x.id == 3)
     assert judge(world, observer, other, *pair).own_company_count == 1, "only the one that reads it as the observer does"
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_same_species_of_another_faction_is_not_counted(world, templates, kind):
+    observer, other, species, _faction = scene(templates, kind)
+    assert judge(world, observer, other, *mates(templates, species, "swamp_tribe", 9, 9)).own_company_count == 0
+
+
+@pytest.mark.parametrize("mate_species, counted", [("human", 2), ("wolf", 0)])
+def test_with_no_faction_on_either_side_the_species_makes_the_company(world, templates, monkeypatch, mate_species, counted):
+    monkeypatch.setattr(power_judgement, "source_identity", lambda body_: ("", "none"))
+    observer, other, _species, _faction = scene(templates)
+    assert judge(world, observer, other, *mates(templates, mate_species, "town", 9, 9)).own_company_count == counted
 
 
 def test_an_unperceived_other_is_judged_with_no_company(world, templates):

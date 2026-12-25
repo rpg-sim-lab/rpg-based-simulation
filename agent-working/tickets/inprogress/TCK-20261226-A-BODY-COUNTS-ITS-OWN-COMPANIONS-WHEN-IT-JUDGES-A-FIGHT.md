@@ -70,6 +70,7 @@ Rulings (rpg-planner 2026-12-26): companions are centred on the observer, radius
 - src/domains/combat_engagement/schema.py
 
 ## Assumptions / Open Questions
+- Ruling (rpg-planner 2026-12-26): an own-side companion is of the same faction, or of the same species when neither body has a faction, and gives the same `can_eat` answer; no faction verdict is asked. The foe's side still counts faction OR species.
 - A mixed-kind party does not count as company; group or contract membership is not read.
 - To disclose in the PR body: packs of three now judge lone people beatable (more raids and wolf attacks); group judgements change in every "can I win" reader; SimQ pillars may move.
 
