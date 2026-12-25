@@ -1,0 +1,14 @@
+2026-12-25T04:53:46Z mem_avail_mib=2362 load1=9.04 swap_used_mib=3186 swap_delta_60s=123 pytest_procs=3 data_used_gib=75.50 gate=no
+2026-12-25T05:03:46Z mem_avail_mib=3383 load1=7.31 swap_used_mib=3374 swap_delta_60s=32 pytest_procs=3 data_used_gib=75.51 gate=no
+2026-12-25T05:13:46Z mem_avail_mib=3049 load1=8.56 swap_used_mib=3923 swap_delta_60s=123 pytest_procs=5 data_used_gib=76.02 gate=no
+2026-12-25T05:23:47Z mem_avail_mib=2404 load1=12.12 swap_used_mib=3699 swap_delta_60s=363 pytest_procs=1 data_used_gib=76.30 gate=no
+2026-12-25T05:33:47Z mem_avail_mib=2424 load1=10.43 swap_used_mib=3643 swap_delta_60s=653 pytest_procs=2 data_used_gib=76.57 gate=no
+2026-12-25T05:43:47Z mem_avail_mib=2097 load1=6.97 swap_used_mib=3888 swap_delta_60s=3 pytest_procs=2 data_used_gib=78.61 gate=no
+2026-12-25T05:53:47Z mem_avail_mib=2594 load1=8.91 swap_used_mib=4161 swap_delta_60s=418 pytest_procs=3 data_used_gib=76.79 gate=no
+2026-12-25T06:03:48Z mem_avail_mib=3461 load1=5.85 swap_used_mib=2708 swap_delta_60s=-1 pytest_procs=3 data_used_gib=75.63 gate=no
+2026-12-25T06:13:48Z mem_avail_mib=2425 load1=6.62 swap_used_mib=3285 swap_delta_60s=-33 pytest_procs=4 data_used_gib=75.93 gate=no
+2026-12-25T06:23:48Z mem_avail_mib=2948 load1=11.88 swap_used_mib=5757 swap_delta_60s=986 pytest_procs=3 data_used_gib=76.87 gate=no
+2026-12-25T06:33:48Z mem_avail_mib=2816 load1=4.69 swap_used_mib=3891 swap_delta_60s=-56 pytest_procs=3 data_used_gib=76.03 gate=no
+2026-12-25T06:39:35Z mem_avail_mib=3077 load1=9.05 swap_used_mib=5188 swap_delta_60s=-672 pytest_procs=3 data_used_gib=76.10 gate=no
+2026-12-25T06:49:36Z mem_avail_mib=2812 load1=5.16 swap_used_mib=6306 swap_delta_60s=-318 pytest_procs=2 data_used_gib=78.39 gate=no
+2026-12-25T06:59:36Z mem_avail_mib=2197 load1=5.78 swap_used_mib=5970 swap_delta_60s=-353 pytest_procs=3 data_used_gib=76.65 gate=no
