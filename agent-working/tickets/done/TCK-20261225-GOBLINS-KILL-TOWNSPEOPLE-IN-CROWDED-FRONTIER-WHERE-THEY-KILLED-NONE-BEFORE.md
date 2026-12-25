@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-GOBLINS-KILL-TOWNSPEOPLE-IN-CROWDED-FRONTIER-WHERE-THEY-KILLED-NONE-BEFORE
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Goblins kill townspeople in crowded_frontier, where they killed none before: find which change did it and whether it is right
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -65,21 +65,42 @@ Balance tuning of deaths (owner #1093 7883066824). The scored brain's fight and 
 One seed per world on the before side, so this may be noise. Re-measure after the scored brain lands before spending time on the old path.
 
 ## Durable state, lifecycle and clocks
-None known; the trace decides.
+None: an investigation.
 
 ## Problem
 In crowded_frontier people's deaths rose from 18 to 35 (seed 43: 36), and goblins kill 17 townspeople where they killed none. Over all worlds persons killed by persons rose from 139 to 181 (goblins and orcs included), while humans killed by humans went from 68 to 66. No person ate a person.
 
 ## Approach
-Trace first, on the batch's own records where they suffice; a new run only for what they cannot answer.
+Read the two batch records; no run. Closed as "one goblin that grows by winning; cause not shown" (rpg-planner).
 
 ## Revert Path
-Revert the PR.
+Nothing to revert: ticket text only.
 
 ## Implementation Notes
+Finding: one goblin (body 30) makes 15 of 17 townsperson kills at seed 42 and 5 of 8 at seed 43. Its median strike per 1000 ticks goes 8, 16, 21, 27, 33 (seed 42). Before, the same body first fought at tick 3651, was met by up to 6 opponents and died after 6 strikes.
+
+| kill (seed 42) | ticks | started by | victim dealt | victim took |
+|---|---|---|---|---|
+| townsperson 21 | 1461 to 1522 | goblin | 8 | 51 |
+| townsperson 11 | 1711 to 2006 | goblin | 0 | 137 |
+| townsperson 9 | 2062 to 2209 | townsperson | 32 | 131 |
+
+First strike per goblin and townsperson pair, goblin/townsperson: before 6/12; after 21/11 (seed 42) and 12/19 (seed 43). The level-up change #1316 is not shown as the cause: non-hero bodies already gained 5 strength and 5 vitality per level before it; it does let a brave goblin take up to 8 strength.
+
+**Not known:** the cause; why the townspeople met this goblin alone; and there is no second seed from before, so chance is not ruled out either.
+
+**Reopen when** one body makes more than half of the townsperson kills of a world that has 10 or more of them in a daily batch. Then answer from the review record (#1327): for each kill the distance of the nearest three townspeople, whether they held a report of the attacker, and the killer's level.
+
+**Open question for the levelling owner (rpg-planner), not this ticket:** its strike goes from 8 to 33 in 5,000 ticks, though a much weaker opponent should give little XP; rpg-planner reads that on the next batch.
+
+No body ate another, so no stop rule applies. That townspeople meet such a goblin one or two at a time belongs to town defence and the scored brain.
 
 ## Test Summary
+No code. Known gap: cause not shown; the records hold no positions, strength readings or levels.
 
 ## Files Changed
+This ticket and its artifacts.
 
 ## Completion Summary
+One goblin that grows by winning; cause not shown. No replay; reopen on the trigger above.
+
