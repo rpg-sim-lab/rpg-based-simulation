@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-MILESTONE-1-KINDS-BY-PROPERTIES-EPIC
-phase: open
+phase: done
 date: 2026-11-09
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Milestone 1, kinds by properties: the §12.3 items, the two gate probes and the record
 
 ## Status
-EPIC_SCOPED
+DONE
 
 ## Tier
 epic
@@ -192,7 +192,10 @@ None yet.
   - EVIDENCE LABELS in every S9 packet: inspected / executable / executed / validated. Kit preflight: TCK-20261118-A-DIAGNOSTIC-KIT-PREFLIGHT-CHECKS-EACH-KIT-ON-BOTH-FROZEN-TREES-BEFORE-ITS-RUN.
 
 ## Test Summary
+No test run by this close. The one run cited is the content-alone probe in CI run 51783980390.
 
 ## Files Changed
+docs/plans/systemic_world/m1_disclosure.md, docs/plans/systemic_world/roadmap.md, ticket files.
 
 ## Completion Summary
+Milestone 1 closed 2026-12-25 by the owner (#1093 8066747749) on record commit e5ba1823ee29baf9bee12a31e16d0d753d82d4c0; rpg-planner signed the disclosure rows (#1389, 8066391850). The acceptance criteria are not all met. What is not met, not measured or still open is disclosed in docs/plans/systemic_world/m1_disclosure.md and accepted by the owner; it is not claimed as met. Open child tickets stay open and are not moved.
