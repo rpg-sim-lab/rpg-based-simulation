@@ -34,6 +34,7 @@ Owner-run: rotating the local ntfy alert topic: [ntfy-topic-rotation.md](ntfy-to
 
 ## Common steps
 
+- **A container near or over its memory limit:** judge the limit by [memory-limits.md](memory-limits.md).
 - **Silence an alert:** Grafana, Alerting, Silences, New silence. Match `alertname` (and `job` or `mountpoint`) and set an end time. A silence stops the ntfy message, not the evaluation.
 - **Escalation:** the owner. These alerts watch one local host; there is no on-call rotation.
 - **Where the messages go:** the local ntfy on `127.0.0.1` (port `NTFY_PORT`, default 2586). The topic is in the gitignored `docker/secrets/ntfy_topic`; never paste it into a document.

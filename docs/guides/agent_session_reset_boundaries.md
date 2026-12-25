@@ -47,7 +47,7 @@ after the pilot by #1093 7982978801), and `rpg-implementer-ubuntu`, `rpg-impleme
 and `testing-implementer-2` (#1093 8025884441), and `rpg-planner` (#1093 8027212283), and `rpg-planner-ubuntu` (#1093 8027965051), and `rpg-designer` (#1093 8028960831),
 and `agent-working-planner-u24`, `agent-working-implementer-u24`, `agent-working-implementer-u24-2` and `lead-planner-u24`
 (#1093 8052442722), and `codebase-planner`, `codebase-implementer`, `agent-working-planner`, `platform-planner` and
-`lead-planner` (#1093 8053256420). At 225k they are told to bring the handover note up to date. Compaction replaces their
+`lead-planner` (#1093 8053256420). At 225k they are told to bring the handover note up to date and, when launched with the window, not to ask for `/clear`. Compaction replaces their
 `/clear`: at 250k they finish the current step and start no new ticket, after each compaction they reread the handover
 note and the rules page, and at 275k without a compaction the reset rule above returns.
 
