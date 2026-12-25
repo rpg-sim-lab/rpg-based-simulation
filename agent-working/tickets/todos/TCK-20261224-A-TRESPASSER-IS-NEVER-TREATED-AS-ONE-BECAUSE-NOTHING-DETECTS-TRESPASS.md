@@ -64,3 +64,6 @@ Revert the PR.
 ## Test Summary
 ## Files Changed
 ## Completion Summary
+
+## Ruling 2026-12-25
+A people may attack strangers for standing on its ground: only a people whose own data calls that group intruders, only in the region it holds, only by a member who sees them. The same rule holds for wolves. (Owner, #1093 8067514804.)
