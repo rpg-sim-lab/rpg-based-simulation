@@ -74,7 +74,10 @@ The count also watches whether a fight against several opponents gathers one hel
 Checks when coded: the new files in src need tests/unit/tools (mechanism pins); the new data file needs tests/visual_assets and tests/api.
 
 ## Need
-No change of its own (rpg-designer withdrew the near-death cause: nothing writes that memory). The count (strongest need and its level at each partner blocker) goes to rpg-planner, and rpg-designer rules on it. Neither the partner nor the material PR waits for it.
+No change to the need levels and no need PR (rpg-designer, on the count of 2026-12-25). Two PRs: partner, then material. The partner PR's branch carries the follow-up ticket TCK-20261225-THE-LONG-ASKERS-NEED-IS-COMPARED-WITH-A-THREAT-IN-VIEW-OR-LOW-HEALTH (starts after that PR). No rerun for asks per body.
+
+## PR body
+Do not name the partner blocker as the cause of the share of "remove an obstacle" wins: in sandbox_world only 2 bodies wrote one and it still won 17 to 21 %. Congestion as the cause is a guess. The trace holds the winning blocker id, so give the share per blocker kind before and after.
 
 ## Material
 - `infer_blockers`: no `blocker_node_<id>` with subject `resource`; out_of_stock and liquidity become failed errands to that shop.
@@ -82,7 +85,20 @@ No change of its own (rpg-designer withdrew the near-death cause: nothing writes
 - A blocker only when the item is known and the current task needs it, one per item.
 - Own commit: blacksmith.py assigns the crafting blockers as the entity's whole strategic update; merge instead. Row: a blocker staged earlier in the same tick survives. Named in that PR body; no separate ticket.
 - Own commit (clean-up): the near-death branch in `HelpNeedEvaluator.evaluate` is never true; remove it. No behaviour change in a live run. Left named in the ticket if it does not fit.
+- Own commit: the congestion blocker (rpg-designer's rule). It ends as soon as the body has made a free step or no longer wants to go that way; it never sends the body anywhere. If it grows beyond the blocker files, stop and tell rpg-planner-ubuntu: then it is its own PR.
+  - "A free step", from recorded fields: `navigation.last_moved_tick > blocker.last_seen_tick` and `wait_count == 0` and `oscillation_count == 0` (a normal step, a swap and a way-round step reset both counts; a blocked step and a step back onto the last tile do not).
+  - "No longer wants to go": `navigation.target is None`. The blocker stores no direction. A body that turns to another target and moves makes a free step; one that is blocked again is filed again.
+  - `infer_blockers` files it only while `navigation.target` is set, so a stale count on a body that wants nothing does not file it again.
+  - `quiet_spell_update` applies the rule (a private helper in `blocker_lifecycle`); `quiet_blockers` no longer lists the congestion id and keeps the 200-tick spell for service refusals. It ends at the body's next strategic pass, not in the tick of the step.
+  - No new saved field and no new function another module calls, so no new design-fit review.
+  - "No errand while it stands" comes from commit 2: the blocker names no place, so it gets no town fallback.
+  - Changes divergence 2.214 for congestion (name it in the PR body) and the 200-tick expectations in tests/unit/strategic/test_blocker_lifecycle.py, test_service_refusal_blocker.py and tests/unit/observability/test_cognition_update_events.py where they use the congestion blocker.
 - Owner of the blocker records: the strategic pass (`blocker_lifecycle`), unchanged.
+
+## Reading behind the congestion commit (one moment per world, tick 1612, main e5ba1823e)
+- Living holders: sandbox_world 17, crowded_frontier 19. All but 3 had the blocker inferred again within 200 ticks; 3 wait on a suppression or project end. 2 and 1 also had a live resolve_blocker project, but were inferred recently too.
+- So the town walk or a live project is not what keeps it: `infer_blockers` sees the condition (`wait_count >= 5` or `oscillation_count >= 3`, blocker_lifecycle.py:97) again within every spell, and `quiet_blockers` (core/strategic.py:369-377) counts the 200 ticks from that last sight. Commit 2 alone does not cure it.
+- Limit: one saved moment per world. The count table's "resolved 0" does not mean it stayed: a quiet-spell removal deletes the blocker. It was present in every tick to the end for 8 of 24 and 11 of 34.
 
 ## Note on scored brain PR 2 (from rpg-planner; re-read the code when it merges)
 The fight decision is one comparison; a chosen foe in view is weighed as near; a COMBAT_RETREAT project starts only from a real flight, not from keeping away.

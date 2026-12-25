@@ -32,3 +32,10 @@ Real kernel, default flags, at least two kinds, each with a control. Scoped runs
 ## Material
 - Failed harvest (its own step): no material blocker. Missing recipe item: one blocker naming the item. Out of stock: errand to that shop fails, no item blocker.
 - Blacksmith: a blocker staged earlier in the same tick survives the crafting blockers.
+
+## Rows added after the count (2026-12-25)
+- Scenario: a body with a material blocker still gets its item or meal by another goal (TOWN_RETURN: full bag, sells or eats), with a control. If TOWN_RETURN does not carry it, stop and tell rpg-planner-ubuntu before the PR.
+- Congestion blocker ends after a free step. Control: the body is still blocked, or stepped back onto its last tile: it stays. Red before the change.
+- Congestion blocker ends when the body has no walk target, and is not filed again from a stale count.
+- No errand while it stands. Control: a blocker that names a place still gives one.
+
