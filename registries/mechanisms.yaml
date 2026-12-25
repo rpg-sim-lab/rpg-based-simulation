@@ -235,9 +235,7 @@ mechanisms:
       - src/engine/tactical_hold.py::leash_return_update
       - src/engine/sleep_debt.py::collapse_update
       - src/engine/tactical_reflex.py::note_reflex
-      - src/engine/tactical_reflex.py::reflex_gate_of_reason
       - src/core/reflex_id.py::ReflexId
-      - src/core/reflex_id.py::ReflexGate
       - src/observability/cognition/reflex_trace.py::build_reflex_record
       - src/engine/interruption.py::is_interrupted
     verified:
