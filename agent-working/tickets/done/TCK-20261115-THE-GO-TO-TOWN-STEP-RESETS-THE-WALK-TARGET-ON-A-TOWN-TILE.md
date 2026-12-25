@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261115-THE-GO-TO-TOWN-STEP-RESETS-THE-WALK-TARGET-ON-A-TOWN-TILE
-phase: open
+phase: done
 date: 2026-11-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The go-to-town step for item carriers resets the walk target to the subject's own tile when it stands on a town tile, so it overrides a walk to food chosen in the same tick
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -77,3 +77,4 @@ The fix shape is rpg-designer's ruling (2026-11-15):
 ## Files Changed
 
 ## Completion Summary
+Superseded, not done as scoped: TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN removes the go-to-town step altogether, so it can no longer override a walk. The scope's own fix (satisfied on a town tile) and its paired run were not built or run.
