@@ -107,7 +107,8 @@ class RunArtifactRepository:
             "behavior_findings": "behavior_findings.jsonl",
             "behavior_insights": "behavior_insights.json",
             "cohort_behavior_report": "cohort_behavior_report.json",
-            "run_behavior_comparison": "run_behavior_comparison.json"
+            "run_behavior_comparison": "run_behavior_comparison.json",
+            "review_record": "review_record.jsonl"
         }
         if file_key not in keys:
             raise KeyError(f"Unsupported file key: {file_key}")

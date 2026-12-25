@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e6bb63d0654a7a026c55800c9d69c7941bc96cdc",
+  "close_ts": "2026-12-24T16:48:11Z",
+  "closure_id": "TCK-20261224-THE-MEASUREMENT-STAGE-USES-THE-HOSTS-UV-VERSION#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-53fd6013f7bf4ea6",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261224-THE-MEASUREMENT-STAGE-USES-THE-HOSTS-UV-VERSION",
+    "claude-TCK-20261224-THE-MEASUREMENT-STAGE-USES-THE-HOSTS-UV-VERSION-1798130889475"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-MEASUREMENT-STAGE-USES-THE-HOSTS-UV-VERSION",
+  "tier": "hotfix",
+  "writer": "hand"
+}

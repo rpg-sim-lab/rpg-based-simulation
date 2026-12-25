@@ -52,7 +52,7 @@ NO_GOAL_GAP = "TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-I
 KNOWN_REDS = {
     "test_a1_a_still_predator_outside_threat_range_gives_no_flight": {NEED_WALK: ("goblin-43",)},
     "test_a3_a_decided_flight_holds_while_the_threat_holds": {
-        FLIGHT_HOLDS: ("goblin-43", "goblin-49", "small_plant_eater-43", "small_plant_eater-44", "small_plant_eater-45")},
+        FLIGHT_HOLDS: ("goblin-43", "goblin-49", "small_plant_eater-43", "small_plant_eater-45")},
     "test_a4_a_resolved_objective_gives_no_direction": {
         NO_GOAL_GAP: ("40-False-goblin-42", "40-False-goblin-43", "40-False-goblin-49", "40-True-goblin-42", "40-True-goblin-43",
                       "40-True-goblin-49", "6-False-goblin-42", "6-False-goblin-49", "6-True-goblin-42", "6-True-goblin-43")},

@@ -159,6 +159,7 @@ class DeterministicScheduler:
         is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload)
         woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
                 or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
+                or MovementCandidateSelector.flight_leg_done(ent, state.tick)
                 or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 
