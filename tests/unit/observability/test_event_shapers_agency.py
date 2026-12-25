@@ -253,3 +253,12 @@ def test_rejection_cascade_tick_does_not_need_prior_state_entities():
     upd = _entity_update(intent_results=rejections)
     events = AgencyShaper().shape(MagicMock(entities={}), _update({999: upd}), tick=10)
     assert any(e.event_type == "rejection_cascade_tick" for e in events)
+
+
+def test_a_body_the_hits_killed_beside_a_large_heal_does_not_abandon():
+    prior_ent = _entity(_strategic_component(projects={"p1": _project(status=ProjectStatus.ACTIVE)}), _combat_component(hp=30, max_hp=100))
+    upd = _entity_update(
+        _strategic_update(projects_add_or_update=[_project(status=ProjectStatus.ABANDONED)]),
+        combat=CombatUpdate(damage_taken=40, hp_delta=20),  # hit 40, heal 60: dead at 0, not 50
+    )
+    assert AgencyShaper().shape(MagicMock(entities={1: prior_ent}), _update({1: upd}), tick=10) == []

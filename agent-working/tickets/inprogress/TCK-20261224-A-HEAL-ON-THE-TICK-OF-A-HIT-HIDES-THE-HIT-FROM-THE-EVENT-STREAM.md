@@ -77,6 +77,8 @@ No new state.
 ## Approach
 ## Revert Path
 ## Implementation Notes
+Run data (S12): 3480 directories under this worktree's data/runs written by this session, ids in stored_artifacts/TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM/cleaned_run_ids.txt; `workers` and four fixed test names that tickets mention are kept.
+
 ## Test Summary
 ## Files Changed
 ## Completion Summary

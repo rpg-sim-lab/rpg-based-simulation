@@ -530,3 +530,58 @@ def test_combat_resolved_not_emitted_for_pursuit_abandoned():
                        property_updates={})
     events = CombatShaper().shape(_prior_state({1: prior}), _update({1: e_upd}), tick=10)
     assert "combat_resolved" not in _types(events)
+
+
+# ── hits are read from the tick's blows (TCK-20261224-A-HEAL-ON-THE-TICK-OF-A-HIT-HIDES-THE-HIT-FROM-THE-EVENT-STREAM) ──
+
+def _hit_upd(*blows: tuple[int, int], **fields) -> CombatUpdate:
+    """A real CombatUpdate of ``(attacker_id, damage)`` blows on body 1; the last blow's attacker is the merged one."""
+    total = sum(damage for _, damage in blows)
+    fields.setdefault("hp_delta", -total)
+    return CombatUpdate(
+        damage_taken=total, attacker_id=blows[-1][0],
+        fight_blows=tuple(FightBlow(attacker_id=a, defender_id=1, damage=d, tick=10, attacker_level=1, attacker_band=None,
+                                    defender_level=1, defender_band=None) for a, d in blows),
+        **fields,
+    )
+
+
+def _hit_events_of(combat: CombatUpdate, hp: int = 100, max_hp: int = 100):
+    prior = _prior_state({1: _entity(hp=hp, max_hp=max_hp)})
+    return CombatShaper().shape(prior, _update({1: MagicMock(combat=combat)}), tick=10, mode=ObservabilityMode.NORMAL)
+
+
+def _damage_rows(events) -> list[tuple]:
+    return [(e.payload["attacker_id"], e.payload["damage"], e.payload["is_lethal"]) for e in events if e.event_type == "combat_damage"]
+
+
+def test_two_attackers_give_two_damage_rows_and_one_initiation():
+    events = _hit_events_of(_hit_upd((7, 4), (8, 5), trace={"FLANKING": 0.15}))
+    assert _damage_rows(events) == [(7, 4, False), (8, 5, False)]
+    assert [e.payload.get("tactical_modifier") for e in events if e.event_type == "combat_damage"] == [None, "FLANKING"]
+    assert _types(events).count("combat_initiated") == 1
+
+
+def test_one_attacker_with_two_blows_gives_one_row_with_the_sum():
+    assert _damage_rows(_hit_events_of(_hit_upd((7, 4), (7, 5)))) == [(7, 9, False)]
+
+
+def test_a_heal_of_the_same_tick_does_not_hide_the_hit():
+    events = _hit_events_of(_hit_upd((7, 7), hp_delta=3))  # hit 7, heal 10
+    assert _damage_rows(events) == [(7, 7, False)]
+    assert "combat_initiated" in _types(events)
+
+
+def test_hits_that_take_the_last_health_are_lethal_on_every_row_whatever_heals():
+    events = _hit_events_of(_hit_upd((7, 6), (8, 6), hp_delta=38, alive_set=False, outcome_kind="KILL"), hp=12)
+    assert _damage_rows(events) == [(7, 6, True), (8, 6, True)]
+
+
+def test_a_body_the_land_finishes_off_was_not_killed_by_the_hit():
+    events = _hit_events_of(_hit_upd((7, 7), hp_delta=-27, hazard_damage=20, alive_set=False, outcome_kind="HAZARD"), hp=20)
+    assert _damage_rows(events) == [(7, 7, False)]
+
+
+def test_a_heal_after_the_hit_decides_near_death():
+    assert "near_death_survival" in _types(_hit_events_of(_hit_upd((7, 20)), hp=25))
+    assert "near_death_survival" not in _types(_hit_events_of(_hit_upd((7, 20), hp_delta=0), hp=25))
