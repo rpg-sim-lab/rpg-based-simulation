@@ -36,6 +36,8 @@ files 12; src medium; layers 2
 Found by rpg-implementer-ubuntu-3 on 2026-12-25 while tracing the land deaths in highland_traverse (4 of 6 deaths, seed 42, 2,400 ticks). RULED by rpg-designer the same day: retire the goal for every body; a goal with a cause is a later design of its own, after M1.
 Why (read in the code, not run): the score is only the region's danger, and most authored wild regions give the full score. The target is the region's centre. No action lowers a region's danger and nothing reads the project to change the land. The goal has no completion check. It asks nothing about the body, so wolves and goblins hold it too.
 
+The owner approved the removal for every body on 2026-12-25 (#1093 8052869172), knowing that goblins, orcs and wolves on hazardous land will roam and fight more.
+
 Evidence (main, seed 42; each body held a stabilize project aimed at (100, 100), the centre of the pass; the goal score was not recorded):
 
 | Body | First held | Health and place then | Ticks held | Died |
@@ -48,7 +50,7 @@ Evidence (main, seed 42; each body held a stabilize project aimed at (100, 100),
 ## Scope
 1. Remove the scorer, its registration, its branch in the strategic pass, its activity settings row, and the regional danger helpers that then have no production caller (check first). Remove the goal and project kinds if nothing else uses them. DirectiveKind.STABILIZE and the trauma concern stay: they are separate things.
 2. A saved "stabilize" project must not hold a body for ever: the plan says how an old save loads.
-3. Mechanics chapter 04, section 2a: two lines, no such goal today and what a future one needs (a cause the body knows of as its target, and an end when the cause is gone or the body gives up). Correct the need-pull comment that lists its 100.
+3. Mechanics chapter 04, section 2a and every other place in the chapter that lists the scorer: two lines, no such goal today and what a future one needs (a cause the body knows of as its target, and an end when the cause is gone or the body gives up). Correct the need-pull comment that lists its 100.
 4. The hungry hunter ticket below is checked again afterwards: this goal was its unrelated project.
 
 ## Out of Scope
@@ -59,8 +61,8 @@ Evidence (main, seed 42; each body held a stabilize project aimed at (100, 100),
 ## Acceptance Criteria
 1. No body gets a stabilize goal or project, and no production code names one, apart from loading an old save.
 2. An old save with a stabilize project loads, and its body chooses another goal.
-3. One real-kernel scenario with default flags, two differing kinds: a townsperson with ordinary business in a land hazard above 1.0, and a goblin at the edge of its hazardous camp. Neither walks to the region's centre for this goal. The control is the same scene before the change, which shows it.
-4. The PR body and the merge ask disclose: goblins, orcs and wolves on hazardous home land are no longer pulled to its centre and held there, so they act and roam more, and meetings and fights may shift. They do not claim that the land deaths stop.
+3. One real-kernel scenario with default flags, two differing kinds: a townsperson with ordinary business in a land hazard above 1.0, and a goblin at the edge of its hazardous camp. Neither walks to the region's centre for this goal. The scenario also states what each body does instead. The control is the same scene before the change, which shows the walk.
+4. The PR body and the merge ask disclose: goblins, orcs and wolves on hazardous home land are no longer pulled to its centre and held there, so they act and roam more, and meetings and fights may shift. They do not claim that the land deaths stop. People killed by goblins, orcs and wolves go on the watch list for the next daily batch.
 
 ## Related Tickets
 - TCK-20261224-TOWNSPEOPLE-IN-HIGHLAND-TRAVERSE-GO-TO-THE-MOUNTAIN-PASS-AND-DIE-OF-THE-LAND (ubuntu)
