@@ -17,6 +17,7 @@ from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, RegionState, TaskComponent
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
+from src.engine import movement as movement_module
 from src.engine import scheduler as scheduler_module
 from src.engine import tactical as tactical_module
 from src.engine.candidate_selector import MovementCandidateSelector
@@ -113,17 +114,28 @@ def test_two_identical_bodies_break_the_lock_within_a_bound_for_most_seeds(ids):
     assert len(landed) >= WITHIN_BOUND_FLOOR[ids], f"no hit within {BOUND} ticks for seeds {[s for s, t in hits.items() if t is None]}"
 
 
+@pytest.fixture
+def lock_from_before_the_closing_rules(monkeypatch):
+    """The two-body lock as it stood before the closing rules (TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET):
+    those rules end a mutual pursuit by themselves, so they are off here for the release and the choice to be what ends it. The controls' 0 show the lock is real."""
+    monkeypatch.setattr(movement_module, "came_into_reach", lambda *a: False)
+    monkeypatch.setattr(movement_module, "waits_for_claim", lambda *a: False)
+
+
+@pytest.mark.usefixtures("lock_from_before_the_closing_rules")
 def test_the_release_and_the_choice_end_the_lock_within_a_cadence_for_many_seeds():
     soon = _hits_soon()
     print(f"hit within {SOON} ticks: {soon}/{len(SEEDS)}")
     assert soon >= SOON_FLOOR
 
 
+@pytest.mark.usefixtures("lock_from_before_the_closing_rules")
 def test_without_the_cadence_release_no_seed_ends_it_that_soon(monkeypatch):
     monkeypatch.setattr(scheduler_module.DeterministicScheduler, "_is_pursuit_woken", staticmethod(lambda *a: False))
     assert _hits_soon() == 0
 
 
+@pytest.mark.usefixtures("lock_from_before_the_closing_rules")
 def test_without_the_wait_choice_the_release_alone_ends_none_that_soon(monkeypatch):
     """The woken brain re-issues the same step: the lock then ends only by the tactical anti-stalemate or the way-round give-up, later than one cadence and one turn."""
     monkeypatch.setattr(tactical_module, "await_quarry_update", lambda *a: None)

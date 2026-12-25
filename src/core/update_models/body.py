@@ -6,6 +6,7 @@ from typing import Any, Dict, Optional
 
 from src.core.approach_memory import ApproachMemory
 from src.core.death_cause import DeathRecord
+from src.core.held_intent import HeldIntent
 from src.core.pregnancy import PregnancyState
 from src.systems.lifecycle_systems.genetics import GeneticProfile
 
@@ -40,13 +41,16 @@ class TaskUpdate:
     work_kind_set: Optional[str] = None
     payload_set: Optional[Dict[str, Any]] = None
     approach_set: Optional[ApproachMemory] = None  # 2.270: written with a closing move; see TaskPatch.apply for when it is dropped
+    held_intent_set: Optional[HeldIntent] = None  # None means unchanged, so clearing needs the flag below
+    held_intent_clear: bool = False
 
     def is_noop(self) -> bool:
-        """True when neither a work kind, a payload nor an approach memory is staged."""
-        return self.work_kind_set is None and not self.payload_set and self.approach_set is None
+        """True when no work kind, payload, approach memory or held-intent change is staged."""
+        return (self.work_kind_set is None and not self.payload_set and self.approach_set is None
+                and self.held_intent_set is None and not self.held_intent_clear)
 
     def merge(self, other: TaskUpdate) -> TaskUpdate:
-        """Fold `other` in: its work kind replaces this one's, its payload entries overlay this payload."""
+        """Fold `other` in: its work kind replaces this one's, its payload entries overlay this payload; of a held-intent set and clear, the later wins."""
         if not other or other.is_noop():
             return self
         changes: Dict[str, Any] = {}
@@ -57,6 +61,9 @@ class TaskUpdate:
             changes["payload_set"] = new_payload
         if other.approach_set is not None:
             changes["approach_set"] = other.approach_set
+        if other.held_intent_set is not None or other.held_intent_clear:
+            changes["held_intent_set"] = other.held_intent_set
+            changes["held_intent_clear"] = other.held_intent_clear
         return replace(self, **changes)
 
 

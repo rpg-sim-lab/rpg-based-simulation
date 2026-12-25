@@ -317,7 +317,7 @@ ignored_imports = [
     # observability OFF none of these modules is imported; each is a write-only sink, never read back into the tick.
     # The ignores rely on rpg's condition (#547): an OFF-mode kernel imports none of the four, and an edge that moves
     # out of the guard becomes a violation. That condition is enforced at runtime by
-    # tests/architecture/test_phase19_off_mode_imports_none_of_the_four.py (one tick on one world; it checks the modules
+    # tests/architecture/test_off_mode_imports_no_heavy_observability.py (one tick on one world; it checks the modules
     # that tick imports, so a path that only a later tick or another world takes is outside it).
     # Kernel.__init__ opens the decision-trace sink only when observability is on; Kernel.shutdown clears it only if it was opened
     "src.engine.kernel -> src.observability.cognition.decision_trace_writer",

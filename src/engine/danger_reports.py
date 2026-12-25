@@ -382,4 +382,6 @@ def release_held_task(entity: "EntityState", project: "ProjectState", objective:
     """``update`` (the step toward ``objective``) with the other work dropped, so the body goes; a shift dropped this way pays no wage."""
     if update is None or not is_report_objective(project, objective) or not _held_task_ignores(entity, objective):
         return update
-    return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={}))
+    step = update.task or TaskUpdate()
+    return replace(update, task=TaskUpdate(work_kind_set="ENTITY_ACT", payload_set={},
+                                           held_intent_set=step.held_intent_set, held_intent_clear=step.held_intent_clear))

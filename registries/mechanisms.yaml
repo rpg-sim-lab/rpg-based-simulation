@@ -126,7 +126,9 @@ mechanisms:
     systems: [combat]
     depends_on: [movement, status_effects, entity_role]
     state: done
-    implemented_by: [src/engine/combat.py::CombatResolutionSystem]
+    implemented_by:
+      - src/engine/combat.py::CombatResolutionSystem
+      - src/engine/killed_this_tick.py::killed_this_tick
     verified:
       instrument: scenario
       verdict: observed
@@ -206,7 +208,7 @@ mechanisms:
     implemented_by:
       - src/engine/tactical.py::TacticalDecisionSystem
       - src/engine/tactical_objective.py::pursue_objective
-      - src/engine/tactical_threat.py::present_threat_terms
+      - src/engine/decision/threat_reading.py::read_threats
       - src/engine/tactical_threat.py::safety_retreat_warranted
       - src/engine/tactical_threat.py::hostile_acts_on
       - src/engine/tactical_threat.py::perceived_threats
@@ -226,9 +228,11 @@ mechanisms:
       - src/core/food_taboos.py::refuses
       - src/engine/rpg_depth.py::LeashService
       - src/world/motivation/pressure_resolver.py::MotivationPressureResolver
-      - src/engine/tactical_threat.py::present_threats
+      - src/engine/decision/threat_reading.py::ThreatReading
       - src/core/hold_mode.py::hold_reset_kwargs
       - src/engine/tactical_rest.py::in_place_survival_update
+      - src/strategy/resting_in_place.py::walk_left_over
+      - src/strategy/resting_in_place.py::end_walk
       - src/engine/tactical_avoid.py::avoid_what_can_eat_me
       - src/engine/tactical_hold.py::leash_return_update
       - src/engine/sleep_debt.py::collapse_update
@@ -393,6 +397,7 @@ mechanisms:
       - src/engine/route_search.py::route_next_step
       - src/content/terrain_cost.py::terrain_cost
       - src/core/standable_tile.py::static_obstruction
+      - src/engine/closing_step.py::quarry_of
     verified:
       instrument: code_trace
       verdict: observed
@@ -1665,6 +1670,19 @@ mechanisms:
         claim is about internal logic with an accidentally-unevaluated negative arm (the
         `goal_hierarchy` cadence case); it does not apply here, since reach-vs-no-reach is the
         claim, not an accident of staging.
+  - id: scored_decision
+    layer: entity
+    summary: "NOT YET CALLED: no creature decides anything with this. The one scored comparison of the scored brain (design v3, slice 1): danger from the perceived threats, flight and strike as two answers to it, carry on, and the intent a body holds. Only the start-up check of its numbers runs."
+    systems: [cognition]
+    depends_on: []
+    state: skeleton
+    implemented_by:
+      - src/core/decision_bids.py::choose
+      - src/core/decision_bids.py::answer_bids
+      - src/core/decision_bids.py::danger
+      - src/content/decision_settings.py::decision_settings
+      - src/core/held_intent.py::HeldIntent
+
   - id: goal_hierarchy
     layer: entity
     summary: "Creatures pursue goals in layers, from a standing direction down to projects, objectives and single actions. A creature that runs from danger keeps to its retreat until the threat has been gone for a while. A way that keeps refusing a body for payment becomes a blocker for it. An escalated need with no present threat takes the project switch from an ordinary goal. A creature's live projects all end when it dies; the records are kept. A held entity target ends (failed, abandoned) when the creature no longer perceives it, and a dead target it cannot perceive is no longer counted as resolved (PERC-02b, divergence 2.211). A finished objective gives no direction."
@@ -1750,7 +1768,7 @@ mechanisms:
         that threat is gone AND the subject is clear of it: it has reached its destination, or
         `present_threat_to` has been false for CLEAR_TICKS continuous observed ticks
         (`ProjectState.cleared_since`, written only by `note_threat_state`; a suspended retreat's window
-        restarts on resume). The tactical flight uses the same present-threat test (`present_threats`).
+        restarts on resume). The tactical flight uses the same present-threat test (`read_threats`).
   - id: belief_cycle
     layer: entity
     summary: "Creatures hold leads about the world with different levels of certainty. A lead that is confirmed gets firmer, a contradicted one is dropped, and an old one fades to vague."

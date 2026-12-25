@@ -8,7 +8,7 @@ without a building), wherever it is not in danger; a bed (an inn or a home) only
 building. The dispatch carries the reason `REST_IN_PLACE` so a rest in place stays distinguishable from rest at the inn. World Rule SURV-07: a pressing need is acted on
 in time. So an entity whose fatigue project would reach the inn only after its sleep debt has crossed
 sleep's full line (`sleep_numbers().pull_full`, the collapse line), or whose fatigue project has no inn to walk to, rests where it stands, provided
-no present threat to it holds (`present_threat_terms`, AGENCY-07's predicate, is the "in danger" test).
+no present threat to it holds (`read_threats`, AGENCY-07's predicate, is the "in danger" test).
 """
 from __future__ import annotations
 
@@ -18,21 +18,22 @@ from src.content.activity_settings import sleep_numbers
 from src.core.items import food_hunger_recovery
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.core.strategic import (
-    REST_HERE_TARGET_ID,
     GoalKind,
     ProjectStatus,
     gives_direction,
+    is_rest_here,
 )
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.appraisal import can_eat_item, refuses_body
 from src.engine.biological_needs import need_rates
+from src.engine.decision.threat_reading import read_threats
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH as CARCASS_NEAR
 from src.engine.need_pull import SLEEP_LINE, arrival_fraction
 from src.engine.service_reach import service_tile
 from src.engine.sleep_debt import SLEEP_DEBT, is_rested_enough
 from src.engine.starvation import STARVING_LINE
 from src.engine.tactical_reflex import note_reflex
-from src.engine.tactical_threat import need_yields, present_threat_terms
+from src.engine.tactical_threat import need_yields
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
@@ -48,7 +49,7 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
     if project is None or project.status != ProjectStatus.ACTIVE or project.kind != GoalKind.FATIGUE:
         return False, None
     obj = next((o for o in project.objectives if o.id == strat.current_objective_id), None)
-    if obj is None or obj.target == REST_HERE_TARGET_ID:
+    if obj is None or is_rest_here(obj):
         return True, None  # rest where the body stands: its recorded position is not a place to walk to
     if not gives_direction(obj):
         return False, None  # not (True, None): that would start a REST where the body stands
@@ -65,10 +66,10 @@ def _fatigue_target(state: AuthoritativeState, entity: EntityState) -> Tuple[boo
 
 
 def in_danger(entity: EntityState, hostiles: Sequence[EntityState], state: AuthoritativeState) -> bool:
-    """The "in danger" test of the survival steps that happen in the open: a perceived hostile makes a present threat (`present_threat_terms`, AGENCY-07: wounded, adjacent,
+    """The "in danger" test of the survival steps that happen in the open: a perceived hostile makes a present threat (`read_threats`, AGENCY-07: wounded, adjacent,
     targeted, closing, outmatched). Resting in place keeps these full terms, pressing or not (memo row 88, shape S1), and so does eating in place below the starving line
     (`meal_is_held_back`); the fatigue arrival under a pressing need reads the same predicate."""
-    return bool(hostiles) and bool(present_threat_terms(entity, list(hostiles), state))  # tick: a hit the subject felt within the window makes its hitter a threat even when it stands still
+    return read_threats(entity, list(hostiles), state).is_present  # tick: a hit the subject felt within the window makes its hitter a threat even when it stands still
 
 
 def meal_is_held_back(entity: EntityState, hostiles: Sequence[EntityState], state: AuthoritativeState) -> bool:

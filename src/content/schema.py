@@ -797,6 +797,43 @@ class HazardSettingsDefinition(CatalogBaseDefinition):
     full_health_ticks: int = Field(..., gt=0, strict=True, description="Ticks in which a level 1.0 region takes a body's whole max_hp, before healing")
 
 
+class DecisionSettingsDefinition(CatalogBaseDefinition):
+    """Schema for the numbers of the scored brain's comparison: a one-record family, so the values are part of the catalog fingerprint.
+    The design's cross-checks run in `src.content.decision_settings`, which needs the arithmetic in `src.core.decision_bids`."""
+    floor: float = Field(..., ge=0.0)
+    danger_cap: float = Field(..., gt=0.0)
+    struck_minimum: float = Field(..., ge=0.0)
+    near_danger: float = Field(..., ge=0.0)
+    harm_weaker: float = Field(..., ge=0.0, le=1.0)
+    harm_equal: float = Field(..., ge=0.0, le=1.0)
+    harm_one_stronger: float = Field(..., ge=0.0, le=1.0)
+    harm_two_stronger: float = Field(..., ge=0.0, le=1.0)
+    hurt_share_weight: float = Field(..., ge=0.0)
+    engaged_distance_tiles: int = Field(..., ge=1, strict=True)
+    caution_base: float = Field(..., gt=0.0)
+    caution_safety_weight: float = Field(..., ge=0.0)
+    dread_caution_max: float = Field(..., ge=0.0)
+    flight_chance_lost_per_hit: float = Field(..., ge=0.0, le=1.0)
+    resolve_bravery_base: float = Field(..., ge=0.0)
+    resolve_bravery_weight: float = Field(..., ge=0.0)
+    resolve_stamina_base: float = Field(..., ge=0.0)
+    resolve_stamina_weight: float = Field(..., ge=0.0)
+    win_stronger: float = Field(..., ge=0.0)
+    win_equal: float = Field(..., ge=0.0)
+    win_one_weaker: float = Field(..., ge=0.0)
+    win_two_weaker: float = Field(..., ge=0.0)
+    head_start: float = Field(..., ge=0.0)
+    grudge_max: float = Field(..., ge=0.0)
+    carry_on_cap: float = Field(..., gt=0.0)
+    pressing_need: float = Field(..., ge=0.0)
+    at_hand_food_line: float = Field(..., ge=0.0)
+    engage_motive_base: float = Field(..., ge=0.0)
+    engage_motive_bravery_weight: float = Field(..., ge=0.0)
+    engage_motive_stamina_weight: float = Field(..., ge=0.0)
+    score_scale_goal: float = Field(..., gt=0.0)
+    score_scale_adventure: float = Field(..., gt=0.0)
+
+
 class DangerSettingsDefinition(CatalogBaseDefinition):
     """Schema for the numbers of the town's answer to an attack: a one-record family like `defaults`, so the values are part of the catalog fingerprint."""
     alarm_hear_radius_tiles: int = Field(..., ge=1, strict=True, description="Outer bound on hearing a cry; not below the sight radius")

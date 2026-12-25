@@ -32,6 +32,7 @@ from src.core.strategic import (
 )
 from src.core.updates import EntityUpdate, StrategicUpdate
 from src.core.update_models.resources import ResourceTransferIntent
+from src.engine.killed_this_tick import killed_this_tick
 from src.systems.social_systems.appraisal import SocialAppraisalSystem
 
 if TYPE_CHECKING:
@@ -96,7 +97,7 @@ class PaidInformationTransactionSystem:
 
         # Iterate seekers in sorted order for determinism
         for entity in sorted(state.entities.values(), key=lambda e: e.id):
-            if not entity.combat.alive or not entity.lifecycle.active:
+            if not entity.combat.alive or not entity.lifecycle.active or killed_this_tick(entity, entity_updates.get(entity.id)):
                 continue
 
             # Find the active INFORMATION_SEEKING project
