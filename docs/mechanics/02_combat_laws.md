@@ -274,7 +274,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     only below that count.
 *   **A Closing Body Steps Round Toward Its Target** (COMB-012; `MovementSystem._find_sidestep`): the sidestep takes the neighbor with the fewest hostiles beside it,
     then the one nearest the destination. In a move that closes on a body (pursuit, intercept, bracketing) that body is not counted: a tile beside it is where the
-    move is going. Every other hostile is still counted. Before, a chaser whose step was blocked beside its target stepped back and forth without reaching it
+    move is going. It is counted when it stands on the refused step itself. Every other hostile is still counted. Before, a chaser whose step was blocked beside its target stepped back and forth without reaching it
     (`TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY`).
 *   **An Action Task Does Not Walk**: movement runs on `navigation.target`, whatever the task kind, so an entity that holds an
     action task (`ENTITY_ACT` with a payload: ATTACK, SKILL, INTERACT, HOLD) must not keep walking on a target an earlier

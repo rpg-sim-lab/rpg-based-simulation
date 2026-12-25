@@ -44,7 +44,7 @@ def need_services_at(state_or_context: Any, anchor: Tuple[int, int]) -> FrozenSe
 @dataclass(frozen=True, slots=True)
 class StepQuery:
     """What the sidestep and way-round search asks about: the ``step`` that was rejected (or the looped step), the ``target_pos`` it was walking to, the ``move_speed_mult`` the legality check uses, and, for a move that
-    closes on a body, that body's ``quarry_id`` (else None). Read only."""
+    closes on a body, that body's ``quarry_id`` (else None, and None when it stands on the step). Read only."""
     step: Tuple[float, float]
     target_pos: Tuple[float, float]
     move_speed_mult: float
@@ -146,9 +146,11 @@ class SlidingTick:
 
 
 def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], move_speed_mult: float, sliding: Optional[SlidingTick]) -> StepQuery:
-    """The query of a rejected or looped step, with the id of the body the move closes on when it closes on one."""
+    """The query of a rejected or looped step, with the id of the body the move closes on when it closes on one. No id when that body stands on the step
+    itself: it then counts like any hostile."""
     quarry = None if sliding is None else sliding.quarry
-    return StepQuery(step, target_pos, move_speed_mult, None if quarry is None else quarry.body_id)
+    quarry_id = None if quarry is None or (int(step[0]), int(step[1])) == quarry.at else quarry.body_id
+    return StepQuery(step, target_pos, move_speed_mult, quarry_id)
 
 
 def _resolve_opportunity_group(updates: Dict[int, EntityUpdate], entity: EntityState, engaged_hostiles: Any, state_or_context: Any, sliding: Optional[SlidingTick]) -> None:
