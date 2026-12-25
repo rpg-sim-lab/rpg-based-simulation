@@ -1,7 +1,8 @@
 """TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT: with no town there is no town goal and no walk to a sentinel point; the body still acts.
 
-frontier_living_world with the real kernel and default flags, one subject (a person, who has a use for a town, or a wolf, who has none) away from the origin with a full bag. The control is the
-same scene with the town kept: it shows the town goals the treatment must not adopt. Each tick's tile, goal and target are printed (-s)."""
+frontier_living_world with the real kernel and default flags, one subject (a human, the one kind here a town serves, or a wolf, which has no use for one) away from the origin with a full bag.
+The result is judged over a window longer than the wait before an idle body is next asked: with a town the human ends nearer to it (the control), without one nobody takes a town goal or walks to
+where the town was. Each body has more health than a blow, so the free-swing rule does not hold it. Each tick's tile, goal and target are printed (-s)."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -21,7 +22,8 @@ from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
 pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("mechanic_scenario")]
 
 SEED = 42
-TICKS = 30
+TICKS = 60
+MAX_HP = 1000
 SPOT, BESIDE = (90.0, 50.0), (91.0, 50.0)
 TOWN_GOALS = {GoalKind.TOWN_RETURN, GoalKind.COMBAT_RETREAT}
 FOE_OF = {"human": "goblin", "wolf": "human"}
@@ -42,7 +44,7 @@ def _scene(species: str, hp_percent: int, hunger: float, *, foe: bool):
         body = world.entities[body_id]
         slots = max(body.inventory.max_slots, 1)
         body = replace(body, inventory=replace(body.inventory, max_slots=slots, items=[ItemStack(item_id="wood", quantity=1) for _ in range(slots)]),
-                       combat=replace(body.combat, hp=max(1, body.combat.max_hp * hp_percent // 100)))
+                       combat=replace(body.combat, hp=MAX_HP * hp_percent // 100, max_hp=MAX_HP))
         entities = {body_id: body}
         if foe_id is not None:
             enemy = world.entities[foe_id]
@@ -102,24 +104,38 @@ def _run_pair(species: str, hp_percent: int, hunger: float, *, foe: bool):
                             stage_treatment=_without_town, check_setup=check_setup)
 
 
+SCENES = {"hurt_beside_a_foe": (20, 0.0, True), "hurt_and_hungry": (30, 65.0, False)}
+
+
+def _from_the_town(town, tile) -> float:
+    return abs(tile[0] - town[0]) + abs(tile[1] - town[1])
+
+
+@pytest.mark.parametrize("scene", sorted(SCENES))
 @pytest.mark.parametrize("species", ["human", "wolf"])
-def test_a_hurt_body_beside_an_acting_foe_is_given_no_town_goal_without_a_town(species):
-    result = _run_pair(species, 20, 0.0, foe=True)
+def test_without_a_town_nobody_takes_a_town_goal_or_walks_to_where_the_town_was(species, scene):
+    hp_percent, hunger, foe = SCENES[scene]
+    result = _run_pair(species, hp_percent, hunger, foe=foe)
+    town_tiles = result.control.initial_state.town_tiles
+    rows = result.treatment.trace
 
-    assert not (_adopted(result.treatment.trace) & TOWN_GOALS)
-    _assert_no_sentinel(result.treatment.trace, result.treatment.final_state)
-    assert GoalKind.COMBAT_RETREAT in _adopted(result.control.trace), "the control must retreat to town, or the treatment proves nothing"
+    assert not (_adopted(rows) & TOWN_GOALS)
+    _assert_no_sentinel(rows, result.treatment.final_state)
+    for row in rows:
+        walk = row["walk_target"]
+        assert walk is None or (int(walk[0]), int(walk[1])) not in town_tiles, f"a walk to the missing town: {row}"
+    if not foe:
+        assert GoalKind.HUNGER in _adopted(rows), "with no town goal a hungry body goes on to look for food"
 
 
-@pytest.mark.parametrize("species", ["human", "wolf"])
-def test_a_hurt_hungry_body_with_a_full_bag_looks_for_food_without_a_town(species):
-    result = _run_pair(species, 30, 65.0, foe=False)
+@pytest.mark.parametrize("scene", sorted(SCENES))
+def test_with_a_town_the_human_ends_nearer_to_it(scene):
+    hp_percent, hunger, foe = SCENES[scene]
+    result = _run_pair("human", hp_percent, hunger, foe=foe)
+    town = result.control.initial_state.town_center
 
-    adopted = _adopted(result.treatment.trace)
-    assert not (adopted & TOWN_GOALS)
-    assert GoalKind.HUNGER in adopted, "with no town goal a hungry body goes on to look for food"
-    _assert_no_sentinel(result.treatment.trace, result.treatment.final_state)
-    assert GoalKind.TOWN_RETURN in _adopted(result.control.trace), "the control must head for town, or the treatment proves nothing"
+    end = result.control.trace[-1]["tile"]
+    assert _from_the_town(town, end) < _from_the_town(town, SPOT), f"the control must head for town, or the treatment proves nothing: {result.control.trace[-1]}"
 
 
 @pytest.mark.parametrize("hp_percent", [30, 45])
