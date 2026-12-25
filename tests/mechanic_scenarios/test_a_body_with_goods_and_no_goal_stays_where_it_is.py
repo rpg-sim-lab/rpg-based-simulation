@@ -137,7 +137,7 @@ def test_a_carrier_with_a_need_keeps_the_needs_target():
 
 @pytest.mark.parametrize("species", ["goblin", "human"])
 def test_a_walk_to_a_town_tile_that_nothing_renews_is_not_held_for_ever(species):
-    """A save made before the town walk was removed, or a goal that ended: the stored target is finished or dropped, and no other town walk is written in its place."""
+    """A save made before the town walk was removed, or a goal that ended: without a goal no other walk is written in its place, and the old target is not held for ever."""
     body_id = pick_body(_compiled(), species=species)
     start = SPOT if species == "human" else _compiled().entities[body_id].navigation.position
     world = stage(_alone(body_id), at(body_id, start), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAY_WORLD_TIME), _carrying(body_id, 1))(_compiled())
@@ -150,7 +150,8 @@ def test_a_walk_to_a_town_tile_that_nothing_renews_is_not_held_for_ever(species)
     rows = _run(world, body_id, ticks=IDLE_TICKS).trace
 
     _no_goal_ticks(f"{species} with a leftover town target", rows)
-    assert not [row for row in rows if row["walk_target"] not in (None, leftover)], "no walk is written in place of the old one"
+    assert not [row for row in rows if row["goal"] is None and row["walk_target"] not in (None, leftover)], "no walk is written without a goal"
+    assert rows[-1]["walk_target"] != leftover or rows[-1]["tile"] == leftover, f"the old target is still held, unreached: {rows[-1]}"
 
 
 def test_a_body_whose_goal_points_at_a_suppressed_tile_decides_again():
