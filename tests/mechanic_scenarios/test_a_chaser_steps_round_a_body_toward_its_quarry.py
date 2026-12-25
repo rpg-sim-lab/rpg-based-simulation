@@ -2,7 +2,7 @@
 
 The chaser stands on one row with its quarry, and a body of its own side stands between them, beside the quarry. The tile beside the quarry that is off the row is free.
 Both the quarry and the body between are stunned for the whole run, so only the chaser moves. The chaser starts already pursuing (setup state before tick 0), and the real kernel with default
-flags does the rest. There is no town, so no walk home can carry the chaser out of the loop by chance. A second test keeps the sidestep's caution toward every other hostile: with a second
+flags does the rest. The town is far off behind the chaser, so a walk home leads away from the quarry and cannot carry the chaser out of the loop by chance. A second test keeps the sidestep's caution toward every other hostile: with a second
 hostile beside the free tile next to the quarry, the chaser takes the other tile.
 """
 from __future__ import annotations
@@ -26,6 +26,7 @@ TICKS = 30
 CHASER, BETWEEN, QUARRY, SECOND_HOSTILE = 1, 2, 3, 4
 QUARRY_AT, BETWEEN_AT, CHASER_AT = (19.0, 0.0), (20.0, 0.0), (21.0, 0.0)
 BLOCKED_AT, BESIDE_QUARRY, AWAY, SECOND_AT = (20.0, 1.0), (19.0, 1.0), (21.0, 1.0), (19.0, 2.0)
+FAR_TOWN = (81.0, 0.0)
 
 
 def _body(body_id: int, pos: Tuple[float, float], kind: str, faction: str, archetype: str, *, hp: int, atk: int, def_stat: int, hunger: float = 0.0) -> EntityState:
@@ -79,7 +80,7 @@ def _world(kind: _Kind, chaser_at: Tuple[float, float], second: Optional[EntityS
     bodies = [_pursuing(kind.chaser, chaser_at), _stunned(kind.between), _stunned(kind.quarry)]
     if second is not None:
         bodies.append(_stunned(second))
-    return make_state(entities=bodies, tick=1, seed=42, world_time=DAY_WORLD_TIME, town_center=None)
+    return make_state(entities=bodies, tick=1, seed=42, world_time=DAY_WORLD_TIME, town_center=FAR_TOWN)
 
 
 def _hostiles_at(state: AuthoritativeState, pos: Tuple[float, float]) -> list:
@@ -97,7 +98,7 @@ def _struck(state: AuthoritativeState) -> bool:
 @pytest.mark.parametrize("kind", KINDS.values(), ids=KINDS)
 def test_a_chaser_blocked_by_a_body_beside_its_quarry_reaches_and_strikes_it(kind):
     state = _world(kind, CHASER_AT)
-    assert state.town_center is None and state.entities[BETWEEN].navigation.position == BETWEEN_AT
+    assert state.town_center == FAR_TOWN and state.entities[BETWEEN].navigation.position == BETWEEN_AT
     assert _hostiles_at(state, CHASER_AT) == [], "the body between is no enemy of the chaser"
     assert _hostiles_at(state, BESIDE_QUARRY) == [QUARRY], "the quarry is an enemy, and the free tile beside it touches it alone"
 
