@@ -1,6 +1,8 @@
 """When the goal layer asks whether a body may start or resume a fight, the target is read as at least near, whatever its distance
 (TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA).
 
+A stronger foe only in view is left alone: not picked, not fled, and the body goes on with what it was doing.
+
 The rows with a stronger foe rely on the flight weight of a body with no way lost and no dread, 0.8 + 0.4 x safety pressure: between 0.8 and 1.2 the
 half-brave body keeps away and the brave one fights. The head start is not in play: nothing is held."""
 from __future__ import annotations
@@ -29,7 +31,7 @@ from src.domains.combat_engagement.schema import OpponentModel
 from src.engine import danger_reports as dr
 from src.engine.decision import decide as decide_module
 from src.engine.decision.danger_reading import read_as_near, read_danger
-from src.engine.decision.decide import decide
+from src.engine.decision.decide import carry_on_proposal, decide, flee_bid
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
@@ -66,14 +68,52 @@ def _chosen(me, state):
     return CombatEngageScorer().score(me, state, reading).target_entity_id
 
 
+def _walking(me):
+    """``me`` on its way somewhere, so that there is something to go on with."""
+    step = ObjectiveState(id="walk", kind=ObjectiveKind.REACH_LOCATION, target="there", target_position=(2.0, 10.0), status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="w", kind=GoalKind.HUNGER, score=50.0, objectives=[step], active_objective_id="walk")
+    return replace(me, strategic=replace(me.strategic, projects={"w": project}, current_project_id="w", current_objective_id="walk"))
+
+
+def _assert_left_alone(me, state):
+    """It does not flee the foe, and what wins its turn is going on with its current project."""
+    reading = read_danger(me, state)
+    assert flee_bid(me, state, reading) == 0.0
+    carried = carry_on_proposal(me, reading)
+    assert carried is not None, "setup: there is a project to go on with"
+    winner = decide(me, state, reading, [carried]).choice.winner
+    assert winner is not None and winner.proposal is carried
+
+
 @pytest.mark.parametrize("tiles", [1, 4, 5, 9])
-@pytest.mark.parametrize("bravery, foe_band, chosen", [(0.5, 2, None), (1.0, 2, FOE), (0.5, 1, FOE)])
-def test_the_distance_does_not_decide_which_fight_is_started(world, templates, pinned, bravery, foe_band, chosen, tiles):
+@pytest.mark.parametrize("bravery, foe_band", [(0.5, 1), (1.0, 1)], ids=["half_brave", "brave"])
+def test_an_equal_foe_is_picked_at_every_distance(world, templates, pinned, bravery, foe_band, tiles):
     me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=tiles)
-    assert _chosen(me, scene(world, me, foe)) == chosen
+    assert _chosen(me, scene(world, me, foe)) == FOE
 
 
-@pytest.mark.parametrize("bravery, foe_band, fights", [(0.5, 2, False), (1.0, 2, True), (0.5, 1, True)])
+@pytest.mark.parametrize("tiles", [1, 4, 5, 9])
+def test_a_half_brave_body_never_picks_a_stronger_foe(world, templates, pinned, tiles):
+    me, foe = _pair(templates, bravery=0.5, foe_band=2, tiles=tiles)
+    assert _chosen(me, scene(world, me, foe)) is None
+
+
+@pytest.mark.parametrize("tiles", [1, 4])
+def test_a_brave_body_picks_a_stronger_foe_that_is_near(world, templates, pinned, tiles):
+    me, foe = _pair(templates, bravery=1.0, foe_band=2, tiles=tiles)
+    assert _chosen(me, scene(world, me, foe)) == FOE
+
+
+@pytest.mark.parametrize("tiles", [5, 9])
+def test_a_brave_body_leaves_a_stronger_foe_only_in_view_alone(world, templates, pinned, tiles):
+    me, foe = _pair(templates, bravery=1.0, foe_band=2, tiles=tiles)
+    me = _walking(me)
+    state = scene(world, me, foe)
+    assert _chosen(me, state) is None
+    _assert_left_alone(me, state)
+
+
+@pytest.mark.parametrize("bravery, foe_band, fights", [(0.5, 2, False), (1.0, 2, False), (0.5, 1, True)])
 def test_an_answer_to_a_report_takes_up_a_seen_foe_by_the_same_question(world, templates, pinned, bravery, foe_band, fights):
     me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=7)
     victim = _of(fighter(templates, OTHER, 8), "town_council")
@@ -90,6 +130,7 @@ def test_an_answer_to_a_report_takes_up_a_seen_foe_by_the_same_question(world, t
     update = repoint_report_to_seen(me, project, CombatEngageScorer().score(me, state))
     if not fights:
         assert update is None
+        _assert_left_alone(me, state)
         return
     (repointed,) = update.projects_add_or_update
     active = next(o for o in repointed.objectives if o.id == repointed.active_objective_id)
