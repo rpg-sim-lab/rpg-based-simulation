@@ -16,3 +16,6 @@ tags: [cognition, combat]
 
 ## Durable state, lifecycle and clocks
 No new field or record. `DangerReport.last_tick` moves; `DangerReportPhase` stays the one writer; the clock is the existing 300-tick memory.
+
+## Deviations
+- The main real-kernel scenario is now the attacker leaving and coming back (rpg-planner's ruling 2026-12-26); the unbroken fight stays as a row without a control. No source change.

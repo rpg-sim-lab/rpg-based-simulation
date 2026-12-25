@@ -1,8 +1,17 @@
-"""A defender that is winning does not drop the fight when its report runs out (CONFLICT-03, defending one's own side; owner #1093 8067514804).
+"""A defender takes the fight up again when the attacker comes back after its report would have ended (CONFLICT-03, defending one's own side; owner #1093 8067514804).
 
 Real kernel, default flags. The defender and the attacker stand side by side inside a ring of walls from the first tick, and the defender holds its report from that tick.
-The attacker cannot strike: its readiness is put back to 0 before each tick, and in the long fight that is the only thing put back (no parking, no fresh task or
-strategy, no restored hp or needs). The control is the same scene with the renewal of a report by a landed hit switched off."""
+The attacker never strikes: its readiness is put back to 0 before each tick (no fresh task or strategy, no restored hp or needs).
+
+The attacker comes back: its own state gives no cheap way to leave and return (it cannot act), so it is placed by hand, once away (at ``LEAVE``, into a second ring of walls
+far off) and once back (at ``RETURN``, its old tile). The control is the same scene with the renewal of a report by a landed hit switched off.
+
+Its pairs have no predation in either direction, from the kind data, so that nothing but the report can permit the blows after the return. The attacker is a slime:
+``species.yaml`` gives it the body model ``amorphous_body``, which ``body_models.yaml`` declares with ``diet: []`` (it can eat no body) and ``edible_as: []`` (no body can
+eat it). Both defenders are wild creatures, so no faction verdict permits anything either.
+
+The long unbroken fight is a row of its own with no control: with renewal off that fight goes on too, because the pair's recent hits keep the permission and the step to
+defeat the attacker does not end with the report."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -16,6 +25,7 @@ from src.core.cognition import DangerKind, DangerReport, DangerSense
 from src.core.held_intent import HeldAction
 from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.engine import danger_reports
+from src.engine.body_verdicts import can_eat
 from src.engine.engagement_hold import engagement_hold_ticks
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -31,17 +41,22 @@ pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario
 ATTACKER, VICTIM, HOLDER = 1, 2, 3
 WOLF_PACK, TOWN = "wild_beast_pack", "town_council"
 HOLD_AT, BESIDE, FAR_PLACE = (20.0, 10.0), (21.0, 10.0), (90.0, 2.0)
-WALLS = {(x, y) for x in (19, 20, 21, 22) for y in (9, 10, 11)} - {(20, 10), (21, 10)}
+AWAY = (60.0, 10.0)
+WALLS = ({(x, y) for x in (19, 20, 21, 22) for y in (9, 10, 11)} - {(20, 10), (21, 10)}) | ({(x, y) for x in (59, 60, 61) for y in (9, 10, 11)} - {(60, 10)})
 OPEN_GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, 0, 120, 20))
 
 
-def _body(body_id: int, at, kind: str, faction: str, archetype: str, *, hp: int, atk: int, def_stat: int) -> EntityState:
+def _body(body_id: int, at, kind: str, faction: str, archetype: Optional[str], *, hp: int, atk: int, def_stat: int) -> EntityState:
     return make_entity(body_id, kind=kind, pos=at, hp=hp, max_hp=hp, atk=atk, def_stat=def_stat, readiness=100, attack_range=1,
-                       properties={"faction_id": faction, "archetype_id": archetype})
+                       properties={"faction_id": faction, **({"archetype_id": archetype} if archetype else {})})
 
 
 def _wolf(body_id: int, at, *, hp: int, atk: int, def_stat: int) -> EntityState:
     return _body(body_id, at, "wolf", WOLF_PACK, "hungry_wolf", hp=hp, atk=atk, def_stat=def_stat)
+
+
+def _spider(body_id: int, at, *, hp: int, atk: int, def_stat: int) -> EntityState:
+    return _body(body_id, at, "spider", WOLF_PACK, "cave_spider", hp=hp, atk=atk, def_stat=def_stat)
 
 
 def _guard(*, hp: int = 300, atk: int = 60, def_stat: int = 15) -> EntityState:
@@ -54,8 +69,14 @@ ATTACKER_HP, HOLDER_HP, HOLDER_ATK = 500, 1000, 8
 # Two kinds of defender: a guard for a townsman a wolf attacked, and a wolf for a packmate a spider attacked.
 DEFENCES = {
     "a guard against a wolf": (_wolf(ATTACKER, BESIDE, hp=ATTACKER_HP, atk=12, def_stat=2), WORKER, _guard(hp=HOLDER_HP, atk=HOLDER_ATK)),
-    "a wolf against a spider": (_body(ATTACKER, BESIDE, "spider", WOLF_PACK, "cave_spider", hp=ATTACKER_HP, atk=12, def_stat=2),
+    "a wolf against a spider": (_spider(ATTACKER, BESIDE, hp=ATTACKER_HP, atk=12, def_stat=2),
                                 _wolf(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _wolf(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
+}
+_SLIME = _body(ATTACKER, BESIDE, "slime", WOLF_PACK, None, hp=ATTACKER_HP, atk=12, def_stat=2)
+# Two kinds of defender against an attacker it cannot eat and that cannot eat it: a wolf for a packmate, and a spider for another spider.
+RETURNS = {
+    "a wolf against a slime": (_SLIME, _wolf(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _wolf(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
+    "a spider against a slime": (_SLIME, _spider(VICTIM, (100.0, 2.0), hp=45, atk=12, def_stat=2), _spider(HOLDER, HOLD_AT, hp=HOLDER_HP, atk=HOLDER_ATK, def_stat=15)),
 }
 
 
@@ -123,6 +144,8 @@ def _hold_the_attacker(state: AuthoritativeState) -> AuthoritativeState:
 
 END = 480  # still day throughout: the run starts at DAY_WORLD_TIME, 600 ticks before night
 AFTER_THE_REPORT = 351  # a report never renewed is forgotten at tick 302; this leaves the engagement hold and some
+LEAVE, RETURN = 250, AFTER_THE_REPORT  # the attacker is placed away before tick LEAVE and back before tick RETURN
+BACK_END = 420
 
 
 def _blows(trace) -> Tuple[int, ...]:
@@ -130,27 +153,55 @@ def _blows(trace) -> Tuple[int, ...]:
     return tuple(t.tick - 1 for t in trace if t.hit_by_holder)
 
 
+def _leave_and_return(state: AuthoritativeState) -> AuthoritativeState:
+    attacker = _cannot_strike(state.entities[ATTACKER])
+    moved = {LEAVE: AWAY, RETURN: BESIDE}.get(state.tick)
+    if moved is not None:
+        attacker = replace(attacker, navigation=replace(attacker.navigation, position=moved))
+    return _put(state, {ATTACKER: attacker})
+
+
+@pytest.mark.parametrize("bodies", RETURNS.values(), ids=RETURNS)
+def test_a_defender_takes_the_fight_up_again_when_the_attacker_comes_back(bodies, monkeypatch):
+    forget, hold = danger_settings().danger_report_forget_ticks, engagement_hold_ticks()
+    assert 1 + forget + hold < RETURN and LEAVE + hold < RETURN and RETURN < LEAVE - hold + forget, "the run is laid out for the shipped memory length"
+    attacker, _, holder = bodies
+    assert not can_eat(attacker, holder) and not can_eat(holder, attacker), "predation would permit the blows without any report"
+
+    renewed = _run(_told(*bodies), ticks=BACK_END, stage=_leave_and_return)
+    with monkeypatch.context() as patched:
+        patched.setattr(danger_reports, "_hit_between", lambda *_: False)
+        unrenewed = _run(_told(*bodies), ticks=BACK_END, stage=_leave_and_return)
+
+    for trace in (renewed, unrenewed):
+        assert trace[-1].attacker_alive and not any(t.hit_holder for t in trace), "the attacker struck nobody"
+        blows = _blows(trace)
+        assert blows and blows[0] <= hold, "the fight starts at once"
+        assert any(LEAVE - hold <= blow < LEAVE for blow in blows), f"struck shortly before it left: {blows}"
+        assert not any(LEAVE <= blow < RETURN for blow in blows), f"out of reach: {blows}"
+
+    again = tuple(blow for blow in _blows(renewed) if blow >= RETURN)
+    assert again and again[0] <= RETURN + hold, f"the fight was not taken up again: {_blows(renewed)}"
+    assert renewed[-1].reported
+
+    assert not unrenewed[-1].reported
+    assert _blows(unrenewed)[-1] < LEAVE, f"the fight was taken up without renewal: {_blows(unrenewed)}"
+
+
 @pytest.mark.parametrize("bodies", DEFENCES.values(), ids=DEFENCES)
-def test_a_winning_defender_fights_on_past_the_life_of_its_report(bodies, monkeypatch):
+def test_an_unbroken_fight_lasts_past_the_life_of_an_unrenewed_report(bodies):
+    """No control: with renewal off this fight goes on as well (see the module docstring)."""
     forget, hold = danger_settings().danger_report_forget_ticks, engagement_hold_ticks()
     assert 1 + forget + hold < AFTER_THE_REPORT < END, "the run is laid out for the shipped memory length"
 
     fought = _run(_told(*bodies), ticks=END, stage=_hold_the_attacker)
-    with monkeypatch.context() as patched:
-        patched.setattr(danger_reports, "_hit_between", lambda *_: False)
-        unrenewed = _run(_told(*bodies), ticks=END, stage=_hold_the_attacker)
 
-    for trace in (fought, unrenewed):
-        assert trace[-1].attacker_alive and not any(t.hit_holder for t in trace), "only the defender's own blows count here"
-        assert _blows(trace) and _blows(trace)[0] <= hold, "the fight starts at once"
-
+    assert fought[-1].attacker_alive and not any(t.hit_holder for t in fought), "only the defender's own blows count here"
     blows = _blows(fought)
+    assert blows and blows[0] <= hold, "the fight starts at once"
     assert blows[-1] > AFTER_THE_REPORT, f"last blow {blows[-1]}"
     assert max(later - earlier for earlier, later in zip(blows, (*blows[1:], END))) <= hold, f"the fight broke: {blows}"
     assert fought[-1].reported
-
-    assert not unrenewed[-1].reported
-    assert _blows(unrenewed)[-1] <= AFTER_THE_REPORT, f"the fight went on without renewal, last blow {_blows(unrenewed)[-1]}"
 
 
 LOW_AT = 400
