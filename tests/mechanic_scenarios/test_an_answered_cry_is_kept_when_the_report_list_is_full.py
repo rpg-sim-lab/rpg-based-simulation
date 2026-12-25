@@ -3,6 +3,7 @@
 Seven people stand in a wide arc at night, each beside a bandit; the first is nearest and dies of the first blow, so its cry is never refreshed and becomes the oldest
 report. At night the cries carry further than sight, so the answer is a walk toward a heard place. Two archetypes stand in the holder's place, a guard and a guild
 hero, each answering its own faction: every archetype that declares a `defend_weight` is human, so no second species can answer. Nothing is ordered.
+The nearest bandit has chosen its fight, so its victim is struck first; the others open theirs on their own turns.
 Real kernel, default flags, seed 42. The control is the same scene with three cries, which the list holds.
 """
 from __future__ import annotations
@@ -21,6 +22,7 @@ from src.engine.executor import ConcurrentExecutionAdapter, LocalSequentialExecu
 from src.engine.kernel import Kernel
 from src.engine.worker_manager import WorkerManager
 from src.platform.rng import DeterministicRNG
+from tests.helpers.chosen_fight import choosing
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import Arm, ControlledRun, run_with_control
@@ -45,7 +47,8 @@ def _night_raid(archetype: str) -> AuthoritativeState:
     for k, (x, y) in enumerate(PLACES):
         first = k == 0
         bodies.append(_body(FIRST + k, faction, "village_worker", (x, y), 5 if first else 100, 100, 1, 0, 0))
-        bodies.append(_body(FIRST + 10 + k, "bandit_company", "bandit_cutpurse", (x + 1, y), 70, 70, 10, 2, 100 if first else 70))
+        bandit = _body(FIRST + 10 + k, "bandit_company", "bandit_cutpurse", (x + 1, y), 70, 70, 10, 2, 100 if first else 70)
+        bodies.append(choosing(bandit, FIRST) if first else bandit)
     return make_state(entities=bodies, tick=1, seed=SEED, world_time=0)
 
 
