@@ -58,8 +58,14 @@ This is lawful for a young body too: it inherits its mother's home, and moves wh
 4. A land without food: after 2 days the first meal elsewhere moves the home, and the rounds go around the new one. Control: a meal elsewhere after 1 day changes nothing.
 5. A meal inside a settlement never moves a home.
 6. **Second species, spider, in the real kernel,** with its small land, by data only.
-7. A goblin (home, but no territory drive) behaves as before.
+7. A body with a home and no territory drive that keeps none (the small plant eater) behaves as before.
 8. Danger during the rounds: it flees or fights as today.
+
+## The follow-up for goblins and orcs
+A separate small PR right after this one. Goblins and orcs have a home, but their drive profile (`opportunistic_raider`) has no territory drive, so without this they stand still when they need nothing. The profile gets territory "medium" (0.6): the bid is 20 + 15 x 0.6 = 29, below hunger, danger and gathering near by, and they walk rounds around their camp.
+- The same drive already breaks ties when a body picks a target in a fight. The PR says so and has one test row for it.
+- Real-kernel row: a goblin with no need walks to at least four points in a day; control on main: it stands still.
+- Undead, spirits and dragonkin have neither the home nor the drive and wait for ambitions.
 
 ## Watch in the daily runs
 Share of time wolves are on their own land; homes moved per day; wolf deaths by hunger before and after. Walking costs no hunger today, and little stamina: 3 a step against 2 regained every tick, so a 20-tile round costs about 20 and is back after about 10 ticks of standing. But the rounds bring wolves near more bodies: **more fights are expected**, and I cannot say how many.
