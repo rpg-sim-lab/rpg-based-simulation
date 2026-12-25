@@ -11,6 +11,8 @@ tags: [testing]
 
 # Test plan
 ## Proof Plan
-- level: unit; proof kind: fixture rows through `collect`, `compare` and `render_report`; oracle source: ticket acceptance criteria 1 to 3.
+- level: unit
+- proof kind: fixture rows through `collect`, `compare` and `render_report`
+- oracle source: ticket acceptance criteria 1 to 3
 - expected effect: pinned lists and verdict equal with and without unpinned entries; a failed pinned key still red.
 - selected commands: `pytest tests/tools/test_simq_nightly.py tests/tools/test_simq_nightly_issue.py tests/static/test_ci_simq_nightly_workflow_shape.py`
