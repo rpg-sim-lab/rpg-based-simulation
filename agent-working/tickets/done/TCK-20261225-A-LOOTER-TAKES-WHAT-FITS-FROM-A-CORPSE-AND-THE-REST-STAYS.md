@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-REST-STAYS
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A looter takes what fits from a corpse and the rest stays on it
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -99,10 +99,11 @@ Revert the commit.
 ## Test Summary
 - Kernel scenario `tests/mechanic_scenarios/test_a_looter_takes_what_fits.py`: a human and a wolf, control all-or-nothing, no channel on the rest for 50 ticks.
 - Unit `tests/unit/resource/test_a_looter_takes_what_fits.py`.
-- unit engine, resource, ai, observability; architecture; mechanic scenarios: 5809 passed, 2 failed. `_makes_body` allowlist entry missing (goods branch, not this change); `test_recipe_learned_fires_through_real_kernel_tick_once` fails only under `-n 4` in one run and passes alone.
+- On the branch merged with main b94a7cf0b: unit engine, resource, observability, world, ai, core, architecture, mechanic scenarios: 7191 passed; 19 failed or errored ids rerun alone, 16 passed and 3 skipped (paired tests). The run used `-p no:logging`, which removes `caplog`. `tests/tools`: 8762 passed.
 - `codebase.health check`: OK.
 
 ## Files Changed
 src/core/{conservation,inventory}.py; src/engine/{carcass,economy,interaction}.py; src/ai/goals/food_observation.py; docs ch03 3.2 and known_limitations; the two new test files; two older test files.
 
 ## Completion Summary
+A looter takes the units that fit its bag and the coin, and the rest stays on the corpse with its clock. Divergence rows are named in the PR body, not edited.
