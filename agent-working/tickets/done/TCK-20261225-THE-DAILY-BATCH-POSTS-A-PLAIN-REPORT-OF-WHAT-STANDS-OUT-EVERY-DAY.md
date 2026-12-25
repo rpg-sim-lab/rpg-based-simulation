@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-DAILY-BATCH-POSTS-A-PLAIN-REPORT-OF-WHAT-STANDS-OUT-EVERY-DAY
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily batch posts a plain report of what stands out, every day, without anyone asking
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -104,12 +104,25 @@ Revert the commit; the technical report stays as it is.
   - The reference is the newest earlier batch that was compared, raised no alarm and has runs in common (the technical report's own reference
     needs the same worlds). Without one the report says nothing was compared and lists the empty towns. It does not fall back on the numbers kept
     in earlier reports (left out: they hold four causes only, and it matters only after every batch artifact has expired).
+  - Merge titles end in "(1 ticket)", which is noise in "May be related"; strip it at the next touch (testing-planner).
 - Differences from the first hand-written report (comment 8056156713): starvation "shows in 8 runs" there, "rose in 7 of 22 runs" here (runs that
   rose, over shared runs); its six bodies with no way known and food possible in principle are the 6 here, among 9 that knew none, the other 3 had
   neither; per-day death times, the species list and the `highland_traverse` follow-up are not produced (a seat can add them as an explanation).
 
 ## Test Summary
+At 4155f4a17: q571, 180 passed (the report's tests, the two nightly-batch test files, four workflow tests in tests/static, the doc-reader pin test).
+q573: the gather step against real GitHub for run 51674504298 (GET calls only; compared with 51447512708 over 6 shared runs), and build() on the
+saved pair 51674504298 / 51546643261. Not run anywhere: the two workflow steps on GitHub and the posting calls.
+AC1 to AC7: met by the tests and the two trials. **AC8 is open**: the first scheduled run after the merge posts by itself; testing-planner reads
+that comment against the data.
 
 ## Files Changed
+- `.github/workflows/nightly-batch.yml` (report job: daily report; new job `post-report`)
+- `tools/test_architecture/daily_report_pick.py`, `daily_report_text.py`, `daily_report_gather.py`, `daily_report_post.py`,
+  `daily_report_counting_changes.json`
+- `tests/unit/tools/test_daily_report.py`, `tests/unit/tools/fixtures/daily_report_saved_batches.json`
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
+The batch now writes a plain report of at most five items and a job of its own posts it on issue #1355, with the owner's answers, comments for
+runs without a report, and a command for a seat's explanation. Open: AC8 (testing-planner, first scheduled run after the merge).
