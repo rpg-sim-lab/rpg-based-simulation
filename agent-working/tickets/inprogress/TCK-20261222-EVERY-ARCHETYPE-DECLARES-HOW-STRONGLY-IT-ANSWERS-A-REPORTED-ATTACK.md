@@ -47,7 +47,7 @@ Filed by rpg-planner on rpg-designer's ruling T3 (2026-12-22). Town defence step
 - [ ] The owner has accepted the values. They make raiders reinforce each other, so this is an owner ask via the lead before any code.
 - [ ] Every archetype declares a weight, and a load check or test refuses a missing one.
 - [ ] A scenario shows a raider answering an attack on its own faction; a control with weight 0 does not.
-- [ ] The measured effect on town and raider deaths is disclosed.
+- [ ] The PR lists the values and their reach in tiles; the effect on town and raider deaths is read from the daily batch on main after the merge (rpg-planner, #1093 8024911069).
 
 ## Related Tickets
 - TCK-20261216-THE-TOWN-DOES-NOT-ANSWER-A-BANDIT-ATTACK-INSIDE-IT
