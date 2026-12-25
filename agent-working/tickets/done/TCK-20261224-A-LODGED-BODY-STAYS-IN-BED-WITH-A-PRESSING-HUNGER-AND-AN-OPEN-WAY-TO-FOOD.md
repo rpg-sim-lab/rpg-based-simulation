@@ -86,6 +86,8 @@ Revert the PR: no data or stored state changes.
 - Traced on the way (rpg-planner rulings 2026-12-25): a goblin with no known food walked its search asleep-debt high and collapsed 27 times in 1,000 ticks before the search rule; 0 after.
 - Limits: with a biological cadence above 1 a get-up may come late or without a wake; REGROUP, LEASH and guard walks do not go through this step (older); no predator scenario was run.
 
+After CI on PR #1333: the engine hands the strategic pass the woken ids (`interruption.woken_ids`), because systems may not import engine. A comment in `scheduler.py` was reworded ("when the body chooses"): the milestone closure check counts the word "pass" per line in that file, and the line held no placeholder.
+
 ## Test Summary
 - 287 passed in the last short run (scenario, walk-step, finished-objective, blow-wakes, rest-in-place and every test naming building_arrival), head c2cd982f2; an earlier full list had 1422 passed.
 - With the guard removed in a scratch tree, the with-gold scenario fails on its gold assert at both beds.

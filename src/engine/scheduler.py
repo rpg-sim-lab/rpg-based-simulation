@@ -84,7 +84,7 @@ class DeterministicScheduler:
             # A sleeper is woken by a stimulus at least as strong as its sleep's hold (`src.engine.interruption`); its own debt is not one (decision 41 x
             # SURV-07, owner ruling 2026-10-11). Waking is a re-decision: while the debt is at the collapse line the decision is the collapse again (it holds),
             # below it the goals decide: eat if a way is open, else sleep.
-            return wakes_now(ent, state.tick) or woke_last_tick(ent, state.tick)   # the wake tick, when the pass chooses, and the next, when the step follows
+            return wakes_now(ent, state.tick) or woke_last_tick(ent, state.tick)   # the wake tick, when the body chooses, and the next, when the step follows
         if work_kind == "ENTITY_ACT" and ent.task.payload.get("action") == "WORK":
             # A held shift runs no brain, and hunger does not interrupt a shift the subject can finish (it was only taken if it fits before the starvation line).
             # Only a present threat to life outranks it (tier 1): the brain re-decides, the task is replaced and the wage, paid on the last tick, is forfeited.

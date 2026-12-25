@@ -217,7 +217,8 @@ def test_a_lodger_with_an_active_rest_objective_still_ends_its_project_once_rest
         k.shutdown()
 
 
-def test_the_pipeline_hands_the_woken_body_to_the_strategic_pass(monkeypatch):
+@pytest.mark.parametrize("source", ["pipeline", "emptied"])
+def test_the_pipeline_hands_the_woken_body_to_the_strategic_pass(monkeypatch, source):
     """A real Kernel tick: the pipeline asks the engine who wakes and passes the ids in; with an empty set the pass would not see the sleeper."""
     seen, original = [], StrategicIntelligenceSystem.fused_strategic_pass
 
@@ -226,6 +227,8 @@ def test_the_pipeline_hands_the_woken_body_to_the_strategic_pass(monkeypatch):
         return original(state, update, cadence=cadence, woken=woken)
 
     monkeypatch.setattr(StrategicIntelligenceSystem, "fused_strategic_pass", staticmethod(recording))
+    if source == "emptied":   # control: the set comes from the pipeline's own call, so emptying that call empties what the pass gets
+        monkeypatch.setattr("src.engine.pipeline.woken_ids", lambda state: frozenset())
     k = kernel([_sleeper(_objective())])
     try:
         object.__setattr__(k.state, "tick", WAKE_TICK)   # the body is asleep on the tick it is staged, and this tick checks it
@@ -233,4 +236,4 @@ def test_the_pipeline_hands_the_woken_body_to_the_strategic_pass(monkeypatch):
     finally:
         k.shutdown()
 
-    assert seen == [(WAKE_TICK, frozenset({1}))]
+    assert seen == [(WAKE_TICK, frozenset({1}) if source == "pipeline" else frozenset())]
