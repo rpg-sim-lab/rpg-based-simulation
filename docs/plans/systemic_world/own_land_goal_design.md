@@ -67,6 +67,48 @@ A separate small PR right after this one. Goblins and orcs have a home, but thei
 - Real-kernel row: a goblin with no need walks to at least four points in a day; control on main: it stands still.
 - Undead, spirits and dragonkin have neither the home nor the drive and wait for ambitions.
 
+## Intruders (owner, #1093 8067514804, answer 1)
+TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPASS. Built as its **own PR**: it starts new fights, so it must be read alone. Order: own land, goblin/orc row, parents and young, then this.
+
+**One question, "is this body intruding on my ground?", answered in one place.** Goal scoring, tactics and the attack law all read that answer. It is yes only when all four hold:
+1. The observer's own data calls the other's group intruders (`contextual_intruder_groups`). That row exists today for the wild beast pack (town, heroes, goblins, bandits, orcs) and the swamp tribe (heroes, town, merchants). A kind without the row has no intruders.
+2. The other stands on the observer's ground: for a people, the region its faction holds; for a wolf, its own land (home plus radius, the same function as in the own-land goal). Wild animals hold no region.
+3. The observer sees it now. A report or a memory is not enough.
+4. The other is not a member of its own side.
+
+**What follows:** the intruder counts as an enemy, nothing more. The brain still weighs danger, "can I win" and what it was doing; a weak or timid body lets the stranger pass or leaves. No chance, no forced attack.
+**It ends** when the stranger leaves the ground, or is out of sight. A chase that rests only on trespass stops there. If blows have fallen, the ordinary fight rules go on.
+**A known person is not excused in the first version.** Traders and guests are a later wish.
+
+**Expected, to disclose:** people who gather in the den or the forest beside it can be attacked by a wolf that believes it can win. So more deaths of gatherers and wolves are likely; I cannot say how many.
+
+**Tests, real kernel:** a townsperson on held swamp ground, seen: treated as an enemy; the same one a tile outside: not; unseen: not; a wolf and a goblin on the wolf's land; the wolf breaks off when the goblin leaves unhurt; a kind with no row does nothing; a weak wolf before a strong hero does not attack.
+
+## Help for their own: `defend_weight` per archetype (owner, answer 2)
+TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK. The merge ask lists these values.
+
+Townspeople keep their values: guard 1.0, hero 0.8, blacksmith 0.3, worker, merchant and healer 0.1.
+
+| Archetype | Value | Why |
+|---|---|---|
+| goblin_scout, bandit_scout | 0.3 | watch and run |
+| bandit_cutpurse | 0.4 | loyal while it pays |
+| goblin_raider, goblin_archer, lizardfolk_scout | 0.6 | fight as a band |
+| orc_brute, dwarven_hunter, dragon_cult_champion | 0.7 | fighters of close clans |
+| goblin_warlord, forest_ranger | 0.8 | leads or protects |
+| orc_warchief | 0.9 | as near to a guard as raiders have |
+| forest_druid, spirit_guardian | 0.6 | guards a place and its people |
+| undead_sentinel, lizardfolk_shaman, moon_cult_sorcerer | 0.5 | bound to its post or rite |
+| arcane_mage | 0.4 | helps from behind |
+| apprentice_mage | 0.3 | willing, weak |
+| hungry_wolf | 0.5 | pack animal |
+| alpha_wolf | 0.8 | leads the pack |
+| cave_spider, swamp_troll, wild_small_plant_eater | 0.0 | lives alone, or only flees |
+
+0.0 is written down, not left out: a missing value is refused at load. An animal's own side is its own kind, as already told to the owner, not every wild animal.
+**Reading the size:** the value multiplies a wish to fight of about 60 to 80, and distance can halve it. With 0.3 a body comes only from close by; with 0.8 it comes from the edge of hearing.
+Own PR after the scored brain, not in the same daily run as the intruders.
+
 ## Watch in the daily runs
 Share of time wolves are on their own land; homes moved per day; wolf deaths by hunger before and after. Walking costs no hunger today, and little stamina: 3 a step against 2 regained every tick, so a 20-tile round costs about 20 and is back after about 10 ticks of standing. But the rounds bring wolves near more bodies: **more fights are expected**, and I cannot say how many.
 
