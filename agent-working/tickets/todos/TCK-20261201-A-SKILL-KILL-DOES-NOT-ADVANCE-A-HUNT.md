@@ -43,6 +43,8 @@ Filed by rpg-planner on 2026-12-01, post-M1, on rpg-designer's ruling (drafts/rp
 ## Related Tickets
 - TCK-20261201-AN-ATTACKS-PROPOSAL-KEEPS-ITS-WEAPON-WEAR-AND-QUEST-PROGRESS-SO-BOTH-COUNT-TWICE
 
+Noted 2026-12-25: `QuestResolutionSystem.evaluate_combat_victory` is called only at src/engine/domain/combat_actions.py:79 and src/engine/domain/aoe_actions.py:87; the skill blow does not call it.
+
 ## Related Docs
 - docs/mechanics/02_combat_laws.md
 
