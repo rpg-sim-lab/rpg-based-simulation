@@ -72,9 +72,21 @@ Allow-list with a measured dry run.
 Revert the commit.
 
 ## Implementation Notes
+Built on 2026-12-25 (run 1 of 2) as plan.md describes; no departure from the plan.
+- `run_job` starts the kit with `env -i` and the `job_env_names` list, then `HEAD_WANT` and the asked `*_WANT` values; `PYTHONPATH`, `SEAT` and the queue variables are no longer unset one by one because none is on the list.
+- Start folder: asked `TREE_WANT`, else `host_runs/<id>`. A bad `TREE_WANT` ends the row `stopped` beside the kit sha check. A folder removed between that check and the launch makes the `cd` fail: the kit does not start and the row is `stopped` with the shell's message.
+- `host_runs/<id>/job_env` holds `folder=` and `names=`.
+- `v6/SHA256SUMS` (one line) and a "What a job inherits" section in `docs/guides/host_queue.md`.
+
+Left: the planner's dry run (scratch queue root, `newborn_kit_v1.sh` against q621's output, one pytest job with `TREE_WANT`), rpg-planner's review (AC2), then close; the install is a later step on rpg-planner's yes. Not run: ruff, `make knowledge-index-update` (a guide changed).
 
 ## Test Summary
+`tests/tools/test_host_queue_job_env.py` (new), all other `tests/tools/test_host_queue_*.py` and `test_agent_working_paths_guard.py`, through `rpg_light.sh`: 250 passed, 1 skipped (in `test_host_queue_vendored.py`). The new file's tests all ran, the memory-scope one included. No real measure kit was run.
 
 ## Files Changed
+- `tools/sessions/host_queue/v6/host_runner.sh`
+- `tools/sessions/host_queue/v6/SHA256SUMS`
+- `docs/guides/host_queue.md`
+- `tests/tools/test_host_queue_job_env.py`
 
 ## Completion Summary
