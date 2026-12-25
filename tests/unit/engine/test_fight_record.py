@@ -287,14 +287,14 @@ def _events(shaper, state, update):
 
 
 def test_the_event_shapers_emit_nothing_new_for_a_routed_blow():
-    # B2 (rpg-planner ruling ii): the attacker carries the blow on EntityUpdate.fight_blows only; no shaper reads it, and ProgressionShaper's plateau check
-    # skips an update holding nothing but fight bookkeeping, so the events equal those of the same hit without any carrier.
+    # B2 (rpg-planner ruling ii): the attacker carries the blow on EntityUpdate.fight_blows only; no shaper reads that copy (CombatShaper reads the defender's
+    # CombatUpdate.fight_blows, the hit itself), and ProgressionShaper's plateau check skips an update holding nothing but fight bookkeeping.
     from src.observability.event_shapers import CombatShaper, ProgressionShaper
     state = _state(_body(GOBLIN, "goblin"), _body(ORC, "orc"))
     routed = FightRecordPhase.resolve(state, StateUpdate(entity_updates={ORC: _hit(_blow())}))
     assert routed.entity_updates[GOBLIN].fight_blows  # the attacker's own update exists, carrying only the blow
     bare_orc = routed.entity_updates[ORC]
-    bare = StateUpdate(entity_updates={ORC: dataclasses.replace(bare_orc, fight_blows=(), combat=dataclasses.replace(bare_orc.combat, fight_blows=()))})
+    bare = StateUpdate(entity_updates={ORC: dataclasses.replace(bare_orc, fight_blows=())})
     try:
         for shaper in (CombatShaper(), ProgressionShaper()):
             assert _events(shaper, state, routed) == _events(shaper, state, bare)

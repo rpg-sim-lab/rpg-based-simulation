@@ -557,16 +557,6 @@ rows:
   group: B
   basis: ii
   reason: 'run setup: set at kernel init (src/engine/kernel.py:118) and carried unchanged (src/engine/apply.py:570); pipeline.py:84-91 only reads it. The EFFECTIVE flags also depend on pressure_signals (a GAP row, owning ticket TCK-20261023-PRESSURE-SIGNALS-SWITCH-FEATURE-FLAGS-OUTSIDE-THE-HASH)'
-- path: state.ground_items[].dropped_tick
-  status: GAP
-  group: F
-  reason: the name appears outside its definition (attribute form not matched, so the read is unconfirmed)
-  reader: grep (unverified) src/engine/world_dynamics.py:360
-- path: state.ground_items[].source_entity_id
-  status: GAP
-  group: F
-  reason: the name is read outside observability, model definitions, harness and compile-time code (grep; unverified as a cross-tick decision read)
-  reader: grep (unverified) src/systems/strategic_systems/detour.py:297
 - path: state.home_storage[].items[].properties
   status: GAP
   group: F

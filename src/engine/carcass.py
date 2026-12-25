@@ -6,7 +6,7 @@ A body is a body: any death leaves its meat, whatever the cause. The meat is a t
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, List, Optional
+from typing import TYPE_CHECKING, Callable, List, Optional
 
 from src.core.models.inventory import ItemStack
 from src.core.species import species_of
@@ -48,10 +48,13 @@ def corpse_take(taker: "EntityState", state: "AuthoritativeState", corpse: "Corp
     return CorpseTake(items=items, nothing=len(items) < len(corpse.items) and not items and corpse.gold <= 0)
 
 
-def lootable_corpse(taker: "EntityState", state: "AuthoritativeState", mapped: "CorpseState") -> Optional["CorpseState"]:
+def lootable_corpse(taker: "EntityState", state: "AuthoritativeState", mapped: "CorpseState",
+                    takes: Optional[Callable[["CorpseState"], bool]] = None) -> Optional["CorpseState"]:
     """The corpse ``taker`` may start looting at ``mapped``'s position: ``mapped`` itself, else the highest-id other corpse there with something for it,
-    else none. So a body never channels on a corpse it would refuse, and a refused corpse does not hide another."""
-    if not corpse_take(taker, state, mapped).nothing:
+    else none. So a body never channels on a corpse it would refuse, and a refused corpse does not hide another.
+    ``takes`` is the test a corpse has to pass; the default asks only whether it holds something for this body, not whether that fits."""
+    wanted = takes or (lambda c: not corpse_take(taker, state, c).nothing)
+    if wanted(mapped):
         return mapped
-    others = [c for c in state.corpses.values() if c.position == mapped.position and c.id != mapped.id and not corpse_take(taker, state, c).nothing]
+    others = [c for c in state.corpses.values() if c.position == mapped.position and c.id != mapped.id and wanted(c)]
     return max(others, key=lambda c: c.id, default=None)
