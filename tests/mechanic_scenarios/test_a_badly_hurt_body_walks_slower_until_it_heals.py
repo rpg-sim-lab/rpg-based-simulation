@@ -13,6 +13,7 @@ from unittest import mock
 import pytest
 
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, StatusEffectState
 from src.engine import body_states as engine_body_states
 from tests.helpers.clock import DAY_WORLD_TIME
@@ -37,7 +38,8 @@ def _world(kind: str, faction: str, archetype: str) -> AuthoritativeState:
                        properties={"faction_id": faction, "archetype_id": archetype})
     body = replace(body,
                    combat=replace(body.combat, status_effects=(StatusEffectState(kind="injured", source="health_share"),)),
-                   navigation=replace(body.navigation, target=FAR, movement_mode=MovementMode.WANDER),
+                   navigation=replace(body.navigation, target=FAR, movement_mode=MovementMode.WANDER,
+                                      target_purpose=purpose_of(body, None, MovementMode.WANDER), target_gated=True),  # a held move with no stored purpose ends on its first tick
                    task=replace(body.task, work_kind="ENTITY_MOVE", payload={"target_position": FAR}))
     return make_state(entities=(body,), tick=1, seed=42, world_time=DAY_WORLD_TIME)
 

@@ -14,6 +14,7 @@ from unittest import mock
 import pytest
 
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, InventoryComponent, StatusEffectState, TaskComponent
 from src.engine import body_states as engine_body_states
 from tests.helpers.clock import DAY_WORLD_TIME
@@ -25,7 +26,7 @@ pytestmark = [pytest.mark.domain("movement"), pytest.mark.level("mechanic_scenar
 HUNTERS = ("wolf", "human")
 QUARRY = "small_plant_eater"
 SPOT = (60.0, 60.0)  # far from every edge of the built world
-HUNGRY = 85.0
+HUNGRY = 70.0  # hunger presses, and is under the line at 85 where a blow weakens (decision 36): a weakened person's blow leaves this quarry at 75 %, not injured
 FAR_EAST = (SPOT[0] + 40.0, SPOT[1])
 RUNNING = 3  # tiles from where it was struck: the quarry is running, not shoved
 
@@ -58,16 +59,26 @@ def _hurt(share: float):
     return change
 
 
+def _walking(body, to: Tuple[float, float], mode: MovementMode, payload: dict):
+    """``body`` holding a move to ``to`` as a decision leaves it: without the stored purpose the executor ends a held move on its first tick."""
+    navigation = replace(body.navigation, target=to, movement_mode=mode, target_purpose=purpose_of(body, None, mode), target_gated=True)
+    return replace(body, navigation=navigation, task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": to, **payload}))
+
+
 def _pursuing(quarry_id: int, to: Tuple[float, float]):
     def change(body):
-        return replace(body, navigation=replace(body.navigation, target=to, movement_mode=MovementMode.PURSUE),
-                       task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": to, "target_id": quarry_id}))
+        return _walking(body, to, MovementMode.PURSUE, {"target_id": quarry_id})
     return change
 
 
 def _fleeing(body):
-    return replace(body, navigation=replace(body.navigation, target=FAR_EAST, movement_mode=MovementMode.RETREAT),
-                   task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": FAR_EAST, "reason": "FLEE_THREAT"}))
+    return _walking(body, FAR_EAST, MovementMode.RETREAT, {"reason": "FLEE_THREAT"})
+
+
+def _striking(quarry_id: int):
+    def change(body):
+        return replace(body, task=TaskComponent(work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": quarry_id}))
+    return change
 
 
 def _changed(body_id: int, *changes) -> Stage:
@@ -139,7 +150,8 @@ def _run(scene: Stage, hunter_id: int, quarry_id: int, ticks: int, check_setup):
 
 @pytest.mark.parametrize("species", HUNTERS)
 def test_one_blow_leaves_a_healthy_quarry_injured_and_it_is_run_down(species):
-    hunter_id, quarry_id, scene = _scene(species, gap=1)
+    hunter_id, quarry_id, ground = _scene(species, gap=1)
+    scene = stage(ground, _changed(hunter_id, _striking(quarry_id)))  # the blow is under way: an awake quarry left to itself moves off before a hunter's first turn
     full = _compiled().entities[quarry_id].combat.max_hp
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
