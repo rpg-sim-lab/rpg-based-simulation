@@ -75,26 +75,22 @@ def test_a_body_looted_whole_on_its_decay_tick_leaves_nothing_and_no_coin_is_cre
     assert not after.corpses and not after.ground_items
 
 
-def test_a_body_looted_in_part_on_its_decay_tick_leaves_only_the_rest_when_it_is_really_gone():
+def test_a_body_looted_in_part_on_its_decay_tick_leaves_the_rest_on_the_ground_that_tick():
     body = _body()
     before = _world(body)
     after, _ = _tick(before, _loot(body, "wood"))
-    assert _goods(after) == _goods(before)
+    assert _goods(after) == _goods(before) and not after.corpses
     assert after.entities[LOOTER].inventory.gold == 7
-    assert not after.ground_items and [(s.item_id, s.quantity) for s in after.corpses[BODY].items] == [("iron_ore", 3)]
-    gone, _ = _tick(after)
-    assert _goods(gone) == _goods(before) and not gone.corpses
-    assert [(g.item_id, g.quantity, g.gold) for g in gone.ground_items.values()] == [("iron_ore", 3, 0)]  # the looter has the coin: no purse
+    assert [(g.item_id, g.quantity, g.gold) for g in after.ground_items.values()] == [("iron_ore", 3, 0)]  # the looter has the coin: no purse
 
 
-def test_a_body_eaten_at_on_its_decay_tick_keeps_its_coin_and_items_until_it_is_really_gone():
+def test_a_body_eaten_at_on_its_decay_tick_leaves_its_coin_and_items_that_tick():
     before = _world(_body(items=((RAW_MEAT_ITEM, 2), ("wood", 2))))
     meal = ResourceTransferIntent(source_id=BODY, source_kind="CORPSE_FOOD", items_remove=[ItemStack(RAW_MEAT_ITEM, 1)], transfer_kind="EAT")
     after, update = _tick(before, meal)
     assert [r.accepted for r in update.entity_updates[LOOTER].intent_results] == [True]
-    assert not after.ground_items and after.corpses[BODY].gold == 7
-    gone, _ = _tick(after)
-    assert not gone.corpses and sorted((g.item_id, g.quantity, g.gold) for g in gone.ground_items.values()) == [("", 0, 7), ("wood", 2, 0)]
+    assert not after.corpses
+    assert sorted((g.item_id, g.quantity, g.gold) for g in after.ground_items.values()) == [("", 0, 7), ("wood", 2, 0)]
 
 
 def test_a_refused_loot_does_not_keep_the_goods_from_the_ground():
