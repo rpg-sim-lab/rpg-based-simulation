@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P2
 audience: agent
 ticket_id: TCK-20261126-STRATEGIC-REDIRECTION-SYSTEM-IS-NEVER-CALLED-YET-DIVERGENCE-2-5-DESCRIBES-IT
-phase: open
+phase: done
 date: 2026-11-26
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 StrategicRedirectionSystem is never called by the pipeline, yet intentional divergence 2.5 describes it as live behaviour.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -70,10 +70,24 @@ Evidence (inspected, a source read by rpg-implementer at 4af5ef2a3 and f5a520daf
 - Not started.
 
 ## Test Summary
-- None.
+None: closed without implementation.
 
 ## Files Changed
-- None.
+none — decision-only
 
 ## Completion Summary
-- Open.
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261117-EVALUATE-ALL-STRATEGIC-INTENTS-IS-DEAD-CODE-THAT-SKIPS-THE-SUSPENSION-EXPIRY, which carries what is left: make divergence 2.5 and the parity ledger cite the code that runs, and remove the uncalled redirection class (or track it) with the run hash equal. Evidence for the merge: The dead-code ticket already covers retiring this class; carry the divergence text fix with it. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261126-STRATEGIC-REDIRECTION-SYSTEM-IS-NEVER-CALLED-YET-DIVERGENCE-2-5-DESCRIBES-IT: merge into TCK-20261117-EVALUATE-ALL-STRATEGIC-INTENTS-IS-DEAD-CODE-THAT-SKIPS-THE-SUSPENSION-EXPIRY
+```
