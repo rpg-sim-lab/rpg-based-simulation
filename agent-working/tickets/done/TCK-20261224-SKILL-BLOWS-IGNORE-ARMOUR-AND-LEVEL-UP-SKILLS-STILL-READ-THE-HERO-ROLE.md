@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE
-phase: open
+phase: done
 date: 2026-12-24
 tags: [combat, progression]
 ---
@@ -15,7 +15,7 @@ tags: [combat, progression]
 Skill blows ignore armour and passives can be picked as attacks, so learning skills by level still reads the hero role
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -60,23 +60,24 @@ New skills; how a body chooses among skills (scored brain); points and attribute
 docs/mechanics/02_combat_laws.md; docs/mechanics/01_entity_anatomy.md; docs/mechanics/attribute_progression_contract.md
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261224-SKILL-BLOWS-IGNORE-ARMOUR-AND-LEVEL-UP-SKILLS-STILL-READ-THE-HERO-ROLE/
 
 ## Related Code Areas
 src/engine/domain/skill_actions.py; src/engine/rpg_depth.py; src/engine/tactical.py; src/engine/power_judgement.py; src/engine/evolution.py
 
 ## Assumptions / Open Questions
-- Overlap with the scored brain's strike proposal is checked at plan stage.
-- Power Strike's text says 150% damage; its formula is attack + strength x 0.8 x 1.5. Decide which is right.
+None open. The Power Strike text was ruled right (150% attack) and the formula changed to match.
 
 ## Durable state, lifecycle and clocks
 None new.
 
 ## Problem
-With strength 10 and attack 12, Power Strike does 24 damage whatever the target wears; a plain blow does 6 against defence 4 (rpg-designer's arithmetic, not a run). Its 3-tick cooldown is shorter than a swing, so it is used on every swing while stamina lasts.
+A skill blow ignored the target's armour: with strength 10 and attack 12, Power Strike did 24 whatever the target wore, where a plain blow did 6 against defence 4 (arithmetic, not a run).
+A passive skill could also be picked as an attack.
 
 ## Approach
-Make the blow fair first, then open the grant.
+A skill blow runs through the plain blow's damage function; a physical skill is its power times attack.
+The picker offers active skills only.
 
 ## Revert Path
 Revert the PR.
@@ -89,7 +90,12 @@ PR A (scope 1-3). rpg-planner approved the plan; rpg-designer ruled that the Pow
 - The area attack's primary target gets no tactical modifier today (`resolve_aoe_attack` calls `calculate_damage` without them). Not changed.
 
 ## Test Summary
+Result: q540 on 392cf4ff ran 4627 passed, 3 failed (one splash test stating the old rule, two human scenario rows with a setup fault), mypy and import contracts rc 0; rows fixed afterwards and not re-run on the host, so CI on the PR is the verdict.
 
 ## Files Changed
+- src/engine/combat.py, rpg_depth.py, tactical.py, domain/skill_actions.py; src/core/skills.py
+- docs/mechanics/02_combat_laws.md, attribute_progression_contract.md, damage_formula_contract.md
+- tests/unit/combat/test_skill_blows_take_armour.py (new), test_aoe_splash.py, test_kill_xp_sites.py; tests/unit/core/test_rpg_depth.py; tests/mechanic_scenarios/test_a_skill_blow_takes_armour_through_the_real_tick.py (new)
 
 ## Completion Summary
+Skill blows take armour, a physical skill is its power times attack, and passives are never attacks. The level-up grant and judge_power are TCK-20261225-THE-LEVEL-UP-SKILL-GRANT-READS-THE-HERO-ROLE-AND-JUDGE-POWER-COUNTS-NO-SKILL.
