@@ -4,7 +4,7 @@ real kernel (TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN)
 A townsperson and a wolf. Each newborn comes out of the real births check; the scene then stages it where the compiled body stands, with that body's personality and navigation
 (both are the individual's, not the archetype's). No shipped newborn archetype is weighted to clear the winner floor, so the test's own catalog gives both of them weight 1.
 
-The fight is already on: the victim hit the orc the tick before. Without that the law refuses the orc's blow on a wild creature (appraisal alone decides for one), and nothing would be heard."""
+The attacker is a compiled orc_brute with its own health and attack, ordered to strike the victim on the first tick. No earlier hit is staged."""
 import dataclasses
 from functools import lru_cache
 
@@ -90,10 +90,9 @@ def _placed(born, who, *, age_ticks, stage, keep_id=True):
 def _run(who, holder, ticks=60):
     """(the stages the holder had while working on an answer to the attack on the victim, whether it heard of the attack, its last stage)."""
     kind, faction, archetype = KINDS[who]
-    orc = make_entity(ATTACKER, kind="orc", pos=(0.0, 0.0), hp=30, max_hp=30, atk=3, def_stat=0, readiness=100, attack_range=1,
-                      properties={"faction_id": "orc_clan", "archetype_id": "orc_brute"})
-    struck = dataclasses.replace(orc.combat, last_attacker_id=VICTIM, last_hit_tick=0, last_hit_damage=1, last_hit_attackers=(VICTIM,), last_hit_damages=(1,))
-    orc = dataclasses.replace(orc, combat=struck, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": VICTIM}))
+    # A compiled brute, not a weak stub: under the one scored comparison a weaker body does not start on a body that could eat it, so a stub orc never attacks.
+    orc = _compiled(ATTACKER, "orc_brute", (0.0, 0.0))
+    orc = dataclasses.replace(orc, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": VICTIM}))
 
     def seen(state):
         body = state.entities[HOLDER]
