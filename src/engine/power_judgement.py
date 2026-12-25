@@ -141,40 +141,34 @@ def _own_company(
     rules: PowerSettings,
     perceived: UncappedPerceived,
 ) -> int:
-    """The observer's own companions against ``other``, counted up to the data's minimum (the uncapped set, so body order does not matter)."""
+    """The observer's own companions against ``other``, counted up to the data's minimum (the uncapped set, so body order does not matter).
+
+    A companion is a living body, not the observer or ``other``, within the company radius of the observer and perceived by it, that ``_sides_with``."""
+    night, tick = is_night(state.world_time), state.tick
+    near = (
+        body for body in perceived
+        if body.id not in (observer.id, other.id) and body.combat.alive
+        and manhattan_tile_distance(body.navigation.position, observer.navigation.position) <= rules.company_radius_tiles  # before the gate: cheaper
+        and _gated(observer, body, night, tick, perceived)
+    )
     count = 0
-    for body in perceived:
-        count += _is_companion(observer, other, body, state, rules, perceived)
+    for body in near:
+        count += _sides_with(observer, other, body, tick)
         if count >= rules.company_min_bodies:
             break
     return count
 
 
-def _is_companion(
-    observer: "EntityState",
-    other: "EntityState",
-    body: "EntityState",
-    state: "JudgementContext",
-    rules: PowerSettings,
-    perceived: UncappedPerceived,
-) -> bool:
-    """The whole test of who is the observer's companion against ``other``.
+def _sides_with(observer: "EntityState", other: "EntityState", body: "EntityState", tick: int) -> bool:
+    """Whether a near, perceived body is the observer's companion against ``other``: of the same faction, answering ``can_eat`` about ``other`` as
+    the observer does, and not moving away from ``other``. It need not be fighting.
 
-    A living body, not the observer or ``other``, within the company radius of the observer and perceived by it; of the same faction;
-    answering ``can_eat`` about ``other`` as the observer does; and not moving away from ``other``. It need not be fighting."""
-    if body.id in (observer.id, other.id) or not body.combat.alive:
-        return False
-    if manhattan_tile_distance(body.navigation.position, observer.navigation.position) > rules.company_radius_tiles:
-        return False
-    night, tick = is_night(state.world_time), state.tick
-    if not _gated(observer, body, night, tick, perceived):
-        return False
-    # The same faction only. The other body's company (``_reads_alike``) still counts faction or species.
+    The same faction only; the other body's company (``_reads_alike``) still counts faction or species."""
     if source_identity(body)[0] != source_identity(observer)[0]:
         return False
     if can_eat(body, other) != can_eat(observer, other):
         return False
-    return not drew_away(body, other, state.tick)
+    return not drew_away(body, other, tick)
 
 
 def _gated(observer: "EntityState", body: "EntityState", night: bool, tick: int, perceived: Optional[UncappedPerceived]) -> bool:
