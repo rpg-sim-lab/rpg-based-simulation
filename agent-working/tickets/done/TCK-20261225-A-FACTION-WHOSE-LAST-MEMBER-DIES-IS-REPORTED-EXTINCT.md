@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-FACTION-WHOSE-LAST-MEMBER-DIES-IS-REPORTED-EXTINCT
-phase: open
+phase: done
 date: 2026-12-25
 tags: [observability, faction]
 ---
@@ -15,7 +15,7 @@ tags: [observability, faction]
 A faction whose last member dies is reported extinct
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -27,7 +27,7 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
 files 5; src S; layers 1
@@ -48,6 +48,9 @@ The rollback path in src/observability/extraction/faction.py has causes 2 and 3,
 - One event per faction and extinction. A faction that had no member at the start is not reported.
 - The rollback path: the same rule, or no `faction_extinct` there any more. State which and why.
 - Correct the event's line in docs/simulation_quality/event_type_coverage.md.
+
+
+Changed at planning (rpg-planner-ubuntu): the rule reads the state before and after the tick, not the update, because a body can die in apply with no entity update. It lives in the extractor's `extraction/faction.py`; the shaper block is deleted, so there is no rollback version and no flag. A body without `faction_id` is skipped; two factions that end on one tick are both named, in sorted order.
 
 ## Out of Scope
 - What happens in the world when a faction dies out (territory, treasury, relations).
@@ -84,7 +87,7 @@ Starts after the event_shapers split is on main; both edit the same class. The e
 None. Reads state, writes an event.
 
 ## Problem
-A people can die out and no report says so. SimQ has a rule for it that never gets its event.
+A people can die out and no report says so (src/observability/shapers/deferred_instrumentation.py:79 on main 1937b1fd5). SimQ has a rule for it that never gets its event.
 
 ## Approach
 Count the living by catalog faction id on ticks where membership can have changed.
@@ -93,9 +96,13 @@ Count the living by catalog faction id on ticks where membership can have change
 Revert the PR; no state changes.
 
 ## Implementation Notes
+An ordinary death has its own event, `body_died`; `demographic_mortality` does not fire in a live run. The parity ledger is left for the milestone update: its `faction.yaml` and `social_narrative.yaml` rows still describe the shaper block.
 
 ## Test Summary
+See stored_artifacts test_plan.md. The real-run test fails on the old code and passes now.
 
 ## Files Changed
+src/observability/extraction/faction.py, src/observability/shapers/deferred_instrumentation.py, their two unit test files, the new real-run test, the pinned corpus, docs/simulation_quality/event_type_coverage.md
 
 ## Completion Summary
+`faction_extinct` now fires when a faction's last living member is lost.

@@ -88,3 +88,4 @@ Evidence (inspected, lane C, /mnt/data2/rpg-measure/m1close/newborn_deaths_calib
 
 ## Ruling 2026-12-25
 Built right after wolves hold their land (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND), before plans. (Owner, #1093 8067514804.)
+Design: docs/plans/systemic_world/parents_and_young_design.md, with rpg-planner's three answers at its end.

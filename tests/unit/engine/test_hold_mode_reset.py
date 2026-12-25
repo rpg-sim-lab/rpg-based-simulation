@@ -73,41 +73,6 @@ def test_a_pending_mode_write_decides_the_effective_mode():
 
 
 # --- the writers -----------------------------------------------------------------------------------------------------------------------------
-def test_keep_walking_no_longer_inherits_hold():
-    """Posture `ignore` re-issues the walk as an ENTITY_MOVE decision; it used to carry the CURRENT mode forward, including a sticky HOLD."""
-    from src.core.enums import EntityRole, Faction
-    from src.core.navigation_purpose import TargetPurpose
-    from src.core.state import AuthoritativeState, RegionState
-    from src.engine.behavior_consumers import configure_behavior_consumers, reset_behavior_consumers
-    from src.engine.tactical_hold import notice_unengaged_hostile
-    from src.content.repository import CatalogRepository
-
-    repo = CatalogRepository("data/content")
-    repo.load_all()
-    configure_behavior_consumers(repo)
-    try:
-        def fighter(eid, pos, faction):
-            role = EntityRole.HERO if faction == Faction.HERO_GUILD else EntityRole.MONSTER
-            return (V2EntityBuilder(eid).kind("hero" if role == EntityRole.HERO else "monster").location(*pos).identity(role=role, faction=faction)
-                    .combat(hp=100, max_hp=100, attack_range=1, readiness=100.0, alive=True).lifecycle(active=True).build())
-
-        def walker(mode):
-            e = fighter(1, (10.0, 10.0), Faction.HERO_GUILD)
-            props = dict(e.identity.properties)
-            props["last_combat_posture"], props["last_combat_posture_target"] = "ignore", 2
-            return replace(e, navigation=replace(e.navigation, target=(40.0, 40.0), movement_mode=mode, target_purpose=TargetPurpose("none", "PURSUE")), identity=replace(e.identity, properties=props),
-                           task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
-
-        hostile = replace(fighter(2, (10.0, 11.0), Faction.MONSTER_HORDE), task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
-        for start, expected in ((MovementMode.HOLD, MovementMode.WANDER), (MovementMode.PURSUE, MovementMode.PURSUE), (MovementMode.WANDER, MovementMode.WANDER)):
-            w = walker(start)
-            state = AuthoritativeState(tick=5, seed=1, entities={1: w, 2: hostile}, regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
-            update = notice_unengaged_hostile(state, w, hostile, [hostile], None)
-            assert update.task.payload_set["reason"] == "KEEP_WALKING" and update.navigation.movement_mode_set == expected
-    finally:
-        reset_behavior_consumers()
-
-
 def test_the_move_to_intent_resets_hold_and_keeps_every_other_mode():
     from src.engine.intent.action_intent import ActionIntent, ActionIntentAdapter
 
@@ -171,13 +136,13 @@ def test_every_mode_less_target_writer_uses_the_helper_or_is_on_the_allow_list()
     assert unaccounted == [], f"a navigation target is written with no movement mode and no hold reset: {unaccounted}"
 
 
-def test_the_six_walk_decision_writers_call_the_helper():
+def test_the_five_walk_decision_writers_call_the_helper():
     helper_users = {(f, fn) for f, fn, _m, helper in _target_set_calls() if helper}
     files = {f for f, _fn in helper_users}
-    assert {"src/engine/intent/action_intent.py", "src/engine/tactical_hold.py", "src/systems/strategic_systems/intelligence.py",
+    assert {"src/engine/intent/action_intent.py", "src/systems/strategic_systems/intelligence.py",
             "src/systems/strategic_systems/redirection.py"} <= files
     sites = [c for c in _target_set_calls() if c[3]]
-    assert len(sites) == 6, f"expected the six walk-decision writers to use hold_reset_kwargs, found {sites}"
+    assert len(sites) == 5, f"expected the five walk-decision writers to use hold_reset_kwargs, found {sites}"
 
 
 def test_the_strategic_pass_writes_no_mode_beside_its_targets():

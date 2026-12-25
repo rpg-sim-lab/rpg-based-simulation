@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261216-THE-SAME-COMMIT-SCORES-SIX-PILLARS-DIFFERENTLY-ON-CI-AND-THE-MEASURE-HOST
-phase: open
+phase: done
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The same commit scores six pillars differently on CI and the measure host
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -83,9 +83,20 @@ Find the first divergent event between the two hosts' runs, name its cause, and 
 One commit, if src changes.
 
 ## Implementation Notes
+No fix and no source change. The two hosts did not disagree: the report was a reading error (evidence in the Completion Summary and the investigation artifact).
 
 ## Test Summary
+Executed on the measure host, audit_mode: run 1 at main `3bafb548b` (both keys, fresh process each, PYTHONHASHSEED 0 and 1); run 2 at `c6952a0ca` (both keys fresh, and inside one process after the fast keys in anchors order). No pytest: nothing changed to test.
 
 ## Files Changed
+- this ticket, its stored artifacts and closure records only
 
 ## Completion Summary
+Closed: the same code gave the same world on both machines. The acceptance "identical scores after the fix" is met without a fix.
+
+- **Today, `3bafb548b`:** urban_political s456 500t and frontier_marches s456 200t here equal nightly run 51602940666 on all 11 pillars (status, score, events), under PYTHONHASHSEED 0 and 1.
+- **The reported commit, `c6952a0ca`:** the engine reports printed in CI run 49693718476's own log equal this host on every scored pillar (8 urban, 7 marches). Running the keys inside one process gave the same values as a fresh process.
+- **Where the six "CI values" came from:** run 49441319341 at `b18564299`, a day and several merges earlier (COMBAT .0921, PROGRESSION -.0164, SOCIAL 15.508, INFORMATION 2.3699, NARRATIVE .7735; marches INFORMATION 1.7). At `c6952a0ca` both keys fail a data-status change first, so pytest printed no scores, and the older values were carried forward as current.
+- **Python:** CI had CPython 3.13.12, the measure host 3.13.7; same results.
+- **FACTION (urban s456 500t):** at `3bafb548b` it is no-data on both sides; at `c6952a0ca` both sides scored it C.
+- **Note, not checked:** other `ci_value` entries in the 143-reds table may also be first-red values and not `c6952a0ca` values. That ticket is closed.

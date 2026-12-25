@@ -118,7 +118,7 @@ The slot module `src/core/active_goal_choice_trace.py` lives in the lowest layer
 
 **Implemented by:** TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED (owner direction: every action that bypasses goal scoring is listed and traced; reworking them is the cognition milestone's job).
 
-A **reflex** is a fixed rule in the tactical pass (`TacticalDecisionSystem.evaluate_entity_intent`) that sets an entity's action before, or instead of, the goal competition. The inventory is the stored table `reflex_paths_inventory.md` with the ticket; each row has a `ReflexId` (`src/core/reflex_id.py`). The goal competition above ranks goal kinds; it never sees a reflex. This second record says **which reflex set the action, with the numbers its gate used**.
+A **reflex** is a fixed rule in the tactical pass (`TacticalDecisionSystem.evaluate_entity_intent`) that sets an entity's action before, or instead of, the goal competition. The inventory is the stored table `reflex_paths_inventory.md` with the ticket; each path still in the code has a `ReflexId` (`src/core/reflex_id.py`), and a deleted path has none. The goal competition above ranks goal kinds; it never sees a reflex. This second record says **which reflex set the action, with the numbers its gate used**.
 
 Report-only, like the competition record: `note_reflex` (`src/engine/tactical_reflex.py`) returns the update it was given unchanged, reads no clock, draws no random number and writes no state; a failing writer never reaches the decision.
 
@@ -147,9 +147,29 @@ data/runs/{run_id}/reflex_trace_summary.json   {"schema_version", "records_writt
 ```
 
 - `preempted_goal` is **what the body held** (the current project's kind and id), not the result of a new competition; none is run. To see which goal the strategic pass would have chosen, join with `goal_choice_trace.jsonl` at the same `(tick, entity_id)`.
-- **One record per flight decision, after the free-swing guard.** A flight that stands is recorded as its own reflex (`PANIC_RETREAT`, `LOW_HP_RETREAT`, `LEASH_RETURN`, `SAFETY_PRESSURE_RETREAT`, `FLEE_THREAT`, `KEEP_DISTANCE`, `AVOID_HOSTILE`). A flight the guard overrode is recorded only as `FLIGHT_WITHHELD_FELT_LETHAL`, with `proposed_flight`, `flight_site` and `felt_lethal_attacker_id` in its inputs.
+- **A won flight is recorded** as `FLEE_THREAT` or `KEEP_DISTANCE` with the danger as its input; a flight that loses the comparison (a felt lethal free swing included) is not a reflex record, it shows in the comparison record.
+
+### Comparison records (same file, same flag)
+
+One record per comparison the tactical pass makes (ch04, "One comparison"), written beside the reflex record of the action taken. A turn with nothing to compare writes none; the goal layer's own questions (`flee_bid`, `beats_keeping_away`, `beats_to_start`) write none.
+
+```json
+{
+  "schema_version": 1,
+  "record": "comparison",              // a reflex record has no "record" key
+  "tick": <int>,
+  "entity_id": <int>,
+  "danger": <float>,
+  "threats": [{"id": <int>, "standing": "<ThreatStanding>", "band_gap": <int>}],   // band_gap: the subject's power band minus the threat's
+  "proposals": [{"action": "STRIKE", "subject": {"kind": "BODY", "ids": [24]}, "terms": {}, "bid": <float>, "head_start": <float>, "total": <float>}],
+  "winner": "STRIKE"                   // a held action, "CARRY_ON", or null when nothing is started
+}
+```
+
+Comparison records count in the reflex summary's `records_written` and `records_dropped`; they add nothing to `reflexes_seen`.
+
 - **File order is not guaranteed** when the brain runs on worker threads (`max_worker_count > 0`); every join (with the competition trace or the replay) sorts by `(tick, entity_id, reflex)`.
 - `records_dropped > 0` means the trace is incomplete; a drop never changes simulation state. The queue is shared, so `goal_choice_trace_summary.json` counts its own drops net of reflex drops.
 - The constants the gates use are code constants and the order is fixed and the same for every kind unless a property gates it (Bible 04, "Reflex paths (limits)").
 
-Verification: `tests/unit/observability/test_reflex_trace.py` (record, flag, writer, overflow, start hook), `tests/unit/engine/test_reflex_trace_sites.py` (pass-through, decision equal with the trace off, on and failing, one record per flight decision, every id has an emission site, every avoid/notice reason maps), `tests/integration/observability/test_reflex_trace_kernel.py` (real Kernel: flag off creates nothing; on writes valid records; state hash equal every tick).
+Verification: `tests/unit/observability/test_reflex_trace.py` (record, flag, writer, overflow, start hook), `tests/unit/engine/test_reflex_trace_sites.py` (pass-through, decision equal with the trace off, on and failing, one comparison record per comparison, every id has an emission site), `tests/integration/observability/test_reflex_trace_kernel.py` (real Kernel: flag off creates nothing; on writes valid records; state hash equal every tick).

@@ -65,6 +65,8 @@ By reading only, cause not captured: `InteractionPhase.route_interaction_intent`
 ## Assumptions / Open Questions
 - Which rate is the law: rpg-designer (Bible).
 
+- Question from rpg-designer, not part of this PR: the harvest stamina cost (`HARVEST_COST`, 5) seems to have no caller beyond its own helper, while the Bible lists it. Is gathering meant to cost stamina?
+
 ## Durable state, lifecycle and clocks
 - InteractionComponent.progress is durable; it advances every tick on the act-less path.
 
@@ -72,7 +74,28 @@ By reading only, cause not captured: `InteractionPhase.route_interaction_intent`
 More than half of a world's gathering progress costs no act, readiness or time.
 
 ## Approach
-Capture the writer, then the designer's ruling, then the fix.
+**Ruling by rpg-designer, 2026-12-25 (from a read of main; nothing run): the data's number is ticks at the node.** 15 means 15 ticks, not 15 acts. It replaces the note in Scope 2 that the act rate is the stated one.
+1. One act starts the work and costs its 100 readiness once. After that the work gives one point every tick.
+2. A tick counts only while the body has chosen this work and holds it, stands within the present reach, and the node can yield. Standing on the tile, or having the node as walk target, gives nothing.
+3. A step, an attack made, a chosen flight or an empty node ends the hold. What happens to half-done work stays as it is.
+4. One path adds the point; never two points for one tick.
+5. Looting from the ground and from corpses follows the same rule with its own times.
+
+Measured on 129a3265a (q677, one townsperson, iron vein, 15 required): one progress point about every 11 ticks, the item landed at tick 168.
+
+Order: its own PR, after scored brain PR 2, apart from the selling and blocker PRs, before the slice 6 baseline. The read-only step of Scope 1 comes first. The Bible's economic chapter states the law in the same PR, and its line on charges says "per completed harvest" if the code does that.
+
+Real-kernel rows: a node of 15 gives its item after about 15 ticks plus the start; a body there with another goal gathers nothing; a body two tiles away gathers nothing; a flight ends the work; two bodies at one node each make their own progress and the last charge goes to one.
+
+To disclose in the PR: gathering by acts becomes up to about 11 times faster, nodes empty sooner, more goods reach the shops. If the world gets too rich, the numbers in data go up in a later PR; the rule is not slowed.
+
+**Finding by rpg-implementer-ubuntu, 2026-12-25 (main 1937b1fd5, real kernel ticks; the same for a node, an item on the ground and a corpse):**
+- The still-body gain checks no reach. A still body with a target 6 tiles away completed its gather in 10 ticks, and a walker gains between its steps.
+- At a node only, the arrival step and the act both add in the same tick: 0 to 2.
+- The gain runs only for bodies that something else moved or updated in that tick. An untouched body gathers 0. The fix must not hang on that set.
+- Today a step, a hit of 10 or more (or over 5% of max health), an empty node or a new target ends the work. A smaller hit, the body's own attack and a stun do not.
+- What ends it after the fix (rpg-designer, 2026-12-25): point 3 of the ruling, a hit taken by today's line (unchanged), and any state in which the engine refuses all the body's acts (frozen, stunned, asleep, dead, inactive: one shared check, no stun-only line). Ended means progress 0 afterwards, not paused: a body with no update in that tick must be reset too, and the test checks for 0. No stun arises in play today, so that is one unit row and no claim about runs.
+- Reach is the one the gather act uses, one check for node, ground item and corpse. The PR discloses that gathers finished from a distance stop.
 
 ## Revert Path
 Revert the fix commit.

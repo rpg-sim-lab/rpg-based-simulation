@@ -14,7 +14,7 @@ Covers:
 """
 from __future__ import annotations
 from dataclasses import dataclass, field, replace
-from typing import Dict, List, Optional, Any, TYPE_CHECKING
+from typing import Dict, List, Optional, Any, Tuple, TYPE_CHECKING
 import ast
 from functools import partial
 import logging
@@ -129,9 +129,9 @@ from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
-from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, contract_project_id
+from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.systems.strategic_systems.goal_end import choose_after_end, goal_pass_view, without_repeat
-from src.systems.strategic_systems.work_queue import StrategicWorkQueue, weighs_now
+from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
 
@@ -277,7 +277,7 @@ class StrategicIntelligenceSystem:
                 pending_inventory = InventoryService.apply_update(entity.inventory, ent_upd.inventory)
             
             eval_concerns = should_run(state.tick, e_id, cadence.concern_evaluation)
-            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or weighs_now(entity, state.tick, woken)
+            eval_intents = should_run(state.tick, e_id, cadence.strategic_intelligence) or weighs_now(entity, state.tick, woken) or sights_a_fight(entity, state, update.current_policy_set)
             
             if not eval_concerns and not eval_intents and strat_up is None and not entity.strategic.blockers and not entity.strategic.leads and not entity.navigation.giveup_records:  # F2 v2.2a C(a): a pending give-up record takes the slow pass (the one consume site)
                 nav_changed = False
@@ -494,7 +494,7 @@ class StrategicIntelligenceSystem:
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
-                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence)
+                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence, policy=update.current_policy_set)
                 strat_up = strat_up.merge(without_repeat(entity, strat_up, temp_entity, intent_up))
 
             # --- 4. Capacity Enforcement (every slow-path evaluation; a fast-path hit skips this block) ---
@@ -519,7 +519,7 @@ class StrategicIntelligenceSystem:
             
             active_obj = staged_current_step(entity, strat_up, current_project_id)
             if walk_left_over(entity, active_obj, ent_upd):   # before the branch below: a held move's re-emitted target counts as a navigation update
-                ent_upd, has_nav_update = end_walk(entity, ent_upd), True
+                ent_upd, has_nav_update = end_walk(ent_upd), True
 
             mat_blockers = [b for b in active_blockers if b.kind == "material" and not b.resolved]
             if mat_blockers and not is_rest_here(active_obj):   # resting in place: a material blocker starts no walk
@@ -939,7 +939,7 @@ class StrategicIntelligenceSystem:
         state: AuthoritativeState,
         entity: EntityState,
         force: bool = False,
-        cadence: SystemCadence | None = None
+        cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None
     ) -> StrategicUpdate:
         """
         `evaluate_strategic_intent` after the suspension expiry pass: the one entry every production caller uses (a static test pins it).
@@ -953,9 +953,9 @@ class StrategicIntelligenceSystem:
         if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
             return StrategicUpdate()
         expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
-        again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, cadence=cadence)   # both choices of a pass get the same arguments
+        again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, cadence=cadence, policy=policy)   # both choices of a pass get the same arguments
         if expiry is None:
-            first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence)
+            first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence, policy=policy)
             return choose_after_end(entity, first, state, again)
         ended = {p.id: p for p in expiry.projects_add_or_update}
         strat = entity.strategic
@@ -967,7 +967,7 @@ class StrategicIntelligenceSystem:
             current_objective_id=None if expiry.current_objective_id_set == "" else strat.current_objective_id,
         )
         view = replace(entity, strategic=view_strat)
-        first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, cadence=cadence)
+        first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, cadence=cadence, policy=policy)
         return expiry.merge(choose_after_end(view, first, state, again))
 
     @staticmethod
@@ -987,14 +987,15 @@ class StrategicIntelligenceSystem:
         )
 
     @staticmethod
-    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, cadence: SystemCadence | None = None) -> StrategicUpdate:
+    def evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool = False, cadence: SystemCadence | None = None, policy: GovernorPolicy | None = None) -> StrategicUpdate:
         """The next tick's strategic intent, with the current goal project's live score on whatever the pass returns."""
         scored: List[LiveScore] = []
-        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, cadence, scored)
+        update = StrategicIntelligenceSystem._evaluate_strategic_intent(state, entity, force, cadence, (policy, scored))
         return update.with_project_score(live_current_score(entity, scored))
 
     @staticmethod
-    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, cadence: SystemCadence | None, scored: List[LiveScore]) -> StrategicUpdate:
+    def _evaluate_strategic_intent(state: AuthoritativeState, entity: EntityState, force: bool, cadence: SystemCadence | None, pass_io: Tuple[GovernorPolicy | None, List[LiveScore]]) -> StrategicUpdate:
+        policy, scored = pass_io   # the tick's policy read, and the live scores the caller stamps
         # Phase 5: Bounded frequency and early exit (Hardening)
         if not entity.lifecycle.active or not entity.combat.alive:
             return StrategicUpdate()
@@ -1028,16 +1029,14 @@ class StrategicIntelligenceSystem:
                 leads_add_or_update=memory_upd.leads_add_or_update,
                 leads_remove=memory_upd.leads_remove
             )
-
         current_tick = state.tick
         strat = entity.strategic
-        
+        held = Weighing()  # the danger reading the close took, handed on to the scorers
         boredom_upd: Dict[str, float] = {}
         if strat.current_project_id:
             proj = strat.projects.get(strat.current_project_id)
             if proj and proj.status == ProjectStatus.ACTIVE:
                 boredom_upd[proj.kind] = 0.1
-        
         # 1. Detour Completion & Project Resumption
         active_or_completed_detour = None
         if strat.current_project_id:
@@ -1123,7 +1122,8 @@ class StrategicIntelligenceSystem:
 
                 # Entity-targeted objective (typed target_entity_id): ends when its target dies, is
                 # gone, or leaves perception, instead of holding the project slot forever.
-                _closed_project = close_entity_target_project(entity, state, project)
+                held = closing_weighing(entity, state, project, Weighing(policy))
+                _closed_project = close_entity_target_project(entity, state, project, held)
                 if _closed_project is not None:
                     return StrategicUpdate(
                         projects_add_or_update=[_closed_project],
@@ -1266,7 +1266,7 @@ class StrategicIntelligenceSystem:
                             return final_detour
         
         # 4. Goal Scoring & Routine Biasing
-        all_scores = GoalRegistry.get_all_scores(entity, state)
+        all_scores = GoalRegistry.get_all_scores(entity, state, *held.scorer_args())
 
         # TCK-20260812-COMMITTED-INTENTION-SEQUENCE: materialize committed_intentions[0] (when
         # due) as an ordinary tier-5 candidate, injected before routine/role-boost so it is
