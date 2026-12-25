@@ -62,6 +62,7 @@ Revert: revert the PR; the field is omitted while empty.
 | `StrategicUpdate` new fields | `ask_again_at_add: Dict[str, int]`, `ask_again_at_remove: tuple[str, ...]` |
 | candidate filter | inside `PartnerCandidateProvider.get_candidates(entity, state, help_needs, budget, index) -> Tuple[PartnerCandidate, ...]`; signature unchanged |
 | ask key | `src/core/ask_memory.py`: `ask_key(kind: ContractKind, target_id: int) -> str` |
+| task key | `src/core/ask_memory.py`: `task_key(task: ContractTask) -> tuple[str, str]`; both plans compare tasks only through it |
 | settings reader | `src/content/ask_settings.py` (data/content/strategy/ask_settings.yaml): `ask_settings(catalog: Optional[Any] = None) -> AskSettings` (wait_days, max_entries, helpers_per_task) |
 | task key on the offer | `create_recruitment_contract(..., task: Optional[ContractTask] = None)` |
 | new record | `ContractTask(kind: str, target: str)`; `ContractState.task: Optional[ContractTask]` |
