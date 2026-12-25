@@ -10,19 +10,24 @@ from dataclasses import replace
 from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.state import AuthoritativeState
-from src.core.inventory import ItemStack
-from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import (
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectState,
+    ProjectStatus,
+)
 from src.core.updates import StateUpdate
 from src.engine.cadence import SystemCadence
 from src.systems.strategic_systems.redirection import StrategicRedirectionSystem
 
 
-def _hero_with_objective(*, target_entity_id, target_position=(41.0, 45.0), carrying=False):
+def _hero_with_objective(*, target_entity_id, target_position=(41.0, 45.0)):
     hero = (
         V2EntityBuilder(1).kind("hero").location(42.0, 46.0)
         .identity(role=EntityRole.HERO, faction=Faction.HERO_GUILD)
         .combat(hp=100, max_hp=100, alive=True).lifecycle(active=True)
-        .inventory(items=[ItemStack(item_id="herb", quantity=1)] if carrying else [])
+        .inventory(items=[])
         .build()
     )
     obj = ObjectiveState(
@@ -57,12 +62,3 @@ def test_place_objective_still_gets_its_navigation_point():
 def test_entity_typed_objective_writes_no_navigation_point():
     upd = _enforce(_hero_with_objective(target_entity_id=2))
     assert _target_set(upd) is None
-
-
-def test_entity_typed_objective_still_suppresses_the_return_to_town_fallback():
-    # The objective still owns the direction: a carrying entity must not be sent home (REGROUP) instead.
-    # Control: with an UNTYPED objective carrying an item the writer sets the objective point, not REGROUP, so the
-    # carrying entity here would only be sent home if the typed branch failed to claim the navigation.
-    upd = _enforce(_hero_with_objective(target_entity_id=2, carrying=True))
-    nav = upd.navigation if upd is not None else None
-    assert nav is None or (nav.target_set is None and nav.movement_mode_set is None)

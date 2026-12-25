@@ -24,6 +24,7 @@ def _run_merchant(run_id, gold=0):
         state = kernel.state
         merchant, hunter = state.entities[37], state.entities[45]
         entities = dict(state.entities)
+        del entities[15]  # a bandit fighting beside the way kills the 9 hp merchant as he walks past: a passer-by, not what these rows measure (hunger does not look at who stands beside the way)
         entities[37] = replace(merchant, navigation=replace(merchant.navigation, position=(41.0, 31.0)), combat=replace(merchant.combat, hp=10, max_hp=85),
                                biological=replace(merchant.biological, hunger=100.0, sleep_debt=0.0), inventory=replace(merchant.inventory, gold=gold, items=[]))
         entities[45] = replace(hunter, navigation=replace(hunter.navigation, position=(41.0, 30.0)))
@@ -70,6 +71,7 @@ def _run_broke_merchant(run_id):
         state = kernel.state
         merchant, hunter = state.entities[37], state.entities[45]
         entities = dict(state.entities)
+        del entities[15]  # a bandit fighting beside the way kills the 9 hp merchant as he walks past: a passer-by, not what these rows measure (hunger does not look at who stands beside the way)
         entities[37] = replace(merchant, navigation=replace(merchant.navigation, position=(41.0, 31.0)), combat=replace(merchant.combat, hp=10, max_hp=85),
                                biological=replace(merchant.biological, hunger=100.0, sleep_debt=0.0), inventory=replace(merchant.inventory, gold=0, items=[]))
         entities[45] = replace(hunter, navigation=replace(hunter.navigation, position=(41.0, 30.0)))

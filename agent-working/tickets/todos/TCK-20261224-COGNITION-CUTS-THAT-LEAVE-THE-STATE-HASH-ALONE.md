@@ -48,6 +48,8 @@ Each cut also removes its row in the feature flag guide and any profile, corpus 
 - P7, P23 and P31.
 - The seven reworks, F9 and F16 (world track), F1 and F2 (left as they are).
 
+- The boredom field and its raises, fade and tax on goal scores: left alone here. Weariness reuses the field, and removing the old uses is a behaviour PR of its own (cognition amended build order, 2026-12-25).
+
 ## Acceptance Criteria
 - A name search finds nothing left of any item in Scope.
 - One real-kernel scenario with default flags gives equal state hashes before and after. An item that moves the hash moves to the other ticket.

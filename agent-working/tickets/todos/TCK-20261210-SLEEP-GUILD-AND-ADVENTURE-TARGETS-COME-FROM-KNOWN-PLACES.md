@@ -35,7 +35,7 @@ The sites, inspected on origin/main 771d0c525 by lane A (line numbers approximat
 2. GuildNeed town_hall: scorers.py about :376.
 3. Adventure: adventure_scorer.py about :286-:295.
 4. The town_center-as-target sites: scorers.py about :195, :276, :298, :338.
-5. The nearest_town_tile return legs: intelligence.py about :296 and :562, and redirection.py about :138. The perf read against nearest_town_tile's share is a flag only (owner 11-30).
+5. ~~The nearest_town_tile return legs~~: removed, not moved, by TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN. The F1 test's S2B_II count is 9 (was 15) from that change.
 Each moves to the known-place readers, with the S2b-i fallback and recheck rules, or gets an owner-ruled behaviour.
 
 ## Out of Scope

@@ -82,6 +82,9 @@ None.
 - CAUSE, shown by the code: an idle body's brain runs every 10 ticks (`strategic_intelligence`), and the wake for a body beside a danger asks for a perceived hostile, which means an attack target. A hunter the body cannot beat is THREATENING, so it never wakes the body.
 - Decision code is on hold (#1093 8024823309); this ticket waits for the scored brain work.
 - How often this happens in a world is not measured.
+- Second trace, 2026-12-25, the hunter's side (the hunting scenario with the prey staged 4 tiles off, frontier_living_world seed 42): the wolf reaches distance 1 at tick 8 and does not strike on arrival; the goblin flees from tick 9; the wolf stands ticks 9-15 in movement mode PURSUE with no target (seven ticks), then follows at equal speed and does not kill in 80 ticks.
+
+- Third trace, 2026-12-25, a body at rest and an approaching hunter (`test_a3` goblin-42, frontier_living_world seed 42, real kernel, default flags; goblin 22, wolf 45). The goblin flees west and its flight leg ends at tick 63 at (71,30); it gets a turn that tick with the wolf 5 tiles off and takes no step (a second point for this ticket, not only the missing wake). The wolf closes 4, 3, 2, 1 tiles over ticks 64-67; the goblin has no turn until its own at tick 69 and flees then, not yet bitten. A goblin with goods and one with empty pockets stand the same ticks, and so does the empty one without TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN: the weakness is older than that change. Before it the goblin with goods was walking to town and was never near the wolf. The trace was taken with the region-edge change applied (TCK-20261225-A-BODY-PINNED-AT-ITS-REGIONS-EDGE-COUNTS-AS-CORNERED-THOUGH-OPEN-LAND-LIES-BEYOND); `test_a3` goblin-42 carries a strict xfail citing this ticket. Without the region-edge change the same row already breaks earlier, at ticks 26-38, on that ticket's cause.
 
 ## Durable state, lifecycle and clocks
 None expected: the wake is worked out from this tick's positions.
@@ -96,6 +99,7 @@ To be planned.
 Revert the commit.
 
 ## Implementation Notes
+- 2026-12-25 (rpg-designer, via rpg-planner): build after the rule that hurt bodies move slower. Changed rule: an awake body that has noticed the hunter answers it promptly; a sleeping body, or one that has not noticed, is not woken by the hunter merely being beside it. The bite wakes it. Waking prey before the first bite would remove most surprise, and hunters need surprise because all bodies move at the same speed.
 
 ## Test Summary
 

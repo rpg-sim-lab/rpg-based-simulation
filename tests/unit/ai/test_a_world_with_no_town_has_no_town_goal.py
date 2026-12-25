@@ -100,12 +100,12 @@ def test_an_inn_in_reach_stays_a_way_to_recover_beside_a_threat():
     assert RecoverScorer().score(body, _state(body, _foe(), buildings={10: inn})).target_id == "10"
 
 
-@pytest.mark.parametrize("town_center,regroup", [(None, None), (TOWN, TOWN)])
-def test_a_loaded_body_is_sent_to_regroup_only_where_there_is_a_town(town_center, regroup):
+@pytest.mark.parametrize("town_center", [None, TOWN])
+def test_a_loaded_body_with_no_goal_gets_no_walk_target_with_or_without_a_town(town_center):
     body = _body(hp=100, loaded=True)
     update = StrategicRedirectionSystem.enforce(_state(body, town_center=town_center), StateUpdate(), SystemCadence(strategic_intelligence=1))
     navigation = getattr(update.entity_updates.get(1), "navigation", None)
-    assert (navigation.target_set if navigation else None) == regroup
+    assert (navigation.target_set if navigation else None) is None
 
 
 def test_the_town_helpers_name_no_place_without_a_town():

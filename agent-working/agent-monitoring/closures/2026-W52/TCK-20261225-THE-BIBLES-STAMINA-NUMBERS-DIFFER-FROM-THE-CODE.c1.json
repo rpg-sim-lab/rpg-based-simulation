@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "eb8ae68fd72d8a71d7291ac3366a3dc57c572937",
+  "close_ts": "2026-12-25T11:47:49Z",
+  "closure_id": "TCK-20261225-THE-BIBLES-STAMINA-NUMBERS-DIFFER-FROM-THE-CODE#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-THE-BIBLES-STAMINA-NUMBERS-DIFFER-FROM-THE-CODE",
+    "claude-TCK-20261225-THE-BIBLES-STAMINA-NUMBERS-DIFFER-FROM-THE-CODE-1798199267257"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "126dc020-90ea-4165-925e-6f4c8c29097a": "rpg-planner"
+  },
+  "session_ids": [
+    "126dc020-90ea-4165-925e-6f4c8c29097a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-THE-BIBLES-STAMINA-NUMBERS-DIFFER-FROM-THE-CODE",
+  "tier": "hotfix",
+  "writer": "hand"
+}

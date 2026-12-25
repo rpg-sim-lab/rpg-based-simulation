@@ -25,7 +25,6 @@ import pytest
 
 from src.core.builder import V2EntityBuilder
 from src.core.inventory import ItemStack
-from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState
 from src.core.strategic import (
     BlockerKind, BlockerState, LeadKind, LeadState, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind,
@@ -41,7 +40,6 @@ TOWN = (50.0, 50.0)
 OFF_CADENCE = SystemCadence(strategic_intelligence=1000, concern_evaluation=1000)
 DUE_CADENCE = SystemCadence(strategic_intelligence=1000, concern_evaluation=1)
 DEFECT_A = "TCK-20261109-THE-FAST-STRATEGIC-PATH-SENDS-AN-ENTITY-TARGET-PURSUER-HOME-WITH-ITS-ITEMS"
-CLEAR_TARGET = "TCK-20261101-CLEAR-TARGET-IS-NEVER-APPLIED"
 
 
 # ---------------------------------------------------------------------------------------------------- builders
@@ -98,10 +96,9 @@ def _run(entity, cadence, **kw):
     return _outcome(_pass(entity, cadence, **kw)[0])
 
 
-REGROUP_HOME = (TOWN, MovementMode.REGROUP, True)
 
 
-# ------------------------------------------------------------------- row 1: regroup home with items (fast :391-402)
+# ------------------------------------------------------------------- row 1: a loaded body with no goal is given no walk
 def test_row1_position_objective_with_the_walk_already_set_does_not_regroup_off_cadence():
     entity = _entity(objective=_objective(target_position=(20.0, 20.0)), target=(20.0, 20.0))
     assert _run(entity, OFF_CADENCE) is None
@@ -120,8 +117,9 @@ def test_row1_entity_objective_off_cadence_does_not_regroup_home():
     assert _run(_entity(objective=_objective(target_entity_id=2)), OFF_CADENCE) is None
 
 
-def test_row1_loaded_entity_with_no_objective_regroups_home_off_cadence():
-    assert _run(_entity(), OFF_CADENCE) == REGROUP_HOME
+@pytest.mark.parametrize("cadence", [OFF_CADENCE, DUE_CADENCE])
+def test_row1_loaded_entity_with_no_objective_is_given_no_walk_on_either_path(cadence):
+    assert _run(_entity(), cadence, town_tiles={(12, 10), (40, 40)}) is None
 
 
 # -------------------------------------------------------------------------- row 2: proj_resolved early-out (:389-390)
@@ -155,52 +153,26 @@ def test_row3_objective_position_differing_from_the_nav_target_sets_the_walk_tar
 
 
 # ------------------------------------------------------------------------------- row 4: lodged_stayer suppression
-def test_row4_lodged_stayer_gets_no_regroup_on_either_path():
+def test_row4_lodged_stayer_gets_no_walk_on_either_path():
     entity = _entity(lodged_in=7, task_action="SLEEP")
     assert _run(entity, OFF_CADENCE) is None
     assert _run(entity, DUE_CADENCE) is None
 
 
-def test_row4_a_lodged_entity_whose_task_is_not_a_rest_is_given_no_town_walk_until_it_is_out():
-    # A lodged body cannot walk: the leave step dropped a target written for it. The walk is one tick later, not lost.
+def test_row4_a_lodged_entity_whose_task_is_not_a_rest_is_given_no_town_walk_in_or_out():
     entity = _entity(lodged_in=7)
     assert _run(entity, OFF_CADENCE) is None
     assert _run(entity, DUE_CADENCE) is None
     out = replace(entity, navigation=replace(entity.navigation, lodged_in=None))
-    assert _run(out, OFF_CADENCE) == REGROUP_HOME
-    assert _run(out, DUE_CADENCE) == REGROUP_HOME
+    assert _run(out, OFF_CADENCE) is None
+    assert _run(out, DUE_CADENCE) is None
 
 
-# ------------------------------------------- row 5: position != (0, 0) guard and the state.town_center fallback
-def test_row5_entity_at_the_origin_is_never_regrouped():
-    entity = _entity(pos=(0.0, 0.0))
-    assert _run(entity, OFF_CADENCE) is None
-    assert _run(entity, DUE_CADENCE) is None
-
-
-def test_row5_with_no_town_tile_the_regroup_target_is_state_town_center():
-    assert _run(_entity(), OFF_CADENCE) == REGROUP_HOME
-    assert _run(_entity(), DUE_CADENCE) == REGROUP_HOME
-
-
-def test_row5_nearest_town_tile_wins_over_town_center():
-    assert _run(_entity(), OFF_CADENCE, town_tiles={(12, 10), (40, 40)})[0] == (12.0, 10.0)
-
-
-def test_row5_with_no_town_tile_and_no_town_there_is_no_regroup():
-    assert _run(_entity(), OFF_CADENCE, town_center=None) is None
-    assert _run(_entity(), DUE_CADENCE, town_center=None) is None
-
-
-# --------------------------------------------------- row 6: fast path overwrites an earlier phase's target_set
-def test_row6_current_behaviour_fast_path_overwrites_an_earlier_phase_target_set():
+# --------------------------------------------------- row 6: an earlier phase's target_set stands on both paths
+@pytest.mark.parametrize("cadence", [OFF_CADENCE, DUE_CADENCE])
+def test_row6_an_earlier_phase_target_set_is_kept_on_either_path(cadence):
     earlier = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(30.0, 30.0)))
-    assert _run(_entity(), OFF_CADENCE, earlier=earlier) == REGROUP_HOME
-
-
-def test_row6_slow_path_keeps_an_earlier_phase_target_set():
-    earlier = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(30.0, 30.0)))
-    assert _run(_entity(), DUE_CADENCE, earlier=earlier) == ((30.0, 30.0), None, False)
+    assert _run(_entity(), cadence, earlier=earlier) == ((30.0, 30.0), None, False)
 
 
 # ------------------------------- row 7: material-blocker lead redirection (slow path only) and the malformed row
@@ -235,10 +207,7 @@ def test_inactive_and_dead_entities_are_skipped(kwargs, cadence):
 # ============================================================================================ the differential
 # Each row: the same entity state through the off-cadence (fast) path and the due (slow) path; the walk decision must match.
 # A row that is meant to differ is listed here, with its reason and its owning ticket. Anything else must be equal.
-KNOWN_DISAGREEMENTS = {
-    "earlier_phase_target_set": ("pinned_difference", CLEAR_TARGET,
-                                 "fast path overwrites an earlier phase's target_set, slow path keeps it; nobody has ruled it a defect"),
-}
+KNOWN_DISAGREEMENTS: dict = {}
 
 _DIFFERENTIAL_ROWS = {
     "position_objective_walk_set": lambda: dict(entity=_entity(objective=_objective(target_position=(20.0, 20.0)), target=(20.0, 20.0))),
@@ -248,10 +217,7 @@ _DIFFERENTIAL_ROWS = {
     "craft_item_missing": lambda: dict(entity=_entity(objective=_objective(kind="craft", target="herb"))),
     "lodged_stayer": lambda: dict(entity=_entity(lodged_in=7, task_action="SLEEP")),
     "lodged_non_stayer": lambda: dict(entity=_entity(lodged_in=7)),
-    "origin_guard": lambda: dict(entity=_entity(pos=(0.0, 0.0))),
-    "town_center_fallback": lambda: dict(entity=_entity()),
-    "nearest_town_tile": lambda: dict(entity=_entity(), town_tiles={(12, 10), (40, 40)}),
-    "no_town": lambda: dict(entity=_entity(), town_center=None),
+    "loaded_with_town_tiles": lambda: dict(entity=_entity(), town_tiles={(12, 10), (40, 40)}),
     "earlier_phase_target_set": lambda: dict(entity=_entity(),
                                               earlier=EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(30.0, 30.0)))),
     "material_blocker_lead": lambda: dict(entity=_material_blocker_entity("40.0,41.0")),
@@ -279,7 +245,7 @@ def test_fast_and_slow_paths_decide_the_same_walk(row, build):
     assert fast == slow
 
 
-def test_the_known_disagreement_table_holds_exactly_row_6():
-    # Row 1 (entity_objective_loaded_entity) left the table when DEFECT_A was fixed: it now agrees on both paths.
-    assert set(KNOWN_DISAGREEMENTS) == {"earlier_phase_target_set"}
+def test_the_known_disagreement_table_is_empty():
+    # Row 1 left the table when DEFECT_A was fixed, row 6 when the town walk was removed: every row agrees on both paths.
+    assert not KNOWN_DISAGREEMENTS
     assert set(KNOWN_DISAGREEMENTS) <= set(_DIFFERENTIAL_ROWS)

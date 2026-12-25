@@ -64,10 +64,9 @@ brain decides at its next cadence. Any new task kind that persists across ticks 
 **Events that hand a held task back to the brain.** A held attack or skill that has resolved, hit or miss; the tick after a hit that took health (not a sleeper, nor a body already holding a strike on one of its attackers); the tick after the strategic pass started an engagement (not a sleeper, nor a held shift); a held walk the comparison chose (`CARRY_ON_DECIDED`), on its need-wake cadence turn; a held strike left with no task, where its subject is perceived and in reach or the body stepped on the previous tick (not after the router refused a swing). A held shift is woken only by a threat engaged with or closing on the body.
 
 **A held move whose movement mode is replaced ends** (`TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED`). The held task re-emits its own point, so a mode written over it by anything that
-decides no task (an objective walk, the town `REGROUP`, a retreat pin, the craft-complete `WANDER` in `blacksmith.py`) left the new target overwritten and, the mode no longer naming a tracked kind,
+decides no task (an objective walk, the group `REGROUP`, a retreat pin, the craft-complete `WANDER` in `blacksmith.py`) left the new target overwritten and, the mode no longer naming a tracked kind,
 the move neither woken nor completed. The apply path now ends such a move: an update that changes `movement_mode` on a body holding `ENTITY_MOVE`, and
-carries no work kind or payload, also sets the idle task (`MovementCandidateSelector.end_overwritten_move`). The new target stands. While a move is
-held the strategic pass writes no town walk over it (`holds_move`, `src/core/movement_modes.py`). Limit: a write in the mode the body already has does not
+carries no work kind or payload, also sets the idle task (`MovementCandidateSelector.end_overwritten_move`). The new target stands. Limit: a write in the mode the body already has does not
 end the move and is still overwritten by the re-emission.
 
 **An ending task must also stop the walk in the same tick.** The completion update clears the navigation target, but
