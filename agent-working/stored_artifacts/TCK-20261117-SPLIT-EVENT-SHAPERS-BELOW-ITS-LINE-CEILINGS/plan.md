@@ -153,3 +153,4 @@ Not triggered, on rpg-planner-ubuntu's condition: no durable record or field, no
 - Stream compare: emission order, no sorting; it fails on "push_event_shapers raised"; every event type the run does not emit needs a named unit test that asserts it, listed in the PR body.
 - Before starting, re-check the plan against main after the tighten and against the state of scored brain PR 2.
 - The testing notice for the boundary test is sent by codebase-planner through lead.
+- Added by codebase-planner: TCK-20261203-AN-EVENT-SHAPER-DOCSTRING-SAYS-DEAD-BODIES-ARE-REMOVED-FROM-THE-STATE rides in the same PR as its own last commit, after the plain move (the move stays byte-identical); text only; close the ticket with it. If the shaper's logic relies on removal, stop and tell codebase-planner.
