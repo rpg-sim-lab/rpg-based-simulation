@@ -379,6 +379,22 @@ class TestPaidInformationTransaction:
         # project removal is included
         assert len(intent.strategic_upd.projects_remove) == 1
 
+    @pytest.mark.parametrize("damage,leads", [(4, 0), (3, 1)])
+    def test_a_seeker_killed_this_tick_is_given_no_lead_and_one_that_survives_is(self, damage, leads):
+        from dataclasses import replace
+
+        from src.core.update_models.combat import CombatUpdate
+        from src.core.updates import EntityUpdate, StateUpdate
+        from src.engine.pipeline_phases.paid_information import PaidInformationTransactionSystem
+
+        seeker = self._make_seeker(entity_id=1)
+        seeker = replace(seeker, combat=replace(seeker.combat, hp=4))
+        state = self._make_state(entities={1: seeker}, providers={2: self._make_provider(entity_id=2)})
+        hit = EntityUpdate(entity_id=1, combat=CombatUpdate(hp_delta=-damage, damage_taken=damage))
+        update = PaidInformationTransactionSystem.enforce(state, StateUpdate(entity_updates={1: hit}))
+
+        assert len(update.entity_updates[1].resource_transfers) == leads
+
     def test_vague_lead_for_low_reliability(self):
         """Provider reliability=0.4 → VAGUE lead."""
         from src.engine.pipeline_phases.paid_information import PaidInformationTransactionSystem

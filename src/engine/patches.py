@@ -692,8 +692,11 @@ class TaskPatch(ComponentPatch):
         if self.task:
             work_kind = self.task.work_kind_set if self.task.work_kind_set is not None else entity.task.work_kind
             payload = self.task.payload_set if self.task.payload_set is not None else entity.task.payload
+            held = self.task.held_intent_set
+            if held is None and not self.task.held_intent_clear:
+                held = entity.task.held_intent
             new_task = replace(entity.task, work_kind=work_kind, payload=payload,
-                               approach=approach_after(entity.task.approach, self.task.approach_set, work_kind, payload))
+                               approach=approach_after(entity.task.approach, self.task.approach_set, work_kind, payload), held_intent=held)
             if new_task != entity.task:
                 changes["task"] = new_task
 
