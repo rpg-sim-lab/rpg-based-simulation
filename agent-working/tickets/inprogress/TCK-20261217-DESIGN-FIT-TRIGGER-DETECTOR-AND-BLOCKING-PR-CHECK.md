@@ -15,7 +15,7 @@ tags: [process-improvement]
 A PR that adds a durable record, a mechanism or a cross-domain seam must carry a real design-fit reply, checked in CI without an LLM
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
