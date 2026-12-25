@@ -68,6 +68,18 @@ Designer ruling (rpg-designer, 2026-11-14, session message): the ladder is a CON
 ## Assumptions / Open Questions
 - Does any frozen/stunned subject actually step this way in play?
 
+## Durable state, lifecycle and clocks
+No new durable state. `wait_count` is the existing counter; it no longer grows for a refusal of the body itself.
+
+## Problem
+The reroute rung checked only whether the tile was free, so a frozen, stunned or exhausted body stepped from its second wait on (src/engine/movement.py:552); the yield rung and the head-on position swap had the same hole.
+
+## Approach
+One law: a body that may not step does not step, is not struck for stepping, and is not counted as blocked. One mover check is used by legality, the yield and reroute rungs, the wait count and the swap; a free swing follows only a step taken.
+
+## Revert Path
+Revert the commits; the swap commit reverts alone.
+
 ## Implementation Notes
 ## Test Summary
 ## Files Changed
