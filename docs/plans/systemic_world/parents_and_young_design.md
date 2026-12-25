@@ -17,7 +17,7 @@ Read by a search agent on the PR 2 branch bb07d6b01; nothing was run. Numbers ar
 - No body can give another body food. The way "receive" is declared but never used.
 - A child decides like an adult: it seeks food, flees and fights by itself, with an adult's body.
 - The answer to an attack counts factions, not family. A newborn carries its species' newborn archetype from birth, so once grown it helps its own as a compiled body of that archetype does.
-- Childhood has a length per species in data (#1372): wolf 6 days, goblin 8, human 20.
+- Every kind is a child for 1440 days (one boundary in the source), so no child grows up in a run. The chosen lengths (wolf 6 days, goblin 8, human 20) come with TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES. **PR B waits for it**; otherwise care would never end.
 
 ## What the observer should see
 A mother wolf rests with her pups and follows them if they stray. When a spider comes at one, she goes for it, also against something she would leave alone otherwise. A village mother gives her child bread. When the young are grown, each goes its own way.
@@ -36,7 +36,7 @@ A mother wolf rests with her pups and follows them if they stray. When a spider 
 
 Undead, spirits, slimes and dragonkin have no births, so no row. Written "nobody" is not the same as missing: a kind with births and no row is refused at load.
 
-2. **Whose:** a living CHILD whose mother or father I am. Read from the two parent fields the child already has; no new list is saved. Care ends the tick the child becomes adult, or dies. One function answers "my dependent young", one "my caring parents". (`dependent_entity_ids` has no writer; do not start to use it, name it for the clean-up.)
+2. **Whose:** a living CHILD whose mother or father I am. Read from the two parent fields the child already has; no new list is saved. Care ends the tick the child becomes adult, or dies. "Mother" is the first parent field (births write her there). One function answers "my dependent young", one "my caring parents". (`dependent_entity_ids` has no writer; do not start to use it, name it for the clean-up.)
 
 3. **Staying near** is one goal with two sides.
    - The young: farther than Near from every caring parent it knows the place of: it goes to the nearest one. Bid 35.
@@ -44,7 +44,7 @@ Undead, spirits, slimes and dragonkin have no births, so no row. Written "nobody
    - Inside Near neither bids, so both can rest, eat and work.
    - It walks to what it sees. Out of sight: to the home both share, or, for people, to the settlement they both know as theirs. No body knows by magic where the other is.
 
-4. **Guarding** adds one term to the wish to fight in the scored brain: `guard x 40` when the target threatens my young. "Threatens" = it struck the young, holds it as its target, or is an enemy closing in on it, and I see the target. The parent needs to see or hear it; a cry of the young counts as today.
+4. **Guarding** adds one term to the wish to fight in the scored brain: `guard x 40` when the target threatens my young. "Threatens" = it struck the young, or is coming for it by the one question a body asks for itself (answer 2 below), and I see the target. Nobody reads what another body has in mind. The parent needs to see or hear it; a cry of the young counts as today.
    - It is a wish, not an order. Danger, health and "can I win" still weigh. With 40 more, a middling brave mother takes on one stronger enemy that she would leave alone; a hopeless fight she still leaves.
    - It works against anyone, also a stranger of the same faction, but only while the threat lasts.
    - The plant eater's 0.0 means: it runs, and its young, staying near, runs with it.
@@ -67,7 +67,7 @@ Undead, spirits, slimes and dragonkin have no births, so no row. Written "nobody
 
 ## Order: three small PRs, each its own behaviour
 A. Newborn's archetype facts: done, see rule 6.
-B. Care row, staying near, guarding. After own land and the goblin/orc row.
+B. Care row, staying near, guarding. After own land, the goblin/orc row and the life stages per species.
 C. Giving food.
 
 ## Tests (real kernel; each with a control: same scene, kind row "nobody")
