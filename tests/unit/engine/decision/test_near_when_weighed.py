@@ -32,13 +32,11 @@ from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.power import true_power
 from src.domains.combat_engagement.schema import OpponentModel
 from src.engine import danger_reports as dr
-from src.engine.cadence import should_run
 from src.engine.decision import decide as decide_module
 from src.engine.decision.danger_reading import read_as_near, read_danger
 from src.engine.decision.decide import beats_keeping_away, carry_on_proposal, decide, flee_bid
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
-from src.engine.need_wake import NEED_WAKE_CADENCE
 from src.engine.power_judgement import PowerBasis, judge_power
 from src.platform.rng import DeterministicRNG
 from src.systems.strategic_systems.entity_target_objective import (
@@ -232,39 +230,24 @@ def _run(state, ticks):
         kernel.shutdown()
 
 
-def test_a_start_made_on_a_wrong_belief_is_given_up_before_the_body_walks_up(world, templates):
+def test_a_body_that_sees_the_real_strength_before_it_chooses_never_takes_the_fight_up(world, templates):
+    """The first tick writes the memory that shows the real strength before the goal pass weighs the foe, so the kind belief takes up nothing. The
+    foe walks over to the body, so "never walks up" is read on the body's own positions: it is never east of where it stood, towards the foe."""
     state = _first_sight(world, templates, foe_atk=80)  # truly one band above it
-    held, distances = [], []
+    taken, stood, judged = [], [], []
     for tick, me, foe in _run(state, 80):
-        distances.append(abs(me.navigation.position[0] - foe.navigation.position[0]) + abs(me.navigation.position[1] - foe.navigation.position[1]))
+        judged.append(judge_power(me, foe, replace(state, tick=tick, entities={ME: me, FOE: foe})))
+        stood.append(me.navigation.position[0])
         if _engaged_on(me, FOE):
-            held.append(tick)
-    assert held, "setup: the fight is taken up on the belief"
-    turns = [t for t in range(held[0] + 1, held[-1] + 2) if should_run(t, ME, NEED_WAKE_CADENCE)]
-    assert len(turns) <= 2, f"given up at most two decisions later: held {held}"
-    assert min(distances) > 4, f"it never walks up: {min(distances)}"
+            taken.append(tick)
+    assert any(j.basis is PowerBasis.OBSERVED and not j.can_overcome for j in judged), "it knows the real strength"
+    assert not taken, f"the fight is never taken up: {taken}"
+    assert max(stood) <= state.entities[ME].navigation.position[0], f"it never walks up: {max(stood)}"
 
 
 def test_a_truly_weaker_foe_first_sighted_far_off_is_walked_to_and_struck(world, templates):
     state = _first_sight(world, templates, foe_atk=20)  # truly one band below it
     assert any(foe.combat.hp < foe.combat.max_hp for _, _, foe in _run(state, 200)), "the body goes on and strikes"
-
-
-def test_it_turns_away_one_tick_after_seeing_the_real_strength(world, templates):
-    """The goal pass takes the fight on the kind belief while the same tick writes the memory that shows the real strength; the next tick keeps away."""
-    state = _first_sight(world, templates, foe_atk=80)
-    taken_at = None
-    for tick, me, foe in _run(state, 40):
-        if taken_at is None:
-            if _engaged_on(me, FOE):
-                taken_at = tick
-            continue
-        assert tick == taken_at + 1
-        assert opponent_subject_key(FOE) in me.cognition.memory.combat.opponent_stats, "setup: it has seen the real strength"
-        held = me.task.held_intent
-        assert held is not None and held.action in (HeldAction.KEEP_AWAY, HeldAction.FLEE), held
-        return
-    pytest.fail("setup: the fight is never taken up on the belief")
 
 
 def test_a_brave_bodys_begun_fight_survives_the_foe_stepping_back_and_returning(world, templates, pinned):
