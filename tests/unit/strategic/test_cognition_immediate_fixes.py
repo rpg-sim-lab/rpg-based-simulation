@@ -79,7 +79,7 @@ def test_town_scorer_bridge():
     # 1. Setup a full pack with low needs to guarantee town_return project choice (2026-12-08, owner yes #1045 7503237191, replacing the 7502872778 low-HP scene: Recover (80 per HP fraction) always beats Town (60) at low HP): a hungry body that knows no food now SEARCHES
     # instead of walking to the town centre, so the bridge is checked with a non-hunger reason. A full pack and low needs: Town 59 > 19. TownScorer = (sleep+hunger)/2 + 40 x pack fill + low-HP term = (19+19)/2 + 40 + 0 = 59 > 50; hunger and fatigue score their raw 19.
     ent = (V2EntityBuilder(1)
-        .kind("HERO")
+        .kind("human")  # keeps coin, so a town has a use for it
         .location(5.0, 5.0)
         .biological(sleep_debt=19.0, hunger=19.0)
         .combat(hp=100, max_hp=100, alive=True, readiness=100.0)

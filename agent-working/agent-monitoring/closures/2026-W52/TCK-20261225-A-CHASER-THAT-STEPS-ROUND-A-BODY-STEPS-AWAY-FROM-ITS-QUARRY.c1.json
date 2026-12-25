@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "0fc9a4713e979cd248f00610ee9f2f4ae9a60aed",
+  "close_ts": "2026-12-25T05:57:30Z",
+  "closure_id": "TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY",
+    "claude-TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY-1798178243519"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "a7900e13-8848-40e4-abe7-819d7167e0b1": "rpg-implementer-3"
+  },
+  "session_ids": [
+    "a7900e13-8848-40e4-abe7-819d7167e0b1"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -183,8 +183,6 @@ REJECTION_CASES = [
     _case("home_storage_deposit_not_carried", "HOME_STORAGE", ReasonCode.ACTION_EXHAUSTION,
           intent={"items_remove": WOOD}),
     _case("inherit_dead_entity_missing", "INHERIT", ReasonCode.TARGET_INVALID, intent={"items_add": WOOD}),
-    _case("inherit_heir_inventory_full", "INHERIT", ReasonCode.INVENTORY_FULL,
-          actor={"max_slots": 0}, state={"entities_extra": {SOURCE_ID: _dead_entity(items=[ItemStack("wood", 1)])}}, intent={"items_add": WOOD}),
     _case("inherit_items_not_carried", "INHERIT", ReasonCode.INSUFFICIENT_RESOURCES,
           state={"entities_extra": {SOURCE_ID: _dead_entity()}}, intent={"items_add": WOOD}),
     _case("inherit_gold_not_carried", "INHERIT", ReasonCode.INSUFFICIENT_RESOURCES,

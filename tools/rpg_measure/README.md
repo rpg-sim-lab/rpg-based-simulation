@@ -70,6 +70,16 @@ The shared gate (`lib/busy_gate.sh`) finds a heavy job by `pgrep -af "python.*(<
 (`_spy`, `_probe`, `pytest`, ...) and a project path therefore reads as a heavy job, blocks every other lane's gate and its own (a deadlock). Never self-queue behind the gate, and never put the kit
 words on a launcher's command line: put the command in a script file and run that file, as the runners do. Run a heavy job only on the planner's explicit HOST FREE.
 
+## One-off kits and shared tooling
+
+A one-off measurement kit never enters main. It lives on a never-merged `evidence/<ticket-scope>-kit` branch, and the PR body and S9 records cite that branch's commit sha and SUMS. A PR carries only the fix and its regression tests (owner, #715 7207747219).
+
+Shared tooling stays on main: `paired.py`, `arm_child.py`, `env_digest.py`, `stats.py`, `kit_preflight.py`, `replay_digest_*`, `subject_trace_*`, and `person_attack_*` (shared by use: the subject trace and replay digest kits load it).
+
+### Retired kits
+
+These four kits and their tests landed on main before the rule and are removed: `service_refusal_and_need_switch_count` and `inn_refusal_blocker_ownjob` (#1015), and `need_project_cleared_trace` and `escalated_need_switch_ownjob` (#1016). Commit `bd0e3ff5fa181f90c2e87192822b616891759642` on main holds them; get a file back with `git show bd0e3ff5fa181f90c2e87192822b616891759642:<path>`.
+
 ## Old names (renamed by owner direction #715 7181423761; no logic change)
 
 The measurement kits and their tests were renamed so a file name says what it measures. The #715 records, the designers' reads and the kit directories under `/mnt/data2/rpg-measure` (sha-pinned evidence, not renamed) use the OLD names.

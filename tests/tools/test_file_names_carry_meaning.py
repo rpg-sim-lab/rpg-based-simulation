@@ -67,7 +67,7 @@ def test_the_known_list_holds_only_files_that_still_exist_and_still_offend():
 
 
 def test_the_renamed_measurement_and_release_files_are_not_known_offenders():
-    for name in ("need_project_cleared_trace_spy.py", "escalated_need_switch_ownjob_spy.py", "inn_refusal_blocker_ownjob_spy.py", "service_refusal_and_need_switch_count_spy.py", "rollout_report_gate.py", "test_rollout_report_gate.py"):
+    for name in ("subject_trace_spy.py", "subject_trace_summary.py", "person_attack_spy.py", "person_attack_tree_check.py", "rollout_report_gate.py", "test_rollout_report_gate.py"):
         assert not has_bare_code(name)
         assert not any(k.endswith("/" + name) for k in KNOWN_OFFENDERS)
 
@@ -79,7 +79,7 @@ def test_planted_positives_are_flagged():
 
 
 def test_planted_negatives_are_not_flagged():
-    for name in ("test_report_v2.py", "test_icon_v2_keys.py", "k2fix_probe.py", "phase_one_gate.py", "step_by_step.py", "need_project_cleared_trace_spy.py", "rollout_report_gate.py", "test_substrate_freeze.py",
+    for name in ("test_report_v2.py", "test_icon_v2_keys.py", "k2fix_probe.py", "phase_one_gate.py", "step_by_step.py", "subject_trace_spy.py", "rollout_report_gate.py", "test_substrate_freeze.py",
                  "resource_100_local.v0001.json", "k3_notes.md", "pipeline.py", "stats.py", "schema_v.py", "test_vector.py"):
         assert not has_bare_code(name), name
 
