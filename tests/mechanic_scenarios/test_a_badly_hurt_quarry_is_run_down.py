@@ -175,7 +175,7 @@ def _already_struck(species: str):
 @pytest.mark.parametrize("species, earlier_blows, left, injured", [
     pytest.param("wolf", 0, (11, 16), True, id="one_blow_under_the_share"),
     pytest.param("human", 0, (13, 17), False, id="one_blow_over_the_share"),
-    pytest.param("human", 1, (6, 14), True, id="second_blow_under_the_share"),
+    pytest.param("human", 1, (6, 13), True, id="second_blow_under_the_share"),
 ])
 def test_a_blow_gets_the_quarry_run_down_only_when_it_leaves_it_injured(species, earlier_blows, left, injured):
     """The share left is read against today's max_hp, which a heavy wound has lowered."""

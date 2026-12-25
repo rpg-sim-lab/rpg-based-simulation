@@ -2,6 +2,7 @@
 
 The arena is the chase arena of the live-target scenario (a human and an undead of the compiled world, four tiles apart, the eastern one at 3 hp), run with each kind as the hunted body.
 The controls switch the wake off.
+A badly hurt body is slower, so the human's legs take longer: its window is long enough for it to be run down, and its idle ticks count until it dies or the window ends.
 A body with no way out is test_a_walled_in_body_fights_the_one_beside_it.py's: it strikes and does not flee."""
 from __future__ import annotations
 
@@ -13,8 +14,8 @@ from src.engine.candidate_selector import MovementCandidateSelector
 from tests.helpers.scenario import run_scenario
 from tests.mechanic_scenarios import test_entity_target_navigation_tracks_live_position_through_kernel as arena
 
-# The undead keeps away first and flees only from about tick 26, so its window is longer; the human flees at once.
-TICKS = {arena.SECOND: 90, arena.FIRST: 30}
+# The undead keeps away first and flees only from about tick 26; the human flees at once, and badly hurt it takes longer over each leg.
+TICKS = {arena.SECOND: 90, arena.FIRST: 80}
 MIN_LEGS = 3
 HUNTED = [pytest.param(arena.SECOND, id="the_undead_flees"), pytest.param(arena.FIRST, id="the_human_flees")]
 
@@ -34,10 +35,12 @@ def _run(state, hunted):
     return run_scenario(state, ticks=TICKS[hunted], observe=look, trace=look).trace
 
 
-def _flight(trace):
-    """The rows from the first flight step to the last one."""
+def _flight(trace, hunted):
+    """The rows from the first flight step: the human's until it dies or the window ends, the undead's to its last flight step."""
     fleeing = [i for i, row in enumerate(trace) if row is not None and row[1] in MovementCandidateSelector.FLIGHT_REASONS]
     assert fleeing, "the hunted body never fled"
+    if hunted == arena.FIRST:
+        return trace[fleeing[0]:next((i for i in range(fleeing[0], len(trace)) if trace[i] is None), len(trace))]
     return trace[fleeing[0]:fleeing[-1] + 1]
 
 
@@ -55,7 +58,7 @@ def _without_the_wake(monkeypatch):
 
 @pytest.mark.parametrize("hunted", HUNTED)
 def test_a_hunted_body_flees_over_several_legs_with_no_idle_tick_between_them(hunted):
-    rows = _flight(_run(_state(hunted), hunted))
+    rows = _flight(_run(_state(hunted), hunted), hunted)
 
     assert len(_legs(rows)) >= MIN_LEGS, f"only {len(_legs(rows))} legs"
     assert not _idle(rows)
@@ -65,4 +68,4 @@ def test_a_hunted_body_flees_over_several_legs_with_no_idle_tick_between_them(hu
 def test_control_without_the_wake_the_hunted_body_stands_between_legs(hunted, monkeypatch):
     _without_the_wake(monkeypatch)
 
-    assert _idle(_flight(_run(_state(hunted), hunted)))
+    assert _idle(_flight(_run(_state(hunted), hunted), hunted))

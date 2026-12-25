@@ -109,6 +109,8 @@ Revert the PR that lands it.
   - First run (out_injured_1): the 8 reds in the walk and chase scenes were scene faults, fixed: held moves staged without a stored target purpose ended on tick 1; the hunter at hunger 85 struck weakened (person 5 of 20, quarry at 75 %, not injured; wolf 7, 65 %); the awake quarry moved off before the first blow. Not rerun.
   - Second run (out_injured_2): 38 pass, 1 red, one_blow[human], and it stays red: the scene is right and row 10 does not hold for a person. The blow wounds (over 25 % of max HP) and the wound cuts max HP from 20 to 17, so the quarry is at 13 of 17 (76 %), never injured, not slowed and not caught. A wolf: 11 of 16 (69 %), injured. The ruling's "by formula" 65 % and 55 % leave the wound out. For rpg-designer before any number or measure changes. This replaces the first run's "a fed person's blow leaves 65 %".
   - Row 10 is the catching test: if it fails at pace 1.4, the distance per tick goes to rpg-designer before a number changes.
+- 2026-12-26, the second-blow row expects 6 of 13: the planner's 14 was wrong because the second wound lowers the maximum again.
+- 2026-12-26, RULING (rpg-planner), test_fleeing_body_decides_again_when_its_leg_ends.py, a badly hurt body being slower: the human row keeps the shipped rules and 3 legs, its window is 80 ticks, and its idle ticks count from the first flight step until the hunted body dies or the window ends, in both arms. The undead row is unchanged. Not yet run; the figures of the old and new human row are recorded here after a run.
 - 2026-12-26, RULING (rpg-designer): the one-blow rows go by the share left, not by hunter kind, and the share stays against today's maximum: wounds never heal, so against the unwounded maximum a small twice-wounded body could never reach 80%.
 
 ## Test Summary
@@ -127,6 +129,7 @@ Result: 0 run, 0 failures seen (no host slot: pytest not run; syntax parse, code
 - tests/unit/content/test_body_states.py, tests/unit/engine/test_body_states.py
 - tests/mechanic_scenarios/test_a_badly_hurt_body_walks_slower_until_it_heals.py
 - tests/mechanic_scenarios/test_a_badly_hurt_quarry_is_run_down.py, tests/mechanic_scenarios/test_a_badly_hurt_body_eats_no_later.py
+- tests/mechanic_scenarios/test_fleeing_body_decides_again_when_its_leg_ends.py
 - tests/architecture/tuning_literal_allowlist.yaml
 - agent-working/stored_artifacts/TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS/{plan,investigation,test_plan,design_fit_reply}.md
 
