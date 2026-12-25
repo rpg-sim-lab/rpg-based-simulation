@@ -46,9 +46,9 @@ Filed by rpg-planner on rpg-designer's ruling T3 (2026-12-22). Town defence step
 - Archetypes for bodies that have none (spawn paths, some compiled populations).
 
 ## Acceptance Criteria
-- [x] The owner has accepted the values. They make raiders reinforce each other, so this is an owner ask via the lead before any code. (Owner, #1093 8067514804 answer 2: raiders and other kinds help their own, strength per kind in data. The numbers are rpg-designer's and are listed in the PR.)
+- [x] The owner approved that raiders and the other kinds help their own, with a strength per kind in data (#1093 8067514804 answer 2). The numbers are rpg-designer's and are listed in the PR for him to see. The reach figures are at bravery 0.5; a braver body goes farther.
 - [x] Every archetype declares a weight, and a load check or test refuses a missing one.
-- [ ] A scenario shows a raider answering an attack on its own faction; a control with weight 0 does not. (Written; not run yet.)
+- [x] A scenario shows a raider answering an attack on its own faction; a control with weight 0 does not. (Passed in q767, goblin raider and wolf.)
 - [x] The PR lists the values and their reach in tiles; the effect on town and raider deaths is read from the daily batch on main after the merge (rpg-planner, #1093 8024911069).
 
 ## Related Tickets
@@ -97,7 +97,16 @@ Revert the PR; the undeclared archetypes go back to 0.
 - Held divergence text (no entry in `intentional_divergences.md` yet, rpg-planner): "Amends 2.288's 'a body with no defend_weight never answers a report': every entity archetype now declares a `defend_weight`, 0.0 written out, and a missing one is refused at load. Peoples other than the town and the hero guild now answer a reported attack on their own side. A body with no `archetype_id` still never answers."
 
 ## Test Summary
-Result: TBD, no tests run yet (no host slot), including the new scenario; syntax check and static checks only. Kit: /mnt/data2/rpg-measure/goal-sweep/help_values/help_kit_v2.sh (not run).
+Result: all passed, no failures, on 5a3c73d2c (q767).
+- new and changed tests: 43 passed, including the raider and wolf scenario with its weight-0 controls
+- affected tests: 2248 passed, 2 skipped
+- tests/unit/content: 508 passed
+- affected slow tests: 15 passed
+- tests/mechanic_scenarios: 602 passed, 4 xfailed
+- tests/architecture: 406 passed
+- mypy gate: 0
+- code health: OK (2 new, 2 worse, report-only)
+- import contracts: 0
 
 ## Files Changed
 - data/content/entities/entity_archetypes.yaml
@@ -118,7 +127,7 @@ Result: TBD, no tests run yet (no host slot), including the new scenario; syntax
 - agent-working/tickets/todos/TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE.md (new)
 
 ## Completion Summary
-All 30 archetypes declare a `defend_weight`, and a load without one is refused. A raider and wolf scenario with weight-0 controls and the Bible's limits are written; no test has been run. The rule that scales the fight wish when own side is the only reason is not built and is split to TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE.
+All 30 archetypes declare a `defend_weight`, and a load without one is refused. A raider and wolf scenario with weight-0 controls and the Bible's limits are written and pass with the affected tests (q767). The rule that scales the fight wish when own side is the only reason is not built and is split to TCK-20261226-OWN-SIDE-AS-THE-ONLY-REASON-TO-FIGHT-IS-SCALED-BY-THE-HELP-VALUE.
 
 ## Ruling 2026-12-25
 Raiders, goblins and the other kinds rush to help their own as townspeople do; how strongly is a value per kind in data. (Owner, #1093 8067514804.)
