@@ -32,6 +32,18 @@ python, pytest or uv, or `-m` with an rpg-only module. **Not read, so the approv
 run by another module (`python -m cProfile ...`, `python -m coverage run ...`); and a simulation script run behind an unread
 command without the word `python` (`nohup tools/evaluate_simq.py`).
 
+## What a job inherits
+
+A job does not get the runner's environment or folder. It starts with an empty environment plus these names, each only if the
+runner has it set: `HOME PATH LANG USER LOGNAME XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS UV_CACHE_DIR RPG_MEASURE_CACHE`; then
+`HEAD_WANT` and the asked `*_WANT` values. A kit that needs another name sets it itself or asks rpg-planner to add it to the list
+(`job_env_names` in `host_runner.sh`).
+
+The kit starts in the folder named by the asked `TREE_WANT` value, else in its own run folder `host_runs/<id>`. `TREE_WANT` must
+be an absolute path to an existing folder (and, like every value, only letters, digits and `._/:-`); if not, the row ends
+`stopped` with a summary naming it and the kit never starts. `TREE_WANT` also reaches the kit like any `*_WANT` value.
+`host_runs/<id>/job_env` records the start folder and the passed names, never values.
+
 ## Running, timeout, memory
 
 The cap clock starts at launch, after the claim and every gate wait. The kit runs in its own session under
