@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-SDLC-ATTRIBUTION-FIELDS-AND-COORDINATION-METRICS
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, agent-monitoring, observability]
 ---
@@ -15,7 +15,18 @@ tags: [ai, agent-monitoring, observability]
 Monitoring rows carry their tool call and work item, events say whether they were derived or narrated, sessions record their end, and the retro shows coordination cost.
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+More monitoring fields, none of them built. It changes nothing that speeds work up and nobody waits for it, so it falls under the process freeze (#1093 7836193209).
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261116-SDLC-ATTRIBUTION-FIELDS-AND-COORDINATION-METRICS: close, retired
+```
 
 ## Tier
 standard
@@ -95,13 +106,13 @@ Acceptance (plan): unattributed `session_role` below 5%, and coordination metric
 - The read-row path truncation at 120 chars is a known, documented limit. It is not changed here.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. More monitoring fields, none of them built.
