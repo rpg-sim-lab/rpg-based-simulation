@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-REVIEW-RECORD-SAYS-WHICH-PEOPLE-A-BODY-BELONGS-TO
-phase: open
+phase: done
 date: 2026-12-25
 tags: [observability, live-map]
 ---
@@ -15,7 +15,7 @@ tags: [observability, live-map]
 The review record says which people a body belongs to
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -53,7 +53,7 @@ TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY;
 docs/observability/review_record.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261225-THE-REVIEW-RECORD-SAYS-WHICH-PEOPLE-A-BODY-BELONGS-TO/
 
 ## Related Code Areas
 src/observability/review_record_rows.py; tools/rpg_measure/review_record_reader.py; frontend/src/lib/reviewRecord/; frontend/src/review/
@@ -74,6 +74,10 @@ One body field and a header name table; schema stays 1 because readers ignore un
 Revert the PR.
 
 ## Implementation Notes
+`faction_id` is a body field and the header holds `peoples`; schema stays 1. The page marks each body with a white-edged square of its people's colour, on the page only, not the live map.
 ## Test Summary
+Frontend 405 passed, build and lint clean; mypy_gate, code health and import contracts clean; unit infra 5827, observability/api/architecture 611, docs/static 316, doc-reader pins 122, tests/tools 9439 passed. A 2400-tick run played in the page and names the peoples; the field and names add 25 KB to 1.38 MB (1.9%), and 2.3 KB to the 48 KB fixture.
 ## Files Changed
+The recorder and its rows, the text reader, the page's reader, timeline, scene, overlay and app, their tests, one new fixture, docs/observability/review_record.md.
 ## Completion Summary
+Two peoples of one kind can be told apart in the world view, the body panel and the text reader; an old record reads as before with "people unknown".
