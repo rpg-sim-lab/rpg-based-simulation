@@ -79,8 +79,53 @@ Revert the PR; the call takes the optional lock again.
 
 ## Implementation Notes
 
+Audit of the git subprocess calls under tools/gate_checks/ and tools/agent-monitoring/ (found by `git grep`).
+
+Changed (`--no-optional-locks` added):
+- `done_checker_static.py` `_git_status_touched_paths`: `status --porcelain` (the reported call).
+- `doc_drift_pilot.py` `git_status_docs`: `status --porcelain -- docs/`.
+- `gate_cli.py` `_touched_ledger_lines`: `status --porcelain -- docs/parity_ledger/`.
+- `changed_files.py` `derive_changed_files`: `diff --name-only <start_sha> --` (against the working tree).
+- `arch_verify_read_check.py` `changed_test_sources`: the `working-tree` diff against `HEAD`.
+
+Already safe (no index refresh, or no flag needed):
+- `arch_verify_read_check.py`: `ls-files`, and the `committed` diff (`base...HEAD`, two commits).
+- `done_checker_static.py`: `_git_lines` callers (`merge-base`, `ls-tree` and other reads), `log --name-only`.
+- `gate_cli.py` imports `_git` from `changed_files.py`; its only other use is the status call above.
+- `changed_files.py`: `ls-files`.
+- `doc_drift.py` `GitTree.git`: `rev-parse`, `ls-tree`, `log`, and `diff` between a base commit and a ref.
+- `historical_doc_edits.py` `_git`: `diff base head` (two commits), `show`.
+- `post_close_check.py` `_git`: `merge-base`, `diff merge_base...head`, `ls-tree`.
+- `closure_view.py` `_git`: `ls-tree`, `show`, `log`.
+- `main_integrity_report.py` `_git`: `rev-parse`, `ls-tree`, `show`.
+- `monitoring_store_compare.py`: `worktree list`, `for-each-ref`, `cat-file`.
+- `cited_evidence_advisory.py` `_git`: `check-ignore`, `ls-files`.
+- `docs_search.py`, `docs_search_replay.py`: `ls-tree`, `show`, `cat-file`, `rev-parse`.
+- `ci_workflow_test_coverage.py`, `tools_orphan_check.py`: `ls-files`.
+- `bash_command_mix.py`, `closure_record.py`, `close_ticket.py`, `context_pilot_report.py`, `gate_verdicts.py`, `session_layer_report.py`, `token_report_metrics.py`, `week_close.py`: `rev-parse`, `ls-tree`, `show`, `merge-base` or `log`.
+
+No `add` or `commit` call was changed.
+
+Not verified: that `--no-optional-locks` also stops the index refresh of `git diff` (git documents it for optional
+operations such as `status`). The flag is applied to the two working-tree diffs as ruled; a probe in a scratch repo was
+refused, so those two calls may still take `index.lock`. Neither has a timeout that would kill git.
+
 ## Test Summary
 
+Light script over tests/tools and tests/static/test_ci_narrow_path_filtered_jobs.py files naming a changed module:
+1103 passed. New: `test_status_touched_paths_takes_no_optional_lock` (argv pin) and
+`test_status_touched_paths_fails_open_on_timeout`. No existing test pinned a changed argv.
+Not run: ruff; tests naming these modules under tests/unit, tests/codebase, tests/simulation_quality and
+tests/agent_orchestration_claude_adapter (outside the light script's directories).
+
 ## Files Changed
+
+- tools/gate_checks/done_checker_static.py
+- tools/gate_checks/doc_drift_pilot.py
+- tools/gate_checks/gate_cli.py
+- tools/gate_checks/changed_files.py
+- tools/agent-monitoring/arch_verify_read_check.py
+- tests/tools/test_done_checker_static.py
+- this ticket
 
 ## Completion Summary

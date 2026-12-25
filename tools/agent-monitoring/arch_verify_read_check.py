@@ -76,7 +76,7 @@ def changed_test_sources(base_ref: str, run=subprocess.run) -> dict[str, list[st
     renamed file is listed under its new path. The committed diff is run last."""
     queries = [
         ("untracked", ["git", "ls-files", "--others", "--exclude-standard"]),
-        ("working-tree", ["git", "diff", "--name-only", "--diff-filter=d", "HEAD"]),
+        ("working-tree", ["git", "--no-optional-locks", "diff", "--name-only", "--diff-filter=d", "HEAD"]),
         ("committed", ["git", "diff", "--name-only", "--diff-filter=d", f"{base_ref}...HEAD"]),
     ]
     sources: dict[str, list[str]] = {}

@@ -32,7 +32,7 @@ def derive_changed_files(start_sha: str, cwd: str | None = None) -> list[str]:
     """Tracked changes since ``start_sha`` (working tree included) plus untracked files, bookkeeping removed, sorted.
 
     ``cwd`` is the repository to ask (default: the current directory)."""
-    paths = set(_git("diff", "--name-only", start_sha, "--", cwd=cwd)) | set(
+    paths = set(_git("--no-optional-locks", "diff", "--name-only", start_sha, "--", cwd=cwd)) | set(
         _git("ls-files", "--others", "--exclude-standard", cwd=cwd)
     )
     return sorted(p for p in paths if not is_excluded(p))
