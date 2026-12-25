@@ -289,3 +289,6 @@ and we don't know why." See `docs/plans/world_composition_precondition_gap_findi
 durable record of this finding alongside its two sibling instances.
 
 **Verdict as of 2026-09-30: `CONDITION` — world-content (spatial isolation), not run length** (from PR #258, recorded not re-investigated); see Implementation Notes. Still `OPEN`.
+
+## Ruling 2026-12-25
+No extra enemies near the lair; it wakes by its own maturity and by somebody coming close. First step is read-only. Late. (rpg-designer, shown to the owner without objection, #1093 8067514804.)

@@ -88,3 +88,6 @@ Revert the commit.
 ## Files Changed
 
 ## Completion Summary
+
+## Ruling 2026-12-25
+Each hit in the fight counts as the last known strike, so a defender still landing hits fights on past 300 ticks. This changes what the 300 ticks of #1093 8030563932 count from. (Owner, #1093 8067514804.)

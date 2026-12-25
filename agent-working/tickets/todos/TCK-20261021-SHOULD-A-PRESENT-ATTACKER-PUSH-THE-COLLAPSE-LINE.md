@@ -79,3 +79,6 @@ Note: the debt was at 100.0 from at least t2036 (when it first crossed 98 is not
 ## Files Changed
 
 ## Completion Summary
+
+## Ruling 2026-12-25
+No; exhaustion wins over a present attacker. (Owner, #1093 8067514804.)

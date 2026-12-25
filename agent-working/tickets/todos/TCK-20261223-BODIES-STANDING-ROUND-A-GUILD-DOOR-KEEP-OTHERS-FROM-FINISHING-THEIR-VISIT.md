@@ -92,3 +92,6 @@ Revert the PR.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261021-A-CROWDED-SERVICE-DOOR-BLOCKS-A-STARVING-SUBJECT: name, with evidence, why a crowded service door (not only the guild's) blocks a starving body; no starvation from a door occupancy block in the three gate worlds at seeds 42 to 46; no unexplained drift, and N14 closed with numbers.
