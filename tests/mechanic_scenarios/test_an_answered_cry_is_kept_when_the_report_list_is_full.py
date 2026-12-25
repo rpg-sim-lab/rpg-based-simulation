@@ -118,9 +118,10 @@ def test_the_first_cry_is_still_answered_after_the_list_overflows(runs: Controll
 
 
 def test_control_with_few_cries_the_answer_is_the_same_and_nothing_is_evicted(runs: ControlledRun) -> None:
+    """Two cries plus two reports about bandits the villagers hit back fill the list of 4, and a full list that holds every report heard has evicted none."""
     after = _answers_from_the_first(runs.control.trace)
     heard = {victim for _, victims, *_ in runs.control.trace for victim in victims}
-    assert 1 < len(heard) < danger_settings().danger_reports_max and set(after[-1][1]) == heard
+    assert 1 < len(heard) <= danger_settings().danger_reports_max and set(after[-1][1]) == heard
     _assert_one_answer_until_a_fight(after)
     assert after[0][0] == _answers_from_the_first(runs.treatment.trace)[0][0]
 
