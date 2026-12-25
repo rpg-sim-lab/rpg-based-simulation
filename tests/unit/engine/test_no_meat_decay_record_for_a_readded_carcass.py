@@ -1,9 +1,8 @@
-"""A carcass the decay step removes and a same-tick meal puts back gets no decay record that tick (TCK-20261022-NO-MEAT-DECAYED-RECORD-FOR-A-CARCASS-RE-ADDED-ON-ITS-DECAY-TICK).
+"""A carcass eaten on the tick it decays still leaves on that tick, and the decay record holds the meat that is left after the meal
+(TCK-20261022-A-CARCASS-EATEN-ON-ITS-DECAY-TICK-STILL-DECAYS-ON-TIME, TCK-20261022-NO-MEAT-DECAYED-RECORD-FOR-A-CARCASS-RE-ADDED-ON-ITS-DECAY-TICK).
 
-`MEAT_DECAYED` is written by the world-dynamics step from the tick-start state, before the transfers resolve. A hungry subject eating at a carcass on the tick it is
-due to decay (EAT, CORPSE_FOOD) leaves a smaller body in `corpses_add_or_update`; the apply path removes the decayed body and then re-inserts that one, so the body
-survives and decays a tick late. The record then claimed meat that never left (v1 gate: crowded_frontier/44 3.0 at t1604, frontier_living_world/46 1.0 at t2575),
-and the V2/H7 check (decay records vs vanished bodies) failed by that meat. The record is written from the applied outcome: none now, one when the body leaves.
+`MEAT_DECAYED` is written by the world-dynamics step from the tick-start state, before the transfers resolve. A meal or a part loot on that tick shrinks the body;
+it is not put back, its goods go to the ground, and the record is brought to the remainder (none when nothing is left), so the meat books stay balanced.
 """
 from __future__ import annotations
 
@@ -90,38 +89,38 @@ def _books(current):
     return _check_meat_books(ledger, current, float(RunLedger._world_events.get("meat_decayed_quantity", 0.0))), ledger
 
 
-def test_a_partial_meal_on_the_decay_tick_leaves_no_record_that_tick_and_the_remainder_is_recorded_when_the_body_leaves():
-    """The crowded_frontier/44 case: 3 meat, one eaten on the decay tick, 2 left; the body survives the apply and decays the next tick."""
+def test_a_partial_meal_on_the_decay_tick_records_the_remainder_and_the_body_leaves_on_that_tick():
+    """The crowded_frontier/44 case: 3 meat, one eaten on the decay tick; the body leaves with 2."""
     state, body = _world_with_a_body_of(3)
     resolved, current = _decay_tick(state, eater=9)
 
-    assert body.id in resolved.corpses_remove, "the decay step still removes it; the apply path keeps the re-added body (the decay timing is a separate ticket)"
-    assert [c.id for c in resolved.corpses_add_or_update] == [body.id]
-    assert _records(resolved) == [], "the body did not leave this tick, so no record of meat leaving"
-    assert body.id in current.corpses and sum(s.quantity for s in current.corpses[body.id].items) == 2
+    assert body.id in resolved.corpses_remove and body.id not in current.corpses
+    assert [float(e.payload["quantity"]) for e in _records(resolved)] == [2.0]
     (count, found), ledger = _books(current)
     assert (count, found) == (0, []), found
-    assert ledger["meat"].get("taken") == 1.0 and ledger["meat"].get("vanished", 0.0) == 0.0
-
-    resolved2, current2 = _decay_tick(current)  # the next tick: the remainder leaves and is recorded with the meat it still holds
-    assert [float(e.payload["quantity"]) for e in _records(resolved2)] == [2.0]
-    (count, found), ledger = _books(current2)
-    assert (count, found) == (0, []), found
-    assert ledger["meat"]["made"] == ledger["meat"]["taken"] + ledger["meat"]["vanished"] == 3.0
+    assert ledger["meat"]["taken"] == 1.0 and ledger["meat"]["vanished"] == 2.0 and ledger["meat"]["made"] == 3.0
 
 
 def test_the_last_meat_eaten_on_the_decay_tick_leaves_no_meat_record_at_all():
-    """The frontier_living_world/46 case: 1 meat, eaten on the decay tick; the empty body is kept and leaves a tick later with no meat to record."""
+    """The frontier_living_world/46 case: 1 meat, eaten on the decay tick; the empty body leaves with no meat to record."""
     state, body = _world_with_a_body_of(1)
     resolved, current = _decay_tick(state, eater=9)
 
-    assert _records(resolved) == []
-    assert body.id in current.corpses and sum(s.quantity for s in current.corpses[body.id].items) == 0
-    resolved2, current2 = _decay_tick(current)
-    assert _records(resolved2) == [], "an empty body has no meat to send out of the world"
-    (count, found), ledger = _books(current2)
+    assert _records(resolved) == [] and body.id not in current.corpses
+    (count, found), ledger = _books(current)
     assert (count, found) == (0, []), found
     assert ledger["meat"]["made"] == ledger["meat"]["taken"] == 1.0 and RunLedger._world_events.get("meat_decayed_quantity", 0.0) == 0.0
+
+
+def test_a_meal_the_tick_before_the_decay_tick_leaves_the_smaller_body_in_place():
+    state, body = _world_with_a_body_of(3)
+    early = replace(state, corpses={body.id: replace(body, decay_tick=body.decay_tick + 1)})
+    early = replace(early, tick=body.decay_tick - 1)
+    meal = corpse_meal(early.entities[9], early.corpses[body.id], early.tick)
+    resolved = ResourceTransactionSystem.resolve_all(early, StateUpdate(entity_updates={9: EntityUpdate(entity_id=9, resource_transfers=meal)}))
+    current = ApplyPath.apply_generation(early, resolved, next_tick=early.tick + 1)
+
+    assert sum(s.quantity for s in current.corpses[body.id].items) == 2 and _records(resolved) == []
 
 
 def test_a_body_that_decays_with_nobody_eating_keeps_its_one_record():
