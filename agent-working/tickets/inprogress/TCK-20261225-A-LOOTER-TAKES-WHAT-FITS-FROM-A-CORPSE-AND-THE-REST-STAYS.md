@@ -72,6 +72,7 @@ src/engine/interaction.py, src/engine/carcass.py, src/core/conservation.py, src/
 
 ## Assumptions / Open Questions
 None open.
+Accepted limit (rpg-planner-ubuntu, 2026-12-25): a corpse holding only items with unknown ids, without coin, is skipped by the picker, so no channel starts and no event is raised, as for ground items since #1347. The load-time check is codebase-implementer's P3 ticket.
 
 ## Durable state, lifecycle and clocks
 No new state. A corpse's stacks can be left part-taken; it keeps its decay tick.

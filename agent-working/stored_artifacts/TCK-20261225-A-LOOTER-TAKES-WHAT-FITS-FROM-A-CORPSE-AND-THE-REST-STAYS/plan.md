@@ -22,6 +22,10 @@ Code starts after the goods PR and #1347 are in main.
 
 The corpse keeps its `decay_tick`; the rest is open to the next looter and leaves by today's decay path. Nothing is remembered about a refusal: `can_take` reads the bag and the corpse each time.
 
+The take does not depend on the order of the stacks on the corpse. `corpse_offer` reads the bag at the start of the tick; the resolver fits again with the running bag, and the corpse is debited by that second result, not by the intent.
+
+Design-fit: FIT (2026-12-25). Its note for kill loot: a later quest item would rank as OTHER, last; the quest ticket checks it is not left behind.
+
 ## Seams
 | seam | signature | callers |
 |---|---|---|
