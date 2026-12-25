@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT
-phase: open
+phase: done
 date: 2026-10-30
 tags: [simulation-quality, regression, determinism]
 ---
@@ -15,7 +15,7 @@ tags: [simulation-quality, regression, determinism]
 A SimQ grade-stability test went red on main after the v1 re-anchor: urban_political_selfmodel_probe seed42 200t WORLD is 0.25 against anchor 0.32. Bisect it to the commit and mechanism that moved the score.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -154,5 +154,24 @@ Check 1 does not meet the pass rule: at d914bace7 s42 2000t, entity 18 holds pro
 - 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. Its three known-red entries (urban_political_selfmodel_probe s42 200t, generated_frontier_3_42 s123 200t, unit_selfmodel_pilot s42 1000t) passed and are retired. Closing this ticket is rpg-planner's call.
 
 ## Test Summary
+None: closed without implementation.
+
 ## Files Changed
+none — decision-only
+
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+The failing test this ticket was to bisect was deleted in PR #1344 (commit 0fc9a4713), and small score moves are no longer chased (#1093 8052302838). No bisect was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT: close, retired
+```
