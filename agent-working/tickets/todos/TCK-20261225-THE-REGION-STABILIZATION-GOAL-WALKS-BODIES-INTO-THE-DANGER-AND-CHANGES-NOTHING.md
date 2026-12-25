@@ -33,8 +33,17 @@ R3
 files 12; src medium; layers 2
 
 ## Request Summary
-Found by rpg-implementer-ubuntu-3 on 2026-12-25 while tracing the land deaths in highland_traverse (at least 3 of 6 deaths, seed 42, 2,400 ticks). RULED by rpg-designer the same day: retire the goal for every body; a goal with a cause is a later design of its own, after M1.
+Found by rpg-implementer-ubuntu-3 on 2026-12-25 while tracing the land deaths in highland_traverse (4 of 6 deaths, seed 42, 2,400 ticks). RULED by rpg-designer the same day: retire the goal for every body; a goal with a cause is a later design of its own, after M1.
 Why (read in the code, not run): the score is only the region's danger, and most authored wild regions give the full score. The target is the region's centre. No action lowers a region's danger and nothing reads the project to change the land. The goal has no completion check. It asks nothing about the body, so wolves and goblins hold it too.
+
+Evidence (main, seed 42; each body held a stabilize project aimed at (100, 100), the centre of the pass; the goal score was not recorded):
+
+| Body | First held | Health and place then | Ticks held | Died |
+|---|---|---|---|---|
+| 15 | 66 | 117, (117, 91) | 123 | 557 |
+| 18 | 963 | 87, (116, 106) | 381 | 1444 |
+| 9 | 972 | 97, (116, 110) | 399 | 1633 |
+| 12 | 969 | 96, (116, 116) | 122 | 1822 |
 
 ## Scope
 1. Remove the scorer, its registration, its branch in the strategic pass, its activity settings row, and the regional danger helpers that then have no production caller (check first). Remove the goal and project kinds if nothing else uses them. DirectiveKind.STABILIZE and the trauma concern stay: they are separate things.
