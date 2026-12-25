@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "9744e5806278fca9de6687e56b2810bd08e8fde2",
+  "close_ts": "2026-12-24T15:25:07Z",
+  "closure_id": "TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP",
+    "claude-TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP-1798125906180"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "57015d8c-8517-4633-8675-b4b1602ef50a": "testing-implementer-2"
+  },
+  "session_ids": [
+    "57015d8c-8517-4633-8675-b4b1602ef50a"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261222-THE-DUCKDB-TESTS-FAIL-ON-AND-OFF-AT-THE-4-GB-ADDRESS-SPACE-CAP",
+  "tier": "hotfix",
+  "writer": "hand"
+}
