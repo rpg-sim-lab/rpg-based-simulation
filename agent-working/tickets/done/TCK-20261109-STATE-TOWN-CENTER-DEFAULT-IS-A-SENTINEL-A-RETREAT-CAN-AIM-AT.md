@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT
-phase: inprogress
+phase: done
 date: 2026-11-09
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The state.town_center default (0.0, 0.0) lets CombatRetreatScorer aim a retreat at a sentinel coordinate in a world with no town (MOV-03)
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -121,11 +121,12 @@ Result: 18 passed, 0 failed (the two static files only); no test that imports `s
 - docs/mechanics/04_strategic_cognition.md
 - docs/mechanics/06_worldbuilding_foundation.md
 - docs/world/compiler_contract.md
-- agent-working/tickets/inprogress/TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT.md (moved from todos/)
+- agent-working/tickets/done/TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT.md (moved from todos/)
 - agent-working/tickets/todos/TCK-20261225-THE-SCHEDULER-MEASURES-LEVEL-OF-DETAIL-FROM-THE-ORIGIN-IN-A-WORLD-WITH-NO-TOWN.md
 - agent-working/stored_artifacts/TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT/investigation.md
 - agent-working/stored_artifacts/TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT/plan.md
 - agent-working/stored_artifacts/TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT/test_plan.md
 
 ## Completion Summary
+Closed before CI reported; a red check keeps the PR from a merge ask. rpg-planner read 3f7b2a9cf and approved it.
 `town_center` is now None in a world with no town and no reader turns that into a point; "rest here" scores 0 under a present threat. Unit tests, a mechanic scenario and three docs are written. The tests are unrun, and SUB-387 and the divergence entry wait for the milestone.
