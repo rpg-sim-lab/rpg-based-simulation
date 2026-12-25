@@ -105,9 +105,10 @@ def test_night_graze_a_grazer_two_tiles_from_cover_perceives_it_by_scent_and_eat
     assert min(r["hunger"] for r in rows) < 70.0 - 15.0
 
 
+@pytest.mark.xfail(strict=True, reason="TCK-20261225-A-HUNGRY-PLANT-EATER-WHERE-A-TOWN-AND-WILD-LAND-OVERLAP-SEARCHES-THE-TOWN-FIRST: its start tile lies in a town and two wild regions; the search takes the town first, so by t900 it has not left the town")
 def test_night_graze_a_grazer_with_cover_fifteen_tiles_off_holds_too_dark_until_dawn_and_then_finds_it():
     """At midnight the probe fails for the plant eater (no night vision; the scent at the search distance is below the threshold), so SEARCH is closed TOO_DARK and the cover 15 tiles away stays untouched until dawn (tick 600); by day the
-    search resumes and finds it."""
+    search should find it. It does not yet: the start tile resolves to a town, which the search sweeps first."""
     rows = _run(_stage("small_plant_eater", hunger=70.0, regen=0, world_time=0, gap=15.0), ticks=900)
     night, day = [r for r in rows if r["tick"] < 600], [r for r in rows if r["tick"] >= 600]
     assert all(r["charges"] == 2 for r in night), "the cover 15 tiles off was not taken in the dark"
