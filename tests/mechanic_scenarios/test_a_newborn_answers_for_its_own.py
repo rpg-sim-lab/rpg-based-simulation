@@ -2,7 +2,9 @@
 real kernel (TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN). A child does not answer a reported attack.
 
 A townsperson and a wolf. Each newborn comes out of the real births check; the scene then stages it where the compiled body stands, with that body's personality and navigation
-(both are the individual's, not the archetype's). No shipped newborn archetype is weighted to clear the winner floor, so the test's own catalog gives both of them weight 1."""
+(both are the individual's, not the archetype's). No shipped newborn archetype is weighted to clear the winner floor, so the test's own catalog gives both of them weight 1.
+
+The fight is already on: the victim hit the orc the tick before. Without that the law refuses the orc's blow on a wild creature (appraisal alone decides for one), and nothing would be heard."""
 import dataclasses
 from functools import lru_cache
 
@@ -11,6 +13,7 @@ import pytest
 from src.ai.life_stage import LifeStageService
 from src.config.profiles import PROD_SMALL
 from src.content.resolver import EntityArchetypeResolver
+from src.content.warmup import ContentWarmupService
 from src.core.state import LifeStage, PregnancyState
 from src.engine.behavior_consumers import get_catalog
 from src.engine.executor import LocalSequentialExecutor
@@ -31,9 +34,16 @@ KINDS = {"townsperson": ("human", "town_council", "village_worker"), "wolf": ("w
 
 @pytest.fixture(autouse=True)
 def weighted_newborn_archetypes(monkeypatch):
-    archetypes = get_catalog().entity_archetypes
-    for _kind, _faction, archetype in KINDS.values():
-        monkeypatch.setitem(archetypes, archetype, archetypes[archetype].model_copy(update={"defend_weight": 1.0}))
+    """A kernel loads and installs its own catalog when it is built, so the weight is set on each catalog right after that."""
+    warmup = ContentWarmupService.warmup
+
+    def warmup_then_weigh(repo=None):
+        warmup(repo)
+        archetypes = get_catalog().entity_archetypes
+        for _kind, _faction, archetype in KINDS.values():
+            monkeypatch.setitem(archetypes, archetype, archetypes[archetype].model_copy(update={"defend_weight": 1.0}))
+
+    monkeypatch.setattr(ContentWarmupService, "warmup", staticmethod(warmup_then_weigh))
 
 
 @lru_cache(maxsize=None)
@@ -92,7 +102,8 @@ def _run(who, holder, ticks=60):
     kind, faction, archetype = KINDS[who]
     orc = make_entity(ATTACKER, kind="orc", pos=(0.0, 0.0), hp=30, max_hp=30, atk=3, def_stat=0, readiness=100, attack_range=1,
                       properties={"faction_id": "orc_clan", "archetype_id": "orc_brute"})
-    orc = dataclasses.replace(orc, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": VICTIM}))
+    struck = dataclasses.replace(orc.combat, last_attacker_id=VICTIM, last_hit_tick=0, last_hit_damage=1, last_hit_attackers=(VICTIM,), last_hit_damages=(1,))
+    orc = dataclasses.replace(orc, combat=struck, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": VICTIM}))
     kernel = _kernel(make_state(entities=[orc, _compiled(VICTIM, archetype, (1.0, 0.0)), holder], tick=1, seed=SEED, world_time=1200))
     answering, heard = [], False
     try:
