@@ -38,6 +38,14 @@ class _WorldRecords:
         return replace(self, **{name: type(v)(v) for name, v in written.items()})
 
 
+def _note_xp_credit(ent_upd: EntityUpdate, result: Any, intent: ResourceTransferIntent) -> EntityUpdate:
+    """Notes on ``ent_upd`` the XP an accepted transfer gave (``xp_credits``), for observers: the transfer itself is cleared once resolved."""
+    xp = (result.identity_update.evolution_points_delta if result.identity_update else 0) + (result.reward_update.xp_gain if result.reward_update else 0)
+    if not xp and not intent.xp_grant:
+        return ent_upd
+    return replace(ent_upd, xp_credits=ent_upd.xp_credits + (XpCredit(amount=xp, source_kind=intent.source_kind, grant=intent.xp_grant),))
+
+
 class ResourceTransactionSystem:
     """
     Engine-level system for resolving batch resource transfers.
@@ -134,7 +142,7 @@ class ResourceTransactionSystem:
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, result, intent)
+                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -197,7 +205,7 @@ class ResourceTransactionSystem:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, res, intent)
+                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
@@ -352,11 +360,8 @@ class ResourceTransactionSystem:
             owed.append(res.owed)
 
     @staticmethod
-    def _merge_contingent_updates(ent_upd, res, intent):
-        """Helper to merge all contingent updates from a transaction result into an entity update, and note the XP it gave (``xp_credits``)."""
-        xp = (res.identity_update.evolution_points_delta if res.identity_update else 0) + (res.reward_update.xp_gain if res.reward_update else 0)
-        if xp or intent.xp_grant:
-            ent_upd = replace(ent_upd, xp_credits=ent_upd.xp_credits + (XpCredit(amount=xp, source_kind=intent.source_kind, grant=intent.xp_grant),))
+    def _merge_contingent_updates(ent_upd, res):
+        """Helper to merge all contingent updates from a transaction result into an entity update."""
         if res.identity_update:
             ent_upd = replace(ent_upd, identity=ent_upd.identity.merge(res.identity_update) if ent_upd.identity else res.identity_update)
         if res.biological_update:

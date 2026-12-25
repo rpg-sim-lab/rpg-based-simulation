@@ -50,9 +50,9 @@ from src.core.update_models.inventory import InventoryUpdate, ItemInstanceUpdate
 from src.core.update_models.quests import QuestUpdate
 from src.core.update_models.resources import (  # noqa: F401  (XpGrant, XpGrantTerm re-exported)
     ResourceTransferIntent,
+    XpCredit,
     XpGrant,
     XpGrantTerm,
-    XpCredit,
 )
 from src.core.update_models.social import RejectionEvent, SocialBondUpdate, SocialUpdate  # noqa: F401  (re-exported)
 from src.core.update_models.strategic import StrategicUpdate  # noqa: F401  (re-exported)
@@ -334,11 +334,15 @@ class EntityUpdate:
         """It carries fight-record bookkeeping (blows routed by FightRecordPhase, the record's end, or what the fight taught)."""
         return bool(self.fight_blows) or self.fight_record_clear or bool(self.learned_set)
 
+    def has_tick_bookkeeping(self) -> bool:
+        """Fight-record bookkeeping or XP credits: what merge joins and is_noop keeps, though no dirty set reads it."""
+        return self.has_fight_bookkeeping() or bool(self.xp_credits)
+
     def is_noop(self) -> bool:
         return (self.kind_set is None and self.new_position is None and 
                 not self.moved_this_tick and self.readiness_delta == 0.0 and 
                 self.active is None and (self.interaction is None or self.interaction.is_noop()) and 
-                not self.resource_transfers and not self.xp_credits and not self.has_fight_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
+                not self.resource_transfers and not self.has_tick_bookkeeping() and (self.identity is None or self.identity.is_noop()) and 
                 (self.attributes is None or self.attributes.is_noop()) and 
                 (self.inventory is None or self.inventory.is_noop()) and 
                 (self.strategic is None or self.strategic.is_noop()) and 
@@ -374,8 +378,7 @@ class EntityUpdate:
         if other.active is not None: changes["active"] = other.active
         if other.interaction: changes["interaction"] = self.interaction.merge(other.interaction) if self.interaction else other.interaction
         if other.resource_transfers: changes["resource_transfers"] = self.resource_transfers + other.resource_transfers
-        if other.xp_credits: changes["xp_credits"] = self.xp_credits + other.xp_credits
-        if other.has_fight_bookkeeping(): changes.update(fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear, learned_set=self.learned_set + other.learned_set)
+        if other.has_tick_bookkeeping(): changes.update(xp_credits=self.xp_credits + other.xp_credits, fight_blows=self.fight_blows + other.fight_blows, fight_record_clear=self.fight_record_clear or other.fight_record_clear, learned_set=self.learned_set + other.learned_set)
         if other.identity: changes["identity"] = self.identity.merge(other.identity) if self.identity else other.identity
         if other.attributes: changes["attributes"] = self.attributes.merge(other.attributes) if self.attributes else other.attributes
         if other.inventory: changes["inventory"] = self.inventory.merge(other.inventory) if self.inventory else other.inventory
