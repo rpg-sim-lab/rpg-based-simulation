@@ -91,10 +91,10 @@ Ends and chooses in one pass (`src/systems/strategic_systems/goal_end.py`). The 
 Against the sleep and flight changes merged from main (by reading): a sleeper whose goal ends in a goal pass, on cadence or woken, gets the second choice there, which sets only the goal; waking stays with the stimulus and walk-step rules. A finished flight leg wakes the brain, not the strategic pass, and ends no goal; a retreat goal still ends on the goal pass when its threat is gone, and the second choice then runs with no threat left.
 
 ## Test Summary
-Last full list (q516, head 0cfe8d913): 2386 passed, 15 failed: six strict XPASS (markers since removed) and nine compare rows (turning points, fixed since). The review then changed the fused path (two unit rows added). Not run at the closing head: q521 (full list, mypy) and CI. Code health passed. The removal of the state copy and its rows have not run on the host yet. Cost, frontier_living_world seed 42, 100 ticks: 11 second choices, mean 1.04 ms, max 1.74 ms.
+Last full list (q516, head 0cfe8d913): 2386 passed, 15 failed: six strict XPASS (markers since removed) and nine compare rows (turning points, fixed since). The review then changed the fused path (two unit rows added). With main merged (d09cf3f55): q537 at 965b71622: 2562 passed, 0 failed, 10 xfailed, 1 xpassed; import contracts 17 kept, 0 broken; mypy failed on one new error. That error was the score overlay in the staged view returning a `Mapping` where a `dict` is declared; fixed in 996c9f3d7 (b21310743, main 592c1c613 merged, plus the fix). q545 at 996c9f3d7: mypy clean, 99 passed (the four files q537's kit did not collect, and the goal_end unit and kernel files). The head with 592c1c613 merged has not had the full list on the host; CI runs it. Code health passed. Cost, frontier_living_world seed 42, 100 ticks: 11 second choices, mean 1.04 ms, max 1.74 ms.
 
 ## Files Changed
 src/systems/strategic_systems/goal_end.py, intelligence.py; src/systems/social_systems/party.py and its test; registries/mechanisms.yaml; the new unit and kernel test files, the twin test, the registry completeness test; docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergences.md; three tickets filed or extended.
 
 ## Completion Summary
-A goal pass that ends a goal now chooses the next one. Closed before the final kit and CI reported; a red there reopens this.
+A goal pass that ends a goal now chooses the next one. Closed before CI reported on the final head; a red there reopens this.
