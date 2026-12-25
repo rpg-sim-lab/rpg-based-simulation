@@ -117,8 +117,8 @@ def test_the_saved_batches_give_the_three_items_and_the_record_counts():
     for said in ("13 now, 4 last time, over the 22 runs", "rose in 7 of 22 runs", "121 now, 172 last time", "fell in 12 of 22 runs",
                  "22 of 24 runs exist in both", "4 knew a way to eat and 9 knew none. Of those 9: 0 had food within 20 tiles, 6 had none that near but a way "
                  "possible in principle, 3 had neither", "10 of 13 starved bodies never ate a meal", "seed 42: most by undead (15 of 16)",
-                 "Moved, but not enough to count: townspeople left 190 to 230 of 396.", "none can be named, there is no earlier run",
-                 "**In short:** the hard checks passed; 1 to look at, 1 worth knowing, 1 gain."):
+                 "| ⚪ | More townspeople left; single runs swing a lot, so this may be chance | 190 → 230 of 396 | |", "none can be named, there is no earlier run",
+                 "| 🔴 **1** |", "| 🟠 **2** |", "| 🟢 |", "**In short:** nothing broke."):
         assert said in page
     assert "available" not in page.lower() and "`3 fine`" not in page  # a gain asks for nothing
 
@@ -173,7 +173,7 @@ def test_only_the_owners_exact_reply_counts(login, said, counts):
 def test_fine_hides_an_item_until_it_is_clearly_worse(value, shown):
     comments = [_report(1), _comment(2, post.OWNER, "1 fine")]
     page = gather.build(batch(cell(deaths={"COMBAT": value})), batch(cell(deaths={"COMBAT": 10}), run=0), [], [], comments, {}, "", "2026-12-26", "o/r")
-    assert ("## 🔴 1." in page) == shown and ("Hidden until clearly worse" in page) == (not shown)
+    assert ("| 🔴 **1** |" in page) == shown and ("Hidden until clearly worse" in page) == (not shown)
 
 
 @pytest.mark.parametrize("name, value, hidden", [("town:left", 29, False), ("town:left", 31, True), ("town:left", 60, True), ("deaths:COMBAT", 10, True),
@@ -236,14 +236,14 @@ def test_a_run_belongs_to_the_day_it_was_due(created, event, day):
 
 def test_without_a_merge_list_the_report_says_so():
     page = gather.build(batch(cell(deaths={"STARVATION": 30})), batch(cell(), run=0), [], None, [], {}, "", "2026-12-25", "o/r")
-    assert "exist in both, no merge list." in page and "**Related merges:** no merge list" in page
+    assert "exist in both. No merge list." in page and "**Related merges:** no merge list" in page
 
 
 def test_an_item_that_stood_out_is_never_called_not_enough():
     now, ref = batch(cell(deaths={"COMBAT": 40})), batch(cell(deaths={"COMBAT": 10}), run=0)
     comments = [_report(1), _comment(2, post.OWNER, "1 fine")]
     page = gather.build(now, ref, [], [], comments, {}, "", "2026-12-26", "o/r")
-    assert "Moved, but not enough" not in page and "Hidden until clearly worse" in page
+    assert "so this may be chance" not in page and "Hidden until clearly worse" in page
 
 
 def test_starvation_facts_come_from_the_runs_both_batches_have():
@@ -297,13 +297,13 @@ def test_a_new_world_in_the_batch_does_not_stop_the_comparison():
 def test_without_an_earlier_batch_the_report_does_not_say_nothing_needs_you():
     page = written(batch(cell()), None)
     assert "Nothing needs you" not in page and "nothing else stands out" not in page
-    assert "**In short:** the hard checks passed; no comparison was possible today." in page and "Compared with nothing: no earlier batch" in page
+    assert "**In short:** nothing broke; no comparison was possible today." in page and "compared with nothing: no earlier batch" in page
 
 
 def test_without_an_earlier_batch_the_empty_towns_are_still_listed():
     page = written(batch(cell("gone", end=0), cell("gone", 43, end=0), cell("kept")), None)
     assert "`gone` ends with no town left in every run (no comparison)" in page and "`kept`" not in page.split("<details")[0]
-    assert "no comparison was possible today; 1 worth knowing." in page and "nothing was compared" in page
+    assert "no comparison was possible today." in page and "| 🟠 **1** |" in page and "nothing was compared" in page
 
 
 def test_a_report_keeps_every_cause_of_its_batch_and_reference_and_names_them():

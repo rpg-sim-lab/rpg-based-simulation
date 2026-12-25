@@ -1,0 +1,29 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "6028f798d82a2f3030a10814ed46c6e5ccfece34",
+  "close_ts": "2026-12-25T08:45:03Z",
+  "closure_id": "TCK-20261022-A-CARCASS-EATEN-ON-ITS-DECAY-TICK-STILL-DECAYS-ON-TIME#c1",
+  "gate_verdicts": [
+    {
+      "gate_id": "Finalize:gate_checks.done_checker_static.run_finalize_selfcheck",
+      "gate_verdict_id": "gv-5341017492f94261",
+      "outcome": null,
+      "verdict": "FAIL"
+    }
+  ],
+  "run_ids": [
+    "TCK-20261022-A-CARCASS-EATEN-ON-ITS-DECAY-TICK-STILL-DECAYS-ON-TIME",
+    "claude-TCK-20261022-A-CARCASS-EATEN-ON-ITS-DECAY-TICK-STILL-DECAYS-ON-TIME-1798188302162"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b8f1cfa0-bc40-48ce-b83c-f5c91af52928": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "b8f1cfa0-bc40-48ce-b83c-f5c91af52928"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261022-A-CARCASS-EATEN-ON-ITS-DECAY-TICK-STILL-DECAYS-ON-TIME",
+  "tier": "standard",
+  "writer": "hand"
+}
