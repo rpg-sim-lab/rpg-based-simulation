@@ -2,8 +2,8 @@
 
 The chaser stands on one row with its quarry, and a body of its own side stands between them, beside the quarry. The tile beside the quarry that is off the row is free.
 Both the quarry and the body between are stunned for the whole run, so only the chaser moves. The chaser starts already pursuing (setup state before tick 0), and the real kernel with default
-flags does the rest. The town is far off behind the chaser, so a walk home leads away from the quarry and cannot carry the chaser out of the loop by chance. A second test keeps the sidestep's caution toward every other hostile: with a second
-hostile beside the free tile next to the quarry, the chaser takes the other tile.
+flags does the rest. The town is far off behind the chaser, so a walk home leads away from the quarry and cannot carry the chaser out of the loop by chance. A second test keeps the sidestep's caution toward every other hostile, for the wolf: with a second
+hostile beside the free tile next to the quarry, it takes the other tile.
 """
 from __future__ import annotations
 
@@ -108,9 +108,11 @@ def test_a_chaser_blocked_by_a_body_beside_its_quarry_reaches_and_strikes_it(kin
     assert run.final_state.entities[QUARRY].navigation.position == QUARRY_AT
 
 
-@pytest.mark.parametrize("kind", KINDS.values(), ids=KINDS)
+@pytest.mark.parametrize("kind", [KINDS["a_wolf_after_a_person"]], ids=["a_wolf_after_a_person"])
 def test_a_second_hostile_beside_the_free_tile_is_still_stepped_round(kind):
-    """The first step from (20, 1), where the way toward the quarry is the body between. The control lacks only the second hostile."""
+    """The first step from (20, 1), where the way toward the quarry is the body between. The control lacks only the second hostile.
+
+    No guard row: with two enemies equally near, the guard turns on the other one, a decision and not a sidestep."""
     second = replace(kind.quarry, id=SECOND_HOSTILE, navigation=replace(kind.quarry.navigation, position=SECOND_AT))
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
