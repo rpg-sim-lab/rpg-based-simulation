@@ -15,7 +15,7 @@ tags: []
 A body that starves leaves its heir nothing, and goods left after a death of old age are out of reach
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -57,6 +57,19 @@ Keep the order "heir first, then corpse" in one place, so that it could be turne
 Acceptance: one real-kernel scenario with default flags, killed, starved and old age, at least two differing kinds, one heir that cannot carry it all, and a control on the old code. Total goods and coin before the death equal those after it, and each leftover can really be picked up by somebody. Move things only through the typed transfer; no second path. State hashes move; say so.
 For the plan: check whether a loot in the same tick can take goods the heir is also given, and name which phase wins.
 
+Planner additions (2026-12-25): the old-age and no-heir cases are solved by TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE. Add one limits line to docs/engine/known_limitations.md: a refused heirloom is destroyed (unreachable today: no act in the game makes an heirloom).
+
+## Design-fit verdict
+Read-only review of plan revision 2 (`9973dd406`) by `architecture-reviewer`, 2026-12-25. **First verdict: changes needed; the shape fits.**
+- High: a body that dropped unruled already has its corpse; ruled later (old age) it would get a second one with the same id, overwriting the goods on the first.
+- Medium: the resolver got only a full-bag flag, not the heir's running bag.
+- Low: test rows missing.
+Changed in revision 3 (`dec0d7e0a`): the corpse is decided in one place (a flip, unless deferred; or the deferred ruling) and an existing corpse is never written again; the resolver takes the running bag; rows added. `rpg-planner-ubuntu` read revision 3: OK, code may start.
+An estate of which nothing moves (no coin, nothing fits) counts no refusal (rpg-planner, 12-25), so the rejection table row `inherit_heir_inventory_full` is removed and a test of its own replaces it.
+
+## Run cleanup (S12)
+Run ids of this session deleted on 2026-12-25 (uncited, older than the running test pass): listed in the ticket's stored artifacts, `s12-runs-ids.txt`.
+
 ## Out of Scope
 - Giving a refused estate to a second heir (not asked).
 - Looting itself: nothing in play sends a body to loot a corpse for goods yet.
@@ -76,7 +89,7 @@ For the plan: check whether a loot in the same tick can take goods the heir is a
 - docs/mechanics/03_economic_laws.md (EXCH-02)
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH/ (investigation.md, plan.md, test_plan.md; plan only, no code)
 
 ## Related Code Areas
 - src/systems/lifecycle_systems/lifecycle.py (_apply_death, _estate_transfers, _select_default_heir)

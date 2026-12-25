@@ -218,6 +218,8 @@ entity dies (`OLD_AGE` or `COMBAT`) with `heir_entity_id is None`, a default hei
 the deceased's `SocialComponent.bonds` before the same-tick heirloom-transfer step runs.
 `resolve_lifecycle` decides who is dead; each death is then applied by `LifecycleSystem._apply_death` (called once per dead body, in this order: the death truth, the end of the body's live projects, divergence 2.226, then the heir and the estate), moved there unchanged by TCK-20261031-DEATH-CLOSES-NO-PROJECT.
 
+**The estate, for every cause of death:** the heir takes the coin and as much of each stack as it has room for; the rest stays with the body and is on its corpse. A heir that this tick leaves dead takes nothing. With no heir, everything is on the corpse. Heirlooms are a separate grant.
+
 **Candidate filter:** every `target_id` in `deceased.social.bonds` where `target_id != deceased.id`,
 `state.entities.get(target_id)` exists, AND `target.lifecycle.active is True`. This filter is
 strictly stricter than the pre-existing manual-heir-transfer path's liveness check (existence only,

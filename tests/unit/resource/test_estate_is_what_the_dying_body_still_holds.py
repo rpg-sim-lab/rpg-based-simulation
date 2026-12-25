@@ -81,22 +81,39 @@ def test_the_heir_gets_what_the_body_holds_after_the_tick(heir_id, pending, held
         assert (corpse.gold, [s.item_id for s in corpse.items if s.item_id != "raw_meat"]) == (0, [])
 
 
-def test_goods_and_coin_gained_on_the_death_tick_stay_with_the_body_when_the_heir_has_no_room():
-    """Limit, unchanged: the estate goes whole or not at all, and a body nobody could empty keeps it."""
+def test_the_heir_with_no_room_still_takes_the_coin_and_the_goods_stay_with_the_body():
     state = _state(max_slots=0, of_old_age=False)
     after = _tick(state, EntityUpdate(entity_id=DEAD, combat=KILLING_BLOW, inventory=InventoryUpdate(items_add=[stack("wood", 3)], gold_delta=7)))
-    assert _holds(after, HEIR) == (0, {})
-    assert _goods(after, DEAD) == (17, {"wood": 5, "iron_ore": 1})
+    assert _holds(after, HEIR) == (17, {})
+    assert _goods(after, DEAD) == (0, {"wood": 5, "iron_ore": 1})
 
 
 @pytest.mark.parametrize("heir_id", (4, HEIR), ids=("heir_resolves_first", "heir_resolves_last"))
-def test_an_heir_that_dies_on_the_same_tick_keeps_what_it_inherits(heir_id):
-    """Limit, unchanged: an estate moves once a tick. The dying heir passes on what was its own; what it inherits stays its own and is not lost."""
+def test_an_heir_that_dies_on_the_same_tick_takes_nothing(heir_id):
+    """The estate stays on the first body; the dying heir passes on what was its own."""
     state = _state(heir_id, heir_dies=True, gold=3, items=[stack("wood", 1)])
     after = _tick(state, MEAL)
     assert _holds(after, NEXT_HEIR) == (3, {"wood": 1})
-    assert _goods(after, heir_id) == (5, {"wood": 2, "iron_ore": 1})
+    assert _goods(after, heir_id) == (0, {})
+    assert _goods(after, DEAD) == (5, {"wood": 2, "iron_ore": 1})
     assert total_coin(after) == total_coin(state)
+
+
+def test_what_the_heir_receives_on_the_death_tick_takes_room_from_the_estate():
+    state = _state(max_slots=1, of_old_age=False)
+    after = _apply(state, StateUpdate(entity_updates={DEAD: EntityUpdate(entity_id=DEAD, combat=KILLING_BLOW),
+                                                     HEIR: EntityUpdate(entity_id=HEIR, inventory=InventoryUpdate(items_add=[stack("herb", 1)]))}))
+    assert _holds(after, HEIR) == (10, {"herb": 1})
+    assert _goods(after, DEAD) == (0, {"wood": 2, "iron_ore": 1})
+
+
+def test_an_estate_of_which_nothing_fits_is_not_counted_as_a_refusal():
+    state = _state(max_slots=0, of_old_age=False)
+    update = StateUpdate(entity_updates={DEAD: EntityUpdate(entity_id=DEAD, combat=KILLING_BLOW, inventory=InventoryUpdate(gold_delta=-10))})
+    update = _resolve_death_transfers(state, LifecycleSystem.resolve_lifecycle(state, ResourceTransactionSystem.resolve_all(state, update)))
+    assert [r.accepted for r in update.entity_updates[HEIR].intent_results] == [True] and not update.rejection_events
+    after = ApplyPath.apply_generation(state, update, next_tick=state.tick + 1)
+    assert _holds(after, HEIR) == (0, {}) and _goods(after, DEAD) == (0, {"wood": 2, "iron_ore": 1})
 
 
 def test_a_body_cannot_be_looted_on_the_tick_it_dies():
