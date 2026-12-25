@@ -53,7 +53,7 @@ def test_a_starving_wounded_subject_hit_by_a_hitter_out_of_reach_is_not_put_to_f
 
 def _assert_the_hitter_is_fled(state, merchant):
     update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
-    assert update.task is not None and update.task.work_kind == "ENTITY_MOVE"
+    assert update.task is not None and update.task.work_kind_set == "ENTITY_MOVE"
     payload = update.task.payload_set or {}
     assert payload.get("reason") == "FLEE_THREAT" and payload.get("action") != "EAT", payload
     held = update.task.held_intent_set
@@ -87,4 +87,4 @@ def test_below_the_starving_line_a_hitter_out_of_reach_is_a_near_threat_and_keep
     assert bids == {"KEEP_AWAY": pytest.approx(50.0), "CARRY_ON": pytest.approx(0.0)}, bids
     assert row["winner"] == "KEEP_AWAY"
     update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
-    assert update.task.work_kind == "ENTITY_MOVE" and _reason(update) == "KEEP_DISTANCE"
+    assert update.task.work_kind_set == "ENTITY_MOVE" and _reason(update) == "KEEP_DISTANCE"
