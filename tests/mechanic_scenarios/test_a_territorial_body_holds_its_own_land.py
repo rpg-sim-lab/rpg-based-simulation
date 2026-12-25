@@ -1,6 +1,6 @@
 """A territorial body walks rounds of its own land, comes home when it is off it, and moves home when the land stops feeding it (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND).
 
-Two kinds that differ in the size of their land: a wolf and a cave spider, each the compiled body, alone in its world. Land is data (a territory drive and a size word), so no kind is named by the rule.
+Three kinds: a wolf, a cave spider (a smaller land) and a goblin, each the compiled body, alone in its world. Land is data (a territory drive and a size word), so no kind is named by the rule.
 Regions are calm, so no terrain harms the body."""
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("scenario")]
 WORLD, SEED = "frontier_living_world", 42
 NOON = TICKS_PER_DAY // 2
 NO_LAND_PROFILE = "cautious_commoner"   # a drive profile with no territory
-KINDS = ("wolf", "spider")
+KINDS = ("wolf", "spider", "goblin")
 
 
 FED_WINDOW = 600  # two periods of the rounds, before a staged body is hungry enough to look for food

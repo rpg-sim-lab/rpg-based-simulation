@@ -28,6 +28,7 @@
     dominance: "medium"
     aggression: "medium"
     group_belonging: "medium"
+    territory: "medium"
 
 # STATE: ADDITIONAL
 - id: "disciplined_protector"
@@ -38,6 +39,17 @@
     aggression: "medium"
     social_belonging: "medium"
     fear: "low_medium"
+
+# STATE: ADDITIONAL
+- id: "warband_leader"
+  display_name: "Warband Leader"
+  drives:
+    duty: "high"
+    safety: "medium"
+    aggression: "medium"
+    social_belonging: "medium"
+    fear: "low_medium"
+    territory: "medium"
 
 # STATE: ADDITIONAL
 - id: "profit_seeker"

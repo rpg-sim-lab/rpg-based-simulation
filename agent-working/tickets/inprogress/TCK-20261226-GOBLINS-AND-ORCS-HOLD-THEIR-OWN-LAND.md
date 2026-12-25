@@ -1,0 +1,81 @@
+---
+status: active
+layer: strategy
+authority: P1
+audience: agent
+ticket_id: TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND
+phase: open
+date: 2026-12-26
+tags: [cognition, content]
+---
+
+# TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND
+
+## Title
+Goblins and orcs hold their own land
+
+## Status
+INPROGRESS
+
+## Tier
+standard
+
+## Type
+feature
+
+## Priority
+P2
+
+## Route
+R2
+
+## Estimate
+files 5; src none; layers 2
+
+## Request Summary
+The own-land rule (TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND) applies to any body with a home, a territory drive and a size word. Goblins and orcs have the home and the size word; their drive profiles name no territory.
+
+## Scope
+`opportunistic_raider` gets `territory: medium`. The orc warchief gets its own profile, `warband_leader`: the disciplined protector's drives plus `territory: medium`.
+
+## Out of Scope
+Caution (flee or strike), target choice, any change under `src/`, which profile a compiled body carries (TCK-20261007-COMPILED-ENTITIES-GET-DEFAULT-NEED-AND-DRIVE-PROFILES-WITH-VISIBLE-PROVENANCE).
+
+## Acceptance Criteria
+- Goblins, orc brutes and the orc warchief have a land; a frontier guard and a human bandit do not.
+- A goblin walks its rounds in the real kernel; the control without the drive does not.
+
+## Related Tickets
+- TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md, section 15
+
+## Related Stored Artifacts
+agent-working/stored_artifacts/TCK-20261226-GOBLINS-AND-ORCS-HOLD-THEIR-OWN-LAND/
+
+## Related Code Areas
+`data/content/living/drive_profiles.yaml`, `data/content/entities/entity_archetypes.yaml`, `src/engine/own_land.py` (read only)
+
+## Assumptions / Open Questions
+The levels are the planner's: "medium" for raiders and the warchief.
+
+## Durable state, lifecycle and clocks
+No new field. Goblins and orcs now use the own-land facts that exist: the meal tick, the ended walk records (up to about 240 per body in 30 days, TCK-20261020-TERMINAL-PROJECTS-ARE-RECORDS-WITH-NO-RETENTION-BOUND) and a moved home.
+
+## Problem
+Goblins and orcs have a home and no land: nothing keeps them around it.
+
+## Approach
+Two content rows; the rule is unchanged.
+
+## Revert Path
+Revert the merge commit.
+
+## Implementation Notes
+
+## Test Summary
+
+## Files Changed
+
+## Completion Summary
