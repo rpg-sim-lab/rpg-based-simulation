@@ -40,6 +40,8 @@ Follow-up of the calendar study (TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRE
 2. Founders, generated monsters and risen bodies start at spread ages with the matching stage.
 3. One definition of young, used by the routine boost and the life stage.
 4. The world-evolution and entity chapters of the Mechanics Bible state the values from data.
+5. The age of death varies per body (seeded, about 10 to 15% either side, the range in data).
+6. Birth spacing per species is set together with the death rate.
 
 ## Out of Scope
 The calendar itself (TCK-20261119-THE-CALENDAR-IS-DECLARED-IN-CONFIGURATION-NOT-IN-CODE). Death rates.
@@ -48,10 +50,13 @@ The calendar itself (TCK-20261119-THE-CALENDAR-IS-DECLARED-IN-CONFIGURATION-NOT-
 1. No life-stage boundary or lifespan literal in src.
 2. Two species with different values grow up at different ages in one real-kernel run, with a control.
 3. Founders of one world do not all reach a stage on the same tick.
+4. Litter mates do not die of age on one tick, and the same seed gives the same ages.
 
 ## Related Tickets
 - TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS
 - TCK-20261127-LIFE-STAGE-AGE-BOUNDARIES-MOVE-TO-DATA (same values, one set; the first step of item 1)
+- TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG
+- TCK-20260904-TEMPORAL-FANTASY-YEAR-AGING-MIGRATION (the confirmed ages the chosen direction would replace)
 - TCK-20261119-THE-CALENDAR-IS-DECLARED-IN-CONFIGURATION-NOT-IN-CODE (holds the calendar and tick tuning constants, not per-species ages)
 
 ## Related Docs
