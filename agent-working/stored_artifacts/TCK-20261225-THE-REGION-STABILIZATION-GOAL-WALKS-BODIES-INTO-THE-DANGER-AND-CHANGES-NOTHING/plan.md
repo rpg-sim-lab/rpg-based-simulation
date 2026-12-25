@@ -36,6 +36,7 @@ Evidence: `investigation.md` (main `d09cf3f55`, read, not run). Code starts afte
 - No body gets this goal. A saved body that holds it has the record ended (ABANDONED, `GOAL_RETIRED`) on its next goal pass and chooses again; the record stays in its project list. Its stored walk target is not cleared and the next choice overwrites it; a body whose next goal has no place may finish that walk once.
 - Goblins, orcs and wolves on hazardous home land are no longer pulled to its centre and held there: they roam and act more, and meetings and fights may shift.
 - It does not claim the land deaths stop (cite the ticket's table; no new measurement).
+- Under Review notes: `Watch: goblins, orcs and wolves roam and fight more, and nobody walks into a dangerous region to stabilise it. Wrong if: any body still holds a stabilise goal, or people die to them in several worlds far more than the day before.` No bracket part unless a real event type or `record:<kind>` says exactly that.
 
 ## Open points for rpg-planner
 
