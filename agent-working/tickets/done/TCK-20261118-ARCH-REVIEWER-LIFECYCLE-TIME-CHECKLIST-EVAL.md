@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-ARCH-REVIEWER-LIFECYCLE-TIME-CHECKLIST-EVAL
-phase: open
+phase: done
 date: 2026-11-18
 tags: [skills, simulation-quality, testing]
 ---
@@ -15,7 +15,18 @@ tags: [skills, simulation-quality, testing]
 Eval a concrete lifecycle and time checklist for architecture-reviewer, and adopt it only if the keep rule passes
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+It proposed an experiment on what the architecture reviewer finds about record lifetimes. Since 2026-12-17 a design-fit review reads the key and lifetime of a new durable record in the plan, before code (#1093 7800006115), and that review is where such a finding belongs now.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261118-ARCH-REVIEWER-LIFECYCLE-TIME-CHECKLIST-EVAL: close, retired
+```
 
 ## Tier
 standard
@@ -87,6 +98,8 @@ Draft checklist for arm A1 (review prompts only; no world rules). For each new o
 7. Window: for a gate, bar or scenario with a time window, can the case under test occur inside it given current durations?
 8. Layers: does a lower layer's give-up or reset reach the layer that re-chooses?
 
+Nothing was built (closed 2026-12-25).
+
 ## Label re-check, first pass (read-only, origin/main fetched 2026-11-18; planner)
 | # | Defect | What git shows | Eval consequence |
 |---|---|---|---|
@@ -124,10 +137,10 @@ Outcome so far: only defects 1 and 5 have a clean fix commit and pre-fix snapsho
 - Final positives status: usable now: 1, 5, perception (once #955's pre-fix parent is pinned). Located-by-history needed: 2, 4 (stale reason), latch. Pending or in-flight: 3, 6 (design text), corpse sink, SOLO spam. Expect 5-7 usable positives; report the real count when it runs.
 
 ## Test Summary
-(filled at close)
+No tests: records and document wording only.
 
 ## Files Changed
-(filled at close)
+This ticket.
 
 ## Completion Summary
-(filled at close)
+Closed without a build. It proposed an experiment on what the architecture reviewer finds about record lifetimes.
