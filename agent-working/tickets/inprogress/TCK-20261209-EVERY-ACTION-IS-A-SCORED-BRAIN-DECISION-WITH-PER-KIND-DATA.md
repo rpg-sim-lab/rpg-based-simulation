@@ -126,6 +126,7 @@ PR 1 (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LA
 
 - Step 2.2 bullet C2, missed at first, landed after the docs step: `recently_fought` reads the engagement hold (21 ticks), so permission and `engagement_candidates` go from 10 to 21 ticks (divergence 2.297). Its rows have not been run.
 - q518 rulings applied: the ruled rows are restated (a landed blow or a chosen fight), a cover row for a fleeing wounded body added, ch02 and ch04 lines. `test_tactical_legality_filtering` is left red: the defence order does not read line of sight. Not run.
+- Limit seen in the step 21 trace (side-attacker scene, "the report names nobody"): congestion (`resolve_blocker`) suspends the chase at tick 18, and at tick 28, adjacent with the attacker only near and no longer chosen, no strike is offered.
 
 ## Test Summary
 Result: last run 28 failed, 344 passed, 14 xfailed (out_run10, head abad368b2, red and restated files only). The restatements made after it (q505) have not been run. Before it: 35 failed, 459 passed (out_run8, head 7918d91a7, partial scope); before that 59 failed, 1430 passed, 4 skipped, 2 errors (out_run6, head 8de578204, partial scope).
