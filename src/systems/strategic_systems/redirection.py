@@ -6,11 +6,9 @@ if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate, EntityUpdate, StrategicUpdate
     from src.engine.cadence import SystemCadence
-from src.core.movement_modes import MovementMode
 from src.core.hold_mode import hold_reset_kwargs
 from src.core.strategic import ProjectStatus, ObjectiveStatus
 from src.core.updates import EntityUpdate, NavigationUpdate, StrategicUpdate, InteractionUpdate
-from src.systems.strategic_systems.town_targeting import nearest_town_tile
 
 class StrategicRedirectionSystem:
     """
@@ -116,39 +114,15 @@ class StrategicRedirectionSystem:
                         # Entity-typed objective (TCK-20261005-ENTITIES-ARRIVE-ADJACENT-TO-A-LIVE-TARGET-AND-STILL-NEVER-ATTACK):
                         # strategy names WHICH entity; the tactical pass resolves WHERE to step this tick. Writing the
                         # creation-time `target_position` snapshot here dragged the entity back to a stale point one
-                        # strategic pass after its pursuit ended. The objective still owns the direction, so the
-                        # "no other navigation update" fallbacks below stay suppressed, but no point is set.
-                        if getattr(active_obj, 'target_entity_id', None) is not None:
-                            has_nav_update = True
-                        else:
+                        # strategic pass after its pursuit ended. The objective still owns the direction, but it
+                        # names no point, so no walk target is set.
+                        if getattr(active_obj, 'target_entity_id', None) is None:
                             target_pos = getattr(active_obj, 'target_position', None)
                             if target_pos:
-                                 has_nav_update = True
                                  if entity.navigation.target != target_pos:
                                      existing_nav = ent_upd.navigation or NavigationUpdate()
                                      new_nav = replace(existing_nav, target_set=target_pos, **hold_reset_kwargs(entity, ent_upd))
                                      ent_upd = replace(ent_upd, navigation=new_nav)
                                      refined_entity_updates[e_id] = ent_upd
-            
-            # 3. Case: Return to Town (Fallback if no blockers or no leads)
-            # Only if no navigation target was set in this tick and we have items
-            if not has_nav_update:
-                has_items = len(entity.inventory.items) > 0
-                if has_items and entity.navigation.position != (0.0, 0.0):
-                    nearest = nearest_town_tile(state.town_tiles, entity.navigation.position)
-                    target_coords = nearest if nearest is not None else state.town_center
-
-                    if target_coords not in (None, entity.navigation.target):  # None: no town tile and no town, so no regroup
-                        existing_nav = ent_upd.navigation or NavigationUpdate()
-                        new_nav = replace(existing_nav, 
-                            target_set=target_coords,
-                            movement_mode_set=MovementMode.REGROUP
-                        )
-                        ent_upd = replace(ent_upd, 
-                            navigation=new_nav,
-                            interaction=InteractionUpdate(reset=True)
-                        )
-                        refined_entity_updates[e_id] = ent_upd
-                        has_nav_update = True
 
         return replace(update, entity_updates=refined_entity_updates)

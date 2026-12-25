@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM
-phase: open
+phase: done
 date: 2026-12-01
 tags: [strategy]
 ---
@@ -15,7 +15,7 @@ tags: [strategy]
 The town fallback of the strategic pass resets a gatherer that carries an item, and the gather's progress is lost
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -86,3 +86,4 @@ Revert the fix commit; no state migration.
 ## Files Changed
 
 ## Completion Summary
+Done by TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN: the fallback is removed. `tests/unit/strategic/test_intelligence_routine_blockers.py::test_a_gatherer_that_carries_an_item_keeps_its_progress_over_a_twentieth_tick` (ticks 240, 260) is red on main 859499e69's src and green with the change (job q576). It shows the strategic pass no longer resets the gather; the 88 against 44 tick saving is expected, not measured.

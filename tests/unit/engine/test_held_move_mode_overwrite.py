@@ -1,7 +1,7 @@
 """TCK-20261216-A-HELD-MOVE-WHOSE-MOVEMENT-MODE-IS-OVERWRITTEN-IS-NEVER-RE-DECIDED-OR-ENDED (divergence 2.272): an update that changes the movement mode of a body holding
 ENTITY_MOVE, and decides no task, ends the held move in the apply path. Left held, the task re-emits its old point over the new walk and the mode read by
-``tracked_move_kind`` no longer tracks, so neither the cadence wake nor the dead-target completion fires. A held move also owns the direction: the strategic
-pass's two town fallbacks stay quiet while one is held."""
+``tracked_move_kind`` no longer tracks, so neither the cadence wake nor the dead-target completion fires. A held move also owns the direction: the pass writes no walk
+of its own over one."""
 from __future__ import annotations
 
 import ast
@@ -24,7 +24,6 @@ from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.tactical_objective import _walk_to
 from src.strategy.destination_suppression import (
     reaffirm_move_update,
-    regroup_to_town_update,
 )
 from src.systems.strategic import StrategicIntelligenceSystem
 from tests.helpers.judgement import clock
@@ -68,11 +67,12 @@ def test_a_walk_written_over_a_held_pursuit_ends_it_and_the_new_walk_stands() ->
     assert after.navigation.target == NEW and after.navigation.movement_mode == MovementMode.WANDER
 
 
-def test_the_town_regroup_merged_over_the_same_ticks_re_emission_ends_it() -> None:
-    """The town walk merged with the same tick's re-emission still ends the held move."""
+def test_a_regroup_merged_over_the_same_ticks_re_emission_ends_it() -> None:
+    """A regroup walk merged with the same tick's re-emission still ends the held move."""
     body = _holding()
     emitted = reaffirm_move_update(body, OLD, 5)
-    update = regroup_to_town_update(1, emitted, NEW, purpose_of(body, None, MovementMode.REGROUP))
+    purpose = purpose_of(body, None, MovementMode.REGROUP)
+    update = replace(emitted, navigation=replace(emitted.navigation, target_set=NEW, movement_mode_set=MovementMode.REGROUP, target_purpose_set=purpose, target_gated_set=True))
     after = ApplyPath._apply_entity_update(body, update)
     assert _ended(after)
     assert after.navigation.target == NEW and after.navigation.movement_mode == MovementMode.REGROUP
@@ -129,24 +129,12 @@ def _regroups(update: Optional[EntityUpdate]) -> bool:
 
 
 @pytest.mark.parametrize("slow", [False, True])
-def test_a_held_move_keeps_both_town_fallbacks_quiet_and_an_idle_body_still_walks_home(slow: bool) -> None:
-    """Fast and slow town fallbacks both yield to a held move."""
+def test_no_town_walk_is_written_for_a_carrier_that_is_held_or_idle(slow: bool) -> None:
+    """Neither path of the strategic pass writes a town walk."""
     held = _holding(items=True)
     assert not _regroups(_pass(held, StateUpdate(), slow=slow))
     idle = replace(held, task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
-    assert _regroups(_pass(idle, StateUpdate(), slow=slow))
-
-
-@pytest.mark.parametrize("slow", [False, True])
-def test_the_fallback_follows_the_task_the_tick_is_about_to_apply(slow: bool) -> None:
-    """A move this tick ends frees the direction; a move this tick starts takes it."""
-    held = _holding(items=True)
-    end = MovementCandidateSelector.tracked_move_completion_update(held)
-    ending = _pass(held, StateUpdate(entity_updates={1: end}), slow=slow)
-    assert _regroups(ending)
-    idle = replace(held, task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
-    start = EntityUpdate(entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"target_position": NEW, "reason": "KEEP_WALKING"}))
-    assert not _regroups(_pass(idle, StateUpdate(entity_updates={1: start}), slow=slow))
+    assert not _regroups(_pass(idle, StateUpdate(), slow=slow))
 
 
 def test_no_apply_route_skips_the_rule() -> None:

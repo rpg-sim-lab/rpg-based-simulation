@@ -11,7 +11,6 @@ from typing import Dict, FrozenSet, Iterable, Optional, Tuple
 
 from src.content.navigation_experience_settings import navigation_experience_settings
 from src.core.giveup_records import GiveUpRecord, near_anchor
-from src.core.movement_modes import MovementMode
 from src.core.navigation_experience import (
     NavExperienceStatus,
     NavigationExperience,
@@ -22,7 +21,6 @@ from src.core.state import EntityState
 from src.core.strategic import BlockerState
 from src.core.updates import (
     EntityUpdate,
-    InteractionUpdate,
     NavigationUpdate,
     TaskUpdate,
 )
@@ -167,15 +165,6 @@ def propose_target(entity: EntityState, pos: Tuple[float, float], tick: int, pur
     D2: flight tries its next candidate, a combat positioning branch does not fire, stalemate-break holds, an objective idles typed, the strategic bridge tries its next alternative, the executor ends
     the task). ``staged`` is passed by the fused strategic pass only. Pure: reads, never writes."""
     return pos if destination_suppressed(entity, pos, tick, purpose, staged) is None else None
-
-
-def regroup_to_town_update(entity_id: int, staged: Optional[EntityUpdate], town_target: Tuple[float, float], purpose: TargetPurpose) -> EntityUpdate:
-    """The update that walks a subject carrying items to the town tile (movement mode REGROUP, interaction reset), built on its staged update when it has one (the fused strategic pass's two town
-    fallbacks, the fast path and the bridge, share it; the caller keeps the guards: `destination_open` and target != town_target). ``purpose`` is the caller's bound `purpose_of(...)` name, the same one it
-    passed to the gate; the target is stored with it and as gated. Plain builder: reads nothing, writes nothing."""
-    if staged is None:
-        return EntityUpdate(entity_id=entity_id, navigation=NavigationUpdate(target_set=town_target, movement_mode_set=MovementMode.REGROUP, target_purpose_set=purpose, target_gated_set=True), interaction=InteractionUpdate(reset=True))
-    return replace(staged, navigation=replace(staged.navigation or NavigationUpdate(), target_set=town_target, movement_mode_set=MovementMode.REGROUP, target_purpose_set=purpose, target_gated_set=True), interaction=InteractionUpdate(reset=True))
 
 
 def reaffirm_move_update(subject: EntityState, target: Tuple[float, float], tick: int) -> EntityUpdate:
