@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from src.core.builders import V2EntityBuilder
+from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.skills import SKILL_REGISTRY, SkillKind, active_skill
 from src.core.state import AuthoritativeState

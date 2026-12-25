@@ -22,7 +22,6 @@ Terrain Cost, Target Stickiness, Skill Scaling, and Attribute Caps.
 import pytest
 from dataclasses import replace
 from src.engine.combat import CombatResolutionSystem
-from src.core.builders import V2EntityBuilder
 from src.core.state import (
     EntityState, AuthoritativeState, StaminaComponent, WoundState, ScarState,
     CombatComponent, NavigationComponent, InventoryComponent, AttributeComponent,
