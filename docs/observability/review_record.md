@@ -21,6 +21,12 @@ Replay chunks cannot feed it: the kernel emits nothing while the governor is in 
 - One record per kernel: two kernels in one process write two files. It closes at kernel shutdown, or at the size cap.
 - Settings in `config/simulation_quality/review_record.yaml`: `keyframe_every_ticks` (100) and `size_cap_mb` (200), positive integers. A missing or invalid file, or a run with no folder, raises when the kernel is built, before tick 0.
 
+## Reading it from the server
+
+One read-only route hands out the file from a byte offset, during the run or after it (`docs/engine/contracts/api_protocol_contract.md`, REST). It opens the
+run folder and the file without following links, takes the size once and reads only inside it. It serves the first record of a run folder, not
+`review_record_2.jsonl`. It does not touch the recorder or the engine; on an unpinned live server its CPU time counts into tick time, as the record's own does.
+
 ## Rows
 
 JSON lines with sorted keys. Every row has `seq` (0, 1, 2, ... with no gap when nothing was lost) and `t` (the tick). Within a tick: body rows, then marks, then the tick row (or a key row on a key tick).
