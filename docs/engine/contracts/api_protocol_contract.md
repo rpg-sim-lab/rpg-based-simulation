@@ -36,8 +36,7 @@ This document defines the supported network and system interfaces for the engine
       `ENABLE_PUSH_EVENT_SHAPERS_PHASE2` is ON, neither the shaper nor the extractor's rollback emits births or mortality removals, so the
       chronicle has none (deaths in place and trades still come); a trade carries only bought or sold, not the shop, item or price; a living
       body removed with a `demographic_mortality` event gets a death row with that event's cause (`unknown` when it names none) but is not
-      counted in `total_deaths`; an old-age death leaves `combat.alive` true (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE), so it
-      gets no row and no count, or a row and count later under another cause if the body is seen dead afterwards.
+      counted in `total_deaths`.
     - `GET /api/v1/stats` `total_deaths`: each body counted once, when first seen dead (a corpse stays in the state), and only then: a later
       removal of a counted body is not counted again, and a body removed without being seen dead (a living body, or one killed and removed
       in the same tick) is never counted. Nothing in `src` fills `entities_remove` today, so no run removes a body yet.

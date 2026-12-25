@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A day chronicle lists deaths, kills, births and trades with their causes
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -74,7 +74,7 @@ Child 3 of TCK-20261224-EPIC-WATCHING-THE-WORLD-LIVE-MAP-BODY-INSPECTOR-AND-CHRO
 - docs/core/state.md
 
 ## Related Stored Artifacts
-None.
+`agent-working/stored_artifacts/TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES/`
 
 ## Related Code Areas
 src/observability/live/, src/api/ (presenter, route, engine_manager, server), frontend/src/components/EventLog.tsx, Sidebar.tsx
@@ -132,3 +132,5 @@ Result: 46 passed in the three chronicle files; 339 passed in tests/unit/api + t
 - agent-working/staging_artifacts/TCK-20261224-A-DAY-CHRONICLE-LISTS-DEATHS-KILLS-BIRTHS-AND-TRADES-WITH-CAUSES/plan.md (review fixes section; total_deaths text corrected)
 
 ## Completion Summary
+
+Merged as #1310. Criteria 1, 2, 3, 6 and 7 rechecked on main on 2026-12-25 (46 passed); 4 and the panel part moved to the held panels ticket. The old-age limit of review fix 6 is removed by TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE.

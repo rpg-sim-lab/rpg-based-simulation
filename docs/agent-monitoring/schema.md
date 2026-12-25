@@ -726,17 +726,25 @@ sweeps the main checkout's file like the other append-only kinds (above).
 
 ## `precompact` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.precompact.jsonl`)
 
-One row per compaction of a seat with a compaction window: `testing-planner`, `testing-implementer` (#1093 7982978801),
+Two rows per automatic compaction of a seat with a compaction window, one per note check: `testing-planner`, `testing-implementer` (#1093 7982978801),
 `rpg-implementer-ubuntu`, `rpg-implementer-ubuntu-2` and `rpg-implementer-ubuntu-3` (#1093 7999264225),
 `rpg-implementer`, `rpg-implementer-2`, `rpg-implementer-3` and `testing-implementer-2` (#1093 8025884441),
 `rpg-planner` (#1093 8027212283), `rpg-planner-ubuntu` (#1093 8027965051),
 `rpg-designer` (#1093 8028960831), `agent-working-planner-u24`, `agent-working-implementer-u24`,
 `agent-working-implementer-u24-2` and `lead-planner-u24` (#1093 8052442722), `codebase-planner`, `codebase-implementer`,
 `agent-working-planner`, `platform-planner` and `lead-planner` (#1093 8053256420); built as a pilot, `TCK-20261217-CONTEXT-PILOT-NOTE-WARNING-AND-COMPACTION-FOR-TESTING-SEATS`),
-written by `tools/sessions/seat_notes.py::precompact_text()`. Fields: `ts`, `session_id`, `seat`, `trigger`, `state`
-(`current`, `stale`, `missing`, or `unknown` when the check failed), `reasons`. No message content. The check runs when the
-summary is precomputed, 5 to 34 minutes before the compaction in the pilot (fix:
-`TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION`); the `PreCompact` hook is in `.claude/settings.json`. Folded and swept like the other append-only kinds.
+written by `tools/sessions/seat_notes.py`. Fields: `ts`, `session_id`, `seat`, `check`, `state` (`current`, `stale`,
+`missing`, or `unknown` when the check failed), `reasons`; a `before` row also has `trigger`. No message content.
+
+- `check: before` is written by the `PreCompact` hook, when the summary is precomputed: 0.5 to about 150 minutes before the
+  compaction in 92 compactions on u24 up to 2026-12-25. A row without `check` is an older `before` row.
+- `check: after` is written by the role's `SessionStart` hook right after the compaction
+  (`TCK-20261223-SEAT-NOTE-CHECK-RUNS-AGAIN-AT-THE-COMPACTION`). To pair it, take the newest `before` row of the same
+  `session_id` that is earlier. A manual `/compact` has only an `after` row.
+
+`current` has two limits. The check reads the last 8 MiB of the transcript, so it can mean "no dispatch found in the part
+read": the newest dispatch was further back in 8 of the 23 compactions that had one. It also sees only commits made in the
+worktree the session runs in, not those a seat makes in another worktree. Folded and swept like the other append-only kinds.
 
 ## `gate_verdicts` (`agent-working/agent-monitoring/data/YYYY-Www/<identifier>.gate_verdicts.jsonl`)
 

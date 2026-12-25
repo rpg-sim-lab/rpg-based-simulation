@@ -570,7 +570,9 @@
       "starting_gold": 1000.0
     }
   },
-  "region_ownership": {},
+  "region_ownership": {
+    "hometown": 2
+  },
   "legacy_factions": {
     "wild_beast_pack": 1,
     "town_council": 2,
