@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P2
 audience: agent
 ticket_id: TCK-20261222-THE-BEHAVIOUR-KIT-CELLS-STAGE-REPORTS-NO-TICK-TIME-MEDIANS
-phase: open
+phase: done
 date: 2026-12-22
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The behaviour kit cells stage reports no tick-time medians
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -74,5 +74,24 @@ Revert the PR.
 
 ## Implementation Notes
 ## Test Summary
+None: closed without implementation.
+
 ## Files Changed
+none — decision-only
+
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+It adds measurements to the per-PR behaviour kit, which one scenario per PR replaces (#1093 8024911069 a).
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261222-THE-BEHAVIOUR-KIT-CELLS-STAGE-REPORTS-NO-TICK-TIME-MEDIANS: close, retired
+```
