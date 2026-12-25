@@ -97,6 +97,15 @@ def _stock_now(building: Any, item_id: str, building_pending: Optional[Dict[int,
     return int(have)
 
 
+def _storage_now(state: Any, storage_id: int, home_storage_pending: Optional[Dict[int, InventoryUpdate]]) -> InventoryComponent:
+    """A home storage as this tick stands so far (start-of-tick goods plus what accepted transfers already put in or took out): both the withdrawal's
+    stock check and the deposit's room check read it."""
+    from src.core.state import InventoryComponent
+    storage = state.home_storage.get(storage_id) or InventoryComponent(max_slots=32, max_weight=200.0)
+    staged = _pending(home_storage_pending, storage_id)
+    return storage if staged is None else InventoryService.apply_update(storage, staged)
+
+
 def _shifts_done_now(building: Any, building_pending: Optional[Dict[int, Any]]) -> int:
     """Maintenance shifts counted this period as this tick stands so far (a staged period reset first, then the staged shifts)."""
     staged = _pending(building_pending, building.id)
@@ -384,7 +393,8 @@ class ResourceTransactionResolver:
         reservations: Optional[Dict[tuple[str, str|int], int]] = None,
         treasury_pending: Optional[Dict[str, float]] = None,
         building_pending: Optional[Dict[int, Any]] = None,
-        entity_pending: Optional[Dict[int, Any]] = None
+        entity_pending: Optional[Dict[int, Any]] = None,
+        home_storage_pending: Optional[Dict[int, InventoryUpdate]] = None
     ) -> TransactionResult:
         """
         Validates an intent and produces the necessary updates.
@@ -553,10 +563,7 @@ class ResourceTransactionResolver:
         elif intent.source_kind == "HOME_STORAGE":
              # Transfer between Entity and their private storage
              storage_id = entity.id
-             storage = state.home_storage.get(storage_id)
-             if not storage:
-                  from src.core.state import InventoryComponent
-                  storage = InventoryComponent(max_slots=32, max_weight=200.0)
+             storage = _storage_now(state, storage_id, home_storage_pending)
              
              # Validation: If Entity is Gaining (Withdraw), Storage must have items
              for item in intent.items_add:

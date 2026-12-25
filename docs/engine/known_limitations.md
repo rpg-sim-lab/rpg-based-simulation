@@ -100,7 +100,6 @@ error message and instructions for updating the baseline.
 Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
 (TCK-20260627-P0A-ADVENTURE-FLAG).
 
-- **Goods Received And Given Away On One Tick Are Doubled Or Lost**: the apply step takes goods out before it puts goods in, so a removal of goods that arrive on the same tick finds nothing and they are doubled; the copy then takes room, and a later receipt that no longer fits is lost. No act in the game does this today; an act that gives away goods the body did not hold when the tick began would. Ticket: `TCK-20261224-GOODS-A-BODY-RECEIVES-AND-GIVES-AWAY-ON-ONE-TICK-ARE-DOUBLED`.
 - **A Refused Heirloom Is Destroyed**: the heirloom grant takes the chest path, which ignores a full bag (unreachable today: no act in the game makes an heirloom) (TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH).
 - **A Death On The Tick Of Old Age Is Recorded As Old Age**: a body that reaches its maximum age on the same tick as a `DEFEAT`, a hazard or a starvation death is recorded `OLD_AGE`, because only `KILL` overrides it (ch01 wants the first sufficient cause). TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE.
 - **A Paid Information Purchase Charges Nobody**: its source is a provider's body, not a building, so the service has no payee and debits nothing (divergence 2.217); the ledger row TOWN-182 still reads `verified`. Post-M1: `TCK-20261130-A-PAID-INFORMATION-PURCHASE-CHARGES-NOBODY-BECAUSE-ITS-SOURCE-IS-A-BODY-NOT-A-BUILDING`.

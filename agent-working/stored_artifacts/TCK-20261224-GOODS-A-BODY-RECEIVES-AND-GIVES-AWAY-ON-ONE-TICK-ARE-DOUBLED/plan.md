@@ -22,3 +22,6 @@ Checked against the running bag or stock: sale (`_shop_sell_result`, also the pr
 **Not fully: `HOME_STORAGE` withdrawal** (`conservation.py`) checks the storage as the tick began and ignores what was already staged, so two withdrawals on one tick can both be accepted for one stock. The goods are doubled today, with or without this fix. Nothing in the game calls the withdrawal. Code waits for the planner's ruling.
 
 No new state or seam, no design-fit. No state hash or pin is expected to move (only an update whose removal the start bag cannot cover changes). Code after the goods branch is in main.
+
+## The storage as the tick stands (planner ruling, 2026-12-25)
+One running view of a home storage serves both the withdrawal's stock check and the deposit's room check. Rows: two withdrawals; two deposits of which only one fits; a deposit then a withdrawal on one tick. Each has a two-tick control. `repair.py` stays a named known limit.
