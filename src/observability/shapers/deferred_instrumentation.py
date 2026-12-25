@@ -30,11 +30,11 @@ class DeferredInstrumentationShaper:
     reproduces a real, pre-existing quirk in the old extractor rather than silently fixing it**:
     `event_extractor.py`'s own HP-alive check reads `getattr(entity, "hp", None)` — but
     `EntityState` has no top-level `hp` attribute (only `entity.combat.hp`), so that check is
-    dead code, always `True`, for every entity. In practice this doesn't cause wrong behavior
-    (dead entities are removed from `entities`/`entities_remove` entirely, not just HP-zeroed),
-    but this shaper reproduces the *actual* behavior (entity presence + faction match only, no HP
-    check) rather than the *documented intent* (HP-alive check) — fixing the dead code is out of
-    this migration ticket's scope.
+    dead code, always `True`, for every entity. Dead bodies stay in `state.entities` and there is no
+    alive check here; `faction_extinct` cannot report a faction whose members all died, see
+    TCK-20261225-A-FACTION-WHOSE-LAST-MEMBER-DIES-IS-REPORTED-EXTINCT. This shaper reproduces the
+    *actual* behavior (entity presence + faction match only, no HP check) rather than the *documented
+    intent* (HP-alive check) — fixing it is out of this migration ticket's scope.
     """
 
     def shape(
