@@ -130,9 +130,7 @@ PR 1 (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LA
 - Limit seen in the step 21 trace (side-attacker scene, "the report names nobody"): congestion (`resolve_blocker`) suspends the chase at tick 18, and at tick 28, adjacent with the attacker only near and no longer chosen, no strike is offered.
 
 ## Test Summary
-Result: last run 28 failed, 344 passed, 14 xfailed (out_run10, head abad368b2, red and restated files only). The restatements made after it (q505) have not been run. Before it: 35 failed, 459 passed (out_run8, head 7918d91a7, partial scope); before that 59 failed, 1430 passed, 4 skipped, 2 errors (out_run6, head 8de578204, partial scope).
-
-All runs are partial and older than the branch head. No full result exists for steps 2.4 onward. The reds are not claimed fixed. Cost, last read in out_cost5, is over the 2 percent line against main in both scenes (town +53.8%, walled +167.5%), before later changes.
+Result: partial runs only, none of the whole suite, none at the branch head. Short run q678 (`out_pr2_short1`, head c7870c9fe): 226 passed, 1 failed, 4 xfailed; no new mypy error; import contracts 17 kept, 0 broken; code health OK. The failure was the timid-pair control in tests/mechanic_scenarios/test_combat_engage_objective_kind_through_kernel.py. Probe q680 (`out_pr2_probe_gov1`, head bb07d6b01) showed it the same under a pinned and a real governor, with the striking body cornered at the world's edge. The control was restated after that and has not been run.
 
 ## Files Changed
 - docs/mechanics/02_combat_laws.md, docs/mechanics/04_strategic_cognition.md, docs/engine/contracts/tactical_contract.md, docs/engine/kernel.md, docs/guidelines/intentional_divergences.md
@@ -260,4 +258,4 @@ All runs are partial and older than the branch head. No full result exists for s
 - tests/unit/tactical/test_target_stickiness.py
 
 ## Completion Summary
-Not complete. PR 2 steps 2.3 to 2.6 are implemented locally. Steps 2.7 and 2.8, the flight-leg wake, the parity and design-note docs and a green test run remain.
+Not complete; this ticket stays in progress after PR 2 (slice 1). Remaining: the final scan (step 2.8), the parity rows (at the milestone), and a run at the final head. The acceptance criteria are not yet ticked.
