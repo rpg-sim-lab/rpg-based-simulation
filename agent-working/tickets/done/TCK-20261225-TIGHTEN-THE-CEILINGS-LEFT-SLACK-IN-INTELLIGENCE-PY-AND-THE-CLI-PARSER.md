@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-TIGHTEN-THE-CEILINGS-LEFT-SLACK-IN-INTELLIGENCE-PY-AND-THE-CLI-PARSER
-phase: open
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Tighten the code-health ceilings left slack in intelligence.py and the CLI parser, now that #1327 and #1328 have merged
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -56,7 +56,7 @@ files 1; src 0; layers 1
 - docs/guidelines/python_code_standard.md
 
 ## Related Stored Artifacts
-None.
+`agent-working/stored_artifacts/TCK-20261225-TIGHTEN-THE-CEILINGS-LEFT-SLACK-IN-INTELLIGENCE-PY-AND-THE-CLI-PARSER/`
 
 ## Related Code Areas
 - codebase/baselines/code_health_exceptions.jsonl
@@ -68,7 +68,7 @@ None.
 No simulation state. code_health_exceptions.jsonl is written only by `codebase.health`.
 
 ## Problem
-Rows in codebase/baselines/code_health_exceptions.jsonl sit above the measured code after #1327, #1328 and later merges.
+N/A: a baseline slack chore, no code defect. Rows in codebase/baselines/code_health_exceptions.jsonl sit above the measured code after #1327, #1328 and later merges.
 
 ## Approach
 Re-run `tighten` on current main, keep main's rows for files under open RPG work, and check the open `src/` PRs against the result before the push. The method and its traps are in the Implementation Notes of the related ticket.
@@ -77,9 +77,13 @@ Re-run `tighten` on current main, keep main's rows for files under open RPG work
 Revert the commit; the earlier ceilings come back.
 
 ## Implementation Notes
+Held rows are all in `src/core/inventory.py` (7); the other seven held files had no slack. #1353 conflicts with main and with this head alike, on one ticket file only.
 
 ## Test Summary
+`codebase.health check` on the committed tree: OK. The 2 new and 2 worse findings are report-only duplicate blocks; the 1 improved and 6 gone rows are the held ones. Scratch merges of #1359, #1358 (79017aa39), #1357, #1356, #1353 and #1352 pass `check`. Tools: complexipy 8.3.0, ruff 0.17.8, ast-grep-cli 0.51.4. No pytest run: no code changed.
 
 ## Files Changed
+`codebase/baselines/code_health_exceptions.jsonl`
 
 ## Completion Summary
+19 rows lowered, 3 removed, none raised or added.
