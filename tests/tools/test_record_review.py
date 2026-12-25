@@ -170,12 +170,10 @@ def test_phase_status_counts_review_once_with_a_post_review_and_is_unchanged_wit
     assert generate_retro.compute_retro_metrics(runs, drop_superseded_events(base)) == generate_retro.compute_retro_metrics(runs, base)
 
 
-def test_loader_applies_the_overlay_on_the_direct_read_path(tmp_path, monkeypatch):
+def test_loader_applies_the_overlay(tmp_path, monkeypatch):
     _write(tmp_path, [_run()], _standard_events() + [_event(5, "Review", "ok", supersedes=2)])
-    monkeypatch.setattr(generate_retro, "DEFAULT_DB_PATH", tmp_path / "missing" / "no.db")
     monkeypatch.setattr(generate_retro, "RUNS_FILE", tmp_path)
     monkeypatch.setattr(generate_retro, "EVENTS_FILE", tmp_path)
-    monkeypatch.setattr(generate_retro, "_index_is_stale", lambda *_: False)
     _, events = generate_retro._load_runs_and_events()
     assert [(e["seq"], e["status"]) for e in events if e["phase"] == "Review"] == [(5, "ok")]
 

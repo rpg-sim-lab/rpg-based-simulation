@@ -15,6 +15,7 @@ Rules (each has a named `rule` id on its finding):
   launch-contradiction     a role launched from the main checkout (no lease) that also names a worktree, writes as a
                            worktree's writer, or is an implementer
   bad-field                function / seat_status / max_sessions is outside its allowed values
+  model-missing            a function that a role has has no `function_models` entry, so its launch would name no model
   authority-*              the authority file is not marked governing, names an unknown role, or lacks a
                            default for a function
   stale-citation           the manifest cites a ticket id that no ticket file carries
@@ -103,6 +104,11 @@ def _check_fields(roster: Roster) -> list[Finding]:
         if r.seat_status == "unstaffed" and not r.interim_holder:
             out.append(Finding("bad-field", r.role, "an unstaffed seat must name its interim_holder"))
     return out
+
+
+def _check_models(roster: Roster) -> list[Finding]:
+    missing = {r.function for r in roster.roles if r.function in FUNCTIONS and not r.model}
+    return [Finding("model-missing", f, "no function_models entry") for f in sorted(missing)]
 
 
 def _check_names(roster: Roster) -> list[Finding]:
@@ -260,6 +266,7 @@ def validate(root: Path = REPO_ROOT) -> list[Finding]:
     authority = load_authority(root)
     return (
         _check_fields(roster)
+        + _check_models(roster)
         + _check_names(roster)
         + _check_references(roster)
         + _check_handover(roster)

@@ -39,8 +39,6 @@ pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("unit
 TOWN = (50.0, 50.0)
 OFF_CADENCE = SystemCadence(strategic_intelligence=1000, concern_evaluation=1000)
 DUE_CADENCE = SystemCadence(strategic_intelligence=1000, concern_evaluation=1)
-
-# The sentinel row (5) is owned by rpg-planner's filing; it is on main once the owner merges #851.
 DEFECT_A = "TCK-20261109-THE-FAST-STRATEGIC-PATH-SENDS-AN-ENTITY-TARGET-PURSUER-HOME-WITH-ITS-ITEMS"
 
 

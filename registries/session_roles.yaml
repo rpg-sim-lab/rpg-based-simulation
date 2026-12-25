@@ -5,6 +5,13 @@
 # Liveness and the current holder are runtime state (derivable); nothing here stores them.
 version: 1
 
+# The model alias each function's sessions start on (owner rule, #1093 8056112941): `launch.py` passes it as `--model`.
+# An alias follows "or newer" without an edit per release; a full model name would not.
+function_models:
+  designer: opus
+  planner: opus
+  implementer: sonnet
+
 # Domain defaults: a role inherits owns / owns_not / routes from its domain unless it overrides
 # them in its own entry (every override is counted in the complexity report).
 domains:

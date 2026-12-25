@@ -11,7 +11,6 @@ Usage:
 import argparse
 import json
 import re
-import sqlite3
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -57,7 +56,7 @@ from retrieval_cache import (  # noqa: E402
 _REPO_ROOT_STR = str(Path(__file__).resolve().parents[2])
 if _REPO_ROOT_STR not in sys.path:
     sys.path.append(_REPO_ROOT_STR)
-from tools.agent_working_paths import AGENT_MONITORING, AGENT_MONITORING_INDEX, PARITY_INDEX, TICKETS, posix  # noqa: E402
+from tools.agent_working_paths import AGENT_MONITORING, PARITY_INDEX, TICKETS, posix  # noqa: E402
 
 # Repo root — two levels above tools/agent-monitoring/, matching this file's actual depth.
 # Anchored (not cwd-relative) so every constant below resolves to THIS checkout's own data
@@ -72,7 +71,6 @@ _DEFAULT_SKILLS_DIR = _DEFAULT_TICKETS_ROOT / ".claude" / "skills"
 RUNS_FILE = _REPO_ROOT / AGENT_MONITORING / "data"
 EVENTS_FILE = _REPO_ROOT / AGENT_MONITORING / "data"
 RETRO_DIR = _REPO_ROOT / AGENT_MONITORING / "retro"
-DEFAULT_DB_PATH = _REPO_ROOT / AGENT_MONITORING_INDEX / "monitoring.db"
 DEFAULT_TOOLS_FILE = _REPO_ROOT / AGENT_MONITORING / "data"
 
 
@@ -88,74 +86,15 @@ def _load_source(path, source):
     return load_jsonl(path)
 
 
-def _source_mtime(path, source_name):
-    """Newest relevant mtime for one source: max mtime across
-    agent-working/agent-monitoring/data/*/<source_name>.jsonl AND the per-identifier-shaped
-    agent-working/agent-monitoring/data/*/*.<source_name>.jsonl, via the shared
-    `monitoring_shard_paths.shard_paths()` resolver (TCK-20260926-MONITORING-READ-PATH-
-    CONSOLIDATION) if path is the data-dir root (a directory), else the literal file's own mtime
-    if it exists, else None."""
-    if path.is_dir():
-        matched_paths = read_paths(path, source_name)
-        mtimes = [f.stat().st_mtime for f in matched_paths]
-        return max(mtimes) if mtimes else None
-    if path.exists():
-        return path.stat().st_mtime
-    return None
-
-
-def _index_is_stale(db_path):
-    """True if db_path is missing, or any source JSONL (runs/events/tools) has a newer mtime
-    than the index — the index is a point-in-time snapshot (TCK-20260713-MONITORING-SQLITE-INDEX),
-    so any write to a source file after the index was last built makes it stale, not just absent.
-    """
-    if not db_path.exists():
-        return True
-    db_mtime = db_path.stat().st_mtime
-    for path, source_name in ((RUNS_FILE, "runs"), (EVENTS_FILE, "events"), (DEFAULT_TOOLS_FILE, "tools")):
-        mtime = _source_mtime(path, source_name)
-        if mtime is not None and mtime > db_mtime:
-            return True
-    return False
-
-
 def _load_runs_and_events():
-    """Return (all_runs, all_events) sourced from the derived SQLite index when available,
-    (re)building it on demand if missing OR stale (TCK-20260811-AGENT-MONITORING-INDEX-SILENT-
-    STALENESS — a present-but-outdated index previously read silently, under-reporting retro
-    numbers with no warning). The index must never become a hard gating dependency for a retro
-    report (unlike query.py/validate.py's open_index(), which sys.exit(1)s) — any failure along
-    this path (missing/stale index, on-demand build failure) degrades to the original direct
-    load_jsonl(RUNS_FILE)/load_jsonl(EVENTS_FILE) scan rather than raising.
+    """Return (all_runs, all_events), read straight from the runs and events shards.
+
+    No index is built or read (TCK-20261225-MONITORING-CHECKS-READ-THE-ROWS-WITHOUT-BUILDING-A-239-MB-INDEX): the
+    derived SQLite index is mostly the tools table, which this function never needs, and building it cost each
+    worktree 239 MB to read two small tables. `query.py`, `validate.py` and `make agent-monitoring-index` still build
+    it on request.
     """
-    try:
-        if _index_is_stale(DEFAULT_DB_PATH):
-            import build_index
-            from types import SimpleNamespace
-
-            build_index.build(
-                SimpleNamespace(
-                    runs_file=str(RUNS_FILE),
-                    events_file=str(EVENTS_FILE),
-                    tools_file=str(DEFAULT_TOOLS_FILE),
-                    db_path=str(DEFAULT_DB_PATH),
-                )
-            )
-
-        conn = sqlite3.connect(str(DEFAULT_DB_PATH))
-        try:
-            runs = [json.loads(row[0]) for row in conn.execute("SELECT raw_json FROM runs ORDER BY id")]
-            events = [json.loads(row[0]) for row in conn.execute("SELECT raw_json FROM events ORDER BY id")]
-        finally:
-            conn.close()
-        return runs, drop_superseded_events(events)
-    except Exception as exc:
-        print(
-            f"WARNING: agent-monitoring index unavailable ({exc}); falling back to direct JSONL "
-            f"scan of {RUNS_FILE}/{EVENTS_FILE}",
-            file=sys.stderr,
-        )
-        return _load_source(RUNS_FILE, "runs"), drop_superseded_events(_load_source(EVENTS_FILE, "events"))
+    return _load_source(RUNS_FILE, "runs"), drop_superseded_events(_load_source(EVENTS_FILE, "events"))
 
 
 def iso_week(ts_str):
