@@ -505,6 +505,8 @@ mechanisms:
     state: done
     implemented_by:
       - src/engine/interaction.py::InteractionSystem
+      # 2026-12-25, TCK-20261224-AN-ITEM-A-BODY-CANNOT-CARRY-HIDES-EVERYTHING-ELSE-ON-ITS-TILE: which thing on a tile the channel takes.
+      - src/engine/tile_offer.py::first_takeable
     verified:
       instrument: code_trace
       verdict: observed

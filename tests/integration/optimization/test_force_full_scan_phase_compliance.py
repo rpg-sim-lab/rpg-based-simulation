@@ -38,7 +38,7 @@ def test_interaction_phase_force_full_scan_processes_entity_with_empty_dirty_set
               .build())
     state = replace(state, entities={1: entity})
     
-    node = ResourceNodeState(id=10, position=(5.0, 5.0), kind="WOOD", yields_item="wood_log", remaining_charges=10, max_charges=10, required_ticks=5)
+    node = ResourceNodeState(id=10, position=(5.0, 5.0), kind="WOOD", yields_item="wood", remaining_charges=10, max_charges=10, required_ticks=5)
     state = replace(state, resource_nodes={10: node})
     
     update = StateUpdate(force_full_scan=True, dirty_set=DirtySet(), entity_updates={})
