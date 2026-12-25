@@ -119,9 +119,16 @@ Content declares each body's yields and each item's quantity by size; the one de
 Revert the commit.
 
 ## Implementation Notes
+- Bodies declare `yields`, a species `yields` replaces them, each item sizes itself (`quantity_by_size`) and says that it rots (`rots_with_corpse`). `carcass.body_yield` sits next to `body_meat` in the one death step. A content check (CAT-YIELD-001) refuses a yield that cannot work.
+- At decay or rising those stacks leave the world with a `RESOURCE_DECAYED` record. A body's own yield goes on its corpse only, never to its heir. Hide or bone a body had picked up is an ordinary stack: the heir takes it as far as there is room, and what stays on the corpse rots with it.
+- Design review: `agent-working/stored_artifacts/TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE/design_fit_review.md` (FIT).
+- Rows for the milestone update, not edited: divergences and parity rows on corpse contents.
 
 ## Test Summary
+- Kernel scenario `tests/mechanic_scenarios/test_a_dead_body_leaves_resources_of_what_it_is_made_of.py` (five kinds starve, one is struck down; control with the yields off; a looter's share does not rot).
+- Unit: `tests/unit/content/test_body_yields.py` (the species table against the approved numbers, the load check, rising, no kind name in the logic).
 
 ## Files Changed
+src/content/{schema,validator}.py, src/core/items.py, src/engine/{carcass,apply_plan,corpse_goods,world_dynamics,risen,economy}.py, src/domains/world_emergence/schema.py, data items, body models and species, docs/mechanics ch03 3.3 and ch05, the two tests above.
 
 ## Completion Summary
