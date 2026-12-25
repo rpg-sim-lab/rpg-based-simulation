@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+from tools.rpg_measure.replay_reader import replay_incomplete
 from tools.test_architecture.rpg_gate_baseline import load_config
 from tools.test_architecture.rpg_gate_harness import RUNS_DIR
 from tools.test_architecture.slow_regression_report import BOT_LOGIN, GhClient, TrackerError
@@ -44,15 +45,12 @@ DIGEST_RE = re.compile(r"<!-- rpg-gate-cognition-digest ([0-9a-f]{64}) -->")
 
 
 def replay_problem(run_dir: Path) -> Optional[str]:
-    """Why this run's replay cannot be measured, or None. A dropped event makes every number suspect."""
+    """Why this run's replay cannot be measured, or None. A lost record makes every number suspect."""
     try:
         manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
-        status, dropped = manifest["status"], manifest["metrics"]["dropped_events"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError):
         return "no readable replay manifest"
-    if status != "COMPLETED":
-        return f"the replay's status is {status}"
-    return f"the replay dropped {dropped} event(s)" if dropped else None
+    return replay_incomplete(manifest)
 
 
 def measure_world(config_path: Path, world: str, out_dir: Path, root: Path = REPO_ROOT) -> Optional[str]:

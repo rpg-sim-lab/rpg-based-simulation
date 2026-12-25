@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Any, List, Optional, Self, TYPE_CHECKING
 
 from src.core.approach_memory import approach_after
+from src.core.health_rule import settle_health
 from src.core.giveup_records import GIVEUP_RECORDS_CAP, GiveUpDropCounts, anchored_target
 from src.core.service_refusals import SERVICE_REFUSALS_CAP
 from src.core.strategic import with_project_scores
@@ -420,7 +421,10 @@ class CombatPatch(ComponentPatch):
         if self.combat:
             u_com = self.combat
             new_max_hp = new_combat.max_hp + u_com.max_hp_delta
-            new_hp = min(new_max_hp, max(0, new_combat.hp + u_com.hp_delta))  # health never exceeds max_hp: the one point every CombatUpdate goes through
+            # Health never exceeds max_hp and life follows health: the one point every CombatUpdate goes through. An update may end a life (`alive_set` False), never restore one.
+            new_hp = settle_health(new_combat.hp, u_com, new_max_hp) if u_com.hp_delta or u_com.damage_taken or u_com.hazard_damage else min(new_max_hp, new_combat.hp)
+            if u_com.alive_set is False and new_combat.alive:
+                new_hp = 0
             # The last body to take hp from this one by a hit (a damaging resolution only: a hazard drain carries no attacker).
             last_attacker = u_com.attacker_id if (u_com.attacker_id is not None and u_com.damage_taken > 0) else new_combat.last_attacker_id
             # The tick of that same hit, so (last_attacker_id, last_hit_tick) always name one hit; a hit that carries no tick leaves it as it was.
@@ -436,7 +440,7 @@ class CombatPatch(ComponentPatch):
                 last_hit_attackers=hit_attackers if hit_landed else new_combat.last_hit_attackers,
                 last_hit_damages=hit_damages if hit_landed else new_combat.last_hit_damages,
                 permanent_max_hp_bonus=new_combat.permanent_max_hp_bonus + u_com.permanent_max_hp_bonus_delta,
-                alive=(new_combat.alive and new_hp > 0) if u_com.alive_set is None else u_com.alive_set,  # a dead body is not read alive by a bare hp_delta (explicit alive_set unchanged)
+                alive=new_combat.alive and new_hp > 0,
                 atk=new_combat.atk + u_com.atk_delta,
                 def_stat=new_combat.def_stat + u_com.def_delta,
                 speed=new_combat.speed + u_com.speed_delta,

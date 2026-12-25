@@ -227,8 +227,8 @@ def tracked_state(result: Mapping[str, Any]) -> Dict[str, str]:
 # --- merge range ----------------------------------------------------------------------------------------------------------------------------------------
 
 
-def merge_range(repo: Path, old: str, new: str) -> List[Dict[str, Any]]:
-    """First-parent merges ``old..new`` that touch src/, data/ or config/simulation_quality/; one that touches a scorer or the anchors is its own cause."""
+def merge_range(repo: Path, old: str, new: str, scope: Tuple[str, ...] = MERGE_SCOPE) -> List[Dict[str, Any]]:
+    """First-parent merges ``old..new`` that touch ``scope`` (src/, data/ or config/simulation_quality/ by default); one that touches a scorer or the anchors is its own cause."""
     def git(*args: str) -> str:
         return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout
 
@@ -236,7 +236,7 @@ def merge_range(repo: Path, old: str, new: str) -> List[Dict[str, Any]]:
     for line in git("log", "--first-parent", "--format=%H\x1f%s", f"{old}..{new}").splitlines():
         sha, _, subject = line.partition("\x1f")
         files = git("diff", "--name-only", f"{sha}^1", sha).split()
-        if not any(f.startswith(MERGE_SCOPE) for f in files):
+        if not any(f.startswith(scope) for f in files):
             continue
         merges.append({"sha": sha, "subject": subject, "own_cause": any(f.startswith(OWN_CAUSE) for f in files), "files": len(files)})
     return merges

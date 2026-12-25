@@ -78,4 +78,4 @@ def test_killed_this_tick_guard():
     assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-5))) is True
     assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-50))) is True
     assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(alive_set=False))) is True
-    assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-9, alive_set=True))) is False
+    assert killed_this_tick(orc, EntityUpdate(entity_id=ORC, combat=CombatUpdate(hp_delta=-9, alive_set=True))) is True  # no claim outranks the losses
