@@ -187,8 +187,17 @@ def pytest_addoption(parser):
         help="Enforce resource and time budgets on tests: small, medium, large, or off (default: medium)",
     )
 
+# How often the time limit fires again after it has passed, until the test's call phase ends.
+_TIME_LIMIT_REPEAT_SECONDS = 30
+
+
 def timeout_handler(signum, frame):
-    raise TimeoutError("Test execution exceeded the resource time limit.")
+    """Stop the test. `Failed` is not an `Exception`, so the engine's `except Exception` blocks cannot swallow it."""
+    try:
+        signal.alarm(_TIME_LIMIT_REPEAT_SECONDS)  # for a place that swallows even this
+    except (ValueError, AttributeError):
+        pass
+    raise pytest.fail.Exception("Test execution exceeded the resource time limit.")
 
 # RLIMIT_AS (below) counts reserved address space, and glibc reserves 64 MiB or more per malloc arena, one per busy thread:
 # DuckDB's threads alone took the observability tests to the 4 GB cap. One arena for the test process, set at import
@@ -258,14 +267,35 @@ def pytest_runtest_setup(item):
     except (ValueError, AttributeError):
         pass
 
-def pytest_runtest_teardown(item, nextitem):
-    """
-    Hook called after running every test to disable active timers.
-    """
+def _stop_time_limit() -> None:
     try:
         signal.alarm(0)
     except (ValueError, AttributeError):
         pass
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_call(item):
+    """The time limit ends with the call phase, so that its repeat never fires inside pytest's own reporting."""
+    try:
+        yield
+    finally:
+        _stop_time_limit()
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """A setup that the limit stopped has no call phase, so the repeat ends here, before the report is made."""
+    if call.excinfo is not None:
+        _stop_time_limit()
+    yield
+
+
+def pytest_runtest_teardown(item, nextitem):
+    """
+    Hook called after running every test to disable active timers.
+    """
+    _stop_time_limit()
 
 def pytest_collection_modifyitems(config, items):
     """

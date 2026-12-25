@@ -21,7 +21,10 @@ Decision, per action, most severe wins (deny > ask > allow):
   4. an uncertain classification asks only when the action set includes push, merge or delete_remote_branch, or the
      raw command text names push, a PR merge, a delete or a worktree removal (`critical_text`, the deliberate
      residual fail-closed); a push whose target branch cannot be determined asks too; any other uncertain command
-     is allowed
+     is allowed. Owner, 2026-12-25 (#1093 8059222653): harmless commands do not ask, so a local `git merge`,
+     `merge-base`, `merge-tree` or `merge-file` and a `grep merge` beside a `gh` call do not count as a PR merge, and
+     a push does not count when every push in the command names literal branches other than the default one
+     (`readable_push`)
   5. otherwise allow (exit 0, no output)
 An unresolved role (a plain `claude` session) is not role-governed in v1: ask when a critical action is present,
 allow the rest.
@@ -76,13 +79,24 @@ _UNCERTAIN_ASKS = frozenset({"push", "merge", "delete_remote_branch"})
 # Residual fail-closed (planner, 2026-10-07): an UNCERTAIN command (shell indirection, unparseable text) whose raw text
 # names a critical operation still asks even when no action could be parsed out of it. Deliberately narrow: no
 # commit, no governing-file names.
-_CRITICAL_TEXT = re.compile(r"\bpush\b|\bpr\s+merge\b|--delete|-X\s*DELETE|--method\s+DELETE|\bworktree\s+remove\b")
+_CRITICAL_TEXT = re.compile(r"\bpr\s+merge\b|--delete|-X\s*DELETE|--method\s+DELETE|\bworktree\s+remove\b")
+_PUSH_TEXT = re.compile(r"\bpush\b")
+# The local git commands whose name holds the word `merge`, with git's global options (`-C dir`, `-c k=v`) before it. Only
+# these known harmless forms are taken out before the wide `merge` beside `gh` rule, so an unknown spelling still asks.
+_LOCAL_GIT_MERGE = re.compile(r"\bgit(?:[ \t]+(?:-[Cc][ \t]+[^\s;|&()`]+|--no-pager|\$\w+))*[ \t]+merge(?:-base|-tree|-file)?(?![\w-])")
+_GREP = re.compile(r"\bgrep\b[^;|&\n()`]*")  # `grep merge`: a search word
 
 
-def critical_text(command: str) -> bool:
-    """Whether a raw command text names push, a PR merge, a delete or a worktree removal (`merge` counts only with `gh`)."""
-    command = cl.strip_text(command)
-    return bool(_CRITICAL_TEXT.search(command) or (re.search(r"\bmerge\b", command) and re.search(r"\bgh\b", command)))
+def critical_text(command: str, readable_push: bool = False) -> bool:
+    """Whether a raw command text names push (unless the classifier read every push), a PR merge, a delete or a worktree
+    removal. `merge` counts when `gh` is in the text too, except in a local git command (`git merge`, `git merge-base`)
+    or as a search word of `grep`."""
+    text = cl.strip_text(command)
+    if _CRITICAL_TEXT.search(text) or (not readable_push and _PUSH_TEXT.search(text)):
+        return True
+    return bool(re.search(r"\bgh\b", text) and re.search(r"\bmerge\b", _GREP.sub("grep", _LOCAL_GIT_MERGE.sub("git", text))))
+
+
 _WRITER_ACTIONS = frozenset({"commit", "push", "open_pr"})
 _EDIT_TOOL_NAMES = ("Edit", "Write", "MultiEdit", "NotebookEdit")  # kept local: `cl` may have failed to import
 _AUTHORITY_TEXT = re.compile(
@@ -204,7 +218,9 @@ def decide(classification, caller: Caller, authority, lease_role: str | None, le
     if not classification.is_authority:
         return None, ""
     action_set = set(classification.actions)
-    uncertain_critical = classification.uncertain and (bool(_UNCERTAIN_ASKS & action_set) or critical_text(command))
+    readable_push = classification.readable_push
+    uncertain_asks = _UNCERTAIN_ASKS - {"push"} if readable_push else _UNCERTAIN_ASKS
+    uncertain_critical = classification.uncertain and (bool(uncertain_asks & action_set) or critical_text(command, readable_push))
     if "push" in action_set and classification.push_implicit and on_default:
         action_set.add("push_default_branch")
     actions = sorted(action_set)

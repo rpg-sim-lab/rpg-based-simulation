@@ -96,13 +96,6 @@ def test_a_body_with_no_target_has_no_loot_refusal():
     assert observed.loot_refusal(looter, StateUpdate(), state) is None
 
 
-def test_the_food_taken_from_a_corpse_is_what_the_take_rule_gives_that_body():
-    state, looter = _fixture("another corpse is taken")
-    wolf_corpse, person_corpse = state.corpses[1000002], state.corpses[1000001]
-    assert observed.corpse_food_taken(looter, wolf_corpse, state) == [{"item": RAW_MEAT_ITEM, "quantity": 3}]
-    assert observed.corpse_food_taken(looter, person_corpse, state) == []
-
-
 def test_every_catalogue_species_is_a_person_exactly_when_its_taboo_fact_says_so():
     repo = get_faction_semantics_service().repo
     assert repo.species

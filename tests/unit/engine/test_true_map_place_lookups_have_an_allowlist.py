@@ -174,7 +174,7 @@ ALLOWLIST = {
     ('src/observability/cause_record.py', 'CauseRecord._ate_by', 'buildings'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._ate_by', 'resource_nodes'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._corpse_source', 'corpses'): 'OBSERVER',
-    ('src/observability/cause_record.py', 'CauseRecord._loot', 'corpses'): 'OBSERVER',
+    ('src/observability/cause_record.py', 'CauseRecord._loot_food', 'corpses'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._loot_refusals', 'corpses'): 'OBSERVER',
     ('src/observability/sleep_ledger.py', 'SleepLedger._lodging', 'buildings'): 'OBSERVER',
     ('src/observability/starvation_record.py', '_attempted_way', 'resource_nodes'): 'OBSERVER',
