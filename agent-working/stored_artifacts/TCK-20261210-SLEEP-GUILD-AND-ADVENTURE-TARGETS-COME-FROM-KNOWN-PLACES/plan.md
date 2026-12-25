@@ -36,7 +36,7 @@ All nine rows survive PR 2; it changes only the retreat scorer (conflict expecte
 | seam | home | called by |
 |---|---|---|
 | `known_building_of_kind(state, subject, kind, purpose, reachable=None) -> Optional[KnownPlace]` | `engine/known_places.py` | sleep, recover, adventure, guild join, guild visit |
-| `refused_for(place, purpose, tick, settings) -> bool` | `engine/known_places.py` | the readers above, work and sale finding |
+| `refused_for(place, purpose: RefusalPurpose, tick: int, settings: PerceptionSettings) -> bool` | `engine/known_places.py` | the readers above, work and sale finding |
 | `arrival_refusals(state, subject) -> Dict[Tuple[str, RefusalPurpose], Optional[int]]` | same (widened) | `KnownPlacesPhase` |
 | `sign_serves(subject, sign: PlaceSign) -> bool` | `engine/serves.py` | guild visit and join, the town rule |
 | `building_sign(state, building) -> PlaceSign` (widened) | `engine/known_places.py` | perception, arrival, start knowledge |
@@ -44,16 +44,18 @@ All nine rows survive PR 2; it changes only the retreat scorer (conflict expecte
 
 ## The refusal carries a purpose (new typed field)
 
-- `KnownPlace.refused_tick` stays, with today's meaning: trade or work. New `KnownPlace.other_refusals: Tuple[PlaceRefusal, ...] = ()`, one entry per purpose, sorted. One purpose never hides another.
+- One home: `KnownPlace.refusals: Tuple[PlaceRefusal, ...] = ()`, at most one entry per purpose (TRADE_OR_WORK, BED, MEMBERSHIP), sorted. `refused_tick` is read once at load into a TRADE_OR_WORK entry and is gone. One purpose never hides another. `PlaceRefusal` holds a purpose and a tick and nothing about doors, so failed targets can take the same shape later.
+- **Two commits:** first only the shape (one purpose, same behaviour), then the new purposes.
 - **Writer:** only `with_refusals`, from `arrival_refusals`, as today. BED: a fatigue project has reached the inn and `no_bed_for` is true. MEMBERSHIP: a join or visit project has reached a hall that does not serve the body.
 - **End:** a later accepted arrival for that purpose clears it; after `place_recheck_ticks` it no longer counts (the one existing window); it goes with the record when the place is forgotten.
-- **Old saves:** `refused_tick` reads as trade or work; the new field is filled empty by a row in `checkpoint_fields`; it enters the canonical form only when non-empty, so digests keep.
+- **Old saves:** the load converts `refused_tick` and fills an empty tuple otherwise (`checkpoint_fields`). Canonical digests of bodies that hold a refusal move; accepted, and the moved pins are named before the job (rpg-planner decides pins).
+- The refusal window stays the data value `place_recheck_ticks`. The 30-tile reach is a src constant today (`SLEEP_DEBT.bed_reach`); PR A moves it to data.
 - After a bed refusal the selection skips that inn: the next remembered inn within 30 tiles, else rest in place. Meals and work there are unaffected.
 - To confirm in code: the phase and the arrival both read the tick's starting state, so the refusal is written on the tick the project ends. Trace how a recover project is served at an inn first: `building_arrival_update` handles hunger and fatigue only.
 
 ## The sign remembers the holder (new typed field, PR B)
 
-- `PlaceSign.holder: Optional[str] = None`: the faction that controls the building's tile (the region owner, what `serves` reads), as it was when the body saw it.
+- `PlaceSign.holder: Optional[str] = None`: the faction that controls the building's tile (the region owner, what `serves` reads), as it was when the body saw it. The field's text says: none means not known or held by nobody, which give the same answer today.
 - **Writer:** `building_sign`, so only perception, arrival and start knowledge. The holder is never read from afar.
 - **Refreshed:** on the next sight of the place; confirm in code that a changed holder counts as a changed sign and does not wait for the refresh age.
 - **Wrong memory:** a building taken over since it was seen is still walked to; the door teaches it (membership refusal), and the sight on arrival stores the new holder.
@@ -85,7 +87,7 @@ A hall whose remembered sign does not serve the body is not set out for.
 
 ## A place that is gone
 
-End the project at once, way closed. Memory already forgets it. Today nothing on arrival releases the body: `pursue_objective` returns a bare idle update, the strategic pass resolves arrival only for `detour`, these projects have no completion that applies, and idle emits no rejected intent; only another goal beating it through interruption resistance replaces it. PR A and B add one branch in `tactical_objective`: arrived, the named building is no longer there, project is fatigue, recover, guild, guild join or adventure -> end.
+The rule is about the objective, not the project kind: it names a building, the body has arrived, the building is not there -> the project ends, way closed. One branch in `tactical_objective` covers every project with such an objective, also later ones. No kind is left out. Memory already forgets the place. Today nothing on arrival releases the body: `pursue_objective` returns a bare idle update, the strategic pass resolves arrival only for `detour`, the projects aimed at buildings here have no completion that applies, and idle emits no rejected intent; only another goal beating it through interruption resistance replaces it.
 
 **Removed but unseen:** `_resolve_target_position` uses the live position of an existing id (buildings do not move) and, for an absent id, the objective's `target_position`. So the scorer sets it from the remembered place: the body walks there, sees it empty, forgets, ends.
 
