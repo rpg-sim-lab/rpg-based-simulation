@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-25T10:49:44.783125Z", "ticket_id": "TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT", "title": "A species entry only raises a relation label", "status": "DONE", "summary": "Species escalation no longer lowers an enemy-by-alignment pair to threat", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}

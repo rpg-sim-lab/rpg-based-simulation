@@ -180,3 +180,34 @@ def test_pre_existing_relation_projection_unaffected_by_no_species_entry(repo):
     service = RelationProjectionService(repo)
     result = service.project_relation("hero_guild_perspective", "hero_guild", "goblin_warband")
     assert result.label == "enemy"
+
+
+# The species step runs after the alignment fallback, so it only ever raises a resolved label
+# (TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT). Real content: neither pair below
+# has a perspective or relationship label, and both share the lizardfolk -> human species entry.
+def _lizardfolk_view_of(repo, source_faction, target_faction):
+    service = RelationProjectionService(repo)
+    return service.project_relation(
+        service.lookup.perspective_id_for_faction(source_faction), source_faction, target_faction,
+        RelationContext(source_species="lizardfolk", target_species="human"),
+    )
+
+
+def _species_records(result):
+    return [r for r in result.source_records if r.startswith("species_relationship:")]
+
+
+def test_contextual_species_entry_does_not_lower_an_enemy_the_fallback_gives(repo):
+    result = _lizardfolk_view_of(repo, "swamp_tribe", "moon_cult")
+    assert result.label == "enemy"
+    assert result.confidence == 0.5
+    assert "legacy_fallback" in result.source_records
+    assert _species_records(result) == [], "the species entry raised nothing, so it is not a source"
+
+
+def test_contextual_species_entry_raises_a_neutral_fallback_to_threat_only(repo):
+    result = _lizardfolk_view_of(repo, "swamp_tribe", "spirit_court")
+    assert result.label == "threat"
+    assert result.confidence == 1.0
+    assert "legacy_fallback" not in result.source_records
+    assert _species_records(result) == ["species_relationship:lizardfolk_to_human"]

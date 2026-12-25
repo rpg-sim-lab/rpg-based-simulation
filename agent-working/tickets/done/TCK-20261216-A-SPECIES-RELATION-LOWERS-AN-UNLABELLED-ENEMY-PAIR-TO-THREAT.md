@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261216-A-SPECIES-RELATION-LOWERS-AN-UNLABELLED-ENEMY-PAIR-TO-THREAT
-phase: open
+phase: done
 date: 2026-12-16
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The species-relation step is not upgrade-only: for a faction pair with no perspective or relationship label, a contextual species entry sets "threat" and skips the alignment fallback that would give "enemy"
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -72,7 +72,7 @@ Effect (lane B's read): `swamp_tribe`->`moon_cult` through `lizardfolk_to_human`
 None: a pure projection, no stored state.
 
 ## Problem
-Step 3.5 pre-empts the fallback when no label exists, so a contextual species entry can lower an enemy pair to threat.
+Step 3.5 pre-empts the fallback when no label exists (src/content_semantics/relation.py:225-262), so a contextual species entry can lower an enemy pair to threat.
 
 ## Approach
 Resolve the fallback label before the species escalation and escalate only above it.
@@ -81,9 +81,14 @@ Resolve the fallback label before the species escalation and escalate only above
 Revert the one commit; no data or state migration.
 
 ## Implementation Notes
+The alignment fallback now runs before the species step, which moved into `_species_escalation` and only raises. The SimQ/anchor criterion was not measured: no full-world run before merge (#1093 8024911069).
 
 ## Test Summary
+New unit file 9 passed, new scenario 2 passed. Related relation and legality tests: 505 passed, 1 unexpected pass (`test_real_campaign_episode_makes_deliberate_attacks`, strict xfail), which also happens with main's `relation.py`, so this change did not cause it. `codebase.health check`: OK, exit 0. `tests/tools` not run (no tools file changed).
+Known gap: a kind with a high safety need still retreats from an adjacent enemy (TCK-20261223-A-HEALTHY-BODY-RUNS-FROM-ITS-OWN-VICTIM-BECAUSE-SAFETY-RETREAT-IGNORES-WHETHER-IT-CAN-WIN). Bodies spawned during a run and seeds other than 42 were not checked for changed pairs.
 
 ## Files Changed
+src/content_semantics/relation.py; docs/mechanics/02_combat_laws.md; docs/content/content_semantics_contract.md; the unit and scenario tests; a new P3 ticket on the alignment data.
 
 ## Completion Summary
+A species entry now only raises how a faction rates a body: a pair that alignment rates an enemy stays an enemy beyond 5 tiles. 19 faction pairs can change hostility.
