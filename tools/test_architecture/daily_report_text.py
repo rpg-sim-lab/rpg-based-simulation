@@ -36,6 +36,7 @@ def harmless(text: str, limit: int = TITLE_LIMIT) -> str:
     """One line of PR text with no mention, link, HTML or code mark left, cut to ``limit``."""
     text = " ".join(str(text).split())
     text = re.sub(r"[`<>\[\]|]", "", text).replace("@", "(at)").replace("://", " ")
+    text = re.sub(r"(?i)\bwww\.", "www ", text)  # GitHub links a bare www. address by itself
     if len(text) <= limit:
         return text
     head = text[: limit - 1]
@@ -47,9 +48,11 @@ def _worlds(cells: Sequence[Any]) -> str:
     return ", ".join(f"`{w}`" for w in worlds[:4]) + (f" and {len(worlds) - 4} more worlds" if len(worlds) > 4 else "")
 
 
-def _related(item: Mapping[str, Any], merges: Sequence[Mapping[str, Any]]) -> List[str]:
+def _related(item: Mapping[str, Any], merges: Optional[Sequence[Mapping[str, Any]]]) -> List[str]:
     if item.get("new_world"):
         return ["- **Related merges:** none can be named, there is no earlier run"]
+    if merges is None:
+        return ["- **Related merges:** no merge list"]
     area = "town" if item["id"].startswith("town") else item["id"].rsplit(":", 1)[0]
     words = AREAS.get(area)
     hits = [m for m in merges if words and not NOT_GAMEPLAY.match(str(m.get("title", ""))) and re.search(rf"\b(?:{words})\b", str(m.get("title", "")), re.IGNORECASE)]
@@ -58,7 +61,7 @@ def _related(item: Mapping[str, Any], merges: Sequence[Mapping[str, Any]]) -> Li
         lines.append("- **May be related:** " + "; ".join((f"#{m['pr']} " if m.get("pr") else "") + harmless(m["title"]) for m in hits[:3])
                      + (f" and {len(hits) - 3} more" if len(hits) > 3 else ""))
     else:
-        lines.append(f"- **Related merges:** none found by title among {len(merges)}" if merges else "- **Related merges:** no merge list")
+        lines.append(f"- **Related merges:** none found by title among {len(merges)}")
     return lines
 
 
@@ -106,7 +109,7 @@ def _killers(item: Mapping[str, Any], summary: Mapping[str, Any]) -> str:
     return "; ".join(parts)
 
 
-def block(number: int, item: Mapping[str, Any], summary: Mapping[str, Any], merges: Sequence[Mapping[str, Any]]) -> List[str]:
+def block(number: int, item: Mapping[str, Any], summary: Mapping[str, Any], merges: Optional[Sequence[Mapping[str, Any]]]) -> List[str]:
     if item["kind"] == "hard":
         return [f"## {ICONS[item['severity']]} {number}. A hard check failed: {item['what']}", f"- **Where:** {', '.join(item['where'][:6])}", "- **Confidence:** high"]
     if item["kind"] == "watch":
@@ -164,16 +167,17 @@ def moved_line(misses: Sequence[Sequence[Any]]) -> str:
     return f"Moved, but not enough to count: {'; '.join(said)}."
 
 
-def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]], merges: Sequence[Mapping[str, Any]] = ()) -> Dict[str, Any]:
+def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]], merges: Optional[Sequence[Mapping[str, Any]]] = ()) -> Dict[str, Any]:
     """What the next reports need once the files have expired: the counts of every run, and the items with their values."""
     side = picker.cells(summary)
     rows = {f"{world}:{seed}": [picker.totals(side, [(world, seed)]).get(name, 0) for name in COLUMNS] for world, seed in sorted(side)}
-    return {"run": summary["run_id"], "sha": summary["sha"], "prs": [m["pr"] for m in merges if m.get("pr")], "cols": list(COLUMNS), "cells": rows,
+    return {"run": summary["run_id"], "sha": summary["sha"], "prs": [m["pr"] for m in merges or () if m.get("pr")], "cols": list(COLUMNS), "cells": rows,
             "items": [{"n": n, "id": i["id"], "value": i.get("now")} for n, i in enumerate(items, 1)]}
 
 
 def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], items: Sequence[Mapping[str, Any]], more: int,
-           merges: Sequence[Mapping[str, Any]], date: str, repo: str, notes: Sequence[str] = (), extra: Sequence[str] = ()) -> str:
+           merges: Optional[Sequence[Mapping[str, Any]]], date: str, repo: str, notes: Sequence[str] = (), extra: Sequence[str] = (),
+           history: Sequence[Mapping[str, Any]] = ()) -> str:
     run = summary["run_id"]
     worlds = {c["world"] for c in summary["cells"]}
     lines = [MARKER, f"# Daily world review: {date}", "",
@@ -183,7 +187,7 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
     else:
         shared, total, new_worlds = picker.shared_runs(summary, reference)
         lines.append(f"Compared with run [{reference['run_id']}](https://github.com/{repo}/actions/runs/{reference['run_id']}): {shared} of {total} runs exist in both, "
-                     f"{_count(len(merges), 'merge')} to game code or content between them."
+                     + ("no merge list." if merges is None else f"{_count(len(merges), 'merge')} to game code or content between them.")
                      + (f" New in the batch: {', '.join(sorted(new_worlds))}." if new_worlds else ""))
     lines += ["", in_short(items), ""]
     if not items:
@@ -192,8 +196,9 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
         lines += block(number, item, summary, merges) + [""]
     if more:
         lines.append(f"{more} more in the technical report.")
-    if reference is not None and picker.near_misses(summary, reference, items):
-        lines.append(moved_line(picker.near_misses(summary, reference, items)))
+    misses = picker.near_misses(summary, reference, history) if reference is not None else []
+    if misses:
+        lines.append(moved_line(misses))
     if reference is not None and picker.still_empty(summary, reference):
         lines.append("Still so: no town left in " + ", ".join(f"`{w}`" for w in picker.still_empty(summary, reference)) + ".")
     lines += [f"Counted differently, not an item: {note}" for note in notes]

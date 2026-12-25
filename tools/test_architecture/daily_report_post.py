@@ -3,7 +3,7 @@
 The posting job runs this and nothing from a pull request: it gets the report as a file and hands it to GitHub as a file, never through a shell line.
 ``post --repo R --issue N --run-id ID --body FILE`` writes one comment per run (a second attempt changes it).
 ``explain --repo R --issue N --run-id ID --item N --text-file F`` puts a seat's explanation into that comment (never the workflow).
-``outage --kind failed|skipped --run-id ID --date D --out FILE`` writes the text for a run that left no batch.
+``outage --kind failed|skipped|unwritten --run-id ID --out FILE`` writes the text for a run that left no batch.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
@@ -21,7 +21,7 @@ from tools.test_architecture.daily_report_text import COMMENT_LIMIT, MARKER, har
 
 BOT = "github-actions[bot]"
 OWNER = "ttnhan18062000"
-_ANSWER = re.compile(r"^([1-9]) (fine|watch|investigate)$")
+_ANSWER = re.compile(r"^([1-9]) (fine|watch|investigate)$", re.IGNORECASE)
 _TICKET = re.compile(r"\bticket (\S+) (TCK-[0-9]{8}-[A-Z0-9-]+)")  # how a seat records the ticket for an item asked to be investigated
 NOT_EXPLAINED = "- **Explanation:** not explained yet"
 EXPLANATION_LIMIT = 800
@@ -30,7 +30,10 @@ _NUMBER = re.compile(r"(?<![A-Za-z_0-9])[0-9]+")  # the digits of a world name s
 _TICKET_ID = re.compile(r"TCK-[0-9]{8}-[A-Z0-9-]+")
 _NUMBERS = re.compile(r"```json\n(\{.*\})\n```")
 _TITLE = re.compile(r"^# Daily world review: (\d{4}-\d{2}-\d{2})", re.MULTILINE)
+# A scheduled run is due at this time of day (the workflow's cron, "17 17 * * *"); GitHub often starts it hours later, past midnight too.
+DUE = timedelta(hours=17, minutes=17)
 OUTAGES = {"failed": "**The run failed, so there is no report today.** Open the run for the step that failed.",
+           "unwritten": "**The run finished, but its report could not be written;** the technical report is in the run.",
            "skipped": "**No run today:** game code and content are unchanged since the last completed batch."}
 
 
@@ -51,6 +54,12 @@ def numbers_of(body: str) -> Optional[Dict[str, Any]]:
         return None
 
 
+def report_day(created_at: str, event: str) -> str:
+    """The day a run belongs to: the day it was due if scheduled, else the day it was asked for. A second attempt keeps ``created_at``."""
+    started = datetime.fromisoformat(created_at.replace("Z", "+00:00")).astimezone(timezone.utc)
+    return (started - DUE if event == "schedule" else started).date().isoformat()
+
+
 def days_without_report(comments: Sequence[Mapping[str, Any]], today: str) -> List[str]:
     """The dates between the newest report and ``today`` that have none."""
     seen = sorted(m.group(1) for c in reports(comments) for m in [_TITLE.search(c["body"])] if m and m.group(1) < today)
@@ -61,18 +70,25 @@ def days_without_report(comments: Sequence[Mapping[str, Any]], today: str) -> Li
 
 
 def answers(comments: Sequence[Mapping[str, Any]]) -> Dict[str, Dict[str, Any]]:
-    """item id -> {word, value, url}: the owner's latest reply for each item. A reply counts only when the login is the owner's and the whole text is a
-    number and a word; the number names an item of the newest report before it. A seat's comment carries a marker or other text, so it never matches."""
+    """item id -> {word, value, url}: the owner's latest reply for each item. A reply counts only when the login is the owner's and every line of it
+    is a number and a word; the number names an item of the newest report with items before it. A seat's comment carries a marker or other text, so it
+    never matches."""
     state: Dict[str, Dict[str, Any]] = {}
     latest: Dict[int, Mapping[str, Any]] = {}
     for comment in comments:
         if comment["login"] == BOT and comment["body"].startswith(MARKER):
-            latest = {i["n"]: i for i in (numbers_of(comment["body"]) or {}).get("items", [])}
+            numbers = numbers_of(comment["body"])
+            if numbers:  # a comment that says there is no report leaves the last list in place
+                latest = {i["n"]: i for i in numbers.get("items", [])}
             continue
-        said = _ANSWER.match(comment["body"].strip()) if comment["login"] == OWNER else None
-        if said and int(said.group(1)) in latest:
-            item = latest[int(said.group(1))]
-            state[item["id"]] = {"word": said.group(2), "value": item.get("value"), "url": comment["url"]}
+        lines = [line.strip() for line in comment["body"].split("\n") if line.strip()] if comment["login"] == OWNER else []
+        said = [_ANSWER.match(line) for line in lines]
+        if not all(said):
+            continue
+        for match in said:
+            item = latest.get(int(match.group(1)))
+            if item:
+                state[item["id"]] = {"word": match.group(2).lower(), "value": item.get("value"), "url": comment["url"]}
     return state
 
 
@@ -88,10 +104,12 @@ def hidden(item: Mapping[str, Any], state: Mapping[str, Mapping[str, Any]]) -> b
     return worse_by < max(MIN_CHANGE, MIN_SHARE * then)
 
 
-def answer_lines(state: Mapping[str, Mapping[str, Any]], items: Sequence[Mapping[str, Any]], comments: Sequence[Mapping[str, Any]]) -> List[str]:
+def answer_lines(state: Mapping[str, Mapping[str, Any]], items: Sequence[Mapping[str, Any]], comments: Sequence[Mapping[str, Any]],
+                 run_id: Optional[int] = None) -> List[str]:
     """What the replies did: every hidden item with the reply that hid it, what is watched, and what waits for a ticket."""
     ticketed = {m.group(1): m.group(2) for c in comments if c["login"] == OWNER for m in _TICKET.finditer(c["body"])}
     shown = {i["id"] for i in items}
+    told = [c["body"] for c in reports(comments) if run_id is None or run_mark(run_id) not in c["body"]]  # this run's own comment does not count
     lines = []
     for item_id, said in sorted(state.items()):
         where = f"([your reply]({said['url']}))"
@@ -100,7 +118,9 @@ def answer_lines(state: Mapping[str, Mapping[str, Any]], items: Sequence[Mapping
         elif said["word"] == "watch":
             lines.append(f"Watching: `{item_id}` {where}.")
         elif said["word"] == "investigate":
-            lines.append(f"Asked to investigate: `{item_id}` {where}, " + (f"ticket {ticketed[item_id]}." if item_id in ticketed else "no ticket yet."))
+            line = f"Asked to investigate: `{item_id}` {where}, " + (f"ticket {ticketed[item_id]}." if item_id in ticketed else "no ticket yet.")
+            if not (item_id in ticketed and any(line in body for body in told)):  # a ticket is named in one report
+                lines.append(line)
     return lines
 
 
@@ -182,6 +202,20 @@ def explain(body: str, item: int, said: str, batch: Optional[Path] = None) -> st
     return fit(_put(body, ids[item], f"- **Explanation (by a seat):** {said}"))
 
 
+def comment_rows(out: str) -> List[Dict[str, Any]]:
+    """One comment per line. Split at the line feed only: a comment may hold U+2028 and its like, which JSON leaves as they are. Anyone can comment
+    on a public issue, so a row that cannot be read is skipped."""
+    rows = []
+    for line in out.split("\n"):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and isinstance(row.get("id"), int):
+            rows.append({"id": row["id"], **{k: row[k] if isinstance(row.get(k), str) else "" for k in ("login", "body", "url")}})
+    return rows
+
+
 class Gh:
     """The issue's comments through ``gh api``. A body goes in as a JSON file on stdin."""
 
@@ -195,7 +229,11 @@ class Gh:
     def comments(self) -> List[Dict[str, Any]]:
         out = self._call([f"repos/{self.repo}/issues/{self.issue}/comments?per_page=100", "--paginate", "--jq",
                           ".[] | {id: .id, login: .user.login, body: .body, url: .html_url}"])
-        return [json.loads(line) for line in out.splitlines() if line.strip()]
+        return comment_rows(out)
+
+    def day(self, run_id: int) -> str:
+        run = json.loads(self._call([f"repos/{self.repo}/actions/runs/{int(run_id)}"]))
+        return report_day(run["created_at"], run["event"])
 
     def create(self, body: str) -> None:
         self._call([f"repos/{self.repo}/issues/{self.issue}/comments", "-X", "POST"], body)
@@ -214,13 +252,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p = sub.add_parser("post"); p.add_argument("--repo", required=True); p.add_argument("--issue", required=True, type=int)
     p.add_argument("--run-id", required=True, type=int); p.add_argument("--body", required=True, type=Path)
     o = sub.add_parser("outage"); o.add_argument("--kind", required=True, choices=sorted(OUTAGES)); o.add_argument("--run-id", required=True, type=int)
-    o.add_argument("--date", required=True); o.add_argument("--repo", required=True); o.add_argument("--out", required=True, type=Path)
+    o.add_argument("--repo", required=True); o.add_argument("--out", required=True, type=Path)
     e = sub.add_parser("explain"); e.add_argument("--repo", required=True); e.add_argument("--issue", required=True, type=int)
     e.add_argument("--run-id", required=True, type=int); e.add_argument("--item", required=True, type=int); e.add_argument("--text-file", required=True, type=Path)
     e.add_argument("--batch", type=Path); e.add_argument("--out", type=Path, help="write the new text here and change nothing on the issue")
     args = parser.parse_args(argv)
     if args.cmd == "outage":
-        args.out.write_text(outage_text(args.kind, args.run_id, args.date, args.repo), encoding="utf-8")
+        try:
+            day = Gh(args.repo, 0).day(args.run_id)
+        except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
+            day = (datetime.now(timezone.utc) - DUE).date().isoformat()
+        args.out.write_text(outage_text(args.kind, args.run_id, day, args.repo), encoding="utf-8")
         return 0
     client = Gh(args.repo, args.issue)
     if args.cmd == "explain":

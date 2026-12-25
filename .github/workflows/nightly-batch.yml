@@ -155,6 +155,8 @@ jobs:
       contents: read
       issues: read  # the earlier daily reports and the owner's answers
       pull-requests: read  # the Watch lines of merged PR bodies
+    outputs:
+      collected: ${{ steps.daily.outputs.collected }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -199,13 +201,15 @@ jobs:
           path: records-in
           merge-multiple: true
       - name: Write the daily report
+        id: daily
         if: ${{ always() && needs.plan.outputs.batch == 'true' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          python -m tools.test_architecture.daily_report_gather --repo "$REPO" --summary summary.json --records records-in --technical report.md --date "$(date -u +%F)" --out daily-report.md
+          if [ -f summary.json ]; then echo "collected=true" >> "$GITHUB_OUTPUT"; fi
+          python -m tools.test_architecture.daily_report_gather --repo "$REPO" --summary summary.json --records records-in --technical report.md --out daily-report.md
           cat daily-report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() && needs.plan.outputs.batch == 'true' }}
@@ -235,6 +239,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read  # when the run was started, for the report's day
       contents: read
       issues: write
     steps:
@@ -253,12 +258,14 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_ID: ${{ github.run_id }}
           SKIPPED: ${{ needs.plan.outputs.skip }}
+          COLLECTED: ${{ needs.report.outputs.collected }}
         run: |
           if [ ! -s report-in/daily-report.md ]; then
             kind=failed
             if [ "$SKIPPED" = "true" ]; then kind=skipped; fi
+            if [ "$COLLECTED" = "true" ]; then kind=unwritten; fi
             mkdir -p report-in
-            python3 -m tools.test_architecture.daily_report_post outage --kind "$kind" --run-id "$RUN_ID" --date "$(date -u +%F)" --repo "$REPO" --out report-in/daily-report.md
+            python3 -m tools.test_architecture.daily_report_post outage --kind "$kind" --run-id "$RUN_ID" --repo "$REPO" --out report-in/daily-report.md
           fi
           cat report-in/daily-report.md >> "$GITHUB_STEP_SUMMARY"
           python3 -m tools.test_architecture.daily_report_post post --repo "$REPO" --issue 1355 --run-id "$RUN_ID" --body report-in/daily-report.md

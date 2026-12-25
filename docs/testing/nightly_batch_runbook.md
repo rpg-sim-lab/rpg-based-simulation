@@ -105,7 +105,8 @@ only because a merge changed how it is counted is named, not listed (`daily_repo
 could have used had it known every place; it does not mean the body could reach it. Food records are written when a body begins to starve, not
 when it dies.
 
-**How to answer** (owner only): a new comment that holds only the item's number and one word, for example `2 fine`.
+**How to answer** (owner only): a new comment that holds only the item's number and one word, for example `2 fine`, or one such pair on each line.
+Letter case does not matter.
 
 | Word | Effect |
 |---|---|
@@ -120,9 +121,12 @@ block of the report.
 **Explanations** are a seat's addition; the report is complete without them and says "not explained yet". Write the why, the related merges
 and your confidence to a file and run `python -m tools.test_architecture.daily_report_post explain --repo <owner/repo> --issue 1355 --run-id <run>
 --item <n> --text-file <file>` (`--out <file>` shows the result and changes nothing; `--batch <dir>` of downloaded artifacts allows numbers from
-the summary and the cause records). It refuses a number that is not in the data of that batch.
+the summary and the cause records). It refuses a number that is not in the data of that batch. That catches typing errors only: with `--batch` nearly every number occurs
+somewhere, so the check is no proof that the explanation is right.
 
-**No comment appeared:** open the run. A run that failed or was skipped posts a comment that says so. If the posting job itself failed, the text
+A report is dated the day its run was due (scheduled) or asked for (dispatched), also when the run ends after midnight.
+
+**No comment appeared:** open the run. A run that failed, was skipped, or finished without a report posts a comment that says which. If the posting job itself failed, the text
 is in the run summary and in the artifact `nightly-batch-daily-report` (kept 30 days); run that job again. The next report names the days that
 have none.
 

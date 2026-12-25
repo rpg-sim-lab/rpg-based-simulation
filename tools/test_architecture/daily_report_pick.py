@@ -185,17 +185,17 @@ def pick(now: Mapping[str, Any], ref: Optional[Mapping[str, Any]], history: Sequ
     items = [i for i in items if not hide(i)]
     for item in items:
         if item["id"] == "deaths:STARVATION:up":
-            item["starved"] = starvation_facts(records or {})
+            item["starved"] = starvation_facts({k: v for k, v in (records or {}).items() if k in cells(ref or {})})
     items.sort(key=lambda i: (i["severity"], -i["weight"], i["id"]))
     return items[:MAX_ITEMS], max(len(items) - MAX_ITEMS, 0), notes
 
 
-def near_misses(now: Mapping[str, Any], ref: Mapping[str, Any], items: Sequence[Mapping[str, Any]], limit: int = 3) -> List[Tuple[str, int, int, int]]:
+def near_misses(now: Mapping[str, Any], ref: Mapping[str, Any], history: Sequence[Mapping[str, Any]] = (), limit: int = 3) -> List[Tuple[str, int, int, int]]:
     """(total, last, now, townspeople at the start) for the totals that moved by half the needed share or more but did not stand out."""
     side, old = cells(now), cells(ref)
     shared = sorted(set(side) & set(old))
     new, last = totals(side, shared), totals(old, shared)
-    taken = {i.get("name") for i in items}
+    taken = {i["name"] for i in count_items(side, old, [cells(s) for s in history])}  # shown, hidden, cut or counted differently: each stood out
     moved = [(abs(new.get(n, 0) - last.get(n, 0)) / max(last.get(n, 0), 1), n) for n in set(new) | set(last) if n != "town:start" and n not in taken]
     return [(n, last.get(n, 0), new.get(n, 0), new.get("town:start", 0))
             for share, n in sorted(moved, reverse=True) if share >= MIN_SHARE / 2 and abs(new.get(n, 0) - last.get(n, 0)) >= MIN_CHANGE][:limit]

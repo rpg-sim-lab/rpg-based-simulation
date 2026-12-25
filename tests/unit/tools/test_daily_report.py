@@ -86,12 +86,12 @@ def test_the_starvation_text_says_what_the_record_holds_and_never_available(plac
 
 
 def test_a_merge_title_is_made_harmless_cut_at_a_word_and_matched_by_whole_words():
-    title = "@everyone <b>hazard</b> ```rm -rf $(x)``` https://evil.example " + "word " * 60
+    title = "@everyone <b>hazard</b> ```rm -rf $(x)``` https://evil.example WWW.evil.example " + "word " * 60
     merges = [{"sha": "b" * 40, "pr": 5, "title": title}, {"sha": "c" * 40, "pr": 6, "title": "terrain is not food for threats"}]
     page = written(batch(cell(deaths={"STARVATION": 30})), batch(cell(deaths={"STARVATION": 1}), run=0), {}, merges)
     assert "#6 terrain is not food" in page and "#5" not in page  # "threats" is not "eat"
     safe = text.harmless(title)
-    assert not any(c in safe for c in "@<>`") and "://" not in safe and len(safe) <= text.TITLE_LIMIT and safe.endswith("word…")
+    assert not any(c in safe for c in "@<>`") and "://" not in safe and "www." not in safe.lower() and len(safe) <= text.TITLE_LIMIT and safe.endswith("word…")
 
 
 def test_a_total_that_a_merge_counts_in_another_way_is_not_an_item():
@@ -196,7 +196,7 @@ def test_a_day_without_a_report_is_named_and_earlier_numbers_come_from_the_comme
     assert [pick.totals(pick.cells(s), [("w", 42)])["deaths:COMBAT"] for s in gather.history_of(comments, 99)] == [20]
 
 
-@pytest.mark.parametrize("kind, said", [("failed", "The run failed"), ("skipped", "No run today")])
+@pytest.mark.parametrize("kind, said", [("failed", "The run failed"), ("skipped", "No run today"), ("unwritten", "could not be written")])
 def test_a_failed_or_skipped_run_gets_a_comment_that_says_so(kind, said):
     page = post.outage_text(kind, 7, "2026-12-25", "o/r")
     assert page.startswith(text.MARKER) and said in page and "actions/runs/7" in page
@@ -221,9 +221,61 @@ def test_a_seat_explanation_refuses_an_invented_number_and_accepts_a_right_one()
         post.explain(body, 2, "no such item")
 
 
+def test_a_strangers_line_separator_or_an_unreadable_row_does_not_stop_the_report():
+    rows = [json.dumps({"id": 1, "login": "x", "body": "a\u2028b\u2029c\u0085d", "url": "u"}, ensure_ascii=False), "not json",
+            json.dumps({"id": 2, "login": None, "body": None, "url": "u"}), "[3]", json.dumps({"id": 3, "login": "y", "body": "e", "url": "u"})]
+    read = post.comment_rows("\n".join(rows) + "\n")
+    assert [r["id"] for r in read] == [1, 2, 3] and read[0]["body"] == "a\u2028b\u2029c\u0085d" and read[1]["body"] == ""
+
+
+@pytest.mark.parametrize("created, event, day", [("2026-12-25T23:50:00Z", "schedule", "2026-12-25"), ("2026-12-26T00:40:00Z", "schedule", "2026-12-25"),
+                                                 ("2026-12-25T22:00:00Z", "schedule", "2026-12-25"), ("2026-12-26T00:40:00Z", "workflow_dispatch", "2026-12-26")])
+def test_a_run_belongs_to_the_day_it_was_due(created, event, day):
+    assert post.report_day(created, event) == day
+
+
+def test_without_a_merge_list_the_report_says_so():
+    page = gather.build(batch(cell(deaths={"STARVATION": 30})), batch(cell(), run=0), [], None, [], {}, "", "2026-12-25", "o/r")
+    assert "exist in both, no merge list." in page and "**Related merges:** no merge list" in page
+
+
+def test_an_item_that_stood_out_is_never_called_not_enough():
+    now, ref = batch(cell(deaths={"COMBAT": 40})), batch(cell(deaths={"COMBAT": 10}), run=0)
+    comments = [_report(1), _comment(2, post.OWNER, "1 fine")]
+    page = gather.build(now, ref, [], [], comments, {}, "", "2026-12-26", "o/r")
+    assert "Moved, but not enough" not in page and "Hidden until clearly worse" in page
+
+
+def test_starvation_facts_come_from_the_runs_both_batches_have():
+    records = {("new", 42): [{"type": "header", "settings": {"food_reach_tiles": 20}}, {"type": "death", "cause": "STARVATION", "eid": 1, "tick": 9, "species": "wolf"}]}
+    now = batch(cell(deaths={"STARVATION": 30}), cell("new", deaths={"STARVATION": 1}))
+    items, _, _ = pick.pick(now, batch(cell(), run=0), records=records)
+    assert [i["starved"] for i in items if i["id"] == "deaths:STARVATION:up"] == [[]]
+
+
+def test_replies_of_any_case_and_of_several_lines_count_and_survive_a_day_without_a_report():
+    outage = _comment(2, post.BOT, post.with_run_mark(post.outage_text("skipped", 6, "2026-12-26", "o/r"), 6))
+    comments = [_report(1), outage, _comment(3, post.OWNER, "1 Fine\r\n\r\n1 WATCH\r\n")]
+    assert post.answers(comments)["deaths:COMBAT:up"]["word"] == "watch"
+    assert post.answers([_report(1), _comment(2, post.OWNER, "1 fine\nthanks")]) == {}
+
+
+def test_a_ticket_is_named_in_one_report():
+    comments = [_report(1), _comment(2, post.OWNER, "1 investigate"), _comment(3, post.OWNER, "<!-- seat --> ticket deaths:COMBAT:up TCK-20261226-LOOK")]
+    said = post.answer_lines(post.answers(comments), [], comments, 7)
+    comments.append(_comment(4, post.BOT, post.with_run_mark(f"{text.MARKER}\n{said[0]}", 6)))
+    assert "TCK-20261226-LOOK" in said[0] and post.answer_lines(post.answers(comments), [], comments, 7) == []
+    assert post.answer_lines(post.answers(comments), [], comments, 6) == said  # a second attempt of that run names it again
+
+
+def test_only_the_newest_batches_make_the_history():
+    comments = [_report(n, run=n) for n in range(1, 14)]
+    assert [s["run_id"] for s in gather.history_of(comments, 99)] == list(range(4, 14))
+
+
 def test_only_the_posting_job_may_write_to_issues():
     jobs = yaml.safe_load((Path(__file__).resolve().parents[3] / ".github/workflows/nightly-batch.yml").read_text(encoding="utf-8"))["jobs"]
     writers = [name for name, job in jobs.items() if "write" in job.get("permissions", {}).values()]
-    assert writers == ["post-report"] and jobs["post-report"]["permissions"] == {"contents": "read", "issues": "write"}
+    assert writers == ["post-report"] and jobs["post-report"]["permissions"] == {"actions": "read", "contents": "read", "issues": "write"}
     assert "github.ref == 'refs/heads/main'" in jobs["post-report"]["if"]
     assert "${{" not in "".join(step.get("run", "") for step in jobs["post-report"]["steps"])

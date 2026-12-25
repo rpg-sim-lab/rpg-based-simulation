@@ -1,7 +1,7 @@
 """Build the daily report's text in the report job: the last good batch, the merges since it, the owner's answers (owner #1093 8056159586).
 
 It reads GitHub and writes one file; it posts nothing. ``python3 -m tools.test_architecture.daily_report_gather --repo R --run-id ID
---summary summary.json --records DIR --technical report.md --date D --out FILE``
+--summary summary.json --records DIR --technical report.md --out FILE``
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import json
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
@@ -20,6 +21,7 @@ from tools.test_architecture import nightly_batch_compare, nightly_batch_runs
 
 SCOPE = ("src", "data", "config")
 ISSUE = 1355
+HISTORY_KEPT = 10  # older batches would widen the normal swing until nothing stands out
 
 
 def merges_between(old: str, new: str, repo_dir: Path = Path(".")) -> List[Dict[str, Any]]:
@@ -45,21 +47,22 @@ def history_of(comments: Sequence[Mapping[str, Any]], run_id: int) -> List[Dict[
                 cells.append({"world": world, "seed": int(seed), "townspeople": {"end": row["town:left"], "start": row["town:start"]},
                               "deaths": [[name.split(":")[1], "", "", count] for name, count in row.items() if name.startswith("deaths:") and count]})
             sides[numbers["run"]] = {"run_id": numbers["run"], "cells": cells}
-    return [sides[run] for run in sorted(sides)]
+    return [sides[run] for run in sorted(sides)][-HISTORY_KEPT:]
 
 
-def build(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], problems: Sequence[str], merges: Sequence[Mapping[str, Any]],
+def build(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], problems: Sequence[str], merges: Optional[Sequence[Mapping[str, Any]]],
           comments: Sequence[Mapping[str, Any]], records: picker.Records, technical: str, day: str, repo: str) -> str:
     state = poster.answers(comments)
-    items, more, notes = picker.pick(summary, reference, history_of(comments, summary["run_id"]), records, [m["sha"] for m in merges],
+    history = history_of(comments, summary["run_id"])
+    items, more, notes = picker.pick(summary, reference, history, records, [m["sha"] for m in merges or ()],
                                      json.loads(writer.COUNTING_CHANGES.read_text(encoding="utf-8")), picker.watch_results(technical),
                                      hide=lambda item: poster.hidden(item, state))
     extra = [f"Not read: {writer.harmless(problem, 200)}" for problem in problems]
     missed = poster.days_without_report(comments, day)
     if missed:
         extra.append(f"No report on: {', '.join(missed[-14:])}.")
-    extra += poster.answer_lines(state, items, comments)
-    return writer.render(summary, reference, items, more, merges, day, repo, notes, extra)
+    extra += poster.answer_lines(state, items, comments, summary["run_id"])
+    return writer.render(summary, reference, items, more, merges, day, repo, notes, extra, history)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -68,19 +71,28 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--summary", required=True, type=Path)
     parser.add_argument("--records", required=True, type=Path)
     parser.add_argument("--technical", required=True, type=Path)
-    parser.add_argument("--date", required=True)
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
     references, problems = nightly_batch_runs.find_references(nightly_batch_runs.Github(args.repo), nightly_batch_compare.cell_keys([summary]), summary["run_id"], [])
     reference = references.get("last good batch", [None])[0]
-    merges = merges_between(reference["sha"], summary["sha"]) if reference else []
+    merges: Optional[List[Dict[str, Any]]] = [] if reference else None
+    if reference:
+        try:
+            merges = merges_between(reference["sha"], summary["sha"])
+        except (OSError, subprocess.CalledProcessError) as exc:
+            merges, problems = None, [*problems, f"the merges since the last batch ({type(exc).__name__}), so no counting change is known"]
+    client = poster.Gh(args.repo, ISSUE)
     try:
-        comments = poster.Gh(args.repo, ISSUE).comments()
+        day = client.day(summary["run_id"])
+    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
+        day = (datetime.now(timezone.utc) - poster.DUE).date().isoformat()
+    try:
+        comments = client.comments()
     except (OSError, subprocess.CalledProcessError, ValueError) as exc:
         comments, problems = [], [*problems, f"the earlier reports and answers ({type(exc).__name__})"]
     technical = args.technical.read_text(encoding="utf-8") if args.technical.exists() else ""
-    args.out.write_text(poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(args.records), technical, args.date, args.repo)),
+    args.out.write_text(poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(args.records), technical, day, args.repo)),
                         encoding="utf-8")
     return 0
 
