@@ -11,6 +11,8 @@ tags: [testing]
 
 # TCK-20261225-THE-DAILY-BATCH-KEEPS-THE-REVIEW-RECORD-OF-ITS-RUNS: investigation
 
+Written after the code, at the end of the ticket.
+
 - The record (`docs/observability/review_record.md`) is switched by `OBS_REVIEW_RECORD` and writes `review_record.jsonl` into the run folder.
 - The harness (`rpg_gate_harness.run_one`) deletes that folder right after the child ends, also when the child failed or timed out; `--keep-runs` stops that. Its source is hashed into `harness_hash`.
 - The batch's cells use the pinned governor (`rpg_gate_run.build_kernel`).

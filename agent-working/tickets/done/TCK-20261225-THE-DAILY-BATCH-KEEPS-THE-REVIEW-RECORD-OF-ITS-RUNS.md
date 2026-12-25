@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-THE-DAILY-BATCH-KEEPS-THE-REVIEW-RECORD-OF-ITS-RUNS
-phase: inprogress
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 The daily batch keeps the review record of its runs, so that a finding can be looked up without a new run
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -63,7 +63,7 @@ The batch keeps no positions. A question about goblins on 2026-12-25 could not b
 - `docs/testing/nightly_batch_runbook.md`
 
 ## Related Stored Artifacts
-None
+- `agent-working/stored_artifacts/TCK-20261225-THE-DAILY-BATCH-KEEPS-THE-REVIEW-RECORD-OF-ITS-RUNS/`
 
 ## Related Code Areas
 - `.github/workflows/nightly-batch.yml`
@@ -108,7 +108,15 @@ Revert the commit; the record is off by default.
 **After the merge:** AC4 and the shard times are read by testing-planner from the first scheduled batch.
 
 ## Test Summary
+- Host job q587 at 8e7660be5: `tests/unit/tools/test_nightly_batch_*.py` and `test_replay_completeness.py`, 142 passed. It holds the two tests of AC2: a real short run kept whole, and a run without the file listed as missing.
+- `tests/static` 225 passed; code health gate OK.
+- Main (#1360, #1362) was merged in afterwards; it changed none of this ticket's Python files, so there was no second host run (testing-planner); CI covers it. Read after the merge: the report job takes `summary.json`, the cause records (`nightly-batch-records-*`, which does not match `nightly-batch-review-records-*`) and the watch lines of `report.md`; `post-report` takes the daily report only.
 
 ## Files Changed
+- `.github/workflows/nightly-batch.yml`
+- `tools/test_architecture/nightly_batch_record.py` (new), `nightly_batch_runs.py`, `nightly_batch_compare.py`
+- `tests/unit/tools/test_nightly_batch_record.py` (new)
+- `docs/testing/nightly_batch_runbook.md`
 
 ## Completion Summary
+The daily batch records where every body is in every cell, packs each record by world and seed into a per-world artifact kept 14 days, and lists in the report which records are whole. AC1 to AC3 are met, AC2 against the reader rule because the review page is not built. **AC4 and the shard times stay open**: testing-planner reads them from the first scheduled batch on main after the merge.
