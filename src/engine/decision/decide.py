@@ -48,7 +48,12 @@ from src.core.updates import EntityUpdate, TaskUpdate
 from src.engine.behavior_consumers import get_pressure_resolver
 from src.engine.biological_needs import need_rates
 from src.engine.cognition import REGIONAL_DREAD_MAX, regional_dread
-from src.engine.decision.danger_reading import DangerReading, DangerThreat, read_as_near
+from src.engine.decision.danger_reading import (
+    DangerReading,
+    DangerThreat,
+    read_as_near,
+    within_engaged_reach,
+)
 from src.engine.decision.motive import engage_motive, stamina_share
 from src.engine.decision.strike_candidates import (
     chosen_target,
@@ -243,8 +248,8 @@ def _answers(  # noqa: PLR0913 -- the decision's inputs
     if chosen is not None:
         reading = read_as_near(reading, chosen)
     fled = tuple(t for t in reading.threats if t.standing is not ThreatStanding.IN_VIEW)
-    body = _body_inputs(entity, state, reading, [t.body for t in fled])
     candidates = _candidates(entity, state, reading, chosen)
+    body = _body_inputs(entity, state, reading, [t.body for t in fled], _to_get_clear_of(entity, state, fled, candidates))
     defence = _defence_candidate(entity, state, reading, candidates, body, chosen, tie_break)
     rules = decision_settings()
     bids = answer_bids(reading.total, body, None if defence is None else _strike_inputs(entity, reading, defence, chosen, rules), rules)
@@ -276,9 +281,24 @@ def _strike_proposal(target: "EntityState", bids: AnswerBids) -> Proposal:
     return Proposal(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (target.id,)), bids.strike, terms)
 
 
-def _body_inputs(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, fled: Sequence["EntityState"]) -> BodyInputs:
+def _to_get_clear_of(
+    entity: "EntityState", state: "AuthoritativeState", fled: Sequence[DangerThreat], candidates: Sequence[_Candidate],
+) -> Sequence["EntityState"]:
+    """The attackers a flight point must leave behind: every engaged one while one of them can be struck, else none (with no strike to make, it runs
+    what few tiles there are)."""
+    if not any(c.standing is ThreatStanding.ENGAGED and not sight_blocked(entity, c.body, state) for c in candidates):
+        return ()
+    return tuple(t.body for t in fled if t.standing is ThreatStanding.ENGAGED)
+
+
+def _body_inputs(
+    entity: "EntityState", state: "AuthoritativeState", reading: DangerReading, fled: Sequence["EntityState"], clear_of: Sequence["EntityState"],
+) -> BodyInputs:
     trauma = SimulationDomainLogic.get_region_trauma(state, entity.navigation.position)
-    way_out = not fled or (_can_step(entity, state) and retreat_destination(state, entity, fled, purpose_of(entity, None, MovementMode.RETREAT)) is not None)
+    point = None
+    if fled and _can_step(entity, state):
+        point = retreat_destination(state, entity, fled, purpose_of(entity, None, MovementMode.RETREAT))
+    way_out = not fled or (point is not None and not any(within_engaged_reach(point, a, decision_settings()) for a in clear_of))
     lethal = felt_lethal_attacker(state, entity) is not None and not is_evasive_flight(MovementMode.RETREAT, live_action_style(entity, state))
     living = {body.id for body in reading.perceived if body.combat.alive}
     record = entity.combat.fight_record

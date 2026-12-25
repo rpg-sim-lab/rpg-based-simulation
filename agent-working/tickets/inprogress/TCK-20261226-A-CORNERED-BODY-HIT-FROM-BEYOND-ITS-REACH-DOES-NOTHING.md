@@ -42,7 +42,33 @@ Found by rpg-implementer-3 on 2026-12-26 from the log of host job q756 and by re
 - Drop only the reach test of the cornered question; keep "the threat is engaged" (it struck the body within the hold and is near or within its own range). Among several, the one in reach still comes first.
 - Bible 02 and 04, same PR: a cornered body turns on the attacker that is hitting it, and goes to it if it stands off.
 
+### rpg-designer, 2026-12-26: a way out leads out of the attacker's reach
+Read on c2bccf4da plus the q763 rows; nothing run by the designer. Replaces the idea "a hit with no way out counts as a failed flight". No memory, no hold, no look-ahead.
+
+RULE. While a strike is possible, "a way out" exists only if the flight point is farther from EVERY engaged attacker than the distance at which it stays engaged: max(engaged_distance_tiles, its range), the same function as _in_reach. Otherwise there is no way out.
+- One distance test on the point already computed. No new number, no new record.
+- Only in way_out (_body_inputs). Leave retreat_destination alone (keeping away and the walk use it).
+- When no strike is possible (nobody it can get at): today's test, so it still runs the few tiles.
+The count of hits since fleeing stays: it handles a real flight that keeps getting caught.
+
+LIMIT OF 2 CHANGES stays while the attacker stands still; if the attacker moves, count only changes made while its tile has not changed. Also put the limit on "archer two bands stronger", which passes today with the same loop (it only asks distance < 4).
+
+SCENE FAULTS
+1. wolf, control arm at the edge: the archer never shot again (13 tiles away at the end). It must keep shooting.
+2. "walked out of its range", human: the archer comes back beside the body at t117, both arms.
+3. "beside it and at range", wolf: it slips along the edge 40,20 to 40,19. Look again with the rule; if that still leaves both behind, fleeing is right and the row's expectation is wrong.
+
+NEW TESTS
+- 3 tiles from the edge, melee attacker beside it: turns and fights (point 4 away, limit 4). A CHANGE from today, on purpose; name it in the PR.
+- the same at 8 tiles: flees as today.
+- no strike possible, 3 tiles from the edge: still runs.
+- two engaged attackers, the point clears only one: no way out.
+
+LIMIT to write down: flight goes straight away from the attacker, or home. A body near the edge does not think of slipping sideways, so it fights where a clever one would slip past (goes with taking cover, later list).
+Bible 02 and 04, same PR: "A way out is a place where the attacker could no longer reach it; a run into a dead end is none."
+
 ## Out of Scope
+- Slipping sideways past an attacker: flight goes straight away from the attacker, or home. A body near the edge does not think of it, so it fights where a clever one would slip past (with taking cover, later list).
 - Taking cover from an archer: the scored comparison has no such option (the `SEEK_COVER` reflex below is not a bid); a later design by rpg-designer. Written as a limit.
 - A hold or timer against going back and forth.
 - Limit: two reflexes in `src/engine/tactical.py` can override closing in on a chosen strike. `SEEK_COVER` (role SKIRMISHER, or hp below 0.4 plus the scar bump, or high wound distress; needs a threat of range above 2 and a cover tile) and `HOLD_CHOKEPOINT` (role VANGUARD standing at a chokepoint, target within 5 tiles and out of reach). Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
@@ -56,6 +82,10 @@ Found by rpg-implementer-3 on 2026-12-26 from the log of host job q756 and by re
 - [ ] One attacker beside it and one at range: it strikes the one beside it.
 - [ ] A body walled in on all sides stays where it is, with no error and no endless replanning.
 - [ ] A melee attacker in reach: exactly as today.
+- [ ] 3 tiles from the edge, melee attacker beside it: it turns and fights (a change from today, on purpose); at 8 tiles it flees as today.
+- [ ] No strike possible, 3 tiles from the edge: it still runs.
+- [ ] Two engaged attackers and a flight point that clears only one: no way out.
+- [ ] The limit of two changes (counted while the attacker's tile is unchanged) holds for the archer two bands stronger too.
 - [ ] At least two kinds in the scenario, each with a control, through the real kernel.
 
 ## Related Tickets
@@ -72,6 +102,7 @@ agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-
 
 ## Related Code Areas
 - src/engine/decision/decide.py
+- src/engine/decision/danger_reading.py
 
 ## Assumptions / Open Questions
 - Read the older cornered-hold ticket first: it may already be answered by the scored brain.
@@ -85,6 +116,7 @@ A body that cannot get away and is hit from a distance stands idle until it dies
 
 ## Approach
 `_cornered_by` in `src/engine/decision/decide.py` now asks only that the defence candidate is ENGAGED. The strike order already puts an attacker in reach first, so nothing else changes.
+A way out is now a flight point out of the reach of every engaged attacker, while one of them can be struck (ruling above).
 Left out: cover from an archer as a scored option, and any hold or timer against going back and forth.
 
 
@@ -92,7 +124,9 @@ Left out: cover from an archer as a scored option, and any hold or timer against
 Revert the merge commit.
 
 ## Implementation Notes
-- One line of behaviour: the reach test is gone from `_cornered_by`; its signature is kept, so the control arm can put the old test back. The comment above the call says the same.
+- Way out (ruling in Scope): `_body_inputs` refuses a flight point inside `within_engaged_reach` of any engaged attacker. That function is `_in_reach`'s distance test made public, on a spot instead of the body's tile; the attacker is the perceived one of the reading. `retreat_destination` is unchanged, so keeping away and the walk are as before. "A strike is possible" is read as: an engaged candidate the body may start on and has sight of.
+- Scene faults of run c2bccf4da: the archer now holds hp lost to the body in its open fight, so it may start on an equal wolf and keeps shooting (inferred: the probe `probe_cornered_v1.py` had not run, so the cause was not confirmed); the walked-out archer is held by blocked tiles; the beside-and-at-range row is walled in on every side.
+- First change: the reach test is gone from `_cornered_by`; its signature is kept, so the control arm can put the old test back. The comment above the call says the same.
 - "No way out" is `chance_to_get_away == 0.0`: no flight point or no step, a felt lethal free swing, or enough counted hits since fleeing.
 - `beats_keeping_away` uses the same comparison, so the goal layer's question about a chosen fight changes with it.
 - Docs are not edited here (open PRs edit these chapters). Text for the same PR or the milestone:
@@ -100,18 +134,24 @@ Revert the merge commit.
   - Bible 04, line 492: replace "a cornered body fights an attacker that is in reach" with "a cornered body turns on the attacker that is hitting it, and goes to it if it stands off".
   - Bible 04, "Who can be struck": replace "turns only on a threat engaged with it and in reach" with "turns only on a threat engaged with it (it struck the body within the hold and is near or within its own range), at whatever distance; one in reach comes first".
   - Divergence (next free number): "A cornered body answers a hit from beyond its reach (ch02; ch04). Behaviour: with no way to get away, an engaged threat gets the danger on the strike bid at any distance, and the body closes in. Before: only an attacker in reach did; otherwise flight bid 0, the strike fell under the floor and the body did nothing. Class: Bug Fix. Verification: tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py".
+  - Bible 02 and 04, in the same places: "A way out is a place where the attacker could no longer reach it; a run into a dead end is none." In Bible 04, "A flight needs a threat", this narrows "no way out" beyond "no tile to flee to".
+  - Divergence, added to the same entry: "While a strike is possible, a flight point is a way out only if it is farther from every engaged attacker than max(engaged_distance_tiles, its range). Before: any flight point. Fights of ordinary bodies near walls and edges change (3 tiles from the edge, turns and fights)."
   - Limit: the comparison has no option of taking cover from an archer.
+  - Limit: flight goes straight away from the attacker, or home; a body near the edge does not slip sideways, so it fights where a clever one would slip past.
 
 - PR body text:
+  - Own line: A way out leads out of the attacker's reach: near a wall or an edge a body now turns and fights where it used to run into the dead end.
+  - Watch: fights of ordinary bodies near walls and edges change (3 tiles from the edge, turns and fights).
   - Limit: two reflexes in `src/engine/tactical.py` can override closing in on a chosen strike. `SEEK_COVER` (role SKIRMISHER, or hp below 0.4 plus the scar bump, or high wound distress; needs a threat of range above 2 and a cover tile) and `HOLD_CHOKEPOINT` (role VANGUARD standing at a chokepoint, target within 5 tiles and out of reach). Which kinds or templates carry these roles is not determined: a grep found no `tactical_role` in `data/`; a body is built VANGUARD by default (`src/core/state.py`), and `src/progression/leveling.py` derives the role from the highest of strength (VANGUARD), agility (SKIRMISHER) and vitality (PROTECTOR), with 5 points of hysteresis, when combat stats are recalculated.
   - "No way out" also covers counted hits (intended: a failing flight ends in a fight) and a lethal free swing, which needs an orthogonally adjacent attacker (`felt_swing.py`, `LegalityServiceV2.get_engaged_hostiles_at_pos`), so it cannot turn a body toward a distant one.
 
 ## Test Summary
-Result: not run (0 passed, 0 failed, 0 executed). Python syntax of the two changed files was parsed with `ast`. The host kit runs the tests.
+Result: not run on this head (0 executed). Run c2bccf4da (kit v1) had reds in the new file; its world's-edge rows are in `out_cornered1/world_edge_rows.md`. Python syntax of the three changed files was parsed with `ast`. The host kit `run_cornered_v2.sh` runs the tests.
 
 
 ## Files Changed
 - src/engine/decision/decide.py
+- src/engine/decision/danger_reading.py
 - tests/mechanic_scenarios/test_a_cornered_body_answers_a_hit_from_beyond_its_reach_through_kernel.py
 - agent-working/tickets/inprogress/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING.md
 - agent-working/stored_artifacts/TCK-20261226-A-CORNERED-BODY-HIT-FROM-BEYOND-ITS-REACH-DOES-NOTHING/investigation.md
@@ -120,5 +160,5 @@ Result: not run (0 passed, 0 failed, 0 executed). Python syntax of the two chang
 
 
 ## Completion Summary
-The cornered question no longer asks whether the engaged attacker is in reach, so a body with no way out turns on one that hits it from range. A kernel scenario covers each acceptance row for a wolf and a townsperson with the old reach test as control. No test has run, so no acceptance box is ticked and the world's-edge back-and-forth count is unknown.
+The cornered question no longer asks whether the engaged attacker is in reach, so a body with no way out turns on one that hits it from range; a flight point inside an engaged attacker's reach is no way out. A kernel scenario covers each acceptance row for a wolf and a townsperson with the old reach test as control. No test has run, so no acceptance box is ticked and the world's-edge back-and-forth count is unknown.
 
