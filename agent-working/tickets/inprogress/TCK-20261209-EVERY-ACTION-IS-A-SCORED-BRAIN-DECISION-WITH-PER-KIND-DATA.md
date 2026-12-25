@@ -125,6 +125,7 @@ PR 1 (TCK-20261224-THE-SCORED-BRAINS-NUMBERS-ARITHMETIC-AND-TWO-SAVED-RECORDS-LA
 - Steps 2.7 (trace) and 2.8 (final scan) are not done. PR body limits are in plan.md.
 
 - Step 2.2 bullet C2, missed at first, landed after the docs step: `recently_fought` reads the engagement hold (21 ticks), so permission and `engagement_candidates` go from 10 to 21 ticks (divergence 2.297). Its rows have not been run.
+- q518 rulings applied: the ruled rows are restated (a landed blow or a chosen fight), a cover row for a fleeing wounded body added, ch02 and ch04 lines. `test_tactical_legality_filtering` is left red: the defence order does not read line of sight. Not run.
 
 ## Test Summary
 Result: last run 28 failed, 344 passed, 14 xfailed (out_run10, head abad368b2, red and restated files only). The restatements made after it (q505) have not been run. Before it: 35 failed, 459 passed (out_run8, head 7918d91a7, partial scope); before that 59 failed, 1430 passed, 4 skipped, 2 errors (out_run6, head 8de578204, partial scope).
@@ -229,6 +230,32 @@ All runs are partial and older than the branch head. No full result exists for s
 - src/engine/engagement_hold.py
 - tests/unit/domains/combat_engagement/test_engagement_candidates.py
 - tests/unit/engine/test_attack_permission_is_symmetric.py
+- src/engine/scheduler.py
+- tests/helpers/chosen_fight.py
+- tests/integration/observability/test_a_dead_body_is_not_a_perceived_threat_through_the_real_kernel.py
+- tests/integration/observability/test_starving_wounded_merchant_eats_through_the_real_kernel.py
+- tests/mechanic_scenarios/test_act_proposal_effects_once_through_the_real_tick.py
+- tests/mechanic_scenarios/test_combat_engage_objective_kind_through_kernel.py
+- tests/mechanic_scenarios/test_conflict04_fighter_holds_between_blows.py
+- tests/mechanic_scenarios/test_newborn_first_decision_through_the_kernel.py
+- tests/mechanic_scenarios/test_the_event_file_names_the_attacker.py
+- tests/unit/ai/test_retreat_escalates_on_the_need_scale.py
+- tests/unit/combat/test_anti_stalemate.py
+- tests/unit/combat/test_engagement_behavior.py
+- tests/unit/combat/test_panic_flight_needs_a_present_threat.py
+- tests/unit/combat/test_tactical_destinations.py
+- tests/unit/combat/test_tactical_legality.py
+- tests/unit/combat/test_tactical_wound_scar_wiring.py
+- tests/unit/core/test_p1_semantic_hardening.py
+- tests/unit/engine/test_action_task_does_not_move.py
+- tests/unit/engine/test_born_body_decides_on_its_first_tick.py
+- tests/unit/engine/test_earn_shift.py
+- tests/unit/engine/test_held_pursuit_redecided.py
+- tests/unit/engine/test_tactical_objective_arrival_rule.py
+- tests/unit/movement/test_mob_leashing.py
+- tests/unit/social/test_domain_7_social.py
+- tests/unit/tactical/test_habit_bias_action_style_wiring.py
+- tests/unit/tactical/test_target_stickiness.py
 
 ## Completion Summary
 Not complete. PR 2 steps 2.3 to 2.6 are implemented locally. Steps 2.7 and 2.8, the flight-leg wake, the parity and design-note docs and a green test run remain.

@@ -511,9 +511,11 @@ So an equal or weaker body with a way out flees, a cornered body fights an attac
 
 **Who can be struck.** A strike answering danger is aimed at one body: an engaged one first, else a closing one, and a merely near one only if it is the body the subject chose to fight. **No body is struck on sight.** A body that could eat the subject, has not hurt it in this fight and cannot be overcome is not started on. A body with no way to get away turns only on a threat engaged with it and in reach.
 
+A won flight or strike suspends the current project (never a retreat project, and not for a strike on the body the project chose). Keeping away does not suspend it.
+
 **The other bids.** Eating food at hand (carried, or a carcass beside the body, from hunger 40; or the meal the hunger project has arrived at) bids the hunger pull. Carrying on bids the current project's score on the goal scale, at most 160, and is not offered beside a chosen fight in view or, for a retreat project, under danger.
 
-**Holding and choosing.** The action the body already holds gets 15 more while its own bid is at least 20; an action bidding under 20 starts nothing, though carrying on may. A tie keeps the held action. What won is held as a typed intent (flee, keep away, strike, eat here) with what it is about, and the action router refuses an attack the held intent does not permit. The goal layer asks the same comparison: the retreat goal bids what flight bids, a new fight is scored only if striking that body would win, a running engagement ends when it no longer would, and an engagement is not started against a body that has already landed a blow on the subject unless it was chosen before.
+**Holding and choosing.** The action the body already holds gets 15 more while its own bid is at least 20; an action bidding under 20 starts nothing, though carrying on may. A tie keeps the held action. What won is held as a typed intent (flee, keep away, strike, eat here) with what it is about, and the action router refuses an attack the held intent does not permit. A held skill is chosen again after each swing. The goal layer asks the same comparison: the retreat goal bids what flight bids, a new fight is scored only if striking that body would win, a running engagement ends when it no longer would, and an engagement is not started against a body that has already landed a blow on the subject unless it was chosen before.
 
 **When the brain is asked.** Besides its ordinary turn and the need and pursuit wakes: on the tick after a hit that took health (unless it already holds a strike on the attacker), when a swing has resolved, on the tick after a fight was chosen, on its turns during a walk that won the comparison, and when it holds a strike it can act on.
 
@@ -521,6 +523,7 @@ So an equal or weaker body with a way out flees, a cornered body fights an attac
 
 **Limits.**
 *   Guards do not yet answer reports of equal or weaker foes, and keep away from orcs: the second slice gives the defender of another body its own bid.
+*   Until the second slice, a protector moves beside a wounded ally only while it strikes itself.
 *   An adventure project bids its score from when it was made, and a goal score can be older than one pass.
 *   A first strike on a weaker wild predator that is not hunting the subject stays unlawful.
 *   A body choosing to rest in place near a threat stands still without resting.

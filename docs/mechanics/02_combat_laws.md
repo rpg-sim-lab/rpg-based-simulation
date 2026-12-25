@@ -95,20 +95,21 @@ is_wound = damage > (defender.max_hp * 0.25) and defender.alive
   creates a `ScarState` from a healed wound (this remains a settled, open follow-up, not
   implemented by any landed ticket).
 - Tactical consequence (`TCK-20260824-TACTICAL-WOUND-SCAR-WIRING`): `TacticalDecisionSystem`
-  (`src/engine/tactical.py`) reads the structured wound/scar penalty data — never re-deriving it —
-  as an additional, independent decision-making signal alongside the existing raw `hp_percent`/
-  `hp_ratio` checks:
-  - Cover-seeking/retreat gate (`tactical.py:483-494`): an entity whose active wounds sum to
+  reads the structured wound/scar penalty data — never re-deriving it — as an additional signal
+  alongside the raw `hp_percent`/`hp_ratio` checks. All three are ways of carrying out a strike
+  that has already won the comparison of chapter 4, "One comparison"; none of them is reached
+  otherwise:
+  - Cover-seeking gate: an entity whose active wounds sum to
     `WoundService.get_wound_stat_penalties(...)` `>= 9.0` (equivalent to a single wound at
-    `severity >= 0.6`) enters the cover-seeking/retreat branch independently of `hp_percent`.
-  - The same gate's `hp_percent` threshold (`tactical.py:483-494`) is raised by `0.01` per
-    aggregate scar-penalty point (`WoundService.get_scar_stat_penalties(...)` summed), capped at
-    `+0.10` — a scarred entity seeks cover/retreats at a durably higher HP than an otherwise
-    identical unscarred entity at the same `hp_ratio`.
-  - PROTECTOR guard-wounded-ally branch (`tactical.py:542-582`): an ally (or the group leader)
-    with combined wound+scar distress `>= 5.0` (equivalent to a single wound at `severity >= 0.4`)
-    becomes an additional guard-priority qualifier, alongside the existing `hp_ratio < 0.8`/`< 0.7`
-    checks.
+    `severity >= 0.6`) takes cover from a ranged attacker independently of `hp_percent`. A flight
+    from a ranged attacker also takes cover when there is some.
+  - The same gate's `hp_percent` threshold is raised by `0.01` per aggregate scar-penalty point
+    (`WoundService.get_scar_stat_penalties(...)` summed), capped at `+0.10` — a scarred entity
+    takes cover at a durably higher HP than an otherwise identical unscarred entity at the same
+    `hp_ratio`.
+  - PROTECTOR guard-wounded-ally branch: an ally (or the group leader) with combined wound+scar
+    distress `>= 5.0` (equivalent to a single wound at `severity >= 0.4`) becomes an additional
+    guard-priority qualifier, alongside the existing `hp_ratio < 0.8`/`< 0.7` checks.
 
 ### 5.5 Skill Selection Tie-Break (COMB-264, COMB-265; divergence 2.144)
 Among the ready, in-range, affordable skills the entity picks the highest power. Deterministic tie-break: power, then skill id.
