@@ -51,4 +51,4 @@ Revert the PR. Pruned logs do not come back; run records stay.
 
 ## Departures (build run)
 - Item 1: a closed run with status `stalled` is kept too, the narrower reading of "never touch a stalled run".
-- Item 3: the before/after measurement was not made. The measurement command was refused and was not retried in another form; it is still owed.
+- Item 3: the build run's measurement command was refused and was not retried in another form. The planner measured it on 2026-12-25 (startup payload, empty temporary state root, no handover note): before 2547 characters, about 636 tokens; after 1724 characters, about 431 tokens.

@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS
-phase: open
+phase: done
 date: 2026-12-23
 tags: [process-improvement, agent-monitoring]
 ---
@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 Headless workers, the parts left out of the second PR: prune old run logs, roster fields for disposable roles, a shorter start for workers
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -61,7 +61,7 @@ Child of TCK-20261219-SEAT-COMMUNICATION-EPIC. TCK-20261219-SEAT-COMMS-HEADLESS-
 docs/guides/cross_session_messages.md (Headless workers)
 
 ## Related Stored Artifacts
-None.
+agent-working/stored_artifacts/TCK-20261223-HEADLESS-WORKER-LOG-PRUNING-ROSTER-FIELDS-AND-START-TRIMS/
 
 ## Related Code Areas
 tools/sessions/headless_*.py, tools/sessions/roster.py, tools/sessions/session_start_hook.py, registries/session_roles.yaml, tests/tools/
@@ -87,13 +87,14 @@ Run 1 (build). All six items built.
 - 1: `tools/sessions/headless_prune.py`, command `prune-logs`. A closed run whose status is `stalled` (timed out) is also kept: the plan says never a stalled run. Such logs are never pruned. No real `--apply` was run.
 - 2: `lifetime` and `phases` in `roster.py`, checked in `validate.py` against `registries/headless/limits.yaml`. No role has them.
 - 3: `session_start_hook.py`. The graphify link is still made for a worker; only its line is left out. A worker also keeps the second-live-holder and bindings-history notes (binding result).
-- 3, **AC3 not met: the before/after token numbers were not measured.** The one-off measurement command was refused (don't-ask mode) and was not retried in another form. A test shows only that the worker text is shorter. Whoever may run it: call `build_context` twice on a temporary state root with the same payload, once with an unknown `HEADLESS_RUN_ID` (the old full text) and once with a known one; tokens are characters / 4.
+- 3, AC3 measured by the planner (agent-working-planner-u24) on 2026-12-25 (the build run's own measurement command was refused): startup payload, empty temporary state root, no handover note. Before: 2547 characters, about 636 tokens. After: 1724 characters, about 431 tokens. Tokens are characters / 4. A real start before the change was longer, because it also printed the handover note.
 - 4: `wait --through-quiet`. 5: worker rule text. 6: the pack reads `stored_artifacts/` then `staging_artifacts/`.
 
 ## Test Summary
-Light script, single files, all passing on the last run of each: `test_session_headless_{prune,runs,worker,end}.py`, `test_session_start_{worker,actionable,compact,handover_hook}.py`, `test_session_resolve_and_hook.py`, `test_session_roster.py`, `test_session_cards.py`, `test_session_agent_generator.py`, `test_agent_working_paths_guard.py`. Not run: ruff (no allow rule). The full test job is asked for after this commit.
+Light script, single files, all passing on the last run of each: `test_session_headless_{prune,runs,worker,end}.py`, `test_session_start_{worker,actionable,compact,handover_hook}.py`, `test_session_resolve_and_hook.py`, `test_session_roster.py`, `test_session_cards.py`, `test_session_agent_generator.py`, `test_agent_working_paths_guard.py`. Not run: ruff (no allow rule). Full test job q653 at 6ddd63029: ended rc 0, `VERDICT: pytest rc=0`.
 
 ## Files Changed
 `tools/sessions/`: `headless_prune.py` (new), `headless_cli.py`, `headless_worker.py`, `session_start_hook.py`, `roster.py`, `validate.py`. `tests/tools/`: `test_session_headless_prune.py` (new), `test_session_start_worker.py` (new), `test_session_headless_runs.py`, `test_session_roster.py`. `docs/guides/cross_session_messages.md`.
 
 ## Completion Summary
+All six scope items are built and the full test job q653 passed. AC3 numbers are the planner's measurement (Implementation Notes). No real `prune-logs --apply` was run; the planner does the first one. No role has `lifetime` or `phases`, and `start` does not read them yet. ruff was not run.
