@@ -98,7 +98,11 @@ def test_an_arrival_with_no_bed_dispatches_no_rest_and_ends_the_project_way_clos
         ended = update.strategic.projects_add_or_update[0]
         assert ended.status.value == "ABANDONED" and ended.ended_by.value == "WAY_CLOSED"
         # with a bed free it dispatches the REST as before
-        free = building_arrival_update(st, st.entities[1], st.entities[1].strategic.projects["p1"], INN_ID)
+        roomy = replace(st, buildings={**st.buildings, INN_ID: replace(st.buildings[INN_ID], beds=3)})
+        free = building_arrival_update(roomy, newcomer, project, INN_ID)
         assert free.task is not None and free.task.payload_set["action"] == "REST"
+        # a lodger holding the rest it was served gets no new act
+        kept = building_arrival_update(st, st.entities[1], st.entities[1].strategic.projects["p1"], INN_ID)
+        assert kept.task is None and kept.strategic is None
     finally:
         k.shutdown()
