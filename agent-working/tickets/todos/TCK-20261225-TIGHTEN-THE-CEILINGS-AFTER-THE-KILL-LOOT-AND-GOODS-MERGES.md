@@ -40,6 +40,8 @@ files 1; src 0; layers 1
 2. Put back main's line, byte for byte, for every row in a file that an open src/ branch changes. On 2026-12-25 these are:
    - #1352: src/ai/goals/__init__.py, src/ai/goals/occupation_change_scorer.py, src/ai/goals/region_stabilization_scorer.py, src/core/strategic.py, src/engine/need_pull.py, src/systems/strategic_systems/intelligence.py, src/systems/world_systems/events.py.
    - #1387: src/engine/legality.py, src/engine/movement.py, src/engine/mover_checks.py, src/engine/pipeline_phases/movement.py.
+   - src/engine/movement.py, src/engine/pipeline_phases/movement.py and src/engine/legality.py stay held after #1387 merges too: scored brain PR 2 (u24) edits them. Of #1387's files only src/engine/mover_checks.py becomes free with its merge.
+   - Unless codebase-planner sends a u24 file list before the push: every row under src/ai/, src/strategy/, src/cognition/, src/systems/strategic_systems/ and src/engine/tactical*.
    - Any file that codebase-planner adds from the u24 host's answer.
 3. Before the push, list the open src/ PRs again and check each one against the new ceilings (scratch merge plus `check`). Put back main's line for any row such a PR would exceed or conflict with. The PR body lists the PRs checked and the rows held.
 
