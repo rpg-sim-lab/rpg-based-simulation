@@ -89,6 +89,13 @@ Real-kernel rows: a node of 15 gives its item after about 15 ticks plus the star
 
 To disclose in the PR: gathering by acts becomes up to about 11 times faster, nodes empty sooner, more goods reach the shops. If the world gets too rich, the numbers in data go up in a later PR; the rule is not slowed.
 
+**Finding by rpg-implementer-ubuntu, 2026-12-25 (main 1937b1fd5, real kernel ticks; the same for a node, an item on the ground and a corpse):**
+- The still-body gain checks no reach. A still body with a target 6 tiles away completed its gather in 10 ticks, and a walker gains between its steps.
+- At a node only, the arrival step and the act both add in the same tick: 0 to 2.
+- The gain runs only for bodies that something else moved or updated in that tick. An untouched body gathers 0. The fix must not hang on that set.
+- Today a step, a hit of 10 or more (or over 5% of max health), an empty node or a new target ends the work. A smaller hit, the body's own attack and a stun do not.
+- What ends it after the fix: point 3 of the ruling (its own attack, a chosen flight), and a hit taken only by today's line. Whether a stun ends it is with rpg-designer; rpg-planner proposes yes.
+
 ## Revert Path
 Revert the fix commit.
 
