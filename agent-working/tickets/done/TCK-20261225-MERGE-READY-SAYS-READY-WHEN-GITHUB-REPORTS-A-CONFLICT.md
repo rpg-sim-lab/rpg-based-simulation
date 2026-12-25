@@ -71,7 +71,7 @@ None.
 None.
 
 ## Problem
-The verdict line contradicts GitHub, so a merge command is handed over that GitHub refuses. No wrong merge can come from it: GitHub blocks it, and the merge rule asks for GitHub's MERGEABLE separately.
+`tools/delivery/merge_ready.py:131` (592c1c613) decides mergeability from a local merge-tree only. The verdict line contradicts GitHub, so a merge command is handed over that GitHub refuses. No wrong merge can come from it: GitHub blocks it, and the merge rule asks for GitHub's MERGEABLE separately.
 
 ## Approach
 Ask GitHub, which has the final word, instead of tuning the local prediction. The merge-tree line stays because it names the conflicting files.
