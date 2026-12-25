@@ -4314,26 +4314,32 @@ The measured entries below (base `30307228c` vs `c1f20e1e1`, and the earlier pre
 - **Limits**: an ending written outside the goal pass still waits (TCK-20261225-A-GOAL-ENDED-OUTSIDE-THE-GOAL-PASS-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-THE-NEXT-PASS). A contract's source still scores a copy of its own live objective (TCK-20261224-A-PARTY-FOLLOWER-IS-DRAWN-TO-ITS-LEADERS-FINISHED-OBJECTIVE).
 - **Verification**: `tests/unit/strategic/test_a_finished_goal_is_followed_in_the_same_pass.py`, `tests/mechanic_scenarios/test_a_finished_goal_is_followed_in_the_kernel.py`.
 
-### 2.295 Fleeing Or Striking Is Decided By Comparing Bids, Not By A Reflex List (ch04, "One comparison"; ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+### 2.295 A Closing Body Is Not Kept Away From Its Own Target (ch02; COMB-012; TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY)
+- **Legacy Behavior**: the sidestep counted every hostile beside a neighbor tile, the target of the pursuit among them. A blocked chaser left the tile beside its target for one farther off, and stepped back again, without reaching it.
+- **New Behavior**: in a move that closes on a body, that body is not counted. Every other hostile is.
+- **Rationale**: **Bug Fix**.
+- **Verification**: `tests/mechanic_scenarios/test_a_chaser_steps_round_a_body_toward_its_quarry.py`.
+
+### 2.296 Fleeing Or Striking Is Decided By Comparing Bids, Not By A Reflex List (ch04, "One comparison"; ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
 - **Legacy Behavior**: a fixed list decided before the brain, the same for every kind: low-health, panic and safety-disposition retreats, flight from a felt lethal blow, and attack otherwise. A pressing need held against a hostile by rule. The retreat goal had its own score.
 - **New Behavior**: flight or keeping away, the strikes, eating here and carrying on each bid once and the highest wins. A meal competes with a threat by its bid, and the retreat goal bids what flight wins at. A felt lethal free swing sets the chance to get away to zero (2.202 as amended). Numbers: `decision_settings`.
 - **Rationale**: **Unified**.
 - **Limits**: a comparison with no winner leaves a decided walk going. Only the last hit is remembered. A hunter does not switch to a nearer prey.
 - **Verification**: `tests/unit/engine/decision/test_decide.py`, `tests/unit/tactical/test_low_hp_retreat_gate.py`, `tests/mechanic_scenarios/test_a_struck_animal_flees_or_turns_on_its_attacker_through_kernel.py`, `tests/mechanic_scenarios/test_a_council_town_refuses_an_orc_and_pays_its_own_through_kernel.py`.
 
-### 2.296 A Recorded Combat Posture No Longer Refuses A Blow (ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+### 2.297 A Recorded Combat Posture No Longer Refuses A Blow (ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
 - **Legacy Behavior**: the action router refused an attack or skill on a target toward which the body had recorded a risk-rejected posture, and the woken brain followed an ignore, watch or avoid verdict.
 - **New Behavior**: the posture is recorded and nothing reads it to refuse or to move. The router refuses a swing only when the body's held intent does not permit it (`ACTION_NOT_THE_HELD_INTENT`); a body with no held intent is refused nothing.
 - **Rationale**: **Intentional Gameplay Change**.
 - **Verification**: `tests/unit/actions/test_action_routing_withheld_action.py::test_a_recorded_posture_no_longer_withholds`, `::test_a_stale_attack_the_held_intent_does_not_permit_clears_the_task_and_is_reported`.
 
-### 2.297 Permission To Attack After A Hit Lasts The Engagement Hold (ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+### 2.298 Permission To Attack After A Hit Lasts The Engagement Hold (ch02 §7; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
 - **Legacy Behavior**: a hit between two bodies permitted an attack between them, either way, for 10 ticks, while the pair stayed engaged for 21.
 - **New Behavior**: permission lasts the engagement hold (21 ticks, data), so both end together; the engagement candidate for a wild pair moves with it. A pair that traded blows may go on for 21 ticks after the last hit. It changes the recent-hit window of 2.222.
 - **Rationale**: **Unified**.
 - **Verification**: `tests/unit/engine/test_attack_permission_is_symmetric.py`, `tests/unit/domains/combat_engagement/test_engagement_candidates.py`.
 
-### 2.298 No Unprovoked Defence Strike On A Near Hostile (ch02 §7; ch04; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
+### 2.299 No Unprovoked Defence Strike On A Near Hostile (ch02 §7; ch04; TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA)
 - **Legacy Behavior**: a perceived hostile in reach was attacked whether or not it had done anything to the body.
 - **New Behavior**: a strike answering danger is aimed only at a body that is engaged or closing; a near one is struck only if the body chose that fight. A body that hit within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. This changes 2.149: its 10-tick term now only breaks ties between bodies of the same standing.
 - **Rationale**: **Intentional Gameplay Change**.

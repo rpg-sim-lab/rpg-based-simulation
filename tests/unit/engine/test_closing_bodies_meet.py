@@ -207,7 +207,7 @@ def test_only_a_closing_move_on_a_living_body_has_a_quarry(mode, reason, closing
     entities = {2: body, 3: target}
     updates = {3: EntityUpdate(entity_id=3, new_position=(11.0, 10.0))}
 
-    assert quarry_of(body, mode, entities, updates) == (Quarry((11, 10), True) if closing else None)
+    assert quarry_of(body, mode, entities, updates) == (Quarry((11, 10), True, body_id=3) if closing else None)
     assert quarry_of(body, mode, entities, updates, dead={3}) is None
 
 

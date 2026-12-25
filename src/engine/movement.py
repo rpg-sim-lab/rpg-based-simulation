@@ -43,10 +43,12 @@ def need_services_at(state_or_context: Any, anchor: Tuple[int, int]) -> FrozenSe
 
 @dataclass(frozen=True, slots=True)
 class StepQuery:
-    """What the sidestep and way-round search asks about: the ``step`` that was rejected (or the looped step), the ``target_pos`` it was walking to, and the ``move_speed_mult`` the legality check uses. Read only."""
+    """What the sidestep and way-round search asks about: the ``step`` that was rejected (or the looped step), the ``target_pos`` it was walking to, the ``move_speed_mult`` the legality check uses, and, for a move that
+    closes on a body, that body's ``quarry_id`` (else None). Read only."""
     step: Tuple[float, float]
     target_pos: Tuple[float, float]
     move_speed_mult: float
+    quarry_id: Optional[int] = None
 
 
 def is_evasive_flight(mode: MovementMode, style: int) -> bool:
@@ -143,6 +145,12 @@ class SlidingTick:
     quarry: Optional[Quarry] = None
 
 
+def _step_query(step: Tuple[float, float], target_pos: Tuple[float, float], move_speed_mult: float, sliding: Optional[SlidingTick]) -> StepQuery:
+    """The query of a rejected or looped step, with the id of the body the move closes on when it closes on one."""
+    quarry = None if sliding is None else sliding.quarry
+    return StepQuery(step, target_pos, move_speed_mult, None if quarry is None else quarry.body_id)
+
+
 def _resolve_opportunity_group(updates: Dict[int, EntityUpdate], entity: EntityState, engaged_hostiles: Any, state_or_context: Any, sliding: Optional[SlidingTick]) -> None:
     """The opportunity attack of a step (Milestone 8 P0): the engaged hostiles that are not already dead this tick strike the mover as one group, resolved on `sliding.defender`
     (the health left after the hits already taken), and the reward lifts onto the group's primary attacker. Writes into `updates`."""
@@ -229,9 +237,9 @@ class MovementSystem:
         elif dy != 0:
             sidesteps = [(x + 1, y), (x - 1, y)]
 
-        # Threat-aware sorting: Prefer tiles that don't trigger OAs
+        # Threat-aware sorting: Prefer tiles that don't trigger OAs. The body a closing move is after does not count: a tile beside it is where the move is going.
         sidesteps.sort(key=lambda p: (
-            len(LegalityServiceV2.get_engaged_hostiles_at_pos(p, entity, state_or_context)),
+            sum(1 for h in LegalityServiceV2.get_engaged_hostiles_at_pos(p, entity, state_or_context) if h != query.quarry_id),
             LegalityServiceV2.get_manhattan_dist(p, target_pos)
         ))
         for side_tile in sidesteps:
@@ -273,20 +281,19 @@ class MovementSystem:
     @staticmethod
     def _oscillation_replan(
         entity: EntityState,
-        effective_target: Tuple[float, float],
-        target_pos: Tuple[float, float],
+        query: StepQuery,
         state_or_context: Any,
-        move_speed_mult: float,
     ) -> OscReplanOutcome:
         """The oscillation replan (``oscillation_count >= 3``, the step goes back onto the tile just left): a way-round step, or the give-up when the bounded count is spent.
 
         The rung ladder runs before the replan gives up (TCK-20261030-STALEMATE-BREAK-OVERWRITES-A-PROJECT-MOVE-EVERY-TICK): a step back onto the tile just left is the A-B loop, so look for a
         legal tile that is neither it nor the current tile before dropping the target. The bounded give-up (2.213): a way-round that makes no net progress on this target counts; the count past
         the step limit (`wayround_limit`) is the real replan. The precedence at the give-up (ruling 476631fe): ARRIVED THIS ATTEMPT (within `has_arrived` of the walk's nav target now, or at any tick since the target last took its value: nothing filed, the outcome is `arrived`) > OCCUPIED (another body on the target tile or within Chebyshev 1 of it: a wait, filed with BODIES evidence) > RING_BLOCKED > OSCILLATION. Pure: it reads the entity and the state and returns the outcome."""
+        target_pos = query.target_pos
         target_tile = (int(target_pos[0]), int(target_pos[1]))
         current_tick = state_or_context.tick  # the kernel's tick, explicitly: a context with none raises, it never stamps 0 (the #996 rework)
         refusals: List[ReasonCode] = []
-        way_round = MovementSystem._find_way_round_loop(entity, StepQuery(effective_target, target_pos, move_speed_mult), state_or_context, refusals)
+        way_round = MovementSystem._find_way_round_loop(entity, query, state_or_context, refusals)
         osc_delta = -entity.navigation.oscillation_count
         wait_delta = -entity.navigation.wait_count
         dist_now = int(abs(target_pos[0] - entity.navigation.position[0]) + abs(target_pos[1] - entity.navigation.position[1]))
@@ -514,7 +521,7 @@ class MovementSystem:
         # A closing body waits out a same-tick claim beside its quarry: no sidestep and no yield (the reroute rung is not reached below that wait count)
         if not success and not waits_for_claim(entity, effective_target, None if sliding is None else sliding.quarry, state_or_context):
             # 3.1 Sidestepping (Orthogonal)
-            side_tile = MovementSystem._find_sidestep(entity, StepQuery(effective_target, target_pos, move_speed_mult), state_or_context)
+            side_tile = MovementSystem._find_sidestep(entity, _step_query(effective_target, target_pos, move_speed_mult, sliding), state_or_context)
             if side_tile is not None:
                 effective_target = side_tile
                 success = True; reason_code = None
@@ -546,7 +553,7 @@ class MovementSystem:
             # Oscillation Detection
             if effective_target == entity.navigation.last_position:
                 if entity.navigation.oscillation_count >= 3:
-                    osc = MovementSystem._oscillation_replan(entity, effective_target, target_pos, state_or_context, move_speed_mult)
+                    osc = MovementSystem._oscillation_replan(entity, _step_query(effective_target, target_pos, move_speed_mult, sliding), state_or_context)
                     effective_target, osc_delta, wait_delta, wayround_set = osc.effective_target, osc.osc_delta, osc.wait_delta, osc.wayround_set
                     early, replan, success, reason_code, wayround_clear, giveup_record = MovementSystem._osc_outcome(entity, osc, success, reason_code)
                     if early is not None:
