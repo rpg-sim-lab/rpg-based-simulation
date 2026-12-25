@@ -1,7 +1,7 @@
 """A hunter which reaches its quarry strikes or goes on (ch02; tactical_contract, "Wakes of a fight").
 
-The hunter starts beside its quarry, still holding the pursuit step that brought it there, and the quarry holds a flight leg away from it. On the first tick the pursuit ends, the quarry being
-in reach, and the quarry steps away. The control switches off the one wake under test, and the same hunter stands until its brain turn.
+The hunter starts beside its quarry in a fight it chose, still holding the pursuit step that brought it there, and the quarry holds a flight leg away from it. On the first tick the pursuit
+ends, the quarry being in reach, and the quarry steps away. The quarry disengages evasively, so the step draws no free swing and no hit wakes it to turn back. The control switches off the one wake under test, and the same hunter stands until its brain turn.
 """
 from __future__ import annotations
 
@@ -11,10 +11,13 @@ from typing import Iterator, Tuple
 
 import pytest
 
+from src.core.enums import ActionStyle
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.core.movement_modes import MovementMode
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, EntityState
 from src.engine import scheduler
+from tests.helpers.chosen_fight import choosing
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import Arm, run_with_control
@@ -50,17 +53,24 @@ KINDS = {
 
 
 def _pursuing(hunter: EntityState) -> EntityState:
-    """The hunter, holding STRIKE on the quarry and the pursuit step of the tactical pass toward it."""
-    navigation = replace(hunter.navigation, target=QUARRY_AT, movement_mode=MovementMode.PURSUE)
+    """The hunter, its chosen fight a few ticks old, holding STRIKE on the quarry and the pursuit step of the tactical pass toward it."""
+    hunter = choosing(hunter, QUARRY)
+    # A project created on the previous tick wakes the brain before the held move ends.
+    project = replace(hunter.strategic.projects[hunter.strategic.current_project_id], created_tick=-10)
+    hunter = replace(hunter, strategic=replace(hunter.strategic, projects={project.id: project}))
+    navigation = replace(hunter.navigation, target=QUARRY_AT, movement_mode=MovementMode.PURSUE,
+                         target_purpose=purpose_of(hunter, None, MovementMode.PURSUE), target_gated=True)
     task = replace(hunter.task, work_kind="ENTITY_MOVE", payload={"target_position": QUARRY_AT, "target_id": QUARRY},
                    held_intent=HeldIntent(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (QUARRY,)), 0))
     return replace(hunter, navigation=navigation, task=task)
 
 
 def _fleeing(quarry: EntityState) -> EntityState:
-    navigation = replace(quarry.navigation, target=FLIGHT_TO, movement_mode=MovementMode.RETREAT)
+    # Without the stored purpose the executor ends a held move on its first tick, before any step.
+    navigation = replace(quarry.navigation, target=FLIGHT_TO, movement_mode=MovementMode.RETREAT,
+                         target_purpose=purpose_of(quarry, None, MovementMode.RETREAT), target_gated=True)
     task = replace(quarry.task, work_kind="ENTITY_MOVE", payload={"target_position": FLIGHT_TO, "reason": "FLEE_THREAT"})
-    return replace(quarry, navigation=navigation, task=task)
+    return replace(quarry, navigation=navigation, task=task, combat=replace(quarry.combat, action_style=ActionStyle.EVASIVE))
 
 
 def _world(kind: _Kind) -> AuthoritativeState:
