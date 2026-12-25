@@ -4,7 +4,7 @@ layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK
-phase: open
+phase: inprogress
 date: 2026-11-14
 tags: [combat, legality, engine]
 ---
@@ -15,7 +15,7 @@ tags: [combat, legality, engine]
 The congestion ladder's reroute rung steps a subject past the readiness gate and the frozen/stunned block, in every movement mode
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
