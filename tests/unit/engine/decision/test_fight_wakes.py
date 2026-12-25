@@ -8,6 +8,7 @@ import pytest
 
 from src.core.enums import ReasonCode
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
+from src.core.skills import SKILL_REGISTRY
 from src.core.strategic import GoalKind, ProjectState, ProjectStatus
 from src.engine.scheduler import DeterministicScheduler
 from tests.unit.engine.decision.helpers import DAY, FOE, ME, OTHER, fighter, scene, struck
@@ -81,3 +82,28 @@ def test_an_engagement_wakes_the_body_only_on_the_tick_after_it_started(world, t
     me = replace(me, strategic=replace(me.strategic, projects={"p": project}, current_project_id="p"))
     assert _woken(world, me, fighter(templates, FOE, 13)) is woken
 
+
+
+_WAITING = {"target_id": FOE, "outcome": "FAILURE", "reason": ReasonCode.INSUFFICIENT_READINESS.value}
+
+
+@pytest.mark.parametrize("reach, foe_x, alive, woken", [
+    (1, 11, True, False),  # still adjacent: a wait
+    (1, 13, True, True),   # it walked off
+    (1, 11, False, True),  # it died
+    (5, 13, True, False),  # an archer keeps its swing while the target is in range
+    (5, 17, True, True),
+])
+def test_a_swing_waiting_on_readiness_is_brain_work_once_its_target_left_reach(world, templates, reach, foe_x, alive, woken):
+    me = _tasked(fighter(templates, ME, 10), {"action": "ATTACK", **_WAITING})
+    me = replace(me, combat=replace(me.combat, range=reach))
+    foe = fighter(templates, FOE, foe_x)
+    foe = replace(foe, combat=replace(foe.combat, alive=alive))
+    assert _woken(world, me, foe) is woken
+
+
+@pytest.mark.parametrize("foe_x, woken", [(11, False), (13, True)])
+def test_a_waiting_skill_is_judged_by_the_skills_own_range(world, templates, foe_x, woken):
+    skill_id, skill = next((key, value) for key, value in SKILL_REGISTRY.items() if value.range == 1)
+    me = _tasked(fighter(templates, ME, 10), {"action": "SKILL", "skill_id": skill_id, **_WAITING})
+    assert skill.range == 1 and _woken(world, me, fighter(templates, FOE, foe_x)) is woken

@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Dict, Optional, Tuple
 
+from src.core.enums import ReasonCode
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of
+from src.core.skills import SKILL_REGISTRY
 from src.core.updates import EntityUpdate, NavigationUpdate, TaskUpdate
 from src.engine.legality import LegalityServiceV2
 from src.engine.rpg_depth import LeashService
@@ -25,6 +27,24 @@ def in_swing_reach(state: "AuthoritativeState", entity: "EntityState", target: "
     """``target`` stands in attack reach: a blow or a held swing needs no step."""
     distance = manhattan_tile_distance(entity.navigation.position, target.navigation.position)
     return LegalityServiceV2.in_attack_reach(distance, LegalityServiceV2.effective_attack_range(entity, state))
+
+
+def swing_target_left(state: "AuthoritativeState", entity: "EntityState") -> bool:
+    """True for a held attack or skill waiting on readiness whose target no longer stands in its reach (the attack's or the skill's range), or is gone or
+    dead. Such a swing cannot land when readiness is back, so it is no wait: the body chooses again."""
+    payload = entity.task.payload
+    if payload.get("action") not in ("ATTACK", "SKILL") or payload.get("reason") != ReasonCode.INSUFFICIENT_READINESS.value:
+        return False
+    if payload.get("outcome") != "FAILURE":
+        return False
+    target_id = payload.get("target_id")
+    target = state.entities.get(target_id) if isinstance(target_id, int) else None
+    if target is None or not target.combat.alive:
+        return True
+    skill = SKILL_REGISTRY.get(payload.get("skill_id")) if payload.get("action") == "SKILL" else None
+    if skill is not None:
+        return manhattan_tile_distance(entity.navigation.position, target.navigation.position) > skill.range
+    return not in_swing_reach(state, entity, target)
 
 
 def held_swing_update(
