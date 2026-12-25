@@ -38,7 +38,7 @@ GROUND = RegionState(id="open_ground", name="Open ground", bounds=(0, -10, 120, 
 
 
 def _body(body_id: int, x: float, kind: str, faction: str, archetype: str, *, hp: int, max_hp: int, atk: int, def_stat: int, reach: int = 1, hunger: float = 0.0) -> EntityState:
-    body = make_entity(body_id, kind=kind, pos=(x, 0.0), hp=hp, max_hp=max_hp, atk=atk, def_stat=def_stat, readiness=100, attack_range=reach,
+    body = make_entity(body_id, kind=kind, pos=(x, 0.0), hp=hp, max_hp=max_hp, atk=atk, def_stat=def_stat, readiness=100, range=reach,
                        properties={"faction_id": faction, "archetype_id": archetype})
     return replace(body, biological=replace(body.biological, hunger=hunger), identity=replace(body.identity, personality=PersonalityComponent(bravery=1.0)))
 
@@ -95,7 +95,7 @@ def _strictly_stronger(entity, other, state, perceived=None, band_gap=None) -> b
 def _assert_attacker_is_free(state: AuthoritativeState) -> None:
     """The attacker reaches as far as the guard and can leave it, so a blow it does not return is its choice."""
     attacker, guard = state.entities[ATTACKER], state.entities[GUARD]
-    assert attacker.combat.attack_range >= guard.combat.attack_range
+    assert attacker.combat.range >= guard.combat.range
     assert _can_step(attacker, state)
     assert retreat_destination(state, attacker, [guard], purpose_of(attacker, None, MovementMode.RETREAT)) is not None
 
@@ -196,7 +196,7 @@ def test_an_attacker_as_strong_as_the_guard_returns_its_fire():
 def test_a_wolf_that_is_the_attackers_equal_strikes_for_its_packmate():
     """The second kind: a wolf holds the report that a person it could be eaten by struck a wolf of its own."""
     person = _body(ATTACKER, 19.0, "human", TOWN, "village_worker", hp=45, max_hp=45, atk=16, def_stat=2, reach=REACH)
-    packmate = replace(_wolf(), id=VICTIM, navigation=replace(_wolf().navigation, position=(20.0, 0.0)), combat=replace(_wolf().combat, attack_range=1))
+    packmate = replace(_wolf(), id=VICTIM, navigation=replace(_wolf().navigation, position=(20.0, 0.0)), combat=replace(_wolf().combat, range=1))
     holder = _body(GUARD, 28.0, "wolf", WOLF_PACK, "hungry_wolf", hp=45, max_hp=45, atk=16, def_stat=2, reach=REACH)
 
     def told(state: AuthoritativeState) -> AuthoritativeState:
