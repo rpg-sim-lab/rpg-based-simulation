@@ -43,6 +43,7 @@ New gameplay designed by rpg-designer on 2026-12-25. Owner: yes, #1093 806163794
 - Mechanics Bible movement text says the same.
 
 ## Out of Scope
+- Weighing flight by the slower pace: TCK-20261225-A-SLOWED-BODY-WEIGHS-FLIGHT-AS-IF-IT-COULD-STILL-RUN (known gap, named in the PR body).
 - Other causes (hunger, exhaustion) and other effects of the state.
 - A speed per kind or per movement mode; healthy bodies do not change.
 - Tuning after the first run.
