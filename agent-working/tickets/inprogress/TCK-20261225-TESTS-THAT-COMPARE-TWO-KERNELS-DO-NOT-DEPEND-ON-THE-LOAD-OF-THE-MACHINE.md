@@ -108,7 +108,7 @@ Not changed:
 - `test_seed_stability`: 5 ticks, clamp; no locomotion (same reason as above); the other two tests run 1 tick.
 - `test_executor_determinism`: 1 tick in both tests, no previous measurement.
 - `tests/certification/test_event_observability_parity`: 5 ticks, clamp; one entity, no hostile, brain never due, so no locomotion.
-- `test_operational_flags`: the first comparison is 1 tick; `_run_with_flags` is 3 ticks, clamp, but M2 is not ruled out (idle brains do run): open, needs a locomotion phase over 10 ms on 10 entities.
+- `test_operational_flags`: `_run_with_flags` (3 ticks, was unpinned) is now in audit_mode with the compared runs slowed; the governor is not what it tests, and a planted-hp run is the control. The other comparison in the file is 1 tick with no history (compute 0, no phase costs), left unchanged.
 - `test_the_cause_record_changes_nothing_through_the_real_kernel`: `build_kernel` is pinned and audited.
 - `test_replay_chunks_are_reproducible`: `build_kernel`, pinned and audited.
 - `test_replay_chunks_are_equal_across_hash_seeds`: `build_kernel`, pinned and audited.
@@ -120,6 +120,9 @@ Not changed:
 ## Test Summary
 
 ## Files Changed
+
+- `tests/unit/core/test_operational_flags.py`
+- `test_dirty_parity` also: each kernel now gets its own initial state, built twice from equal seeds; with the shared object the full-scan flag reached the optimized kernel's first tick.
 - `tests/helpers/slow_clock.py`, `tests/helpers/planted_change.py` (new)
 - `tests/helpers/replay_diff.py`, `tests/unit/tools/test_replay_diff.py`
 - `tests/integration/kernel/test_long_run_determinism.py`, `tests/integration/kernel/test_determinism_suite.py`

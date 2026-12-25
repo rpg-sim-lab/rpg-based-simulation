@@ -10,10 +10,6 @@ from src.engine.checkpoint import CanonicalStateHasher
 from tests.helpers.planted_change import with_one_hp_more
 from tests.helpers.slow_clock import slow_step_ns, slow_the_clock
 
-@pytest.fixture
-def rng():
-    return DeterministicRNG(42)
-
 def add_entity(state, entity):
     new_ents = dict(state.entities)
     new_ents[entity.id] = entity
@@ -58,7 +54,7 @@ def setup_complex_world(rng):
 
 @pytest.mark.perf
 @pytest.mark.slow
-def test_dirty_set_vs_full_scan_parity(rng, monkeypatch):
+def test_dirty_set_vs_full_scan_parity(monkeypatch):
     """
     Milestone 3: O(Dirty) vs O(N) Reference Parity.
     Verifies that the optimized DirtySet-based path produce bit-identical results
@@ -66,14 +62,16 @@ def test_dirty_set_vs_full_scan_parity(rng, monkeypatch):
 
     Both runs are in audit_mode, so the host's speed changes nothing; the reference run is made slow on purpose to prove it.
     """
-    initial_state = setup_complex_world(rng)
+    # One state per kernel: a shared object would carry the full-scan flag into the optimized kernel's first tick.
+    state_opt = setup_complex_world(DeterministicRNG(42))
+    state_ref = setup_complex_world(DeterministicRNG(42))
     ticks_to_run = 100
     audit = {"audit_mode": True}
     
     # 1. Run Optimized (Default)
-    kernel_opt = Kernel(SimulationProfile, initial_state, DeterministicRNG(42), flags=audit)
+    kernel_opt = Kernel(SimulationProfile, state_opt, DeterministicRNG(42), flags=audit)
     # 2. Run Full Scan (Reference) — created early so both are shut down together
-    kernel_ref = Kernel(SimulationProfile, initial_state, DeterministicRNG(42), flags={**audit, "force_full_scan": True})
+    kernel_ref = Kernel(SimulationProfile, state_ref, DeterministicRNG(42), flags={**audit, "force_full_scan": True})
     try:
         for _ in range(ticks_to_run):
             kernel_opt.tick_once()
