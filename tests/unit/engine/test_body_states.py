@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import pickle
 from dataclasses import replace
 from pathlib import Path
 
@@ -13,16 +14,20 @@ from src.content.body_states import BodyStateRow, body_state_rows, settled_effec
 from src.core.builder import V2EntityBuilder
 from src.core.enums import Faction
 from src.core.movement_modes import MovementMode
-from src.core.state import AuthoritativeState, StatusEffectState
+from src.core.state import AuthoritativeState, StatusEffectState, TaskComponent
 from src.core.updates import AttributeUpdate, CombatUpdate, EntityUpdate, IdentityUpdate, StateUpdate
 from src.engine import body_states as engine_body_states
 from src.engine.apply import ApplyPath
+from src.engine.checkpoint import CanonicalStateHasher
 from src.engine.movement import MovementSystem
 from src.engine.starvation import hp_loss_period
 from src.observability.event_extractor import EventExtractor
 from tests.helpers.entities import make_entity, make_state
+from tests.helpers.scenario import compile_world, run_scenario
+from tests.named_run_dirs import remove_restored_run_dirs  # noqa: F401
+from tests.unit.engine.checkpoint_helpers import current_schema, write_checkpoint
 
-pytestmark = pytest.mark.domain("substrate")
+pytestmark = [pytest.mark.domain("substrate"), pytest.mark.usefixtures("remove_restored_run_dirs")]
 
 BODY, OTHER = 1, 2
 INJURED = StatusEffectState(kind="injured", source="health_share")
@@ -185,3 +190,35 @@ def test_only_the_rule_builds_a_status_effect():
                 if name in {"StatusEffectState", "StatusEffectUpdate"}:
                     builders.add(path.as_posix())
     assert builders == {"src/content/body_states.py"}
+
+
+def test_a_checkpoint_saved_before_body_states_existed_loads_unchanged(tmp_path):
+    """The change adds no field to a record, so an old save has today's schema. Its hurt body holds nothing until its health next moves."""
+    from src.engine.scenario_checkpoint import ScenarioCheckpointer
+    from src.scenarios.schema import SimulationScenarioDefinition
+
+    spec = SimulationScenarioDefinition(id="restore_body_states", world_composition="frontier_living_world", perspective="hero_guild_perspective")
+    saved = make_state(entities=(_body(30),), tick=7, seed=7)
+    path = write_checkpoint(tmp_path / "ckpt.bin", pickle.dumps(saved), spec.id, current_schema(saved))
+
+    restored = ScenarioCheckpointer.restore(path, spec)
+    try:
+        assert _kinds(restored._kernel.state.entities[BODY]) == []
+        assert CanonicalStateHasher.get_hash(restored._kernel.state) == CanonicalStateHasher.get_hash(saved)
+    finally:
+        restored.abort()
+
+
+def test_an_unhurt_world_hashes_the_same_with_and_without_the_state_rows(monkeypatch):
+    compiled = compile_world("frontier_living_world")
+    assert all(with_body_states(entity) is entity for entity in compiled.entities.values())
+
+    walker = replace(_body(100), navigation=replace(_body(100).navigation, target=GOAL, movement_mode=MovementMode.WANDER),
+                     task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": GOAL}))
+
+    def final_hash() -> str:
+        return run_scenario(make_state(entities=(walker,), tick=1, seed=42), ticks=10, observe=lambda state: None).final_hash
+
+    with_rows = final_hash()
+    monkeypatch.setattr(engine_body_states, "body_state_rows", lambda: ())
+    assert final_hash() == with_rows

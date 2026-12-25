@@ -105,7 +105,8 @@ Revert the PR that lands it.
   - Old limit: a hurt body in an older checkpoint enters at its next health change.
   - Unmerged PR #1394 adds `src/engine/decision/danger_reading.py`, which imports the removed `WOUNDED_HP_RATIO`; whoever merges second switches it to `wounded_health_share()`.
   - Open: `test_mechanism_registry_completeness_check` pins 284 unbound files; the two new `body_states.py` modules make it 286 by the check's own output. Binding or re-pinning is rpg-planner's ruling.
-  - Not built from the test plan: the real-kernel chase rows 10, 11 and 16 (so their acceptance criteria are unchecked), rows 14 and 18.
+  - Test plan rows 10, 11, 16 (test_a_badly_hurt_quarry_is_run_down.py), 14 (test_a_badly_hurt_body_eats_no_later.py) and 18 (two tests in tests/unit/engine/test_body_states.py) are written and not yet run; their acceptance criteria stay unchecked until they pass. Row 18 compares an unhurt world's hash with and without the state rows, not with a hash taken from the old build; row 14 covers eating only.
+  - Row 10 is the catching test: if it fails at pace 1.4, the distance per tick goes to rpg-designer before a number changes.
 
 ## Test Summary
 Result: 0 run, 0 failures seen (no host slot: pytest not run; syntax parse, code-health check OK, lint-imports 17 kept).
@@ -122,6 +123,7 @@ Result: 0 run, 0 failures seen (no host slot: pytest not run; syntax parse, code
 - docs/engine/authoritative_pipeline.md, known_limitations.md, contracts/observability_contract.md
 - tests/unit/content/test_body_states.py, tests/unit/engine/test_body_states.py
 - tests/mechanic_scenarios/test_a_badly_hurt_body_walks_slower_until_it_heals.py
+- tests/mechanic_scenarios/test_a_badly_hurt_quarry_is_run_down.py, tests/mechanic_scenarios/test_a_badly_hurt_body_eats_no_later.py
 - tests/architecture/tuning_literal_allowlist.yaml
 - agent-working/stored_artifacts/TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS/{plan,investigation,test_plan,design_fit_reply}.md
 

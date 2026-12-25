@@ -143,4 +143,4 @@ The design and every seam hold. To take into account when coding:
 - The pure rule and `with_body_states` are in `src/content/body_states.py`; `src/engine/body_states.py` keeps `settle_body_states` and `step_cost`. The world compiler may not import a new engine module without a new import-linter exception.
 - A second content reader, `wounded_health_share()`, gives the two "wounded" judgements the injured row's `enter`. The brain's near rule of PR #1394 is not on main.
 - No API schema file changed: the entity detail has no typed field list. `conditions` is in the detail, summary and slim views.
-- The real-kernel rows built are the pace and healing walk only; rows 10, 11 and 16 (the chases) are not.
+- Rows 10, 11, 14, 16 and 18 were written after the pace and healing walk, none run yet. Rows 11 and 16 stage the chase already under way (held pursuit and held flight). Row 18 compares an unhurt world's hash with and without the state rows rather than with the old build's hash; row 14 covers eating, not a separate standing case.
