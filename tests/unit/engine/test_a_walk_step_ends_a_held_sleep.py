@@ -227,8 +227,10 @@ def test_the_pipeline_hands_the_woken_body_to_the_strategic_pass(monkeypatch):
 
     monkeypatch.setattr(StrategicIntelligenceSystem, "fused_strategic_pass", staticmethod(recording))
     k = kernel([_sleeper(_objective())])
-    for _ in range(2 * interruption_settings().stimuli["hunger"].check_every_ticks):
+    try:
+        object.__setattr__(k.state, "tick", WAKE_TICK)   # the body is asleep on the tick it is staged, and this tick checks it
         k.tick_once()
+    finally:
+        k.shutdown()
 
-    expected = {t for t, _ in seen if (t + 1) % interruption_settings().stimuli["hunger"].check_every_ticks == 0}
-    assert expected and min(expected) in {t for t, woken in seen if 1 in woken}, seen
+    assert seen == [(WAKE_TICK, frozenset({1}))]
