@@ -20,19 +20,20 @@ Read by a search agent on the PR 2 branch bb07d6b01; nothing was run. Numbers ar
 - Every kind is a child for 1440 days (one boundary in the source), so no child grows up in a run. The chosen lengths (wolf 6 days, goblin 8, human 20) come with TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES. **PR B waits for it**; otherwise care would never end.
 
 ## What the observer should see
-A mother wolf rests with her pups and follows them if they stray. When a spider comes at one, she goes for it, also against something she would leave alone otherwise. A village mother gives her child bread. When the young are grown, each goes its own way.
+A mother wolf rests with her pups, and they trail behind her on her rounds. If one strays in her sight, she finishes the stretch she is on and goes to it. When a spider comes at one, she goes for it, also against something she would leave alone otherwise. A village mother gives her child bread. When the young are grown, each goes its own way.
 
 ## The rule
 1. **Care is a property of a kind, in data** (FAM-01: birth alone is no affection). It sits beside the birth data of the species:
 
-| Kind | Who cares | Near (tiles) | Guard | Feeds |
-|---|---|---|---|---|
-| human, elf, dwarf, lizardfolk, orc | both | 6 | 0.8 | yes |
-| wolf | both | 5 | 1.0 | yes |
-| troll | mother | 6 | 1.0 | yes |
-| goblin | mother | 8 | 0.4 | yes |
-| small plant eater | mother | 4 | 0.0 | no |
-| spider | nobody | - | - | - |
+| Kind | Who cares | Near (tiles) | Follow | Guard | Feeds |
+|---|---|---|---|---|---|
+| human, elf, dwarf, lizardfolk | both | 6 | 28 | 0.8 | yes |
+| orc | both | 6 | 30 | 0.8 | yes |
+| wolf | both | 5 | 34 | 1.0 | yes |
+| troll | mother | 6 | one above its own round | 1.0 | yes |
+| goblin | mother | 8 | 30 | 0.4 | yes |
+| small plant eater | mother | 4 | 28 | 0.0 | no |
+| spider | nobody | - | - | - | - |
 
 Undead, spirits, slimes and dragonkin have no births, so no row. Written "nobody" is not the same as missing: a kind with births and no row is refused at load.
 
@@ -40,7 +41,9 @@ Undead, spirits, slimes and dragonkin have no births, so no row. Written "nobody
 
 3. **Staying near** is one goal with two sides.
    - The young: farther than Near from every caring parent it knows the place of: it goes to the nearest one. Bid 35.
-   - The parent: a young it can see is farther than Near: it goes there. Bid 28. Less than the child's, because the young should do most of the following.
+   - The parent: a young it can see is farther than Near: it goes there. The bid is the row's "follow": one above the kind's own round where it has rounds, else 28, so that a village mother does not drop her work each time. Always less than the child's, because the young should do most of the following. A test over the data checks that follow is above the round for every kind with both.
+   - A parent on her round does not turn in mid-stretch: the work she holds keeps its margin. She reaches her point and goes to the young before the next one. That short delay is meant.
+   - **A child walks no rounds:** the own-land bid gets a life-stage factor in data (child 0, adult 1, elder 1), as the answer to calls has one. Otherwise the same margin would keep a pup on a round of its own. An orphan walks none either until it is adult.
    - Inside Near neither bids, so both can rest, eat and work.
    - It walks to what it sees. Out of sight: to the home both share, or, for people, to the settlement they both know as theirs. No body knows by magic where the other is.
 
@@ -80,6 +83,7 @@ C. Giving food.
 7. The tick of coming of age: no bid, no guard, no gift.
 8. An orphan behaves as on main.
 9. A spider hatchling: no care at all.
+10. A pup 12 tiles off while its mother is in mid-round: she reaches her point, then goes to the pup, not to the next point.
 
 ## Watch in the daily runs
 Young alive after one, two and three days, per kind; parents killed near their young; meals given. Expect parents to die more often in some places. The daily run is three days, so it shows the start of childhood only.

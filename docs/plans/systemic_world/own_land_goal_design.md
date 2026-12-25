@@ -75,8 +75,8 @@ TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPA
 
 **One question, "is this body intruding on my ground?", answered in one place.** Goal scoring, tactics and the attack law all read that answer. It is yes only when all four hold:
 1. The observer's own data calls the other's group intruders (`contextual_intruder_groups`). That row exists today for the wild beast pack (town, heroes, goblins, bandits, orcs) and the swamp tribe (heroes, town, merchants). A kind without the row has no intruders.
-2. The other stands on the observer's ground: for a people, a region whose recorded owner is its faction (the region's own ownership field; `FactionState.territory` starts empty and is not read); for any body with own land, also a troll or a spider, that land (home plus radius, the same function as in the own-land goal). Wild animals hold no region.
-   **Today only town regions have an owner at world start.** The swamp tribe holds nothing, so in the first version only the wild beast pack's row acts in a normal world. The swamp test gives the tribe its region by hand. Giving the tribe its swamp is world data and a step of its own.
+2. The other stands on the observer's ground. **First version: own land only** (home plus radius, the same function as in the own-land goal), for any body that has it, also a troll or a spider. The people's half, "a region its faction holds", comes later: a region stores its owner as one of four legacy groups today, so the tribe's swamp and a town conquered by orcs look the same. It comes with or after TCK-20261225-A-REGION-STORES-ITS-REAL-FACTION-AS-ITS-OWNER, inside the same one function. The first version writes no branch and no hand-made test for it.
+   **Known limit until then:** the swamp tribe's intruder row has no effect.
 3. The observer sees it now. A report or a memory is not enough.
 4. The other is not a member of its own side.
 
@@ -86,7 +86,7 @@ TCK-20261224-A-TRESPASSER-IS-NEVER-TREATED-AS-ONE-BECAUSE-NOTHING-DETECTS-TRESPA
 
 **Expected, to disclose:** people who gather in the den or the forest beside it can be attacked by a wolf that believes it can win. So more deaths of gatherers and wolves are likely; I cannot say how many.
 
-**Tests, real kernel:** a townsperson on swamp ground that the test gives to the tribe, seen: treated as an enemy; the same one a tile outside: not; unseen: not; a wolf and a goblin on the wolf's land; the wolf breaks off when the goblin leaves unhurt; a kind with no row does nothing; a weak wolf before a strong hero does not attack.
+**Tests, real kernel:** a townsperson on a wolf's land, seen: treated as an enemy; the same one a tile outside: not; unseen: not; a second kind with own land (a spider) by its row; a goblin on the wolf's land; the wolf breaks off when the goblin leaves unhurt; a kind with no row does nothing; a weak wolf before a strong hero does not attack.
 
 ## Help for their own: `defend_weight` per archetype (owner, answer 2)
 TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK. The merge ask lists these values.
