@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK
-phase: open
+phase: done
 date: 2026-12-07
 tags: [delivery, process-improvement]
 ---
@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 done_checker's git status stops leaving a stale index.lock when it times out
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -85,6 +85,8 @@ Changed (`--no-optional-locks` added):
 - `done_checker_static.py` `_git_status_touched_paths`: `status --porcelain` (the reported call).
 - `doc_drift_pilot.py` `git_status_docs`: `status --porcelain -- docs/`.
 - `gate_cli.py` `_touched_ledger_lines`: `status --porcelain -- docs/parity_ledger/`.
+
+Left unchanged, rewrites the index and the flag does not stop it:
 - `changed_files.py` `derive_changed_files`: `diff --name-only <start_sha> --` (against the working tree).
 - `arch_verify_read_check.py` `changed_test_sources`: the `working-tree` diff against `HEAD`.
 
@@ -106,15 +108,18 @@ Already safe (no index refresh, or no flag needed):
 
 No `add` or `commit` call was changed.
 
-Not verified: that `--no-optional-locks` also stops the index refresh of `git diff` (git documents it for optional
-operations such as `status`). The flag is applied to the two working-tree diffs as ruled; a probe in a scratch repo was
-refused, so those two calls may still take `index.lock`. Neither has a timeout that would kill git.
+Probe (agent-working-planner-u24, git 2.43.0, scratch repository, index compared before and after each call):
+`git status --porcelain` rewrites the index and `git --no-optional-locks status --porcelain` leaves it unchanged.
+`git diff --name-only HEAD` and `git diff --name-only` rewrite it with and without `--no-optional-locks`. So the flag
+is on the three `status` calls only. Neither `diff` call has a timeout that kills git, so neither leaves a lock that way.
 
 ## Test Summary
 
 Light script over tests/tools and tests/static/test_ci_narrow_path_filtered_jobs.py files naming a changed module:
 1103 passed. New: `test_status_touched_paths_takes_no_optional_lock` (argv pin) and
 `test_status_touched_paths_fails_open_on_timeout`. No existing test pinned a changed argv.
+Second run, after the two `diff` flags were removed: the light script on `test_done_checker_static.py`,
+`test_gate_cli.py` and `test_arch_verify_read_check.py`, 224 passed.
 Not run: ruff; tests naming these modules under tests/unit, tests/codebase, tests/simulation_quality and
 tests/agent_orchestration_claude_adapter (outside the light script's directories).
 
@@ -123,9 +128,12 @@ tests/agent_orchestration_claude_adapter (outside the light script's directories
 - tools/gate_checks/done_checker_static.py
 - tools/gate_checks/doc_drift_pilot.py
 - tools/gate_checks/gate_cli.py
-- tools/gate_checks/changed_files.py
-- tools/agent-monitoring/arch_verify_read_check.py
 - tests/tools/test_done_checker_static.py
 - this ticket
 
 ## Completion Summary
+
+The three `git status` calls in the close tools (`done_checker_static.py`, `doc_drift_pilot.py`, `gate_cli.py`) now run
+with `--no-optional-locks`, so a timeout that kills git can no longer leave `index.lock` behind from them. The fail-open
+result is unchanged. The two working-tree `git diff` calls still rewrite the index; no timeout kills them. The
+original stale lock was not reproduced.

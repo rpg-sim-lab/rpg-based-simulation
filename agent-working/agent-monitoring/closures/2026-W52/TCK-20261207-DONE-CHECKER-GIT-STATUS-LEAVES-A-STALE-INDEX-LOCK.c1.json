@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ce3f485c59990b61a3ce47b0cfa2e4e60b6284a2",
+  "close_ts": "2026-12-25T08:11:39Z",
+  "closure_id": "TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK",
+    "claude-TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK-1798186297478"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "4447958d-935a-43db-9639-3bf6145a8385": "agent-working-implementer-u24-3"
+  },
+  "session_ids": [
+    "4447958d-935a-43db-9639-3bf6145a8385"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261207-DONE-CHECKER-GIT-STATUS-LEAVES-A-STALE-INDEX-LOCK",
+  "tier": "hotfix",
+  "writer": "hand"
+}
