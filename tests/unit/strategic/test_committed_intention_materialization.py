@@ -7,8 +7,7 @@ evaluate_project_switch() arbiter), AC4 (losing committed intentions are retried
 discarded), and the two anti-drift guards from test_plan.md: routine/role-boost participation
 (New Test 7) and duplicate-GoalKind coexistence with a live scorer (New Test 8).
 
-Decision 6 (plan.md): unlike the three special branches (ADVENTURE_ROUTE/SOCIAL_CONTRACT/
-REGION_STABILIZATION), a committed intention always materializes via the generic branch using
+Decision 6 (plan.md): unlike the three special branches (ADVENTURE_ROUTE/SOCIAL_CONTRACT), a committed intention always materializes via the generic branch using
 `best_candidate.utility` directly -- ProjectState.kind stays a GoalKind instance (100-ceiling
 scale), not a ProjectKind instance (2.9-ceiling scale). `score == utility` is therefore
 scale-consistent, expected behavior here, not a regression of
@@ -195,8 +194,8 @@ def test_duplicate_goal_kind_committed_intention_and_live_scorer_coexist():
 
 
 def test_committed_intention_epic_goal_kind_is_not_materialized():
-    """Design Decision 2: an epic GoalKind (ADVENTURE_ROUTE/SOCIAL_CONTRACT/
-    REGION_STABILIZATION) on a committed intention's head is silently treated as not-due
+    """Design Decision 2: an epic GoalKind (ADVENTURE_ROUTE/SOCIAL_CONTRACT)
+    on a committed intention's head is silently treated as not-due
     (no-op this tick), never crashes -- restricted to the 10 generic kinds, MVP scope."""
     ci = CommittedIntention(
         intention_id="ci_1", goal_kind=GoalKind.ADVENTURE_ROUTE.value, target_hint="somewhere",
