@@ -6698,36 +6698,24 @@
   status: verified
   priority: P2
   legacy_evidence: null
-  v2_evidence: 'tools/agent-monitoring/generate_retro.py:40-41 (`DEFAULT_DB_PATH =
-    Path("agent-working/.index/agent-monitoring-index/monitoring.db")`, `DEFAULT_TOOLS_FILE = Path("agent-working/agent-monitoring/tools.jsonl")`),
-    :53-87 (`def _load_runs_and_events()` -- builds the index on demand at :61-72
-    if `DEFAULT_DB_PATH` doesn''t exist, reads `raw_json` back via `SELECT raw_json
-    FROM runs/events ORDER BY id` at :76-77, and on any `Exception` prints a non-fatal
-    `WARNING:` to stderr and falls back to `load_jsonl(RUNS_FILE)`/ `load_jsonl(EVENTS_FILE)`
-    at :81-87 -- never a `sys.exit`), :784-824 (`def main()`, its two prior direct
-    `load_jsonl()` calls replaced by `all_runs, all_events = _load_runs_and_events()`
-    at :791, `_update_index(all_runs)` called at :824), :827-849 (`def _update_index(all_runs)`,
-    signature changed to accept the already-loaded list, its own `load_jsonl(RUNS_FILE)`
-    read deleted -- the rest of its body, including its two `_resolve_status()` calls
-    at :845-846, is unchanged). `_resolve_status()` (:88 area), `_is_legacy_event()`,
-    `_is_gate_fail()`, `compute_retro_metrics()`, and `generate()` are byte-identical
-    to their pre-migration form -- confirmed by a source-hash-comparison test, not
-    just inspection (see test_path).
-
-    '
+  v2_evidence: tools/agent-monitoring/generate_retro.py `_load_runs_and_events()`
+    reads the runs and events shards directly and builds and reads no index (TCK-20261225-MONITORING-CHECKS-READ-THE-ROWS-WITHOUT-BUILDING-A-239-MB-INDEX);
+    `main()` and `_update_index()` share that one load.
   proof_type: regression
-  test_path: tests/tools/test_generate_retro.py::test_compute_retro_metrics_output_unchanged_pre_and_post_migration_on_fixed_corpus;
+  test_path: tests/tools/test_generate_retro.py::test_loading_runs_and_events_builds_no_index;
+    tests/tools/test_generate_retro.py::test_compute_retro_metrics_output_unchanged_pre_and_post_migration_on_fixed_corpus;
     tests/tools/test_generate_retro.py::test_normalize_phase_agent_and_flag_outliers_untouched;
-    tests/tools/test_generate_retro.py::test_main_loads_via_index_not_direct_jsonl_scan;
+    tests/tools/test_generate_retro.py::test_main_loads_through_the_shared_loader;
     tests/tools/test_generate_retro.py::test_update_index_signature_change_is_deliberate_and_documented;
-    tests/tools/test_generate_retro.py::test_generate_retro_builds_index_on_demand_when_missing;
-    tests/tools/test_generate_retro.py::test_generate_retro_produces_clear_error_message_if_build_on_demand_disabled_or_fails;
-    tests/tools/test_generate_retro.py::test_no_sys_exit_1_on_missing_index_in_generate_retro;
-    tests/tools/test_generate_retro.py::test_generate_retro_never_writes_to_agent_monitoring_index_db;
     tests/tools/test_build_index.py; tests/tools/test_validate_agent_monitoring.py;
     tests/tools/test_query.py
-  divergence_note: 'One real, currently-inert edge-case divergence, flagged in investigation.md
-    Risk #4 and confirmed by Architecture-Verify: `generate_retro.py`''s own `load_jsonl()`
+  divergence_note: 'Superseded in part by TCK-20261225-MONITORING-CHECKS-READ-THE-ROWS-WITHOUT-BUILDING-A-239-MB-INDEX:
+    the loader no longer uses the derived index, so the build-on-demand, staleness
+    and fallback behaviour described below is history and its tests are removed.
+
+
+    One real, currently-inert edge-case divergence, flagged in investigation.md Risk
+    #4 and confirmed by Architecture-Verify: `generate_retro.py`''s own `load_jsonl()`
     (line 47) has no malformed-line tolerance -- a bad JSONL line raises `json.JSONDecodeError`
     uncaught, exactly as it did pre-migration. This is only reachable via `_load_runs_and_events()`''s
     fallback branch (:81-87), used solely when the on-demand index build/read *also*

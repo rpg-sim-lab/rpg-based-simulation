@@ -93,19 +93,6 @@ def _fail_if_this_module_touches_tracked_monitoring_files():
     )
 
 
-@pytest.fixture(autouse=True)
-def _isolate_monitoring_index(monkeypatch, tmp_path):
-    """Every test in this file drives generate_retro through compute_retro_metrics()/generate()
-    directly (never through the index) except the tests that explicitly exercise
-    _load_runs_and_events()/main() below — but main() now sources its data via
-    DEFAULT_DB_PATH-backed _load_runs_and_events(). Without this monkeypatch, any test reaching
-    that path would read (or worse, on-demand build) the real repo's
-    agent-working/.index/agent-monitoring-index/monitoring.db, corrupting durable state for other consumers
-    (query.py/validate.py). tmp_path is function-scoped, so this points every test's index at its
-    own private, nonexistent-by-default location."""
-    monkeypatch.setattr(generate_retro, "DEFAULT_DB_PATH", tmp_path / "monitoring.db")
-
-
 # The real corpus is hundreds of MB of JSONL: main() over it needs several GB and ran out of memory
 # (TCK-20261217-RETRO-MAIN-TEST-LOADS-REAL-TOOLS-CORPUS).
 _REAL_MONITORING_DATA = generate_retro.DEFAULT_TOOLS_FILE.resolve()
@@ -1101,211 +1088,6 @@ def test_main_regenerating_over_hand_authored_report_preserves_notes_end_to_end(
 
 # --- TCK-20260713-MONITORING-RETRO-INDEX-MIGRATE: build-on-demand / fallback / no-hard-exit ---
 
-def test_generate_retro_builds_index_on_demand_when_missing(tmp_path, monkeypatch):
-    runs_file = tmp_path / "runs.jsonl"
-    events_file = tmp_path / "events.jsonl"
-    tools_file = tmp_path / "tools.jsonl"
-    runs_file.write_text(
-        '{"run_id":"TCK-ONDEMAND","start_ts":"2026-07-20T00:00:00Z","end_ts":"2026-07-20T00:10:00Z",'
-        '"workflow":"implement-ticket","tier":"standard","final_status":"DONE","agent_count":1}\n'
-    )
-    events_file.write_text(
-        '{"run_id":"TCK-ONDEMAND","seq":1,"phase":"Implement","agent":"implementer","status":"ok","summary":"done"}\n'
-    )
-    tools_file.write_text("")
-
-    monkeypatch.setattr(generate_retro, "RUNS_FILE", runs_file)
-    monkeypatch.setattr(generate_retro, "EVENTS_FILE", events_file)
-    monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", tools_file)
-
-    assert not generate_retro.DEFAULT_DB_PATH.exists()
-
-    runs, events = generate_retro._load_runs_and_events()
-
-    assert generate_retro.DEFAULT_DB_PATH.exists()
-    assert [r["run_id"] for r in runs] == ["TCK-ONDEMAND"]
-    assert [e["run_id"] for e in events] == ["TCK-ONDEMAND"]
-
-
-def test_generate_retro_rebuilds_stale_index_not_just_missing_index(tmp_path, monkeypatch):
-    # TCK-20260811-AGENT-MONITORING-INDEX-SILENT-STALENESS: a present-but-outdated index was
-    # previously read silently forever (old code only checked DEFAULT_DB_PATH.exists()) —
-    # under-reporting retro numbers with no warning. This proves a source JSONL write that
-    # postdates the index's mtime triggers a rebuild before read, not just a missing DB file.
-    import os
-    import time
-
-    runs_file = tmp_path / "runs.jsonl"
-    events_file = tmp_path / "events.jsonl"
-    tools_file = tmp_path / "tools.jsonl"
-    runs_file.write_text(
-        '{"run_id":"TCK-STALE-BEFORE","start_ts":"2026-08-10T00:00:00Z",'
-        '"end_ts":"2026-08-10T00:10:00Z","workflow":"implement-ticket","tier":"standard",'
-        '"final_status":"DONE","agent_count":1}\n'
-    )
-    events_file.write_text(
-        '{"run_id":"TCK-STALE-BEFORE","seq":1,"phase":"Implement","agent":"implementer",'
-        '"status":"ok","summary":"done"}\n'
-    )
-    tools_file.write_text("")
-
-    monkeypatch.setattr(generate_retro, "RUNS_FILE", runs_file)
-    monkeypatch.setattr(generate_retro, "EVENTS_FILE", events_file)
-    monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", tools_file)
-
-    # First load builds the index (missing-DB path) and reflects only the "before" row.
-    runs, events = generate_retro._load_runs_and_events()
-    assert [r["run_id"] for r in runs] == ["TCK-STALE-BEFORE"]
-    assert generate_retro.DEFAULT_DB_PATH.exists()
-
-    # Write a new record that postdates the index's own mtime (not just the source file's
-    # existing mtime — sleep briefly to guarantee a strictly later mtime on filesystems with
-    # coarse mtime resolution).
-    time.sleep(0.05)
-    with runs_file.open("a") as f:
-        f.write(
-            '{"run_id":"TCK-STALE-AFTER","start_ts":"2026-08-11T00:00:00Z",'
-            '"end_ts":"2026-08-11T00:10:00Z","workflow":"implement-ticket","tier":"standard",'
-            '"final_status":"DONE","agent_count":1}\n'
-        )
-    os.utime(runs_file, None)  # force mtime update even on filesystems with 1s resolution
-
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is True
-
-    runs, events = generate_retro._load_runs_and_events()
-
-    assert {r["run_id"] for r in runs} == {"TCK-STALE-BEFORE", "TCK-STALE-AFTER"}
-
-
-def test_source_mtime_includes_per_identifier_shaped_shards(tmp_path):
-    """TCK-20260925-MONITORING-STALE-READ-PATH-SWEEP: a per-ticket/per-branch shaped shard's
-    mtime must count toward staleness detection too, not just the bare-named file's."""
-    import os
-    import time
-
-    week = tmp_path / "2026-W01"
-    week.mkdir()
-    bare = week / "runs.jsonl"
-    bare.write_text('{"run_id":"TCK-BARE"}\n')
-    bare_mtime = generate_retro._source_mtime(tmp_path, "runs")
-    assert bare_mtime is not None
-
-    time.sleep(0.05)
-    per_branch = week / "some-branch.runs.jsonl"
-    per_branch.write_text('{"run_id":"TCK-BRANCH"}\n')
-
-    newest_mtime = generate_retro._source_mtime(tmp_path, "runs")
-    assert newest_mtime is not None
-    assert newest_mtime > bare_mtime
-    assert newest_mtime == os.path.getmtime(per_branch)
-
-
-def test_index_is_stale_false_when_index_newer_than_all_sources(tmp_path, monkeypatch):
-    runs_file = tmp_path / "runs.jsonl"
-    events_file = tmp_path / "events.jsonl"
-    tools_file = tmp_path / "tools.jsonl"
-    runs_file.write_text("")
-    events_file.write_text("")
-    tools_file.write_text("")
-
-    monkeypatch.setattr(generate_retro, "RUNS_FILE", runs_file)
-    monkeypatch.setattr(generate_retro, "EVENTS_FILE", events_file)
-    monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", tools_file)
-
-    generate_retro._load_runs_and_events()  # builds the index fresh, now newer than all sources
-
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is False
-
-
-def test_generate_retro_index_is_stale_detects_write_to_non_newest_shard(tmp_path, monkeypatch):
-    # TCK-20260903-MONITORING-DATA-CONSUMERS-CORE: a write to an OLDER (non-newest-by-name) week
-    # folder must still be detected as staleness, not just a write to the newest-named week folder
-    # — this is why _source_mtime() must use max() over every week folder's own mtime, never the
-    # data-dir root's own mtime as a shortcut.
-    import os
-    import time
-
-    runs_file = tmp_path / "runs.jsonl"
-    events_file = tmp_path / "events.jsonl"
-    runs_file.write_text("")
-    events_file.write_text("")
-
-    week1 = tmp_path / "2026-W01"
-    week1.mkdir()
-    week5 = tmp_path / "2026-W05"
-    week5.mkdir()
-    older_shard = week1 / "tools.jsonl"
-    newer_shard = week5 / "tools.jsonl"
-    older_shard.write_text('{"run_id":"TCK-A","seq":1,"tool":"Read"}\n')
-    newer_shard.write_text('{"run_id":"TCK-B","seq":1,"tool":"Read"}\n')
-
-    monkeypatch.setattr(generate_retro, "RUNS_FILE", runs_file)
-    monkeypatch.setattr(generate_retro, "EVENTS_FILE", events_file)
-    monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", tmp_path)
-
-    generate_retro._load_runs_and_events()  # builds the index fresh, now newer than all sources
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is False
-
-    time.sleep(0.05)
-    with older_shard.open("a") as f:
-        f.write('{"run_id":"TCK-A","seq":2,"tool":"Edit"}\n')
-    os.utime(older_shard, None)
-
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is True
-
-
-def test_generate_retro_index_is_stale_detects_append_in_any_week_folder_any_source(tmp_path, monkeypatch):
-    # AC3: a newly appended row in ANY week folder's ANY of the 3 files makes the index stale —
-    # a strictly broader assertion than the tools-only test above, covering runs/events/tools.
-    import os
-    import time
-
-    week1 = tmp_path / "2026-W01"
-    week1.mkdir()
-    week2 = tmp_path / "2026-W02"
-    week2.mkdir()
-    (week1 / "runs.jsonl").write_text('{"run_id":"TCK-A","start_ts":"2026-01-01T00:00:00Z","workflow":"implement-ticket","tier":"standard","final_status":"DONE","agent_count":1}\n')
-    (week1 / "events.jsonl").write_text('{"run_id":"TCK-A","seq":1,"phase":"Implement","agent":"implementer","status":"ok","summary":"done"}\n')
-    (week1 / "tools.jsonl").write_text('{"run_id":"TCK-A","seq":1,"tool":"Read"}\n')
-    (week2 / "runs.jsonl").write_text("")
-    (week2 / "events.jsonl").write_text("")
-    (week2 / "tools.jsonl").write_text("")
-
-    monkeypatch.setattr(generate_retro, "RUNS_FILE", tmp_path)
-    monkeypatch.setattr(generate_retro, "EVENTS_FILE", tmp_path)
-    monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", tmp_path)
-
-    generate_retro._load_runs_and_events()
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is False
-
-    # Append to the OLDER week folder's runs.jsonl.
-    time.sleep(0.05)
-    with (week1 / "runs.jsonl").open("a") as f:
-        f.write('{"run_id":"TCK-A2","start_ts":"2026-01-02T00:00:00Z","workflow":"implement-ticket","tier":"standard","final_status":"DONE","agent_count":1}\n')
-    os.utime(week1 / "runs.jsonl", None)
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is True
-
-    generate_retro._load_runs_and_events()
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is False
-
-    # Append to the NEWER week folder's events.jsonl.
-    time.sleep(0.05)
-    with (week2 / "events.jsonl").open("a") as f:
-        f.write('{"run_id":"TCK-B","seq":1,"phase":"Implement","agent":"implementer","status":"ok","summary":"done"}\n')
-    os.utime(week2 / "events.jsonl", None)
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is True
-
-    generate_retro._load_runs_and_events()
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is False
-
-    # Append to tools.jsonl.
-    time.sleep(0.05)
-    with (week2 / "tools.jsonl").open("a") as f:
-        f.write('{"run_id":"TCK-B","seq":1,"tool":"Bash"}\n')
-    os.utime(week2 / "tools.jsonl", None)
-    assert generate_retro._index_is_stale(generate_retro.DEFAULT_DB_PATH) is True
-
-
 def test_generate_retro_load_jsonl_globs_shard_directory(tmp_path):
     week1 = tmp_path / "2026-W01"
     week1.mkdir()
@@ -1327,72 +1109,32 @@ def test_generate_retro_load_jsonl_globs_shard_directory(tmp_path):
     assert generate_retro.load_jsonl(tmp_path / "does-not-exist.jsonl") == []
 
 
-def test_generate_retro_produces_clear_error_message_if_build_on_demand_disabled_or_fails(
-    tmp_path, monkeypatch, capsys, hermetic_data
-):
+def test_loading_runs_and_events_builds_no_index(tmp_path, monkeypatch):
+    """TCK-20261225-MONITORING-CHECKS-READ-THE-ROWS-WITHOUT-BUILDING-A-239-MB-INDEX: the loader reads the shards and
+    leaves nothing behind, in a tree that has no derived index."""
     import build_index
 
-    runs_file = tmp_path / "runs.jsonl"
-    events_file = tmp_path / "events.jsonl"
-    runs_file.write_text(
-        '{"run_id":"TCK-FALLBACK","start_ts":"2026-07-20T00:00:00Z","end_ts":"2026-07-20T00:05:00Z",'
-        '"workflow":"implement-ticket","tier":"standard","final_status":"DONE","agent_count":1}\n'
-    )
-    events_file.write_text("")
-
-    monkeypatch.setattr(generate_retro, "RUNS_FILE", runs_file)
-    monkeypatch.setattr(generate_retro, "EVENTS_FILE", events_file)
-
-    def _raise(*_args, **_kwargs):
-        raise RuntimeError("simulated on-demand build failure")
-
-    monkeypatch.setattr(build_index, "build", _raise)
+    week = tmp_path / "data" / "2026-W01"
+    week.mkdir(parents=True)
+    (week / "runs.jsonl").write_text('{"run_id":"TCK-DIRECT"}\n')
+    (week / "events.jsonl").write_text('{"run_id":"TCK-DIRECT","seq":1}\n')
+    (week / "tools.jsonl").write_text('{"run_id":"TCK-DIRECT","seq":1,"tool":"Read"}\n')
+    for name in ("RUNS_FILE", "EVENTS_FILE", "DEFAULT_TOOLS_FILE"):
+        monkeypatch.setattr(generate_retro, name, tmp_path / "data")
+    monkeypatch.setattr(build_index, "build", lambda *_: pytest.fail("the loader built the index"))
+    before = sorted(tmp_path.rglob("*"))
 
     runs, events = generate_retro._load_runs_and_events()
 
-    assert runs == generate_retro.load_jsonl(runs_file)
-    assert events == generate_retro.load_jsonl(events_file)
-    captured = capsys.readouterr()
-    assert "WARNING" in captured.err
-    assert "agent-monitoring index unavailable" in captured.err
-
-
-def test_no_sys_exit_1_on_missing_index_in_generate_retro(tmp_path, monkeypatch, hermetic_data):
-    # Direct opposite of query.py/validate.py's open_index() precedent (sys.exit(1) on a missing
-    # index) — this ticket's Scope explicitly requires the index never becomes a hard gating
-    # dependency for a retro report.
-    runs_file = tmp_path / "runs.jsonl"
-    events_file = tmp_path / "events.jsonl"
-    runs_file.write_text("")
-    events_file.write_text("")
-
-    monkeypatch.setattr(generate_retro, "RUNS_FILE", runs_file)
-    monkeypatch.setattr(generate_retro, "EVENTS_FILE", events_file)
-
-    try:
-        runs, events = generate_retro._load_runs_and_events()
-    except SystemExit:
-        pytest.fail("_load_runs_and_events() must never sys.exit on a missing/unbuildable index")
-
-    assert runs == []
-    assert events == []
-
-
-def test_generate_retro_never_writes_to_agent_monitoring_index_db():
-    # Architecture guard: the only legitimate write path to monitoring.db is the delegated
-    # build_index.build() call — no bespoke INSERT/UPDATE/sqlite3-write logic may exist here.
-    source = Path(generate_retro.__file__).read_text()
-    assert "INSERT INTO" not in source
-    assert "UPDATE " not in source
-    assert '.execute("INSERT' not in source
+    assert [r["run_id"] for r in runs] == ["TCK-DIRECT"]
+    assert [e["seq"] for e in events] == [1]
+    assert sorted(tmp_path.rglob("*")) == before
 
 
 # --- TCK-20260928-MONITORING-LOADER-CWD-RELATIVE-PATHS: constants anchored, not cwd-relative ---
 
 def test_default_path_constants_are_absolute_under_repo_root():
-    # RUNS_FILE/EVENTS_FILE/RETRO_DIR/DEFAULT_TOOLS_FILE (DEFAULT_DB_PATH is excluded here — the
-    # file's autouse _isolate_monitoring_index fixture always monkeypatches it to a tmp_path, so
-    # asserting on it here would test the fixture, not the module default) must be absolute paths
+    # RUNS_FILE/EVENTS_FILE/RETRO_DIR/DEFAULT_TOOLS_FILE must be absolute paths
     # rooted at generate_retro._REPO_ROOT, never a bare relative name like Path("agent-working/agent-monitoring/
     # data") that silently re-resolves against whatever the caller's cwd happens to be.
     for const_name in ("RUNS_FILE", "EVENTS_FILE", "RETRO_DIR", "DEFAULT_TOOLS_FILE"):
@@ -1404,32 +1146,24 @@ def test_default_path_constants_are_absolute_under_repo_root():
 
 
 def test_load_runs_and_events_finds_real_data_from_a_foreign_cwd(monkeypatch, tmp_path):
-    # The exact 2026-09-28 reproduction: before TCK-20260928-MONITORING-LOADER-CWD-RELATIVE-PATHS,
-    # RUNS_FILE/EVENTS_FILE/DEFAULT_TOOLS_FILE/DEFAULT_DB_PATH were bare relative Path objects,
-    # which re-resolve against the process's CURRENT working directory at every filesystem call —
-    # not against this module's own location. A caller running this module from a foreign cwd
-    # (e.g. a different checkout) would read (or find nothing under) that foreign cwd's own
-    # agent-working/agent-monitoring/ tree instead of this repo's. Deliberately does NOT monkeypatch RUNS_FILE/
-    # EVENTS_FILE/DEFAULT_TOOLS_FILE (unlike every other test in this file) -- doing so would
-    # exercise the override path, not the real default this ticket fixes. The tools source alone is
-    # emptied: it is not asserted on here and indexing the real one needs GBs (its anchoring is covered
-    # by test_default_path_constants_are_absolute_under_repo_root).
-    (tmp_path / "no-tools").mkdir()
-    monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", tmp_path / "no-tools")
+    # The exact 2026-09-28 reproduction: before TCK-20260928-MONITORING-LOADER-CWD-RELATIVE-PATHS, the source
+    # constants were bare relative Path objects, which re-resolve against the process's CURRENT working directory
+    # at every filesystem call -- not against this module's own location. Deliberately does NOT monkeypatch
+    # RUNS_FILE/EVENTS_FILE (unlike every other test in this file) -- doing so would exercise the override path,
+    # not the real default that ticket fixed.
     foreign_cwd = tmp_path / "foreign-checkout-with-no-agent-monitoring-dir"
     foreign_cwd.mkdir()
     monkeypatch.chdir(foreign_cwd)
 
-    runs, events = generate_retro._load_runs_and_events()
+    runs, _events = generate_retro._load_runs_and_events()
 
-    # Before the fix: RUNS_FILE/EVENTS_FILE resolved to foreign_cwd/agent-monitoring/data (empty),
-    # and DEFAULT_DB_PATH's on-demand rebuild scanned the same empty tree -- runs would be [].
+    # Before the fix: RUNS_FILE/EVENTS_FILE resolved to foreign_cwd/agent-monitoring/data (empty), so runs was [].
     assert runs, "expected the real repo's own run corpus, got none — paths are not anchored"
 
 
 # --- TCK-20260713-MONITORING-RETRO-INDEX-MIGRATE: migration-completeness / output-parity guards ---
 
-def test_main_loads_via_index_not_direct_jsonl_scan():
+def test_main_loads_through_the_shared_loader():
     import inspect
 
     source = inspect.getsource(generate_retro.main)
@@ -3373,7 +3107,6 @@ def test_retro_run_leaves_per_batch_shards_untouched_and_reports_the_same_number
         monkeypatch.setattr(generate_retro, "EVENTS_FILE", data_dir)
         monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", data_dir)
         monkeypatch.setattr(generate_retro, "RETRO_DIR", out_dir)
-        monkeypatch.setattr(generate_retro, "DEFAULT_DB_PATH", tmp_path / f"{name}.db")  # no shared index
         monkeypatch.setattr(sys, "argv", ["generate_retro.py", "--week", "2026-W39"])
         before = _snapshot_tree(data_dir)
         generate_retro.main()

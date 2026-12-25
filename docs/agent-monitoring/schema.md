@@ -31,15 +31,9 @@ row added while it was being built leaves it stale.
 Run `make agent-monitoring-index` to (re)build it. `query.py` and `validate.py` **hard-require**
 the index to exist (exiting with an actionable "run `make agent-monitoring-index` first" error if
 it's missing) — a deliberate choice, since neither is meant to run without its data source.
-`generate_retro.py` is the one exception: it builds the index on demand if missing **or stale**
-(all 3 sources — `runs`/`events`/`tools` — are compared uniformly against the newest mtime across
-their respective `agent-working/agent-monitoring/data/*/<source>.jsonl` week files, via `max()` — never the
-data-dir root's own mtime, since a directory's mtime does not reliably update when an existing
-file inside it is appended to. Any of these being newer than the index —
-`TCK-20260811-AGENT-MONITORING-INDEX-SILENT-STALENESS`, since a present-but-outdated index was
-previously read silently forever, under-reporting retro numbers with no warning), and falls back
-to reading the raw JSONL directly if that on-demand build itself fails, so the weekly retro report
-never becomes hard-blocked on the index's presence. `events`/`tools` tables use non-unique
+`generate_retro.py` does not use the index: it reads the runs, events and tools shards directly, builds nothing and reads
+nothing of it, because the index is mostly the `tools` table and building it cost 239 MB per worktree to read two small
+tables. `events`/`tools` tables use non-unique
 `(run_id, seq)` indexes, not a `UNIQUE` constraint — historical pause/resume seq-collision
 duplicates (see the Known Limitations section below) exist in the live corpus and would crash a
 naive unique-key rebuild. `tools.jsonl` rows missing a `tool` field (a handful of confirmed

@@ -555,23 +555,25 @@ class TestGitignore:
 
 _CORPUS_ROWS = 2000
 
-# One reader process: waits for the shared start time, then loads repeatedly through generate_retro
-# and prints [[run count, event count, fell back], ...].
+# One process: waits for the shared start time, builds the index once, then counts its rows several times over
+# while the others are still building.
 _READER = """
-import contextlib, io, json, sys, time
+import contextlib, io, json, sqlite3, sys, time
+from argparse import Namespace
 from pathlib import Path
 repo, corpus, start = Path(sys.argv[1]), Path(sys.argv[2]), float(sys.argv[3])
 sys.path[:0] = [str(repo / "tools" / "agent-monitoring"), str(repo)]
-import generate_retro as g
-g.RUNS_FILE, g.EVENTS_FILE, g.DEFAULT_TOOLS_FILE = (corpus / n for n in ("runs.jsonl", "events.jsonl", "tools.jsonl"))
-g.DEFAULT_DB_PATH = corpus / "index" / "monitoring.db"
+import build_index
+db = corpus / "index" / "monitoring.db"
 time.sleep(max(0.0, start - time.time()))
 seen = []
+with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+    build_index.build(Namespace(db_path=str(db), runs_file=str(corpus / "runs.jsonl"),
+                                events_file=str(corpus / "events.jsonl"), tools_file=str(corpus / "tools.jsonl")))
 for _ in range(5):
-    err = io.StringIO()
-    with contextlib.redirect_stderr(err):
-        runs, events = g._load_runs_and_events()
-    seen.append([len(runs), len(events), "index unavailable" in err.getvalue()])
+    conn = sqlite3.connect(str(db))
+    seen.append([conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("runs", "events")])
+    conn.close()
     time.sleep(0.02)
 print(json.dumps(seen))
 """
@@ -596,30 +598,20 @@ def _row_count(db_path: Path, table: str) -> int:
 class TestParallelBuild:
 
     def test_reader_during_a_build_sees_every_row(self, tmp_path, monkeypatch):
-        """A second reader arriving while a build is between schema and commit."""
-        import build_index
-        import generate_retro
-
+        """A reader arriving while a rebuild is between schema and commit still reads the old, complete index."""
         paths = _big_corpus(tmp_path)
-        monkeypatch.setattr(generate_retro, "RUNS_FILE", paths["runs_path"])
-        monkeypatch.setattr(generate_retro, "EVENTS_FILE", paths["events_path"])
-        monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", paths["tools_path"])
-        monkeypatch.setattr(generate_retro, "DEFAULT_DB_PATH", paths["db_path"])
+        _bi.build(_args(paths))
+        real_ingest = _bi._ingest_runs
+        during: list = []
 
-        real_ingest = build_index._ingest_runs
-        nested: list = []
-
-        def ingest_with_a_second_reader(conn, records):
-            monkeypatch.setattr(build_index, "_ingest_runs", real_ingest)
-            runs, events = generate_retro._load_runs_and_events()
-            nested.append((len(runs), len(events)))
+        def ingest_with_a_reader(conn, records):
+            during.append((_row_count(paths["db_path"], "runs"), _row_count(paths["db_path"], "events")))
             return real_ingest(conn, records)
 
-        monkeypatch.setattr(build_index, "_ingest_runs", ingest_with_a_second_reader)
-        runs, events = generate_retro._load_runs_and_events()
+        monkeypatch.setattr(_bi, "_ingest_runs", ingest_with_a_reader)
+        _bi.build(_args(paths))
 
-        assert nested == [(_CORPUS_ROWS, _CORPUS_ROWS)]
-        assert (len(runs), len(events)) == (_CORPUS_ROWS, _CORPUS_ROWS)
+        assert during == [(_CORPUS_ROWS, _CORPUS_ROWS)]
 
     def test_processes_started_together_see_every_row(self, tmp_path):
         paths = _big_corpus(tmp_path)
@@ -636,7 +628,7 @@ class TestParallelBuild:
             for reader in readers:
                 out, err = reader.communicate(timeout=120)
                 assert reader.returncode == 0, err
-                assert json.loads(out) == [[_CORPUS_ROWS, _CORPUS_ROWS, False]] * 5
+                assert json.loads(out) == [[_CORPUS_ROWS, _CORPUS_ROWS]] * 5
             assert _row_count(paths["db_path"], "runs") == _CORPUS_ROWS
             assert _row_count(paths["db_path"], "events") == _CORPUS_ROWS
 
@@ -656,8 +648,6 @@ class TestParallelBuild:
         assert list(paths["db_path"].parent.iterdir()) == [paths["db_path"]]
 
     def test_row_added_during_a_build_leaves_the_index_stale(self, tmp_path, monkeypatch):
-        import generate_retro
-
         paths = _make_corpus(tmp_path, runs=[dict(_BASE_RUN)])
         real_ingest = _bi._ingest_runs
 
@@ -669,12 +659,9 @@ class TestParallelBuild:
             return count
 
         monkeypatch.setattr(_bi, "_ingest_runs", ingest_then_append)
-        monkeypatch.setattr(generate_retro, "RUNS_FILE", paths["runs_path"])
-        monkeypatch.setattr(generate_retro, "EVENTS_FILE", paths["events_path"])
-        monkeypatch.setattr(generate_retro, "DEFAULT_TOOLS_FILE", paths["tools_path"])
         _bi.build(_args(paths))
 
-        assert generate_retro._index_is_stale(paths["db_path"])
+        assert paths["db_path"].stat().st_mtime < paths["runs_path"].stat().st_mtime
 
 
 # ---------------------------------------------------------------------------
