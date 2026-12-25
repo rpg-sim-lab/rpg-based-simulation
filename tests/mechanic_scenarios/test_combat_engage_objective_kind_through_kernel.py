@@ -15,6 +15,7 @@ import os
 from dataclasses import replace
 
 from src.config.profiles import PROD_SMALL
+from src.core.held_intent import HeldAction
 from src.core.strategic import ObjectiveKind
 from src.domains.combat_engagement.memory_store import opponent_subject_key
 from src.domains.combat_engagement.schema import OpponentModel
@@ -29,8 +30,8 @@ WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 SEED = 42
 
 
-def _equal_and_met(state):
-    """Body 1 is given body 2's fighting numbers, and each has met the other, so each judges its foe equal."""
+def _equal_and_met(state, bravery):
+    """Body 1 is given body 2's fighting numbers, each has met the other, so each judges its foe equal, and both have ``bravery`` (a compiled scene body has 0, the most timid)."""
     one, two = state.entities[1], state.entities[2]
     one = replace(one, combat=replace(one.combat, hp=two.combat.hp, max_hp=two.combat.max_hp, atk=two.combat.atk, def_stat=two.combat.def_stat))
     bodies = dict(state.entities)
@@ -38,19 +39,28 @@ def _equal_and_met(state):
         met = OpponentModel(subject_key=opponent_subject_key(other_id), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
         memory = body.cognition.memory
         stats = {**memory.combat.opponent_stats, met.subject_key: met}
-        bodies[body.id] = replace(body, cognition=replace(body.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats=stats))))
+        identity = replace(body.identity, personality=replace(body.identity.personality, bravery=bravery))
+        bodies[body.id] = replace(body, identity=identity, cognition=replace(body.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats=stats))))
     return replace(state, entities=bodies)
 
 
-def _run(ticks: int):
+BRAVE_ENOUGH, TIMID = 0.7, 0.1
+NO_REPICK_TICKS = 60
+
+
+def _kernel(bravery):
     repo = WorldRepository(os.path.join("data", "worlds"))
     spec, context = repo.load_world_with_context(WORLD_ID)
     state, _report = WorldCompiler.compile(spec, SEED, context=context)
     # The scenario stages two fighters with nothing in their packs; since inventory profiles are applied at compile (owner decision 34)
     # they would otherwise carry their profile coin and items. Staging only, no assertion changed.
-    state = _equal_and_met(empty_inventories(state))
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
-                    flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor())
+    state = _equal_and_met(empty_inventories(state), bravery)
+    return Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
+                  flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor())
+
+
+def _run(ticks: int):
+    kernel = _kernel(BRAVE_ENOUGH)
     objectives = {}
     answered = False  # body 1, once struck, issued a swing at body 2
     try:
@@ -74,10 +84,35 @@ def test_won_combat_engage_materialises_a_defeat_enemy_objective_targeting_the_h
 
     assert objectives, "COMBAT_ENGAGE must win for a catalog-hostile pair"
     assert {kind for kind, _ in objectives.values()} == {ObjectiveKind.DEFEAT_ENEMY}
-    # An equal foe is always taken, so each takes up the other.
+    # An equal foe is always taken up at the start, so each takes up the other; this pair is brave enough to stay with it once it closes.
     assert {(eid, target) for (eid, _), (_, target) in objectives.items()} == {(1, "2"), (2, "1")}
     assert answered, "the struck body answers by a strike"
 
 
 def test_objective_materialisation_is_deterministic():
     assert _run(40) == _run(40)
+
+
+def test_control_a_timid_pair_that_breaks_off_does_not_pick_the_same_foe_again():
+    """Equals of low bravery may start the fight; each turns away once the other closes, and does not take the same foe up again for NO_REPICK_TICKS ticks."""
+    kernel = _kernel(TIMID)
+    broke_off, seen, again = {}, set(), []
+    try:
+        for tick in range(40 + NO_REPICK_TICKS):
+            kernel.tick_once()
+            for eid, other in ((1, 2), (2, 1)):
+                body = kernel._state.entities[eid]
+                held = body.task.held_intent
+                on_other = held is not None and held.subject is not None and other in held.subject.ids
+                picks = {(eid, p.id) for p in body.strategic.projects.values() if str(getattr(p.kind, "value", p.kind)) == "combat_engage"}
+                since = broke_off.get(eid)
+                if since is not None and tick - since <= NO_REPICK_TICKS and (picks - seen or (on_other and held.action is HeldAction.STRIKE)):
+                    again.append((tick, eid))
+                if since is None and on_other and held.action in (HeldAction.FLEE, HeldAction.KEEP_AWAY):
+                    broke_off[eid] = tick
+                seen |= picks
+    finally:
+        kernel.shutdown()
+
+    assert set(broke_off) == {1, 2} and max(broke_off.values()) < 40, f"setup: both turn away early: {broke_off}"
+    assert not again, f"the same foe was taken up again: {again}"

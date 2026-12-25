@@ -116,7 +116,7 @@ def test_a_brave_body_picks_a_stronger_foe_at_every_distance(world, templates, p
 @pytest.mark.parametrize("foe_band", [0, 1, 2, 3], ids=["weaker", "equal", "one_stronger", "two_stronger"])
 @pytest.mark.parametrize("bravery", [0.3, 0.5, 1.0])
 def test_the_answer_is_the_same_in_view_and_near_with_no_head_start(world, templates, pinned, bravery, foe_band):
-    """A weaker or equal foe is always taken, one stronger only by the brave, two stronger by nobody."""
+    """At the start a weaker or equal foe is always taken, one stronger only by the brave, two stronger by nobody."""
     answers = []
     for tiles, standing in ((1, ThreatStanding.NEAR), (9, ThreatStanding.IN_VIEW)):
         me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=tiles)

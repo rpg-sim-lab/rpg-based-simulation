@@ -113,9 +113,9 @@ def decide(entity: "EntityState", state: "AuthoritativeState", reading: DangerRe
 
 
 def flee_bid(entity: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> float:
-    """What flight (or keeping away) wins the comparison at, head start included, or 0 when a strike wins or nothing is worth starting."""
+    """What flight wins the comparison at, head start included, or 0 when anything else wins (keeping away included) or nothing is worth starting."""
     winner = _compare_answers(entity, state, reading, chosen_target(entity))
-    if winner is None or winner.proposal.action not in (HeldAction.FLEE, HeldAction.KEEP_AWAY):
+    if winner is None or winner.proposal.action is not HeldAction.FLEE:
         return 0.0
     return winner.total
 
