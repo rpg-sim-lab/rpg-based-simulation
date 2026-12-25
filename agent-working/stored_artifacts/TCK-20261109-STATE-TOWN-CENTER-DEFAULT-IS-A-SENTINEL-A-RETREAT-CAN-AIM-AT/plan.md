@@ -1,0 +1,53 @@
+---
+status: historical
+layer: strategy
+authority: P2
+audience: agent
+ticket_id: TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT
+artifact_type: plan
+tags: [cognition]
+---
+
+# Plan — a world with no town has no town centre
+
+Evidence: `investigation.md`. No code until the owner's dispatch yes and the designer's call (questions 1 to 3) are recorded in the ticket. Start from main after the region-stabilization PR merges.
+
+## Steps
+
+1. Ticket: correct Scope and Related Code Areas (line numbers, `RecoverScorer` out, 5 town-less worlds), record the calls, move to `inprogress/`.
+2. Write the failing tests (below).
+3. `state.py:1255`, `worker_protocol.py:107`: `Optional[Tuple[float, float]] = None`. `compiler.py:936`: pass `town_center` through.
+4. `scorers.py`: `TownScorer` and `CombatRetreatScorer` return utility 0 with no target when it is `None`. `ResolveBlockerScorer`: utility 0 when the blocker names no place and there is no town.
+5. `adventure_scorer.py`: with no town, RECOVER targets the body's own tile (as divergence 2.268 rests in place); ASK_INFORMATION returns no candidate. Never emit a candidate with a `None` target (it stalls, `adventure_scorer.py` risk comment).
+6. `redirection.py:139`: skip the regroup when there is no target. `intelligence.py:302`, `:560` need no change.
+7. `search_cells.py:405`, `home_storage.py:20`/`:65`, `town_navigation.py:34`: no centre means no mark, no storage access, not in town. `navigation.py:36`: no anchor, return `None`.
+8. `scheduler.py:56`: keep today's behaviour (`state.town_center or (0.0, 0.0)`, commented as a level-of-detail reference, not a destination). See question 4.
+9. Docs: the four required in the investigation; `graphify update .` only from a checkout with a real graph.
+10. Verify: tests below, `tests/unit/{strategic,ai,engine,core,movement,world,worldbuilding,domains,tactical,worldassembly}`, `tests/mechanic_scenarios`, `tests/integration`, `tests/architecture`, mypy, code-health gate. Then a SimQ sample on the four anchored town-less worlds before readiness. All runs need a host slot.
+
+## Tests
+
+- **Real-kernel scenario** (`tests/mechanic_scenarios/`, default flags, pinned governor as in `tests/unit/engine/lodging_kernel.py`): town-less state, a hurt hero away from the origin with a full bag, an acting hostile adjacent; run about 30 ticks. Assert every tick: no objective `target_position` and no `navigation.target` equals `(0.0, 0.0)`, and no TOWN_RETURN or COMBAT_RETREAT project appears.
+- **Control:** the same state, seed and ticks with `town_center=(20.0, 20.0)`: a COMBAT_RETREAT project aims at (20,20). This shows the scenario reaches the scorer. Also run the scenario on the old code and record that the first test is red.
+- Unit: each scorer in step 4 and both adventure families, with and without a town.
+- Unit: a compiled world with no town region has `town_center is None`; the existing town case is unchanged.
+- Rewrite `test_row5_current_behaviour_the_default_town_center_sentinel_is_a_valid_regroup_target` and the `town_center_sentinel` differential row to `None`: no regroup on either path.
+- Guard: redirection pass with a loaded body, no town tiles, no centre: no target, no exception.
+- Save: an old-style state holding an explicit `(0.0, 0.0)` still scores as before (documents the limit).
+
+## PR body points
+
+- Problem: a town-less world sent bodies to (0,0); 5 committed worlds are town-less, one with a `settlement` region.
+- Approach: typed absence; town-directed goals and fallbacks stand down; tactical flight unchanged (divergence 2.66).
+- Behaviour change: those 5 worlds only; list what was measured and the slow tests run.
+- Save compatibility: old town-less checkpoints keep `(0.0, 0.0)`; the canonical hash changes for town-less states only.
+- Revert path: revert the commit; no data migration.
+
+## Open questions for rpg-planner
+
+1. Confirm a town-less world is valid (5 committed worlds say yes), so assembly does not refuse it.
+2. Retreat with no town: score zero (recommended), or give the goal the `retreat_destination` point of divergence 2.66?
+3. Should a `settlement` region count as a town for `highland_traverse`? Recommended: no, not here; file it as a content question.
+4. LOD measured from the origin in town-less worlds: leave it (recommended, file a follow-up) or full frequency, which raises tick cost?
+5. Old checkpoints: accept the limit (recommended), or convert `(0.0, 0.0)` with empty `town_tiles` to `None` on restore?
+6. Owner yes for dispatch is still required by the ticket; has it been given?
