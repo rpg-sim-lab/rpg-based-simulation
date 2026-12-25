@@ -402,9 +402,10 @@ def _arrival_marks(state: Any, entity: Any, spatial: SpatialMemory, settings: Pe
     now, side, forget = int(state.tick), settings.search_cell_tiles, settings.search_cell_forget_ticks
     px, py = float(entity.navigation.position[0]), float(entity.navigation.position[1])
     out: Dict[Cell, int] = {}
-    tc = (float(state.town_center[0]), float(state.town_center[1]))
-    if abs(px - tc[0]) + abs(py - tc[1]) <= RETREAT_ARRIVAL_RADIUS:
-        out[cell_of(tc, side)] = now
+    if state.town_center is not None:
+        tc = (float(state.town_center[0]), float(state.town_center[1]))
+        if abs(px - tc[0]) + abs(py - tc[1]) <= RETREAT_ARRIVAL_RADIUS:
+            out[cell_of(tc, side)] = now
     for pos in settlement_positions:
         if abs(px - pos[0]) + abs(py - pos[1]) <= 1.0:
             out[cell_of(pos, side)] = now

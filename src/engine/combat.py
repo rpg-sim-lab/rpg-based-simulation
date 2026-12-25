@@ -77,7 +77,8 @@ class CombatResolutionSystem:
         attacker: EntityState, 
         defender: EntityState,
         atk_mult: float = 1.0,
-        def_mult: float = 1.0
+        def_mult: float = 1.0,
+        base_atk: Optional[float] = None
     ) -> int:
         """
         Pillar 3: Fractional Armor Mitigation
@@ -85,7 +86,7 @@ class CombatResolutionSystem:
         VERIFIED v2: legacy_damage_parity
         Logic ID: COMB-200 (Damage calculation math is consistent with legacy rules)
         """
-        atk = float(attacker.combat.atk) * atk_mult
+        atk = float(attacker.combat.atk if base_atk is None else base_atk) * atk_mult  # base_atk: a blow that does not strike with the attacker's own ATK (a skill, a splash)
         dfn = float(defender.combat.def_stat) * def_mult
         raw_damage = int(atk * (atk / (atk + dfn * 2.0 + 1.0)))
         return max(1, raw_damage)
@@ -268,15 +269,18 @@ class CombatResolutionSystem:
         attacker: EntityState,
         defender: EntityState,
         state: AuthoritativeState,
-        damage: int,
+        skill_atk: float,
         is_lethal: bool = True
     ) -> CombatUpdate:
+        """``skill_atk`` is the skill's strength before armour (ch02 section 1): it takes the plain blow's tactical modifiers and defence here, once."""
         from src.engine.legality import LegalityServiceV2
         
         is_legal, reason = LegalityServiceV2.verify_attack_legality(attacker, defender, state)
         if not is_legal:
             return CombatUpdate(outcome_kind="REJECTED", failure_reason=reason)
 
+        atk_mult, def_mult, _trace = CombatResolutionSystem._get_tactical_multipliers(attacker, defender, state)
+        damage = CombatResolutionSystem.calculate_damage(attacker, defender, atk_mult=atk_mult, def_mult=def_mult, base_atk=skill_atk)
         new_hp = defender.combat.hp - damage
         outcome = "SURVIVE"
         alive = True
@@ -472,7 +476,7 @@ class CombatResolutionSystem:
                     continue
 
                 if LegalityServiceV2.has_line_of_sight(target_pos, other_ent.navigation.position, state):
-                    v_damage = max(1, splash_damage)
+                    v_damage = CombatResolutionSystem.calculate_damage(attacker, other_ent, base_atk=splash_damage)  # defence only: a splash is not aimed
                     new_hp = other_ent.combat.hp - v_damage
                     is_kill = new_hp <= 0
                     

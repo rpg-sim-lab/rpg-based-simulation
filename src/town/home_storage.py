@@ -17,6 +17,8 @@ class HomeStorageService:
         """Move item from entity inventory to their home storage."""
         # 1. Proximity Check
         # Home storage is accessible at the town center (simple M7 rule)
+        if state.town_center is None:
+            return None
         dist = abs(entity.position[0] - state.town_center[0]) + abs(entity.position[1] - state.town_center[1])
         if dist > 2.0:
             return None
@@ -62,6 +64,8 @@ class HomeStorageService:
         state: AuthoritativeState
     ) -> Optional[StateUpdate]:
         """Move item from home storage to entity inventory."""
+        if state.town_center is None:
+            return None
         dist = abs(entity.position[0] - state.town_center[0]) + abs(entity.position[1] - state.town_center[1])
         if dist > 2.0:
             return None

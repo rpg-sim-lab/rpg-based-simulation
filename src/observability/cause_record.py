@@ -60,6 +60,7 @@ from src.observability.tick_facts import (
     loot_food,
     removal_fact,
 )
+from src.observability.xp_facts import xp_row
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,7 @@ SETTINGS_FILE = Path(__file__).resolve().parents[2] / "config" / "simulation_qua
 QUEUE_SIZE = 100_000
 NEED_HUNGER = "hunger"
 # The order of the rows of one tick.
-ROW_TYPES = ("header", "body", "death", "meal", "refusal", "line", "food_known", "food_true", "loot", "hunger", "attack")
+ROW_TYPES = ("header", "body", "death", "meal", "refusal", "line", "food_known", "food_true", "loot", "hunger", "attack", "xp", "level")
 COUNTERS = ("errors", "unknown_killers", "unsourced_meals", "unresolved_eat_targets", "unexplained_refusals", "removed_alive")
 
 
@@ -140,6 +141,7 @@ class CauseRecord:
             self._loot_refusals(prior, current, update, rows)
             self._lines_and_food(prior, current, rows)
             self._samples_and_attacks(prior, current, update, rows)
+            self._xp_and_levels(prior, current, update, rows)
             rows.sort(key=lambda r: (ROW_TYPES.index(r["type"]), r["eid"] if "eid" in r else r.get("attacker", {}).get("eid", -1)))
             self._send(rows)
         except Exception:
@@ -181,7 +183,8 @@ class CauseRecord:
         for eid, entity in current.entities.items():
             if eid not in self._bodies:
                 self._bodies[eid] = self._identity(entity)
-                rows.append({"type": "body", "tick": tick, "eid": eid, "kind_group": kind_group(entity), "hunger": entity.biological.hunger, **self._bodies[eid]})
+                rows.append({"type": "body", "tick": tick, "eid": eid, "kind_group": kind_group(entity), "hunger": entity.biological.hunger,
+                             "level": entity.identity.evolution_level, **self._bodies[eid]})
             self._death(prior, current, eid, entity, rows)
         for eid, before in prior.entities.items():
             if eid not in current.entities:
@@ -400,7 +403,25 @@ class CauseRecord:
                          "hunger": {str(eid): e.biological.hunger for eid, e in current.entities.items() if e.combat.alive}})
 
         def side(entity: EntityState) -> Dict[str, Any]:
-            return {"eid": entity.id, "species": identity_of(entity)[0], "person": bool(is_person(entity))}
+            now = current.entities.get(entity.id, entity)
+            return {"eid": entity.id, "species": identity_of(entity)[0], "person": bool(is_person(entity)), "level": now.identity.evolution_level}
 
         for attacker, victim, outcome, damage in attacks(prior, current, update):
             rows.append({"type": "attack", "tick": current.tick, "attacker": side(attacker), "victim": side(victim), "outcome": outcome, "damage": damage})
+
+    # ── XP and levels ────────────────────────────────────────────────────
+
+    def _xp_and_levels(self, prior: AuthoritativeState, current: AuthoritativeState, update: Any, rows: List[Dict[str, Any]]) -> None:
+        """An xp row per body that was given or gained XP this tick, and a level row per body whose level changed."""
+        updates = update.entity_updates or {}
+        for eid, entity in current.entities.items():
+            before = prior.entities.get(eid)
+            if before is None:
+                continue
+            upd = updates.get(eid)
+            row = xp_row(prior.tick, before, entity, () if upd is None else upd.xp_credits)
+            if row is not None:
+                rows.append({"type": "xp", "tick": current.tick, "eid": eid, **row})
+            if before.identity.evolution_level != entity.identity.evolution_level:
+                rows.append({"type": "level", "tick": current.tick, "eid": eid, "level": entity.identity.evolution_level, "xp": entity.identity.evolution_points,
+                             "attack": entity.combat.atk, "strength": entity.attributes.strength, **self._identity(entity)})

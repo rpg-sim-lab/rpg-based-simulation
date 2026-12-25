@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "859499e69d25d79337616c54bf373c2e9cc1d08f",
+  "close_ts": "2026-12-25T04:45:34Z",
+  "closure_id": "TCK-20261225-THE-LAUNCHER-STARTS-EACH-SEAT-ON-THE-MODEL-ITS-FUNCTION-RUNS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-THE-LAUNCHER-STARTS-EACH-SEAT-ON-THE-MODEL-ITS-FUNCTION-RUNS",
+    "claude-TCK-20261225-THE-LAUNCHER-STARTS-EACH-SEAT-ON-THE-MODEL-ITS-FUNCTION-RUNS-1798173931887"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "c2ea3dc5-53df-4659-84b6-ece53a518b0f": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "c2ea3dc5-53df-4659-84b6-ece53a518b0f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-THE-LAUNCHER-STARTS-EACH-SEAT-ON-THE-MODEL-ITS-FUNCTION-RUNS",
+  "tier": "hotfix",
+  "writer": "hand"
+}

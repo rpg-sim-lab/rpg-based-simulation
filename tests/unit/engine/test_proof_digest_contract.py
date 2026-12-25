@@ -53,7 +53,7 @@ def _fixed_state() -> AuthoritativeState:
         1: V2EntityBuilder(1).kind("hero").location(3.0, 4.0).combat(readiness=100.0).build(),
         2: V2EntityBuilder(2).kind("villager").location(7.0, 1.0).build(),
     }
-    return AuthoritativeState(tick=3, seed=42, entities=entities)
+    return AuthoritativeState(tick=3, seed=42, entities=entities, town_center=(0.0, 0.0))
 
 
 def _carried_state() -> AuthoritativeState:

@@ -50,7 +50,7 @@ def body_fields(entity: EntityState) -> Dict[str, Any]:
     nav = entity.navigation
     return {"position": point(nav.position), "target": point(nav.target), "movement_mode": _value(nav.movement_mode), "lodged_in": nav.lodged_in,
             "gold": number(entity.inventory.gold), "hp": number(entity.combat.hp), "max_hp": number(entity.combat.max_hp), "alive": entity.combat.alive,
-            "work_kind": entity.task.work_kind, "goal": goal_of(entity)}
+            "level": entity.identity.evolution_level, "work_kind": entity.task.work_kind, "goal": goal_of(entity)}
 
 
 def body_facts(entity: EntityState) -> Dict[str, Any]:

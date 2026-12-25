@@ -81,6 +81,8 @@ R3b's row file, committed with its PR.
 - tools/test_architecture/slow_known_reds.yaml
 
 ## Assumptions / Open Questions
+- From TCK-20261221-SIMQ-ROUTING-COGNITION-SCORES-FROM-THREE-EVENTS-AND-TURNS-THE-CORPUS-DIVERSITY-SLOW-TEST-RED (closed 2026-12-25 without an answer): is a pillar with exactly `min_events` events a real score or noise?
+- The known-red entries that cited this ticket were removed with their tests on 2026-12-25 (owner #1093 8052442722, point 2), so scope 4 has nothing left to remove.
 - Depends on TCK-20261223-TESTS-RUN-THE-ENGINE-WITH-HARDCODED-ITEM-PRICES-INSTEAD-OF-THE-CONTENT-PRICES, which lands first as its own PR (rpg-planner, 2026-12-23). Otherwise the pins hold game-price values while the guards run at test prices.
 - The owner's yes #1093 7950957676 covered only the re-pin of #1230. This one needs its own.
 - Landing R3b with the three slow tests red is a separate owner yes, asked together with R3b's merge.

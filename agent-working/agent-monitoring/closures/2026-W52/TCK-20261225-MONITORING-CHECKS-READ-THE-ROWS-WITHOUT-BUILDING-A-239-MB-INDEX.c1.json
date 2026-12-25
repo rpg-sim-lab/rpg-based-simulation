@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "850ad987fd33082668a7fabb562ab01da77af4c7",
+  "close_ts": "2026-12-25T07:07:14Z",
+  "closure_id": "TCK-20261225-MONITORING-CHECKS-READ-THE-ROWS-WITHOUT-BUILDING-A-239-MB-INDEX#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-MONITORING-CHECKS-READ-THE-ROWS-WITHOUT-BUILDING-A-239-MB-INDEX",
+    "claude-TCK-20261225-MONITORING-CHECKS-READ-THE-ROWS-WITHOUT-BUILDING-A-239-MB-INDEX-1798182433009"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "fd479327-7bb2-40f0-82d9-d0afa4dcc0ee": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "fd479327-7bb2-40f0-82d9-d0afa4dcc0ee"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-MONITORING-CHECKS-READ-THE-ROWS-WITHOUT-BUILDING-A-239-MB-INDEX",
+  "tier": "hotfix",
+  "writer": "hand"
+}

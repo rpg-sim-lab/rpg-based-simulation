@@ -29,6 +29,8 @@ P3
 ## Request Summary
 Designer ruling 2026-11-01, from the retention STOP #2 (TCK-20261031-A-RETREAT-PROJECT-OUTLIVES-ITS-THREAT, lane C, fix afacf1577, crowded s46). A COMBAT_RETREAT's destination is town_center wherever the threat is. In crowded s46, e14 walked a steady diagonal (66,94) -> (33,32) toward the town centre at hp 6-10/85, met three hostiles at t463, and died at t542 still holding the retreat. Six of the nine fix-only dead in that run held a retreat adopted 1-30 ticks before death. Whether the walk brought them closer to their killer than standing would have is NOT measured: out10 has no positions. COUNTS FIRST, on the retention (d)-alone batch.
 
+Noted 2026-12-25 (TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN): a retreat, and the blocker fallback, name the town centre for every kind, a body with no use for the town included.
+
 ## Scope
 Read-only counts on the (d)-alone re-measure batch (same 15 runs, 2000t, base 6fdfdf555), from the same runs:
 1. For every COMBAT_RETREAT: the distance to the nearest present hostile at adoption, its minimum over the walk, and at the end. The share where the minimum is below the distance at adoption (the walk closed on a threat).

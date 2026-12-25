@@ -87,8 +87,7 @@ def open_index(db_path: Path) -> sqlite3.Connection:
 def stale_shard_count(db_path: Path, data_dir: Path) -> int:
     """How many runs/events/tools shard files are newer than the index db (0 when the db is missing:
     open_index reports that case itself). The index is a point-in-time snapshot, so any shard written
-    after the last build is data this validator would not see (generate_retro._index_is_stale asks the
-    same question as a yes/no; the warning needs the count)."""
+    after the last build is data this validator would not see."""
     if not db_path.exists():
         return 0
     db_mtime = db_path.stat().st_mtime
