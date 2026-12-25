@@ -30,7 +30,7 @@ Version 3 (design check of version 2 by agent-working-planner on ubuntu: go with
 
 | state | when | would block later |
 |---|---|---|
-| `not_triggered` | no signal | no |
+| `no_signal` | no signal; printed as "no signal found; seams between domains are not checked" | no |
 | `possible_trigger` | new module only and no record; with a record, the record's state applies | no |
 | `pass_fit` | `FIT`; each `Accepted coupling` id is a comment on #1093 | no |
 | `pass_owner` | `OWNER_DECISION` and an `Owner decision: #1093 <id>` line that resolves | no |
@@ -61,7 +61,7 @@ No model is required. The card names none, so a run uses the calling seat's mode
 - A ticket id is used in a path only if it matches `TCK-[0-9]{8}-[A-Z0-9-]+` in full. A comment id is digits only.
 - A comment id that resolves proves only that the comment exists. `pass_owner` and `Accepted coupling` print "comment exists, content not checked".
 - No `Closes:` line is `missing`, printed as "no ticket named in the PR body", because the fix differs.
-- If the detector or check crashes, the script prints "check did not run: <error>" and exits 0. It never prints `not_triggered`. A failed setup step is covered the same way: the steps are `continue-on-error`, and a last step prints that line when no state was written.
+- If the detector or check crashes, the script prints "check did not run: <error>" and exits 0. It never prints `no_signal`. A failed setup step is covered the same way: the steps are `continue-on-error`, and a last step prints that line when no state was written.
 
 ## Before the owner is asked about blocking
 
@@ -69,6 +69,12 @@ No model is required. The card names none, so a run uses the calling seat's mode
 2. Repeat runs: C2 and C3, three each on the same text, on Opus and again on Sonnet, expectations first, every run reported.
 3. The rule set judged on PRs it was not fitted to.
 4. The report's counts: how often the module rule fires on changes the lead judges trivial, what it missed, and how many triggered PRs carry a card verdict.
+
+## Known difference from what the owner approved
+
+#1093 7800994277 names "files across more than one domain" as a signal, and this version has none. The lead agreed for report-only only, on 2026-12-25. It is open again before blocking starts, and the implementing PR's body names it. The guide's written rule is unchanged: a seam between domains still triggers the review, judged by the planner.
+
+Later, not now: a new field read by code in another `src/` folder may work as a seam signal; try it on #1232 and #1310.
 
 ## When the result is read
 

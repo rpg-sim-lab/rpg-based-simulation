@@ -33,7 +33,7 @@ R2
 files 3; src 0; layers 0
 
 ## Request Summary
-Split from scope 8 and AC7 of the parent ticket (planner ruling, 2026-12-25). Lead finding 2026-12-17, the second owner catch on #1154: `selected_lead(state, entity, material: str)` appeared at code time and was not in the plan.
+Split from scope 8 and AC7 of the parent ticket (planner ruling, 2026-12-25). Not a new process rule: the lead reads it as existing scope under owner decision #1093 7800994277. Lead finding 2026-12-17, the second owner catch on #1154: `selected_lead(state, entity, material: str)` appeared at code time and was not in the plan.
 
 ## Scope
 1. A deterministic diff check: a new public function in `src/` that another package imports, and that the plan's seam list (functions or seams that code outside the module calls, with signatures) does not name, is flagged. The planner then reruns design-fit on the diff.
