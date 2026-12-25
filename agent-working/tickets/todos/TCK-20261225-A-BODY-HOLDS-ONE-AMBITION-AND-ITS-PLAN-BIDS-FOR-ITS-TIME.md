@@ -69,7 +69,7 @@ Named in plan.md, read on the tree of the day.
 
 ## Assumptions / Open Questions
 None beyond the first values in the build order.
-- 2026-12-25, for the crafting ambition (read by rpg-planner-ubuntu, not run): no body in a compiled world has a craft wish, and none ever learns a recipe. How a body learns one (from a smith, for a price, over time) is an open question for rpg-designer. When a craft wish exists, the material it asks for is kept by the "what can this body spare" rule of the selling goal, and it becomes spare from hunger 85 when the body can neither eat nor pay (rpg-designer, 2026-12-25).
+- 2026-12-25, for the crafting ambition (read by rpg-planner-ubuntu, not run): no body in a compiled world has a craft wish, and none ever learns a recipe. How a body learns one is not part of this slice. rpg-designer's direction (2026-12-25, not a ruling to build): from somebody who knows it, at that one's workplace, for a price and some days of work there; bodies whose role is a craft start with the recipes of their role, as data. It is designed when "become a master of a craft" gets its ambition row. When a craft wish exists, the material it asks for is kept by the "what can this body spare" rule of the selling goal, and it becomes spare from hunger 85 when the body can neither eat nor pay (rpg-designer, 2026-12-25).
 
 ## Durable state, lifecycle and clocks
 The ambition record on the body: kind, target, strength, tick held since. Reviewed with the plan and weariness records before slice 5.
