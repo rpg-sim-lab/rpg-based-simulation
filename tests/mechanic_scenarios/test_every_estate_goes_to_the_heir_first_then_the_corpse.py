@@ -10,17 +10,15 @@ from dataclasses import replace
 
 import pytest
 
-from src.config.profiles import PROD_SMALL
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, InventoryComponent
 from src.core.treasury import total_coin
 from src.core.update_models.combat import CombatUpdate
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
-from src.engine.kernel import Kernel
-from src.platform.rng import DeterministicRNG
 from src.systems.lifecycle_systems.lifecycle import LifecycleSystem
 from tests.helpers.entities import stack
+from tests.helpers.scenario import run_scenario, run_with_control
 
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("mechanic_scenario")]
 
@@ -46,15 +44,7 @@ def _state(*bodies):
 
 def _run(state, ticks):
     """The state after each tick."""
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True})
-    trace = []
-    try:
-        for _ in range(ticks):
-            kernel.tick_once()
-            trace.append(kernel.state)
-    finally:
-        kernel.shutdown()
-    return trace
+    return list(run_scenario(state, ticks=ticks, observe=lambda _: None, trace=lambda s: s).trace)
 
 
 def _goods(holder):
@@ -81,10 +71,22 @@ def _world(state):
     return total_coin(state), dict(goods)
 
 
+def _without_an_heir(state):
+    body = state.entities[1]
+    return replace(state, entities={**state.entities, 1: replace(body, lifecycle=replace(body.lifecycle, heir_entity_id=None))})
+
+
 @pytest.mark.parametrize("kind", ("human", "wolf"))
 def test_a_starved_body_leaves_its_heir_what_fits_and_the_rest_on_its_corpse(kind):
-    start = _state(_body(1, kind, starving=True, goods=[stack("wood", 20), stack("iron_ore", 3)], gold=7, heir=2), _body(2, kind, slots=1))
-    starved, ruled, later = _run(start, 3)
+    """The arms differ only in whether the body names an heir."""
+    runs = run_with_control(
+        lambda: _state(_body(1, kind, starving=True, goods=[stack("wood", 20), stack("iron_ore", 3)], gold=7, heir=2), _body(2, kind, slots=1)),
+        ticks=3, observe=lambda _: None, trace=lambda s: s,
+        stage_treatment=lambda state: state, stage_control=_without_an_heir,
+        check_setup=lambda state, arm: state.entities[1].lifecycle.heir_entity_id == (2 if arm == "treatment" else None),
+    )
+    start = runs.treatment.initial_state
+    starved, ruled, later = runs.treatment.trace
 
     assert not starved.entities[1].combat.alive and starved.entities[1].lifecycle.death_record is None and not starved.corpses
     assert _bag(starved, 1) == (7, {"wood": 20, "iron_ore": 3})
@@ -93,6 +95,10 @@ def test_a_starved_body_leaves_its_heir_what_fits_and_the_rest_on_its_corpse(kin
     assert _bag(ruled, 2) == (7, {"wood": 20})
     assert _corpse(ruled, 1) == (0, {"iron_ore": 3}) and _bag(ruled, 1) == (0, {})
     assert _world(start) == _world(starved) == _world(ruled) == _world(later)
+
+    unheired = runs.control.trace[1]
+    assert _corpse(unheired, 1) == (7, {"wood": 20, "iron_ore": 3}) and _bag(unheired, 2) == (0, {})
+    assert _world(runs.control.initial_state) == _world(unheired) == _world(start)
 
 
 def test_a_state_restored_between_starving_and_the_ruling_settles_the_estate_once():
