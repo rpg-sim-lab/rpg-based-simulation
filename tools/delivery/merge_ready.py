@@ -13,6 +13,8 @@ Exit 0 READY, 1 NOT READY, 2 usage or internal error.
 `--own-diff-hash` prints the sha256 of the own diff: `BASE...HEAD` without docs/REGISTRY.yaml and the monitoring
 shards, the two paths a merge of main rewrites on its own. If main and the branch touch the same file and main is then
 merged in, blob ids and context lines shift and since-approved reports CHANGED with no own edit: it fails closed.
+`github-mergeable` is GitHub's own answer and has the last word over `merge-tree`: local git follows a renamed ticket and
+merges where GitHub reports a conflict (#1338). merge-tree stays because it names the conflicting files.
 since-approved also passes when every path changed since the approved head is one that closing the PR's own tickets
 (its `Closes:` line) writes; a close commit plus a merge of main is neither case and fails closed.
 """
@@ -23,6 +25,7 @@ import hashlib
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import NamedTuple, Optional
 
@@ -62,6 +65,10 @@ PR_FIELDS = "number,state,isDraft,headRefOid,headRefName,baseRefName,body"
 # A plain text merge, which is what GitHub does with docs/REGISTRY.yaml. An empty driver cannot run, so git calls the
 # file conflicted even where the text merges cleanly (planner ruling 12-14).
 TEXT_MERGE_DRIVER_FLAG = "merge.registry-regen.driver=git merge-file %A %O %B"
+GITHUB_MERGE_FIELDS = "headRefOid,mergeable,mergeStateStatus"
+# GitHub computes `mergeable` on demand: the first read after a push or a new main commit is often UNKNOWN.
+MERGEABLE_READS = 5
+MERGEABLE_WAIT_S = 3.0
 PASS, FAIL, INFO = "PASS", "FAIL", "INFO"
 _CLOSES_LINE_RE = re.compile(r"^Closes:(.*)$", re.MULTILINE)
 _TICKET_ID_RE = re.compile(r"TCK-\d{8}-[A-Z0-9-]+")
@@ -135,6 +142,24 @@ def _merge_tree_check(run: CommandRunner, head: str) -> Check:
     line = merge_tree_line(text_merge, Options(head=head, base=BASE_REF))
     good = line.ok and line.text.startswith("merge-tree clean")
     return Check("merge-tree", PASS if good else FAIL, line.text.split(" (executed: ")[0])
+
+
+def _github_mergeable_check(run: CommandRunner, number: str, head: str) -> Check:
+    """GitHub's `mergeable` for this head. `mergeStateStatus` is only shown: BLOCKED is a missing review, not a conflict."""
+    detail = ""
+    for attempt in range(MERGEABLE_READS):
+        if attempt:
+            time.sleep(MERGEABLE_WAIT_S)
+        answer, err = _gh_json(run, ["pr", "view", number, "--json", GITHUB_MERGE_FIELDS])
+        if err is not None or not isinstance(answer, dict):
+            return Check("github-mergeable", FAIL, f"NOT CHECKED: {err or 'gh pr view returned no object'}")
+        seen, state = answer.get("headRefOid"), answer.get("mergeable")
+        if seen != head:
+            return Check("github-mergeable", FAIL, f"NOT CHECKED: the PR head is now {seen}, not {head}")
+        detail = f"GitHub says {state}, mergeStateStatus={answer.get('mergeStateStatus')}"
+        if state in ("MERGEABLE", "CONFLICTING"):
+            return Check("github-mergeable", PASS if state == "MERGEABLE" else FAIL, detail)
+    return Check("github-mergeable", FAIL, f"NOT CHECKED: {detail} after {MERGEABLE_READS} reads; run it again")
 
 
 def _closed_ids(body: Optional[str]) -> list:
@@ -212,6 +237,7 @@ def check_pr(number: str, approved: Optional[str], run: CommandRunner) -> tuple:
         checks.append(Check("since-approved", FAIL if approved else INFO,
                             reason if approved else "not checked (no --approved-head)"))
         owner_detail = reason
+    checks.append(_github_mergeable_check(run, number, head))
     checks += [_stacked_check(run, branch), _body_check(pr.get("body")), Check("owner-text", INFO, owner_detail)]
     return checks, head, owner_text
 
