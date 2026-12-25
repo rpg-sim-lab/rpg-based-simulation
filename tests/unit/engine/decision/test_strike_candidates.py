@@ -5,11 +5,26 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.decision_settings import decision_settings
 from src.core.fight import FightOpponent, FightRecord
-from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
-from src.engine.decision import strike_candidates
+from src.core.held_intent import HeldAction
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectState,
+    ProjectStatus,
+)
+from src.engine.decision import motive, strike_candidates
+from src.engine.decision.danger_reading import read_danger
+from src.engine.decision.decide import decide
 from src.engine.decision.motive import engage_motive
-from src.engine.decision.strike_candidates import chosen_target, may_start_on, pair_permitted
+from src.engine.decision.strike_candidates import (
+    chosen_target,
+    may_start_on,
+    pair_permitted,
+)
 from tests.unit.engine.decision.helpers import FOE, ME, fighter, scene, struck
 from tests.unit.engine.test_power_judgement import templates, world  # noqa: F401 (fixtures)
 
@@ -56,3 +71,24 @@ def test_the_engage_motive_is_the_engage_goals_own_base_score(world, templates):
 
     me = fighter(templates, ME, 10)
     assert engage_motive(me) == pytest.approx(_engage_base(me))
+
+
+def test_the_data_row_moves_the_engage_goals_score_and_the_chosen_fights_bid(world, templates, monkeypatch):
+    from src.ai.goals.scorers import CombatEngageScorer
+
+    def at(body, people):
+        return replace(body, identity=replace(body.identity, properties={**body.identity.properties, "faction_id": people}))
+
+    project = _with_project(fighter(templates, ME, 10, known=(FOE,)), GoalKind.COMBAT_ENGAGE, ObjectiveKind.DEFEAT_ENEMY)
+    me, foe = at(project, "town_council"), at(fighter(templates, FOE, 13, band=0), "goblin_warband")
+    state = scene(world, me, foe)
+
+    def scores():
+        decision = decide(me, state, read_danger(me, state))
+        (strike,) = [s for s in decision.choice.scored if s.proposal.action is HeldAction.STRIKE]
+        return CombatEngageScorer().score(me, state).utility, strike.proposal.bid
+
+    goal, act = scores()
+    rules = decision_settings()
+    monkeypatch.setattr(motive, "decision_settings", lambda: replace(rules, engage_motive_base=rules.engage_motive_base + 10))
+    assert scores() == (pytest.approx(goal + 10), pytest.approx(act + 10))

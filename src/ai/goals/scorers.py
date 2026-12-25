@@ -27,6 +27,7 @@ from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.decision.danger_reading import DangerReading, read_danger
 from src.engine.decision.decide import flee_bid
+from src.engine.decision.motive import engage_motive
 from src.engine.hostility import Relation, is_engaged, relation
 from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
 from src.engine.need_pull import (
@@ -268,15 +269,8 @@ def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbo
 
 
 def _engage_base(entity: EntityState) -> float:
-    """The engage score of a hostile the subject sees: its bravery and stamina."""
-    utility = 40.0
-    utility += entity.identity.personality.bravery * 40.0
-
-    # Stamina contribution
-    if hasattr(entity, "stamina") and entity.stamina.max_stamina > 0:
-        utility += (entity.stamina.current / entity.stamina.max_stamina) * 20.0
-
-    return max(0.0, utility)
+    """The engage score of a hostile the subject sees: the motive a chosen fight bids, so one data row moves both."""
+    return engage_motive(entity)
 
 
 def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
