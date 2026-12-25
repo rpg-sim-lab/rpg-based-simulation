@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-25T01:35:52.778702Z", "ticket_id": "TCK-20261225-SIMQ-NIGHTLY-STARTS-AFTER-THE-DAYS-MERGES", "title": "The SimQ nightly starts in the evening, after most of the day's merges", "status": "DONE", "summary": "SimQ nightly cron moved from 06:37Z to 17:37Z; audit guide corrected.", "artifacts_path": "none (hotfix \u2014 no staging artifacts)"}
