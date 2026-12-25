@@ -7,6 +7,15 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.worldbuilding.schema import WorldSpec, load_world_spec_from_yaml, InvalidWorldSpecError
 from src.worldbuilding.reachability import is_reachable, build_available_participant_tags
 from src.content.repository import CatalogRepository
+from src.core.inventory import InventoryService
+from src.core.state import ItemStack
+
+
+def refuse_unknown_yield(world_id: str, resource_id: str, item_id: str) -> None:
+    """Refuse a node whose yield is in no item catalog: a tile would pass it over without a word, so no body could ever take it."""
+    if InventoryService.unknown_item_ids([ItemStack(item_id=item_id, quantity=1)]):
+        raise InvalidWorldSpecError(f"world '{world_id}': resource '{resource_id}' yields '{item_id}', which is in no item catalog")
+
 
 class ValidationContext(str, Enum):
     """Scoped contexts mapping different validator evaluation scopes."""

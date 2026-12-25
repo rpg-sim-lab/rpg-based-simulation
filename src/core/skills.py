@@ -1,7 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Dict
+from typing import Dict, Optional
 
 class SkillKind(Enum):
     ACTIVE = auto()
@@ -32,7 +32,7 @@ SKILL_REGISTRY: Dict[str, SkillDefinition] = {
         power=1.5,
         cost=10,
         cooldown=3,
-        description="A heavy blow dealing 150% damage.",
+        description="A heavy blow at 150% attack.",
         category=SkillCategory.PHYSICAL
     ),
     "HEAVY_STRIKE": SkillDefinition(
@@ -42,7 +42,7 @@ SKILL_REGISTRY: Dict[str, SkillDefinition] = {
         power=2.0,
         cost=15,
         cooldown=4,
-        description="A massive blow dealing 200% damage.",
+        description="A massive blow at 200% attack.",
         category=SkillCategory.PHYSICAL,
         range=1
     ),
@@ -67,3 +67,9 @@ SKILL_REGISTRY: Dict[str, SkillDefinition] = {
         category=SkillCategory.PHYSICAL # Evasion is physical/agility
     ),
 }
+
+
+def active_skill(skill_id: str) -> Optional[SkillDefinition]:
+    """The skill a body can strike with: the registry's definition when it is ACTIVE, else None (a passive is never an attack)."""
+    skill = SKILL_REGISTRY.get(skill_id)
+    return skill if skill is not None and skill.kind is SkillKind.ACTIVE else None

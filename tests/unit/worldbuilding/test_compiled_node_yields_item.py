@@ -14,7 +14,7 @@ from src.worldassembly.context import CompileContext
 from src.worldassembly.models import ResolvedResourceProfile
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
-from src.worldbuilding.schema import WorldSpec
+from src.worldbuilding.schema import InvalidWorldSpecError, WorldSpec
 
 WORLDS_DIR = Path("data/worlds")
 CORPUS_WORLDS = sorted(p.name for p in WORLDS_DIR.iterdir() if (p / "world.yaml").exists() or (p / "world.json").exists())
@@ -54,10 +54,23 @@ def test_no_context_falls_back_to_resource_registry(kind, item):
     assert node.yields_item == ResourceRegistry.get(kind).yield_item == item
 
 
-def test_unknown_kind_keeps_declared_string():
-    state, _ = WorldCompiler.compile(_spec("not_a_catalog_kind"), seed=1)
-    (node,) = state.resource_nodes.values()
-    assert node.yields_item == "not_a_catalog_kind"
+def _assert_refused(context: CompileContext | None, resource_type: str, item_id: str) -> None:
+    with pytest.raises(InvalidWorldSpecError) as err:
+        WorldCompiler.compile(_spec(resource_type), seed=1, context=context)
+    text = str(err.value)
+    assert "yield_item_probe" in text and "node_a" in text and f"'{item_id}'" in text
+
+
+def test_a_profile_yield_in_no_item_catalog_is_refused() -> None:
+    """The id the assembly profile names is checked, not only the resource type."""
+    ctx = CompileContext()
+    ctx.register_resource("node_a", ResolvedResourceProfile(required_ticks=8, resource_type="wood_node", yield_item="wood_log"))
+    _assert_refused(ctx, "wood_node", "wood_log")
+
+
+def test_a_resource_type_fallback_that_is_no_item_is_refused() -> None:
+    """With no profile and no registered yield, the resource type is the id, and it is checked."""
+    _assert_refused(None, "not_a_catalog_kind", "not_a_catalog_kind")
 
 
 @pytest.mark.parametrize("world_id", CORPUS_WORLDS)
