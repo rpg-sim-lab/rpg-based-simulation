@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261123-AN-ENTITY-ITINERARY-IS-READ-FROM-A-RUNS-REPLAY-CHUNKS-EVENTS-AND-DEATH-LEDGER
-phase: open
+phase: done
 date: 2026-11-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 An entity's itinerary (its key moments) and its full route (every tick) are read from a run's review record
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -140,7 +140,7 @@ Revert the PR; nothing else reads it.
 Chunk-shape leads, to CONFIRM at investigation. They are from agent-working-designer's local check, relayed by the leads, and NOT verified by either lead:
 
 ## Test Summary
-- Result: reader tests and the whole of tests/tools on the merged branch: 8694 passed, 56 skipped, 1 failed (the known one below). RUN-PENDING: itinerary line count for one busy body of the 5,000-tick run, reader load time.
+- Result: reader tests and the whole of tests/tools on the merged branch: 8694 passed, 56 skipped, 1 failed (the known one below). On a 5,000-tick run the reader loads in 0.25 s; the busiest body's itinerary (orc#41, 182 fight marks) is 422 lines.
 - Known gap: tests/tools/test_delivery_cost_measurement.py::test_bash_command_mix_own_tests_unaffected fails locally: its nested pytest run hits its time limit, alone too, as it did on the #1357 branch without these files.
 - Known gap: both readers load the whole file; a record near the 200 MB cap is too big (a 209 MB synthetic one took 13 s and 2.3 GB of heap to parse under node). Limit written in docs/observability/review_record.md.
 
