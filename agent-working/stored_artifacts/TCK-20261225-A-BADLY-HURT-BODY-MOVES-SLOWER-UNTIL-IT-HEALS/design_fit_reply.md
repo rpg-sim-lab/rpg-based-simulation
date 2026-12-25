@@ -4,7 +4,7 @@ layer: engine
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS
-artifact_type: design_fit
+artifact_type: report
 tags: []
 date: 2026-12-25
 phase: open
