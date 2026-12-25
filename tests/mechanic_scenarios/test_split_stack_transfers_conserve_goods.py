@@ -136,7 +136,7 @@ def _check_heir(state, arm: Arm) -> bool:
     return True
 
 
-def test_an_heir_with_one_free_slot_inherits_none_of_three_part_full_stacks():
+def test_an_heir_with_one_free_slot_inherits_the_coin_and_one_stack_of_three_part_full_stacks():
     run = run_with_control(_heir_scene, ticks=1, observe=_pair, stage_treatment=_with_heir_bag(False), stage_control=_with_heir_bag(True),
                            check_setup=_check_heir)
     dying, heir = run.control.observed
@@ -151,7 +151,7 @@ def test_an_heir_with_one_free_slot_inherits_none_of_three_part_full_stacks():
     assert not rich[dying].inventory.items and rich[dying].inventory.gold == 0
 
     left = run.treatment.final_state.entities
-    assert _goods(left[heir].inventory) == ([("iron_ore", 1)], 0)
+    assert _goods(left[heir].inventory) == ([("iron_ore", 1), ("wood", 20)], COIN)
     assert _goods(left[dying].inventory) == ([], 0)
-    assert _corpse_goods(run.treatment.final_state) == ([("wood", 7), ("wood", 8), ("wood", 13)], COIN), "what the heir cannot take stays with the body"
+    assert _corpse_goods(run.treatment.final_state) == ([("wood", 8)], 0), "what the heir cannot take stays with the body"
     assert _corpse_goods(run.control.final_state) == ([], 0)
