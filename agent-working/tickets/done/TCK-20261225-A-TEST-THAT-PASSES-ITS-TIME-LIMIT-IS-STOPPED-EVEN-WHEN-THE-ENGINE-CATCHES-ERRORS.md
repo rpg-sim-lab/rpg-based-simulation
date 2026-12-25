@@ -92,3 +92,5 @@ Host job q617 (serial, 2G, no simulation). Before (main `850ad987f`'s conftest u
 
 ## Completion Summary
 A test past its time limit is now stopped even where the engine catches `Exception`. Acceptance criterion 4 (the first complete slow run after the merge shows no test above about 630 s) stays open and is testing-planner's to read.
+
+Criterion 4 is met by slow run 51796592944 (2026-12-25): its longest test took 601 s (read by testing-planner).
