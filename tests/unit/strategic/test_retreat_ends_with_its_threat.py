@@ -15,7 +15,7 @@ from src.core.builder import V2EntityBuilder
 from src.core.enums import EntityRole, Faction
 from src.core.combat_constants import CLEAR_TICKS
 from src.core.held_intent import HeldAction
-from src.core.state import AuthoritativeState, RegionState
+from src.core.state import AuthoritativeState, BuildingState, RegionState
 from src.core.strategic import (
     GoalKind,
     ObjectiveKind,
@@ -93,16 +93,18 @@ def test_the_retreat_the_selection_path_creates_is_a_combat_retreat_project_with
 
 def test_beside_an_idle_hostile_the_brain_keeps_away_until_recover_is_applied_then_carries_it_on():
     """No retreat starts for a hostile that does nothing. The body as the pass finds it keeps away; with the RECOVER project applied, carrying it on (72: hp 10 of 100) outbids keeping away (50),
-    so an idle foe does not keep a hurt body from recovering."""
+    so an idle foe does not keep a hurt body from recovering. A bed is in reach: beside a present threat there is nothing to recover by without one."""
     hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=10)
+    hero = replace(hero, identity=replace(hero.identity, properties={**hero.identity.properties, "species_id": "human"}), inventory=replace(hero.inventory, gold=10))
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
-    adopted = _projects_adopted(hero, foe)
+    inn = BuildingState(id=20003, kind="inn", position=(10.0, 10.0), functional=True)
+    state = replace(_state(hero, foe), buildings={inn.id: inn})
+    strategic = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
+    adopted = {p.kind for p in strategic.projects_add_or_update if p.status == ProjectStatus.ACTIVE}
     assert GoalKind.RECOVER in adopted and GoalKind.COMBAT_RETREAT not in adopted
-    update = TacticalDecisionSystem.evaluate_entity_intent(_state(hero, foe), hero)
+    update = TacticalDecisionSystem.evaluate_entity_intent(state, hero)
     assert update.task.payload_set["reason"] == "KEEP_DISTANCE"
 
-    state = _state(hero, foe)
-    strategic = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
     applied = ApplyPath.apply_generation(state, StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, strategic=strategic)}), TICK + 1, TICK + 1)
     body = applied.entities[1]
     assert body.strategic.projects[body.strategic.current_project_id].kind == GoalKind.RECOVER

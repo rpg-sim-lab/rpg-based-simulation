@@ -539,7 +539,6 @@ No question for the project owner. Q1 to Q7 are answered; nothing blocks (a) to 
 - Group members do not join on an idle target until companions count (slice 2): a group's shared target only breaks ties.
 - Hunting: "may take prey y" is lost and accepted, the swing follows the chosen target; the next strategic pass does not choose y for being nearer (TCK-20261225-A-HUNTING-BODY-DOES-NOT-SWITCH-TO-A-NEARER-PREY).
 - A compiled council worker struck by a lizardfolk flees with a way out and strikes when cornered, whatever its bravery (0.767 and 0.102 answer the same).
-- An idle foe does not keep a hurt body from recovering: with a RECOVER project and no inn to use, carrying on (72 at 10 of 100 hp) outbids keeping away (50), and the body stays on its tile beside the foe.
 - Cost: after the one-gate-per-body cut the figure is stated as it is (rpg-planner takes it to the lead); the held-work pre-test was dropped.
 
 **PR body lines added** (rpg-planner, 2026-12-25, q505):
