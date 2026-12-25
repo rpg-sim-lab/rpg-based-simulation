@@ -3520,24 +3520,22 @@ mechanisms:
         full-registry run.
   - id: event_interpretation
     layer: region
-    summary: "Reads events in the world and decides what they mean for a region."
+    summary: "Reads events in the world and decides what they mean for a body. The code exists, but nothing calls it yet."
     systems: [world]
     depends_on: []
-    state: done
+    state: orphan
     implemented_by: [src/systems/world_systems/events.py::EventInterpreter]
-    # src/systems/world_systems/events.py: EventInterpreter.compute_danger_urgency() (Compliance
-    # ID STRAT-067). Called from src/ai/goals/region_stabilization_scorer.py, whose
-    # RegionStabilizationGoalScorer is unconditionally registered in the standard GoalRegistry
-    # (src/ai/goals/__init__.py:26) -- live, not flag-gated.
+    # src/systems/world_systems/events.py: EventInterpreter (interpret_scar_detection, interpret_near_death,
+    # interpret_directive_event). No production caller: the one method production called, compute_danger_urgency(),
+    # went with the retired region stabilization goal (2026-12-25, TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-
+    # BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING). Only tests and the src/systems/event_interpreter.py re-export use it.
     verified:
       instrument: code_trace
       verdict: observed
-      date: "2026-09-20"
+      date: "2026-12-25"
       note: >-
-        TCK-20260920-MECHANISM-BOUND-UNVERIFIED-INSTRUMENT-RUN (batch 3). Formalizes this entry's
-        own already-documented real caller above (`events.py:77`, `region_stabilization_scorer.
-        py:37` -- independently re-confirmed this pass). No contradiction from `mechanism_state_
-        caller_check.py`'s own full-registry run.
+        TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING: no caller of any
+        remaining EventInterpreter method under src/ outside its own file and the re-export shim.
   - id: narrative_memory
     layer: world
     summary: "A running memory of the story so far. The code exists, but nothing calls it yet."

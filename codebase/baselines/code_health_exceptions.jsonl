@@ -27,12 +27,6 @@
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/ai/goals/occupation_change_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 2, "file": "src/ai/goals/occupation_change_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "PLC0415", "symbol": null, "tool": "ruff", "value": 2}
 {"added_date": "2026-10-04", "ceiling": 2, "file": "src/ai/goals/occupation_change_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "n3-private-name-import", "symbol": "OccupationChangeGoalScorer.score", "tool": "ast_grep", "value": 2}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/ai/goals/region_stabilization_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "D100", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/ai/goals/region_stabilization_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/ai/goals/region_stabilization_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "F401", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 1, "file": "src/ai/goals/region_stabilization_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "I001", "symbol": null, "tool": "ruff", "value": 1}
-{"added_date": "2026-10-02", "ceiling": 3, "file": "src/ai/goals/region_stabilization_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "PLC0415", "symbol": null, "tool": "ruff", "value": 3}
-{"added_date": "2026-10-04", "ceiling": 2, "file": "src/ai/goals/region_stabilization_scorer.py", "retiring_ticket": null, "reviewed": false, "rule": "n3-private-name-import", "symbol": "RegionStabilizationGoalScorer.score", "tool": "ast_grep", "value": 2}
 {"added_date": "2026-10-02", "ceiling": 1, "file": "src/ai/goals/scorers.py", "retiring_ticket": null, "reviewed": false, "rule": "D100", "symbol": null, "tool": "ruff", "value": 1}
 {"added_date": "2026-10-02", "ceiling": 8, "file": "src/ai/goals/scorers.py", "retiring_ticket": null, "reviewed": false, "rule": "D101", "symbol": null, "tool": "ruff", "value": 8}
 {"added_date": "2026-10-02", "ceiling": 10, "file": "src/ai/goals/scorers.py", "retiring_ticket": null, "reviewed": false, "rule": "D102", "symbol": null, "tool": "ruff", "value": 10}

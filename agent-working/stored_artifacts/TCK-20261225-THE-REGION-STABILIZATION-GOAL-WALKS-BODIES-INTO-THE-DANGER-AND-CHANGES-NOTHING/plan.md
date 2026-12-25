@@ -51,3 +51,11 @@ Evidence: `investigation.md` (main `d09cf3f55`, read, not run). Code starts afte
 ## Acceptance criteria
 
 AC1: step 2 (open point 1). AC2: step 1 and the old-save case. AC3: step 6. AC4: PR body.
+
+## Deviations
+
+- Step 1: `expire_suspended` itself ends the retired records (no sibling function); the set is `RETIRED_PROJECT_KINDS`.
+- Open points (rpg-planner): step 1's way is taken, no post-unpickle edit; parity rows are not edited.
+- Step 3: the mechanism completeness pin `unbound_files` also moved, 284 -> 283 (the deleted scorer was cited by no mechanism).
+- Step 6: each compiled body is alone in its world, with no building or node except the townsperson's one known `iron_vein`.
+
