@@ -25,12 +25,8 @@ from typing import TYPE_CHECKING, Iterable, NamedTuple, Optional
 
 from src.core.strategic import GoalKind, live_projects, same_kind
 from src.engine.cadence import should_run
-from src.engine.decision.danger_reading import (
-    DangerReading,
-    read_as_near,
-    read_danger,
-)
-from src.engine.decision.decide import beats_keeping_away
+from src.engine.decision.danger_reading import DangerReading, read_danger
+from src.engine.decision.decide import beats_keeping_away, beats_to_start
 from src.engine.decision.strike_candidates import (
     chosen_target,
     may_start_on,
@@ -95,12 +91,12 @@ def still_worth_engaging(
     entity: "EntityState", target: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None
 ) -> bool:
     """True when ``entity`` may start, resume or go on engaging ``target``: a body that has landed a blow on it in the open fight earns no engagement
-    unless it is already the chosen one. Starting or resuming, the target is read as at least near, whatever its distance."""
+    unless it is already the chosen one. Starting or resuming, flight is also weighed with the target read as at least near."""
     if target.id == chosen_target(entity):
         return still_beats_keeping_away(entity, target, state, reading)
     if _landed_a_blow(entity, target.id):
         return False
-    return still_beats_keeping_away(entity, target, state, read_as_near(read_danger(entity, state) if reading is None else reading, target.id))
+    return beats_to_start(entity, target, state, read_danger(entity, state) if reading is None else reading)
 
 
 def nearest_worth_engaging(
@@ -114,7 +110,7 @@ def nearest_worth_engaging(
             continue
         if reading is None:
             reading = read_danger(entity, state)
-        if beats_keeping_away(entity, other, state, reading if other.id == chosen else read_as_near(reading, other.id)):
+        if (beats_keeping_away if other.id == chosen else beats_to_start)(entity, other, state, reading):
             return other
     return None
 

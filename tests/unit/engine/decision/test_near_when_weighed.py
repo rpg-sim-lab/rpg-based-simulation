@@ -131,10 +131,13 @@ def test_on_compiled_bodies_a_goblin_starts_a_fight_with_an_equal_foe_seven_tile
     assert held_at is not None and held_at > 4, f"the tie is taken up from a distance: {held_at}"
 
 
-@pytest.mark.parametrize("bravery, foe_band, tiles, hp", [(1.0, 3, 9, 10), (0.5, 3, 1, 1)], ids=["far_and_two_stronger", "beside_it_and_too_hurt"])
-def test_a_fight_ended_by_its_ending_test_is_not_picked_again_while_nothing_changes(world, templates, pinned, bravery, foe_band, tiles, hp):
+@pytest.mark.parametrize("second", [False, True], ids=["alone", "a_stronger_body_near"])
+@pytest.mark.parametrize("tiles", [1, 9], ids=["near", "in_view"])
+@pytest.mark.parametrize("foe_band", [1, 2, 3])
+@pytest.mark.parametrize("bravery", [0.5, 1.0])
+def test_whatever_is_newly_picked_passes_the_ending_test(world, templates, pinned, bravery, foe_band, tiles, second):
     me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=tiles)
-    me = replace(me, combat=replace(me.combat, hp=hp))
-    state = scene(world, me, foe)
-    assert still_beats_keeping_away(me, foe, state) is False, "setup: the ending test ends this fight"
-    assert CombatEngageScorer().score(me, state).target_entity_id is None
+    others = [_of(fighter(templates, OTHER, 7, band=3), "goblin_warband")] if second else []
+    state = scene(world, me, foe, *others)
+    picked = CombatEngageScorer().score(me, state).target_entity_id
+    assert picked is None or still_beats_keeping_away(me, state.entities[picked], state)

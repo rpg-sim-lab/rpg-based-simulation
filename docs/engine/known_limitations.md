@@ -258,6 +258,7 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 - **Two attackers on one body in one tick: some readers name only the last**: the `combat_engagement_ended` CAUGHT_FLEEING row, the review record and the cause record read the merged `attacker_id`; `combat_damage` has one row each. Ticket: `TCK-20261225-TWO-ATTACKERS-ON-ONE-BODY-IN-ONE-TICK-ONLY-THE-LAST-IS-NAMED`.
 
 ## 4. Combat
+- **A body enclosed by its own side counts as walled in**: with every tile beside it taken it has no way out and fights, even where a friend could have stepped aside.
 - **A flight does not weigh the land it ends on**: the point may lie in a dangerous region.
 - **A fleeing body may leave its home land, and nothing pulls it back**: regions do not contain a flight or a wander, and a body with no home range returns only if its own goals take it there.
 - **A body outside its home range can only move to a point inside its range, or hold, when it flees or wanders**: every point outside the range is refused. Nothing live today has a home range radius.

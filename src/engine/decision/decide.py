@@ -47,7 +47,7 @@ from src.core.updates import EntityUpdate, TaskUpdate
 from src.engine.behavior_consumers import get_pressure_resolver
 from src.engine.biological_needs import need_rates
 from src.engine.cognition import REGIONAL_DREAD_MAX, regional_dread
-from src.engine.decision.danger_reading import DangerReading, DangerThreat
+from src.engine.decision.danger_reading import DangerReading, DangerThreat, read_as_near
 from src.engine.decision.motive import engage_motive, stamina_share
 from src.engine.decision.strike_candidates import (
     chosen_target,
@@ -123,6 +123,20 @@ def beats_keeping_away(entity: "EntityState", other: "EntityState", state: "Auth
     if winner is None or winner.proposal.action is not HeldAction.STRIKE or winner.proposal.subject is None:
         return False
     return other.id in winner.proposal.subject.ids
+
+
+def beats_to_start(entity: "EntityState", other: "EntityState", state: "AuthoritativeState", reading: DangerReading) -> bool:
+    """``beats_keeping_away``, asked of a fight not yet chosen: the strike as it bids now must also beat flight from a danger that reads ``other`` as at
+    least near. The strike gains nothing from that reading, so what passes here also passes the ending test."""
+    winner = _compare_answers(entity, state, reading, other.id)
+    if winner is None or winner.proposal.action is not HeldAction.STRIKE or winner.proposal.subject is None or other.id not in winner.proposal.subject.ids:
+        return False
+    feared = read_as_near(reading, other.id)
+    if feared is reading:
+        return True
+    flights = [p for p in _answers(entity, state, feared, other.id).proposals if p.action in (HeldAction.FLEE, HeldAction.KEEP_AWAY)]
+    against = choose((winner.proposal, *flights), _held_now(entity, reading), decision_settings()).winner
+    return against is not None and against.proposal is winner.proposal
 
 
 def chosen_in_view(entity: "EntityState", reading: DangerReading) -> bool:
