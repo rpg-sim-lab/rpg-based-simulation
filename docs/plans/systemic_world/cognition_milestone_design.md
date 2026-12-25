@@ -7,7 +7,7 @@ tags: []
 last_verified: "2026-12-25"
 ---
 
-> rpg-designer's v8 (sha256 c70bd189c65c9c0f16b489c1961feaa6259e2eef8e1f693902ca196dcbe2e662), landed by rpg-planner on 2026-12-25. Section A was approved by the owner in #1093 8062534127; the rest is v7 (landed 2026-12-07) unchanged. Owner answers: #1045 7471998475, 7472032053, 7472081222. Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202 (blocker 2 resolved; blocker 1 resolved except the registry-test coverage, which is carried as acceptance conditions on the C0 ticket). Milestone placement: roadmap §12.3. Edit only through a new reviewed version.
+> rpg-designer's v8 (sha256 24fbd74dfb8216728ec1ece031bec3eeb23ea8ce94bed0ca91a4b69346209325), landed by rpg-planner on 2026-12-25. Section A was approved by the owner in #1093 8062534127; the rest is v7 (landed 2026-12-07) unchanged. Owner answers: #1045 7471998475, 7472032053, 7472081222. Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202 (blocker 2 resolved; blocker 1 resolved except the registry-test coverage, which is carried as acceptance conditions on the C0 ticket). Milestone placement: roadmap §12.3. Edit only through a new reviewed version.
 
 > **v8, 2026-12-25:** section A added and the paragraphs it replaces marked; everything else is v7 unchanged.
 
@@ -45,6 +45,7 @@ Read from code and worked out by hand; nothing was run. Every number is a first 
 
 ### A.1 Foundation rules
 - **A new ambition, plan, failure answer or weariness rate is a data row,** as long as it uses step kinds, facts and effects that exist. A new kind of step (selling, for example), a new fact to notice, or a new effect is code once, then rows.
+- **What makes creatures think differently is data:** the weights and thresholds of a score, which options a kind has, and which traits push a score and how far. **Code** gathers a fixed, named set of inputs (distance, health, a trait), compares options, runs the plan and applies state. Data holds named weights on those inputs, never a formula language. Physical laws and safety limits are not thinking and follow their own rules (owner, end of #1093 8062534127).
 - **One owner per record,** and small seams between ambition, plan, project and act, so that one part can be replaced alone.
 - **Room is left, not filled:** nothing is built for a use nobody has yet. In particular the first version has no drive vectors, no ranks and no HELD ambitions.
 - Before slice 5, one design review reads the ambition, plan and weariness records together.
