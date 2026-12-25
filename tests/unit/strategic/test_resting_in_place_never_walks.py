@@ -133,6 +133,15 @@ def test_only_a_task_issued_on_the_tick_of_adoption_keeps_the_walk(task, ends):
     assert walk_left_over(body, objective, EntityUpdate(entity_id=1, task=task)) is ends
 
 
+@pytest.mark.parametrize(("sent", "ends"), [(TOWN, True), (AT, False)], ids=["old_target_sent_again", "different_target"])
+def test_the_old_target_sent_again_with_no_task_does_not_keep_the_walk(sent, ends):
+    body = _walking(_resting(GoalKind.RECOVER))
+    objective = body.strategic.projects["p1"].objectives[0]
+    update = EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=sent))
+
+    assert walk_left_over(body, objective, update) is ends
+
+
 def test_the_tactical_step_counts_as_arrived_where_the_body_stands():
     body = _resting(GoalKind.RECOVER)
     state = AuthoritativeState(tick=501, seed=1, entities={1: body}, town_center=TOWN)
