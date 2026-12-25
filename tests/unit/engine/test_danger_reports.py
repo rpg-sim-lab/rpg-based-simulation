@@ -259,6 +259,64 @@ def test_a_report_ends_for_a_named_cause(guard_x, report, cause):
     assert update.metric_counters[f"danger_report_end_{cause}"] == 1
 
 
+# --- renewal: a landed hit between the holder and the named source ---------------------------------------------------------------------
+
+HOLDER = 3
+
+
+def _asleep(body):
+    return dataclasses.replace(body, task=dataclasses.replace(body.task, work_kind="ENTITY_ACT", payload={"action": "SLEEP"}))
+
+
+def _after_tick(update_of, *, report, holder=None, tick=100):
+    """The holder's report about the far victim after one tick with ``update_of(state)``, or None when it is gone."""
+    guard = _with(holder or _guard(HOLDER, 5), report)
+    state = _state(_bandit(), _victim(), guard, _body(9, "bandit_company", 6, "bandit_cutpurse"), tick=tick)
+    update = dr.DangerReportPhase.apply(state, update_of(state))
+    bundle = update.entity_updates.get(HOLDER)
+    reports = state.entities[HOLDER].cognition.memory.dangers if bundle is None or bundle.cognition_bundle_set is None else bundle.cognition_bundle_set.memory.dangers
+    return next((r for r in reports if r.first_tick == report.first_tick and r.affected_id == report.affected_id), None)
+
+
+GONE_VICTIM = 50  # nobody hits it this tick, so only renewal can touch its report
+
+
+def _old_report(source=BANDIT, tick=90):
+    return _report(affected=GONE_VICTIM, place=(40.0, 0.0), source=source, tick=tick, sense=DangerSense.SEEN)
+
+
+@pytest.mark.parametrize("attacker,victim", [(HOLDER, BANDIT), (BANDIT, HOLDER)], ids=["own_hit", "felt_hit"])
+@pytest.mark.parametrize("holder", [None, _asleep(_guard(HOLDER, 5))], ids=["awake", "asleep"])
+def test_a_landed_hit_between_the_holder_and_the_source_renews_the_report(attacker, victim, holder):
+    held = _old_report()
+    renewed = _after_tick(lambda s: _hit(s, attacker=attacker, victim=victim), report=held, holder=holder)
+    assert renewed == dataclasses.replace(held, last_tick=100)
+
+
+@pytest.mark.parametrize("combat", [CombatUpdate(attacker_id=HOLDER, outcome_kind="REJECTED"), CombatUpdate(attacker_id=HOLDER)], ids=["refused", "no_hit"])
+def test_a_miss_renews_nothing(combat):
+    held = _old_report()
+    assert _after_tick(lambda s: StateUpdate(entity_updates={BANDIT: EntityUpdate(entity_id=BANDIT, combat=combat)}), report=held) == held
+
+
+@pytest.mark.parametrize("attacker,victim", [(9, BANDIT), (HOLDER, 9), (9, HOLDER)], ids=["another_hits_the_source", "holder_hits_another", "another_hits_the_holder"])
+def test_a_hit_with_another_body_renews_nothing(attacker, victim):
+    held = _old_report()
+    assert _after_tick(lambda s: _hit(s, attacker=attacker, victim=victim), report=held) == held
+
+
+def test_a_report_with_no_source_is_not_renewed():
+    held = _old_report(source=None)
+    assert _after_tick(lambda s: _hit(s, attacker=HOLDER, victim=BANDIT), report=held) == held
+
+
+def test_a_hit_on_the_tick_a_report_would_be_forgotten_keeps_it():
+    held = _old_report(tick=1)
+    tick = 1 + danger_settings().danger_report_forget_ticks + 1
+    assert _after_tick(lambda s: StateUpdate(), report=held, tick=tick) is None
+    assert _after_tick(lambda s: _hit(s, attacker=HOLDER, victim=BANDIT), report=held, tick=tick) == dataclasses.replace(held, last_tick=tick)
+
+
 # --- the scoring reads ------------------------------------------------------------------------------------------------------------------
 
 def test_a_guard_that_heard_proposes_an_engage_step_to_the_place():
