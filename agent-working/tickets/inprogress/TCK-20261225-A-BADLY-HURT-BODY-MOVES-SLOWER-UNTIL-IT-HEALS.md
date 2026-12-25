@@ -110,7 +110,12 @@ Revert the PR that lands it.
   - Second run (out_injured_2): 38 pass, 1 red, one_blow[human], and it stays red: the scene is right and row 10 does not hold for a person. The blow wounds (over 25 % of max HP) and the wound cuts max HP from 20 to 17, so the quarry is at 13 of 17 (76 %), never injured, not slowed and not caught. A wolf: 11 of 16 (69 %), injured. The ruling's "by formula" 65 % and 55 % leave the wound out. For rpg-designer before any number or measure changes. This replaces the first run's "a fed person's blow leaves 65 %".
   - Row 10 is the catching test: if it fails at pace 1.4, the distance per tick goes to rpg-designer before a number changes.
 - 2026-12-26, the second-blow row expects 6 of 13: the planner's 14 was wrong because the second wound lowers the maximum again.
-- 2026-12-26, RULING (rpg-planner), test_fleeing_body_decides_again_when_its_leg_ends.py, a badly hurt body being slower: the human row keeps the shipped rules and 3 legs, its window is 80 ticks, and its idle ticks count from the first flight step until the hunted body dies or the window ends, in both arms. The undead row is unchanged. Not yet run; the figures of the old and new human row are recorded here after a run.
+- 2026-12-26, RULING (rpg-planner), test_fleeing_body_decides_again_when_its_leg_ends.py, a badly hurt body being slower: the human row keeps the shipped rules and 3 legs, its window is 80 ticks, and its idle ticks count from the first flight step until the hunted body dies or the window ends, in both arms.
+- 2026-12-26, RULING (rpg-planner, after the probe rows): the undead row goes, because badly hurt the undead now turns and fights after three flight legs. In its place: a small plant eater at full health (20/20) hunted by a wolf (hunger 70), frontier_extended seed 42, four tiles apart, 90 ticks. Idle ticks are counted one way for both rows (first flight step until death or the window's end); MIN_LEGS and the assertions are unchanged.
+- Probe figures (not a test run), wake / control with the wake off:
+  - Old, base 19770e06f: human 2 or more legs and no idle / idles; undead 7 legs / idles 13 ticks.
+  - On this branch before restaging: human control idles 7 ticks, then dies at 29; the undead turns to fight after 3 legs.
+  - After: human (window 80) 6 legs, no idle, dies at 77; plant eater (window 90) 6 ended legs and one open, no idle / 3 ended legs and one open, idles 19 ticks with the wolf after it.
 - 2026-12-26, RULING (rpg-designer): the one-blow rows go by the share left, not by hunter kind, and the share stays against today's maximum: wounds never heal, so against the unwounded maximum a small twice-wounded body could never reach 80%.
 
 ## Test Summary
