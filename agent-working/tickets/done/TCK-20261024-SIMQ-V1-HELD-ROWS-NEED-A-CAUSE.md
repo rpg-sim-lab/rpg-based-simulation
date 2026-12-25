@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE
-phase: open
+phase: done
 date: 2026-10-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Find the cause of the 36 SimQ rows held at the v1 re-anchor: the routing worlds' decline, urban_political seed 456's early stall, wilderness_survival seed 123 SOCIAL, and 5 pillars that switched on from 0.0
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -66,10 +66,27 @@ src/ (route_search; the cognition, faction and social event producers)
 - 2026-12-13 (TCK-20261212-ONE-COMBINED-SIMQ-RE-ANCHOR-OF-ALL-PILLARS-WITH-SURVIVAL): the grade anchors of all 81 keys were re-measured on f2c89cdaf. Its held anchor rows are replaced by the new anchors; 2 rows are held by the re-anchor itself (urban_political s123 500t SOCIAL, s42 1000t ECONOMY, owner rpg-planner). Closing this ticket is rpg-planner's call.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
 
 ## Note 2026-10-31 (rpg-planner): stale anchors moved by #769
 TCK-20261030-SIMQ-ANCHOR-REDS-SINCE-V1-REANCHOR-NEED-A-BISECT's sweep (a25619971 vs d914bace7) found 38 rows out of tolerance at the parent; 10 of them (urban_political s456 500t FACTION, PROGRESSION, SOCIAL, INFORMATION; 1000t COMBAT, FACTION, ECONOMY, PROGRESSION, SOCIAL, INFORMATION) also moved under #769. Any re-anchor of a held row here must be based on values after #769 AND after TCK-20261031-A-NEW-GROUP-ID-OVERWRITES-A-LIVE-GROUP, never on a25619971's, and each needs its own cause. The ticket counts 36 rows, the sweep 38 (entries are whole-key); reconcile the 2 at close.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+All grade anchors were re-measured on 2026-12-13 (commit f2c89cdaf) and the slow grade-stability tests were deleted in PR #1344 (commit 0fc9a4713). The causes of the held rows were never named.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261024-SIMQ-V1-HELD-ROWS-NEED-A-CAUSE: close, retired
+```
