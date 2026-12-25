@@ -75,6 +75,28 @@ Start with the world's start tiles against ENV-08, then trace.
 Revert the PR.
 
 ## Implementation Notes
+Investigation 2026-12-25 (rpg-implementer-ubuntu-3). No code changed.
+
+**Cause.** The world's `town_center` is (0, 0), so a body walking "to town" or regrouping heads west from the town (x 170-210) through `mountain_pass_zone` (x 80-120, hazard 2.5). `WorldCompiler.compile()` sets `town_center` only for a region of type "town"; this hometown is type "settlement" (module `settled_quarter`, used by this world only). Other places in the compiler and in `worldassembly/resolver.py` also test "town", so the region gets influence 0 (what else it misses is not traced). The same cause explains TCK-20261224-TOWNSPEOPLE-IN-HIGHLAND-TRAVERSE-GO-TO-THE-MOUNTAIN-PASS-AND-DIE-OF-THE-LAND.
+
+**Probes** (seed 42, 2400 ticks, real kernel, pinned runner):
+
+| arm | people at start | alive at end | HAZARD deaths | combat deaths | bodies that entered the pass |
+|---|---|---|---|---|---|
+| main 108685e7c (plus the status-effect fix, which no default world uses) | 13 | 5 | 6 | 2 | 13 |
+| control: only `town_center` set to (190, 100) on the built state | 13 | 13 | 0 | 0 | 0 |
+
+Traced HAZARD deaths (body id, tick): 15 (557), 16 (1308), 18 (1444), 9 (1633), 12 (1822), 14 (2334). All six first entered at the east edge holding the target (0, 0), under REGROUP, REACH_LOCATION, RESOLVE_BLOCKER or TOWN_RETURN. None entered for food. Each spent about 500 ticks inside.
+
+**Second finding, a goal choice (not removed by the control, which only keeps bodies out).** Inside a hazard region, REGION_STABILIZATION scores that region and targets its centre with a STABILIZE project (`region_stabilization_scorer.py`), so a body is walked deeper and held there. Bodies 15, 18, 9 and 12 held the target (100, 100). Separately, a body has no knowledge of harmful land: `DangerKind` has only ATTACK and the walk toward a goal reads no hazard (read in the code). TCK-20261222-A-NEED-WALK-WEIGHS-A-KNOWN-DANGER-ON-ITS-ROUTE is not merged and would not move a wrong town.
+
+**Worlds with no town or settlement region**, so also (0, 0): dungeon_crawl, wilderness_survival, quest_dense_frontier. Whether bodies walk to that corner there was not run; see TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT.
+
+**Not run.** Seed 123 (planner: the check after the fix). No probe of a fix. The daily batch's own count of this world was not re-read.
+
+**Remedy, not decided** (with rpg-planner): (a) content, the region type "town"; (b) code, the compiler treats "settlement" as a town; either way (c) a check that refuses a world whose settlement gives no town centre.
+
+**Where the numbers came from** (ubuntu host, not in the repository): `/data/vboxuser/rpg3-warm-out/pass_probe.py` (args: seed, ticks, out file, and a fourth word for the control), `pass_sum.py`, `pass_42.jsonl`, `pass_42_town.jsonl`.
 
 ## Test Summary
 
