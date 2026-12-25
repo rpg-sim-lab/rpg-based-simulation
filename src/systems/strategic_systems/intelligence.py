@@ -129,7 +129,7 @@ from src.ai.score_modifiers import ScoreModifierSystem
 from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
-from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, closing_reading, contract_project_id
+from src.systems.strategic_systems.entity_target_objective import Weighing, close_entity_target_project, closing_weighing, contract_project_id
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, sights_a_fight, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
@@ -1142,8 +1142,8 @@ class StrategicIntelligenceSystem:
 
                 # Entity-targeted objective (typed target_entity_id): ends when its target dies, is
                 # gone, or leaves perception, instead of holding the project slot forever.
-                held = closing_reading(entity, state, project, policy)
-                _closed_project = close_entity_target_project(entity, state, project, policy, *held)
+                held = closing_weighing(entity, state, project, Weighing(policy))
+                _closed_project = close_entity_target_project(entity, state, project, held)
                 if _closed_project is not None:
                     return StrategicUpdate(
                         projects_add_or_update=[_closed_project],

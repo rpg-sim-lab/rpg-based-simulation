@@ -163,8 +163,7 @@ def _counted_reads(monkeypatch):
         reads.append(entity.id)
         return read_danger(entity, state)
 
-    for target in ("src.ai.goals.present_threat.read_danger", "src.ai.goals.scorers.read_danger",
-                   "src.systems.strategic_systems.entity_target_objective.read_danger"):
+    for target in ("src.ai.goals.present_threat.read_danger", "src.ai.goals.scorers.read_danger"):
         monkeypatch.setattr(target, counted)
     for scorer in (CombatEngageScorer, CombatRetreatScorer):
         monkeypatch.setattr(scorer, "danger_reader", staticmethod(counted))

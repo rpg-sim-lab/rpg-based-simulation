@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Tuple, List, Set, Optional, TYPE_CHECKING
 from src.core.state import EntityState
 from src.core.strategic import ProjectStatus, ObjectiveStatus, ContractStatus
-from src.ai.goals.present_threat import sights_a_fight
+from src.ai.goals.present_threat import Weighing, sights_a_fight
 from src.core.danger_report_objective import has_new_report
 from src.systems.strategic_systems.entity_target_objective import project_transition_pending
 
@@ -119,7 +119,7 @@ class StrategicWorkQueue:
                         if obj is None or obj.status in (ObjectiveStatus.RESOLVED, ObjectiveStatus.FAILED):
                             tier3.append(e_id)
                             added = True
-                        elif project_transition_pending(entity, state, proj, obj, update.current_policy_set):
+                        elif project_transition_pending(entity, state, proj, obj, Weighing(update.current_policy_set)):
                             # An objective that has ended (its entity target died, vanished or left perception, or its
                             # contract is no longer ACTIVE): a transition, evaluated now rather than at the next sweep.
                             tier3.append(e_id)

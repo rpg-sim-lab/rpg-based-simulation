@@ -21,7 +21,7 @@ NEED_YIELDS (TCK-20261031-AN-ENGAGEMENT-OVERRIDES-A-PRESSING-NEED, SURV-07 LAW P
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Iterable, Optional
+from typing import TYPE_CHECKING, Iterable, NamedTuple, Optional
 
 from src.core.strategic import GoalKind, live_projects, same_kind
 from src.engine.cadence import should_run
@@ -38,7 +38,21 @@ from src.engine.tactical_threat import need_yields
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, EntityState
+    from src.core.strategic import ObjectiveState, ProjectState
     from src.engine.policy import GovernorPolicy
+
+
+class Weighing(NamedTuple):
+    """What the caller of an ending test already holds: the tick's policy, and the subject's danger reading if it has one. A caller outside this
+    module hands it on and reads neither field."""
+
+    policy: Optional["GovernorPolicy"] = None
+    reading: Optional[DangerReading] = None
+
+
+def with_reading(entity: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> Weighing:
+    """``weighing`` holding ``entity``'s danger reading of ``state``, read now: the one reading a closing pass hands on."""
+    return weighing._replace(reading=read_danger(entity, state))
 
 
 def danger_to(entity: "EntityState", state: "AuthoritativeState", reading: Optional[DangerReading] = None) -> float:
@@ -57,6 +71,16 @@ def still_beats_keeping_away(
 ) -> bool:
     """True while striking ``target`` still wins the comparison: the test a running engagement ends on. A blow from the target does not end it."""
     return beats_keeping_away(entity, target, state, read_danger(entity, state) if reading is None else reading)
+
+
+def threat_holds(entity: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> bool:
+    """``present_threat_to`` on what ``weighing`` holds."""
+    return present_threat_to(entity, state, weighing.reading)
+
+
+def engagement_holds(entity: "EntityState", target: "EntityState", state: "AuthoritativeState", weighing: Weighing) -> bool:
+    """``still_beats_keeping_away`` on what ``weighing`` holds."""
+    return still_beats_keeping_away(entity, target, state, weighing.reading)
 
 
 def still_worth_engaging(
@@ -95,6 +119,15 @@ def engagement_end_is_asked(entity: "EntityState", tick: int, policy: Optional["
     took (``combat.last_hit_tick``). Stateless."""
     cadence = _brain_cadence(policy)
     return should_run(tick, entity.id, cadence) or should_run(tick + 1, entity.id, cadence) or entity.combat.last_hit_tick == tick - 1
+
+
+def engagement_is_weighed(
+    entity: "EntityState", tick: int, project: "ProjectState", objective: "ObjectiveState", weighing: Weighing
+) -> bool:
+    """True when the end of this engagement is asked on this tick."""
+    if objective.target_entity_id is None or not same_kind(project, GoalKind.COMBAT_ENGAGE):
+        return False
+    return engagement_end_is_asked(entity, tick, weighing.policy)
 
 
 def sights_a_fight(entity: "EntityState", state: "AuthoritativeState", policy: Optional["GovernorPolicy"] = None) -> bool:
