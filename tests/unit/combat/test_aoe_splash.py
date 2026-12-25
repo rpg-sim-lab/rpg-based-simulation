@@ -66,11 +66,11 @@ def test_aoe_splash_damage():
     # In V2, this is handled by the AuthoritativeApplyPipeline for full updates,
     # but ApplyPath.apply_generation is the lower-level tool.
     
-    # Verify splash damage (Splash damage = 50% of atk = 10)
+    # Splash strength is 50% of atk = 10, against the victim's defence 5: int(10 * 10 / (10 + 5*2 + 1)) = 4
     # target 3 (16,10) is dist 1 from target 1 (15,10) -> in radius 2
     # target 4 (14,10) is dist 1 from target 1 (15,10) -> in radius 2
-    assert new_state.entities[3].combat.hp == 90 # 100 - 10
-    assert new_state.entities[4].combat.hp == 90 # 100 - 10
+    assert new_state.entities[3].combat.hp == 96 # 100 - 4
+    assert new_state.entities[4].combat.hp == 96 # 100 - 4
     assert new_state.entities[5].combat.hp == 100 # No damage
     
     print("AoE Splash Verification Success: Nearby entities took partial damage.")
