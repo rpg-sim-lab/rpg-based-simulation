@@ -63,7 +63,7 @@ None yet.
 
 ## Assumptions / Open Questions
 - How long may a quest be held without work on it? Both quests (ticks 25 and 52) were still held at the last visit (tick 392), 340 ticks and more later. Why nothing comes of them is not diagnosed.
-- With two quests and a fatigue project held, hunger below its escalation line wins the choice every 20 ticks (431 to 591, reported by the tracer, not in the kept file) and nothing starts, because a need is let past the cap only from that line on (divergence 2.137). The next best goal is not tried. Keep, or try the next one?
+- With two quests and a fatigue project held, hunger below its escalation line wins the choice every 20 ticks (451 to 591; read in a first run whose file was overwritten, a rerun follows) and nothing starts, because a need is let past the cap only from that line on (divergence 2.137). The next best goal is not tried. Keep, or try the next one?
 
 ## Durable state, lifecycle and clocks
 None expected.
