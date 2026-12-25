@@ -245,10 +245,13 @@ class LegalityServiceV2:
     # VERIFIED v2: melee_engagement_rules
     @staticmethod
     def effective_attack_range(attacker: "EntityState", state_or_context: Any) -> float:
-        """The attacker's range after the weather/perception penalty of the region it stands in (none without a region or a context)."""
+        """The attacker's range after the weather/perception penalty of the region it stands in (none without a region or a context).
+
+        The penalty applies only to reach beyond adjacency: weather never puts an adjacent body out of reach.
+        """
         region = LegalityServiceV2.get_region_for_position(attacker.navigation.position, state_or_context) if getattr(state_or_context, "regions", None) else None
         mult = EnvironmentService.get_weather_multipliers(region).get("perception", 1.0) if region else 1.0
-        return attacker.combat.range * mult
+        return max(attacker.combat.range * mult, min(attacker.combat.range, 1.0))
 
     @staticmethod
     def in_attack_reach(dist: float, effective_range: float) -> bool:
