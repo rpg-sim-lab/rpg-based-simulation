@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e3d266d32680c98b9de9d00ec42e836f6d4667c3",
+  "close_ts": "2026-12-25T04:08:00Z",
+  "closure_id": "TCK-20261225-THE-225K-LINE-MAKES-A-COMPACTION-SEAT-ASK-FOR-A-CLEAR#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-THE-225K-LINE-MAKES-A-COMPACTION-SEAT-ASK-FOR-A-CLEAR",
+    "claude-TCK-20261225-THE-225K-LINE-MAKES-A-COMPACTION-SEAT-ASK-FOR-A-CLEAR-1798171678292"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "467ba66d-decc-45dc-a919-ab113dc0b24c": "agent-working-planner"
+  },
+  "session_ids": [
+    "467ba66d-decc-45dc-a919-ab113dc0b24c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-THE-225K-LINE-MAKES-A-COMPACTION-SEAT-ASK-FOR-A-CLEAR",
+  "tier": "hotfix",
+  "writer": "hand"
+}

@@ -60,6 +60,7 @@ Pre-existing. The act-proposal strip makes an uninterrupted gather 88 ticks inst
 
 ## Related Stored Artifacts
 - /mnt/data2/rpg-measure/act_strip/diag_reds/ (out_gather_main 0278d52d, out_gather_branch 3e854859)
+- agent-working/stored_artifacts/TCK-20261201-THE-TOWN-FALLBACK-RESETS-A-GATHERER-THAT-CARRIES-AN-ITEM/ (written after the close, 2026-12-25)
 
 ## Related Code Areas
 - src/systems/strategic_systems/intelligence.py, src/strategy/destination_suppression.py, src/engine/interaction.py
@@ -86,4 +87,4 @@ Revert the fix commit; no state migration.
 ## Files Changed
 
 ## Completion Summary
-Done by TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN: the fallback is removed. `tests/unit/strategic/test_intelligence_routine_blockers.py::test_a_gatherer_that_carries_an_item_keeps_its_progress_over_a_twentieth_tick` (ticks 240, 260) is red on main 859499e69's src and green with the change (job q576). It shows the strategic pass no longer resets the gather; the 88 against 44 tick saving is expected, not measured.
+Done by TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN: the fallback is removed. `tests/unit/strategic/test_intelligence_routine_blockers.py::test_a_gatherer_that_carries_an_item_keeps_its_progress_over_a_twentieth_tick` (ticks 240, 260) is red on main 859499e69's src and green with the change (job q576). It shows the strategic pass no longer resets the gather; the 88 against 44 tick saving is expected, not measured. Added after the close (2026-12-25): the acceptance criterion's test through the real tick on both executor routes was added later in #1352 (`tests/mechanic_scenarios/test_a_gatherer_with_goods_keeps_its_progress_through_the_real_tick.py`, job q674); Scope item 1's capture was not run.
