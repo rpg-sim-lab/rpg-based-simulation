@@ -33,15 +33,16 @@ R1
 files 5; src 0; layers 1
 
 ## Request Summary
-Owner decision, 2026-12-25 (#1093 8059222653), both hosts: harmless commands stop asking the owner. Passed on by lead-planner with the cause.
+Owner decisions, 2026-12-25, both hosts: harmless commands stop asking the owner (#1093 8059222653), and the older gaps of the guard are closed in the same PR (#1093 8059785611). Passed on by lead-planner; the gaps are listed in the review of PR 1368 (comment 8059733662).
 
 ## Scope
-1. `merge` counts only as part of a `gh` command, not as a word anywhere beside one.
+1. In a command the guard cannot fully read, the known harmless forms of `merge` (`git merge`, `merge-base`, `merge-tree`, `merge-file`, `grep merge`) do not count as a PR merge. Any other spelling beside `gh` still asks.
 2. A push whose destinations are all literal feature branches does not ask because the rest of the command is hard to read.
-3. A test for each critical form that must keep asking.
+3. Critical commands that did not ask now ask: in loops, conditions, `case` branches and functions, between comments with apostrophes, in other spellings of `gh pr merge` and of a remote delete, `{a,main}`, `git send-pack`, `git worktree remove`, and a GraphQL merge inside `eval`, `bash -c`, backticks or a query file.
+4. A test for each critical form.
 
 ## Out of Scope
-The deny and ask lines in settings, the writer lease, who may merge, and critical forms that did not ask before this change (listed below).
+The deny and ask lines in settings, the writer lease, who may merge, and the known gaps listed below.
 
 ## Acceptance Criteria
 1. `git merge --ff-only` and `git merge-tree` beside a `gh` call do not ask.
@@ -62,7 +63,12 @@ None.
 tools/sessions/guard.py, tools/sessions/classify.py, tests/tools/test_session_guard_harmless_commands.py
 
 ## Assumptions / Open Questions
-Found, not changed: a few critical shapes do not ask, before or after this change. Examples: a GraphQL merge inside `eval`, `bash -c` or backticks; a merge API call inside a double-quoted substitution; a plain `git push origin {a,main}`; a push or merge right after `do` or `then` in a command that is otherwise readable. The guard reduces mistakes and is no sandbox. Whether to close them is for the lead and the owner.
+Known gaps, left on purpose because they are disguises or because closing them would bring harmless prompts back. On their own these do not ask:
+- a command held in a variable (`C='git push origin main'; $C`), `git $P origin main`, and a command sent over `ssh` or held in a script file;
+- `git push $A my-feature`, where `$A` is read as the remote;
+- `git push origin x >| log main` and `gh pr -R a\;b merge 5`; both ask beside a `$(...)`.
+
+The guard reduces mistakes and is no sandbox.
 
 ## Durable state, lifecycle and clocks
 N/A: no src change.
@@ -71,16 +77,18 @@ N/A: no src change.
 `tools/sessions/guard.py:85` (0fc9a4713): a command the guard cannot fully read (it holds `$(...)` with `git` or `gh`) asked when its text had the words `merge` and `gh` anywhere, and for any push. Over 10,657 ubuntu commands since 12-18, 185 asked; 122 of them only for the two words.
 
 ## Approach
-`critical_text` looks for `merge` inside one `gh` command, also with substitutions collapsed. The classifier marks a push as readable only when it parsed every push in the command and each destination is a literal, non-default branch.
+`critical_text` keeps the wide rule (`merge` and `gh` in one text) and takes out only the known harmless forms, so an unknown spelling asks. The classifier marks a push as readable only when it parsed every push in the command, each destination is a literal, non-default branch and each option is known. For the gaps it skips comments and shell keywords, collapses substitutions so that the words around one stay a single command, and also reads code inside strings.
 
 ## Revert Path
 Revert the commit.
 
 ## Implementation Notes
-Redirections (`2>&1`, `> log`) were read as branch names, so `git push origin 2>&1` on main did not ask. They are dropped now, and that push asks.
+A redirection such as `2>&1` was read as a branch name, so `git push origin 2>&1` on main did not ask. Plain output redirections are dropped now, and that push asks. Any other redirection keeps the push unreadable.
 
 ## Test Summary
-New file `tests/tools/test_session_guard_harmless_commands.py`: harmless commands, and 24 critical operations each beside four harmless ones, for a seat and for a plain session. With the other test files that name the guard or the classifier, and `tests/docs`: 1151 passed, 2 skipped, 1 expected failure.
+New file `tests/tools/test_session_guard_harmless_commands.py`: harmless commands, the owner's example among them, and each critical operation alone and beside four harmless ones, for a seat and for a plain session. With the other test files that name the guard or the classifier, and `tests/docs`: 1499 passed, 4 skipped, 1 expected failure. Two of the skips are the known gap `git push $A my-feature`.
+
+Known gap: a command held in a variable or a script file, or sent over `ssh`, is not read; the ticket lists the rest.
 
 ## Files Changed
 - tools/sessions/guard.py
@@ -89,4 +97,4 @@ New file `tests/tools/test_session_guard_harmless_commands.py`: harmless command
 - docs/plans/agent_infrastructure/session_layer_working_process.md
 
 ## Completion Summary
-Replay of the same commands with each seat's own role: 185 asks before, 32 after. In 570 combinations of critical operations and shell shapes none lost its ask; 16 more ask.
+Replay of 10,657 ubuntu commands since 12-18, with each seat's own role: 185 asks before, 36 after. 153 went away. 4 are new, caused by the closed gaps: 3 are `git worktree remove`, which is the owner's, and 1 is a loop that pushes `"refs/heads/$b:refs/heads/$b"`, where the branch cannot be read. In 570 combinations of critical operations and shell shapes none lost its ask: 499 asked before, 556 ask now.
