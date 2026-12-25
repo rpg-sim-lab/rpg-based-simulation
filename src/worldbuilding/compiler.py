@@ -39,6 +39,7 @@ from src.content.terrain_cost import DEFAULT_TERRAIN_ID, UnknownTerrainError, va
 from src.worldassembly.region_precedence import first_region_at
 from src.worldbuilding.diet_declaration import require_declared_population_species
 from src.worldbuilding.schema import InvalidWorldSpecError, WorldSpec
+from src.worldbuilding.validator import refuse_unknown_yield
 from src.core.quests import QuestState, QuestStatus, QuestKind, RewardState
 from src.core.strategic import ProjectKind
 from src.domains.demographics.cohort import PopulationCohort
@@ -200,17 +201,18 @@ def _seed_guild_hall(guilds: Dict[str, GuildState], hall_kind: str, building_id:
     guilds[hall_kind] = GuildState(guild_id=held.guild_id, name=held.name, building_ids=tuple(sorted((*held.building_ids, building_id))), founded_tick=0)
 
 
-def _resource_profile(res_spec: Any, context: Any) -> tuple:
+def _resource_profile(world_id: str, res_spec: Any, context: Any) -> tuple:
     """(required_ticks, yields_item, placement) of a resource recipe: the assembly context's profile, else the ResourceRegistry.
 
     `resource_type` names the resource KIND (herb_patch); the node must yield the catalog's ITEM (herb)."""
-    required_ticks, placement, yields_item = 10, None, res_spec.resource_type
+    required_ticks, placement = 10, None
     registered = ResourceRegistry.get(res_spec.resource_type).yield_item if ResourceRegistry.contains(res_spec.resource_type) else None
+    yields_item = registered or res_spec.resource_type
     if context is not None and res_spec.id in context.resources:
         profile = context.resources[res_spec.id]
-        required_ticks, placement = profile.required_ticks, profile.placement
-        return required_ticks, profile.yield_item or registered or yields_item, placement
-    return required_ticks, registered or yields_item, placement
+        required_ticks, placement, yields_item = profile.required_ticks, profile.placement, profile.yield_item or yields_item
+    refuse_unknown_yield(world_id, res_spec.id, yields_item)
+    return required_ticks, yields_item, placement
 
 
 def _resource_regrowth(res_spec: Any, context: Any) -> dict:
@@ -649,7 +651,7 @@ class WorldCompiler:
                 x = rng.get_int(Domain.WORLD, 0, next_resource_id, min_x, max_x, sub_id=0)
                 y = rng.get_int(Domain.WORLD, 0, next_resource_id, min_y, max_y, sub_id=1)
 
-                required_ticks, yields_item, placement = _resource_profile(res_spec, context)
+                required_ticks, yields_item, placement = _resource_profile(spec.world_id, res_spec, context)
                 if placement != RESOURCE_PLACEMENT_UNIFORM:
                     owned = _draw_free_tile(rng, next_resource_id, spec.regions, (region_id, region.bounds), {(int(n.position[0]), int(n.position[1])) for n in resource_nodes.values()})
                     if owned is None:

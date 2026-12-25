@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "bd0e3ff5fa181f90c2e87192822b616891759642",
+  "close_ts": "2026-12-25T06:41:35Z",
+  "closure_id": "TCK-20261127-RETIRE-THE-ONE-OFF-K2-K3-MEASUREMENT-KITS-FROM-MAIN#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261127-RETIRE-THE-ONE-OFF-K2-K3-MEASUREMENT-KITS-FROM-MAIN",
+    "claude-TCK-20261127-RETIRE-THE-ONE-OFF-K2-K3-MEASUREMENT-KITS-FROM-MAIN-1798180892882"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "8529e006-916f-40bf-aefa-2a45945b861b": "codebase-implementer"
+  },
+  "session_ids": [
+    "8529e006-916f-40bf-aefa-2a45945b861b"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261127-RETIRE-THE-ONE-OFF-K2-K3-MEASUREMENT-KITS-FROM-MAIN",
+  "tier": "hotfix",
+  "writer": "hand"
+}

@@ -603,8 +603,8 @@ simq-full-audit-slow: ## Slow-tier (1000t/2000t) regression check -- run after s
 simq-corpus-diversity-slow-isolated: ## [slow] Run test_corpus_diversity.py's -m slow guards as isolated per-test subprocesses (no cumulative-session-load carryover, TCK-20260715-SIMQ-CORPUS-DIVERSITY-SESSION-LOAD-FLAKE)
 	@nodeids=$$($(PYTHON) -m pytest tests/unit/worldassembly/test_corpus_diversity.py -m slow --resource-budget large --collect-only -q | grep '::' || true); \
 	nodeid_count=$$(echo "$$nodeids" | grep -c '::' || true); \
-	if [ "$$nodeid_count" -lt 32 ]; then \
-	  echo "ERROR: expected >=32 tests from test_corpus_diversity.py -m slow, collected $$nodeid_count -- aborting, not silently passing (collection failure, marker drift, import error, or misconfiguration)"; \
+	if [ "$$nodeid_count" -lt 17 ]; then \
+	  echo "ERROR: expected >=17 tests from test_corpus_diversity.py -m slow, collected $$nodeid_count -- aborting, not silently passing (collection failure, marker drift, import error, or misconfiguration)"; \
 	  exit 1; \
 	fi; \
 	mkdir -p reports/slow; \

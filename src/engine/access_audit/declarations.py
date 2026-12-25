@@ -70,7 +70,7 @@ DECLARATIONS: Dict[str, StepDeclaration] = {d.name: d for d in (
     _d(("shop", "src.engine.shop:ShopSystem.enforce", ('buildings', 'entities', 'tick'), ('eu:inventory', 'eu:social', 'su:resource_updates'), "phase_graph", True)),
     _d(("paid_information", "src.engine.pipeline_phases.paid_information:PaidInformationTransactionSystem.enforce", ('entities', 'information_providers', 'tick'), ('eu:inventory', 'eu:strategic', 'su:information_providers_update'), "first_pass", True)),
     _d(("fight_record", "src.engine.pipeline_phases.fight_record:FightRecordPhase.resolve", ('entities',), ('eu:fight_blows', 'eu:fight_record_clear', 'eu:learned_set', 'eu:resource_transfers'), "first_pass", True)),  # levelling step 2: routes this tick's blows (U), closes fights
-    _d(("resource_transactions", "src.engine.pipeline_phases.resources:ResourceTransactionPhase.resolve", (), ('eu:inventory', 'su:resource_updates'), "phase_graph", True)),
+    _d(("resource_transactions", "src.engine.pipeline_phases.resources:ResourceTransactionPhase.resolve", (), ('eu:inventory', 'eu:xp_credits', 'su:resource_updates'), "phase_graph", True)),
     _d(("evolution", "src.engine.evolution:EvolutionSystem.evaluate", ('entities', 'tick'), ('eu:identity', 'eu:attributes'), "phase_graph", True)),
     _d(("progression_conversion", "src.domains.progression.phase:ProgressionConversionPhase.execute", ('entities', 'progression_conversion_enabled'), ('eu:attributes',), "phase_graph", True)),
     # PIN update (TCK-20261117-DECISIONS-SEE-OTHER-BODIES-ONLY-THROUGH-PERCEPTION, PERC-02b K3): `_has_hostiles_or_dead_cache` left this tuple because the whole-world scan that gated the salience concerns was removed from intelligence.py; salience now reads the perceived neighbours.

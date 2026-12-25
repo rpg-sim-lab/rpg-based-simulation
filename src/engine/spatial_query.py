@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Any, List, Tuple, Optional, TYPE_CHECKING, Dict
+from typing import Callable, Any, List, Tuple, Optional, TYPE_CHECKING, Dict
 
 from src.core.region_resolution import resolve_region_among, world_extent
 
@@ -29,7 +29,9 @@ class SpatialQueryService:
         return best_node
 
     @staticmethod
-    def nearest_building(state: AuthoritativeState, pos: tuple[float, float], kind: str, dirty: Optional[Any] = None) -> Optional[BuildingState]:
+    def nearest_building(state: AuthoritativeState, pos: tuple[float, float], kind: str, dirty: Optional[Any] = None,
+                         accept: Optional[Callable[[BuildingState], bool]] = None) -> Optional[BuildingState]:
+        """The nearest building of `kind` that passes `accept`, when given."""
         from src.engine.world_index import WorldIndexService
         indexes = WorldIndexService.get_indexes(state, dirty)
         b_ids = indexes.buildings_by_kind.get(kind, ())
@@ -37,7 +39,7 @@ class SpatialQueryService:
         best_dist = float('inf')
         for b_id in b_ids:
             b = state.buildings.get(b_id)
-            if b:
+            if b and (accept is None or accept(b)):
                 dist = abs(b.position[0] - pos[0]) + abs(b.position[1] - pos[1])
                 if dist < best_dist:
                     best_dist = dist

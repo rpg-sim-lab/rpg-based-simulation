@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "105ab60704c5152ea1d534f70ca902c6496adf6f",
+  "close_ts": "2026-12-25T04:35:36Z",
+  "closure_id": "TCK-20261225-DOCS-SAY-A-PLANNER-CHECKED-FEATURE-PUSH-NEEDS-NO-OWNER-OK#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-DOCS-SAY-A-PLANNER-CHECKED-FEATURE-PUSH-NEEDS-NO-OWNER-OK",
+    "claude-TCK-20261225-DOCS-SAY-A-PLANNER-CHECKED-FEATURE-PUSH-NEEDS-NO-OWNER-OK-1798173333997"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "c2ea3dc5-53df-4659-84b6-ece53a518b0f": "agent-working-implementer-u24"
+  },
+  "session_ids": [
+    "c2ea3dc5-53df-4659-84b6-ece53a518b0f"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-DOCS-SAY-A-PLANNER-CHECKED-FEATURE-PUSH-NEEDS-NO-OWNER-OK",
+  "tier": "hotfix",
+  "writer": "hand"
+}
