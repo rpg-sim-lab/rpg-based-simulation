@@ -18,7 +18,6 @@ from src.core.enums import ReasonCode
 from src.engine.appraisal import HUNT_HUNGER, Relation, perceives
 from src.engine.hostility import attack_allowed, is_feeding_kill, perceived_hostile, relation
 from src.engine.legality import LegalityServiceV2
-from src.engine.tactical import _held_target_in_view
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
@@ -110,37 +109,6 @@ def test_the_same_pair_by_day_is_a_feeding_kill(world):
     state, hunter, prey = _pair(world, DAY_WORLD_TIME)
     assert relation(hunter, prey, state=clock(False, state.tick)) is Relation.PREDATION
     assert is_feeding_kill(state, hunter.id, prey) is True
-
-
-# --- P1-2 -------------------------------------------------------------------------------------------------------------------------------------------
-
-def _held(world, *, target_lodged=False, pursuer_lodged=False, world_time=NIGHT_WORLD_TIME):
-    state, a, b = _pair(world, world_time, dx=1.0)  # adjacent: touch reaches it at any hour
-    b = replace(b, navigation=replace(b.navigation, lodged_in="inn" if target_lodged else None))
-    a = replace(a, navigation=replace(a.navigation, lodged_in="inn" if pursuer_lodged else None))
-    state = replace(state, entities={**state.entities, a.id: a, b.id: b})
-    return state, a, b
-
-
-def test_an_unlodged_adjacent_held_target_is_still_perceived_by_touch_at_night(world):
-    state, a, b = _held(world)
-    assert _held_target_in_view(state, a, b.id) is True
-
-
-def test_a_lodged_adjacent_held_target_is_not_perceived_and_the_pursuit_drops_it(world):
-    state, a, b = _held(world, target_lodged=True)
-    assert _held_target_in_view(state, a, b.id) is False
-
-
-def test_a_lodged_pursuer_drops_an_adjacent_outside_target(world):
-    state, a, b = _held(world, pursuer_lodged=True)
-    assert _held_target_in_view(state, a, b.id) is False
-
-
-def test_a_dead_held_target_is_dropped(world):
-    state, a, b = _held(world)
-    b = replace(b, combat=replace(b.combat, alive=False))
-    assert _held_target_in_view(replace(state, entities={**state.entities, b.id: b}), a, b.id) is False
 
 
 # --- the action-routing phase hands legality a clocked state (designer confirmation C1) ----------------------------------------------------------------

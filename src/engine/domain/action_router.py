@@ -110,8 +110,8 @@ class ActionRouter:
         if action == "INTERACT":
             return CoreActions.execute_interact(entity, payload, context)
             
-        if action in ("ATTACK", "SKILL") and ActionRouter._posture_withholds(entity, payload):
-            return ActionRouter._reported_no_op(entity, ReasonCode.ACTION_WITHHELD_BY_POSTURE)
+        if action in ("ATTACK", "SKILL") and ActionRouter._held_intent_forbids(entity, payload):
+            return ActionRouter._reported_no_op(entity, ReasonCode.ACTION_NOT_THE_HELD_INTENT)
 
         if action == "ATTACK":
             return CombatActions.execute_attack(entity, payload, current_tick, neighbor_view, context)
@@ -146,30 +146,12 @@ class ActionRouter:
         )}
 
     @staticmethod
-    def _posture_withholds(entity: EntityState, payload: Optional[Dict[str, Any]]) -> bool:
-        """True when the attacker's recorded combat posture toward this exact target is risk-rejected.
-
-        TCK-20260915-COMBAT-ENGAGEMENT-POSTURE-NEVER-WIRED-TO-EXECUTION: re-check combat_engagement's own
-        risk assessment for this exact target HERE, not only at the point TacticalDecisionSystem first decided
-        to attack -- confirmed via direct instrumentation that once an entity's task is set, the scheduler
-        re-executes it on every subsequent tick (src/engine/scheduler.py's own "already ENTITY_ACT" cadence
-        optimization) WITHOUT calling evaluate_entity_intent again, so a gate placed only in tactical.py's own
-        decision point is bypassed for the vast majority (93.7% measured in the reference scenario) of real
-        attacks -- they are repeat executions of an already-made decision, not fresh ones. This is the actual
-        per-attack checkpoint.
-
-        Policy: only risk-ACCEPTED postures (ENGAGE/PROBE/SKIRMISH/VENGEANCE_ENGAGE) proceed; every risk-rejected
-        posture (WATCH/AVOID/PANIC_FLEE/RETREAT) and an explicit IGNORE verdict withhold the attack. Absence of
-        any recorded posture for this exact target does NOT withhold it -- combat_engagement never having run
-        against this pairing (flag off, or a cold-start tick) is not a verdict. An earlier version of this gate
-        lived in tactical.py's own decision point; it was removed (not just superseded) once measurement showed
-        it caught only 6.3% of real attacks, to avoid two parallel implementations of the same policy.
-        """
-        risk_accepted_postures = ("engage", "probe", "skirmish", "vengeance_engage")
-        target_id = payload.get("target_id") if payload else None
-        posture = (
-            entity.identity.properties.get("last_combat_posture")
-            if entity.identity.properties.get("last_combat_posture_target") == target_id
-            else None
-        )
-        return posture is not None and posture not in risk_accepted_postures
+    def _held_intent_forbids(entity: EntityState, payload: Optional[Dict[str, Any]]) -> bool:
+        """True when the body holds an intent that does not permit attacking this payload's target. No held intent forbids nothing: a staged task and an
+        old save carry none. Checked here because a held swing is re-dispatched every tick without the brain running."""
+        held = entity.task.held_intent
+        if held is None:
+            return False
+        if not held.action.permits_attack or held.subject is None:
+            return True
+        return (payload or {}).get("target_id") not in held.subject.ids

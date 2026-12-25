@@ -2,7 +2,7 @@
 tests/unit/engine/test_reflex_trace_sites.py
 ───────────────────────────────────────────────────────────────────────────────
 TCK-20261209-EVERY-ACTION-THAT-BYPASSES-GOAL-SCORING-IS-LISTED-AND-TRACED: the engine side. ``note_reflex`` is a pure pass-through, the decision is the
-same with the trace on, off or failing, a flight is recorded once after the free-swing guard decides, and every reflex id has an emission site.
+same with the trace on, off or failing, each comparison is recorded once beside the reflex of the action taken, and every reflex id has an emission site.
 """
 from __future__ import annotations
 
@@ -13,11 +13,12 @@ from typing import Any, List, Tuple
 import pytest
 
 from src.core.active_goal_choice_trace import set_active_goal_choice_writer
+from src.core.held_intent import HeldAction
 from src.core.reflex_id import ReflexId, ReflexInput
 from src.engine.tactical import TacticalDecisionSystem
-from src.engine.tactical_reflex import note_reflex, reflex_gate_of_reason
-from src.core.updates import EntityUpdate, TaskUpdate
-from tests.unit.tactical.test_flight_weighs_free_swing import _scene
+from src.engine.tactical_reflex import note_reflex
+from src.core.updates import EntityUpdate
+from tests.unit.tactical.test_flight_weighs_free_swing import MERCHANT, _scene
 
 ENGINE = Path(__file__).resolve().parents[3] / "src" / "engine"
 
@@ -25,13 +26,20 @@ ENGINE = Path(__file__).resolve().parents[3] / "src" / "engine"
 class _Spy:
     def __init__(self) -> None:
         self.calls: List[Tuple[Any, ...]] = []
+        self.rows: List[Any] = []
 
     def write_reflex(self, *args: Any) -> None:
         self.calls.append(args)
 
+    def write_comparison(self, row: Any) -> None:
+        self.rows.append(row)
+
 
 class _Failing:
     def write_reflex(self, *args: Any) -> None:
+        raise RuntimeError("writer down")
+
+    def write_comparison(self, row: Any) -> None:
         raise RuntimeError("writer down")
 
 
@@ -81,34 +89,36 @@ def test_the_decision_is_identical_with_the_trace_off_on_and_failing():
         assert off == on == failing
 
 
-def test_a_flight_that_stands_is_recorded_once_as_the_flight():
+def _traced(state, entity):
+    spy = _Spy()
+    set_active_goal_choice_writer(spy)
+    _decide(state, entity)
+    return spy
+
+
+def test_a_won_flight_writes_one_comparison_and_the_flight_reflex():
+    state, m = _scene(hp=18, damage=17, equal=True)
+    spy = _traced(state, m)
+    assert [c[2] for c in spy.calls] == [ReflexId.FLEE_THREAT]
+    (row,) = spy.rows
+    assert row["winner"] == HeldAction.FLEE.value
+    assert (row["tick"], row["entity_id"]) == (state.tick, MERCHANT)
+    assert row["danger"] > 0 and row["threats"] and all({"id", "standing", "band_gap"} <= set(t) for t in row["threats"])
+    assert all({"action", "terms", "head_start", "bid", "total"} <= set(p) for p in row["proposals"])
+
+
+def test_a_lethal_felt_blow_writes_one_comparison_with_the_strike_as_winner():
+    state, m = _scene(hp=15, damage=17, equal=True)
+    spy = _traced(state, m)
+    assert [c[2] for c in spy.calls] == [ReflexId.ATTACK_ENGAGE]
+    (row,) = spy.rows
+    assert row["winner"] == HeldAction.STRIKE.value
+
+
+def test_nothing_to_compare_writes_no_comparison():
     state, m = _scene(hp=18, damage=17)
-    spy = _Spy()
-    set_active_goal_choice_writer(spy)
-    _decide(state, m)
-    assert [c[2] for c in spy.calls] == [ReflexId.PANIC_RETREAT]
-
-
-def test_a_withheld_flight_is_recorded_once_as_withheld_with_the_proposed_flight():
-    state, m = _scene(hp=15, damage=17)
-    spy = _Spy()
-    set_active_goal_choice_writer(spy)
-    _decide(state, m)
-    assert [c[2] for c in spy.calls] == [ReflexId.FLIGHT_WITHHELD_FELT_LETHAL]
-    inputs = {i.name: i.value for i in spy.calls[0][3]}
-    assert inputs["proposed_flight"] == "PANIC_RETREAT" and inputs["felt_lethal_attacker_id"] == 24
-
-
-def test_reflex_gate_of_reason_reads_the_stored_reason_and_shows_a_gap():
-    seen = (ReflexInput("n", 1),)
-    kite = EntityUpdate(entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"reason": "KEEP_DISTANCE"}))
-    assert reflex_gate_of_reason(kite, ReflexId.FLEE_THREAT, seen).reflex is ReflexId.KEEP_DISTANCE
-    stand = reflex_gate_of_reason(EntityUpdate(entity_id=1), ReflexId.KEEP_WALKING, seen)
-    assert stand.reflex is ReflexId.KEEP_WALKING and stand.inputs == seen
-    odd = EntityUpdate(entity_id=1, task=TaskUpdate(work_kind_set="ENTITY_MOVE", payload_set={"reason": "SOMETHING_ELSE"}))
-    gap = reflex_gate_of_reason(odd, ReflexId.FLEE_THREAT, seen)
-    assert gap.reflex is ReflexId.UNMAPPED_REASON  # never relabelled as the caller's default
-    assert gap.inputs == seen + (ReflexInput("raw_reason", "SOMETHING_ELSE"),)
+    object.__setattr__(state, "entities", {MERCHANT: m})  # alone: no danger and no chosen fight in view
+    assert _traced(state, m).rows == []
 
 
 def _engine_source() -> str:
@@ -123,16 +133,3 @@ def test_every_reflex_id_has_an_emission_site_in_the_engine(reflex):
     named = re.search(rf"ReflexId\.{reflex.value}\b", source) is not None
     by_reason = f'"reason": "{reflex.value}"' in source
     assert named or by_reason, reflex
-
-
-def test_every_reason_the_avoid_and_notice_builders_can_produce_maps_to_a_reflex_id():
-    from src.engine.tactical_reflex import REASON_TO_REFLEX
-
-    avoid = (ENGINE / "tactical_avoid.py").read_text(encoding="utf-8")
-    produced = set(re.findall(r'"(FLEE_THREAT|KEEP_DISTANCE)"', avoid[avoid.index("def avoid_what_can_eat_me"):avoid.index("def eat_at_hunger_corpse")]))
-    hold = (ENGINE / "tactical_hold.py").read_text(encoding="utf-8")
-    notice = hold[hold.index("def notice_unengaged_hostile"):]
-    produced |= set(re.findall(r'"reason": "([A-Z_]+)"', notice))
-    assert produced == {"FLEE_THREAT", "KEEP_DISTANCE", "KEEP_WALKING", "WATCH_HOSTILE", "AVOID_NO_ROUTE", "AVOID_HOSTILE"}
-    assert produced <= set(REASON_TO_REFLEX), produced - set(REASON_TO_REFLEX)
-    assert all(REASON_TO_REFLEX[r].value == r for r in produced)

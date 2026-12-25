@@ -15,13 +15,14 @@ import json
 import logging
 import os
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Sequence, Tuple, cast
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, cast
 
 from src.core.reflex_id import PreemptedGoal, ReflexId, ReflexInput
 from src.observability.cognition.goal_choice_trace import SCHEMA_VERSION, build_record
 from src.observability.cognition.reflex_trace import (
     REFLEX_SCHEMA_VERSION,
     build_reflex_record,
+    comparison_to_dict,
 )
 from src.observability.config import ObservabilityConfig
 from src.observability.queue import (
@@ -104,6 +105,17 @@ class GoalChoiceTraceWriter:
                 self._reflex_dropped += 1
         except Exception:
             logger.exception("GoalChoiceTraceWriter.write_reflex failed (non-fatal)")
+
+    def write_comparison(self, row: Mapping[str, Any]) -> None:
+        """Enqueue one comparison record into the reflex file. It names no reflex, so ``reflexes_seen`` does not change; never raises into the caller."""
+        if not self._reflex_enabled:
+            return
+        try:
+            line = json.dumps(comparison_to_dict(row), sort_keys=True)
+            if self._queue.try_push(cast(Any, _GoalChoiceQueueItem(line=line, kinds=(), reflex=True))) is not PushStatus.SUCCESS:
+                self._reflex_dropped += 1
+        except Exception:
+            logger.exception("GoalChoiceTraceWriter.write_comparison failed (non-fatal)")
 
     def _write_item_to_file(self, item: Any) -> None:  # a _GoalChoiceQueueItem; Any because the shared drain worker is typed for event envelopes
         if item.reflex:

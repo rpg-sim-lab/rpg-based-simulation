@@ -1,5 +1,7 @@
 """When a held action is interrupted (owner #1093 7652092887): a stimulus's strength at or above the action's hold, on a tick that stimulus is checked. An interrupted body decides again;
 this says nothing about what it then does. No RNG and no stored state: a stimulus is read off the body as it stands. Numbers: ``src.content.interruption_settings``.
+
+``hit_wakes``, ``swing_is_over`` and ``fight_was_started`` are the events of a fight that hand a body back to its brain; no hold is weighed against them.
 """
 from __future__ import annotations
 
@@ -7,6 +9,9 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Callable, Dict
 
 from src.content.interruption_settings import interruption_settings
+from src.core.enums import ReasonCode
+from src.core.held_intent import HeldAction
+from src.core.strategic import GoalKind, ProjectStatus, same_kind
 from src.engine.biological_needs import need_rates
 from src.engine.cadence import should_run
 from src.engine.sleep_debt import is_asleep
@@ -33,6 +38,35 @@ def is_interrupted(ent: "EntityState", tick: int, held_action: str) -> bool:
     settings = interruption_settings()
     hold = settings.holds[held_action]
     return any(should_run(tick, ent.id, stimulus.check_every_ticks) and STRENGTH_OF[name](ent, tick, stimulus) >= hold for name, stimulus in settings.stimuli.items())
+
+
+def hit_wakes(ent: "EntityState", tick: int) -> bool:
+    """True on the one tick after a hit that took health, for a body that acts, moves or idles. Not for one holding STRIKE on a body that hit it (it is
+    already answering), nor for a sleeper, whose hold ``is_interrupted`` weighs."""
+    if ent.combat.last_hit_tick != tick - 1 or is_asleep(ent):
+        return False
+    held = ent.task.held_intent
+    if held is None or held.action is not HeldAction.STRIKE or held.subject is None:
+        return True
+    return not set(held.subject.ids) & set(ent.combat.last_hit_attackers)
+
+
+def swing_is_over(ent: "EntityState") -> bool:
+    """True for a held attack or skill that has been resolved, hit or miss. A swing still waiting on readiness is not over."""
+    payload = ent.task.payload
+    if payload.get("action") not in ("ATTACK", "SKILL") or "outcome" not in payload:
+        return False
+    return not (payload["outcome"] == "FAILURE" and payload.get("reason") == ReasonCode.INSUFFICIENT_READINESS.value)
+
+
+def fight_was_started(ent: "EntityState", tick: int) -> bool:
+    """True on the one tick after the strategic pass started the body's current engagement (``created_tick``), so a fight chosen just after the body's
+    turn does not wait a whole cadence. Not for a sleeper, nor for a held shift: ``is_interrupted`` and ``held_work_is_threatened`` govern those."""
+    if is_asleep(ent) or ent.task.payload.get("action") == "WORK":
+        return False
+    project = ent.strategic.projects.get(ent.strategic.current_project_id or "")
+    return (project is not None and project.status == ProjectStatus.ACTIVE and same_kind(project, GoalKind.COMBAT_ENGAGE)
+            and project.created_tick == tick - 1)
 
 
 def wakes_now(ent: "EntityState", tick: int) -> bool:

@@ -1,8 +1,7 @@
 """V3 pre-v1 step (designer ruling): a flight with no destination is not flight.
 
-A subject whose panic resolves to its own tile (no flight point and no home) used to freeze in a PANIC_RETREAT hold, so a starving, wounded
-merchant standing in reach of an inn never ate. Now the panic is not taken and the tick falls through the existing order (in-place survival,
-then the arrival at a building). A real tactical hostile keeps the old freeze, so the fall-through never turns a held panic into a fight.
+A subject with nowhere to flee to (no region around it, no home) used to freeze on its own tile, so a starving, wounded merchant standing in reach of
+an inn never ate. It now takes the need path, and a threat that has done nothing to it is not fought either.
 """
 from __future__ import annotations
 
@@ -13,17 +12,18 @@ import pytest
 from src.engine.service_prices import EAT_PRICE_GOLD
 from src.core.movement_modes import MovementMode
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.candidate_selector import CARRY_ON_DECIDED
 from src.core.state import RegionState
 from src.engine.tactical import TacticalDecisionSystem
 from src.engine.tactical_destinations import containing_region
 from tests.helpers.scenario import compile_world
-from tests.helpers.judgement import clock
 
 MERCHANT, HUNTER = 37, 45
 INN = (40.0, 31.0)
+HUNGER_SCORE_AT_100 = 160.0  # what the real goal pass scores a hunger project at hunger 100
 
 
-def _scene(merchant_at, hunter_at, hp=10, gold=EAT_PRICE_GOLD):
+def _scene(merchant_at, hunter_at, hp=10, gold=EAT_PRICE_GOLD, score=0.0):
     """Real frontier_living_world seed-42 merchant 37 (wounded, holding the meal's price, hunger 100: [TAG A FUND] it was broke on main, where the inn fed it anyway; decision 73 refuses a broke subject) with predator_hunter 45 beside it and a hunger project on the inn."""
     state = compile_world("frontier_living_world", 42)
     m, h = state.entities[MERCHANT], state.entities[HUNTER]
@@ -31,7 +31,7 @@ def _scene(merchant_at, hunter_at, hp=10, gold=EAT_PRICE_GOLD):
                 combat=replace(m.combat, hp=hp, max_hp=85), biological=replace(m.biological, hunger=100.0), inventory=replace(m.inventory, gold=gold))  # [TAG A FUND] the default holds the price; the gold-0 case below passes gold=0
     h = replace(h, navigation=replace(h.navigation, position=hunter_at))
     obj = ObjectiveState(id="hunger_20003", kind=ObjectiveKind.REACH_LOCATION, target="20003", status=ObjectiveStatus.ACTIVE)
-    proj = ProjectState(id="proj_hunger_1", kind="hunger", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id)
+    proj = ProjectState(id="proj_hunger_1", kind="hunger", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id, score=score)
     m = replace(m, strategic=replace(m.strategic, projects={proj.id: proj}, current_project_id=proj.id, current_objective_id=obj.id))
     object.__setattr__(state, "entities", {MERCHANT: m, HUNTER: h})
     return state, m
@@ -63,22 +63,29 @@ def test_a_wounded_subject_with_nowhere_to_flee_beside_an_inn_eats_instead_of_ho
 
 
 @pytest.mark.parametrize("in_region", [False, True], ids=["in_no_region", "in_a_region"])
-def test_a_wounded_subject_with_a_way_out_flees_before_it_eats(in_region):
-    """TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: between regions the answer is the same as inside one."""
+@pytest.mark.parametrize("hunger", [100.0, 45.0], ids=["starving", "hungry"])
+def test_beside_an_idle_hunter_a_starving_subject_eats_and_a_merely_hungry_one_keeps_away(hunger, in_region):
+    """The meal at hand bids the hunger pull against keeping away (50) from a hunter that does nothing: starving it eats, hungry it backs off.
+    TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: between regions the answer is the same as inside one."""
     state, merchant = _scene((41.0, 31.0), (41.0, 30.0), hp=10)
+    merchant = replace(merchant, biological=replace(merchant.biological, hunger=hunger))
+    object.__setattr__(state, "entities", {**state.entities, MERCHANT: merchant})
     if in_region:
         around = RegionState(id="around", name="Around", bounds=(30, 20, 55, 50))
         object.__setattr__(state, "regions", {**state.regions, around.id: around})
     assert (containing_region(state, merchant.navigation.position) is not None) is in_region
     update = _decide(state, merchant)
-    assert _action(update) != "EAT" and update.navigation.target_set[1] > merchant.navigation.position[1]  # away from the hunter north of it
+    if hunger == 100.0:
+        assert _action(update) == "EAT" and update.task.payload_set["target_id"] == 20003
+    else:
+        assert _reason(update) == "KEEP_DISTANCE" and update.navigation.target_set[1] > merchant.navigation.position[1]  # away from the hunter north of it
 
 
 def test_a_broke_wounded_subject_in_unclaimed_space_beside_an_inn_does_not_eat_under_atomic():
     """[TAG A, new ATOMIC gold-0 case for class 4] decision 73: the same scene as the funded test above, but the purse is empty: the inn is no way to eat, so the tick does NOT dispatch an EAT at the inn."""
     state, merchant = _scene((41.0, 31.0), (41.0, 30.0), hp=10, gold=0)
-    update = _decide(_no_way_out(state), merchant)  # with a way out it flees and never reaches the inn's payment gate
-    assert _action(update) != "EAT" and _reason(update) != "PANIC_RETREAT"  # not the old PANIC_RETREAT freeze either
+    update = _decide(_no_way_out(state), merchant)
+    assert _action(update) != "EAT" and _reason(update) not in ("FLEE_THREAT", "KEEP_DISTANCE")  # an idle hunter is neither fled nor kept away from
     assert not [t for t in update.resource_transfers if t.source_kind == "TOWN_SERVICE"]  # no service transfer
     assert update.biological is None or update.biological.hunger_delta >= 0  # the D73 property stated directly: no hunger relief without the payment
     # what the subject does instead is NOT pinned here: that belongs to the strategic pass on a later tick (designer)
@@ -96,27 +103,32 @@ def _hunter_attacks(state, merchant, hit=True):
     return merchant
 
 
-def test_a_wounded_subject_whose_retreat_has_a_real_destination_still_flees_a_hunter_that_attacks_it():
+def test_a_wounded_subject_with_a_way_out_still_flees_a_hunter_that_attacks_it():
     """Old -> new: the merchant here is at hunger 100 (past its line), and since memo row 88 only an ACTING hunter (an attack or pursuit task aimed at it, or a hit) holds
     it in flight; the hunter now targets the merchant."""
     state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)  # inside the hometown region: an away vector exists
     merchant = _hunter_attacks(state, merchant)
     update = _decide(state, merchant)
-    assert _reason(update) == "PANIC_RETREAT"
+    assert _reason(update) == "FLEE_THREAT"
     assert tuple(update.task.payload_set["target_position"]) != (30.0, 30.0)
 
 
-def test_a_hunter_whose_task_names_the_merchant_but_has_not_hit_it_does_not_hold_the_panic():
+def _assert_the_need_wins(update):
+    assert _reason(update) == CARRY_ON_DECIDED
+    assert update.navigation is not None and tuple(update.navigation.target_set) == INN  # the step to the inn
+
+
+def test_a_hunter_whose_task_names_the_merchant_but_has_not_hit_it_is_not_fled():
     """PERC-02b changed expectation: the same scene with the attack as a task only (no blow landed, no closing step) is not an act, so the starving merchant does not flee it."""
-    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
+    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10, score=HUNGER_SCORE_AT_100)
     merchant = _hunter_attacks(state, merchant, hit=False)
-    assert _reason(_decide(state, merchant)) != "PANIC_RETREAT"
+    _assert_the_need_wins(_decide(state, merchant))
 
 
 def test_a_starving_wounded_subject_does_not_flee_a_hunter_that_is_only_beside_it():
-    """A need past its line outranks an emotional panic flight unless a hostile acts on the subject (memo row 88, the panic hold)."""
-    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
-    assert _reason(_decide(state, merchant)) != "PANIC_RETREAT"
+    """A hunter that does nothing to the subject is not fled; a flight is what a hit or a closing step brings."""
+    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10, score=HUNGER_SCORE_AT_100)
+    _assert_the_need_wins(_decide(state, merchant))
 
 
 def test_a_starving_wounded_subject_still_flees_a_hunter_that_just_hit_it():
@@ -124,29 +136,29 @@ def test_a_starving_wounded_subject_still_flees_a_hunter_that_just_hit_it():
     state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
     merchant = replace(merchant, combat=replace(merchant.combat, last_attacker_id=HUNTER, last_hit_attackers=(HUNTER,), last_hit_tick=state.tick))
     object.__setattr__(state, "entities", {**state.entities, MERCHANT: merchant})
-    assert _reason(_decide(state, merchant)) == "PANIC_RETREAT"
+    assert _reason(_decide(state, merchant)) == "FLEE_THREAT"
 
 
-def test_a_collapsing_sleeper_past_its_sleep_line_also_outranks_a_panic_flight_from_a_resting_hunter():
+def test_a_collapsing_sleeper_past_its_sleep_line_does_not_flee_a_resting_hunter():
     state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
     merchant = replace(merchant, biological=replace(merchant.biological, hunger=10.0, sleep_debt=98.0))  # SLEEP_LINE
     object.__setattr__(state, "entities", {**state.entities, MERCHANT: merchant})
-    assert _reason(_decide(state, merchant)) != "PANIC_RETREAT"
+    assert _action(_decide(state, merchant)) == "SLEEP"
 
 
-def test_a_subject_below_its_need_line_still_flees_a_hunter_that_is_only_beside_it():
+def test_a_subject_below_its_need_line_still_keeps_away_from_a_hunter_that_is_only_beside_it():
     state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
     merchant = replace(merchant, biological=replace(merchant.biological, hunger=80.0))
     object.__setattr__(state, "entities", {**state.entities, MERCHANT: merchant})
-    assert _reason(_decide(state, merchant)) == "PANIC_RETREAT"  # below the line the panic flight stands as before
+    assert _reason(_decide(state, merchant)) == "KEEP_DISTANCE"
 
 
-def test_a_held_panic_beside_a_real_tactical_hostile_keeps_the_freeze_and_does_not_start_a_fight():
-    """No regions in this state, so the panic has no destination; the adjacent monster is a hostile the tactical pass counts, so the old freeze stays."""
+def test_with_no_way_out_an_idle_hostile_beside_it_is_neither_fought_nor_fled():
+    """No regions in this state, so there is nowhere to flee to; the adjacent monster is a threat that has done nothing, so no strike is started on it."""
     from src.core.builder import V2EntityBuilder
     from src.core.enums import Faction
     from src.core.state import AuthoritativeState, BuildingState
-    from src.engine.tactical import _has_tactical_hostiles
+    from src.engine.decision.danger_reading import read_danger
 
     hero = (V2EntityBuilder(1).kind("HERO").location(39.0, 31.0).identity(faction=Faction.HERO_GUILD)
             .combat(hp=7, max_hp=85, atk=10, def_stat=5, alive=True, readiness=100.0)
@@ -156,7 +168,7 @@ def test_a_held_panic_beside_a_real_tactical_hostile_keeps_the_freeze_and_does_n
                .navigation(movement_mode=MovementMode.WANDER).lifecycle(active=True).build())
     inn = BuildingState(id=20003, kind="inn", position=INN, functional=True)
     state = AuthoritativeState(tick=1, seed=1, entities={1: hero, 2: monster}, buildings={20003: inn}, blocked_tiles={(40, 31)}, building_tiles={}, terrain={})
-    assert _has_tactical_hostiles(hero, [monster], clock())
+    assert read_danger(hero, state).threats
     update = _decide(state, hero)
-    assert _reason(update) == "PANIC_RETREAT" and _action(update) != "ATTACK"
-    assert tuple(update.task.payload_set["target_position"]) == (39.0, 31.0)  # still the hold
+    assert _action(update) != "ATTACK"
+    assert update.navigation is None or update.navigation.target_set is None

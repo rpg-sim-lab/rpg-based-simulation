@@ -101,6 +101,17 @@ def test_against_a_foe_two_bands_stronger_it_turns_only_at_five_counted_hits(rul
     assert (bids.flee, bids.strike) == (pytest.approx(flee, abs=0.51), pytest.approx(strike, abs=0.51))
 
 
+def test_a_body_one_blow_from_death_has_the_chance_to_win_of_a_foe_two_bands_stronger(rules):
+    body = BodyInputs(bravery=0.5, stamina_share=1.0, safety=0.75, counted_hits=0, way_out=True)
+    level = danger((ThreatInput(WOLF, ENGAGED, 1),), 0.0, rules)
+
+    def bids(gap, dying):
+        return answer_bids(level, body, StrikeInputs(WOLF, ENGAGED, gap, one_blow_from_death=dying), rules)
+
+    assert bids(1, True).strike == pytest.approx(bids(-2, False).strike)
+    assert bids(1, True).strike < bids(1, False).strike
+
+
 def test_counted_hits_are_ignored_when_there_is_nobody_to_strike(rules):
     level, bids = _bids(rules, ENGAGED, -1, hits=5, reach=False)
     assert bids.flee == pytest.approx(level)
@@ -229,9 +240,9 @@ def test_the_shipped_rules_break_no_check(rules):
     assert broken_checks(rules) == ()
 
 
-# --- no caller --------------------------------------------------------------------------------------------------------------------------------------
+# --- callers ----------------------------------------------------------------------------------------------------------------------------------------
 
-def test_only_the_settings_loader_imports_the_arithmetic():
+def test_only_the_settings_loader_and_the_decision_code_import_the_arithmetic():
     importers = set()
     for path in Path("src").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -243,4 +254,6 @@ def test_only_the_settings_loader_imports_the_arithmetic():
                 continue
             if "src.core.decision_bids" in names:
                 importers.add(path.as_posix())
-    assert importers == {"src/content/decision_settings.py"}
+    assert importers == {"src/content/decision_settings.py", "src/engine/decision/danger_reading.py",
+                         "src/engine/decision/motive.py",
+                         "src/engine/decision/decide.py", "src/engine/tactical.py", "src/engine/work_wake.py"}
