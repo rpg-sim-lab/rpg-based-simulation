@@ -24,12 +24,16 @@ standard
 bug
 
 ## Priority
-P3
+P1
 
 ## Request Summary
 src/core/state.py:1345 defaults town_center to (0.0, 0.0). CombatRetreatScorer (src/ai/goals/scorers.py:248-252) takes state.town_center as the retreat objective's point with no check that a town exists, so in a state with no town (the lodging_kernel test fixture) a COMBAT_RETREAT project aims at (0,0). MOV-03 says never a sentinel coordinate. No gate world lacks a town (crowded_frontier, frontier_living_world and urban_political give (25,25)), so this is out of the low-hp ticket.
 
+
+Amended by rpg-planner on 2026-12-25: the harm is real. In highland_traverse no region had type "town", so town_center stayed (0, 0) and "back to town" led through a deadly mountain pass: 5 of 13 people alive after 2,400 ticks (seed 42), against 13 of 13 with only town_center corrected (measured by rpg-implementer-ubuntu-3; seed 123 not run). That world is corrected in its own ticket. dungeon_crawl, wilderness_survival and quest_dense_frontier have no town region and keep (0, 0).
+
 ## Scope
+RULED 2026-12-25 (rpg-planner): a world with no town is valid. The town centre is then absent (a typed None, never a point), and a goal that needs a town gives no goal. Every reader is covered, also outside goal choice: home storage, navigation anchors, the danger tier by distance to town, the worker packet. One real-kernel scenario in a world with no town, two differing kinds, with a world that has a town as the control.
 1. Decide whether a state with no town is a valid world. 2. If so, the scorer (and the TownScorer and RecoverScorer sites that read town_center) return no goal or a typed absence instead of the default point; if not, assembly refuses it. A guard test either way.
 
 ## Out of Scope
