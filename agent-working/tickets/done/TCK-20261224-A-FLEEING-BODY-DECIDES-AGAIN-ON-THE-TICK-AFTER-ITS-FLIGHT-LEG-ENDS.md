@@ -94,6 +94,7 @@ revert the PR.
 - Changed (rpg-planner ruling): the human-chaser arena in `test_entity_target_navigation_tracks_live_position_through_kernel.py` samples intercept ticks too and requires that the human reaches and attacks. With no pause between legs the human intercepts and never takes a plain pursuit step (0 plain, 29 intercept, 22 attack ticks); the undead chaser arena is unchanged.
 - Host runs: q459 (4 red, fixed), q463 (trace), q469 at 1c1547710: 22 passed. Code health, import contracts and mypy clean of blocking rows.
 - Independent review (inspected): no source bug; one Medium (the cornered control proved nothing), fixed.
+- Changed after CI (lead's yes, relayed by rpg-planner, 2026-12-25): the town region scene in `test_town_answers_an_attack.py` walls the orc and the shopkeeper into a closed two-tile pocket (starts (19,25)/(20,25)); no existing assert is edited. It no longer shows a free chase in a town. Measured with the probe version of the scene (q484, head and main pass); the edited file itself is run by CI.
 
 ## Files Changed
 - `src/engine/candidate_selector.py`, `src/engine/scheduler.py`, `src/engine/domain/cognition.py`
