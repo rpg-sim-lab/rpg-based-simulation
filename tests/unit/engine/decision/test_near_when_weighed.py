@@ -10,6 +10,7 @@ from dataclasses import replace
 import pytest
 
 from src.ai.goals.live_record_route import repoint_report_to_seen
+from src.ai.goals.present_threat import still_beats_keeping_away
 from src.ai.goals.scorers import CombatEngageScorer
 from src.config.profiles import PROD_SMALL
 from src.core.cognition import DangerKind, DangerReport, DangerSense
@@ -128,3 +129,12 @@ def test_on_compiled_bodies_a_goblin_starts_a_fight_with_an_equal_foe_seven_tile
     finally:
         kernel.shutdown()
     assert held_at is not None and held_at > 4, f"the tie is taken up from a distance: {held_at}"
+
+
+@pytest.mark.parametrize("bravery, foe_band, tiles, hp", [(1.0, 3, 9, 10), (0.5, 3, 1, 1)], ids=["far_and_two_stronger", "beside_it_and_too_hurt"])
+def test_a_fight_ended_by_its_ending_test_is_not_picked_again_while_nothing_changes(world, templates, pinned, bravery, foe_band, tiles, hp):
+    me, foe = _pair(templates, bravery=bravery, foe_band=foe_band, tiles=tiles)
+    me = replace(me, combat=replace(me.combat, hp=hp))
+    state = scene(world, me, foe)
+    assert still_beats_keeping_away(me, foe, state) is False, "setup: the ending test ends this fight"
+    assert CombatEngageScorer().score(me, state).target_entity_id is None
