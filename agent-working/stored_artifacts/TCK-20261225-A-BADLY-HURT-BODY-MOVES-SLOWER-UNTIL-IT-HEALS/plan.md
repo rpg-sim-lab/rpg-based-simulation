@@ -83,13 +83,11 @@ Schema beside `PursuitSettingsDefinition` in `src/content/schema.py` with a vali
 return base + step_cost(entity, TerrainCostService.get_tile_cost(tile, state))
 ```
 
-`step_cost` returns the tile cost itself when no held effect has a row, so an unslowed body keeps today's float exactly. Otherwise it is the tile cost times the largest `pace` among the held states (not multiplied together). If rpg-designer rules that a slowed body is slower on a road too, it first counts the tile as at least 1: `max(tile_cost, 1.0) * pace`. Movement names no state and no health.
+`step_cost` returns the tile cost itself when no held effect has a row, so an unslowed body keeps today's path exactly, the half tick a road saves up included. With a slowing state it returns `max(tile_cost, 1.0) * pace`, the largest `pace` among the held states (not multiplied together): the pace multiplies the time a healthy body really needs, never under one tick, so a road and plain ground both cost 1.4 (rpg-designer's ruling). Movement names no state and no health.
 
 Overlap: the reroute rung ticket has no open branch and its hunks are elsewhere in `movement.py`; scored brain PR 2 edits `movement.py` but not this function; the region-edge fix touches no movement file.
 
-**Two limits of this rule, for rpg-designer before code:**
-- A body takes at most one step a tick, so where the slowed cost is still at most 1 nothing changes: on a road (cost 0.5 x 1.4 = 0.7) an injured body is as fast as a healthy one.
-- The step takes the pace of the body as last committed: a blow slows the next step, not the one being taken.
+The step takes the pace of the body as last committed: a blow slows the next step, not the one being taken (accepted by rpg-designer).
 
 ## 5. Checkpoint
 
@@ -113,7 +111,7 @@ Two things do not exist and are part of this work:
 
 ## Docs
 
-Movement text of the Mechanics Bible and the engine contract; a limits line for the road case and the old-save case. Ledger at the milestone.
+Movement text of the Mechanics Bible and the engine contract; a limits line for the old-save case. Ledger at the milestone.
 
 ## Files (about 12)
 
@@ -122,10 +120,6 @@ Movement text of the Mechanics Bible and the engine contract; a limits line for 
 ## Could "weak" from hunger be added as data plus a start rule?
 
 Movement: nothing to change. It takes one row (`measure: hunger`, `worse_when: above`, its thresholds and pace) and one reader for that measure, which also names `biological` as its input so the trigger sees passive accrual. The row shape, the seam signatures and the event pass stay. The starvation "weakened" recovery rule and the sleep-debt stage would then be second notions of weak; reconciling them is that ticket's job.
-
-## Open before code
-
-1. The road limit (designer).
 
 ## Catalog fingerprint
 

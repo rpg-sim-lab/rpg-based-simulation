@@ -37,7 +37,7 @@ Real-kernel rows run on default flags on open ground far from any region edge. E
 13. A never-injured body travels the same distance in the same ticks as before the change.
 14. An injured body that stands or eats is not hindered: its action happens on the same tick as a healthy body's; only steps cost more.
 15. Injured swap and yield pay the slowed step.
-16. Road: an injured body on a road, expected result per rpg-designer's ruling.
+16. The one-blow chase on a road, 10 tiles: about 14 ticks injured, 10 healthy.
 
 ## Data and persistence
 
