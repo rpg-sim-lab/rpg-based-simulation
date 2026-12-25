@@ -24,12 +24,15 @@ standard
 bug
 
 ## Priority
-P3
+P1
 
 ## Request Summary
 `AuthoritativeState.town_center` defaulted to `(0.0, 0.0)`. In a world with no town the retreat goal (and every other reader) took that point as a town and aimed a project at it. MOV-03: never a sentinel coordinate.
 
+Amended by rpg-planner on 2026-12-25: the harm is real. In highland_traverse no region had type "town", so town_center stayed (0, 0) and "back to town" led through a deadly mountain pass: 5 of 13 people alive after 2,400 ticks (seed 42), against 13 of 13 with only town_center corrected (measured by rpg-implementer-ubuntu-3; seed 123 not run). That world is corrected in its own ticket. dungeon_crawl, wilderness_survival and quest_dense_frontier have no town region and keep (0, 0).
+
 ## Scope
+RULED 2026-12-25 (rpg-planner): a world with no town is valid. The town centre is then absent (a typed None, never a point), and a goal that needs a town gives no goal. Every reader is covered, also outside goal choice: home storage, navigation anchors, the danger tier by distance to town, the worker packet. One real-kernel scenario in a world with no town, two differing kinds, with a world that has a town as the control.
 1. A world with no town is valid (planner). `town_center` is `Optional`; None means no town, and every reader handles it.
 2. The town-return and retreat goals score 0 with no town; a blocker goal takes the first active blocker that has a place.
 3. "Rest here" scores 0 while a threat is present, in every world (rpg-designer).
