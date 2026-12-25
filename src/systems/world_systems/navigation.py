@@ -33,7 +33,7 @@ class FlowFieldService:
         weighted anchor interpolation.
         """
         if target_kind == "TOWN":
-            anchors = [state.town_center]
+            anchors = list(filter(None, [state.town_center]))  # empty in a world with no town
         else:
             anchors = FlowFieldService.ANCHORS.get(target_kind, [])
             if not anchors:
@@ -44,8 +44,8 @@ class FlowFieldService:
                             anchors = [e.navigation.position]
                             break
 
-                if not anchors:
-                    return None
+        if not anchors:
+            return None
 
         # Bilinear-inspired weighted interpolation towards the 'best' anchor
         # In a real flow field, this would be a pre-baked vector grid.
