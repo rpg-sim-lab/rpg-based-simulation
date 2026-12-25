@@ -4,19 +4,22 @@ real kernel (TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN)
 A townsperson and a wolf. Each newborn comes out of the real births check; the scene then stages it where the compiled body stands, with that body's personality and navigation
 (both are the individual's, not the archetype's). No shipped newborn archetype is weighted to clear the winner floor, so the test's own catalog gives both of them weight 1.
 
-The attacker is a compiled orc_brute with its own health and attack, ordered to strike the victim on the first tick. No earlier hit is staged."""
+The fight is already on: the victim hit the orc the tick before. A body starts no fight without a reason, and this hit is the orc's."""
 import dataclasses
 from functools import lru_cache
 
 import pytest
 
 from src.ai.life_stage import LifeStageService
+from src.cognition.common_knowledge import recognised_species
 from src.content.resolver import EntityArchetypeResolver
 from src.content.warmup import ContentWarmupService
+from src.core.fight import FightOpponent, FightRecord
 from src.core.state import LifeStage, PregnancyState
 from src.engine.behavior_consumers import get_catalog
 from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
 from src.entities.contract_builder import resolved_archetype_to_contract
+from src.progression.combat_xp import power_band
 from src.systems.lifecycle_systems.genetics import GeneticsSystem
 from tests.helpers.entities import make_entity, make_state
 from tests.helpers.scenario import run_scenario
@@ -87,18 +90,30 @@ def _placed(born, who, *, age_ticks, stage, keep_id=True):
                                lifecycle=dataclasses.replace(born.lifecycle, age_ticks=age_ticks))
 
 
+def _with_hit_record(body, opponent, *, dealt=0, taken=0):
+    """`body` with the open fight a blow on tick 0 between it and `opponent` leaves."""
+    record = FightRecord((FightOpponent(opponent.id, opponent.identity.evolution_level, power_band(opponent), dealt=dealt, taken=taken,
+                                        species=recognised_species(opponent)),),
+                         started_tick=0, last_blow_tick=0, own_level=body.identity.evolution_level, own_band=power_band(body))
+    return dataclasses.replace(body, combat=dataclasses.replace(body.combat, fight_record=record))
+
+
 def _run(who, holder, ticks=60):
     """(the stages the holder had while working on an answer to the attack on the victim, whether it heard of the attack, its last stage)."""
     kind, faction, archetype = KINDS[who]
     # A compiled brute, not a weak stub: under the one scored comparison a weaker body does not start on a body that could eat it, so a stub orc never attacks.
     orc = _compiled(ATTACKER, "orc_brute", (0.0, 0.0))
-    orc = dataclasses.replace(orc, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": VICTIM}))
+    victim = _compiled(VICTIM, archetype, (1.0, 0.0))
+    struck = dataclasses.replace(orc.combat, last_attacker_id=VICTIM, last_hit_tick=0, last_hit_damage=1, last_hit_attackers=(VICTIM,), last_hit_damages=(1,))
+    orc = dataclasses.replace(orc, combat=struck, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": VICTIM}))
+    # A real blow opens the fight record on both bodies, so both sides of the hit are staged.
+    orc, victim = _with_hit_record(orc, victim, taken=1), _with_hit_record(victim, orc, dealt=1)
 
     def seen(state):
         body = state.entities[HOLDER]
         return (any(d.affected_id == VICTIM for d in body.cognition.memory.dangers), _answering_target(body) is not None, body.identity.life_stage)
 
-    run = run_scenario(make_state(entities=[orc, _compiled(VICTIM, archetype, (1.0, 0.0)), holder], tick=1, seed=SEED, world_time=1200),
+    run = run_scenario(make_state(entities=[orc, victim, holder], tick=1, seed=SEED, world_time=1200),
                        ticks=ticks, observe=seen, trace=seen, seed=SEED, flags=FLAGS)
     answering = [stage for _, working, stage in run.trace if working]
     return answering, any(heard for heard, _, _ in run.trace), run.observed[2]
