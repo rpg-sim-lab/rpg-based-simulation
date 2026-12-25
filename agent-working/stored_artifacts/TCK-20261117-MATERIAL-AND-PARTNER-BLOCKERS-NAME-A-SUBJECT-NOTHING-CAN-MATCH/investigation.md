@@ -53,7 +53,7 @@ Rulings (relayed by rpg-planner-ubuntu, 2026-12-25): three changes, named partne
 ## Memory of whom a body asked
 No record holds it. `reap_expired_offers` removes the offer; only the asker's `cooperation_offer_retry` cooldown stays. The social bond's `last_interaction_tick` is moved by social events, betrayals and birth seeding, not by offers (combat changes a bond without moving it), so it cannot mean "asked".
 
-## Noticed, outside this ticket
+## Noticed (fixed in the material change)
 blacksmith.py assigns the crafting blockers as the entity's whole strategic update (`replace(existing_upd, strategic=strat_up)`), dropping one staged earlier in the tick. Read, not reproduced.
 
 ## Open: measured by the run
