@@ -1,0 +1,31 @@
+---
+status: active
+layer: strategy
+authority: P2
+audience: agent
+ticket_id: TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH
+phase: open
+artifact_type: test_plan
+date: 2026-12-25
+tags: []
+---
+
+# Test plan
+
+Real kernel, default flags, at least two kinds, each with a control. Scoped runs only, one pytest at a time.
+
+## Partner
+- No partner for 500 ticks: no partner blocker stored, no walk to the town centre. Control: a blocker with a place is still walked to.
+- Own offer open, or just expired: nothing recorded as "no partner".
+- Asked person within a day: not asked again; a newcomer is; the same person after the data-file day is.
+- The memory is dropped after its tick and at death; canonical state unchanged while empty; checkpoint round trip.
+- Scorer (second commit): first blocker without a place, second with one: the second is chosen. None with a place: 0.
+- Full bag, no blocker walk, and the body still goes to town by TOWN_RETURN (a kind that uses the town). Service refusal: no walk back to the refusing place.
+- Readiness: resolved blockers only = not halved; one open = halved.
+- Update: test_cooperation_intent_bridge.py, test_social_cooperation_scenarios.py:102-103, decision-service tests on DEFER.
+
+## Need
+- A body with a near-death memory in a safe town works, eats, sleeps, asks nobody. The same body on a hunt asks. The memory has to be seeded: nothing writes it.
+
+## Material
+- Failed harvest: a give-up record on the node, no material blocker. Missing recipe item: one blocker naming the item. Out of stock: errand to that shop fails, no item blocker.
