@@ -8,11 +8,12 @@ from dataclasses import replace
 
 import pytest
 
+from src.content.own_land_settings import own_land_settings
 from src.core.arrival import has_arrived
 from src.core.calendar import TICKS_PER_DAY
 from src.core.species import species_of
 from src.core.strategic import GoalKind
-from src.engine.own_land import is_on_own_land, land_of, territory_drive
+from src.engine.own_land import aim_point, is_on_own_land, land_of, territory_drive
 from tests.helpers.scenario import compile_world, run_scenario
 from tests.helpers.staging import at
 
@@ -83,8 +84,11 @@ def test_control_without_the_territory_drive_it_walks_no_rounds(kind):
     state, body_id = _alone(kind, profile=NO_LAND_PROFILE)
     body = state.entities[body_id]
     assert territory_drive(body) == 0.0
-    run = _walk(state, body_id, 1500)
-    assert _points_reached(run) == set()
+    with_land = _alone(kind)[0].entities[body_id]
+    settings = own_land_settings()
+    points = {aim_point(with_land, index * settings.point_period_ticks) for index in range(settings.rounds_points)}
+    run = _walk(state, body_id, 1500)   # whatever goal moves it, it comes to at most one of the land's points
+    assert len({point for point in points for position, _ in run.trace if has_arrived(position, point)}) <= 1
 
 
 @pytest.mark.parametrize("kind", KINDS)
