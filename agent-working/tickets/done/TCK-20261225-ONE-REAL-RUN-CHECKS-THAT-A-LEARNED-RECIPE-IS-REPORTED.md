@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-ONE-REAL-RUN-CHECKS-THAT-A-LEARNED-RECIPE-IS-REPORTED
-phase: open
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 One real run checks that a learned recipe is reported, instead of two runs of which one checks nothing
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 hotfix
@@ -96,8 +96,25 @@ reads only that map, so it never matches there (comment at `BlacksmithSystem.enf
 `TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD`). No compiled world can give either test a case. A state built by
 hand with a blacksmith tile could. testing-planner chose the hand-built scene. Nothing is wired in `src/`: that is the designer's choice.
 
+The hand-built scene is one the placement law rejects: the kernel raises one `LAW-SPAWN-OCCUPANCY` alert for the body on the smithy tile
+(`BUILDING_OBSTRUCTION`, seen in the control's log of host job q618; the run is not stopped). The learning step matches only a body on the
+building's own tile, so wiring `building_tiles` alone would not give a legal way to learn there. Reported to testing-planner.
+
 ## Test Summary
+Host job q618 on `a586715a8` (serial, 2 GB), rc 0:
+
+| run | result | time of the test |
+|---|---|---|
+| before, on `ef881f92c`: the two 500-tick tests | 2 passed | 46.26 s and 42.60 s |
+| after: the new test and the two neighbouring event test files | 11 passed | 1.44 s for the new test |
+| control: the extractor drops one `recipe_learned` event | 1 failed, at "the recipe_learned events are not the recipes the bodies gained" | not timed |
 
 ## Files Changed
+- `tests/integration/domains/progression/test_recipe_reachability_under_real_kernel_tick.py` (rewritten)
+- `tests/unit/observability/test_event_extractor_identity.py` (one test deleted, text corrected)
+- `tests/integration/strategic/test_occupation_change_reachability.py` (text corrected)
 
 ## Completion Summary
+Neither 500-tick run ever checked anything: no compiled world can teach a recipe (q607). Both are deleted. One real-kernel test on a
+hand-built smithy tile checks that the recipes gained are the ones reported and that the live registry knows them. No `src/` change.
+
