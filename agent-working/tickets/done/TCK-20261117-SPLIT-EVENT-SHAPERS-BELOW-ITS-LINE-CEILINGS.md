@@ -63,6 +63,18 @@ None.
 ## Assumptions / Open Questions
 - Dispatch is a later owner ask, after Milestone 1's RPG queue allows (RPG first, #715 6911759453).
 
+## Durable state, lifecycle and clocks
+None.
+
+## Problem
+`event_shapers.py` was 1879 lines and two of its methods were over their ceilings, under raised rows that cite this ticket.
+
+## Approach
+Move each shaper family to its own module under `src/observability/shapers/`, re-exported from `event_shapers.py`, and split the two long methods by concern.
+
+## Revert Path
+Revert the PR.
+
 ## Implementation Notes
 
 - The ten shapers moved to `src/observability/shapers/`, one module per family; `event_shapers.py` keeps the protocol, registries and `run_shadow_shapers` and re-exports the classes.
