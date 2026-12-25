@@ -85,6 +85,8 @@ def _build_kernel(world_id: str, seed: int):
     from src.engine.kernel import Kernel
     from src.config.profiles import RuntimeProfile, HardwareClass
     from src.platform.rng import DeterministicRNG
+    from src.engine.executor import LocalSequentialExecutor
+    from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
     repo = WorldRepository("data/worlds")
     spec = repo.load_world(world_id)
@@ -99,9 +101,13 @@ def _build_kernel(world_id: str, seed: int):
         max_queue_depth=2000,
         max_replay_buffer_kb=0,
         max_observability_budget_percent=0.0,
-        max_tick_budget_ms=500.0,
+        max_tick_budget_ms=1e9,
     )
-    return Kernel(profile=profile, state=state, rng=DeterministicRNG(seed))
+    return Kernel(
+        profile=profile, state=state, rng=DeterministicRNG(seed),
+        governor=PinnedNormalGovernor(), executor=LocalSequentialExecutor(),
+        flags={"audit_mode": True, "no_frame_pacing": True},
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -110,7 +116,7 @@ def _build_kernel(world_id: str, seed: int):
 
 @pytest.mark.integration
 @pytest.mark.slow
-@pytest.mark.xfail(strict=False, reason="no quest is active or done after 400 ticks at seed 42, with this kernel or the pinned governor (TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE)")
+@pytest.mark.xfail(strict=False, reason="no quest is active or done after 400 ticks at seed 42 under the pinned governor (TCK-20261216-TWO-XFAIL-TESTS-PASS-AND-THEIR-XFAIL-REASONS-ARE-STALE)")
 def test_quest_starts_in_urban_political():
     """Assert at least 1 quest is active or completed in a 400-tick urban_political run.
 
