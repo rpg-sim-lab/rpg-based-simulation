@@ -99,16 +99,6 @@ def test_a_plain_walk_the_body_was_on_ends_when_it_rests_in_place(kind, cadence)
     assert update.task is None
 
 
-@pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])
-def test_a_re_emitted_keep_walking_move_is_ended_by_a_rest_in_place(cadence):
-    body = _holding(_resting(GoalKind.RECOVER), "KEEP_WALKING")
-
-    update = _update(body, cadence, _re_emission(body))
-
-    assert update.navigation.target_clear and update.navigation.target_set is None
-    assert update.task.work_kind_set == "ENTITY_ACT" and not update.task.payload_set
-
-
 @pytest.mark.parametrize(("reason", "payload"), [("KITING", {"target_id": 2}), ("SEEK_COVER", {"target_id": 2}), ("KEEP_DISTANCE", {}), (None, {"target_id": 2})],
                          ids=["kiting", "seek_cover", "keep_distance", "pursuit"])
 @pytest.mark.parametrize("cadence", [1, NEVER], ids=["slow_path", "fast_path"])

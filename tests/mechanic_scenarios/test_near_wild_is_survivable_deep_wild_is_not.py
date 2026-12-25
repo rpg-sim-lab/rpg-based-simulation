@@ -65,7 +65,7 @@ def _carried(entity) -> int:
 
 def _move_to(entity, destination):
     return replace(entity, navigation=replace(entity.navigation, target=destination, target_purpose=purpose_of(entity, None, MovementMode.WANDER), target_gated=True),  # the #996 rework: the held move carries its stored purpose
-                   task=TaskComponent(work_kind="ENTITY_MOVE", payload={"reason": "KEEP_WALKING", "target_position": destination}))  # ends on the exact point only
+                   task=TaskComponent(work_kind="ENTITY_ACT", payload={}))  # a stored target on an idle body, walked to the exact point
 
 
 def _walk(destination_kind: str, turn_round: bool = False) -> Walk:

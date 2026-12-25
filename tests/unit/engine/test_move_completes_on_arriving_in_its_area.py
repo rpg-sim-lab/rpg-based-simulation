@@ -69,11 +69,6 @@ def test_a_move_with_no_arrival_rule_and_no_named_entity_ends_within_a_tile_of_i
     assert _ends(_held(reason, (30.0, 30.0), (30.0, 33.0))) is False
 
 
-def test_keep_walking_still_ends_only_on_its_exact_tile():
-    assert _ends(_held("KEEP_WALKING", (30.0, 30.0), (30.0, 30.0))) is True
-    assert _ends(_held("KEEP_WALKING", (30.0, 30.0), (30.0, 31.0))) is False
-
-
 def test_a_move_that_names_a_live_entity_gets_no_arrival_end() -> None:
     """A cover or guard hold on its point stays held while the entity it names lives."""
     held = _held("SEEK_COVER", (30.0, 30.0), (30.0, 30.0), target_id=2)

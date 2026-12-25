@@ -285,7 +285,7 @@ class MovementCandidateSelector:
 
         A move with an arrival rule of its own keeps it: a step away (KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE, PANIC_RETREAT, SAFETY_PRESSURE_RETREAT) within a tile of its
         clamped point (a cornered flight's point is its own tile: it ends at once and the brain decides again), a LEASH_RETURN inside the home area (``LeashService.in_home_area``), a REGROUP within the cohesion radius the move was issued
-        with (``arrival_radius``) of the anchor it was sent to, a KEEP_WALKING on its exact point (decision 32). A move with none of these that
+        with (``arrival_radius``) of the anchor it was sent to (decision 32). A move with none of these that
         names no entity ends within a tile of its point (divergence 2.274): otherwise nothing ends it and the body stands until an unrelated wake."""
         payload = entity.task.payload
         reason = payload.get("reason")
@@ -297,8 +297,6 @@ class MovementCandidateSelector:
         if reason == "REGROUP" and target is not None and payload.get("arrival_radius") is not None:
             radius = float(payload["arrival_radius"])
             return bool((position[0] - target[0]) ** 2 + (position[1] - target[1]) ** 2 <= radius ** 2)
-        if reason == "KEEP_WALKING":
-            return bool(position == target)
         return payload.get("target_id") is None and _within_a_tile(position, target)
 
     @staticmethod

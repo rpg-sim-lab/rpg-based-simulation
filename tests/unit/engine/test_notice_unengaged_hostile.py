@@ -96,10 +96,3 @@ def test_a_held_move_is_woken_but_an_action_holder_and_an_engaged_pair_are_not()
 def test_a_held_avoid_step_is_a_decided_flight():
     held = _walker(task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": GOAL, "reason": "AVOID_HOSTILE"}))
     assert MCS.is_decided_flight(held) is True
-
-
-def test_a_keep_walking_move_ends_on_arrival_and_not_before():
-    arrived = _walker(task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": (10.0, 10.0), "reason": "KEEP_WALKING"}))
-    en_route = _walker(task=TaskComponent(work_kind="ENTITY_MOVE", payload={"target_position": GOAL, "reason": "KEEP_WALKING"}))
-    assert MCS.move_ends_here(arrived, {1: arrived}, context=clock()) is True
-    assert MCS.move_ends_here(en_route, {1: en_route}, context=clock()) is False

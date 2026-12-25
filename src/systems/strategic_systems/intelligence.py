@@ -526,7 +526,7 @@ class StrategicIntelligenceSystem:
             
             active_obj = staged_current_step(entity, strat_up, current_project_id)
             if walk_left_over(entity, active_obj, ent_upd):   # before the branch below: a held move's re-emitted target counts as a navigation update
-                ent_upd, has_nav_update = end_walk(entity, ent_upd), True
+                ent_upd, has_nav_update = end_walk(ent_upd), True
 
             mat_blockers = [b for b in active_blockers if b.kind == "material" and not b.resolved]
             if mat_blockers and not is_rest_here(active_obj):   # resting in place: a material blocker starts no walk
