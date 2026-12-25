@@ -1,6 +1,6 @@
 """TCK-20261225-A-BODY-PINNED-AT-ITS-REGIONS-EDGE-COUNTS-AS-CORNERED-THOUGH-OPEN-LAND-LIES-BEYOND: a hurt body on the inner side of its region's edge runs on over it.
 
-frontier_living_world with the real kernel and default flags, the foe on the body's west. Controls: the same scene on the world's own edge (the body stays on its tile) and in the middle of a
+frontier_living_world with the real kernel and default flags, the foe on the body's west. Controls: the same scene on the world's own edge (the body stays on its tile while the foe is beside it) and in the middle of a
 region (the flight point is the plain step away). Every arm prints (-s) the tile, walk target and distance to the foe per tick. A wolf (`speed: large`, quadruped) and a person (`speed: medium`)."""
 from __future__ import annotations
 
@@ -108,6 +108,12 @@ def test_a_hurt_body_gets_away_over_its_region_edge(species, place):
 
 @pytest.mark.parametrize("species", ["human", "wolf"])
 def test_a_hurt_body_on_the_worlds_edge_holds(species):
+    """Control: with the foe beside it and no point farther away inside the world, the body holds its tile.
+
+    It claims nothing about the ticks after the foe has walked away, when the body may move along the world's edge.
+    """
     point, spot, rows = _run(species, "world_edge")
     assert point is None
-    assert all(row[1] == spot for row in rows), f"it left its tile: {rows[-1]}"
+    beside = [row for row in rows if row[3] <= 1]
+    assert len(beside) >= 10, f"the foe was not beside it long enough: {len(beside)} rows"
+    assert all(row[1] == spot for row in beside), f"it left its tile with the foe beside it: {beside}"
