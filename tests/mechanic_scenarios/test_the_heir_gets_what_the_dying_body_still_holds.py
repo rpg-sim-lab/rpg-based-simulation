@@ -94,8 +94,11 @@ def test_the_heir_gets_what_is_left_after_the_trades_of_the_death_tick():
         assert not dead.entities[actor].lifecycle.active and alive.entities[actor].lifecycle.active, name
         assert _holds(dead.entities[heir]) == left[name], name
         assert _holds(dead.entities[actor]) == (0, {}), name
-    assert not dead.corpses  # a death of old age leaves no corpse today (TCK-20261130-AN-OLD-AGE-DEATH-LEAVES-COMBAT-ALIVE-TRUE)
+    assert sorted(c.original_entity_id for c in dead.corpses.values()) == sorted(actor for actor, _heir in pairs.values()), "one corpse per dead actor"
+    for corpse in dead.corpses.values():
+        assert corpse.gold == 0 and {s.item_id for s in corpse.items} <= {"raw_meat"}, "the heir took everything: the corpse holds meat only"
     eaten = Counter({"raw_meat": 1})
     for arm in (run.treatment, run.control):
         assert total_coin(arm.final_state) == total_coin(before)
-    assert _world_items(alive) == _world_items(dead) == _world_items(before) - eaten
+    body_meat_left = Counter({"raw_meat": sum(s.quantity for c in dead.corpses.values() for s in c.items)})  # new goods: the dead bodies' own meat
+    assert _world_items(alive) == _world_items(dead) - body_meat_left == _world_items(before) - eaten
