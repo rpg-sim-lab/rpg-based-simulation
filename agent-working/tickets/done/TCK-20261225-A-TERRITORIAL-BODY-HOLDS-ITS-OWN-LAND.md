@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND
-phase: open
+phase: done
 date: 2026-12-25
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 A territorial body holds its own land
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -54,7 +54,7 @@ Setting out to find new land (a later slice; here the home only moves to where t
 docs/plans/systemic_world/own_land_goal_design.md; docs/plans/systemic_world/cognition_milestone_design.md; docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261225-A-TERRITORIAL-BODY-HOLDS-ITS-OWN-LAND/plan.md (with the design-fit reply)
 
 ## Related Code Areas
 Named in plan.md, read on the tree of the day.
@@ -85,8 +85,49 @@ hearing of one call (ring 10 tiles against a band of 10 to 20), so the scenario 
 - Three checkpoint pins list the new field home_fed_tick: a new, approved field is listed, no assertion changes (rpg-planner pin decision, #1045 7580614369).
 
 ## Test Summary
+Short kit on ce79bae2c: mypy gate 0 new, import contracts 17 kept, architecture 406, unit 14900 (one completeness pin lowered after), 247 other named tests, scenes 625 and one
+control then rewritten, 202 tests in the integration files naming a changed module; code health rc 0. Rerun on c5dcdfc65 of the newborn scenes and the completeness test:
+23 passed. Full integration and slow tests are left to CI and the nightly run.
 
 ## Files Changed
+- data/content/living/own_land.yaml
+- data/content/strategy/activity_settings.yaml
+- docs/mechanics/04_strategic_cognition.md
+- registries/mechanisms.yaml
+- src/ai/goals/__init__.py
+- src/ai/goals/live_record_route.py
+- src/ai/goals/own_land_scorer.py
+- src/content/matrix.py
+- src/content/own_land_settings.py
+- src/content/profile_lookups.py
+- src/content/repository.py
+- src/content/schema.py
+- src/core/arrival.py
+- src/core/navigation_component.py
+- src/core/strategic.py
+- src/core/updates.py
+- src/domains/world_emergence/schema.py
+- src/engine/apply.py
+- src/engine/checkpoint_fields.py
+- src/engine/economy.py
+- src/engine/own_land.py
+- src/engine/patches.py
+- src/entities/archetype_factory.py
+- src/observability/run_ledger.py
+- src/systems/strategic_systems/intelligence.py
+- src/systems/world_systems/generator.py
+- src/world/motivation/pressure_resolver.py
+- tests/architecture/tuning_literal_allowlist.yaml
+- tests/mechanic_scenarios/test_a_newborn_answers_for_its_own.py
+- tests/mechanic_scenarios/test_a_territorial_body_holds_its_own_land.py
+- tests/mechanic_scenarios/test_a_territorial_body_moves_its_home.py
+- tests/unit/engine/test_checkpoint_fields.py
+- tests/unit/engine/test_checkpoint_group_fields.py
+- tests/unit/engine/test_own_land.py
+- tests/unit/entities/test_newborn_home.py
+- tests/unit/strategic/test_project_end_record.py
+- tests/unit/tools/test_mechanism_atlas_regenerate.py
+- tests/unit/tools/test_mechanism_registry_completeness_check.py
 
 ## Completion Summary
 A territorial body bids to walk its own land like any other goal, and its home moves to where it last ate when the land has not fed it for the days in data.
