@@ -51,10 +51,10 @@ New gameplay designed by rpg-designer on 2026-12-25. Owner: yes, #1093 806163794
 - [ ] Design-fit reply on the plan before code; sent to the lead.
 - [ ] The movement code names no health share and no state by name; it asks for the pace of the body's states.
 - [ ] A body enters the state once and leaves it once while it heals (no flipping), read from typed events.
-- [ ] Real kernel, open ground, at least two hunter and prey pairs, one of them a wolf and a small plant eater: a hurt quarry is caught by a healthy hunter; a healthy quarry is not (control).
-- [ ] A hurt hunter falls behind its prey.
-- [ ] A healthy body's journey takes the same ticks as before.
-- [ ] The 30 chases of q637 are run once more and the counts are in the PR body.
+- [ ] Real kernel, in the open far from any edge: prey at FULL health, awake, takes one blow, becomes injured, flees and is caught. Wolf and human, each on a small plant eater. Control: the state declared without a movement effect; the prey gets away.
+- [ ] An injured hunter falls behind a healthy quarry.
+- [ ] Health moving between 70% and 80% does not flip the state; at 80% it ends and the pace is normal.
+- [ ] A body never injured travels in exactly as many ticks as before.
 - [ ] The PR body says that hurt townspeople escape less often.
 
 ## Related Tickets
@@ -87,6 +87,15 @@ Declare the state in data, enter and leave it in one place, and let the step-tim
 Revert the PR that lands it.
 
 ## Implementation Notes
+- 2026-12-25, RULING (rpg-designer; replaces the health steps and the straight line of earlier today):
+  - The state is a status effect of kind "injured", one state with one pace. Entered below 70% health, left at 80% or above; pace 1.4 (a step takes 1.4 times as long). All provisional, in data. Not half: one wolf bite leaves a small plant eater at 55%, one human blow at 65% (by formula), and one blow then an escape is how 24 of 59 wolf hunts and 114 of 180 human hunts failed (24 daily runs, d1641d699).
+  - Movement asks what pace the body's states give; it never looks for the name or at health. With two slowing states the slowest counts; they do not multiply.
+  - One place decides entering and leaving: where a health change is committed (blows, healing, rest, level-up, a change of maximum health). A body that starts the world hurt enters it at the start.
+  - Held at most once; ended by its health rule only, never by an expiry tick.
+  - The places that read "frozen" and "stunned" by name stay as they are.
+  - Shown wherever a body's condition is shown.
+  - "Weak" (hunger, tiredness) is named for later and not built. Design-fit checks on paper that it could be added as data plus its own start rule, with no change to movement.
+  - If the catching test fails, the distance per tick goes to rpg-designer before a number changes.
 
 ## Test Summary
 
