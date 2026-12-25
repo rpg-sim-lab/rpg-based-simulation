@@ -8,7 +8,7 @@ from src.engine.interaction import InteractionSystem
 from src.engine.spatial_query import SpatialQueryService
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState
+    from src.core.state import AuthoritativeState, CorpseState, EntityState
 
 
 def held_on_tile(state: AuthoritativeState, entity: EntityState, pos: tuple[float, float]) -> Optional[int]:
@@ -40,7 +40,7 @@ def first_takeable(state: AuthoritativeState, entity: EntityState, pos: tuple[fl
     for item in SpatialQueryService.get_ground_items_at(state, pos):
         if takes(item.id):
             return item.id
-    mapped = SpatialQueryService.get_corpse_at(state, pos)
+    mapped: Optional[CorpseState] = SpatialQueryService.get_corpse_at(state, pos)
     if mapped is None:
         return None
     corpse = lootable_corpse(entity, state, mapped, takes=lambda c: takes(c.id))

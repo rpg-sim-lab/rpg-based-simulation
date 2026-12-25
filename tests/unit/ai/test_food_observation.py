@@ -63,8 +63,8 @@ MEAT = [ItemStack(RAW_MEAT_ITEM, 3)]
 
 def _fixture(name: str) -> tuple[AuthoritativeState, EntityState]:
     looter, person, wolf = _body(1, "human", "town_council"), _dead(_body(7, "human", "town_council")), _dead(_body(8, "wolf", "wolf_pack"))
-    node = ResourceNodeState(id=5, kind="berry_bush", position=TILE, yields_item="berries", remaining_charges=3, max_charges=3, required_ticks=2)
-    ground = GroundItemState(id=6, item_id="berries", quantity=1, position=TILE)
+    node = ResourceNodeState(id=5, kind="berry_bush", position=TILE, yields_item="wood", remaining_charges=3, max_charges=3, required_ticks=2)
+    ground = GroundItemState(id=6, item_id="wood", quantity=1, position=TILE)
     refused, taken = _corpse(1000001, 7, MEAT), _corpse(1000002, 8, MEAT)
     states = {
         "node wins": _state([looter, person], [refused], nodes=[node]),

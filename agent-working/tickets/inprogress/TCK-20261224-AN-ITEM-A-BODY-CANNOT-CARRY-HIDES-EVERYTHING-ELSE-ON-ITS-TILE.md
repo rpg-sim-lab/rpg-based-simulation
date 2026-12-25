@@ -78,9 +78,22 @@ One `can_take` test lifted from `InteractionSystem.enforce`, and one picker in s
 Revert the commit.
 
 ## Implementation Notes
+- `src/engine/tile_offer.py` (`first_takeable`) is the one picker; the router and `food_observation.loot_refusal` use it. `InteractionSystem.can_take` and `enforce` read one refusal (`_offered_items` + `InventoryService.can_add_items`); no second room rule.
+- Order: held target, node, ground items (dropped_tick, purse before items in a tick, id; all descending), corpses (the mapped one, then highest id).
+- A held target that is still on the tile and no longer takeable is still routed, so `enforce` resets the channel as before.
+- When nothing on the tile can be taken the body gets no target. It keeps its own goals: in a traced run a body stood 19 ticks and then walked off to another target; it is offered the tile again only if routed there again. Not measured further, no fix here.
+- The canonical ground-item record writes dropped_tick and source_entity_id for every item (own commit). No code rebuilds a ground item from a checkpoint (checkpoint.py only writes it), so the save/restore test rebuilds from the canonical data itself; no restore path added.
+- Only an unknown item id is counted on refusal (`INTERACTION_UNKNOWN_ITEM`, read by tests only); such an item is no longer picked, so that count falls. INTERACTION_RESET falls when a held target is kept.
+- Found, not changed: node ids and ground-item ids are separate counters and `enforce` resolves an id as a node first; `can_take` follows `enforce`.
 
 ## Test Summary
+- `tests/mechanic_scenarios/test_an_item_a_body_cannot_carry_hides_nothing_else.py`: human and wolf, older item / purse / corpse under an item that does not fit, control with room; 6 pass, all 6 fail without the change.
+- `tests/unit/engine/test_a_tile_offers_the_first_thing_a_body_can_take.py`: can_take against enforce, order, held target, nothing takeable, canonical record rebuild, sequential against concurrent hash.
+- `tests/unit/ai/test_food_observation.py`: fixture item `berries` (an unknown id, now never picked) changed to `wood`; expectations unchanged.
+- Four rows added to the true-map lookup allowlist for the moved reads; two stale digest-allowlist rows removed. No pinned hash value changed.
+- mypy against the baseline and `codebase.health check`: clean (report-only duplicate findings in untouched files).
 
 ## Files Changed
+src/engine/{tile_offer (new), interaction, spatial_query, carcass, pipeline_phases/interactions}.py; src/ai/goals/food_observation.py; src/core/models/world_records.py; docs/engine/known_limitations.md; tests above.
 
 ## Completion Summary

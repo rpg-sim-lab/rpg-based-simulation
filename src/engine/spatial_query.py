@@ -4,7 +4,7 @@ from typing import Any, List, Tuple, Optional, TYPE_CHECKING, Dict
 from src.core.region_resolution import resolve_region_among, world_extent
 
 if TYPE_CHECKING:
-    from src.core.state import AuthoritativeState, EntityState, ResourceNodeState, BuildingState, RegionState
+    from src.core.state import AuthoritativeState, EntityState, ResourceNodeState, BuildingState, RegionState, GroundItemState
 
 class SpatialQueryService:
     """
@@ -140,7 +140,7 @@ class SpatialQueryService:
         return items[0] if items else None
 
     @staticmethod
-    def get_ground_items_at(state: AuthoritativeState, pos: tuple[float, float]) -> Tuple[Any, ...]:
+    def get_ground_items_at(state: AuthoritativeState, pos: tuple[float, float]) -> Tuple[GroundItemState, ...]:
         """The ground items at a position in the order they are offered: newest drop first, within one tick the purse before the items, then the higher id."""
         mapping = SpatialQueryService._get_ground_item_map(state)
         return mapping.get(pos, ())
@@ -164,11 +164,11 @@ class SpatialQueryService:
         return mapping
 
     @staticmethod
-    def _get_ground_item_map(state: AuthoritativeState) -> Dict[tuple[float, float], Tuple[Any, ...]]:
+    def _get_ground_item_map(state: AuthoritativeState) -> Dict[tuple[float, float], Tuple[GroundItemState, ...]]:
         cache_key = "_ground_item_map_cache"
         mapping = getattr(state, cache_key, None)
         if mapping is None:
-            tiles: Dict[tuple[float, float], List[Any]] = {}
+            tiles: Dict[tuple[float, float], List[GroundItemState]] = {}
             for g in sorted(state.ground_items.values(), key=lambda g: (g.dropped_tick, g.quantity <= 0, g.id), reverse=True):
                 tiles.setdefault(g.position, []).append(g)
             mapping = {pos: tuple(items) for pos, items in tiles.items()}
