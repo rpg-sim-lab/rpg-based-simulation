@@ -18,7 +18,7 @@ The ticket (scope 6) says a reviewer "that has never returned FIT" may always an
 
 ## 2. What past design-fit runs returned
 
-Source: local reviewer transcripts on u24. 22 runs named the design-fit mode, leaving out the control runs of 12-25.
+Source: local reviewer transcripts on u24. 22 runs had a prompt naming the design-fit mode. The control runs of 12-25 did not and are not counted.
 
 | outcome | runs |
 |---|---|
@@ -40,7 +40,7 @@ Source: local reviewer transcripts on u24. 22 runs named the design-fit mode, le
 | route test on all changed files | 35 (14 by this alone, all from tests, perf, codebase or tool files) |
 | route test on `src/` files only | 2 (adds to the others) |
 | new module under `src/` (not `__init__.py`) | 39 |
-| new dataclass anywhere in `src/` | 24 (adds 1 to the first three below) |
+| new dataclass anywhere in `src/` | 24 (adds 1 PR to field row, mechanism and module together) |
 
 | rule set | PRs firing |
 |---|---|
