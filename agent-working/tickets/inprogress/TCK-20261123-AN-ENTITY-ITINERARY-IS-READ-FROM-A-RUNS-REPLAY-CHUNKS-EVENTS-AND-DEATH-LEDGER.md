@@ -112,6 +112,8 @@ A small standard-library reader over the review record.
 Revert the PR; nothing else reads it.
 
 ## Implementation Notes
+- 2026-12-25: reader written over the review record. Arrival and fight ends are derived (rules in tools/rpg_measure/README.md). `level` (added by #1359) is shown when present and prints UNKNOWN for older records.
+- 2026-12-25: deleted my pytest basetemp /data/vboxuser/item-census/bt417304 (2.3 GiB, a stopped tests/tools run; S11, asked by lead-planner).
 - 2026-12-24, rpg-planner-ubuntu (rpg-planner's decision): this ticket waits. It becomes the text timeline over the run review tool's recorder file (owner #1093 8028699356), and its chunk reader is dropped. No reader code was written.
 - 2026-12-24, read-only trace of missing replay ticks (rpg-implementer-ubuntu-2): replay chunks skip every tick the governor spends in SURVIVAL, and nothing counts it.
   - Coverage, counted as distinct ticks with a KERNEL/REFINED_UPDATE row over every chunk in each manifest (TICK_END gives the same gaps shifted by +1):

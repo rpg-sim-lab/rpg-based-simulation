@@ -131,3 +131,12 @@ def test_world_counts_and_the_real_record_is_left_unchanged(capsys):
     assert reader.main(["world", str(REAL), "--every", "40"]) == 0
     assert capsys.readouterr().out.splitlines()[0] == "t0-39: living 55 at t39, born 1, died 1 (COMBAT 1), fights begun 12"
     assert REAL.read_bytes() == before
+
+
+def test_level_is_unknown_where_the_record_has_none_and_a_change_is_a_moment():
+    old = reader.load(str(FIXTURES / "hole.jsonl"))
+    assert reader.heading(old, 14) == "human#14, level UNKNOWN"
+    assert {r["level"] for r in reader.route(old, 14, 0, 40)} == {reader.UNKNOWN}
+    record = reader.Record(header={}, kinds={7: "wolf"}, states={1: {7: {"level": 2}}, 2: {7: {"level": 3}}}, first_tick=1, last_tick=2)
+    assert reader.heading(record, 7) == "wolf#7, level 2"
+    assert "t2 level 2 -> 3" in reader.itinerary(record, 7, 0, 2)

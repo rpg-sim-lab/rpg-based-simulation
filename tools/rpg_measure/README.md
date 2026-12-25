@@ -140,4 +140,5 @@ What the reader derives, because the record does not carry it:
 - **Arrival**: the position equals the target. A target that changes or clears first gives no arrival line. Lodging is its own line.
 - **Fight**: hits of one unordered pair, ending at the last hit before 3 quiet ticks. The record has one hit row per victim a tick, credited to the first attacker, so a second attacker can be missing.
 - **Gaps**: "ticks A to B missing"; a fight cut by one is "unknown after tick N", and a change first seen after one is "by tN".
+- `level` is shown when the record carries it; a record written before it says UNKNOWN.
 - A route's `action` column is the record's `work_kind`. Places have no names in the record: `kind#id`.

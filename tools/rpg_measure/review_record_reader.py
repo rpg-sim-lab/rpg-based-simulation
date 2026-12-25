@@ -20,7 +20,7 @@ QUIET_TICKS_THAT_END_A_FIGHT = 3
 NOT_WHOLE = 3
 UNKNOWN = "UNKNOWN"
 ARRIVES = 2  # order within a tick; never read across a gap
-ROUTE_COLUMNS = ("tick", "x", "y", "target", "mode", "lodged_in", "goal", "action", "gold", "hp")
+ROUTE_COLUMNS = ("tick", "x", "y", "target", "mode", "lodged_in", "goal", "action", "gold", "hp", "level")
 LOSS_COUNTS = ("dropped", "errors", "write_failures", "flush_failures")
 
 Bodies = Dict[int, Dict[str, Any]]
@@ -209,6 +209,8 @@ def _changes(record: Record, before: Dict[str, Any], after: Dict[str, Any]) -> L
         out.append((4, "", f"mode {after.get('movement_mode', UNKNOWN)}"))
     if differs("goal"):
         out.append((5, "", f"goal {_goal(after.get('goal'), record)}"))
+    if differs("level"):
+        out.append((6, "", f"level {before.get('level', UNKNOWN)} -> {after.get('level', UNKNOWN)}"))
     if differs("gold"):
         out.append((6, "gold", f"gold {before.get('gold', UNKNOWN)} -> {after.get('gold', UNKNOWN)}"))
     return out
@@ -288,6 +290,12 @@ def _folded(found: List[Moment]) -> List[str]:
     return lines
 
 
+def heading(record: Record, body_id: int) -> str:
+    """The body's name and the level it was first recorded with; a record from before levels were written says UNKNOWN."""
+    first = next((record.states[t][body_id] for t in sorted(record.states) if body_id in record.states[t]), {})
+    return f"{record.name(body_id)}, level {first.get('level', UNKNOWN)}"
+
+
 def itinerary(record: Record, body_id: int, first: int, last: int) -> List[str]:
     found = [m for m in moments(record, body_id) if first <= m.tick <= last]
     lines: List[str] = []
@@ -308,7 +316,8 @@ def route(record: Record, body_id: int, first: int, last: int) -> List[Dict[str,
         goal = fields.get("goal", UNKNOWN)
         out.append({"tick": tick, "x": x, "y": y, "target": fields.get("target", UNKNOWN), "mode": fields.get("movement_mode", UNKNOWN),
                     "lodged_in": fields.get("lodged_in", UNKNOWN), "goal": goal if goal == UNKNOWN else _goal(goal, record),
-                    "action": fields.get("work_kind", UNKNOWN), "gold": fields.get("gold", UNKNOWN), "hp": fields.get("hp", UNKNOWN)})
+                    "action": fields.get("work_kind", UNKNOWN), "gold": fields.get("gold", UNKNOWN), "hp": fields.get("hp", UNKNOWN),
+                    "level": fields.get("level", UNKNOWN)})
     return out
 
 
@@ -363,7 +372,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.command == "world":
         print("\n".join(world(record, args.every)))
     elif args.command == "itinerary":
-        print(record.name(args.entity))
+        print(heading(record, args.entity))
         print("\n".join(itinerary(record, args.entity, args.first, args.last)))
     elif args.format == "jsonl":
         for row in route(record, args.entity, args.first, args.last):
