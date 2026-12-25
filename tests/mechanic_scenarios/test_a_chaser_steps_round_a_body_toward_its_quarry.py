@@ -110,7 +110,7 @@ def test_a_chaser_blocked_by_a_body_beside_its_quarry_reaches_and_strikes_it(kin
 
 @pytest.mark.parametrize("kind", KINDS.values(), ids=KINDS)
 def test_a_second_hostile_beside_the_free_tile_is_still_stepped_round(kind):
-    """One step from (20, 1), where the step toward the quarry is the body between. The control lacks only the second hostile."""
+    """The first step from (20, 1), where the way toward the quarry is the body between. The control lacks only the second hostile."""
     second = replace(kind.quarry, id=SECOND_HOSTILE, navigation=replace(kind.quarry.navigation, position=SECOND_AT))
 
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
@@ -118,7 +118,8 @@ def test_a_second_hostile_beside_the_free_tile_is_still_stepped_round(kind):
         assert _hostiles_at(state, BESIDE_QUARRY) == ([QUARRY, SECOND_HOSTILE] if arm == "treatment" else [QUARRY])
         return True
 
-    result = run_with_control(lambda: _world(kind, BLOCKED_AT), ticks=1, observe=_chaser_at, check_setup=check_setup,
+    result = run_with_control(lambda: _world(kind, BLOCKED_AT), ticks=TICKS, observe=_chaser_at, check_setup=check_setup,
+                              until=lambda s: _chaser_at(s) != BLOCKED_AT,
                               stage_treatment=lambda s: replace(s, entities={**s.entities, SECOND_HOSTILE: _stunned(second)}))
 
     assert result.treatment.observed == AWAY, "the other hostile is kept away from"
