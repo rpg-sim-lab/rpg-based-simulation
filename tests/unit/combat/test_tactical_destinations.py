@@ -247,6 +247,14 @@ def _ranged(me, home, radius):
 
 
 @pytest.mark.parametrize("faction", [Faction.HERO_GUILD, Faction.MONSTER_HORDE])
+def test_the_tile_search_passes_over_a_tile_whose_way_is_refused(faction):
+    me = _ranged(_entity(1, faction, pos=(20.0, 20.0)), (21.0, 20.0), 10)  # (19, 29), first in the ring, is outside the range
+    foe = _entity(2, Faction.MONSTER_HORDE if faction == Faction.HERO_GUILD else Faction.HERO_GUILD, pos=(20.0, 18.0))
+    state = replace(_state(me, foe, regions=(REGION, OTHER)), blocked_tiles={(20, 30)})
+    assert retreat_destination(state, me, [foe], NONE_PURPOSE) == (20.0, 29.0)
+
+
+@pytest.mark.parametrize("faction", [Faction.HERO_GUILD, Faction.MONSTER_HORDE])
 class TestFlightIsNotHeldByTheRegion:
     """TCK-20261225-A-BODY-PINNED-AT-ITS-REGIONS-EDGE-COUNTS-AS-CORNERED-THOUGH-OPEN-LAND-LIES-BEYOND."""
 

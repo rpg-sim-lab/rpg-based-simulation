@@ -94,6 +94,17 @@ class ApplyPlanBuilder:
     """
 
     @staticmethod
+    def _makes_body(state: AuthoritativeState, entity: Any, changes: Dict[str, Any]) -> bool:
+        """The one place that decides a corpse. It is made when a body stops being alive, except that a body about to be ruled dead by a passive cause (starvation) gets it on the tick
+        of the ruling, after its estate has gone to the heir. A corpse that exists is never written again."""
+        comb, life, was = changes.get("combat", entity.combat), changes.get("lifecycle", entity.lifecycle), entity.lifecycle
+        if comb.alive or 1000000 + entity.id in state.corpses:
+            return False
+        if entity.combat.alive:  # it falls this tick; a body not active is never ruled, so it does not wait
+            return not (was.active and was.passive_death_cause is None and life.passive_death_cause is not None and life.death_reason is None)
+        return was.passive_death_cause is not None and was.death_record is None and life.death_record is not None
+
+    @staticmethod
     def _body_of(e_id: int, position: tuple, inv: Any, tick: int, meat: Any = ()) -> tuple:
         """(body, emptied inventory) for an entity that died carrying `inv`. The body holds what the dead entity carried: it MOVES, so the dead
         record keeps nothing (EXCH-02: goods and coin exist once); the second item is the change to the dead record's inventory ({} when there was nothing to move)."""
@@ -393,8 +404,7 @@ class ApplyPlanBuilder:
             cols.add("entities")
             
             # Precompute death corpse creation
-            comb = changes.get("combat", entity.combat)
-            if entity.combat.alive and not comb.alive:
+            if ApplyPlanBuilder._makes_body(prior_state, entity, changes):
                 corpse, emptied = ApplyPlanBuilder._body_of(e_id, changes.get("navigation", entity.navigation).position,
                                                             changes.get("inventory", entity.inventory), tick, body_meat(entity))
                 plan.new_corpses.append(corpse)

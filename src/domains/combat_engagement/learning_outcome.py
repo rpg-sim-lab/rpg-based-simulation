@@ -17,11 +17,12 @@ independence requirement).
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 from src.core.combat_constants import NEAR_DEATH_HP_RATIO, TERMINAL_COMBAT_OUTCOME_KINDS
 from src.core.cognition import CognitionModel
 from src.core.state import EntityState
+from src.core.updates import EntityUpdate
 from src.domains.combat_engagement.learning import CombatLearning
 from src.domains.combat_engagement.memory_store import compute_salience, store_opponent_model
 from src.domains.combat_engagement.schema import OpponentModel
@@ -135,6 +136,33 @@ def apply_combat_learning(
     )
 
     return new_attacker_cognition, new_defender_cognition
+
+
+def with_fight_learning(
+    attacker: EntityState,
+    defender: EntityState,
+    updates: Dict[int, EntityUpdate],
+    tick: int,
+    context: object,
+) -> Dict[int, EntityUpdate]:
+    """
+    The updates of one resolved blow, plain or skill, with what each body learned about the other (Sec 13.5a: combat is a second
+    information source, better than passive observation). Neither side depends on the other having run first. The outcome read is the
+    blow on the defender's update.
+
+    Gated on ENABLE_COMBAT_ENGAGEMENT, the one switch of the whole feature, as the passive-observation writes of CombatEngagementPhase are.
+    """
+    flags = getattr(context, "feature_flags", None) or {}
+    if flags.get("ENABLE_COMBAT_ENGAGEMENT", "OFF") != "ON":
+        return updates
+    blow = updates[defender.id].combat
+    if blow is None:
+        return updates
+    cognition = dict(zip((attacker.id, defender.id), apply_combat_learning(attacker, defender, blow.outcome_kind, blow.damage_taken, tick)))
+    return {
+        body_id: update if cognition.get(body_id) is None else replace(update, cognition_bundle_set=cognition[body_id])
+        for body_id, update in updates.items()
+    }
 
 
 def apply_fled_learning(

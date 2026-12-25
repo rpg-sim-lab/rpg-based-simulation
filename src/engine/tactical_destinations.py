@@ -87,10 +87,10 @@ def _away_destination(
 
 
 def wander_destination(state: "AuthoritativeState", entity: "EntityState") -> Optional[Position]:
-    """A seeded, nearby point for a stalemate-breaking entity, clamped into the world, or None.
+    """A seeded point near a stalemate-breaking entity, clamped into the world.
 
-    None when the entity is off the world or the world declares no extent, or when the point is outside the entity's home range:
-    the caller holds position rather than inventing a destination.
+    Returns None when the world declares no extent, the entity is off the world, or the point is outside its home range; the caller then
+    holds position rather than inventing a destination.
     """
     here: Position = entity.navigation.position
     extent = world_extent(state)
@@ -104,9 +104,10 @@ def wander_destination(state: "AuthoritativeState", entity: "EntityState") -> Op
 
 
 def _nearest_open_tile(
-    state: "AuthoritativeState", point: Position, here: Position, threat_positions: list[Position]
+    state: "AuthoritativeState", point: Position, entity: "EntityState", threat_positions: list[Position]
 ) -> Optional[Position]:
-    """The nearest tile around ``point`` (ring by ring up to OPEN_TILE_SEARCH_RADIUS, ties by position) that can be stood on and is still farther from the nearest threat than ``here`` is."""
+    """The nearest tile around ``point`` (ring by ring up to OPEN_TILE_SEARCH_RADIUS, ties by position) that can be stood on, is still farther from the nearest threat than the entity is, and is an open way (`_way_is_open`)."""
+    here: Position = entity.navigation.position
     ox, oy = int(point[0]), int(point[1])
     nearest_now = min(_manhattan(here, p) for p in threat_positions)
     for radius in range(1, OPEN_TILE_SEARCH_RADIUS + 1):
@@ -117,7 +118,11 @@ def _nearest_open_tile(
             if max(abs(x - ox), abs(y - oy)) == radius
         )
         for tile in ring:
-            if static_obstruction((int(tile[0]), int(tile[1])), state) is None and min(_manhattan(tile, p) for p in threat_positions) > nearest_now + _EPSILON:
+            if (
+                static_obstruction((int(tile[0]), int(tile[1])), state) is None
+                and min(_manhattan(tile, p) for p in threat_positions) > nearest_now + _EPSILON
+                and _way_is_open(entity, tile, threat_positions)
+            ):
                 return tile
     return None
 
@@ -125,7 +130,7 @@ def _nearest_open_tile(
 def _away_flight(
     state: "AuthoritativeState", entity: "EntityState", threat_positions: list[Position], purpose: "TargetPurpose"
 ) -> Optional[Position]:
-    """The point away from the threats, inside the world: the full step, then half; a point that cannot be stood on gives way to the nearest open tile near it. Each point must be an
+    """The point away from the threats, inside the world: the full step, then half; a point that cannot be stood on gives way to the nearest open tile near it whose way is open. Each point must be an
     open way (`_way_is_open`) that `propose_target` accepts. It may be in any region or in none; what the land there holds is not weighed. None when the world declares no extent, the body
     is off the world, no point is farther from the threats (the edge of the world), or every one is refused."""
     extent = world_extent(state)
@@ -135,7 +140,7 @@ def _away_flight(
     for step in (RETREAT_STEP, RETREAT_STEP / 2.0):
         point = _away_destination(extent, here, threat_positions, step)
         if point is not None and static_obstruction((int(point[0]), int(point[1])), state) is not None:
-            point = _nearest_open_tile(state, point, here, threat_positions)
+            point = _nearest_open_tile(state, point, entity, threat_positions)
         if point is not None and _way_is_open(entity, point, threat_positions) and propose_target(entity, point, state.tick, purpose) is not None:
             return point
     return None

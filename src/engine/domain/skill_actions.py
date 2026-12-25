@@ -7,6 +7,7 @@ from src.core.updates import (
     EntityUpdate, NavigationUpdate, IdentityUpdate, 
     LifecycleUpdate, StaminaUpdate
 )
+from src.domains.combat_engagement.learning_outcome import with_fight_learning
 
 if TYPE_CHECKING:
     from src.core.state import EntityState
@@ -123,4 +124,4 @@ class SkillActions:
             equipment=combat_up.equipment_upd,
         )
         
-        return {entity.id: attacker_up, target.id: defender_up}
+        return with_fight_learning(entity, target, {entity.id: attacker_up, target.id: defender_up}, current_tick, context)
