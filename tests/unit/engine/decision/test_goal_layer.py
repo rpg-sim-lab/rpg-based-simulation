@@ -7,8 +7,14 @@ from dataclasses import replace
 
 import pytest
 
-from src.ai.goals.base import GoalScore
-from src.ai.goals.present_threat import nearest_worth_engaging, sights_a_fight, still_beats_keeping_away, still_worth_engaging
+from src.ai.goals.base import GoalRegistry, GoalScore
+from src.ai.goals.present_threat import (
+    Weighing,
+    nearest_worth_engaging,
+    sights_a_fight,
+    still_beats_keeping_away,
+    still_worth_engaging,
+)
 from src.ai.goals.scorers import CombatEngageScorer, CombatRetreatScorer
 from src.core.dirty import DirtySet
 from src.core.fight import FightOpponent, FightRecord
@@ -177,6 +183,39 @@ def test_the_close_and_both_combat_scorers_share_one_reading_in_a_pass(world, te
     reads = _counted_reads(monkeypatch)
     StrategicIntelligenceSystem.evaluate_strategic_intent(state, me, force=True)
     assert reads == [ME]
+
+
+@pytest.mark.parametrize("kind", [GoalKind.COMBAT_RETREAT, GoalKind.COMBAT_ENGAGE], ids=["a_retreat", "a_weighed_engagement"])
+def test_the_pass_that_keeps_a_fight_or_flight_open_hands_the_scorers_its_reading_alone(world, templates, monkeypatch, kind):
+    """``Weighing.scorer_args()``: the scorers take the close's danger reading after the state, never the whole ``Weighing`` (its policy is not theirs)."""
+    _listed(monkeypatch, *((FOE,) if kind is GoalKind.COMBAT_RETREAT else ()))
+    me, project, _ = _fighting(_bitten_by_foe(_me(templates)), FOE)
+    project = replace(project, kind=kind)
+    me = replace(me, strategic=replace(me.strategic, projects={project.id: project}))
+    me, foe = _at_war(me, fighter(templates, FOE, 11, band=0))
+    state = replace(scene(world, me, foe), tick=TURN)
+    assert close_entity_target_project(me, state, project) is None, "setup: the project stays open"
+    reads = _counted_reads(monkeypatch)
+    real, handed = GoalRegistry.get_all_scores, []
+
+    def seen(entity, at, *rest):
+        handed.append(rest)
+        return real(entity, at, *rest)
+
+    monkeypatch.setattr(GoalRegistry, "get_all_scores", seen)
+    StrategicIntelligenceSystem.evaluate_strategic_intent(state, me, force=True, policy=GovernorPolicy.from_mode(RuntimeMode.NORMAL))
+
+    assert handed == [(read_danger(me, state),)], "goal scoring runs in the same pass, on the one reading"
+    assert reads == [ME]
+
+
+def test_a_weighing_hands_the_scorers_the_reading_it_holds_or_nothing(world, templates, monkeypatch):
+    _listed(monkeypatch)
+    me = _me(templates)
+    reading = read_danger(me, scene(world, me))
+    policy = GovernorPolicy.from_mode(RuntimeMode.NORMAL)
+    assert Weighing().scorer_args() == () and Weighing(policy).scorer_args() == ()
+    assert Weighing(policy, reading).scorer_args() == (reading,)
 
 
 def test_the_work_queues_test_of_a_retreat_reads_danger_once(world, templates, monkeypatch):
