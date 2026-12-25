@@ -13,7 +13,7 @@ from src.core.species import species_of
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.behavior_consumers import get_catalog
 from src.engine.cadence import SystemCadence
-from src.engine.corpse_goods import decays_this_tick, corpse_remains
+from src.engine.corpse_goods import corpse_remains, decays_this_tick
 from src.engine.rise_trigger import rise_triggers_phase
 from src.entities.archetype_factory import ArchetypeEntityFactory
 from src.entities.contract_builder import resolved_archetype_to_contract

@@ -313,18 +313,13 @@ class ApplyPlanBuilder:
         plan.world_collection_changes["ground_items"] = new_ground_items
 
         # Corpses & Decay
-        new_corpses = dict(prior_state.corpses)
-        for c_id, corpse in list(new_corpses.items()):
-            if decays_this_tick(corpse, tick - 1):
-                new_corpses.pop(c_id, None)
-                cols.add("corpses")
-        if "corpses" in cols or update.corpses_remove or update.corpses_add_or_update:
+        new_corpses = {c_id: corpse for c_id, corpse in prior_state.corpses.items() if not decays_this_tick(corpse, tick - 1)}
+        if len(new_corpses) != len(prior_state.corpses) or update.corpses_remove or update.corpses_add_or_update:
             cols.add("corpses")
-            for c_id in update.corpses_remove:
-                new_corpses.pop(c_id, None)
-            for c in update.corpses_add_or_update:
-                if not decays_this_tick(c, tick - 1):  # a body a meal or a loot shrank on its decay tick still leaves on it
-                    new_corpses[c.id] = c
+        for c_id in update.corpses_remove:
+            new_corpses.pop(c_id, None)
+        # a body a meal or a loot shrank on its decay tick still leaves on it
+        new_corpses.update({c.id: c for c in update.corpses_add_or_update if not decays_this_tick(c, tick - 1)})
         plan.world_collection_changes["corpses"] = new_corpses
 
         # Home Storage

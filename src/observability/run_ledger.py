@@ -301,23 +301,32 @@ class RunLedger:
         return min(gained, cls._meat_on(corpse))
 
     @classmethod
+    def _book_gone_meat(cls, kind: str, held: float, left: float) -> None:
+        """A body that left: what it held and did not leave with was eaten on that tick."""
+        if held > left:
+            cls._meat["taken"] = cls._meat.get("taken", 0.0) + held - left
+        cls._meat[kind] = cls._meat.get(kind, 0.0) + left
+
+    @classmethod
     def _count_meat(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
         before, after = prior.corpses or {}, current.corpses or {}
-        looted_whole = cls._corpses_looted_whole(update)
-        shrunk = {c.id: c for c in getattr(update, "corpses_add_or_update", None) or ()}
         for cid, corpse in after.items():
             now = cls._meat_on(corpse)
             if cid not in before:
                 cls._meat["made"] = cls._meat.get("made", 0.0) + now
             else:
                 cls._meat["taken"] = cls._meat.get("taken", 0.0) + max(0.0, cls._meat_on(before[cid]) - now)
-        for cid, corpse in before.items():
-            if cid not in after:
-                looted = cid in looted_whole and cid not in shrunk
-                left = cls._meat_looted(prior, current, update, corpse) if looted else cls._meat_on(shrunk.get(cid, corpse))
-                cls._meat["taken"] = cls._meat.get("taken", 0.0) + max(0.0, cls._meat_on(corpse) - left)  # eaten on the tick the body left
-                kind = "looted" if looted else "vanished"
-                cls._meat[kind] = cls._meat.get(kind, 0.0) + left
+        cls._count_gone_meat(prior, current, update, [corpse for cid, corpse in before.items() if cid not in after])
+
+    @classmethod
+    def _count_gone_meat(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any, gone: list) -> None:
+        looted_whole = cls._corpses_looted_whole(update)
+        shrunk = {c.id: c for c in getattr(update, "corpses_add_or_update", None) or ()}  # eaten or part-looted on its decay tick, then gone
+        for corpse in gone:
+            if corpse.id in looted_whole and corpse.id not in shrunk:
+                cls._book_gone_meat("looted", cls._meat_on(corpse), cls._meat_looted(prior, current, update, corpse))
+            else:
+                cls._book_gone_meat("vanished", cls._meat_on(corpse), cls._meat_on(shrunk.get(corpse.id, corpse)))
 
     @classmethod
     def _count_attacks(cls, prior: AuthoritativeState, current: AuthoritativeState, update: Any) -> None:
