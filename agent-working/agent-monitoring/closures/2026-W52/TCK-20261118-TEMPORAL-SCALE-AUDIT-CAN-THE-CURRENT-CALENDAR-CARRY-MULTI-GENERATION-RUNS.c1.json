@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b94a7cf0bceafb00aceb2ebd91072c49f6b70514",
+  "close_ts": "2026-12-25T07:29:49Z",
+  "closure_id": "TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS",
+    "claude-TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS-1798183784194"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9": "rpg-implementer-2"
+  },
+  "session_ids": [
+    "7e0f8167-4314-411f-ab6e-e9a5b61a76a9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS",
+  "tier": "standard",
+  "writer": "hand"
+}

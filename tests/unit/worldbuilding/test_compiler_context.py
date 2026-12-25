@@ -35,7 +35,7 @@ def create_base_spec() -> dict:
             {"id": "horde", "count": 1, "role": "monster", "faction": "monsters", "spawn_region": "wilds"}
         ],
         "resources": [
-            {"id": "ore_node", "resource_type": "ore", "count": 5, "region": "wilds"}
+            {"id": "ore_node", "resource_type": "iron_ore", "count": 5, "region": "wilds"}
         ],
         "buildings": [
             {"id": "tavern", "type": "inn", "region": "town_square"}
@@ -111,7 +111,7 @@ def test_compiler_with_full_context():
     # 3. Register overridden resource profile
     context.register_resource("ore_node", ResolvedResourceProfile(
         required_ticks=25,
-        resource_type="ore"
+        resource_type="iron_ore"
     ))
 
     # 4. Register overridden faction economy
@@ -165,7 +165,7 @@ def test_compiler_partially_populated_context():
     # Override only resource and tavern building, leaving entities and factions as legacy fallbacks
     context.register_resource("ore_node", ResolvedResourceProfile(
         required_ticks=8,
-        resource_type="ore"
+        resource_type="iron_ore"
     ))
     context.register_building("tavern", ResolvedBuildingProfile(
         hp=999,
@@ -193,7 +193,7 @@ def test_compiler_hash_stability():
     context = CompileContext()
     context.register_resource("ore_node", ResolvedResourceProfile(
         required_ticks=15,
-        resource_type="ore"
+        resource_type="iron_ore"
     ))
 
     _, report1 = WorldCompiler.compile(spec, seed=99, context=context)

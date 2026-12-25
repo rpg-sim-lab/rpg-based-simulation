@@ -1,4 +1,4 @@
-"""Several part-full stacks of one item move whole or not at all: a looter or an heir with too little room is refused and the goods stay with their owner or their body, and the world
+"""Several part-full stacks of one item move without loss: a looter or an heir with too little room takes what fits, the rest stays with its body, and the world
 gains and loses no wood or coin (TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED; TOWN-012/013, EXCH-02).
 
 The goods are wood 7, 8 and 13 (28; a stack holds 20, so they need two slots) and 5 coin. In both scenes the treatment's bag has one free slot and the control's has room;
@@ -87,7 +87,7 @@ def _check_looter(state, arm: Arm) -> bool:
     return True
 
 
-def test_a_looter_with_one_free_slot_takes_none_of_three_part_full_stacks():
+def test_a_looter_with_one_free_slot_takes_one_stack_worth_of_three_part_full_stacks():
     run = run_with_control(_looter_scene, ticks=1, observe=lambda s: next(iter(s.entities)), stage_treatment=_with_looter_bag(False),
                            stage_control=_with_looter_bag(True), check_setup=_check_looter)
     looter = run.control.observed
@@ -97,10 +97,9 @@ def test_a_looter_with_one_free_slot_takes_none_of_three_part_full_stacks():
     for arm in (run.treatment, run.control):
         assert (_wood(arm.final_state), total_coin(arm.final_state)) == (_wood(arm.initial_state), total_coin(arm.initial_state))
 
-    refused = run.treatment.final_state
-    assert CORPSE in refused.corpses, "a refused loot leaves the corpse"
-    assert _goods(refused.corpses[CORPSE]) == ([("wood", 7), ("wood", 8), ("wood", 13)], COIN)
-    assert _goods(refused.entities[looter].inventory) == ([("iron_ore", 1)], 0)
+    part = run.treatment.final_state
+    assert _goods(part.entities[looter].inventory) == ([("iron_ore", 1), ("wood", 20)], COIN)
+    assert _goods(part.corpses[CORPSE]) == ([("wood", 8)], 0), "what the looter cannot take stays with the body"
 
 
 # ---- 2. a goblin heir ----
@@ -136,7 +135,7 @@ def _check_heir(state, arm: Arm) -> bool:
     return True
 
 
-def test_an_heir_with_one_free_slot_inherits_none_of_three_part_full_stacks():
+def test_an_heir_with_one_free_slot_inherits_the_coin_and_one_stack_of_three_part_full_stacks():
     run = run_with_control(_heir_scene, ticks=1, observe=_pair, stage_treatment=_with_heir_bag(False), stage_control=_with_heir_bag(True),
                            check_setup=_check_heir)
     dying, heir = run.control.observed
@@ -151,7 +150,7 @@ def test_an_heir_with_one_free_slot_inherits_none_of_three_part_full_stacks():
     assert not rich[dying].inventory.items and rich[dying].inventory.gold == 0
 
     left = run.treatment.final_state.entities
-    assert _goods(left[heir].inventory) == ([("iron_ore", 1)], 0)
+    assert _goods(left[heir].inventory) == ([("iron_ore", 1), ("wood", 20)], COIN)
     assert _goods(left[dying].inventory) == ([], 0)
-    assert _corpse_goods(run.treatment.final_state) == ([("wood", 7), ("wood", 8), ("wood", 13)], COIN), "what the heir cannot take stays with the body"
+    assert _corpse_goods(run.treatment.final_state) == ([("wood", 8)], 0), "what the heir cannot take stays with the body"
     assert _corpse_goods(run.control.final_state) == ([], 0)

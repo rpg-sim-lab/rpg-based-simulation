@@ -23,7 +23,7 @@ def _entity(eid: int = 1, pos: tuple = (0.0, 0.0), project_count: int = 0):
             projects[f"p{i}"] = ProjectState(id=f"p{i}", kind="harvesting", status=ProjectStatus.ACTIVE)
     return (
         V2EntityBuilder(eid)
-        .kind("hero")
+        .kind("human")
         .location(*pos)
         .strategic(projects=projects)
         .build()
@@ -69,6 +69,16 @@ class TestNoBuilding:
         )
         score = GuildNeedScorer().score(entity, state)
         assert score.utility == 0.0
+
+
+    def test_returns_zero_utility_when_the_only_town_hall_is_not_functional(self):
+        entity = _entity()
+        hall = BuildingState(id=20000, kind="town_hall", position=(50.0, 50.0), hp=0, max_hp=500, functional=False)
+        state = AuthoritativeState(
+            tick=1, seed=42, entities={1: entity}, buildings={20000: hall},
+            feature_flags={"ENABLE_GUILD_QUEST_GENERATION": "ON"},
+        )
+        assert GuildNeedScorer().score(entity, state).utility == 0.0
 
 
 class TestRealRaidMobNeverScoresGuild:

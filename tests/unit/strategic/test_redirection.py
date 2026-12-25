@@ -17,25 +17,12 @@ def _entity_with_items(entity_id: int, x: float, y: float):
     )
 
 
-def test_redirection_enforce_targets_nearest_town_tile_not_arbitrary_sort():
-    """StrategicRedirectionSystem.enforce()'s return-to-town fallback must pick the town tile
-    nearest to the requesting entity, not the globally-lowest-sorted tile across every town
-    region in the world (TCK-20260824-TOWN-CENTER-POINTER-FIX). An entity near (70, 70) with a
-    far cluster near (10, 10) and a near cluster near (70, 70) must be routed to the near
-    cluster -- the old sorted(list(town_tiles))[0] pick would send it to (10, 10) instead, since
-    (10, 10) sorts lowest regardless of entity position."""
+def test_redirection_enforce_sends_no_loaded_body_to_town():
+    """A body that carries goods and has no goal is written no walk (TCK-20261225-A-BODY-WITH-GOODS-AND-NO-GOAL-IS-WALKED-TO-THE-NEAREST-TOWN)."""
     entity = _entity_with_items(1, 70.0, 70.0)
-    town_tiles = {(10, 10), (70, 70)}
-    # tick=9, entity_id=1: default SystemCadence.strategic_intelligence=10, and should_run's
-    # stagger is (tick + entity_id) % cadence == 0 -> (9 + 1) % 10 == 0, so this entity's
-    # redirection pass actually runs on this tick.
-    state = AuthoritativeState(
-        tick=9, seed=1, entities={1: entity}, town_tiles=town_tiles, town_center=(0.0, 0.0)
-    )
+    # (9 + 1) % 10 == 0 under the default strategic_intelligence cadence, so the pass runs for this body on this tick.
+    state = AuthoritativeState(tick=9, seed=1, entities={1: entity}, town_tiles={(10, 10), (60, 60)}, town_center=(10.0, 10.0))
 
-    result = StrategicRedirectionSystem.enforce(state, StateUpdate())
+    update = StrategicRedirectionSystem.enforce(state, StateUpdate()).entity_updates.get(1)
 
-    nav = result.entity_updates[1].navigation
-    assert nav is not None and nav.target_set == (70.0, 70.0), (
-        f"expected nearest town tile (70.0, 70.0), got {nav.target_set if nav else None}"
-    )
+    assert update is None or (update.navigation is None and update.interaction is None), update

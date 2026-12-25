@@ -143,7 +143,7 @@ def test_the_lodger_indoors_hard_law_flags_a_lodged_entity_with_a_target_or_off_
 
 
 def test_a_walk_target_in_the_same_update_as_a_granted_claim_does_not_survive_the_grant_and_is_counted():
-    """The claim tick: another writer (the town-return fallback, the objective redirect) puts a walk target on the update that carries the claim. The subject is indoors from this tick, so the
+    """The claim tick: another writer (the objective redirect) puts a walk target on the update that carries the claim. The subject is indoors from this tick, so the
     grant drops the target, mode and path (target_clear, clear_path) and counts it as LODGER_TARGET_DROPPED."""
     from src.core.movement_modes import MovementMode
     from src.core.updates import NavigationUpdate, StateUpdate
@@ -219,7 +219,7 @@ def test_a_leaver_whose_step_is_refused_keeps_no_walk_target_so_it_is_never_lodg
 
 
 def _lodged_stayer_kernel(items=True):
-    """A hero lodged in the inn with a REST running, carrying an item (which makes the town-return fallback fire for anyone not lodged)."""
+    """A hero lodged in the inn with a REST running, carrying an item."""
     from src.core.state import InventoryComponent  # noqa: F401
     k = kernel([hero(1, REACH[0], action="REST")], beds=1)
     st = k._state
@@ -253,11 +253,15 @@ def test_the_claim_wins_the_merge_in_either_order_and_the_refused_step_is_counte
 
 
 def test_the_strategic_pass_writes_no_walk_target_for_a_lodged_stayer_but_does_for_the_same_subject_outdoors():
+    from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus
     from src.core.updates import StateUpdate
     from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
     k = _lodged_stayer_kernel()
     try:
         st = k._state
+        objective = ObjectiveState(id="o_walk", kind=ObjectiveKind.REACH_LOCATION, status=ObjectiveStatus.ACTIVE, target_position=(40.0, 40.0))
+        walk = ProjectState(id="p_walk", kind=ProjectKind.TRAVEL, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
+        object.__setattr__(st.entities[1], "strategic", replace(st.entities[1].strategic, projects={walk.id: walk}, current_project_id=walk.id))
         out = StrategicIntelligenceSystem.fused_strategic_pass(st, StateUpdate(entity_updates={}))
         upd = out.entity_updates.get(1)
         assert upd is None or upd.navigation is None or upd.navigation.target_set is None

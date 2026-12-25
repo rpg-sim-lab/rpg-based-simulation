@@ -9,6 +9,7 @@ from typing import Any, Dict, Iterator, List, Optional
 import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
+from src.core.state import InventoryComponent
 from src.content.repository import CatalogRepository
 from src.core import need_lines
 from src.core.builder import V2EntityBuilder
@@ -21,6 +22,7 @@ from src.core.strategic import ObjectiveKind, ObjectiveState, ProjectState
 from src.core.updates import EntityUpdate, RejectionEvent, StateUpdate
 from src.engine import behavior_consumers
 from src.engine.carcass import RAW_MEAT_ITEM
+from src.observability.tick_facts import loot_food
 from src.observability import cause_record
 from src.observability.cause_record import CauseRecord, CauseSettings, load_cause_settings
 from src.observability.run_ledger import RunLedger
@@ -211,7 +213,8 @@ def test_a_body_with_no_taboo_on_the_corpse_gives_no_loot_row(tmp_path):
 def test_an_accepted_corpse_transfer_is_a_loot_row_with_the_food_taken(tmp_path):
     body, dead = _body(1), _dead(_body(7, "wolf", "wolf_pack"))
     before = _corpse(items=[ItemStack(RAW_MEAT_ITEM, 3), ItemStack("iron_ore", 1)])
-    out = _Run(tmp_path).tick(_state(10, [body, dead], [before]), _state(11, [body, dead]), _results(1, _ate("CORPSE", CORPSE_ID))).close()
+    holds = replace(body, inventory=InventoryComponent(items=[ItemStack(RAW_MEAT_ITEM, 3), ItemStack("iron_ore", 1)]))
+    out = _Run(tmp_path).tick(_state(10, [body, dead], [before]), _state(11, [holds, dead]), _results(1, _ate("CORPSE", CORPSE_ID))).close()
     (row,) = out.of("loot")
     assert row["food"] == [{"item": RAW_MEAT_ITEM, "quantity": 3}] and row["dead_eid"] == 7 and row["species"] == "wolf"
 
@@ -336,12 +339,30 @@ def test_a_corpse_refused_whole_is_the_refusal_even_when_another_corpse_there_is
     assert row["target"] == f"CORPSE:{CORPSE_ID}" and row["reason"] == "food_taboo" and row["units"] == 3
 
 
-def test_a_loot_row_credits_only_what_the_rule_gives_this_body_not_what_left_the_corpse(tmp_path):
+def test_a_loot_row_credits_only_what_the_looter_bag_gained_not_all_that_left_the_corpse(tmp_path):
     body, dead = _body(1), _dead(_body(7, "wolf", "wolf_pack"))
     before = _corpse(items=[ItemStack(RAW_MEAT_ITEM, 3)])
-    taken_by_another = _corpse(items=[])  # a second taker emptied it in the same tick
-    out = _Run(tmp_path).tick(_state(10, [body, dead], [before]), _state(11, [body, dead], [taken_by_another]), _results(1, _ate("CORPSE", CORPSE_ID))).close()
-    assert out.of("loot")[0]["food"] == [{"item": RAW_MEAT_ITEM, "quantity": 3}]
+    emptied = _corpse(items=[])  # an eater took the other two units in the same tick
+    holds = replace(body, inventory=InventoryComponent(items=[ItemStack(RAW_MEAT_ITEM, 1)]))
+    out = _Run(tmp_path).tick(_state(10, [body, dead], [before]), _state(11, [holds, dead], [emptied]), _results(1, _ate("CORPSE", CORPSE_ID))).close()
+    assert out.of("loot")[0]["food"] == [{"item": RAW_MEAT_ITEM, "quantity": 1}]
+
+
+@pytest.mark.parametrize("name, first_gets, second_gets, meat_left", [
+    ("the first takes all", 3, 0, 0),
+    ("they share", 2, 1, 0),
+    ("an eater had one unit and the rest is split", 1, 1, 0),
+    ("one takes a part and some stays", 1, 0, 2),
+])
+def test_the_food_in_the_loot_rows_of_one_corpse_adds_up_to_no_more_than_left_it(name, first_gets, second_gets, meat_left):
+    corpse = _corpse(items=[ItemStack(RAW_MEAT_ITEM, 3)])
+    after = {corpse.id: _corpse(items=[ItemStack(RAW_MEAT_ITEM, meat_left)])} if meat_left else {}
+    bags = {1: [ItemStack(RAW_MEAT_ITEM, first_gets)], 2: [ItemStack(RAW_MEAT_ITEM, second_gets)]}
+    update = StateUpdate(entity_updates={i: EntityUpdate(entity_id=i, intent_results=[_ate("CORPSE", corpse.id)]) for i in bags})
+
+    rows = loot_food(update, {corpse.id: corpse}, after, {i: [] for i in bags}, bags)
+
+    assert [sum(part["quantity"] for part in rows[(i, corpse.id)]) for i in bags] == [first_gets, second_gets], name
 
 
 def test_a_close_that_fails_to_write_never_raises_and_leaves_a_file_the_reader_refuses(tmp_path, monkeypatch):

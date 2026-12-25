@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "d789349277ac8ffb41e8a69c3900be67716a161f",
+  "close_ts": "2026-12-21T02:48:27Z",
+  "closure_id": "TCK-20261216-THE-SIMQ-DRIFT-JOB-REPORTS-NEW-BAND-REDS-BY-TEST-ID-WHERE-A-SEAT-READS-THEM#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261216-THE-SIMQ-DRIFT-JOB-REPORTS-NEW-BAND-REDS-BY-TEST-ID-WHERE-A-SEAT-READS-THEM",
+    "claude-TCK-20261216-THE-SIMQ-DRIFT-JOB-REPORTS-NEW-BAND-REDS-BY-TEST-ID-WHERE-A-SEAT-READS-THEM-1797821306121"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "6499604d-339a-4e1f-b444-acd4493f2b14": "testing-planner"
+  },
+  "session_ids": [
+    "6499604d-339a-4e1f-b444-acd4493f2b14"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261216-THE-SIMQ-DRIFT-JOB-REPORTS-NEW-BAND-REDS-BY-TEST-ID-WHERE-A-SEAT-READS-THEM",
+  "tier": "standard",
+  "writer": "hand"
+}

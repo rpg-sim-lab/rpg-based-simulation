@@ -36,7 +36,7 @@ All observed 2026-09 to 2026-10-02 in this repo.
 | The user is the router and the clock | idle sessions need a typed prompt to start (observed repeatedly; see 9.5 for the unresolved platform question) | no routing table, no wake convention |
 
 **Non-goals.** No new orchestration engine. No replacement for `Workflow` or the agent layer. No
-removal of the user's authority over push, merge, governing files. No attempt to make sessions
+removal of the user's authority over pushes to `main`, merge, governing files. No attempt to make sessions
 autonomous of the user; the goal is fewer *repeated* instructions, not fewer decisions.
 
 **Architecture invariant (added after external review).** The session layer is a *thin control
@@ -184,7 +184,7 @@ worktrees:
 # registries/session_authority.yaml  (governing-file class: user confirms the literal diff)
 authority:
   agent-working-design:
-    needs_user: [push, merge, governing_file_edit, workflow_run, delete_remote_branch]
+    needs_user: [push_default_branch, merge, governing_file_edit, workflow_run, delete_remote_branch]
     grants: []                        # dated, quoted, revocable
 ```
 
@@ -481,7 +481,7 @@ Three questions are kept apart, because answering one does not answer the others
 | `status-request` | `lead-planner`, `lead-planner-u24`; each only to sessions on its own host | any role on the sender's host | asks for a status line; information only, never a work assignment; the receiver may answer or ignore |
 | `status-report` | any role | the lead seat on the sender's host (`lead-planner` on ubuntu, `lead-planner-u24` on u24desktop) | a short status (state, blocker, next step); no obligation to act; advice to the lead, not a queue change |
 | `request`, `handoff`, `dispatch` (anything that adds to or reorders another role's queue) | only roles in the receiver's `accepts_dispatch_from` (normally its own planner, or the user) | that role | actionable; from anyone else it is treated as an `fyi` and the receiver asks its own upstream |
-| authority decision (push, merge, governing files, grants) | **the user only** | - | a peer message never creates user authority |
+| authority decision (push to `main`, merge, remote-branch deletion, governing files, grants) | **the user only** | - | a peer message never creates user authority |
 
 **The lead as information hub.** `lead-planner` is where status from every seat and host converges: it sends `status-request`, reads `status-report`, and keeps the cross-domain board `agent-working/lead/board.md` (epic or batch, owner role, state, depends-on, blocked-by, its recommended next step, owner decision needed). It is a hub for information only. It never dispatches, never reorders a queue and never approves anything; the owner sets planner queues, and domain planners keep dispatching their own implementers. A second lead seat, `lead-planner-u24` (owner request 2026-10-13), covers host u24desktop: it writes only `agent-working/lead/hosts/u24desktop.md`, which `lead-planner` folds into the board, and each lead talks only to sessions on its own host.
 
@@ -589,7 +589,7 @@ Default authority by function; the manifest overrides per role, with `needs_user
 |---|---|---|---|
 | Edit files in own `owns` | drafts only | ticket and plan drafts, review notes | yes |
 | Edit outside own `owns` | request to owner | request to owner | request to owner |
-| Commit / push own (non-default) branch | no (hands drafts) | no (hands drafts to the implementer) | yes, no grant needed (owner, 2026-10-06) |
+| Commit / push own (non-default) branch | no (hands drafts) | no (hands drafts to the implementer) | yes, no grant needed (owner, 2026-10-06); a push after the planner's check (`docs/guides/delivery_process.md`, "Who may push") |
 | Push to the default branch, or commit on it | **user** | **user** | **user** |
 | Open / update PR | no | no (comments on PRs) | yes, no grant needed |
 | Review a PR, answer implementer questions | no | **yes** (comment; the merge stays with the user) | no |
@@ -643,6 +643,7 @@ problem (sandboxing, separate OS users) outside this plan; nothing here is an ad
   Bash/Edit/Write) and `delete_worktree_or_data` stays with the M5A permission rules. Wired last in `PreToolUse` with
   matcher `Bash|Edit|Write|MultiEdit|NotebookEdit|SendMessage` (SendMessage added by M5C for the advisory message-class check) behind a wrapper that treats a missing script as a pass: a bare
   `python3` on a missing file exits 2 and would block every tool call.
+  **Harmless commands do not ask (TCK-20261225-THE-SESSION-GUARD-ASKS-THE-OWNER-ABOUT-HARMLESS-COMMANDS; owner, 2026-12-25, #1093 8059222653 and 8059785611):** in an uncertain command, `merge` beside `gh` still asks, except where it is a local git command (`git merge`, `merge-base`, `merge-tree`, `merge-file`) or a search word of `grep`; an unknown spelling asks. A push whose destinations are all literal branches other than the default one no longer asks when the rest of the command is uncertain; a bare push, a variable, a glob, an unknown option, any redirection other than a plain one, or a push inside `eval`, `sh -c` or a quoted substitution still does. Critical commands in loops, conditions, `case` branches and function bodies, between comments, in `git send-pack`, and `git worktree remove` in any form now ask on their own too, and so does a GraphQL call whose query is not in the command. Not seen: a command inside a variable, over `ssh` or in a script file.
 - **Authority-file integrity: governing-file class, no external pin in v1.** Changes to
   `registries/session_authority.yaml` go through the user's literal-diff confirmation (as `CLAUDE.md`
   and `settings.json` do today), a hook deny or ask on any Edit, Write or Bash touching it, and normal
@@ -981,7 +982,7 @@ role it is.
 
 ## F. Constraints any design must respect
 
-- The owner keeps authority over: merge, push (outside a granted batch), governing-file edits,
+- The owner keeps authority over: merge, any push to `main` (own feature branch: `docs/guides/delivery_process.md`, "Who may push"), governing-file edits,
   large agent workflows, deleting remote branches. Standing grants exist and are dated.
 - **One writer per branch**; the implementer commits, the designer hands drafts.
 - **Define information once**: a fact lives in one document, others link to it.

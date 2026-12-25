@@ -1,0 +1,3 @@
+[
+  {"sha": "aeb9c3249", "pr": 1345, "counts": ["hits"], "note": "#1345 changed how hits are reported (a heal on the tick of a hit no longer hides it)"}
+]

@@ -9,12 +9,12 @@ F1 = 0 when none is left (the S2b-ii close)."""
 import ast
 from pathlib import Path
 
-HELPERS = {"nearest_building", "nearest_resource_node", "get_nodes_near", "nearest_town_tile", "nearest_sale", "nearest_work", "nearest_inn", "nearest_serving"}
+HELPERS = {"nearest_building", "nearest_resource_node", "get_nodes_near", "nearest_sale", "nearest_work", "nearest_inn", "nearest_serving"}
 ATTRS = {"buildings", "resource_nodes", "corpses", "town_center", "town_tiles"}
 REASONS = ("WORLD_BUILD", "ARRIVAL_OR_ACTION", "CHOSEN_TARGET", "WORLD_SIM", "OFFLINE_TOOL", "INFRA", "OBSERVER", "KNOWN_PLACE_MODULE", "TELLER_REGION")
 S2B_II = "S2B_II: TCK-20261210-SLEEP-GUILD-AND-ADVENTURE-TARGETS-COME-FROM-KNOWN-PLACES"
 
-# (file, enclosing function, name) -> reason. Every entry carries one of REASONS or S2B_II (the 15 sites S2b-ii removes: F1 = their count).
+# (file, enclosing function, name) -> reason. Every entry carries one of REASONS or S2B_II (the sites S2b-ii removes: F1 = their count).
 ALLOWLIST = {
     ('src/actions/harvest.py', 'HarvestAction.start_harvest', 'resource_nodes'): 'ARRIVAL_OR_ACTION',
     ('src/actions/loot.py', 'LootAction.start_loot', 'corpses'): 'ARRIVAL_OR_ACTION',
@@ -70,6 +70,7 @@ ALLOWLIST = {
     ('src/domains/world_emergence/quest_grammar.py', 'check_resource_availability', 'resource_nodes'): 'WORLD_SIM',
     ('src/engine/apply.py', 'ApplyPath.apply_generation', 'town_center'): 'INFRA',
     ('src/engine/apply.py', 'ApplyPath.apply_generation', 'town_tiles'): 'INFRA',
+    ('src/engine/apply_plan.py', 'ApplyPlanBuilder._makes_body', 'corpses'): 'INFRA',
     ('src/engine/apply_plan.py', 'ApplyPlanBuilder.build_plan', 'buildings'): 'INFRA',
     ('src/engine/apply_plan.py', 'ApplyPlanBuilder.build_plan', 'corpses'): 'INFRA',
     ('src/engine/apply_plan.py', 'ApplyPlanBuilder.build_plan', 'resource_nodes'): 'INFRA',
@@ -173,7 +174,7 @@ ALLOWLIST = {
     ('src/observability/cause_record.py', 'CauseRecord._ate_by', 'buildings'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._ate_by', 'resource_nodes'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._corpse_source', 'corpses'): 'OBSERVER',
-    ('src/observability/cause_record.py', 'CauseRecord._loot', 'corpses'): 'OBSERVER',
+    ('src/observability/cause_record.py', 'CauseRecord._loot_food', 'corpses'): 'OBSERVER',
     ('src/observability/cause_record.py', 'CauseRecord._loot_refusals', 'corpses'): 'OBSERVER',
     ('src/observability/sleep_ledger.py', 'SleepLedger._lodging', 'buildings'): 'OBSERVER',
     ('src/observability/starvation_record.py', '_attempted_way', 'resource_nodes'): 'OBSERVER',
@@ -183,12 +184,6 @@ ALLOWLIST = {
     ('src/perf/scenarios.py', 'build_mixed_state', 'resource_nodes'): 'WORLD_BUILD',
     ('src/replay/fingerprint.py', 'StateFingerprinter.get_fingerprint', 'resource_nodes'): 'INFRA',
     ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem._evaluate_strategic_intent', 'buildings'): 'CHOSEN_TARGET',
-    ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'nearest_town_tile'): S2B_II,
-    ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'town_center'): S2B_II,
-    ('src/systems/strategic_systems/intelligence.py', 'StrategicIntelligenceSystem.fused_strategic_pass', 'town_tiles'): S2B_II,
-    ('src/systems/strategic_systems/redirection.py', 'StrategicRedirectionSystem.enforce', 'nearest_town_tile'): S2B_II,
-    ('src/systems/strategic_systems/redirection.py', 'StrategicRedirectionSystem.enforce', 'town_center'): S2B_II,
-    ('src/systems/strategic_systems/redirection.py', 'StrategicRedirectionSystem.enforce', 'town_tiles'): S2B_II,
     ('src/systems/world_systems/harvesting.py', 'HarvestSystem.update', 'resource_nodes'): 'WORLD_SIM',
     ('src/systems/world_systems/navigation.py', 'FlowFieldService.get_flow_direction', 'town_center'): 'CHOSEN_TARGET',
     ('src/systems/world_systems/navigation.py', 'NavigationSystem.get_next_step', 'town_center'): 'CHOSEN_TARGET',
@@ -274,4 +269,4 @@ def test_every_reason_is_in_the_closed_set_and_the_follow_up_count_is_printed(ca
     remaining = sorted(k for k, r in ALLOWLIST.items() if r == S2B_II)
     print(f"F1 = {len(remaining)} (sites S2b-ii removes)")
     assert all(isinstance(k, tuple) and len(k) == 3 for k in ALLOWLIST)
-    assert len(remaining) == 15, "F1 must equal the number of sites the S2b-ii ticket removes (15 at S2b-i's close, 14 since recover stopped reading the town centre, 15 again since GuildJoinScorer reads the nearest hall of its guild like GuildNeedScorer, item 8 JOIN); it falls to 0 when S2b-ii closes"
+    assert len(remaining) == 9, "F1 must equal the number of sites the S2b-ii ticket removes (15 at S2b-i's close, 14 since recover stopped reading the town centre, 15 again since GuildJoinScorer reads the nearest hall of its guild like GuildNeedScorer, item 8 JOIN, 9 since the walk of a goal-less carrier to the nearest town tile was removed with its six lookups); it falls to 0 when S2b-ii closes"

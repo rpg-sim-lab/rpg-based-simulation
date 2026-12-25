@@ -84,7 +84,7 @@ All sub-specs are validated by Pydantic at construction time. `InvalidWorldSpecE
 0. Reject a spec whose `PopulationSpec.spawn_region`, `ResourceNodeSpec.region`, or `BuildingSpec.region` names a region the spec does not define (see **Region reference check** below)
 1. Create empty `AuthoritativeState`
 2. Instantiate `RegionState` objects from `TopologySpec` and `List[RegionSpec]`
-2a. Derive `town_center` as the centroid of the first `RegionSpec` with `type == "town"` encountered in `spec.regions` order; left at the `AuthoritativeState` default `(0.0, 0.0)` if no town-type region exists.
+2a. Derive `town_center` as the centroid of the first `RegionSpec` with `type == "town"` encountered in `spec.regions` order; `None` (the world has no town) if no town-type region exists.
 3. Spawn entities from `PopulationSpec` using `V2EntityBuilder` (or archetype-native if `context` provided)
 4. Instantiate `BuildingState` objects from `List[BuildingSpec]`
 5. Instantiate `ResourceNodeState` objects from `List[ResourceNodeSpec]`
