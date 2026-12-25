@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: systems
 authority: P1
 audience: agent
 ticket_id: TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX
-phase: open
+phase: done
 date: 2026-12-15
 tags: [economy, simulation-quality]
 ---
@@ -15,7 +15,7 @@ tags: [economy, simulation-quality]
 Contract completions fell when #1133 merged, and the held-pursuit fix brings them only partly back: trace which bodies' contracts stop completing on the urban seed-42 and frontier keys
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -99,7 +99,24 @@ Trace only; nothing to revert unless a later fix is scoped.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+DECISION-RECORDED
+
+## Disposition Rationale
+Its trace was to precede the one re-anchor, which is closed and since replaced (PR #1230, commit cfef502b2); counts alone are tuning. The completion gap was never attributed.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261215-CONTRACT-COMPLETIONS-STAY-BELOW-PRE-1133-AFTER-THE-HELD-PURSUIT-FIX: close, retired
+```
