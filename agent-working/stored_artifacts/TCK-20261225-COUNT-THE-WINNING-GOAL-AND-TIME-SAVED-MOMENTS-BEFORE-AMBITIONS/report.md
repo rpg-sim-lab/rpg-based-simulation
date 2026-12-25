@@ -30,7 +30,7 @@ Base `316a69d823a7027fa1674d1e14fb9d87f4161376` (main before scored brain PR 2),
 | harvesting, guild, recover, reach_location | 8.5 | 6.8 |
 | adventure route | 0.2 | 0.5 |
 
-Retreat wins 0.3% in the crowded world and never in the other. No goal that reads as an ambition wins more than the adventure route.
+Retreat wins 0.3% in the crowded world and never in the other.
 
 ## Weak best candidates
 Per kind, the share of passes and of bodies under 25 and under 50 is in the tables. No pass in either world had no candidate at all.
