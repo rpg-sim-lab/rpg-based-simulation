@@ -33,7 +33,7 @@ Filters (reach, home range) go in `reachable`, before the nearest is chosen, so 
 |---|---|---|---|
 | sleep | `known_building_of_kind(.., "inn", reachable=bed reach and home range)`; coin and payment as now | rest where it stands [1] | end the project, way closed [9] |
 | recover | the same selection, shared with sleep | rest where it stands; nothing under threat [1] | as sleep |
-| adventure, inn | `known_building_of_kind(.., "inn")` | its own tile; none under threat [1, 3] | as sleep |
+| adventure, inn | the same selection as sleep (30-tile reach, case 3) | its own tile; none under threat [1] | as sleep |
 | guild join | `known_building_of_kind(.., guild_id)` | no goal [4] | end the project, way closed |
 | guild visit | `known_building_of_kind(.., "town_hall", reachable=serves the body, from the sign)` | no goal [4] | as guild join |
 | adventure, town centre | the answer to "which town" [5] | no goal [6] | as guild join |
@@ -43,9 +43,27 @@ Filters (reach, home range) go in `reachable`, before the nearest is chosen, so 
 
 **Which town.** No record of a town or its centre exists. The nearest thing is a remembered building standing in a settlement (`_settlement_place`, `is_settlement` in `opening_steps`), or a home. Which of these "the town" means is case 5; the four rows share the one answer.
 
-**Arrival.** Memory already forgets a place the body sees is gone (`gone_places`, `forget`). The project is not ended: the body idles on the empty tile (what releases it later was not traced). Fatigue and hunger projects already end with `ProjectEnd.WAY_CLOSED`; the guild and inn projects reuse that.
+**Arrival.** Memory already forgets a place the body sees is gone (`gone_places`, `forget`). The project is not ended. A project on a building that stands but refuses ends with `ProjectEnd.WAY_CLOSED` (fatigue at the door, `building_arrival`); one on a building that is gone does not reach that code.
 
-**A free bed** is read today from afar (`admits_at` -> `has_free_bed`, live occupancy). Not an allow-list row. Choosing by memory means the full inn is found at the door, where the fatigue project already ends; remembering it as refused (the field exists, `refused_tick`) is case 2.
+**What releases a body from the empty tile today (read on PR 2's tree, not run).** Nothing on arrival: `pursue_objective` finds no building id and returns a bare idle update, and the only arrival resolution in the strategic pass is for `detour`. The fatigue, recover, guild and adventure projects have no completion that applies: fatigue completes only when rested, and an idle body gets no rest; the rejection backoff counts rejected intents and idle emits none. It leaves only when another goal replaces the project by beating it through interruption resistance. `repoint_rest_here_to_bed` runs one way, rest-here to bed, not back.
+
+So PR A and B add one branch in `tactical_objective`, beside the seek-work one: arrived, the objective names a building id that is no longer there, and the project is one of fatigue, recover, guild, guild join or adventure -> end it, way closed.
+
+**Tactical and a removed but unseen building.** `_resolve_target_position` takes the position of `state.buildings[id]` when the id is live, which is the true position, not the remembered one (they differ only for a hand-made record; buildings do not move). When the id is absent it falls back to the objective's `target_position`, so the scorer must set that from the remembered place: then the body walks to where it remembers the inn, sees the tile empty, forgets it, and the branch above ends the project.
+
+**A free bed** is read today from afar (`admits_at` -> `has_free_bed`, live occupancy). Not an allow-list row. Choosing by memory means the full inn is found at the door, where the fatigue project already ends; the inn is then marked refused (the existing `refused_tick` and recheck window).
+
+## Assumed answers (rpg-planner's proposals, with rpg-designer)
+
+| case | assumed |
+|---|---|
+| 1, 4: knows none | today's answer |
+| 2, 7: full or hostile place | refused for the usual recheck window |
+| 3: inn reach | one shared inn selection with the 30-tile limit, adventure recover included |
+| 9: place gone | end the project at once |
+| 8: told | not in this work |
+
+Cases 5 and 6 are open. **No code is planned for PR C until they are answered**; its rows are listed above only.
 
 No new durable record or field. So no design-fit review unless you want one for the new reader.
 
@@ -65,6 +83,8 @@ The test that counts the allow-list rows moves with each.
 
 Each goal: knows the place -> walks to it; does not know it -> does not walk to it; a remembered place that no longer stands -> walks there, sees it gone, forgets it, project ends.
 
+- Removed but unseen inn: the body walks to the remembered tile, sees it empty, forgets it, and the project ends on that tick or the next; control: the same inn standing.
+- A full inn and a hostile hall are not chosen again inside the recheck window.
 - Kinds: beds and halls serve coin keepers only, so the two kinds are two people kinds; an animal case only checks that nothing changed. Town and retreat: a human and a wolf.
 - "Told a wrong place" has no mechanism today (nothing writes a known place from a report), so the test seeds the record. The record must name a building id that is absent: for an existing id `tactical` resolves the true position, a remaining true read.
 - A and C: the hunger rows (the inn is a food place), gate-world digest moves named before the job.
@@ -72,17 +92,9 @@ Each goal: knows the place -> walks to it; does not know it -> does not walk to 
 
 Docs per PR: Bible chapter 04, the content of the allow-list test; ledger at the milestone.
 
-## Cases for rpg-designer
+## Cases as sent to rpg-designer
 
-1. A hurt or tired body knows no inn: rest where it stands (today), or search for one, and how urgently, and in the dark? (A search for a building does not exist; the only search is hunger's.)
-2. The inn it walks to is full: remember it as refused for a while?
-3. Recover stops at 30 tiles; adventure recover takes an inn at any distance. Keep the difference?
-4. Knows no guild hall or town hall: no goal (today), or look, or ask someone?
-5. What is "the town" to a body: a remembered settlement building (nearest, or its home settlement), its home, or nothing? Animals included?
-6. Knows no town: retreat to home, to a known building, or only the tactical flight; and what of "ask for information"?
-7. A town hall held by a hostile faction: may a body still walk there to join or be given work?
-8. May a place ever be learned by being told?
-9. A project whose place turns out gone: end it at once (proposed), or keep looking nearby?
+1. A hurt or tired body knows no inn: rest where it stands, or search? 2. Full inn: refused for a while? 3. One reach for both inn goals? 4. Knows no hall: nothing, look, or ask? 5. What is "the town" to a body, animals included? 6. Knows no town: where does retreat go, and ask-for-information? 7. A hostile-held town hall? 8. May a place be learned by being told? 9. A place gone: end at once?
 
 ## Not checked
 
