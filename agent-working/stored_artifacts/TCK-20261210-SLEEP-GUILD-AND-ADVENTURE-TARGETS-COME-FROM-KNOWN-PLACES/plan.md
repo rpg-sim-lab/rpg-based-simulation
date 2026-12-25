@@ -108,3 +108,28 @@ A free bed is no longer read from afar: it is found at the door. Docs per PR: Bi
 ## Not checked
 
 PR #1365's diff; retreat, tactical, observability and perf tests; whether tactical flight walks to the retreat project's position; compiled tile positions; digest moves and cost.
+
+## Re-checked against 19770e06f
+
+Source read only; nothing run. "PR 1" here is PR A.
+
+**Unchanged since the plan's base (251828a49):** `engine/known_places.py`, `core/cognition.py`, `building_arrival.py`, `service_admission.py`, `lodging.py`, `sleep_debt.py`, `checkpoint_fields.py`, `perception_settings`. So `refused_tick` and its readers (`_write_if_due`, `with_refusals`, `_open_to_try`, `canonical_dict`, the `checkpoint_fields` row), `arrival_refusals`, `building_sign`, `_nearest_known_building`, `no_bed_for` and `admits_at` are as planned. `known_building_of_kind`, `PlaceRefusal` and `refusals` do not exist yet (new).
+
+**Moved (#1394 and others):**
+- `scorers.py`: `TownScorer`, the engage scorers and `CombatRetreatScorer` changed (retreat now bids `flee_bid`; PR C). `SleepScorer`, `RecoverScorer`, `_bed_is_a_way`, `ResolveBlockerScorer` still read the true map as planned. The allow-list still has 9 `S2B_II` rows, three of them PR A's.
+- `tactical_objective.py`: adds `arrived_meal` (hunger only). `_reach_location_step`, `_fatigue_arrival_waits` and `pursue_objective` still dispatch a building arrival as before. The arrival now runs in the "carry on" step, after the scored comparison, so a flight or strike can win the tick first.
+
+**bed_reach:** read in src only by `_bed_is_a_way`; also by `test_sleep_pull_nearest_open_way`, `test_recover_goes_only_to_a_bed_in_reach` and named in Bible chapter 04. PR A moves it to data and updates the chapter.
+
+**Recover project at an inn (traced):** `_reach_location_step` calls `building_arrival_update`, which handles only `hunger` and `fatigue`; for `recover` it returns a bare idle update. `rest_in_place_update` acts on `fatigue` only. So a recover project walks to the inn and idles: no REST, no bed claim, no door verdict. Consequence: the only BED refusal writer is the fatigue arrival; recover only reads it. For rpg-planner: keep that behaviour in PR A (assumed), or file it.
+
+**Place-gone rule:** nothing on arrival releases the body today (still true). `obj.target` is a bare int and `_resolve_target_position` returns no class for an absent id, so "names a building" cannot be read from the objective alone. No src path removes a resource node, so "id in neither `buildings` nor `resource_nodes`" means a building in a live run. For rpg-planner: accept that test, and confirm the branch ships in PR A (its test is an inn).
+
+**Measured case (a wolf, about 580 ticks, ticks 336-916; own-land tree, `out_probe1`, `out_probe2`, `out_hungry1`):**
+- The trace alternates `harvesting` node 10026 with `resolve_blocker`; `resolve_blocker` itself holds about 360 of those ticks.
+- `infer_blockers` files `blocker_node_<id>` (material, subject `resource`) after any harvest INTERACT that did not fail for capacity. Nothing can match that subject and the quiet spell covers only congestion and service blockers, so it never ends. A congestion blocker alternates with it.
+- `ResolveBlockerScorer` bids a flat 80 and, with no lead for `resource`, targets `state.town_center`. The project times out and is suppressed 100, 200, 400 ticks, so it comes back.
+- The case was reported as a known node that no longer exists. The node ids suggest 10026 is one spawned at tick 1 (compiled ids below 10020 are what the scene removes), and `blocker_node_10026` needs an INTERACT on a node that resolved. Inferred, not checked. Why the wolf does not walk towards (25, 25) is not checked.
+- PR A and PR B do not end it. PR C does for a body no town serves (a wolf): the `blocker` row replaces the `town_center` fallback, so no goal is made. A coin keeper that knows a town still walks there. The unmatched blocker stays (TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH).
+
+**PR A can start:** yes, with the shape-only commit first. The two points for rpg-planner above touch only the later commits.
