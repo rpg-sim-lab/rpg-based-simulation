@@ -47,6 +47,20 @@ change nothing else. File no new balance ticket for them.
 - Tick time is wall time minus the metric module's own time, divided by ticks. It includes compile and imports, and runner speed varies.
 - Repeated moves do not look at kiting or guarding. Pursuit, intercept and bracketing are measured to the target body, other moves to their target position.
 
+## New game logic
+
+So that a merged change with no effect does not look like one that works, the report counts per world, summed over its seeds, beside the reference
+batch. None of these raises an alarm.
+
+| Count | Read from | What a 0 means |
+|---|---|---|
+| level-ups | the recorder's `level_up` count, taken before any event is dropped | no body gained a level |
+| inheritances, accepted and rejected | the run ledger's transfer tally, kind INHERIT | no estate moved: no body with an heir died holding coin or goods |
+| acts after death: blows, meals, loot, moves | blows and moves from the replay, meals and loot from the cause record | expected; no body did anything in a tick after the one it died in |
+
+Acts in the tick of death itself are never counted: no record holds the order inside a tick. `not measured` means the data was missing or not
+whole (the reason is listed under the table) and is never a 0.
+
 ## Merged changes and watch lines
 
 The report lists every merge since the reference batch that touches `src/`, `data/` or `config/`. A PR body may hold lines such as these (one per

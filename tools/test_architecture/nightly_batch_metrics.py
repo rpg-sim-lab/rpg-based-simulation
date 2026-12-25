@@ -33,6 +33,7 @@ from src.observability.run_ledger import LEDGER_LIVE_EVENT, LEDGER_TALLY_EVENT
 from tools.rpg_measure import cause_record_reader
 from tools.test_architecture import (
     cause_tally,
+    nightly_batch_logic,
     nightly_batch_repeat,
     nightly_batch_state,
 )
@@ -166,6 +167,15 @@ def hard_rules(run_artifacts: Any) -> Dict[str, Any]:
     return {rule: {"count": count, "examples": examples[:RULE_EXAMPLES]} for rule, (count, examples) in found.items()}
 
 
+def inheritances(run_artifacts: Any) -> Dict[str, Any]:
+    """Accepted and rejected INHERIT transfers from the run ledger's tally, or ``{not_read}`` without it."""
+    try:
+        ledger, _ = _channel(_read_events(run_artifacts), LEDGER_LIVE_EVENT, LEDGER_TALLY_EVENT, "run ledger")
+        return nightly_batch_logic.inheritances(ledger["transfers"])
+    except (GateDataMissingError, OSError, KeyError, TypeError, ValueError) as exc:
+        return {"not_read": f"{type(exc).__name__}: {exc}"}
+
+
 def state_digests(state: Any) -> Dict[str, str]:
     try:
         return nightly_batch_state.field_digests(state)
@@ -186,6 +196,8 @@ def compute(run_artifacts: Any) -> List[Dict[str, Any]]:
     cell["hard_rules"] = hard_rules(run_artifacts)
     cell["repeated_moves"] = nightly_batch_repeat.repeated_moves(run_artifacts)
     cell["ticks"] = run_artifacts.ticks
+    cell["inheritances"] = inheritances(run_artifacts)
+    cell["dead_acts"] = nightly_batch_logic.dead_acts(record, Path(run_artifacts.run_dir), run_artifacts.ticks, run_artifacts.state)
     stats = getattr(run_artifacts, "event_stats", None)
     if stats:  # without them the cell has no "events" and every watch line reads "not read" for it
         cell["events"] = dict(sorted(stats["by_type"].items()))

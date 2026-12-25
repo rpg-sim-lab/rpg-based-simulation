@@ -180,6 +180,8 @@ If the tripwire reports a change that is legitimate, follow the baseline calibra
 
 ## 9. TCK-20260824/TCK-20260828 Re-Baseline (Worked Example)
 
+Deleted 2026-12-25 (owner #1093 8052442722, point 2): the `*_grade_stability` tests named below no longer exist; the SimQ nightly covers the same runs. The dated results stay.
+
 Concrete worked example of §6's "hardcoded test baseline that this session's own legitimate change caused to drift" row: `TCK-20260824-TOWN-CENTER-POINTER-FIX` made entities correctly navigate to the real compiled town location (previously they never reached a real town — they navigated to `(0,0)` or two hardcoded fake waypoints). This genuinely, correctly increases combat/hazard exposure for several corpus worlds, tripping `tests/unit/worldassembly/test_corpus_diversity.py`'s hardcoded population-stability and grade-stability floors — the pre-fix "passing" state of those floors was itself an artifact of the pointer bug, not evidence of genuine balance.
 
 `TCK-20260828-CORPUS-DIVERSITY-TOWN-CENTER-BASELINE-REFRESH` re-verified all 13 tests the fix's own Test-gate disclosed as failing, using real Kernel-driven runs (not guessed values), and found the "all 13 are floor drift" assumption held for only 3 of them:
@@ -210,6 +212,8 @@ A second, directly analogous worked example to §9, this time for `tests/simulat
 ---
 
 ## 11. TCK-20260830-URBAN-POLITICAL-SOCIAL-1000T-FLOOR-DRIFT-REBASELINE Re-Baseline (Worked Example)
+
+Deleted 2026-12-25 (owner #1093 8052442722, point 2): the `*_grade_stability` tests named below no longer exist; the SimQ nightly covers the same runs. The dated results stay.
 
 A follow-up worked example to §9: `test_urban_political_seed42_1000t_social_grade_stability`, the one test §9's own `TCK-20260829-SIMQ-PERSISTENCE-BACKPRESSURE-PERF-INVESTIGATION` fix unblocked but left with a disclosed, unresolved `mean_score=36.8373` vs. `anchor_score=15.45` SOCIAL drift, has now been separately re-baselined. Two more tickets landed between that measurement and this one — `TCK-20260830-COOPERATION-OFFER-RETRY-COOLDOWN-MISSING` and `TCK-20260830-COOPERATION-OFFER-CONCURRENT-DUPLICATE-BURST` — both directly gating `contract_expired_offer`/`contract_offer_created` volume (SOCIAL's two highest-frequency scored event types here, `src/simulation_quality/scorers/social.py`). A fresh 9-trial (3-batch), evidence-backed re-measurement on top of both fixes found SOCIAL had moved further and — notably — tightened dramatically in trial-to-trial variance (~40%→~10% `event_count` spread), consistent with bounding a previously-unbounded re-offer loop and deduping a duplicate-creation burst. New anchor: `{"grade": "S", "score": 35.1038, "abs_floor": 2.5387}`, derived and verified per §9's own established 2-batch-combined-plus-verification-batch methodology (see `test_corpus_diversity.py`'s own updated docstring for the full derivation). This is a second concrete instance of §9's "Lesson": a disclosed, deferred drift measured before a related fix landed must be re-measured fresh, not assumed still accurate.
 
