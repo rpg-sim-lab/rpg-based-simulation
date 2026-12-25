@@ -76,7 +76,7 @@ Revert the PR. No data and no stored state change.
 ## Test Summary
 - q619 (head 54737a545): all green except the world-edge control for the wolf. The control was then restated: a hold is claimed only while the foe is beside the body.
 - q623 (on 57cc2d437): rows a3 goblin-42 and small_plant_eater-44 on PR 2 are green with this change's `tactical_destinations.py` overlaid on PR 2 and red without it. #1365's a3 goblin-42 is red with and without it: a second cause, not claimed here. Edge scenario 6 of 6. Head tests 76 passed.
-- q623 two-threat count step: PENDING.
+- q623 two-threat count step: PENDING. The step's run of `tests/mechanic_scenarios` (not slow) has since finished: 15 failed, 475 passed, 5 xfailed, 1 xpassed. The failures are not compared with a run without the change, so they are neither attributed to it nor cleared; the holds are not yet counted.
 - Rows added after q623 (equally near threats, wander at the world's corner) and the main merge are unrun until CI.
 - The region-edge scenario was not itself run on the old code; that it fails there is by reading. The red-without evidence is the two q623 rows above.
 - Not run: `@slow`, SimQ re-measure (ruled out of this change).
