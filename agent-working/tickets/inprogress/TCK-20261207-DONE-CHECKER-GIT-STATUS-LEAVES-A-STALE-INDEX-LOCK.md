@@ -15,7 +15,7 @@ tags: [delivery, process-improvement]
 done_checker's git status stops leaving a stale index.lock when it times out
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 hotfix
@@ -25,6 +25,12 @@ bug
 
 ## Priority
 P2
+
+## Route
+R1
+
+## Estimate
+files 8; src 0; layers 1
 
 ## Request Summary
 Finding from rpg-planner (2026-12-07). The lead asked that a ticket exist. Lane B's worktree git dir `.git/worktrees/three-view-review/` held a 0-byte `index.lock`. Its mtime was 15:17:39 +07, one second after the closure step's .out and during `done_checker_static.py`'s run, whose .out ends at 15:18:06. No git process held it. It blocked `git add`, and removing it needed the owner's yes (#1045 7476519434). Suspected cause (inspected, not reproduced): `done_checker_static.py` about l.618-628 runs `git status --porcelain` with `timeout=10`. `git status` takes `index.lock` to refresh the index, and `subprocess.run`'s timeout kills git mid-refresh, leaving the lock behind. The worktree is on a large repo with a slow disk.
