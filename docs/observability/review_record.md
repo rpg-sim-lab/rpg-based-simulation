@@ -15,7 +15,7 @@ Replay chunks cannot feed it: the kernel emits nothing while the governor is in 
 
 ## Switch, file and settings
 
-- Off by default. On when `OBS_REVIEW_RECORD` (or the `SIM_` or `RPG_` prefixed name) is `1`, `on` or `true`, or with `--review-record` on the `cli` and `serve` commands (the flag sets that value for the process, so each reset of the live server writes its own file).
+- Off by default. On when `OBS_REVIEW_RECORD` (or the `SIM_` or `RPG_` prefixed name) is `1`, `on` or `true`, or with `--review-record` on the `cli` and `serve` commands (the flag sets that value while the command runs and then puts the old value back; each reset of the live server writes its own file).
 - The file is `data/runs/<run_id>/review_record.jsonl` (`RunArtifactRepository.resolve_path(run_id, "review_record")`), in the run folder the kernel uses in every observability mode. It is deleted with the run folder.
 - With `--replay` the file is in the replayed run's folder. A run id whose folder already holds a record gets `review_record_2.jsonl` (then `_3`, ...); nothing is overwritten.
 - One record per kernel: two kernels in one process write two files. It closes at kernel shutdown, or at the size cap.
