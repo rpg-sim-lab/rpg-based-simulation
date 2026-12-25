@@ -1,0 +1,23 @@
+/platform-json-probe restarts=0 oom_killed=false status=running
+/platform-grafana-1 restarts=0 oom_killed=false status=running
+/platform-prometheus-1 restarts=0 oom_killed=false status=running
+/platform-alloy-1 restarts=0 oom_killed=false status=running
+/platform-backend-1 restarts=0 oom_killed=false status=running
+/platform-ai_worker-1 restarts=0 oom_killed=false status=running
+/platform-docker-socket-proxy-1 restarts=0 oom_killed=false status=running
+/platform-redis-1 restarts=0 oom_killed=false status=running
+/platform-node-exporter-1 restarts=0 oom_killed=false status=running
+/platform-loki-1 restarts=0 oom_killed=false status=running
+/platform-tempo-1 restarts=0 oom_killed=false status=running
+/platform-redis-exporter-1 restarts=0 oom_killed=false status=running
+/platform-ntfy-1 restarts=0 oom_killed=false status=running
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        49G   37G   11G  79% /
+/dev/sdb1        99G   74G   20G  79% /data
+DRIVER    VOLUME NAME
+local     platform_grafana_data
+local     platform_loki_data
+local     platform_ntfy_data
+local     platform_prometheus_data
+local     platform_redis_data
+local     platform_tempo_data

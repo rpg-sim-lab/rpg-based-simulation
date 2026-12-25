@@ -174,7 +174,7 @@ The world automatically replenishes consumed resources and removes corpses after
 *   **Chests**: Once looted, chests enter a long cooldown before they can be searched again.
 
 ### Decay Laws
-*   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed; the coin and items left on the body stay on the ground where it lay (ch. 03 section 4).
+*   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed; the coin and items left on the body stay on the ground where it lay (ch. 03 section 4), except its meat and the resources of the body itself, which leave the world with it (ch. 03 sections 3.2 and 3.3).
 *   **Ground Items**: Items on the ground do not decay. They stay until somebody takes them, because goods never vanish without a declared sink (EXCH-02, RES-02).
 
 ### Derived Scarcity Ratio (Consumer-Facing)

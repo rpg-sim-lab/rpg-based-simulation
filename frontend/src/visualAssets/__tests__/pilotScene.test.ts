@@ -46,7 +46,7 @@ describe('copies of the Live Map constants equal the originals', () => {
   })
 
   it('building colours and letters, read from the Live Map source without importing it', () => {
-    const source = readFileSync(path.join(process.cwd(), 'src', 'hooks', 'useCanvas.ts'), 'utf8')
+    const source = readFileSync(path.join(process.cwd(), 'src', 'lib', 'scene', 'draw.ts'), 'utf8')
     for (const [type, color] of Object.entries(BUILDING_COLORS_COPY)) expect(source, type).toContain(`${type}: '${color}'`)
     for (const [type, letter] of Object.entries(BUILDING_LABELS_COPY)) expect(source, type).toContain(`${type}: '${letter}'`)
   })

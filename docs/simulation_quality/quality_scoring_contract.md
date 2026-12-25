@@ -1285,9 +1285,9 @@ PROGRESSION need clearer scope separation, and whether the simulation's other la
 regions, factions, world) each need their own progression/lifecycle signal. Both were checked
 against the same §7.1-vs-§7.2 test.
 
-**Boundary clarified — COMBAT vs. PROGRESSION.** COMBAT (§5, lines 642-678) already correctly
+**Boundary clarified — COMBAT vs. PROGRESSION.** COMBAT (§5) already correctly
 scores resolution mechanics only: damage, tactical-modifier variety (`tactical_variety`),
-durability, wounds. PROGRESSION (§5, lines 771-810) scores XP/level/skill/trait events, but only as
+durability, wounds. PROGRESSION (§5) scores XP/level/skill/trait events, but only as
 isolated per-event deltas — it has no signal for whether an entity's overall **capability** (level +
 equipped-gear quality + gold + unlocked skills, combined) is trending upward across its lifetime,
 which is the fuller "growing richer/stronger" sense of progression. **Ruling: COMBAT stays
@@ -1297,16 +1297,16 @@ new pillar or for COMBAT to absorb build/capability concerns.
 
 **Layer-lifecycle trajectory gap — entity and faction layers, not region/world.** WORLD already has
 a real trajectory-*coherence* rule, not just an event-density check: `trauma_hazard_broken`
-("regional trauma monotonically increasing with no hazard_level effect", line 942) catches a
+("regional trauma monotonically increasing with no hazard_level effect", §5 WORLD DYNAMICS) catches a
 degenerate trend over a window, the same pattern a "is this layer's lifecycle healthy" check would
 need. Re-checking each layer against that bar:
 
 | Layer | Existing trajectory-coherence rule? | Verdict |
 |---|---|---|
 | Entity | None — PROGRESSION has threshold/plateau checks (`all_level_1`, `progression_frozen`, `xp_plateau`) but nothing synthesizing level+gear+wealth+skills into one capability trend, or checking life-arc coherence (e.g. surviving 500+ ticks with zero growth, or reaching a late Hero generation without meaningful prior growth) | **Real gap** |
-| Region | `trauma_hazard_broken` (WORLD, line 942) | Covered |
-| Faction | None — FACTION (§5, lines 681-718) has threshold checks (`faction_monopoly`, `all_factions_neutral`, `tension_oscillation`) but nothing catching a faction's territory/influence staying flat across a run despite ongoing `military_conflict_resolved`/`diplomatic_transition` events | **Real gap** |
-| World | `world_static`, `trauma_accumulation_broken`, `ecology_broken` (WORLD, lines 940-945) | Covered |
+| Region | `trauma_hazard_broken` (§5 WORLD DYNAMICS) | Covered |
+| Faction | None — FACTION (§5) has threshold checks (`faction_monopoly`, `all_factions_neutral`, `tension_oscillation`) but nothing catching a faction's territory/influence staying flat across a run despite ongoing `military_conflict_resolved`/`diplomatic_transition` events | **Real gap** |
+| World | `world_static`, `trauma_accumulation_broken`, `ecology_broken` (§5 WORLD DYNAMICS) | Covered |
 
 Applying §7.1 vs §7.2: both gaps are new scoring rules on an existing pillar's existing usage
 question, not new usage questions requiring their own pillar. **Conclusion: no new top-level
@@ -1606,17 +1606,17 @@ verification trail (test commands run, live code reads performed).
 ### Functional
 
 - [x] All 10 pillars produce ScoreRecord entries when their event_types are emitted — `tests/simulation_quality/test_scenario_coverage.py` (36 tests spanning all 10 scorers, all passing) + 10 per-scorer unit test files (`tests/simulation_quality/test_{agency,cognition,combat,economy,faction,information,narrative,progression,social,world_dynamics}_scorer.py`)
-- [x] Health grades assigned for all 10 pillars in `QualityReport` — `src/simulation_quality/quality_hub.py:109-111` (`QualityHub` builds one `PillarAccumulator` per `PillarId`, all 10) + `src/simulation_quality/quality_report.py:98-113` (`QualityReportBuilder.build` assigns a grade per accumulator passed in) + `tests/simulation_quality/test_report.py::test_overall_score_weighted_average` (iterates `for pillar in PillarId`)
-- [x] `quality_scores.jsonl` written to `data/runs/{run_id}/` during every run — `src/simulation_quality/persistence.py:17-24` (`QualityPersistence.__init__` opens the file) + `tests/simulation_quality/test_persistence.py::test_write_appends_jsonl_line`
-- [x] `quality_report.json` written at run end with correct schema — `src/simulation_quality/persistence.py:46-54` (`write_report`, atomic tmp+rename) + `src/engine/kernel.py:964-972` (`Kernel.shutdown()` calls `write_report` at run end) + `tests/simulation_quality/test_persistence.py::test_write_report_creates_json_file`
+- [x] Health grades assigned for all 10 pillars in `QualityReport` — `src/simulation_quality/quality_hub.py` (`QualityHub` builds one `PillarAccumulator` per `PillarId`, all 10) + `src/simulation_quality/quality_report.py` (`QualityReportBuilder.build` assigns a grade per accumulator passed in) + `tests/simulation_quality/test_report.py::test_overall_score_weighted_average` (iterates `for pillar in PillarId`)
+- [x] `quality_scores.jsonl` written to `data/runs/{run_id}/` during every run — `src/simulation_quality/persistence.py` (`QualityPersistence.__init__` opens the file) + `tests/simulation_quality/test_persistence.py::test_write_appends_jsonl_line`
+- [x] `quality_report.json` written at run end with correct schema — `src/simulation_quality/persistence.py` (`write_report`, atomic tmp+rename) + `src/engine/kernel.py` (`Kernel.shutdown()` calls `write_report` at run end) + `tests/simulation_quality/test_persistence.py::test_write_report_creates_json_file`
 - [x] REST endpoints respond with correct data for live and post-run queries — `src/simulation_quality/api/routes.py` (5 `@router.get` endpoints) + `tests/simulation_quality/test_api_routes.py` (14 tests, all passing)
 - [x] All 22 scenarios in §6 are covered by at least one unit test — `tests/simulation_quality/test_scenario_coverage.py` (36 tests passing, covering SQ-01 through SQ-23; §6 now has 23 registered scenarios, a superset of the "22" this item was authored against — all current entries are covered)
 
 ### Performance
 
 - [x] Simulation tick timing is not measurably affected by quality scoring (< 1% overhead) — `src/observability/event_recorder.py::EventRecorder.record` (enqueues only, no scorer call on the tick thread) + `src/observability/queue.py::QueueDrainWorker._run` (invokes `quality_fn` on a separate daemon thread, `name="observability-drain-worker"`, fully decoupled from tick execution) — confirmed by direct code read 2026-07-11; **measured** 2026-08-04 (TCK-20260702-OBSISO-ISOLATION-PROOF, G5): `docs/performance/simq_isolation_overhead.md` — in-process mode showed no measurable engine-CPU overhead vs. the `QUALITY_SCORING_DISABLED=1` baseline (-8.4% on the committed run, i.e. within measurement noise, not a real cost), broker mode +0.6% — both consistent with the "< 1%" figure above; `tests/perf/test_simq_isolation_overhead.py`
-- [x] `QUALITY_SCORING_DISABLED=1` produces bit-identical simulation output — `src/simulation_quality/feed.py::build_feed_from_env` lines 125-126, unconditional short-circuit re-read directly 2026-07-11 (`if os.environ.get("QUALITY_SCORING_DISABLED") == "1": return None`, checked before any mode branching) + `tests/simulation_quality/test_feed.py::test_build_feed_returns_none_when_disabled` — run this session, passes (see corrected `docs/parity_ledger/infrastructure.yaml` INFRA-233, whose `test_path` had gone stale)
-- [x] Scoring exceptions are caught and logged; they do not propagate to simulation — `src/simulation_quality/quality_hub.py::QualityHub.on_envelope` lines 135-159 re-read directly 2026-07-11: disabled check at entry, then `try/except Exception` wraps every `scorer.score()` call individually, logging at `logger.warning(...)` — no exception can escape the loop + `tests/simulation_quality/test_quality_hub_integration.py::TestErrorIsolation::test_scorer_exception_does_not_propagate` — run this session, passes
+- [x] `QUALITY_SCORING_DISABLED=1` produces bit-identical simulation output — `src/simulation_quality/feed.py::build_feed_from_env`, unconditional short-circuit re-read directly 2026-07-11 (`if os.environ.get("QUALITY_SCORING_DISABLED") == "1": return None`, checked before any mode branching) + `tests/simulation_quality/test_feed.py::test_build_feed_returns_none_when_disabled` — run this session, passes (see corrected `docs/parity_ledger/infrastructure.yaml` INFRA-233, whose `test_path` had gone stale)
+- [x] Scoring exceptions are caught and logged; they do not propagate to simulation — `src/simulation_quality/quality_hub.py::QualityHub.on_envelope` re-read directly 2026-07-11: disabled check at entry, then `try/except Exception` wraps every `scorer.score()` call individually, logging at `logger.warning(...)` — no exception can escape the loop + `tests/simulation_quality/test_quality_hub_integration.py::TestErrorIsolation::test_scorer_exception_does_not_propagate` — run this session, passes
 - [x] `scorer.score()` runs in < 0.1 ms per event — `tests/simulation_quality/test_performance.py::test_agency_scorer_median_under_0_1ms`, `::test_combat_scorer_median_under_0_1ms` — run with `pytest -m slow` this session, passes
 - [x] `QualityReport.build()` runs in < 50 ms — `tests/simulation_quality/test_performance.py::test_quality_report_build_under_50ms` — passes
 
@@ -1628,13 +1628,13 @@ verification trail (test commands run, live code reads performed).
 
 ### Extensibility
 
-- [x] Adding a new pillar requires only: new `PillarId` value + new `PillarScorer` subclass + `SCORER_REGISTRY` entry + §6 scenario entry — zero changes to `QualityHub` routing logic — `src/simulation_quality/quality_hub.py:103-107` (`SCORER_REGISTRY` built generically from each scorer's declared `EVENT_TYPES`, no per-pillar branching) + `src/simulation_quality/scorers/__init__.py::build_all_scorers` (adding a pillar is one new list entry) — confirmed by direct code read 2026-07-11
+- [x] Adding a new pillar requires only: new `PillarId` value + new `PillarScorer` subclass + `SCORER_REGISTRY` entry + §6 scenario entry — zero changes to `QualityHub` routing logic — `src/simulation_quality/quality_hub.py` (`SCORER_REGISTRY` built generically from each scorer's declared `EVENT_TYPES`, no per-pillar branching) + `src/simulation_quality/scorers/__init__.py::build_all_scorers` (adding a pillar is one new list entry) — confirmed by direct code read 2026-07-11
 - [x] Adding a new scoring rule to an existing pillar requires only: new branch in `scorer.score()` + new unit test + §6 scenario entry if new scenario — `src/simulation_quality/scorers/agency.py::AgencyScorer.score` (single method, one `score()` per pillar, event_type/payload-branched) + `tests/simulation_quality/test_agency_scorer.py` (one test per rule) — confirmed by direct code read 2026-07-11
 - [x] `QualityProfile` overrides pillar weights without touching scorer code — `src/simulation_quality/weights.py::ScoringWeights.load`/`_load_profile_weights` (loads `config/simulation_quality/profiles/{profile}.yaml`, no scorer file touched) + `tests/simulation_quality/test_weights.py::test_dungeon_crawl_profile_overrides`, `::test_urban_political_profile_overrides` — passes
 
 ### Traceability
 
-- [x] Every `ScoreRecord` in `worst_events` has a valid `event_id` that cross-references `simulation_events.jsonl` — `src/simulation_quality/scorers/*.py` (all 10 scorers set `event_id=envelope.event_id`, e.g. `src/simulation_quality/scorers/agency.py:51`) + `src/observability/event_recorder.py:114` (`EventRecorder` writes that same `envelope.event_id` into `simulation_events.jsonl`) — confirmed by direct code read 2026-07-11: both paths consume the same `ObservabilityEventEnvelope` instance, so the id is identical by construction
+- [x] Every `ScoreRecord` in `worst_events` has a valid `event_id` that cross-references `simulation_events.jsonl` — `src/simulation_quality/scorers/*.py` (all 10 scorers set `event_id=envelope.event_id`, e.g. `src/simulation_quality/scorers/agency.py`) + `src/observability/event_recorder.py` (`EventRecorder` writes that same `envelope.event_id` into `simulation_events.jsonl`) — confirmed by direct code read 2026-07-11: both paths consume the same `ObservabilityEventEnvelope` instance, so the id is identical by construction
 - [x] Every low-grade pillar has at least one worst_event with a tag matching §5 — `tests/simulation_quality/test_agency_scorer.py` (per-rule tests assert the exact §5-documented tag string is present on every produced `ScoreRecord`, e.g. `"stasis_N"`, `"population_stasis"`, `"rejection_cascade"`) + `tests/simulation_quality/test_accumulator.py::test_worst_events_sorted_by_abs_delta_desc` (`worst_events` preserves the full tagged `ScoreRecord`, no tag stripping) — passes
 - [x] The traceability path in §9 is validated by an integration test — `tests/simulation_quality/test_traceability_path.py::test_worst_event_id_resolves_in_simulation_events_jsonl` and `::test_worst_event_id_matches_originating_envelope_exactly` (injects a `combat_hard_law_violation` event via a minimal `Kernel`, asserts `worst_events[0].event_id` from the in-memory `QualityReport` resolves to, and exactly matches the originating fields of, an entry in the same run's `simulation_events.jsonl`) — passes, resolved 2026-07-13 (TCK-20260711-SIMQ-TRACEABILITY-PATH-INTEGRATION-TEST)
 
