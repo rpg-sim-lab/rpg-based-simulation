@@ -51,7 +51,7 @@ Filed on the lead's finding of 2026-12-26. The slow run on main 19770e06f (run 5
 - [ ] The commit that brought the cost is named from a measurement: the same fight test on both commits, on the same machine, more than once each.
 - [ ] The reads that carry the cost are named with their share (profile of one fight-heavy tick).
 - [ ] Either a fix is proposed to the owner with its gain, or the cost is recorded as accepted.
-- [ ] The two tests finish inside the limit, or their known-reds entry cites this ticket.
+- [ ] The two tests finish inside the limit, or their known-reds entry cites this ticket. The entries expire on 2027-01-09: testing-planner needs what this ticket found before then.
 
 ## Related Tickets
 - TCK-20261209-EVERY-ACTION-IS-A-SCORED-BRAIN-DECISION-WITH-PER-KIND-DATA (first suspect)
@@ -86,6 +86,7 @@ Test times in the two slow runs, in seconds (previous main da8b18ed7, run 517965
 | perf combat, 500 bodies | passed | cut at 600 | |
 | perf passive scaling, 1000 bodies | passed | cut at 600 | |
 | perf strategic, 500 bodies | 116 | 191 | 1.6 |
+| perf strategic, 1000 bodies | 353 | 567 (close to the limit) | 1.6 |
 | perf resource, 500 | 88 | 133 | 1.5 |
 | perf movement, 500 | 84 | 125 | 1.5 |
 
