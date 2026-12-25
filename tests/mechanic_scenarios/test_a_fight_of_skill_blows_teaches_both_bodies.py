@@ -6,13 +6,9 @@ import dataclasses
 
 import pytest
 
-from src.config.profiles import PROD_SMALL
 from src.domains.combat_engagement.memory_store import opponent_subject_key
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
-from src.platform.rng import DeterministicRNG
 from tests.helpers.entities import make_entity, make_state
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_scenario
 
 SEED = 42
 ATTACKER, TARGET = 1, 2
@@ -34,16 +30,8 @@ def _learned_after_the_fight(name, skills, ticks: int = 20):
     striker = _body(ATTACKER, 0, *attacker)
     striker = dataclasses.replace(striker, identity=dataclasses.replace(striker.identity, learned_skills=frozenset(skills)))
     state = make_state(entities=[striker, _body(TARGET, 1, *target)], tick=1, seed=SEED, world_time=1200)
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True, "no_replay": True},
-                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
-    try:
-        for _ in range(ticks):
-            kernel.tick_once()
-            if not kernel._state.entities[TARGET].combat.alive:
-                break
-        final = kernel._state.entities
-    finally:
-        kernel.shutdown()
+    final = run_scenario(state, ticks=ticks, seed=SEED, flags={"no_frame_pacing": True, "no_replay": True},
+                         observe=lambda last: last.entities, until=lambda now: not now.entities[TARGET].combat.alive).observed
     assert not final[TARGET].combat.alive, "the fight must end for there to be an outcome"
 
     def outcomes(of, about):
