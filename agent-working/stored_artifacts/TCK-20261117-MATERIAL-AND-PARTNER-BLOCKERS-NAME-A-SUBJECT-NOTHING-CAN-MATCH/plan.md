@@ -90,6 +90,10 @@ Do not name the partner blocker as the cause of the share of "remove an obstacle
   - "No longer wants to go": `navigation.target is None`. The blocker stores no direction. A body that turns to another target and moves makes a free step; one that is blocked again is filed again.
   - `infer_blockers` files it only while `navigation.target` is set, so a stale count on a body that wants nothing does not file it again.
   - `quiet_spell_update` applies the rule (a private helper in `blocker_lifecycle`); `quiet_blockers` no longer lists the congestion id and keeps the 200-tick spell for service refusals. It ends at the body's next strategic pass, not in the tick of the step.
+  - A live (ACTIVE or SUSPENDED) resolve_blocker project naming it (an old save, or started before commit 2): today the blocker is never removed under one. Now the blocker goes and the same update ends the project (`end_record`, COMPLETED, `BLOCKER_CLEARED`, clearing the current project and objective if it is the current one). Never a project whose blocker is gone. If this needs a change outside the blocker files, stop and tell.
+  - Removal reason: not `QUIET_SPELL`. New values `BlockerRemoval.FREE_STEP` and `BlockerRemoval.NO_WALK_TARGET`, so the record tells them apart; the only reader is the `blocker_removed` event payload (observability/extraction/strategy.py), which writes the string. `QUIET_SPELL` stays for service refusals.
+  - Old save with no `last_seen_tick`: stamp it on first sight (as today) and compare only after the stamp.
+  - A body that makes one free step and is blocked on the next tick may file a new blocker; it wins no choice and starts no errand (it names no place).
   - No new saved field and no new function another module calls, so no new design-fit review.
   - "No errand while it stands" comes from commit 2: the blocker names no place, so it gets no town fallback.
   - Changes divergence 2.214 for congestion (name it in the PR body) and the 200-tick expectations in tests/unit/strategic/test_blocker_lifecycle.py, test_service_refusal_blocker.py and tests/unit/observability/test_cognition_update_events.py where they use the congestion blocker.

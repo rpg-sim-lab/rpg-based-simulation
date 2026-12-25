@@ -38,4 +38,7 @@ Real kernel, default flags, at least two kinds, each with a control. Scoped runs
 - Congestion blocker ends after a free step. Control: the body is still blocked, or stepped back onto its last tile: it stays. Red before the change.
 - Congestion blocker ends when the body has no walk target, and is not filed again from a stale count.
 - No errand while it stands. Control: a blocker that names a place still gives one.
-
+- A live resolve_blocker project names the congestion blocker and the body makes a free step: blocker removed and project ended in one update; no project is left naming a gone blocker.
+- A congestion blocker with no last-seen tick: stamped, no crash, removed only by a later step.
+- One free step, blocked again on the next tick: a new blocker may be filed; it wins no choice and starts no errand.
+- The removal event of a free step carries its own reason, not QUIET_SPELL.
