@@ -16,7 +16,7 @@ tags: []
 A killed human (bone 1), spider (silk 1), slime (slime_gel 1) and spirit (nothing), each with its meat or none as on main.
 - A looter takes the stacks; nobody's meal removes a yielded item.
 - An untouched corpse: at decay, made = `RESOURCE_DECAYED` quantity per item, and no ground item of one.
-- Nearly full bag: per the section 4 ruling; corpse before = taken + left, with two stacks of one item.
+- A nearly full bag is the looter ticket's test.
 - Control: every `yields` empty: no stack, no event, same corpse items as meat plus carried goods.
 
 ## Unit

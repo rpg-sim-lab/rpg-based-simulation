@@ -26,11 +26,8 @@ New item property `rots_with_corpse` (bool, default false), true on hide, bone, 
 `corpse_remains` returns the stacks of such items as `rotted` instead of ground items. `world_dynamics` (decay) and `risen` (rising) write one `RESOURCE_DECAYED` world event per corpse and item, as `MEAT_DECAYED` is written; the looted-same-tick filter in `economy.py` covers both. `raw_meat` keeps its own path, events and numbers: declaring the property on it would still need its name to pick its event.
 An item records no origin, so a stack of one of these that a looter carried and died holding rots with its corpse too, as carried raw meat does today. No origin field on the corpse.
 
-## 4. Taking with a nearly full bag: waiting for a ruling
-rpg-planner-ubuntu asked rpg-planner whether a corpse looter takes what fits, for every stack, as an heir does (planner's recommendation; no item property involved). Not to be coded before the answer. Fixed either way:
-- What stays is counted by quantity, not by item id: `_corpse_result` today keeps a stack only if its id was not taken, which would destroy the second of two stacks of one item (carried bone and yielded bone), or the rest of a part-taken stack.
-- A test holds it: corpse before = taken + left, with two stacks of one item.
-- The what-fits helper is the goods branch's `_what_fits` (`core/conservation.py`, rpg-ubuntu-2-estate-goods); no second one.
+## 4. Taking with a nearly full bag
+Its own PR, before this one: TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-REST-STAYS (rpg-planner ruling, 2026-12-25). This ticket changes no take rule.
 
 ## Seams (added or changed, called from outside their module)
 | seam | signature | callers |
@@ -43,10 +40,10 @@ rpg-planner-ubuntu asked rpg-planner whether a corpse looter takes what fits, fo
 `world_dynamics.py` reads the corpse's stacks itself, as it does for meat; it does not go through `corpse_remains`.
 
 ## Files
-`content/schema.py`, `content/validator.py`, `core/items.py`, `engine/carcass.py`, `engine/apply_plan.py`, `engine/corpse_goods.py`, `engine/world_dynamics.py`, `engine/risen.py`, `engine/economy.py`, `engine/interaction.py`, `domains/world_emergence/schema.py`, three data files. Docs: ch03 3.2 (yields, rot, the take rule as ruled), ch05 (corpse decay); limits line if one is found. No ledger or divergence edit; rows named in the PR body.
+`content/schema.py`, `content/validator.py`, `core/items.py`, `engine/carcass.py`, `engine/apply_plan.py`, `engine/corpse_goods.py`, `engine/world_dynamics.py`, `engine/risen.py`, `engine/economy.py`, `domains/world_emergence/schema.py`, three data files. Docs: ch03 3.2 (yields, rot), ch05 (corpse decay); limits line if one is found. No ledger or divergence edit; rows named in the PR body.
 
 ## Order
-Ubuntu-2's goods PR lands first (old age, #1348, is in main); merge main, then code on top of it. #1347 first or second: after whichever merge, section 4 is checked against `can_take`.
+The looter PR lands first (it follows the goods PR and #1347); merge main, then code.
 
 ## Disclosed in the PR body
 State hashes move wherever a body dies. More corpses hold something to loot or sell, so looting and coin may shift (not measured). A skeleton-like risen body yields bone again when it dies.
