@@ -273,7 +273,7 @@ on `generated_frontier_3_42`, seed 42, `PROD_SMALL`, recording every death with 
 
 ### 2026-12-26 — the claim that nobody can die in `moon_cave` is disproved (recorded by `TCK-20261226-A-BODY-COUNTS-ITS-OWN-COMPANIONS-WHEN-IT-JUDGES-A-FIGHT`)
 
-- "Spatially isolated" is no longer the exit claim: `moon_cave` is reached by fights when a group walks there, and bodies can die there.
+- "Spatially isolated" is no longer the exit claim: for `moon_cave`: Bodies can walk there and die there (seen: two raiders, by its hazard). A death in a fight there has not been seen; one CI run ended with trauma 0.87 in it, which only a violent death adds, so one is inferred.
 - Not seen in the reproducible run (`generated_frontier_3_42`, seed 42, audit_mode, 5,000 ticks, identical for two hash seeds): 3 deaths, none in `moon_cave`, its trauma 0.0.
 - With the governor held at CONSTRAINED, two `orc_clan` raiders died in `moon_cave` at ticks 1092 and 1097 by the cave's own `ARCANE_CORRUPTION` hazard. A hazard death adds no trauma; trauma also decays.
 - Machine speed: without audit_mode the governor changed mode 310 times in one 5,000-tick run on the dev host.
