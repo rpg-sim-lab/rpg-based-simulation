@@ -65,6 +65,8 @@ By reading only, cause not captured: `InteractionPhase.route_interaction_intent`
 ## Assumptions / Open Questions
 - Which rate is the law: rpg-designer (Bible).
 
+- Question from rpg-designer, not part of this PR: the harvest stamina cost (`HARVEST_COST`, 5) seems to have no caller beyond its own helper, while the Bible lists it. Is gathering meant to cost stamina?
+
 ## Durable state, lifecycle and clocks
 - InteractionComponent.progress is durable; it advances every tick on the act-less path.
 
@@ -72,7 +74,20 @@ By reading only, cause not captured: `InteractionPhase.route_interaction_intent`
 More than half of a world's gathering progress costs no act, readiness or time.
 
 ## Approach
-Capture the writer, then the designer's ruling, then the fix.
+**Ruling by rpg-designer, 2026-12-25 (from a read of main; nothing run): the data's number is ticks at the node.** 15 means 15 ticks, not 15 acts. It replaces the note in Scope 2 that the act rate is the stated one.
+1. One act starts the work and costs its 100 readiness once. After that the work gives one point every tick.
+2. A tick counts only while the body has chosen this work and holds it, stands within the present reach, and the node can yield. Standing on the tile, or having the node as walk target, gives nothing.
+3. A step, an attack made, a chosen flight or an empty node ends the hold. What happens to half-done work stays as it is.
+4. One path adds the point; never two points for one tick.
+5. Looting from the ground and from corpses follows the same rule with its own times.
+
+Measured on 129a3265a (q677, one townsperson, iron vein, 15 required): one progress point about every 11 ticks, the item landed at tick 168.
+
+Order: its own PR, after scored brain PR 2, apart from the selling and blocker PRs, before the slice 6 baseline. The read-only step of Scope 1 comes first. The Bible's economic chapter states the law in the same PR, and its line on charges says "per completed harvest" if the code does that.
+
+Real-kernel rows: a node of 15 gives its item after about 15 ticks plus the start; a body there with another goal gathers nothing; a body two tiles away gathers nothing; a flight ends the work; two bodies at one node each make their own progress and the last charge goes to one.
+
+To disclose in the PR: gathering by acts becomes up to about 11 times faster, nodes empty sooner, more goods reach the shops. If the world gets too rich, the numbers in data go up in a later PR; the rule is not slowed.
 
 ## Revert Path
 Revert the fix commit.
