@@ -55,7 +55,7 @@ class _WorkingBag:
         self.items = list(items)
         self.max_slots = max_slots
         self.max_weight = max_weight
-        self.weight = sum(ItemRegistry.get(s.item_id).weight * s.quantity for s in self.items if ItemRegistry.get(s.item_id) is not None)
+        self.weight: float = sum((d.weight * s.quantity for s in self.items if (d := ItemRegistry.get(s.item_id)) is not None), 0.0)
 
     def _take(self, unit_weight: float, wanted: int) -> int:
         amount = units_that_fit(self.weight, self.max_weight, unit_weight, wanted)

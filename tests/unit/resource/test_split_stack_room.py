@@ -65,6 +65,12 @@ def test_a_single_item_with_a_full_stack_and_no_free_slot_is_refused():
     assert InventoryService.can_add_item(_bag([ItemStack(WOOD, 19), ItemStack("stone", 1)], slots=2), WOOD, 1)
 
 
+def test_a_real_excess_of_weight_does_not_fit():
+    """The tolerance covers the rounding of a float sum only: 0.001 over the limit is over the limit."""
+    assert InventoryService.can_add_items(_bag([], weight=2.0), [ItemStack(WOOD, 2)])
+    assert not InventoryService.can_add_items(_bag([], weight=1.999), [ItemStack(WOOD, 2)])
+
+
 def test_the_removal_the_check_assumes_is_the_removal_the_apply_step_makes():
     """Removals are taken across every stack of the item, in the check as in the apply step (the check used to reduce only the first stack)."""
     bag = _bag([ItemStack(WOOD, 3), ItemStack("stone", 1), ItemStack(WOOD, 4)], slots=3)

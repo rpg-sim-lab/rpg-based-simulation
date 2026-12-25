@@ -218,6 +218,23 @@ class MovementCandidateSelector:
         return entity.task.work_kind == "ENTITY_MOVE" and entity.task.payload.get("reason") in MovementCandidateSelector.FLIGHT_REASONS
 
     @staticmethod
+    def flight_leg_done(entity: "EntityState", tick: int) -> bool:
+        """True on the tick after a decided flight's leg brought the body where it was issued to go, so the brain decides again at once. The step must be the one of the tick
+        just resolved: a cornered body, whose target is its own tile, has arrived without having moved and keeps its cadence. A dead body is never woken."""
+        return (entity.combat.alive and MovementCandidateSelector.is_decided_flight(entity) and entity.navigation.last_moved_tick == tick - 1
+                and MovementCandidateSelector.arrived_in_area(entity))
+
+    @staticmethod
+    def end_finished_flight_leg(entity: "EntityState", tick: int, update: EntityUpdate) -> EntityUpdate:
+        """The brain's ``update``, ending a finished flight leg it gave no new task: the brain ran instead of the dispatcher that ends the move, so the held move would stay."""
+        if update.task is not None or not MovementCandidateSelector.flight_leg_done(entity, tick):
+            return update
+        navigation = update.navigation or NavigationUpdate()
+        if navigation.target_set is None:
+            navigation = replace(navigation, target_clear=True)
+        return replace(update, task=MovementCandidateSelector.tracked_move_completion_update(entity).task, navigation=navigation)
+
+    @staticmethod
     def arrived_in_area(entity: "EntityState") -> bool:
         """True when a held move has arrived where it was issued to go.
 

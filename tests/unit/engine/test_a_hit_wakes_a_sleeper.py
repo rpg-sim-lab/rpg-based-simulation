@@ -36,7 +36,7 @@ def _brain_ticks(body, ticks, others=()):
 @pytest.mark.parametrize("kind", ["human", "wolf"])
 def test_a_hit_wakes_on_the_next_tick_once_whatever_the_cadence_turn(kind):
     for hit_at in range(20, 20 + NEED_WAKE_CADENCE):  # every offset against the body's cadence turn
-        assert _brain_ticks(_sleeper(kind=kind, hit_at=hit_at), range(hit_at - 3, hit_at + 4)) == [hit_at + 1]
+        assert _brain_ticks(_sleeper(kind=kind, hit_at=hit_at), range(hit_at - 3, hit_at + 4)) == [hit_at + 1, hit_at + 2]   # the check tick and the one after
 
 
 def test_a_sleeper_with_no_hit_on_record_is_not_woken_by_a_hostile_beside_it():
@@ -47,7 +47,7 @@ def test_a_sleeper_with_no_hit_on_record_is_not_woken_by_a_hostile_beside_it():
 
 def test_a_collapsed_body_is_woken_too_and_at_the_collapse_line_it_collapses_again():
     body = _sleeper(debt=COLLAPSE_LINE + 1.0, hit_at=20, collapse=True)
-    assert _brain_ticks(body, range(18, 24)) == [21]
+    assert _brain_ticks(body, range(18, 24)) == [21, 22]
     state = AuthoritativeState(tick=21, seed=1, entities={1: body})
     update = TacticalDecisionSystem.evaluate_entity_intent(state, body)
     assert update.task.payload_set["action"] == "SLEEP" and update.task.payload_set[COLLAPSE_FLAG]
