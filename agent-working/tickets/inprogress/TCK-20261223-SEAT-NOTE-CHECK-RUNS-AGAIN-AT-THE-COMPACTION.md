@@ -15,7 +15,7 @@ tags: [process-improvement, agent-monitoring]
 The note check before a compaction runs up to 34 minutes early, so it can call an out-of-date note current
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
