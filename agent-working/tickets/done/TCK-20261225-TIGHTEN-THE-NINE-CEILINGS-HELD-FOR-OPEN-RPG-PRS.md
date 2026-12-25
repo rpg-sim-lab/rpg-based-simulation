@@ -27,7 +27,7 @@ chore
 P3
 
 ## Route
-R1
+R3
 
 ## Estimate
 files 1; src 0; layers 1
@@ -77,6 +77,7 @@ Revert the commit; the earlier ceilings come back.
 ## Implementation Notes
 - 2026-12-25 on main d1641d699, scratch venv at the locked versions (complexipy 8.3.0, ruff 0.17.8, ast-grep-cli 0.51.4; jscpd 5.4.0), MemoryMax=3G, CPUs 0-3. `tighten` gave 31 lowered and 4 gone; the 4 files with gone rows still exist.
 - 4 lowered rows in src/systems/strategic_systems/intelligence.py were put back to main's lines: they sit next to rows #1328 re-keys, and changing them made a text conflict with that open PR. Slack left there: module PLR1702 7 (6), class-length 1372 (1371), fused_strategic_pass complexipy 397 (382) and function-length 370 (369). The next tighten lowers them.
+- Route corrected from R1 to R3 at close: `delivery_routes.yaml` lists codebase/baselines/ under `r3_prefixes`, so every baseline change is R3.
 
 ## Test Summary
 - Rows 3447 -> 3443: 27 lowered, 4 removed, 0 added, 0 raised; only `value` and `ceiling` change. All 9 held rows are at their measured values.
