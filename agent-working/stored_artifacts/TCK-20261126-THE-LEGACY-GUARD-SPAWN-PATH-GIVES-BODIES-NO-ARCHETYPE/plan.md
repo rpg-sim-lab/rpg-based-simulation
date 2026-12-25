@@ -10,10 +10,10 @@ tags: [lifecycle]
 
 # Implementation Plan — TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE
 
-Read on origin/main 19770e06f (inspected only, nothing run). Sources: rpg-implementer-2's draft, the designer ruling (appended at the end of this file), rpg-planner's three-PR ruling and changes.
+**Plan version 2, the last one.** Read on origin/main 19770e06f (inspected only, nothing run). Sources: rpg-implementer-2's draft, the designer ruling (appended at the end of this file), rpg-planner's three-PR ruling and changes.
 
 ## Summary
-Every body gets an archetype id, in three PRs. For a recipe-built body the archetype is a **label and a help value only**: no stats, gear, gold, faction, traits or drives come from the row. How that is enforced (a label-only flag, or the alternative) is open until the design-fit review.
+Every body gets an archetype id, in three PRs. For a recipe-built body the archetype is a **label and a help value only**: no stats, gear, gold, faction, traits or drives come from the row. That is enforced by a label-only flag, set per recipe, with an exit rule (below). The first design-fit run returned NOT REVIEWABLE with an advisory answer for the flag (design_fit_reply.md); it is not a pass, and this version is to be rerun.
 
 Line numbers: `resolver` = `src/worldassembly/resolver.py`.
 
@@ -28,7 +28,11 @@ So a recipe-named archetype must be marked **label only**.
 ## Every reader of archetype_id in src (grep of `archetype_id|.archetype_id|"archetype_id"`)
 "Change" = what differs for the heroes and merchants once they carry an id, with the label-only flag.
 
-Counts in the committed resolved worlds (yaml read): 35 archetype-less entries, 51 bodies: 30 heroes (3 in each of 10 worlds, urban_political among them), 15 merchants (frontier_extended 3, frontier_living_world 3, swamp_border_world 3, urban_political 6), 6 bandit scouts (dungeon_crawl). The draft and the ruling say 15 heroes, "3 in each of 5 worlds", "the 30 bodies"; that is not the all-worlds count. The body diff and the PR body use the per-world counts.
+Counts in the committed resolved worlds (yaml read): 35 archetype-less entries.
+- Daily-run worlds: 15 heroes and 15 merchants.
+- All shipped worlds: **51 bodies**: 30 heroes (3 in each of 10 worlds, urban_political among them; the other 5 of the 10 are test and routing worlds), 15 merchants in 4 worlds (frontier_extended 3, frontier_living_world 3, swamp_border_world 3, urban_political 6), 6 bandit scouts in 1 world (dungeon_crawl).
+
+The designer ruling's "15 heroes" is the daily-run figure, so the two do not contradict; its "3 in each of 5 worlds" and "the 30 bodies" do not cover all shipped worlds. The before/after body diff and the identity tests cover all 51, and the PR body discloses per world.
 
 | Reader | Change |
 |---|---|
@@ -57,11 +61,23 @@ Not read from the archetype by id: sight (species sense profile), diet (species)
 
 **Hero row: `town_hero`, not `adventurer_hero`.** Readers do take faction, stats and relations from a row (`resolver:1044-1088`, `entity_spawner:94-119`), and adventurer_hero is hero_guild.
 
-## The label-only flag: for the design-fit review
+## The label-only flag
 
-**The flag.** `ResolvedEntityProfile.archetype_label_only` (PR 1, step 2), set when a recipe names an archetype. The classic compile and the spawner then build the body from the recipe and take only the id from the row.
+**The flag.** A recipe field `PopulationRecipeSpec.archetype_label_only`, carried to `ResolvedEntityProfile.archetype_label_only` (PR 1, steps 1 and 2). PR 1 sets it on the five recipes it names. The classic compile and the spawner then build the body from the recipe and take only the id from the row. It is all-or-nothing: **naming goods or gear on a row does not reach a flagged body.**
 
-**When it would go.** When every recipe-named body may take its row's whole declaration: merchants' pack (TCK-20261226-TRAVELLING-MERCHANTS-START-WITH-THEIR-GOODS-AND-COIN); gear for heroes and scouts, if the loadout answer (TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED) puts it on rows; and a decision that the spawner path may give these bodies the row's traits and profiles. None of the three tickets schedules the last. Until then PR 3 keeps the recipe builder.
+**Exit rule.** A population loses the flag when its row describes the body truly (goods, gear, stats) on both build paths. Losing it is deleting the recipe's `archetype_label_only` line; the body then takes the whole row, so the row's traits and profiles apply too and that ticket must make them true or get the designer's ruling on the change.
+
+| Population (recipes) | Loses the flag with | How its part is delivered |
+|---|---|---|
+| Merchants (trading_company_hub, 1) | TCK-20261226-TRAVELLING-MERCHANTS-START-WITH-THEIR-GOODS-AND-COIN | Removes the flag, so the row's `merchant_trade_pack` applies on both paths. Traits and profiles come with it (`trade_pragmatist` has `supports_adventure_routing: true`); that ticket settles this. |
+| Heroes (hero_adventurers, 3) | TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED | The gear is declared on the row and read by both build paths (no build path sets equipment slots today), and the flag is removed in the same change. `town_hero` stats already equal the role default. |
+| Bandit scouts (scalable_bandit_camp, 1) | TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED for gear | Stats differ (`bandit_scout_base` on the row, `goblin_scout_base` today): the stats part waits for TCK-20261001-SPAWN-AND-DERIVATION-HOLD-INCOMPATIBLE-DERIVED-STAT-MODELS. Until then the scouts stay flagged, and get their gear when they lose the flag. |
+
+The stats part of the rule waits for TCK-20261001-SPAWN-AND-DERIVATION-HOLD-INCOMPATIBLE-DERIVED-STAT-MODELS wherever a row's stats differ from today's body.
+
+**Removal of the flag itself.** When the last flagged population is gone, the ticket that removes it also deletes both `archetype_label_only` fields, the list test and the recipe builder. By the table that is the last of the three tickets above to land.
+
+**Guard.** PR 1 adds a test that lists the flagged populations (module id and recipe index, five entries). The list may only shrink: a flagged recipe that is not listed fails.
 
 **Alternative: no flag, ordinary field overrides.** The recipe names the archetype; world data overrides single parts by ordinary fields (inventory none, etc.); `town_hero` is written to equal today's hero.
 
@@ -76,37 +92,67 @@ Can it keep the recipe-built bodies identical? As far as reading answers:
 
 So identity on both paths needs, beyond data: the inventory override read, and on the spawner path either new "none" handling for traits and profiles (close to the flag, spread over several fields) or an accepted body change there, which the ruling's principle (no new drives) does not allow without the designer.
 
-**Which leaves fewer paths.** With the flag: three body builds remain after PR 3 (native, recipe builder, classic compile). With the alternative: two (native, classic), and `_spawn_legacy_guard` can be deleted, but only once the spawner-path differences are resolved. After goods and gear land, the alternative's inventory override has no users left if the rows then carry the right packs; the flag remains until someone removes it deliberately. Not decided here.
+**Which leaves fewer paths.** With the flag: three body builds remain after PR 3 (native, recipe builder, classic compile). With the alternative: two (native, classic), but only once the spawner-path differences are resolved, which no listed ticket does.
+
+**Decision for PR 1: the flag**, with the exit rule above (the design-fit reply's advisory answer agrees; it carried no verdict).
+
+## Durable fields: key and lifecycle
+
+Key of all of them: the population id (`PopulationSpec.id`, the key of `CompileContext.entities` and of `population_recipes`).
+
+| Field | Set | Fixed | Read | Removed |
+|---|---|---|---|---|
+| `PopulationRecipeSpec.archetype_id: Optional[str]` | world module yaml | module load | recipe merge in the resolver (copied to `PopulationSpec.archetype_id`) | stays |
+| `PopulationRecipeSpec.archetype_label_only: bool = False` | world module yaml, beside `archetype_id` | module load | `CompileProfileResolver.resolve` | per population by the exit rule; the field with the last one |
+| `ResolvedEntityProfile.archetype_label_only: bool = False` | `CompileProfileResolver.resolve`, from the recipe | resolve; written to compile_context.json only when True | `WorldEntitySpawner` at spawn | with the last flagged population |
+| `identity.properties["archetype_id"]` (existing key, newly filled for these bodies) | body creation: compiler or spawner | creation, never rewritten | the readers in the table above | stays; typed by TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS |
+
+`archetype_id` names the same row everywhere; on a flagged recipe only the id (and what readers look up by it) applies to the body. Say this in the field description.
+
+## Seam list
+
+Added functions or seams called from outside their module.
+
+| PR | Seam | Signature | Called from |
+|---|---|---|---|
+| 1 | new `src/worldassembly/label_archetype.py` | `require_recipe_archetype_matches(catalog_repo: CatalogRepository, population_id: str, recipe: PopulationRecipeSpec) -> None` (raises `ResolverError`; no-op without `archetype_id`) | `resolver.py`, v1 recipe merge |
+| 1 | recipe fields (data seam) | `PopulationRecipeSpec.archetype_id: Optional[str] = None`, `.archetype_label_only: bool = False` | module yaml, `resolver.py` |
+| 1 | profile field | `ResolvedEntityProfile.archetype_label_only: bool = False` | written in `resolver.py`, read in `entity_spawner.py` |
+| 2 | new `src/content/kind_archetype.py` | `archetype_id_for_new_body(catalog: CatalogRepository, species_id: str, parent: Optional[EntityState] = None) -> str` (parent's id, else the species' `newborn_archetype`, else a typed refusal naming the kind) | `systems/world_systems/generator.py`, `world/boss.py`, calamity and territory spawns |
+| 3 | none added | refusals and deletions only | - |
+
+No signature of an existing function changes. A validator on `PopulationRecipeSpec` refuses `archetype_label_only` without `archetype_id` (inside its module).
 
 # PR 1 — recipes name an archetype; heroes and merchants (and the bandit scouts)
+Child ticket: TCK-20261226-RECIPES-NAME-AN-ARCHETYPE-SO-HEROES-AND-MERCHANTS-CARRY-ONE. PR 2 has its own child; this ticket closes with PR 3.
 
 ### Step 0 — ticket
 Widen Scope to `spawn_*` and the no-context compile; record the three-PR split. TCK-20261127-ARCHETYPE-AND-POPULATION-ARE-TYPED-IDENTITY-FIELDS stays open and follows.
 
 ### Step 1 — data and schema
-**Gate:** steps 1 and 2 start only after the design-fit review of the section above.
+**Gate:** steps 1 and 2 start only after the design-fit rerun on this version.
 **Files:** `data/content/entities/entity_archetypes.yaml`, `src/worldbuilding/recipe.py:86`, `data/content/world_modules/{hero_adventurers,trading_company_hub,scalable_bandit_camp}.yaml`
 **Change:**
 - New row `town_hero`: copy `adventurer_hero` (species human, role hero, newborn_role CITIZEN, `defend_weight: 0.8`, same profiles, traits, themes), `faction: town_council`. Comment: for recipe bodies only the id and defend_weight apply.
-- `PopulationRecipeSpec.archetype_id: Optional[str] = None` (model is `extra="forbid"`). `worldmodules/normalizer.py:146` passes recipe objects through.
-- Name it on each recipe: hero_adventurers x3 `town_hero`; trading_company_hub `traveling_merchant`; scalable_bandit_camp `bandit_scout` (bandit_company, scout, no defend_weight; 6 bodies in dungeon_crawl; they take the label and are listed in the PR body diff).
+- `PopulationRecipeSpec.archetype_id: Optional[str] = None` and `archetype_label_only: bool = False` (model is `extra="forbid"`), with a validator refusing the flag without an id. `worldmodules/normalizer.py:146` passes recipe objects through.
+- Name it on each of the five recipes, each with `archetype_label_only: true`: hero_adventurers x3 `town_hero`; trading_company_hub `traveling_merchant`; scalable_bandit_camp `bandit_scout` (bandit_company, scout, no defend_weight; 6 bodies in dungeon_crawl; they take the label and are listed in the PR body diff).
 - Comment on the merchant recipe: "starts empty: the row's merchant_trade_pack is not applied; ends with TCK-20261226-TRAVELLING-MERCHANTS-START-WITH-THEIR-GOODS-AND-COIN" (that ticket is filed on rpg-planner's branch, not yet on main; weapons and armour are not its subject, they are TCK-20261202-NO-GATE-WORLD-BODY-CARRIES-A-WEAPON-OR-ARMOUR-SO-WEAR-AND-REPAIR-ARE-UNEXERCISED). Do not edit `traveling_merchant`.
 **Do NOT touch:** species_id lines (stay), stat profiles, counts, `traveling_merchant`, `adventurer_hero`.
 **Verify:** content load and validation tests.
 
 ### Step 2 — label-only resolution
-**Files:** `src/worldassembly/resolver.py`, `src/worldassembly/models.py`, `src/worldassembly/context.py`, `src/worldassembly/entity_spawner.py`
+**Files:** `src/worldassembly/resolver.py`, `src/worldassembly/label_archetype.py` (new), `src/worldassembly/context.py`, `src/worldassembly/entity_spawner.py`
 **Change:**
-- `resolver:~475` (v1 recipe merge): when `pop.archetype_id` is set, require the row to exist with the same faction, role and species as the recipe, else raise `ResolverError` naming population and archetype; pass `archetype_id=pop.archetype_id` to `PopulationSpec`. Put the check in a helper (file size/complexity gate).
+- `resolver:~475` (v1 recipe merge): when `pop.archetype_id` is set, require the row to exist with the same faction, role and species as the recipe, else raise `ResolverError` naming population and archetype; pass `archetype_id=pop.archetype_id` to `PopulationSpec`. The check is `require_recipe_archetype_matches` (seam list; file size/complexity gate).
 - `ResolvedEntityProfile.archetype_label_only: bool = False`. In `_empty_entity_purse` / `to_dict` (context.py) omit it when False, so other worlds' compile_context.json do not churn.
-- `CompileProfileResolver.resolve` (`resolver:1006-1104`): `label_only = bool(getattr(pop_recipe, "archetype_id", None))`. When True take the **else** branch (recipe-built profile), adding only `archetype_id` and `archetype_label_only=True`. Recipes synthesized for v2 populations (`resolver:419`) carry no archetype_id, so they keep the archetype branch.
+- `CompileProfileResolver.resolve` (`resolver:1006-1104`): `label_only = bool(getattr(pop_recipe, "archetype_label_only", False))`. When True take the **else** branch (recipe-built profile), adding only `archetype_id` and `archetype_label_only=True`. Recipes synthesized for v2 populations (`resolver:419`) do not set the flag, so they keep the archetype branch.
 - `entity_spawner.py:94`: native path only when `profile.archetype_id and not profile.archetype_label_only`; otherwise `_spawn_legacy_guard` (already stamps the id at :152). Update the docstrings at :21-23, :46-47.
 **Do NOT touch:** `_resolve_entity_stats`, `_with_declared_inventory`, factory, compiler.
-**Verify:** new unit tests: (a) label-only profile equals the archetype-less profile field for field except the two new ones; (b) spawner path body equals before except `properties["archetype_id"]`; (c) mismatched faction/role/species and unknown id refused.
+**Verify:** new unit tests: (a) label-only profile equals the archetype-less profile field for field except the two new ones; (b) spawner path body equals before except `properties["archetype_id"]`; (c) mismatched faction/role/species and unknown id refused; (d) new `tests/unit/worldassembly/test_label_only_populations_may_only_shrink.py`: the flagged recipes in `data/content/world_modules/` are a subset of the five listed.
 
 ### Step 3 — regenerate resolved worlds
 **Change:** `make world-resolve WORLD=<id>` for: crowded_frontier, urban_political, frontier_marches, lifecycle_full_coverage_world, hero_guild_routing, simq_routing_test, unit_information_density, unit_information_routing_pilot, unit_information_source, unit_selfmodel_pilot, frontier_living_world, frontier_extended, swamp_border_world, dungeon_crawl. Then update `tests/fixtures/world_grammar_reachability_baseline.json` (removals only; any addition is a stop).
-**Verify:** `tests/integration/worldassembly/test_resolved_snapshot_freshness.py`, `tests/unit/worldbuilding/test_corpus_reachability_baseline.py`. Put a field diff in the PR body: resolved yaml gains only `archetype_id`; compile_context gains only `archetype_id` and the flag (provenance fingerprints aside). Compile each world before and after and diff every body: only `properties.archetype_id` differs (stats, gold, items, faction, traits, occupation equal).
+**Verify:** `tests/integration/worldassembly/test_resolved_snapshot_freshness.py`, `tests/unit/worldbuilding/test_corpus_reachability_baseline.py`. Put a field diff in the PR body: resolved yaml gains only `archetype_id`; compile_context gains only `archetype_id` and the flag (provenance fingerprints aside). Compile each world before and after and diff every body, all 51 included: only `properties.archetype_id` differs (stats, gold, items, faction, traits, occupation equal).
 
 ### Step 4 — tests that assumed no archetype
 `tests/unit/worldassembly/test_archetype_less_bodies_take_the_population_role_as_occupation.py`: asserts no archetype_id on these modules. Keep the occupation/routing checks and the no-cognition_profile_id check; assert the id is `traveling_merchant` / `town_hero`. Then grep tests naming the changed modules and worlds and run them (`test_identity_defaults_unchanged_at_t0`, `test_assembly`, `test_corpus_diversity`, `test_hero_guild_routing_population_stability`, campaign spawn wiring, hash pins).
@@ -120,6 +166,7 @@ Widen Scope to `spawn_*` and the no-context compile; record the three-PR split. 
 `docs/world/assembly_contract.md` entity spawner section: label-only archetypes. **No divergence entry and no SimQ anchor sample in this PR** (both are done per milestone, #1093 8024911069); the PR body discloses instead: which heroes now go to attacks they hear of, per world; more hero deaths and fewer town deaths are both possible; merchants start empty as before; the body diff, bandit scouts listed. The merge ask says the behaviour change. **Not on main the same day as the help values** (not in one daily run with them).
 
 # PR 2 — live paths stamp the id (short)
+Child ticket: TCK-20261226-LIVE-SPAWN-PATHS-STAMP-AN-ARCHETYPE-ID. Open for its own plan: how data names the boss and calamity rows without an id string in src.
 Sites: `src/systems/world_systems/generator.py:139-225` (spawn_hero, spawn_monster, spawn_magical_demonic_entity, spawn_goblin), `src/world/boss.py`, calamity spawn; `certification/`, `testing/`, `perf/` builders call the same data only where they use spawn_*. Rule (designer 4): a body copied from a parent takes the parent's archetype; a fresh one takes the kind's newborn_archetype; neither: refused with the kind named. World boss and calamity creature get own rows in data at 0.0 with today's profiles; no id strings in src. Stamp id only: no factory, no stat change (that stays with TCK-20261001-SPAWN-AND-DERIVATION-...). Tests: lair, boss, territory spawns carry an id; a territory mob's newborn role is reported (CITIZEN -> MONSTER where the row says so).
 Does **not** close TCK-20261126-A-GROWN-MONSTER-CHILDS-OWN-NEWBORN-DEFAULTS-TO-CITIZEN: that needs a typed community membership; the goblin archer/scout grandchild flip remains.
 
@@ -146,11 +193,12 @@ No newborn_role changes; no stat, gear, gold, faction or drive change in PR 1; n
 Never let a recipe-named row reach `_with_declared_inventory` or the factory. Legacy guard uses `profile.traits`: keep the recipe branch so it stays empty.
 
 ## Unresolved Questions
-1. Flag or alternative (section above): design-fit review.
-2. The counts differ from the ruling's "15 heroes, 3 in each of 5 worlds" (see the reader section): rpg-planner / rpg-designer to confirm the disclosure wording.
-3. One ticket, three PRs: every PR closes at least one completed ticket, so PR 1 and PR 2 need child tickets or another ticket to close. Not decided here.
+1. The design-fit rerun on this version has not happened.
+2. PR 2 only: how data names the world boss and calamity rows (PR 2 section).
 
 ## Designer ruling (copied from drafts)
+
+Kept as written. Its counts are read with the reader section's: 15 heroes is the daily-run figure; all shipped worlds hold 30 heroes and 51 bodies in total.
 
 ### rpg-designer, 2026-12-26: every body has an archetype (read on main, nothing run)
 

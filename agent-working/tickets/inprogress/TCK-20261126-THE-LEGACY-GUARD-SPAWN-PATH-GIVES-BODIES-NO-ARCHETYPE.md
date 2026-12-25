@@ -56,6 +56,8 @@ Every body gets an archetype id, in three PRs (rpg-planner; designer ruling 2026
 - A body with no parent archetype and no kind default is refused with the kind named.
 
 ## Related Tickets
+- TCK-20261226-RECIPES-NAME-AN-ARCHETYPE-SO-HEROES-AND-MERCHANTS-CARRY-ONE (child, PR 1)
+- TCK-20261226-LIVE-SPAWN-PATHS-STAMP-AN-ARCHETYPE-ID (child, PR 2); this ticket closes with PR 3
 - TCK-20261109-M1-BASIC-WILD-BIRTHS-FOR-EVERY-LIVING-KIND
 - TCK-20261126-A-GROWN-MONSTER-CHILDS-OWN-NEWBORN-DEFAULTS-TO-CITIZEN
 - TCK-20261226-TRAVELLING-MERCHANTS-START-WITH-THEIR-GOODS-AND-COIN (after PR 1; filed on rpg-planner's branch)
@@ -73,11 +75,14 @@ Every body gets an archetype id, in three PRs (rpg-planner; designer ruling 2026
 - src/worldassembly/entity_spawner.py (_spawn_legacy_guard), src/worldassembly/resolver.py, data/worlds/*/world.yaml
 
 ## Assumptions / Open Questions
-- Label-only flag or ordinary field overrides: design-fit review (plan.md).
+- Label-only flag for PR 1 (plan.md); the design-fit rerun is open.
 - New rows needed: `town_hero`; world boss and calamity creature (PR 2).
 
 ## Durable state, lifecycle and clocks
-- None new.
+Key: the population id. Full table in plan.md, "Durable fields: key and lifecycle".
+- `PopulationRecipeSpec.archetype_id` and `.archetype_label_only`: set in world module yaml, fixed at module load.
+- `ResolvedEntityProfile.archetype_label_only`: set from the recipe at resolve (written to compile_context.json when True), read at spawn.
+- The flag leaves a population when its row describes the body truly on both build paths; the fields go with the last one (plan.md, exit rule).
 
 ## Implementation Notes
 - Planned (plan.md); no code yet.
