@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261123-AN-ENTITY-ITINERARY-IS-READ-FROM-A-RUNS-REPLAY-CHUNKS-EVENTS-AND-DEATH-LEDGER
-phase: open
+phase: done
 date: 2026-11-23
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 An entity's itinerary (its key moments) and its full route (every tick) are read from a run's review record
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -112,6 +112,8 @@ A small standard-library reader over the review record.
 Revert the PR; nothing else reads it.
 
 ## Implementation Notes
+- 2026-12-25: reader written over the review record. Arrival and fight ends are derived (rules in tools/rpg_measure/README.md). `level` (added by #1359) is shown when present and prints UNKNOWN for older records.
+- 2026-12-25: deleted my pytest basetemp /data/vboxuser/item-census/bt417304 (2.3 GiB, a stopped tests/tools run; S11, asked by lead-planner).
 - 2026-12-24, rpg-planner-ubuntu (rpg-planner's decision): this ticket waits. It becomes the text timeline over the run review tool's recorder file (owner #1093 8028699356), and its chunk reader is dropped. No reader code was written.
 - 2026-12-24, read-only trace of missing replay ticks (rpg-implementer-ubuntu-2): replay chunks skip every tick the governor spends in SURVIVAL, and nothing counts it.
   - Coverage, counted as distinct ticks with a KERNEL/REFINED_UPDATE row over every chunk in each manifest (TICK_END gives the same gaps shifted by +1):
@@ -138,7 +140,13 @@ Revert the PR; nothing else reads it.
 Chunk-shape leads, to CONFIRM at investigation. They are from agent-working-designer's local check, relayed by the leads, and NOT verified by either lead:
 
 ## Test Summary
+- Result: reader tests and tests/tools on the final head: 9395 passed, 2 failed under parallel load (both named below or in the PR notes). On a 5,000-tick run the reader loads in 0.25 s; the busiest body's itinerary (orc#41, 182 fight marks) is 422 lines.
+- Known gap: tests/tools/test_delivery_cost_measurement.py::test_bash_command_mix_own_tests_unaffected fails locally: its nested pytest run hits its time limit, alone too, as it did on the #1357 branch without these files.
+- Known gap: both readers load the whole file; a record near the 200 MB cap is too big (a 209 MB synthetic one took 13 s and 2.3 GB of heap to parse under node). Limit written in docs/observability/review_record.md.
 
 ## Files Changed
+- tools/rpg_measure/review_record_reader.py, tools/rpg_measure/README.md
+- tests/tools/test_review_record_reader.py, tests/fixtures/review_record/
 
 ## Completion Summary
+A read-only reader prints one body's key moments, its tick-by-tick route and a few lines per period about the world, from a run's review record. Missing ticks are printed as missing.

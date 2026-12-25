@@ -689,6 +689,10 @@ ticket's real diff (code paths only, not `docs/` or `agent-working/`), then
 The search and its classes are defined once in `tools/gate_checks/docs_search.py`; doc-updater's rules for candidates are in
 `.claude/agents/doc-updater.md` ("Satellite step").
 
+**No line numbers in durable docs.** Name the mechanism id or the code symbol, never a line number; where code lives is held by
+`implemented_by` in the mechanism registry. Records (dated reports, results, the behaviour-change log) keep theirs.
+`python3 tools/gate_checks/doc_line_references.py --base origin/main` lists what a change adds; report-only.
+
 **Known defects and limits (P3).** When an audit or a ticket finds a behaviour defect, the same change adds a line to the
 subsystem's limits section, or to `docs/engine/known_limitations.md`, citing the defect ticket. When the fix lands, the fix PR moves
 the line into the ticket's completion summary; the limits section keeps a one-line "fixed in <ticket>" pointer only if the

@@ -52,7 +52,7 @@ recommendation, not a still-pending question:
 - Zero references to `graphify-out` across `.github/workflows/*.yml` (`grep -rn "graphify-out"
   .github/workflows/` returns no matches) — confirms this build output has zero CI dependency.
 - Zero git-tracked files under `graphify-out/` (`git ls-files graphify-out/` returns nothing).
-- `tests/codebase/test_code_health_impact.py:26-40` already documents and enforces this directly: a code
+- `tests/codebase/test_code_health_impact.py` already documents and enforces this directly: a code
   comment states "graphify-out/ is entirely gitignored (never committed)", and a `_requires_graphify`
   skip marker (`shutil.which("graphify") is not None and (_REPO_ROOT / "graphify-out" /
   "graph.json").exists()`) gates 4 real-path tests so a fresh CI checkout without a prebuilt graph
@@ -75,10 +75,9 @@ recommendation, not a still-pending question:
   `knowledge-index:` target; the target's own `##` help text (`Makefile:334`) repeats "(developer env
   only — not CI)".
 - `docs/guidelines/agent_working_environment.md`'s existing "Other Local, Gitignored Caches" table
-  already documents two `agent-working/.index/knowledge-index/` paths (`knowledge.db` at line 278, `retrieval_cache.db` at
-  line 280), each citing `.gitignore:264` and a rebuild command.
-- `tools/hooks/post-commit-reindex.sh` exists and pairs with `docs/guidelines/agent_working_environment.md:82-87`'s
-  description of an installable post-commit hook that runs `make knowledge-index-update` and self-skips
+  already documents two `agent-working/.index/knowledge-index/` paths (`knowledge.db`, `retrieval_cache.db`), each citing `.gitignore:264` and a rebuild command.
+- `tools/hooks/post-commit-reindex.sh` exists and pairs with `docs/guidelines/agent_working_environment.md`'s
+  "Automatic reindex on commit" description of an installable post-commit hook that runs `make knowledge-index-update` and self-skips
   if `agent-working/.index/knowledge-index/` does not exist.
 
 **Recommendation:** keep `agent-working/.index/knowledge-index/` gitignored. Rebuild via `make knowledge-index` (full) or

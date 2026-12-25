@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 from pydantic import BaseModel, Field
@@ -180,6 +180,38 @@ def guild_affinity_issues(repo: CatalogRepository) -> List[ValidationIssue]:
     return issues
 
 
+def yield_issues(repo: CatalogRepository) -> List[ValidationIssue]:
+    """CAT-YIELD-001: an item a body yields is declared, sizes every band, rots with its corpse and is not food; a body that yields declares its size."""
+    declared: List[Tuple[str, str, Optional[List[str]], Any]] = [
+        (body_id, "living/body_models.yaml", body.yields, body) for body_id, body in repo.body_models.items()]
+    declared += [(species_id, "living/species.yaml", species.yields, repo.body_models.get(species.body_model))
+                 for species_id, species in repo.species.items()]
+    issues: List[ValidationIssue] = []
+    for target, filename, item_ids, body in declared:
+        if item_ids is None or (body is None and not item_ids):
+            continue
+        for problem in [*_yield_size_problems(item_ids, body), *(p for item_id in item_ids for p in _yield_item_problems(repo.get_item(item_id), item_id))]:
+            issues.append(ValidationIssue(severity="ERROR", rule_id="CAT-YIELD-001", target_id=target, filename=filename, message=f"'{target}': {problem}"))
+    return issues
+
+
+def _yield_size_problems(item_ids: List[str], body: Any) -> List[str]:
+    return ["it yields items and declares no body size"] if item_ids and (body is None or body.size is None) else []
+
+
+def _yield_item_problems(item: Any, item_id: str) -> List[str]:
+    if item is None:
+        return [f"yields '{item_id}', which is not an item"]
+    problems = []
+    if set(item.quantity_by_size or ()) != {"small", "medium", "large"} or any(q < 0 for q in (item.quantity_by_size or {}).values()):
+        problems.append(f"yields '{item_id}', whose quantity_by_size does not give small, medium and large a quantity")
+    if not item.rots_with_corpse:
+        problems.append(f"yields '{item_id}', which does not declare rots_with_corpse")
+    if item.food_class is not None or "food" in item.categories:
+        problems.append(f"yields '{item_id}', which is food")
+    return problems
+
+
 def open_job_issues(repo: CatalogRepository) -> List[ValidationIssue]:
     """CAT-REL-021 (item 8 stage 8a): at most one role per ``legacy_engine_role`` may be an ``open_job``, so a job change has one occupation to write."""
     open_ids: Dict[str, List[str]] = {}
@@ -288,7 +320,7 @@ class CatalogValidator:
         self._validate_recipe_relations(issues)
         self._validate_region_relations(issues)
         self._validate_species_relations(issues)
-        issues.extend(need_profile_gap_issues(self.repo) + kind_property_gap_issues(self.repo) + cover_gap_issues(self.repo) + guild_affinity_issues(self.repo) + open_job_issues(self.repo) + fills_job_issues(self.repo))
+        issues.extend(need_profile_gap_issues(self.repo) + kind_property_gap_issues(self.repo) + cover_gap_issues(self.repo) + guild_affinity_issues(self.repo) + open_job_issues(self.repo) + fills_job_issues(self.repo) + yield_issues(self.repo))
         self._validate_biome_relations(issues)
         self._validate_ecology_relations(issues)
         self._validate_defaults(issues)

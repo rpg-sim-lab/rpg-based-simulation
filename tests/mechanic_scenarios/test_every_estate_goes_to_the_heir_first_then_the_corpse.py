@@ -18,6 +18,7 @@ from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.systems.lifecycle_systems.lifecycle import LifecycleSystem
 from tests.helpers.entities import stack
+from tests.helpers.own_yield import without_own_yield
 from tests.helpers.scenario import run_scenario, run_with_control
 
 pytestmark = [pytest.mark.domain("resource"), pytest.mark.level("mechanic_scenario")]
@@ -58,14 +59,22 @@ def _bag(state, body_id):
 
 def _corpse(state, body_id):
     corpse = state.corpses[1000000 + body_id]
-    return corpse.gold, _goods(corpse)
+    return corpse.gold, _corpse_goods(state, corpse)
+
+
+def _corpse_goods(state, corpse):
+    held = without_own_yield(corpse.items, state.entities[corpse.original_entity_id])
+    del held[MEAT]
+    return dict(held)
 
 
 def _world(state):
     """(coin, goods) over every bag, corpse and tile."""
     goods = Counter()
-    for holder in [e.inventory for e in state.entities.values()] + list(state.corpses.values()):
-        goods.update(_goods(holder))
+    for entity in state.entities.values():
+        goods.update(_goods(entity.inventory))
+    for corpse in state.corpses.values():
+        goods.update(_corpse_goods(state, corpse))
     for tile in state.ground_items.values():
         goods.update(Counter(s.item_id for s in tile.stack()))
     return total_coin(state), dict(goods)

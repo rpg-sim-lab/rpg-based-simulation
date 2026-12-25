@@ -318,8 +318,10 @@ def test_wider_scope_numbers_pinned():
     # 284 -> 285 on 2026-12-22: src/content/danger_settings.py (see scope_files above); confirmed from the check's own output 2026-12-23.
     # 284 -> 283 on 2026-12-24: the deleted src/engine/combat_rewards.py was cited by no mechanism.
     # 284 on the same merge, from the check's own output.
+    # 284 -> 285 on 2026-12-25 (TCK-20261114-REROUTE-RUNG-STEPS-PAST-THE-READINESS-GATE-AND-STATUS-BLOCK): +src/engine/mover_checks.py, an unbound helper (a pure function, no mechanism of its own).
     # 284 -> 283 on 2026-12-25: the deleted src/ai/goals/region_stabilization_scorer.py was cited by no mechanism (from the check's own output).
-    assert wider["unbound_files"] == 283
+    # 284 on the same merge, from the check's own output.
+    assert wider["unbound_files"] == 284
     # 73 -> 72 on 2026-10-07 (row 7 (b) pass): src/quests/generator.py::QuestGenerator is now bound under `guilds`.
     # 72 -> 71 on 2026-10-11 (#500, D57): src/engine/rpg_depth.py::LeashService is cited under `tactical_decision` (it became wired when
     # the hunger and fatigue goals started calling `way_in_range`), so it is no longer an unbound candidate.

@@ -78,6 +78,8 @@ After the required docs, triage each `candidate` from the search output:
    owner. Never write a defect into a normative doc as if it were intended.
 3. Never edit an `excluded` doc (archive, audits, REGISTRY, historical or superseded plans, review and report records). Cite
    it if useful; it is a record.
+   When you write or change a sentence, name the mechanism id or the code symbol, never a line number: it goes stale on the next
+   code edit (`docs/guides/delivery_process.md`, "Docs as the review source").
 4. Leave `owner: parity-updater` candidates to the Parity phase.
 5. For each `comment_hits` entry in a file this ticket changed, check that the comment still states the new behaviour; if the
    ticket changed the behaviour, say so in `docs_skipped`/`blocker` so Implement fixes the comment (you do not edit `src/`).

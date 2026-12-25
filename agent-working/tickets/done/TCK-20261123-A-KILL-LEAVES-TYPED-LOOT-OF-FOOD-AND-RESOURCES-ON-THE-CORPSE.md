@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE
-phase: open
+phase: done
 date: 2026-11-23
 tags: []
 ---
@@ -12,10 +12,10 @@ tags: []
 # TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE
 
 ## Title
-A kill's corpse carries resources from body properties beside its meat, and a quest-evidence category is defined for the quest ticket
+A kill's corpse carries resources from body properties beside its meat
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ feature
 
 ## Priority
 P2
+
+## Route
+R3
+
+## Estimate
+files 14 src; src L; layers 4
 
 ## Request Summary
 OWNER DIRECTION, #715 7097367374: "one kill can feed the body -> a kill spawn loot, the loot contain the quest item (if the killer holding a quest related to that) and the other parts (which can be considered as food) and other resources".
@@ -71,6 +77,11 @@ CORRECTED by rpg-designer, 2026-11-23: the loot already EXISTS. It is the corpse
 - Filling QUEST_EVIDENCE, the quest match, and quest-item rules (TCK-20261123-A-BROKE-BODY-CAN-EARN-BY-TAKING-A-QUEST).
 - Prices for resources.
 
+## Slice 1 as dispatched (rpg-planner, 2026-12-25; wins over Scope 2 and criteria 3 and 4 where they differ)
+- The full approved per-kind table, as data rows, in one PR. Spirits yield nothing.
+- QUEST_EVIDENCE is out: the category and its shop-law refusal move to TCK-20261123-A-BROKE-BODY-CAN-EARN-BY-TAKING-A-QUEST.
+- Criterion 4 (W cell pair) is not run: checking rule #1093 8024911069 (CI, one kernel scenario with a control, one review).
+
 ## Acceptance Criteria
 1. The owner's answers are recorded (#715 7097645868), and data matches them exactly: the per-kind table (owner-approved, #715 7097769107) by what each body is made of; quantities by size band; hide and bone at 0/1/2 with values 2 and 1 wherever they appear. No name checks in code.
 2. A kill's corpse inventory gains its RESOURCE items from body properties beside unchanged meat. With all yields empty, the run hash equals the base (tests, plus a failing control).
@@ -98,10 +109,31 @@ CORRECTED by rpg-designer, 2026-11-23: the loot already EXISTS. It is the corpse
 ## Durable state, lifecycle and clocks
 No new durable container: RESOURCE items live in the existing corpse inventory, with its existing lifecycle (made at death, decaying at death + 100) and ledger. The new data is `yields` in body_models.yaml.
 
+## Problem
+A kill leaves only meat and what the dead carried. No body gives hide, bone, silk, scale or gel.
+
+## Approach
+Content declares each body's yields and each item's quantity by size; the one death step adds them to the corpse beside the meat. Detail: stored_artifacts plan.md.
+
+## Revert Path
+Revert the commit.
+
 ## Implementation Notes
+- Bodies declare `yields`, a species `yields` replaces them, each item sizes itself (`quantity_by_size`) and says that it rots (`rots_with_corpse`). `carcass.body_yield` sits next to `body_meat` in the one death step. A content check (CAT-YIELD-001) refuses a yield that cannot work.
+- At decay or rising those stacks leave the world with a `RESOURCE_DECAYED` record. A body's own yield goes on its corpse only, never to its heir. Hide or bone a body had picked up is an ordinary stack: the heir takes it as far as there is room, and what stays on the corpse rots with it.
+- Design review: `agent-working/stored_artifacts/TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE/design_fit_review.md` (FIT).
+- Rows for the milestone update, not edited: divergences and parity rows on corpse contents.
 
 ## Test Summary
+- Kernel scenario `tests/mechanic_scenarios/test_a_dead_body_leaves_resources_of_what_it_is_made_of.py` (five kinds starve, one is struck down; control with the yields off; a looter's share does not rot).
+- Unit: `tests/unit/content/test_body_yields.py` (the species table against the approved numbers, the load check, rising, no kind name in the logic).
+- Old corpse tests (39 expectations in four files) now expect the body's own bone or hide, through `tests/helpers/own_yield.py`; the heir never gets it.
+- Counts on 0b008e522: unit, architecture, mechanic scenarios and integration in three parts 39 failed (all this reason) and 7731 passed, 7774 passed, 645 passed; tests/tools 9337 passed. On 1bc2b9e4c: the four edited files, the kill-loot scenario and tests/architecture 450 passed; health OK.
+- With the yields off, crowded_frontier seed 42, 1500 ticks: same final state hash as the base c20d04d21.
 
 ## Files Changed
+src/content/{schema,validator}.py, src/core/items.py, src/engine/{carcass,apply_plan,corpse_goods,world_dynamics,risen,economy}.py, src/domains/world_emergence/schema.py, data items, body models and species, docs/mechanics ch03 3.3 and ch05, the two tests above, tests/helpers/own_yield.py and four old corpse test files.
 
 ## Completion Summary
+A dead body now leaves the resources its kind is made of (bone, hide, silk, scale, slime gel by size) on its corpse, beside its meat and the goods no heir took. They are gone when the body decays.
+

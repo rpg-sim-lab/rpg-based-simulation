@@ -40,7 +40,7 @@ Combat results are emitted as `CombatUpdate` objects with specific semantic kind
 
 ## 4. Opportunity Attacks (OA)
 
-- **Legality**: Triggered by adjacent movement in an engaged state (See `LegalityServiceV2.get_engaged_hostiles`).
+- **Legality**: Triggered by adjacent movement in an engaged state (See `LegalityServiceV2.get_engaged_hostiles`). Only a step actually taken triggers one: a refused or blocked move is not struck.
 - **Semantics**: OAs are by default **Non-Lethal** (`DEFEAT` outcome).
 - **Formula**: Same as standard attack.
 

@@ -235,6 +235,7 @@
 - id: "undead"
   display_name: "Undead"
   body_model: "spirit_body"
+  yields: ["bone"]
   need_profile: "undead_purpose"
   risen_profile: "undead_rising"
   sense_profile: "undead_dread_senses"
@@ -265,6 +266,7 @@
 - id: "troll"
   display_name: "Troll"
   body_model: "large_humanoid"
+  yields: ["hide", "bone"]
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
   newborn_archetype: "swamp_troll"
@@ -294,6 +296,7 @@
 - id: "lizardfolk"
   display_name: "Lizardfolk"
   body_model: "standard_humanoid"
+  yields: ["scale", "bone"]
   need_profile: "humanoid_survival"
   reproduction_profile: "humanoid_births"
   newborn_archetype: "lizardfolk_scout"

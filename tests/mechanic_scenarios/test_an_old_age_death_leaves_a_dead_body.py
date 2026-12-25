@@ -83,11 +83,11 @@ def test_an_old_age_death_is_a_death_for_every_kind():
 
     estate, = _corpses(dead, ids[PERSON])
     carcass, = _corpses(dead, ids[BEAST])
-    assert (estate.gold, [i for i in _held(estate.items) if i[0] != "raw_meat"]) == (0, []), "the heir took it: nothing is copied onto the corpse"
+    assert (estate.gold, [i for i in _held(estate.items) if i[0] != "raw_meat"]) == (0, [("bone", 1)]), "the heir took it: only the body's own bone is there"
     assert (dead.entities[ids["heir"]].inventory.gold, _held(dead.entities[ids["heir"]].inventory.items)) == (7, [("wood", 2)])
     assert carcass.gold == 7 and ("iron_ore", 1) in _held(carcass.items) and any(i == "raw_meat" for i, _ in _held(carcass.items))
     bones, = _corpses(dead, ids[UNDEAD])
-    assert (bones.gold, _held(bones.items)) == (7, [("stone", 1)]), "a kind without meat leaves its goods only"
+    assert (bones.gold, _held(bones.items)) == (7, [("bone", 1), ("stone", 1)]), "a kind without meat leaves its goods and its bone"
     for name in (BEAST, UNDEAD):
         record = dead.entities[ids[name]].inventory
         assert (record.gold, record.items) == (0, []), f"{name}: nothing stays on the dead record"
