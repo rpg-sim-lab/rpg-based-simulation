@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-ONE-SMALL-FRONTIER-WORLD-NO-LONGER-GIVES-AN-AGENCY-SCORE
-phase: open
+phase: done
 date: 2026-12-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 `generated_frontier_3_42_seed456_200t` gives no AGENCY score any more: find which change stopped its route events
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -77,7 +77,24 @@ Nothing to revert.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+DECISION-RECORDED
+
+## Disposition Rationale
+Only a moved score on one tiny run: nobody traces a score because it moved (#1093 8052302838; the re-pin that recorded it is commit cfef502b2). The cause was not bisected.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261222-ONE-SMALL-FRONTIER-WORLD-NO-LONGER-GIVES-AN-AGENCY-SCORE: close, retired
+```
