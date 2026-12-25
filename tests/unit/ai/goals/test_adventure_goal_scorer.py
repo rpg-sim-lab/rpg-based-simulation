@@ -260,7 +260,7 @@ def test_form_party_winner_has_non_null_target_id_and_resolvable_target_pos(monk
     assert score.target_pos == ally.navigation.position
 
 
-def test_forced_recover_winner_target_pos_resolves_to_inn_or_town_center(monkeypatch):
+def test_forced_recover_winner_target_pos_resolves_to_inn_or_own_tile(monkeypatch):
     _eligible(monkeypatch)
     monkeypatch.setattr(
         AdventureDecisionService, "decide",
@@ -275,7 +275,30 @@ def test_forced_recover_winner_target_pos_resolves_to_inn_or_town_center(monkeyp
 
     state_no_inn = _state(entities={1: entity}, town_center=(50.0, 50.0))
     score_no_inn = AdventureGoalScorer().score(entity, state_no_inn)
-    assert score_no_inn.target_pos == (50.0, 50.0)
+    assert score_no_inn.target_pos == entity.navigation.position
+
+
+def test_forced_recover_winner_without_an_inn_scores_zero_beside_a_threat(monkeypatch):
+    _eligible(monkeypatch)
+    monkeypatch.setattr(
+        AdventureDecisionService, "decide",
+        _fake_decide_factory(1.2, family=RouteFamily.RECOVER, target_node_id=None),
+    )
+    monkeypatch.setattr("src.ai.goals.adventure_scorer.present_threat_to", lambda entity, state: True)
+    entity = _entity(pos=(0.0, 0.0))
+    score = AdventureGoalScorer().score(entity, _state(entities={1: entity}))
+    assert (score.utility, score.target_pos) == (0.0, None)
+
+
+def test_forced_ask_information_winner_scores_zero_without_a_town(monkeypatch):
+    _eligible(monkeypatch)
+    monkeypatch.setattr(
+        AdventureDecisionService, "decide",
+        _fake_decide_factory(0.9, family=RouteFamily.ASK_INFORMATION, target_node_id=None),
+    )
+    entity = _entity()
+    score = AdventureGoalScorer().score(entity, _state(entities={1: entity}, town_center=None))
+    assert (score.utility, score.target_id, score.target_pos) == (0.0, None, None)
 
 
 def test_forced_ask_information_winner_target_pos_resolves_to_town_center(monkeypatch):
