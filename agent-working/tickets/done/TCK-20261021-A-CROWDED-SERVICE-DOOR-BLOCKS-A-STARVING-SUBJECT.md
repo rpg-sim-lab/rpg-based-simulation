@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261021-A-CROWDED-SERVICE-DOOR-BLOCKS-A-STARVING-SUBJECT
-phase: open
+phase: done
 date: 2026-10-21
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A crowded service door blocks a starving subject 2 tiles away indefinitely (occupancy_violation, falls back to REST)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -146,10 +146,13 @@ The designer's ruling (2026-10-21): OUT of family under the user's v1 cutoff (20
 - 2026-11-16 (rpg-designer ruling, rpg-planner): its V3 case urban_political/44/28 no longer fails at 9c398a068 (M1-base; rpg gate run 43840618903, stale_known_entries); the known entry is removed from tools/test_architecture/rpg_gate_known.yaml. This ticket still owes its own-job counts. If the case fails again, under M1 pace it is a BALANCE red (an m1_disclosure row), not a stop.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
 
 ## Designer Ruling 2026-10-31 (N14 final-code table)
 - (a) NOT accepted: both STOPs stand (deaths 346->376, urban s44 6->28, frontier +14; asleep share 0.1951->0.2057). 2.153 trades a fatigue-holder jam for a sleeper jam (door sleepers 74,281->111,824, every world; stall runs 878->813).
@@ -186,3 +189,17 @@ Hypothesis: the leaver churn registers the congestion blocker, so this fix may r
 ## 2026-11-01 F3 churn row from the groups batch C trace (rpg-designer ruling, via rpg-planner)
 - frontier s43 e12 (churn fix arm, F3 on both arms): leaves its lodging every 9-11 ticks from t1301 (plain REST end: ENTITY_ACT, reason/action None, objective fatigue_20003, proj_fatigue_1228, building 20003 functional) and re-claims a bed only at its brain cadence slots (all granted; beds 10, held 0). Its t1392 leave was followed by the t1398 slot with hostile e30 in view; it walked a FATIGUE-project INTERCEPTING move and died t1433 DEFEAT.
 - Ruled: F3 / N14 exposure (leave -> out-of-bed gap until the next cadence slot), not the churn fix. Count it on the N14-on-F3 re-measure beside relodge_within_20: leaves per lodger-hour, ticks out of bed between a REST-end leave and the next claim, and deaths inside that gap.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Merged into TCK-20261223-BODIES-STANDING-ROUND-A-GUILD-DOOR-KEEP-OTHERS-FROM-FINISHING-THEIR-VISIT, which carries what is left: name, with evidence, why a crowded service door (not only the guild's) blocks a starving body; no starvation from a door occupancy block in the three gate worlds at seeds 42 to 46; no unexplained drift, and N14 closed with numbers. Evidence for the merge: the newer ticket asks the same crowded-door question for every service door, not just the inn. Read on commit b8ad79791; nothing was run.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261021-A-CROWDED-SERVICE-DOOR-BLOCKS-A-STARVING-SUBJECT: merge into TCK-20261223-BODIES-STANDING-ROUND-A-GUILD-DOOR-KEEP-OTHERS-FROM-FINISHING-THEIR-VISIT
+```
