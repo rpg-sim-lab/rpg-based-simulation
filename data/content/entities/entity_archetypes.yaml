@@ -445,6 +445,24 @@
   themes: ["frontier", "village"]
 
 # STATE: ADDITIONAL
+- id: "town_hero"
+  # For recipe bodies (label only) just the id and defend_weight apply.
+  defend_weight: 0.8
+  display_name: "Town Hero"
+  species: "human"
+  faction: "town_council"
+  role: "hero"
+  newborn_role: "CITIZEN"
+  stat_profile: "frontier_guard_base"
+  combat_profile: "guard_disciplined"
+  cognition_profile: "practical_humanoid"
+  drive_profile: "disciplined_protector"
+  inventory_profile: "hero_pocket"
+  skill_profile: "warrior_skills"
+  traits: ["humanoid", "tool_user", "social_humanoid", "brave", "disciplined"]
+  themes: ["frontier", "village"]
+
+# STATE: ADDITIONAL
 - id: "bandit_cutpurse"
   display_name: "Bandit Cutpurse"
   species: "human"
