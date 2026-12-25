@@ -11,7 +11,7 @@ from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, EntityState
 from src.core.strategic import OWN_LAND_TARGET_ID, GoalKind, ObjectiveKind
 from src.engine.legality import LegalityServiceV2
-from src.engine.own_land import aim_point, is_on_own_land, territory_drive
+from src.engine.own_land import aim_point, is_on_own_land, point_reached_this_period, territory_drive
 from src.strategy.destination_suppression import propose_target
 
 
@@ -29,14 +29,14 @@ def _usable_aim(body: EntityState, state: AuthoritativeState) -> Optional[Tuple[
 
 
 class OwnLandScorer(GoalScorer):
-    """Bids for the walk while the body is off its land or not yet at its aim point; no kind or species is named."""
+    """Bids for the walk while the body is off its land, or has not reached this period's point; no kind or species is named."""
 
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
         """The walk to the current point of the rounds, or 0 for a body with no land, no usable point, or one already there."""
         none = GoalScore(kind=GoalKind.OWN_LAND, utility=0.0)
         aim = _usable_aim(entity, state)
         position = entity.navigation.position
-        if aim is None or (is_on_own_land(entity, position) and has_arrived(position, aim)):
+        if aim is None or (is_on_own_land(entity, position) and (has_arrived(position, aim) or point_reached_this_period(entity, aim, state.tick))):
             return none
         settings = own_land_settings()
         utility = settings.bid_base + settings.bid_per_territory_drive * territory_drive(entity)

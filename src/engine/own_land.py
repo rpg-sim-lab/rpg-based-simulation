@@ -11,7 +11,7 @@ from src.content.own_land_settings import own_land_settings
 from src.content.perception_settings import perception_settings
 from src.core.arrival import has_arrived
 from src.core.species import species_of
-from src.core.strategic import GoalKind
+from src.core.strategic import GoalKind, ProjectEnd
 from src.core.updates import NavigationUpdate
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 from src.engine.known_places import is_settlement
@@ -86,6 +86,14 @@ def walk_ended(body: "EntityState", project: "ProjectState") -> bool:
     objective = next((o for o in project.objectives if o.id == project.active_objective_id), None)
     target = None if objective is None else objective.target_position
     return target is not None and has_arrived(body.navigation.position, target)
+
+
+def point_reached_this_period(body: "EntityState", point: Position, tick: int) -> bool:
+    """True when an own-land walk to ``point`` has arrived since the current period of the rounds began: that point is done until the next one."""
+    period = own_land_settings().point_period_ticks
+    began = (tick // period) * period
+    return any(p.kind == GoalKind.OWN_LAND and p.ended_by == ProjectEnd.ARRIVED and p.ended_tick is not None and p.ended_tick >= began
+               and any(o.target_position == point for o in p.objectives) for p in body.strategic.projects.values())
 
 
 def after_meal(state: "AuthoritativeState", body: "EntityState", position: Position) -> Optional[Tuple[NavigationUpdate, Optional[WorldEvent]]]:

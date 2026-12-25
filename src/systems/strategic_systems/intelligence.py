@@ -210,6 +210,13 @@ def _purpose_is_met(entity: EntityState, project: ProjectState) -> bool:
     return walk_ended(entity, project)
 
 
+def _completed(project: ProjectState, tick: int) -> ProjectState:
+    """The completion record of a met purpose: an own-land walk ends through `end_record` (``ARRIVED``, with its tick: the rounds read it), any other kind as before."""
+    if project.kind == GoalKind.OWN_LAND:
+        return end_record(project, ProjectStatus.COMPLETED, ProjectEnd.ARRIVED, tick)
+    return replace(project, status=ProjectStatus.COMPLETED)
+
+
 class StrategicIntelligenceSystem:
     """
     Analyzes character outcomes to generate or resolve strategic markers.
@@ -1167,7 +1174,7 @@ class StrategicIntelligenceSystem:
                 # The kinds whose purpose can be read as met: a fed or rested body, a job taken, a point of the rounds reached
                 if _purpose_is_met(entity, project):
                     return StrategicUpdate(
-                        projects_add_or_update=[replace(project, status=ProjectStatus.COMPLETED)],
+                        projects_add_or_update=[_completed(project, current_tick)],
                         current_project_id_set="",
                         current_objective_id_set="",
                         boredom_delta=boredom_upd,

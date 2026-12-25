@@ -16,15 +16,19 @@ from src.content.own_land_settings import OWN_LAND_SETTINGS_FILE, OwnLandSetting
 from src.content.repository import CatalogRepository
 from src.core.builder import V2EntityBuilder
 from src.core.calendar import TICKS_PER_DAY
+from src.core.movement_modes import MovementMode
 from src.core.navigation_component import with_home_given
+from src.core.navigation_purpose import purpose_of
 from src.core.state import AuthoritativeState, ItemStack, RegionState
-from src.core.strategic import OWN_LAND_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.core.strategic import OWN_LAND_TARGET_ID, GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectEnd, ProjectState, ProjectStatus, end_record
 from src.core.updates import EntityUpdate, NavigationUpdate, StateUpdate
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.engine import own_land
 from src.engine.domain.core_actions import carried_meal
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.patches import NavigationPatch
+from src.strategy.destination_suppression import propose_target
+from src.systems.strategic_systems.intelligence import _completed
 from src.systems.world_systems.generator import EntityGenerator
 
 REAL = Path("data/content")
@@ -273,3 +277,47 @@ def test_the_walk_ends_when_the_body_arrives_at_its_recorded_point():
     project = ProjectState(id="proj_own_land_1", kind=GoalKind.OWN_LAND, status=ProjectStatus.ACTIVE, objectives=[objective], active_objective_id=objective.id)
     assert own_land.walk_ended(_body(at=(55.0, 50.0)), project)
     assert not own_land.walk_ended(_body(at=(54.0, 50.0)), project)
+
+
+def _walked(body, point, *, ended_tick):
+    """The body holding the record of a rounds walk that arrived at ``point``."""
+    objective = ObjectiveState(id="own_land_own_land", kind=ObjectiveKind.REACH_LOCATION, target=OWN_LAND_TARGET_ID, target_position=point, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="proj_own_land_1", kind=GoalKind.OWN_LAND, objectives=[objective], active_objective_id=objective.id)
+    record = end_record(project, ProjectStatus.COMPLETED, ProjectEnd.ARRIVED, ended_tick)
+    return replace(body, strategic=replace(body.strategic, projects={record.id: record}))
+
+
+def test_a_reached_point_is_done_for_the_period_and_the_next_one_is_bid():
+    home = _body()
+    point = own_land.aim_point(home, LATE)
+    fed = _walked(home, point, ended_tick=LATE + 20)
+    assert _score(fed, tick=LATE + 40).utility == 0.0                                        # walked off the point, same period
+    assert _score(fed, tick=LATE + 300).target_pos == own_land.aim_point(fed, LATE + 300)    # the next period names the next point
+    assert _score(_walked(home, point, ended_tick=LATE - 1), tick=LATE + 40).utility > 0.0   # an arrival of an earlier period
+
+
+def test_a_body_off_its_land_bids_though_the_point_was_reached():
+    off = _body(at=(HOME[0] + 40.0, HOME[1]))
+    assert _score(_walked(off, own_land.aim_point(off, LATE), ended_tick=LATE + 20), tick=LATE + 40).utility > 0.0
+
+
+def test_a_substituted_point_reached_ends_the_period_too(monkeypatch):
+    home = _body()
+    first, second = own_land.aim_point(home, LATE), own_land.aim_point(home, LATE + 300)
+    monkeypatch.setattr(own_land_scorer, "propose_target", lambda entity, point, tick, purpose: None if point == first else point)
+    assert _score(_walked(home, second, ended_tick=LATE + 20), tick=LATE + 40).utility == 0.0
+
+
+def test_an_arrival_does_not_give_up_or_block_the_point():
+    home = _body()
+    point = own_land.aim_point(home, LATE)
+    fed = _walked(home, point, ended_tick=LATE + 20)
+    assert propose_target(fed, point, LATE + 40, purpose_of(fed, None, MovementMode.WANDER)) is not None
+    assert not fed.strategic.blockers
+
+
+def test_only_an_own_land_arrival_is_written_as_arrived():
+    walk = ProjectState(id="proj_own_land_1", kind=GoalKind.OWN_LAND)
+    meal = ProjectState(id="proj_hunger_1", kind=GoalKind.HUNGER)
+    assert (_completed(walk, LATE).ended_by, _completed(walk, LATE).ended_tick) == (ProjectEnd.ARRIVED, LATE)
+    assert _completed(meal, LATE).ended_by is None and _completed(meal, LATE).status == ProjectStatus.COMPLETED

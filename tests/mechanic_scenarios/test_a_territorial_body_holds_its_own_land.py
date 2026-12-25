@@ -4,6 +4,7 @@ Two kinds that differ in the size of their land: a wolf and a cave spider, each 
 Regions are calm, so no terrain harms the body."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 
 import pytest
@@ -117,3 +118,43 @@ def test_a_small_plant_eater_has_a_home_and_no_land():
     state = compile_world(WORLD, SEED)
     eater = next(e for e in state.entities.values() if e.identity.properties.get("archetype_id") == "wild_small_plant_eater")
     assert territory_drive(eater) == 0.0 and land_of(eater) is None
+
+
+def _goals(state, body_id, ticks):
+    """Per tick, the tick's period of the rounds and the kind of the body's current project."""
+    def read(s):
+        body = s.entities[body_id]
+        project = body.strategic.projects.get(body.strategic.current_project_id or "")
+        return (s.tick // own_land_settings().point_period_ticks, None if project is None else str(getattr(project.kind, "value", project.kind)))
+
+    return run_scenario(state, ticks=ticks, seed=SEED, observe=lambda s: s.entities[body_id], trace=read).trace
+
+
+def _changes(trace):
+    """(period, from, to) for every change between the rounds and the food search, an idle tick between them included."""
+    changes, last = [], None
+    for period, kind in trace:
+        if kind not in ("own_land", "hunger"):
+            continue
+        if last is not None and kind != last:
+            changes.append((period, last, kind))
+        last = kind
+    return changes
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_slightly_hungry_body_changes_at_most_once_each_way_in_a_period(kind):
+    state, body_id = _alone(kind, hunger=20.0)
+    changes = _changes(_goals(state, body_id, 900))
+    assert any(to == "hunger" for _, _, to in changes)
+    assert all(count == 1 for count in Counter((period, to) for period, _, to in changes).values()), changes
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_a_hungry_search_is_not_called_back_to_the_rounds(kind):
+    state, body_id = _alone(kind, hunger=30.0)
+    body = state.entities[body_id]
+    state = at(body_id, aim_point(body, state.tick))(state)   # on the period's point, so the search starts with nothing bidding against it
+    kinds = [current for _, current in _goals(state, body_id, 320)]
+    started = kinds.index("hunger")
+    assert "own_land" not in kinds[started:], kinds[started:]

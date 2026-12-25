@@ -50,6 +50,7 @@ class ProjectEnd(str, Enum):
       `DESTINATION_GIVEN_UP` (ABANDONED): the subject gave up reaching this project's destination ACCESS_GIVEUP_LIMIT times (give-up-filed ACCESS blocker, F2, divergence 2.220); every project kind.
       `DEATH` (ABANDONED): the subject died while the project was live (ACTIVE or SUSPENDED); the lifecycle death block ends every live record of the dead body in the same update (divergence 2.226). The record is kept.
       `GOAL_RETIRED` (ABANDONED): a live record of a kind in `RETIRED_PROJECT_KINDS`, loaded from an old save.
+      `ARRIVED` (COMPLETED): an own-land walk reached its point. Only that arrival writes it; other arrivals do not yet, so its absence does not mean "did not arrive". Not a failure and not a give-up.
     A project ended for any other reason keeps `ended_by` None."""
     SUPERSEDED_BY_TARGET = "SUPERSEDED_BY_TARGET"
     THREAT_CLEARED = "THREAT_CLEARED"
@@ -60,6 +61,7 @@ class ProjectEnd(str, Enum):
     DESTINATION_GIVEN_UP = "DESTINATION_GIVEN_UP"
     DEATH = "DEATH"
     GOAL_RETIRED = "GOAL_RETIRED"
+    ARRIVED = "ARRIVED"
 
 
 class ObjectiveStatus(str, Enum):
