@@ -24,16 +24,19 @@ tags: []
 
 | # | stage | expect | control |
 |---|---|---|---|
-| 1 | helper 13 tiles from the asker, asker's task has a place | helper takes it, goes there, is in the band once within 10 | no need: no offer, no band |
-| 2 | same | the pair holds one agreement, on the asker; no second offer while live | |
-| 3 | helper starving | it eats first, then takes the task up | fed helper starts at once |
-| 4 | asker dies on the way, out of the helper's sight | the agreement is CANCELLED at once, trust and reputation unchanged; the helper drops the task when it perceives the body, arrives or the time runs out, and does not walk on | asker in sight: drops at once |
-| 5 | final state of 1 | no helper objective targets the asker's position or id | |
-| 6 | expiry | the outcome is applied once | |
-| 7 | hurt asker with no objective and no need place | no offer | hurt asker walking to rest offers, and the helper goes there |
-| 8 | asker already in a band | that leader stays | otherwise the asker leads, also with the higher id |
-| 9 | asker changes its aim out of sight | helper walks to the told place | in sight: follows the new place |
+| 1 | helper 13 tiles away, within speech range; asker's task has a place | helper takes it, walks there, is in the band once within 10 | no need: no offer |
+| 2 | same | one agreement, on the asker; no second offer to the pair while live | |
+| 3 | helper starving | eats first, then takes the task up | fed helper starts at once |
+| 4 | asker dies out of the helper's sight | CANCELLED next tick, trust and reputation unchanged (also with a formed band); helper drops the task on perceiving the body, arriving or at until | in sight: drops at once |
+| 5 | final state of 1 | no helper project has the asker's position or id as target | |
+| 6 | expiry | outcome applied once; project RESOLVED | death and expiry in one pass: CANCELLED |
+| 7 | hurt asker resting where it is (`rest_here`) | no offer | hurt asker walking elsewhere offers |
+| 8 | trusted body out of sight and speech range | no offer | within range: offer |
+| 9 | asker changes place | in range: helper follows the new place | out of range: walks to the old one |
+| 10 | task names an enemy | helper walks to the told tile; the project does not end on the way; it may decline the fight | |
+| 11 | helper with an agreed task has a need | no offer from that task | its own task: offers |
+| 12 | helper arrives, nobody there | looks, task over, does not stand | |
 
-Also: serialise and replay round trip of `agreed_tasks`; a worker-packet run equals the sequential one.
+Also: LOAN project unaffected; save, load and replay round trip of `agreed_tasks`; old checkpoint still loads; worker-packet run equals sequential.
 
-Existing tests expected to change: those that assert a recruitment goal from `SocialContractGoalScorer` or a party goal from `apply_leadership_influence`. Each goes to rpg-planner before it is edited.
+Existing tests expected to change: those asserting a recruitment goal from `SocialContractGoalScorer` or a party goal from `apply_leadership_influence` (`tests/unit/social/test_party_coordination.py`, `test_social_lifecycle.py`). Each goes to rpg-planner before it is edited.
