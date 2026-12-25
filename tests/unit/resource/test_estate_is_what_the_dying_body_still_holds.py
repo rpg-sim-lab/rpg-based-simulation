@@ -107,6 +107,15 @@ def test_what_the_heir_receives_on_the_death_tick_takes_room_from_the_estate():
     assert _goods(after, DEAD) == (0, {"wood": 2, "iron_ore": 1})
 
 
+def test_an_estate_of_which_nothing_fits_is_not_counted_as_a_refusal():
+    state = _state(max_slots=0, of_old_age=False)
+    update = StateUpdate(entity_updates={DEAD: EntityUpdate(entity_id=DEAD, combat=KILLING_BLOW, inventory=InventoryUpdate(gold_delta=-10))})
+    update = _resolve_death_transfers(state, LifecycleSystem.resolve_lifecycle(state, ResourceTransactionSystem.resolve_all(state, update)))
+    assert [r.accepted for r in update.entity_updates[HEIR].intent_results] == [True] and not update.rejection_events
+    after = ApplyPath.apply_generation(state, update, next_tick=state.tick + 1)
+    assert _holds(after, HEIR) == (0, {}) and _goods(after, DEAD) == (0, {"wood": 2, "iron_ore": 1})
+
+
 def test_a_body_cannot_be_looted_on_the_tick_it_dies():
     """The body to loot is built when the tick is applied, after the heir took the estate, so a loot aimed at it on that tick finds nothing."""
     state = _state(of_old_age=False)

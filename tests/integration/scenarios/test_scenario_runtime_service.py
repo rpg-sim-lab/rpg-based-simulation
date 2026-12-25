@@ -333,12 +333,26 @@ class TestTerminalStateGuards:
 # ── E31C: checkpoint / restore ────────────────────────────────────────────────
 
 
+@pytest.fixture
+def pinned_governor(monkeypatch):
+    """Every kernel built without a governor gets the pinned one, the restored kernel included, so host pressure cannot change one side only.
+
+    Returns the class, for the test to assert that its kernels really hold it.
+    """
+    from tests.helpers.kernel_pinning import PinnedNormalGovernor
+    import src.engine.governor
+
+    # restore() takes no governor; drop this patch once TCK-20261110-A-RESTORED-SCENARIO-DROPS-ITS-GOVERNOR-AND-EVENT-RECORDER adds the argument.
+    monkeypatch.setattr(src.engine.governor, "ResourceGovernor", PinnedNormalGovernor)
+    return PinnedNormalGovernor
+
+
 @pytest.mark.usefixtures("remove_restored_run_dirs")
 class TestCheckpointRestore:
     """AC coverage for TCK-20260619-E31C-CHECKPOINT."""
 
     @pytest.mark.slow
-    def test_checkpoint_restore_determinism(self, tmp_path):
+    def test_checkpoint_restore_determinism(self, tmp_path, pinned_governor):
         """Checkpoint at tick 25, restore, run to tick 50 → hash-identical final state.
 
         Uses CanonicalStateHasher.get_hash() with reason='certification' to compare
@@ -354,6 +368,7 @@ class TestCheckpointRestore:
         ref_svc = _make_service()
         try:
             ref_svc.start(tick_limit=50)
+            assert type(ref_svc._kernel._governor) is pinned_governor
             ref_hash = CanonicalStateHasher.get_hash(ref_svc._kernel.state)
         finally:
             ref_svc.abort()
@@ -369,6 +384,7 @@ class TestCheckpointRestore:
         restored_svc = ScenarioCheckpointer.restore(checkpoint_path, spec)
         try:
             restored_svc.start(tick_limit=50)
+            assert type(restored_svc._kernel._governor) is pinned_governor
             restored_hash = CanonicalStateHasher.get_hash(restored_svc._kernel.state)
         finally:
             restored_svc.abort()
@@ -379,7 +395,7 @@ class TestCheckpointRestore:
         )
 
     @pytest.mark.parametrize("seed", [0, 13])
-    def test_restore_keeps_the_state_seed_and_the_per_tick_digest(self, tmp_path, seed):
+    def test_restore_keeps_the_state_seed_and_the_per_tick_digest(self, tmp_path, seed, pinned_governor):
         """A run restored at tick N matches the unbroken run at every tick N+1..N+k, for a nonzero seed too.
 
         The red of this test is the RNG assertions (seed and a stateless draw). The per-tick digest equality is the
@@ -417,6 +433,7 @@ class TestCheckpointRestore:
         ref = _fresh_service()
         try:
             ref.start(tick_limit=split)
+            assert type(ref._kernel._governor) is pinned_governor
             ref_tail = _digests(ref, total - split)
         finally:
             ref.abort()
@@ -431,6 +448,7 @@ class TestCheckpointRestore:
 
         restored = ScenarioCheckpointer.restore(path, spec)
         try:
+            assert type(restored._kernel._governor) is pinned_governor
             assert restored._kernel._rng.seed == seed
             # the behavioural form of the same law: a stateless draw is what a fresh run at this seed gives
             from src.platform.rng import DeterministicRNG

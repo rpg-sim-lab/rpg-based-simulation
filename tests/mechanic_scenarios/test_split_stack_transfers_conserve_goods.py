@@ -1,4 +1,4 @@
-"""Several part-full stacks of one item move whole or not at all: a looter or an heir with too little room is refused and the goods stay where they were, and the world
+"""Several part-full stacks of one item move whole or not at all: a looter or an heir with too little room is refused and the goods stay with their owner or their body, and the world
 gains and loses no wood or coin (TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED; TOWN-012/013, EXCH-02).
 
 The goods are wood 7, 8 and 13 (28; a stack holds 20, so they need two slots) and 5 coin. In both scenes the treatment's bag has one free slot and the control's has room;
@@ -6,8 +6,8 @@ that is the only difference. Before the fix the room check counted the same free
 
 1. A human at a corpse with its loot channel one tick from done. The phase graph skips the interaction phase for a body with nothing to do, so the looter holds the act a
    body at a carcass holds (EAT_AT_CORPSE, tactical_rest.py); there is nothing on the corpse to eat, the act only makes the body take part in this tick's phases.
-2. A goblin heir whose goblin benefactor dies of old age on the tick (INHERIT, lifecycle.py `_estate_transfers`). A death of old age leaves no corpse today, so a refused
-   estate stays on the dead body's own record (see test_the_heir_gets_what_the_dying_body_still_holds.py).
+2. A goblin heir whose goblin benefactor dies of old age on the tick (INHERIT, lifecycle.py `_estate_transfers`). A death of old age leaves a corpse like any other, so a refused
+   estate goes on it, beside the body's own meat.
 """
 from __future__ import annotations
 
@@ -45,6 +45,12 @@ def _wood(state) -> int:
 def _goods(holder):
     """(stacks in order, coin) of a bag or a corpse: tuple and list stacks compare alike."""
     return [(s.item_id, s.quantity) for s in holder.items], holder.gold
+
+
+def _corpse_goods(state):
+    """(stacks, coin) on the one corpse, its own meat aside."""
+    (corpse,) = state.corpses.values()
+    return [(s.item_id, s.quantity) for s in corpse.items if s.item_id != "raw_meat"], corpse.gold
 
 
 def _held(items) -> Counter:
@@ -136,6 +142,8 @@ def test_an_heir_with_one_free_slot_inherits_the_coin_and_one_stack_of_three_par
     dying, heir = run.control.observed
     for arm in (run.treatment, run.control):
         assert not arm.final_state.entities[dying].lifecycle.active, "the benefactor must die in both arms"
+        (corpse,) = arm.final_state.corpses.values()
+        assert any(s.item_id == "raw_meat" for s in corpse.items), "the meat is the body's own"
         assert (_wood(arm.final_state), total_coin(arm.final_state)) == (_wood(arm.initial_state), total_coin(arm.initial_state))
 
     rich = run.control.final_state.entities
@@ -144,6 +152,6 @@ def test_an_heir_with_one_free_slot_inherits_the_coin_and_one_stack_of_three_par
 
     left = run.treatment.final_state.entities
     assert _goods(left[heir].inventory) == ([("iron_ore", 1), ("wood", 20)], COIN)
-    (corpse,) = run.treatment.final_state.corpses.values()
-    assert (_held(s for s in corpse.items if s.item_id != "raw_meat"), corpse.gold) == ({"wood": 8}, 0)
     assert _goods(left[dying].inventory) == ([], 0)
+    assert _corpse_goods(run.treatment.final_state) == ([("wood", 8)], 0), "what the heir cannot take stays with the body"
+    assert _corpse_goods(run.control.final_state) == ([], 0)

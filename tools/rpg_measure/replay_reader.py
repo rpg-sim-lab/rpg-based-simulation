@@ -25,6 +25,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 _CHUNK = re.compile(r"^chunk_(\d+)\.json$")
 KIND_MARK = "{k:%d}"  # a body id inside an event text; resolved to its kind name at render time
 KIND_RE = re.compile(r"\{k:(\d+)\}")
+RANGES_SHOWN = 3
 
 
 class ReplayError(Exception):
@@ -40,6 +41,34 @@ def chunk_paths(replay_dir: Path | str) -> List[Path]:
     if not found:
         raise ReplayError(f"no chunk_NNNN.json files in {d.name}")
     return [p for _, p in found]
+
+
+def replay_incomplete(manifest: Any) -> Optional[str]:
+    """Why the replay this manifest describes is not the whole run, or None.
+
+    A manifest written before the missing-tick fields (``ticks_without_replay``, ``unwritten_chunks``, ``evicted_events``) is judged by its status
+    and its dropped events only, and a reason given for one says that missing ticks cannot be seen.
+    """
+    try:
+        status, metrics = manifest["status"], manifest["metrics"]
+        dropped = metrics["dropped_events"]
+        causes = [f"the replay's status is {status}"] if status != "COMPLETED" else []
+        if dropped:
+            causes.append(f"the replay dropped {dropped} event(s)")
+        if metrics.get("evicted_events"):
+            causes.append(f"the replay evicted {metrics['evicted_events']} event(s)")
+        missing = manifest.get("ticks_without_replay")
+        if missing and missing["total"]:
+            ranges = [f"{first}-{last}" for first, last in missing["ranges"][:RANGES_SHOWN]]
+            more = ", ..." if len(missing["ranges"]) > RANGES_SHOWN else ""
+            causes.append(f"{missing['total']} tick(s) have no replay ({', '.join(ranges)}{more})")
+        if manifest.get("unwritten_chunks"):
+            causes.append(f"{len(manifest['unwritten_chunks'])} replay chunk(s) were not written")
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return "no readable replay manifest"
+    if causes and missing is None:
+        causes.append("this manifest predates the missing-tick fields, so missing ticks cannot be seen")
+    return "; ".join(causes) or None
 
 
 def iter_records(replay_dir: Path | str) -> Iterator[Dict[str, Any]]:

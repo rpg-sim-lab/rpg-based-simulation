@@ -20,7 +20,7 @@ At a death-ruling tick N, loot and pickup resolve before lifecycle and read star
 ## 2. "Heir first, then corpse", in one place
 `_inherit_result` (`src/core/conservation.py`):
 - A heir that is not alive after this tick takes nothing. "Not alive" = stored `combat.alive` False, or its pending update ends it (`alive_set` False, or `losses_of` >= its hp).
-- Otherwise it takes the coin and what `place_stacks` fits into its running bag, per item id. `INVENTORY_FULL` only when nothing at all moves, no coin and no goods (INHERIT only); the source is debited only what was taken, coin in full. `_inherit_result` gets `target_inventory` (the running bag, which carries what earlier intents of the tick already gave) in place of the `inventory_full` flag, so several dead with one heir, and an heir that also trades or loots on the tick, share the same room.
+- Otherwise it takes the coin and what `place_stacks` fits into its running bag, per item id. Never `INVENTORY_FULL` (INHERIT only), and no refusal is counted when nothing moves; the source is debited only what was taken, coin in full. `_inherit_result` gets `target_inventory` (the running bag, which carries what earlier intents of the tick already gave) in place of the `inventory_full` flag, so several dead with one heir, and an heir that also trades or loots on the tick, share the same room.
 - The rest stays in the dead body's bag, and apply moves it to the corpse with the body meat (existing path).
 
 Heirlooms stay a separate grant, unchanged. A heir that only the hunger drain empties on this tick is not yet known dead here: it receives, and its own ruling passes the goods on next tick.

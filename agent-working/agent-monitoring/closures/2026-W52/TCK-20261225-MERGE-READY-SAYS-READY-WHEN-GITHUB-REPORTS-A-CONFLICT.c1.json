@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "592c1c6130ce2ac9c689082f3e3e583716254829",
+  "close_ts": "2026-12-25T02:24:20Z",
+  "closure_id": "TCK-20261225-MERGE-READY-SAYS-READY-WHEN-GITHUB-REPORTS-A-CONFLICT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-MERGE-READY-SAYS-READY-WHEN-GITHUB-REPORTS-A-CONFLICT",
+    "claude-TCK-20261225-MERGE-READY-SAYS-READY-WHEN-GITHUB-REPORTS-A-CONFLICT-1798165458513"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "467ba66d-decc-45dc-a919-ab113dc0b24c": "agent-working-planner"
+  },
+  "session_ids": [
+    "467ba66d-decc-45dc-a919-ab113dc0b24c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-MERGE-READY-SAYS-READY-WHEN-GITHUB-REPORTS-A-CONFLICT",
+  "tier": "hotfix",
+  "writer": "hand"
+}

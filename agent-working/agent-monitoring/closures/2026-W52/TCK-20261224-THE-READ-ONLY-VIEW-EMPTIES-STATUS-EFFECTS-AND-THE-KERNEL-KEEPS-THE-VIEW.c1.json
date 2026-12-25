@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "108685e7c1d668360d0b415e6e48ff616d0d29ec",
+  "close_ts": "2026-12-25T01:46:52Z",
+  "closure_id": "TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW",
+    "claude-TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW-1798163210901"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "47936b48-753c-425a-be21-5283f28864f5": "rpg-implementer-ubuntu-3"
+  },
+  "session_ids": [
+    "47936b48-753c-425a-be21-5283f28864f5"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW",
+  "tier": "hotfix",
+  "writer": "hand"
+}

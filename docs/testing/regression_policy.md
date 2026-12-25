@@ -313,4 +313,4 @@ The slow report posts a block on its rolling issue for each test that is newly r
 - **The same day, if the test stays red:** file one `kind: broken` known-red entry that cites that ticket and expires 14 days later (`… known-red`), and record it in the ticket.
 - **Extensions are owner asks.** The tool refuses an id that any entry already matches, expired ones included.
 
-A known-red entry keeps the run's verdict green for that id; it does not close the failure.
+A known-red entry keeps the run's verdict green for that id; it does not close the failure. An entry with `message_contains` / `message_excludes` does so only for the failures those texts allow; any other failure of the same test is UNOWNED.

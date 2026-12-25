@@ -22,3 +22,4 @@ All follow from the ruling of 2026-12-25 (rpg-planner approved).
 2. `test_the_heir_gets_what_the_dying_body_still_holds`: one corpse per dead actor, meat only (was no corpse); the goods-conserved total subtracts the corpses' own meat.
 3. `test_death_ends_live_projects`: the old-age body reads not alive; renamed `test_an_old_age_body_ends_its_projects`.
 4. `test_dead_body_takes_no_passive_heal`: the law flags OLD_AGE too (the ticket orders it); its pipeline test asserts the dead body.
+5. `test_split_stack_transfers_conserve_goods::test_an_heir_with_one_free_slot_inherits_none_of_three_part_full_stacks` (the 15th; the test reached main after the others, rpg-planner approved it on 2026-12-25): old, no corpse in either arm and the refused wood 7, 8, 13 and 5 coin on the dead record; new, one corpse in each arm, the record empty, the treatment's corpse holding those goods and coin, the control's meat only. Wood and coin totals are still equal before and after.

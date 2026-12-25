@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "592c1c6130ce2ac9c689082f3e3e583716254829",
+  "close_ts": "2026-12-25T02:24:53Z",
+  "closure_id": "TCK-20261224-SECOND-LIVE-HOLDER-TEST-FAILS-WHEN-THE-CHILD-HAS-NO-COMMAND-LINE-YET#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-SECOND-LIVE-HOLDER-TEST-FAILS-WHEN-THE-CHILD-HAS-NO-COMMAND-LINE-YET",
+    "claude-TCK-20261224-SECOND-LIVE-HOLDER-TEST-FAILS-WHEN-THE-CHILD-HAS-NO-COMMAND-LINE-YET-1798165491286"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "467ba66d-decc-45dc-a919-ab113dc0b24c": "agent-working-planner"
+  },
+  "session_ids": [
+    "467ba66d-decc-45dc-a919-ab113dc0b24c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-SECOND-LIVE-HOLDER-TEST-FAILS-WHEN-THE-CHILD-HAS-NO-COMMAND-LINE-YET",
+  "tier": "hotfix",
+  "writer": "hand"
+}

@@ -155,8 +155,6 @@ def _inherit_result(state: Any, intent: ResourceTransferIntent, bag: InventoryCo
     if intent.gold_delta < 0 or held.gold < intent.gold_delta:
         return TransactionResult(accepted=False, reason=ReasonCode.INSUFFICIENT_RESOURCES)
     taken = _what_fits(bag, intent.items_add)
-    if not taken and not intent.gold_delta:
-        return TransactionResult(accepted=False, reason=ReasonCode.INVENTORY_FULL)  # nothing to move
     return TransactionResult(
         accepted=True,
         inventory_update=InventoryUpdate(items_add=taken, gold_delta=intent.gold_delta),

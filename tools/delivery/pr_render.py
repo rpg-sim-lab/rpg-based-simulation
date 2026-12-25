@@ -77,7 +77,11 @@ from tools.sessions.classify import is_governing_path  # noqa: E402
 
 LIFECYCLE_SECTION = "Durable state, lifecycle and clocks"  # the ticket body heading; same string as tools/ticket_field_values.py
 _TICKET_ID_RE = re.compile(r"TCK-[0-9]{8}-[A-Z0-9-]+")
-_REVIEW_NOTES_PLACEHOLDER = "<!-- UNFILLED: write review notes by hand before opening the PR -->"
+_REVIEW_NOTES_PLACEHOLDER = (
+    "<!-- UNFILLED: write review notes by hand before opening the PR. A PR that changes game behaviour can add, as a plain line: "
+    "Watch: <what a full world should show>. Wrong if: <what would be wrong> [count=<event>; wrong=<event>] "
+    "(the bracket part is optional) -->"
+)
 # TCK-20260927-PR-RENDER-NO-RECORDED-TICKET-EXCLUSION: an intentional exclusion of a commit-
 # subject-discovered ticket (e.g. one named only as context in a bookkeeping commit, already
 # closed on a prior PR) is recorded as an HTML comment in the rendered body itself, never a
