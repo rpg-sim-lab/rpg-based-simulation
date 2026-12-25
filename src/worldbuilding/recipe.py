@@ -92,6 +92,18 @@ class PopulationRecipeSpec(BaseModel):
     species_id: Optional[str] = Field(
         default=None, min_length=1,
         description="The species of the bodies this recipe spawns when it names no archetype: their diet, edibility, size, power and wits come from it (decision 63: people of a species with a role; a missing species is a content error at compile)")
+    archetype_id: Optional[str] = Field(
+        default=None, min_length=1,
+        description="The archetype row the bodies are identified as. It must have this recipe's faction, role and species")
+    archetype_label_only: bool = Field(
+        default=False,
+        description="Only the archetype id (and what readers look up by it) applies to the bodies: stats, goods, traits and profiles stay the recipe's")
+
+    @model_validator(mode="after")
+    def _validate_label_only(self) -> "PopulationRecipeSpec":
+        if self.archetype_label_only and not self.archetype_id:
+            raise ValueError("archetype_label_only needs an archetype_id")
+        return self
 
     @model_validator(mode="after")
     def _validate_count(self) -> "PopulationRecipeSpec":

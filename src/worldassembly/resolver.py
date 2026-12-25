@@ -30,6 +30,7 @@ from src.worldassembly.schema import (
 )
 from src.worldassembly.context import CompileContext
 from src.worldassembly.spawn_position import resolve_spawn_position
+from src.worldassembly.label_archetype import require_recipe_archetype_matches
 from src.content.resolver import (
     BiomeResolver,
     EcologyResolver,
@@ -58,7 +59,6 @@ from src.worldbuilding.schema import (
     QuestDefinition,
     PlaceSpec,
 )
-
 
 
 class AssemblyPackError(ValueError):
@@ -471,7 +471,7 @@ class WorldAssemblyResolver:
                 if not self.catalog_repo.get_faction(pop.faction):
                     raise ResolverError("faction", pop.faction)
                 require_known_recipe_species(self.catalog_repo, pop)
-
+                require_recipe_archetype_matches(self.catalog_repo, pop_id, pop)
                 spawn_region = f"{prefix}{pop.spawn_region}" if pop.spawn_region else ""
                 resolved_count = ModuleParameterEvaluator.evaluate_field(pop.count, param_vals, m_id, "count")
                 entities[pop_id] = PopulationSpec(
@@ -479,7 +479,7 @@ class WorldAssemblyResolver:
                     count=resolved_count,
                     role=pop.role,
                     faction=pop.faction,
-                    spawn_region=spawn_region
+                    spawn_region=spawn_region, archetype_id=pop.archetype_id
                 )
                 population_recipes_dict[pop_id] = pop
                 entity_origins[pop_id] = m_id
@@ -1004,7 +1004,7 @@ class CompileProfileResolver:
             key = getattr(pop_spec, "id", f"pop_{pop_idx}")
             
             # Resolve combat properties
-            pop_recipe = population_recipes.get(key) if population_recipes else None
+            pop_recipe = (population_recipes or {}).get(key)
             stats_profile_id = getattr(pop_recipe, "stats_profile", None) if pop_recipe else None
             inventory_seed = getattr(pop_recipe, "inventory_profile", None) if pop_recipe else getattr(pop_spec, "inventory_profile", None)
             cognition_seed = getattr(pop_recipe, "cognition_profile", None) if pop_recipe else getattr(pop_spec, "cognition_profile", None)
@@ -1039,7 +1039,7 @@ class CompileProfileResolver:
             archetype_id = pop_spec.archetype_id
 
             resolved_arch = None
-            if archetype_id:
+            if archetype_id and not getattr(pop_recipe, "archetype_label_only", False):
                 try:
                     from src.content.resolver import EntityArchetypeResolver
                     arch_resolver = EntityArchetypeResolver(self.repo)
@@ -1097,8 +1097,8 @@ class CompileProfileResolver:
                     inventory_seed=inventory_seed,
                     cognition_seed=cognition_seed,
                     spawn_position=spawn_position,
-                    count=declared_count,
-                    spawn_positions=spawn_positions,
+                    count=declared_count, spawn_positions=spawn_positions,
+                    archetype_id=archetype_id, archetype_label_only=bool(archetype_id),  # an id reaches this branch only when label only
                     species_id=getattr(pop_recipe, "species_id", None),  # a recipe with no archetype names its body's species (diet slice of SURV-05)
                     role_id=pop_spec.role,  # the population's role is the body's occupation, as the classic compiler writes it
                 )
