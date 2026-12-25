@@ -25,7 +25,8 @@ TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER
 two dancing around each other). The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away with 3 hp at t0, its own brain flees, and the
 pursuer follows (measured over 60 ticks: the undead 29 plain-pursuit ticks, the human 29 intercept ticks and no plain one, attacking on 22; neither quarry dies). Nothing is forced per tick. ``N_FLOOR`` is the owner's number.
 
-Attacking is asserted only in the human-chaser arena (its chase ends on the quarry). The plain-pursuit targets sampled stay within MAX_LAG of the opponent's live position, which is consistent with the documented single-axis diagonal pursuit limit
+While both bodies move, the human chaser is held to its target: the quarry's tile as the tick began, or the intercept lead from it. Reaching and attacking are asserted only in the standing-quarry control
+(the eastern body frozen at t0): all bodies move one tile a tick, so a fleeing quarry in the open is not caught. The plain-pursuit targets sampled stay within MAX_LAG of the opponent's live position, which is consistent with the documented single-axis diagonal pursuit limit
 (docs/engine/known_limitations.md section 1.1), not with a frozen target point.
 """
 from collections import Counter
@@ -37,6 +38,7 @@ from src.config.profiles import PROD_SMALL
 from src.core.calendar import is_night
 from src.core.movement_modes import MovementMode
 from src.core.region_resolution import is_inside_world
+from src.core.state import StatusEffectState
 from src.engine.appraisal import perceives
 from src.engine.executor import LocalSequentialExecutor
 from src.engine.kernel import Kernel
@@ -60,7 +62,7 @@ INTERCEPT_LEAD = 2  # how far ahead of the quarry the code aims an intercept (po
 CLEAR_MOVE = 2
 
 
-def _arena(left=FIRST, distance=DISTANCE, right_hp=None):
+def _arena(left=FIRST, distance=DISTANCE, right_hp=None, still=False):
     """The compiled frontier_extended with ONLY the two pair bodies left (``replace(state, entities={...})``), ``left`` at (10, 10) and the other ``distance`` tiles east on a clear row,
     needs zeroed, by day; ``right_hp`` sets the eastern body's health."""
     state = compile_world(WORLD_ID, SEED)
@@ -74,6 +76,8 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None):
     first, second = (replace(e, biological=replace(e.biological, hunger=0.0, sleep_debt=0.0, rest_pressure=0.0)) for e in (first, second))
     if right_hp is not None:
         second = replace(second, combat=replace(second.combat, hp=right_hp))
+    if still:  # setup only: the eastern body cannot step or strike (legality.py:207, :289)
+        second = replace(second, combat=replace(second.combat, status_effects=[StatusEffectState(kind="frozen")]))
     state = empty_inventories(replace(state, entities={left: first, right: second}))  # the scenario is about the navigation target, not about what the two bodies carry
     # A compiled world starts at world_time 0, which is night. By night neither body perceives the other (PERC-02a), so neither would hold a target; the scenario runs by day (owner #715 6971973729).
     state = replace(state, world_time=DAY_WORLD_TIME)
@@ -107,7 +111,7 @@ def _is_intercept_tick(me, other_id):
     return me.task.work_kind == "ENTITY_MOVE" and me.navigation.movement_mode is MovementMode.INTERCEPT and payload.get("target_id") == other_id and payload.get("reason") == "INTERCEPTING"
 
 
-def _run(intercepts=None, attacks=None, **arena):
+def _run(intercepts=None, attacks=None, before=None, **arena):
     """``(samples, targets_seen, skipped, closest)``; ``closest`` is the least Manhattan distance the two stood apart."""
     state = _arena(**arena)
     kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
@@ -117,18 +121,22 @@ def _run(intercepts=None, attacks=None, **arena):
     targets_seen = {FIRST: set(), SECOND: set()}
     skipped = {FIRST: Counter(), SECOND: Counter()}
     closest = None
+    stood = {eid: e.navigation.position for eid, e in state.entities.items()}  # tiles at the start of the tick
     try:
         for tick in range(TICKS):
             kernel.tick_once()
             entities = kernel._state.entities
+            started, stood = stood, {eid: e.navigation.position for eid, e in entities.items()}
             for eid, other in ((FIRST, SECOND), (SECOND, FIRST)):
                 me, foe = entities[eid], entities[other]
+                if before is not None:
+                    before[(tick, eid)] = started[other]
+                if attacks is not None and me.task.payload.get("action") == "ATTACK" and me.task.payload.get("target_id") == other:
+                    attacks.add((tick, eid))  # before the alive filter: the killing swing counts
                 if not (me.combat.alive and foe.combat.alive):
                     continue
                 apart = abs(me.navigation.position[0] - foe.navigation.position[0]) + abs(me.navigation.position[1] - foe.navigation.position[1])
                 closest = apart if closest is None else min(closest, apart)
-                if attacks is not None and me.task.payload.get("action") == "ATTACK" and me.task.payload.get("target_id") == other:
-                    attacks.add((tick, eid))
                 if me.navigation.target is None:
                     skipped[eid]["no_target"] += 1
                     continue
@@ -179,10 +187,10 @@ def _assert_tracks_a_moving_opponent(samples, pursuer, intercepts=frozenset()):
     assert longest < CLEAR_MOVE, f"entity {pursuer} kept one target while its opponent moved {longest} tiles"
 
 
-def _chase(pursuer):
+def _chase(pursuer, before=None, still=False):
     """``(run, intercepts, attacks)``: intercept steps are sampled for the human chaser only."""
     intercepts, attacks = set(), set()
-    run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, left=pursuer, distance=CHASE_DISTANCE, right_hp=FLEEING_HP)
+    run = _run(intercepts=intercepts if pursuer == FIRST else None, attacks=attacks, before=before, left=pursuer, distance=CHASE_DISTANCE, right_hp=FLEEING_HP, still=still)
     return run, intercepts, attacks
 
 
@@ -196,13 +204,34 @@ def test_two_bodies_that_close_on_each_other_pursue_and_reach_each_other(caplog)
     _no_hard_law_violation(caplog)
 
 
+def _off(target, tile):
+    return abs(target[0] - tile[0]) + abs(target[1] - tile[1])
+
+
 @pytest.mark.parametrize("pursuer", [FIRST, SECOND], ids=["the_human_chases", "the_undead_chases"])
 def test_navigation_target_tracks_a_fleeing_opponents_live_position(caplog, pursuer):
-    (samples, _, _, closest), intercepts, attacks = _chase(pursuer)
+    before = {}
+    (samples, *_), intercepts, _ = _chase(pursuer, before)
 
     _assert_tracks_a_moving_opponent(samples, pursuer, intercepts)
     if pursuer == FIRST:
-        assert closest == 1 and any(eid == FIRST for _, eid in attacks), f"the human never reached and attacked the quarry (closest {closest})"
+        mine = [s for s in samples if s[1] == FIRST]
+        offs = [_off(target, before[(tick, FIRST)]) for tick, _, target, _ in mine]
+        assert set(offs) <= {0, INTERCEPT_LEAD}, f"a target that is neither the quarry's tile nor the intercept lead from it: {offs}"
+        assert offs.count(0) >= N_FLOOR, f"{offs.count(0)} targets on the quarry's tile"
+        assert sum(foe_pos != before[(tick, FIRST)] for tick, _, _, foe_pos in mine) >= N_FLOOR, "the quarry did not keep moving"
+    _no_hard_law_violation(caplog)
+
+
+def test_control_a_quarry_that_stands_still_is_targeted_on_its_tile_and_reached(caplog):
+    before = {}
+    (samples, _, _, closest), _, attacks = _chase(FIRST, before, still=True)
+
+    mine = [s for s in samples if s[1] == FIRST]
+    assert mine and all(foe_pos == (10.0 + CHASE_DISTANCE, 10.0) for *_, foe_pos in mine), "the quarry moved"
+    offs = [_off(target, foe_pos) for _, _, target, foe_pos in mine]
+    assert set(offs) <= {0, INTERCEPT_LEAD} and 0 in offs, f"targets off the standing quarry: {offs}"
+    assert closest == 1 and any(eid == FIRST for _, eid in attacks), f"the human never reached and attacked the quarry (closest {closest})"
     _no_hard_law_violation(caplog)
 
 
