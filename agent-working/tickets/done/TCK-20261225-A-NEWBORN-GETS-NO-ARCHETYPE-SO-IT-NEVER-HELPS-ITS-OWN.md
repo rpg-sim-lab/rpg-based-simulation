@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body born in the world gets its kind's archetype, so that it helps its own
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -47,11 +47,11 @@ Found by rpg-designer, checked by rpg-planner on 2026-12-25 in the source (read,
 - Parents' care (TCK-20261129-PARENTS-DEFEND-AND-STAY-NEAR-THEIR-YOUNG).
 
 ## Acceptance Criteria
-- [ ] Real kernel, two kinds (a townsperson and a wolf): with answering weights given in the test's own catalog, a born grown body decides as a compiled body of its archetype does; control: the id removed, it does not.
-- [ ] A newborn's role, occupation, gear, inventory and gold are as before.
-- [ ] A saved world whose newborns carry no id loads and behaves as before.
-- [ ] Two generations: a grown raider's child has the raider's role.
-- [ ] A body at life stage CHILD does not answer a reported attack, every kind; the factor per life stage is data.
+- [x] Real kernel, two kinds (a townsperson and a wolf): with answering weights given in the test's own catalog, a born grown body decides as a compiled body of its archetype does; control: the id removed, it does not.
+- [x] A newborn's role, occupation, gear, inventory and gold are as before.
+- [x] A saved world whose newborns carry no id loads and behaves as before.
+- [x] Two generations: a grown raider's child has the raider's role.
+- [x] A body at life stage CHILD does not answer a reported attack, every kind; the factor per life stage is data.
 
 ## Related Tickets
 - TCK-20261126-A-GROWN-MONSTER-CHILDS-OWN-NEWBORN-DEFAULTS-TO-CITIZEN
@@ -63,7 +63,7 @@ Found by rpg-designer, checked by rpg-planner on 2026-12-25 in the source (read,
 - docs/mechanics/05_world_evolution.md (births)
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN/
 
 ## Related Code Areas
 - src/entities/archetype_factory.py, src/world/births.py, src/engine/danger_reports.py
@@ -76,7 +76,7 @@ None yet.
 One existing key on the body, written once at birth. No new field.
 
 ## Problem
-See Request Summary.
+A body born in the world was built from its species' newborn archetype without that archetype's id on it (src/entities/archetype_factory.py:254), and the answer to a reported attack reads its weight through the id (src/engine/danger_reports.py:272). So such a body could never help its own.
 
 ## Approach
 The newborn's properties take the id of the species' newborn archetype where the other birth facts are written. The report answer multiplies `defend_weight` by a factor per life stage held in the danger settings (child 0, adult 1, elder 1). Left out: the help values per archetype, typed membership, and any job or gear.
@@ -88,10 +88,10 @@ Revert the PR. No saved-state migration: a body without the id behaves as before
 - `_newborn_properties` writes `properties["archetype_id"]`.
 - `danger_reports.reported_dangers` multiplies the weight by `life_stage_answer_factor[life_stage]`; the field is new and required in the danger settings record (schema, loader, data file). Chosen there so that no content family or matrix entry is added; the life-stages ticket can add its ages elsewhere without moving it.
 - Target order (`reported_ally_attackers`) reads no `defend_weight` and is unchanged.
-- Chapter 04 is not edited: scored brain PR 2 changes that file.
+- Chapter 04 gets one line in its report section, which scored brain PR 2 does not touch.
 
 ## Test Summary
-Result: not run (no host slot); syntax checked only.
+Result: passed. Host jobs q682 (881 passed; 5 failures, all the new scenario's own setup) and q685 (the corrected scenario, 7 passed; mypy gate clean). Worlds with births get new digests (the rpg_gate_v2 baseline). No full-world run.
 
 ## Files Changed
 - src/entities/archetype_factory.py
@@ -104,11 +104,12 @@ Result: not run (no host slot); syntax checked only.
 - tests/unit/content/test_danger_settings.py
 - tests/mechanic_scenarios/test_a_newborn_answers_for_its_own.py
 - docs/mechanics/05_world_evolution.md
-- agent-working/tickets/inprogress/TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN.md
+- docs/mechanics/04_strategic_cognition.md
+- agent-working/tickets/done/TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN.md
 - agent-working/tickets/todos/TCK-20261126-A-GROWN-MONSTER-CHILDS-OWN-NEWBORN-DEFAULTS-TO-CITIZEN.md
 - agent-working/stored_artifacts/TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN/investigation.md
 - agent-working/stored_artifacts/TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN/plan.md
 - agent-working/stored_artifacts/TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN/test_plan.md
 
 ## Completion Summary
-A newborn now carries its species' newborn archetype id, and a CHILD gives no answer to a reported attack, by a factor held in data. Tests are written and not yet run; the chapter 04 line waits on scored brain PR 2.
+A newborn now carries its species' newborn archetype id, and a CHILD gives no answer to a reported attack, by a factor held in data. No live world changes its answers until TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK gives the values.
