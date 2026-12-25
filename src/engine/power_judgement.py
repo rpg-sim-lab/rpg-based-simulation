@@ -160,7 +160,7 @@ def _is_companion(
 ) -> bool:
     """The whole test of who is the observer's companion against ``other``.
 
-    A living body, not the observer or ``other``, within the company radius of the observer and perceived by it; of its faction, or of its species when neither has a faction;
+    A living body, not the observer or ``other``, within the company radius of the observer and perceived by it; of the same faction;
     answering ``can_eat`` about ``other`` as the observer does; and not moving away from ``other``. It need not be fighting."""
     if body.id in (observer.id, other.id) or not body.combat.alive:
         return False
@@ -169,10 +169,8 @@ def _is_companion(
     night, tick = is_night(state.world_time), state.tick
     if not _gated(observer, body, night, tick, perceived):
         return False
-    faction, body_faction = source_identity(observer)[0], source_identity(body)[0]
-    species = species_of(observer)
-    # Kin by faction; by species only when neither has one. The other body's company (``_reads_alike``) still counts faction or species.
-    if not (body_faction == faction if faction or body_faction else species and species_of(body) == species):
+    # The same faction only. The other body's company (``_reads_alike``) still counts faction or species.
+    if source_identity(body)[0] != source_identity(observer)[0]:
         return False
     if can_eat(body, other) != can_eat(observer, other):
         return False

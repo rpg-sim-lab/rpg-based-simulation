@@ -108,7 +108,7 @@ This ticket (PR 3): about 15 files, 3 layers. The company PR: about 10 files, on
 ## Notes for PR 3 (rpg-planner, 2026-12-26)
 - The required row "a lone guard one band weaker: bravery decides" is dropped. New row: a lone guard one band weaker waits in view whatever its bravery (required only: cornered it fights; badly wounded it may leave).
 - Keep the approved 4 tiles; disclose that helpers on opposite sides of the attacker do not count each other.
-- The own-side company rule as landed: same faction, or same species when neither body has a faction, plus the `can_eat` answer (supersedes "faction or species" and the faction verdict in the PR 2 text).
+- The own-side company rule as landed: the same faction, plus the `can_eat` answer (supersedes "faction or species" and the faction verdict in the PR 2 text).
 
 ## Open questions left
 - None.
