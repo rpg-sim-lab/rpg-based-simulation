@@ -215,16 +215,16 @@ def _how(f: Facts) -> List[str]:
             f"- Each part is 0 to 100. More than 100 counts as 100. **Life:** creatures, kinds and townspeople left after {days} days as a share of "
             "the start, and newcomers per 100 deaths. A half is the average of its parts, and a world's score is the average of its two halves, both "
             f"runs added together. The score at the top is the average of the {len(f.compare.counted)} worlds that both days have.",
-            "- **Land and towns**, once recorded: **resources** = what food places and material places can still give, as a share of the start, and "
-            "the lower of the two counts; **livable land** = the share of the land whose danger has not grown since the start; **working buildings** "
-            "= open buildings as a share of the start.",
+            "- **Land and towns**, once recorded: **resources** = how full food places and material places were over the last day, as a share of the "
+            "start, and the lower of the two (a world with one sort counts that one); **livable land** = the share of the land whose danger has not "
+            "grown by more than 0.1 since the start; **working buildings** = open buildings as a share of the start.",
             "- When the second half is first recorded the score will jump for that reason alone. The report will say so on that day and show the Life "
             "half next to it, so days stay comparable.",
             f"- **Livable land** will probably stay near 100 in {days}-day runs. It starts to matter in longer ones.",
             "- Money, prices, weather and who owns a region are left out: they swing back. They belong in \"World at a glance\".",
             f"- **Generations** cannot be tested yet. A newborn needs 1,440 game days to grow up and a run lasts {days}. A high score means "
-            f"\"nothing is being lost for good in {days} days\", not \"this lasts for generations\". The choice is being prepared in "
-            "TCK-20261118-TEMPORAL-SCALE-AUDIT-CAN-THE-CURRENT-CALENDAR-CARRY-MULTI-GENERATION-RUNS.",
+            f"\"nothing is being lost for good in {days} days\", not \"this lasts for generations\". It was decided on 2026-12-25 that bodies age in "
+            "days, not years; that is being built in TCK-20261225-LIFE-STAGES-ARE-DECLARED-PER-SPECIES-AND-FOUNDERS-START-AT-SPREAD-AGES.",
             "- SimQ grades how rich and correct the behaviour is. This score asks only whether the world can go on.",
             "- The parts, their equal weight and the colours are a first proposal.", "", "</details>"]
 
