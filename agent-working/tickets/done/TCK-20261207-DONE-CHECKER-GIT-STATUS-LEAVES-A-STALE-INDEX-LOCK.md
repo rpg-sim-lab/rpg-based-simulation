@@ -72,7 +72,7 @@ N/A: no src change.
 A timed-out `git status` inside the done checker can leave `index.lock` behind, which blocks the next `git add` until someone deletes it.
 
 ## Approach
-Use `--no-optional-locks` on read-only git calls in the close tools.
+Run the three `git status` calls in the close tools with `--no-optional-locks`. `git diff` calls stay as they are: the flag has no effect there, and no timeout kills them.
 
 ## Revert Path
 Revert the PR; the call takes the optional lock again.
