@@ -103,6 +103,10 @@ Revert the PR.
 - `registries/mechanisms.yaml` `event_interpretation`: `state: orphan`. Completeness pin `unbound_files` 284 -> 283.
 - Finding: `EventInterpreter.interpret_scar_detection`, `interpret_near_death` and `interpret_directive_event` have no production caller.
 
+Tests changed on purpose: the need-pull text and the two need-pull rows now take harvesting (95) as the ordinary ceiling in place of this goal's 100, so the bar in the "a pressing need outranks it" rows is 5 lower. Nothing of value 100 is left.
+
+Scenario arms: the first two cases must fail on the tree before the change, naming the stabilize project or the walk to the centre. The old-save case can only run on the changed tree (the older one has no `GOAL_RETIRED`).
+
 ## Test Summary
 Result: 18 passed, 0 failed (the two static guards: phase18 import boundaries and the shared scenario runner). The behaviour tests and the scenario have NOT been run; the host queue runs them.
 `make code-health`: OK (2 new and 2 worse are report-only rows in untouched observability files). `mechanism_registry/registry.py`: valid.
