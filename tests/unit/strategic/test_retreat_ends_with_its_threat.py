@@ -31,6 +31,7 @@ from src.engine.apply import ApplyPath
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import carry_on_proposal, decide
 from src.engine.need_wake import NEED_WAKE_CADENCE
+from src.engine.service_admission import admits_at
 from src.engine.tactical import TacticalDecisionSystem
 from src.systems.strategic_systems.entity_target_objective import (
     ObjectiveOutcome,
@@ -93,12 +94,13 @@ def test_the_retreat_the_selection_path_creates_is_a_combat_retreat_project_with
 
 def test_beside_an_idle_hostile_the_brain_keeps_away_until_recover_is_applied_then_carries_it_on():
     """No retreat starts for a hostile that does nothing. The body as the pass finds it keeps away; with the RECOVER project applied, carrying it on (72: hp 10 of 100) outbids keeping away (50),
-    so an idle foe does not keep a hurt body from recovering. A bed is in reach: beside a present threat there is nothing to recover by without one."""
+    so an idle foe does not keep a hurt body from recovering. A bed is in reach and the inn serves this body (a human that can pay)."""
     hero = _entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=10)
-    hero = replace(hero, identity=replace(hero.identity, properties={**hero.identity.properties, "species_id": "human"}), inventory=replace(hero.inventory, gold=10))
+    hero = replace(hero, kind="human", inventory=replace(hero.inventory, gold=10))  # the species is the body's kind
     foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
     inn = BuildingState(id=20003, kind="inn", position=(10.0, 10.0), functional=True)
     state = replace(_state(hero, foe), buildings={inn.id: inn})
+    assert admits_at(hero, inn, "REST", state), "setup: the inn serves this body"
     strategic = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
     adopted = {p.kind for p in strategic.projects_add_or_update if p.status == ProjectStatus.ACTIVE}
     assert GoalKind.RECOVER in adopted and GoalKind.COMBAT_RETREAT not in adopted
@@ -115,6 +117,20 @@ def test_beside_an_idle_hostile_the_brain_keeps_away_until_recover_is_applied_th
     step = TacticalDecisionSystem.evaluate_entity_intent(applied, body)
     assert step.navigation is None or step.navigation.target_set is None
     assert step.task is None or (step.task.payload_set or {}).get("reason") != "KEEP_DISTANCE"
+
+
+def test_beside_an_idle_hostile_with_no_usable_bed_the_hurt_body_adopts_no_recover_and_keeps_away():
+    """Nobody lies down to rest beside a present threat: with a bed the body cannot pay for there is nothing to recover by."""
+    hero = replace(_entity(1, Faction.HERO_GUILD, (10.0, 10.0), hp=10), kind="human")
+    hero = replace(hero, inventory=replace(hero.inventory, gold=0))
+    foe = _entity(2, Faction.MONSTER_HORDE, (10.0, 11.0))
+    inn = BuildingState(id=20003, kind="inn", position=(10.0, 10.0), functional=True)
+    state = replace(_state(hero, foe), buildings={inn.id: inn})
+    assert not admits_at(hero, inn, "REST", state), "setup: the inn does not serve a body that cannot pay"
+    strategic = StrategicIntelligenceSystem.evaluate_strategic_intent(state, hero, force=True)
+    adopted = {p.kind for p in strategic.projects_add_or_update if p.status == ProjectStatus.ACTIVE}
+    assert GoalKind.RECOVER not in adopted and GoalKind.COMBAT_RETREAT not in adopted
+    assert TacticalDecisionSystem.evaluate_entity_intent(state, hero).task.payload_set["reason"] == "KEEP_DISTANCE"
 
 
 def test_it_holds_while_a_hostile_is_adjacent():

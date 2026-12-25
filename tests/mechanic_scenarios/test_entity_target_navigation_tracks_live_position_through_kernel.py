@@ -21,8 +21,8 @@ Three arenas. MEETING is the pair above made EQUAL in what each believes: each h
 about the fight; the setup asserts that each bids the strike and that it wins. Both pursue, each pursuing body stays within MAX_BODY_GAP of the opponent's live tile (the body is judged, not the stored target: see below), and they reach each other. It carries no count, because since
 TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET two bodies that close on each other meet in a few pursuit ticks a side.
 
-The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away (with 3 hp at t0 before the undead chaser; with the human chaser's own numbers
-and no bravery before the human), its own brain flees, and the pursuer follows. Nothing is forced
+The two CHASE arenas carry the count, one per pursuer, a human and an undead: the other body stands four tiles away (with 3 hp at t0 before the undead chaser; with the human chaser's own numbers,
+no bravery, and the same learned belief on both sides before the human), its own brain flees, and the pursuer follows. Nothing is forced
 per tick. ``N_FLOOR`` is the owner's number. The chase rows judge the BODY, not the stored navigation target: the target is written again only when the brain is asked, while the movement phase
 follows the live quarry. On every pursuit tick the pursuer stands at most MAX_BODY_GAP tiles (Manhattan) from the quarry's live tile, and it steps on while the quarry runs. The control holds the
 body at its first stored target and must fail. Reaching and attacking are asserted only in the standing-quarry
@@ -85,7 +85,8 @@ def _brave(body, bravery):
 def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=False, timid_equal=False):
     """The compiled frontier_extended with ONLY the two pair bodies left (``replace(state, entities={...})``), ``left`` at (10, 10) and the other ``distance`` tiles east on a clear row,
     needs zeroed, by day; ``right_hp`` sets the eastern body's health. ``equal`` gives both the western body's fighting numbers, has each believe the other's kind is of its own band and makes both
-    brave. ``timid_equal`` gives the eastern body those numbers too, the western body brave and the eastern one timid, so the eastern one is in no danger until the other closes."""
+    brave. ``timid_equal`` gives the eastern body those numbers too and has each believe the other's kind is of its own band, the western body brave and the eastern one timid,
+    so the eastern one is in no danger until the other closes."""
     state = compile_world(WORLD_ID, SEED)
     right = SECOND if left == FIRST else FIRST
     first, second = state.entities[left], state.entities[right]
@@ -106,7 +107,7 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=Fals
     state = empty_inventories(replace(state, entities={left: first, right: second}))  # the scenario is about the navigation target, not about what the two bodies carry
     # A compiled world starts at world_time 0, which is night. By night neither body perceives the other (PERC-02a), so neither would hold a target; the scenario runs by day (owner #715 6971973729).
     state = replace(state, world_time=DAY_WORLD_TIME)
-    if equal:
+    if equal or timid_equal:
         known = {left: _believing_its_equal(first, second, state), right: _believing_its_equal(second, first, state)}
         state = replace(state, entities=known)
     line = [(x, 10) for x in range(10, 10 + distance + 1)]  # the straight line between the two bodies, ends included
@@ -122,11 +123,14 @@ def _arena(left=FIRST, distance=DISTANCE, right_hp=None, equal=False, still=Fals
     night = is_night(state.world_time)
     assert not night and chebyshev_tile_distance(first.navigation.position, second.navigation.position) == distance
     assert perceives(first, second, night=night, tick=state.tick) and perceives(second, first, night=night, tick=state.tick), "the pair must perceive each other at t0"
-    if equal:
+    if equal or timid_equal:
         for me, other in ((first, second), (second, first)):
             judged = judge_power(me, other, state)
             assert judged.perceived_band == judged.own_band, f"entity {me.id} must believe {other.id} of its own band: {judged}"
-            assert beats_keeping_away(me, other, state, read_danger(me, state)), f"entity {me.id} must bid the strike on {other.id} and it must win"
+            if equal or me is first:
+                assert beats_keeping_away(me, other, state, read_danger(me, state)), f"entity {me.id} must bid the strike on {other.id} and it must win"
+    if timid_equal:
+        assert read_danger(second, state).total == 0, "the timid quarry is in no danger at t0"
     return state
 
 

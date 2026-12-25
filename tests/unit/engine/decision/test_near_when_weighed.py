@@ -245,6 +245,28 @@ def test_a_body_that_sees_the_real_strength_before_it_chooses_never_takes_the_fi
     assert max(stood) <= state.entities[ME].navigation.position[0], f"it never walks up: {max(stood)}"
 
 
+def test_a_begun_fight_is_given_up_once_the_real_strength_is_seen(world, templates):
+    """The fight is taken up on the kind belief and no blow is held yet; the same body with the memory of the foe weighs it again on its turn and ends it."""
+    state = _first_sight(world, templates, foe_atk=80)  # truly one band above it
+    me, foe = state.entities[ME], state.entities[FOE]
+    foe = replace(foe, navigation=replace(foe.navigation, position=(21.0, 10.0), last_position=None))
+    step = ObjectiveState(id="step", kind=ObjectiveKind.DEFEAT_ENEMY, target=str(FOE), target_entity_id=FOE, status=ObjectiveStatus.ACTIVE)
+    project = ProjectState(id="p", kind=GoalKind.COMBAT_ENGAGE, status=ProjectStatus.ACTIVE, score=100.0, objectives=[step], active_objective_id="step")
+    me = replace(me, strategic=replace(me.strategic, projects={"p": project}, current_project_id="p", current_objective_id="step"))
+    state = replace(state, tick=state.tick + 10 + (-(state.tick + ME)) % 10, entities={ME: me, FOE: foe})  # an ordinary brain turn of ME
+    assert close_entity_target_project(me, state, project) is None, "setup: on the belief the fight is kept"
+
+    met = OpponentModel(subject_key=opponent_subject_key(FOE), estimated_power=1.0, uncertainty=0.5, confidence=0.5, outcomes=())
+    memory = me.cognition.memory
+    stats = {**memory.combat.opponent_stats, met.subject_key: met}
+    seen = replace(me, cognition=replace(me.cognition, memory=replace(memory, combat=replace(memory.combat, opponent_stats=stats))))
+    state = replace(state, entities={ME: seen, FOE: foe})
+    judged = judge_power(seen, foe, state)
+    assert judged.basis is PowerBasis.OBSERVED and not judged.can_overcome, "setup: it now knows the real strength"
+    closed = close_entity_target_project(seen, state, project)
+    assert closed is not None and closed.status != ProjectStatus.ACTIVE, "the begun fight is given up"
+
+
 def test_a_truly_weaker_foe_first_sighted_far_off_is_walked_to_and_struck(world, templates):
     state = _first_sight(world, templates, foe_atk=20)  # truly one band below it
     assert any(foe.combat.hp < foe.combat.max_hp for _, _, foe in _run(state, 200)), "the body goes on and strikes"

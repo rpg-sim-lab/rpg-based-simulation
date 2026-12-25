@@ -50,8 +50,11 @@ def _preconditions(state, worker, raider):
     assert dist > max(1, raider.combat.range), f"tick {state.tick}: the raider ({dist} tiles) is within its reach {max(1, raider.combat.range)}"
 
 
-def _run(run_id, gold=0, way_out=False):
+def _run(run_id, gold=0, way_out=False, flights=None):
+    """The worker's final hunger. With ``flights`` (a list), the ticks on which the worker holds a flight from the raider are added to it, and from the first
+    one on `_preconditions` is no longer asserted: a worker that runs from the raider may lose sight of it."""
     from src.config.profiles import PROD_SMALL
+    from src.core.held_intent import HeldAction
     from src.core.movement_modes import MovementMode
     from src.core.navigation_purpose import purpose_of
     from src.core.state import RegionState, TaskComponent
@@ -86,6 +89,9 @@ def _run(run_id, gold=0, way_out=False):
             state = kernel.state
             worker, raider = state.entities[WORKER], state.entities[RAIDER]
             hungry = worker.biological.hunger
+            held = worker.task.held_intent
+            if flights is not None and held is not None and held.action is HeldAction.FLEE and held.subject is not None and RAIDER in held.subject.ids:
+                flights.append(state.tick)
             if i and hungry < 90.0:
                 return hungry
             entities = dict(state.entities)
@@ -99,7 +105,8 @@ def _run(run_id, gold=0, way_out=False):
             worker = replace(worker, combat=replace(worker.combat, last_attacker_id=RAIDER, last_hit_attackers=(RAIDER,), last_hit_tick=state.tick - 3))
             entities[WORKER] = worker
             entities[RAIDER] = replace(raider, navigation=replace(raider.navigation, position=(42.0, 26.0)), task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
-            _preconditions(state, worker, entities[RAIDER])
+            if not flights:
+                _preconditions(state, worker, entities[RAIDER])
             if way_out:
                 purpose = purpose_of(worker, None, MovementMode.RETREAT)
                 assert retreat_destination(state, worker, [entities[RAIDER]], purpose) is not None, f"tick {state.tick}: the worker has no way out"
@@ -135,7 +142,7 @@ def test_a_starving_wounded_worker_who_can_pay_hit_by_a_raider_that_fell_behind_
 
 
 def test_the_same_paying_worker_with_the_old_ten_tick_hit_window_does_not_eat_in_the_same_ticks(monkeypatch, caplog):
-    """The control: the old hit keeps the raider engaged five tiles off, where the reach test would let it go."""
+    """The control: the old hit keeps the raider engaged five tiles off, where the reach test would let it go, so the worker runs from it and does not eat."""
     import src.engine.decision.danger_reading as danger_reading
     from src.engine.service_prices import EAT_PRICE_GOLD
 
@@ -145,5 +152,8 @@ def test_the_same_paying_worker_with_the_old_ten_tick_hit_window_does_not_eat_in
         return other.id == RAIDER or in_reach(entity, other, rules)
 
     monkeypatch.setattr(danger_reading, "_in_reach", raider_in_reach)
-    assert _run("d1_hit_reach_cf_pays_control", gold=EAT_PRICE_GOLD, way_out=True) >= 90.0
+    flights = []
+    hunger = _run("d1_hit_reach_cf_pays_control", gold=EAT_PRICE_GOLD, way_out=True, flights=flights)
+    assert flights, "the worker never fled from the raider"
+    assert hunger >= 90.0
     _no_hard_law_violation(caplog)

@@ -133,7 +133,7 @@ def visit_arm() -> Walk:
 def test_main_arm_the_worker_crosses_the_second_town_gathers_in_the_near_forest_and_walks_home_alive(main_arm):
     regions = {row[2] for row in main_arm.ticks}
     assert {"hometown", "trading_hometown", "near_forest"} <= regions  # the route really crossed the second town into the near forest
-    assert main_arm.reached_node and main_arm.ticks[-1][3] >= 1  # it gathered and still carries it
+    assert main_arm.reached_node  # it gathered at least 1 (set once it carries one); it may eat it on the way home
     assert main_arm.returned_home and main_arm.died_in is None
 
 

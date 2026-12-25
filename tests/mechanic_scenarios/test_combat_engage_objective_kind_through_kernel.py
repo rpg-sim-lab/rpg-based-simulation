@@ -63,12 +63,20 @@ def _run(ticks: int):
     kernel = _kernel(BRAVE_ENOUGH)
     objectives = {}
     answered = False  # body 1, once struck, issued a swing at body 2
+    taken_up, swung = set(), set()  # bodies that had a project or a held strike on the other; bodies that issued a blow at the other
     try:
         for _ in range(ticks):
             kernel.tick_once()
             first = kernel._state.entities[1]
             if 2 in first.combat.last_hit_attackers and first.task.payload.get("action") in ("ATTACK", "SKILL") and first.task.payload.get("target_id") == 2:
                 answered = True
+            for eid, other in ((1, 2), (2, 1)):
+                body = kernel._state.entities[eid]
+                held = body.task.held_intent
+                if held is not None and held.action is HeldAction.STRIKE and held.subject is not None and other in held.subject.ids:
+                    taken_up.add(eid)
+                if body.task.payload.get("action") in ("ATTACK", "SKILL") and body.task.payload.get("target_id") == other:
+                    swung.add(eid)
             for entity in kernel._state.entities.values():
                 for project in entity.strategic.projects.values():
                     if str(getattr(project.kind, "value", project.kind)) == "combat_engage":
@@ -76,16 +84,19 @@ def _run(ticks: int):
                             objectives[(entity.id, obj.id)] = (obj.kind, str(obj.target))
     finally:
         kernel.shutdown()
-    return objectives, answered
+    taken_up |= {eid for (eid, _), (_, target) in objectives.items() if target == str(3 - eid)}
+    return objectives, answered, taken_up, swung
 
 
 def test_won_combat_engage_materialises_a_defeat_enemy_objective_targeting_the_hostile():
-    objectives, answered = _run(40)
+    """An equal with a way out runs from a struck blow and a cornered one strikes back (ch02, "Flight or strike"). So the struck equal that did not pick the
+    fight runs first: it may hold a strike on the other without ever having the fight as a project."""
+    objectives, answered, taken_up, swung = _run(40)
 
     assert objectives, "COMBAT_ENGAGE must win for a catalog-hostile pair"
     assert {kind for kind, _ in objectives.values()} == {ObjectiveKind.DEFEAT_ENEMY}
-    # An equal foe is always taken up at the start, so each takes up the other; this pair is brave enough to stay with it once it closes.
-    assert {(eid, target) for (eid, _), (_, target) in objectives.items()} == {(1, "2"), (2, "1")}
+    assert taken_up == {1, 2}, f"each has the fight as a project or holds a strike on the other: {taken_up}"
+    assert swung == {1, 2}, f"each issues a blow at the other: {swung}"
     assert answered, "the struck body answers by a strike"
 
 
