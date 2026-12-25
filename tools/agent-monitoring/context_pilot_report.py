@@ -36,6 +36,7 @@ PILOT_SEATS = ("testing-planner", "testing-implementer")
 CONTEXT_SEATS = ("testing-implementer-2",)  # shown beside the pilot seats, not a control
 PILOT_START = "2026-12-22T09:58:00Z"
 PILOT_END = "2026-12-29T10:00:00Z"
+AFTER_ROW_SECONDS = 60  # the check after the last compaction is written just after it
 PILOT_COMPACTIONS = 10
 CROSSING_AT = 250_000
 LAUNCH_WINDOW = 283_000
@@ -334,10 +335,14 @@ def build_report(sessions: Sequence[Session], since: float, until: float, runs: 
     closed_at = pilot[PILOT_COMPACTIONS - 1]["at"] if len(pilot) >= PILOT_COMPACTIONS else None
     pilot = pilot[:PILOT_COMPACTIONS]
     end = parse_time(closed_at) if closed_at else until
+
+    def ends(row: dict) -> float:
+        return end + AFTER_ROW_SECONDS if row.get("check") == "after" else end
+
     states = Counter(
-        (str(row.get("seat")), str(row.get("state")), "; ".join(row.get("reasons") or []) or "-")
+        (str(row.get("seat")), str(row.get("check") or "before"), str(row.get("state")), "; ".join(row.get("reasons") or []) or "-")
         for row in precompact
-        if row.get("seat") in seats and since <= (parse_time(row.get("ts")) or 0) <= end)
+        if row.get("seat") in seats and since <= (parse_time(row.get("ts")) or 0) <= ends(row))
     return {
         "window": {"since": iso(since), "until": iso(until), "closed_by_count_at": closed_at,
                    "ended": bool(closed_at) or (_default_seats(seats) and until >= (parse_time(PILOT_END) or 0))},
@@ -345,7 +350,7 @@ def build_report(sessions: Sequence[Session], since: float, until: float, runs: 
         "pilot": pilot,
         "context_seats": [r for r in every if r["seat"] in context_seats],
         "totals": totals(pilot),
-        "precompact": [{"seat": s, "state": t, "reasons": why, "rows": n} for (s, t, why), n in sorted(states.items())],
+        "precompact": [{"seat": s, "check": c, "state": t, "reasons": why, "rows": n} for (s, c, t, why), n in sorted(states.items())],
     }
 
 
@@ -379,8 +384,8 @@ def render(report: dict) -> str:
         out.append("No window-triggered compaction in the window: the cost question is unanswered.")
     else:
         out.append("No window-triggered compaction yet.")
-    out.append("precompact rows (seat, state, reasons, count):")
-    out += [f"  {r['seat']} {r['state']} {r['reasons']} {r['rows']}" for r in report["precompact"]] or ["  none"]
+    out.append("precompact rows (seat, check before or after the compaction, state, reasons, count):")
+    out += [f"  {r['seat']} {r['check']} {r['state']} {r['reasons']} {r['rows']}" for r in report["precompact"]] or ["  none"]
     out.append("Beside the pilot, not a control:")
     out += [_line(r) for r in report["context_seats"]] or ["  none"]
     return "\n".join(out)

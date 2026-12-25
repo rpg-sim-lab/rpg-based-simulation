@@ -35,6 +35,7 @@ class HpLossSource(str, Enum):
     HIT = "HIT"  # a combat resolution (damage from an attacker)
     HAZARD = "HAZARD"  # the region's hazard drain (`CombatUpdate.hazard_damage`)
     STARVATION = "STARVATION"  # the starving passive drain, written by the apply path's passive branch (no update carries it)
+    OLD_AGE = "OLD_AGE"  # the health a body still held when its life ended of old age
     UNATTRIBUTED = "UNATTRIBUTED"  # a loss none of the above explains; must stay at zero
 
 

@@ -158,7 +158,13 @@ def module_precedence(modules: Mapping[str, Any], refs: Mapping[str, Any]) -> Li
 
 def precedence_ordered_regions(regions: Mapping[str, RegionSpec], composition: Any, modules: Mapping[str, Any],
                                refs: Mapping[str, Any]) -> List[RegionSpec]:
-    """The assembled regions in resolved precedence order: the order of ``WorldSpec.regions``."""
+    """The assembled regions in resolved precedence order: the order of ``WorldSpec.regions``.
+
+    Refuses a region that declares a CITY place and is not of type "town": the compiler reads town ownership, influence, town tiles
+    and the world's town centre from the type alone, so a walk "to town" would head for the map's corner. A module with town services
+    and no declared place is not caught.
+    """
+    _refuse_a_city_outside_a_town(regions, modules, refs)
     return order_regions(list(regions.values()), composition.region_precedence, module_precedence(modules, refs))[0]
 
 
@@ -183,3 +189,12 @@ def first_region_at(ordered: Sequence[Any], x: int, y: int) -> Any:
         if x0 <= x <= x1 and y0 <= y <= y1:
             return region
     return None
+
+
+def _refuse_a_city_outside_a_town(regions: Mapping[str, RegionSpec], modules: Mapping[str, Any], refs: Mapping[str, Any]) -> None:
+    wrong = [r for r in regions.values() if r.type != "town" and any(place.kind == "CITY" for place in r.places)]
+    if not wrong:
+        return
+    module_of = {(f"{refs[m].namespace}_" if refs[m].namespace else "") + region.id: m for m, spec in modules.items() for region in spec.regions}
+    named = "; ".join(f"region '{r.id}' (type '{r.type}') of module '{module_of.get(r.id)}'" for r in wrong)
+    raise InvalidWorldSpecError(f"A region that declares a CITY place must have type 'town': {named}.")

@@ -98,6 +98,9 @@ class DeathLedger:
         rest = loss - hazard - hit
         # The passive branch takes hp exactly when the hunger it reads (the post-update hunger) is at the starving line; no update carries it.
         passive = HpLossSource.STARVATION if rest > 0 and entity.biological.hunger >= cls._starving_line else HpLossSource.UNATTRIBUTED
+        record = entity.lifecycle.death_record
+        if before.lifecycle.death_record is None and record is not None and record.cause == DeathCause.OLD_AGE:
+            passive = HpLossSource.OLD_AGE
         group = kind_group(entity)
         for source, amount in ((HpLossSource.HIT, hit), (HpLossSource.HAZARD, hazard), (passive, rest)):
             if amount > 0:
