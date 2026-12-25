@@ -2,6 +2,7 @@
 closed only with the footer inside it, nothing reached through a link."""
 from __future__ import annotations
 
+import errno
 import json
 import os
 
@@ -154,3 +155,19 @@ def test_a_runs_folder_that_is_itself_a_link_is_served(tmp_path):
     _record(tmp_path / "disk", _lines(*ROWS))
     (tmp_path / "runs").symlink_to(tmp_path / "disk")
     assert _read(tmp_path / "runs").data == _lines(*ROWS)
+
+
+@pytest.mark.parametrize("code", [errno.EMFILE, errno.EIO])
+def test_a_failure_to_open_that_is_not_absence_is_not_answered_as_an_unknown_run(tmp_path, monkeypatch, code):
+    _record(tmp_path, _lines(*ROWS))
+    real = os.open
+
+    def failing(path, flags, *args, **kwargs):
+        if path == RUN:
+            raise OSError(code, os.strerror(code))
+        return real(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(reader.os, "open", failing)
+    with pytest.raises(OSError) as raised:
+        _read(tmp_path)
+    assert raised.value.errno == code

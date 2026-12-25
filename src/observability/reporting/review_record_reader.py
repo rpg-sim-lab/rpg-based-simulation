@@ -5,6 +5,7 @@ to the recorder, the engine or the kernel. The size is taken once per read and e
 """
 from __future__ import annotations
 
+import errno
 import json
 import os
 import stat
@@ -86,15 +87,19 @@ def _record_fd(base_dir: str, run_id: str) -> Iterator[Tuple[int, int]]:
         os.close(base_fd)
 
 
+# Only these say "it is not there". Any other failure (no descriptors left, a disk error) is raised as it is, so a follower is not told the run is gone.
+_ABSENT_ERRNOS = (errno.ENOENT, errno.ENOTDIR, errno.ENAMETOOLONG)
+
+
 def _open_in(dir_fd: int, name: str, flags: int, missing: type) -> int:
     try:
         return os.open(name, flags | os.O_NOFOLLOW, dir_fd=dir_fd)
     except OSError as error:
-        if _is_link(dir_fd, name):
+        if _is_link(dir_fd, name) or error.errno == errno.ENXIO:  # ENXIO: a socket
             raise NotAPlainFileError(name) from error
-        if isinstance(error, PermissionError):
+        if error.errno not in _ABSENT_ERRNOS:
             raise
-        raise missing(name) from error  # not there, not a folder, or a name too long to be there
+        raise missing(name) from error
 
 
 def _is_link(dir_fd: int, name: str) -> bool:
