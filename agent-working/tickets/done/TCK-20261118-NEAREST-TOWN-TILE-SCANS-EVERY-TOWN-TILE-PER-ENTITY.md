@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-NEAREST-TOWN-TILE-SCANS-EVERY-TOWN-TILE-PER-ENTITY
-phase: open
+phase: done
 date: 2026-11-18
 tags: [performance]
 ---
@@ -15,7 +15,17 @@ tags: [performance]
 nearest_town_tile scans every town tile per entity every tick (8-18 % of the tick)
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+The measured code is gone. `nearest_town_tile` and `town_targeting.py` were removed with the town walk in #1365 (commit c1deaa678); a text search of `src`, `tests` and `tools` on origin/main finds no `nearest_town_tile`.
+
+Never done: the before and after sizing on a quiet host, the parity test, and the budget hand-off to the M1 places-from-memory item.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -59,4 +69,7 @@ Shares come from one py-spy run per world on a loaded host (about 1 point of noi
 ## Implementation Notes
 ## Test Summary
 ## Files Changed
+none (closed with no implementation).
+
 ## Completion Summary
+Closed with no implementation (SUPERSEDED), 2026-12-25; see Disposition Rationale.

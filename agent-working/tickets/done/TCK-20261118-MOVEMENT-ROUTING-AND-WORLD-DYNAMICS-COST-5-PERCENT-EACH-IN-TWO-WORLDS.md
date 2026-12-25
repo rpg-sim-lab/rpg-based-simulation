@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P1
 audience: agent
 ticket_id: TCK-20261118-MOVEMENT-ROUTING-AND-WORLD-DYNAMICS-COST-5-PERCENT-EACH-IN-TWO-WORLDS
-phase: open
+phase: done
 date: 2026-11-18
 tags: [performance]
 ---
@@ -15,7 +15,23 @@ tags: [performance]
 movement_routing (2.7-5.6 %) and world_dynamics (5.0-5.7 %) are untimed Resolution children not yet looked into
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+A measurement-only item of about 5 % from one loaded-host profile; engine optimisation is off.
+
+From `agent-working/lead/rules_in_force.md` at origin/main (b8ad79791):
+
+```
+| #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
+```
+
+Never done: the quiet-host callee split of either phase, and any fix.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -59,4 +75,7 @@ Shares come from one py-spy run per world on a loaded host (about 1 point of noi
 ## Implementation Notes
 ## Test Summary
 ## Files Changed
+none (closed with no implementation).
+
 ## Completion Summary
+Closed with no implementation (WONT-DO), 2026-12-25; see Disposition Rationale.

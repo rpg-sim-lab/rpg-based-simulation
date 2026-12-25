@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: core
 authority: P1
 audience: agent
 ticket_id: TCK-20261026-CLI-ENTITIES-FLAG-IS-PARSED-BUT-NEVER-READ
-phase: open
+phase: done
 date: 2026-10-26
 tags: []
 ---
@@ -15,7 +15,23 @@ tags: []
 Remove the cli --entities flag: it is parsed but never read, and serve has no such flag (#617)
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+DUPLICATE
+
+## Disposition Rationale
+Duplicate of the done ticket TCK-20261026-CLI-ENTITIES-FLAG-PARSED-NEVER-READ, landed in #757 (commit 6e3ffea3f). The `cli` parser in `src/cli/entry.py` has no `--entities` argument on origin/main.
+
+From `agent-working/tickets/done/TCK-20261026-CLI-ENTITIES-FLAG-PARSED-NEVER-READ.md` at origin/main (b8ad79791):
+
+```
+`cli --entities` is removed and now rejected; #617 closes when the batch PR merges. The ledger, divergence log, docs and the one caller script are in step. Hash-neutrality evidence comes from the batch-level paired run.
+```
+
+Never done under this ticket ID: any change of its own.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 hotfix
@@ -56,5 +72,7 @@ src/cli/entry.py
 ## Test Summary
 
 ## Files Changed
+none (closed with no implementation).
 
 ## Completion Summary
+Closed with no implementation (DUPLICATE), 2026-12-25; see Disposition Rationale.

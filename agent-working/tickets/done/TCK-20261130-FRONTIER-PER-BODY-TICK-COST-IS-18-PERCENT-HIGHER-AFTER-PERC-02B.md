@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: performance
 authority: P2
 audience: agent
 ticket_id: TCK-20261130-FRONTIER-PER-BODY-TICK-COST-IS-18-PERCENT-HIGHER-AFTER-PERC-02B
-phase: open
+phase: done
 date: 2026-11-30
 tags: [performance]
 ---
@@ -15,7 +15,23 @@ tags: [performance]
 On frontier_living_world the per-body tick cost after #1024 (PERC-02b) reads 1.18 times the base; it needs a profile before any change
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+A 2026-11-30 speed reading against the base of #1024, one run per arm, flagged as not a bar and not a block; engine optimisation is off.
+
+From `agent-working/lead/rules_in_force.md` at origin/main (b8ad79791):
+
+```
+| #715 7277753834 | No rpg/core engine optimisation now; performance findings are flags only | 2026-11-30 | IN FORCE |
+```
+
+Never done: the profile, so the 1.18 ratio is neither explained nor ruled out.
+
+Owner approval to close: #1093 8067514804 (2026-12-25).
 
 ## Tier
 standard
@@ -70,5 +86,7 @@ Overlap scan: search_docs (per-tick cost, perceived neighbours, perf) found TCK-
 ## Test Summary
 
 ## Files Changed
+none (closed with no implementation).
 
 ## Completion Summary
+Closed with no implementation (WONT-DO), 2026-12-25; see Disposition Rationale.
