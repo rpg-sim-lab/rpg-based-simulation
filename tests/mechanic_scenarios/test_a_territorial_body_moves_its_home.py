@@ -13,8 +13,10 @@ import pytest
 from src.content.perception_settings import perception_settings
 from src.core.calendar import TICKS_PER_DAY
 from src.core.cognition import KnownPlace
+from src.core.fight import FightOpponent, FightRecord
 from src.core.models.inventory import ItemStack
 from src.core.models.world_records import CorpseState
+from src.core.movement_modes import MovementMode
 from src.core.pregnancy import PregnancyState
 from src.core.species import species_of
 from src.core.strategic import GoalKind
@@ -32,13 +34,17 @@ pytestmark = [pytest.mark.domain("world"), pytest.mark.level("mechanic_scenario"
 WORLD, SEED = "frontier_living_world", 42
 HUNGRY, MEAT = 85.0, "raw_meat"
 KINDS = ["wolf", "spider"]
-PREY = {"wolf": "goblin", "spider": "wild_small_plant_eater"}   # what each believes it can overcome and eat
+PREY = {"wolf": "goblin_scout", "spider": "wild_small_plant_eater"}   # what each believes it can overcome and eat
 CARCASS_ID, DEAD_ID = 1_000_000, 999_999
 MEAL_WINDOW = 80
 
 
 def _of_kind(state, kind):
     return [e for e in sorted(state.entities.values(), key=lambda e: e.id) if species_of(e) == kind]
+
+
+def _of_archetype(state, archetype):
+    return next(e for e in sorted(state.entities.values(), key=lambda e: e.id) if e.identity.properties.get("archetype_id") == archetype)
 
 
 def _wolves(state):
@@ -162,7 +168,7 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
     def scene(hunger):
         world = compile_world(WORLD, SEED)
         wolf = _of_kind(world, kind)[0]
-        prey = _of_kind(world, PREY[kind])[0]
+        prey = _of_archetype(world, PREY[kind])
         spot = _away(wolf, world)
         wolf = _put(wolf, spot, hunger=hunger, fed_tick=world.tick)
         prey = replace(prey, navigation=replace(prey.navigation, position=(spot[0] + 1.0, spot[1]), target=None), combat=replace(prey.combat, hp=5, max_hp=5))
@@ -187,30 +193,32 @@ def test_a_hungry_hunter_off_its_land_is_not_called_back_before_it_has_eaten(kin
 
 
 def test_danger_on_the_rounds_is_answered():
-    def scene(with_enemy):
+    """A wolf on its way round its land is struck by the goblin warlord beside it (the two typed records a landed hit writes); the control is not struck."""
+    def walk(struck):
         world = compile_world(WORLD, SEED)
         wolf = _wolves(world)[0]
         spot = _away(wolf, world)
         wolf = _put(wolf, spot, fed_tick=world.tick)
-        enemy = next(e for e in sorted(world.entities.values(), key=lambda e: e.id) if e.identity.properties.get("archetype_id") == "goblin_warlord")
+        enemy = _of_archetype(world, "goblin_warlord")
         enemy = replace(enemy, navigation=replace(enemy.navigation, position=(spot[0] + 1.0, spot[1]), target=None))
-        return _bare(world, *([wolf, enemy] if with_enemy else [wolf])), wolf.id
-
-    def kinds(with_enemy):
-        state, body_id = scene(with_enemy)
+        if struck:
+            record = FightRecord((FightOpponent(enemy.id, 1, None, taken=8),), started_tick=world.tick, last_blow_tick=world.tick, own_level=1, own_band=None)
+            wolf = replace(wolf, combat=replace(wolf.combat, hp=wolf.combat.hp - 8, last_attacker_id=enemy.id, last_hit_tick=world.tick, last_hit_damage=8,
+                                                last_hit_attackers=(enemy.id,), last_hit_damages=(8,), fight_record=record))
+        state = _bare(world, *([wolf, enemy] if struck else [wolf]))
 
         def read(s):
-            body = s.entities[body_id]
+            body = s.entities[wolf.id]
             project = body.strategic.projects.get(body.strategic.current_project_id or "")
-            return (None if project is None else project.kind, body.task.payload.get("action"))
+            return (None if project is None else project.kind, body.navigation.movement_mode, body.task.payload.get("action"), body.combat.alive)
 
         return run_scenario(state, ticks=40, seed=SEED, observe=lambda s: None, trace=read).trace
 
-    threatened = kinds(True)
-    assert any(kind == GoalKind.COMBAT_RETREAT or action == "ATTACK" for kind, action in threatened), threatened
-    calm = kinds(False)
-    assert any(kind == GoalKind.OWN_LAND for kind, _ in calm)
-    assert not any(kind == GoalKind.COMBAT_RETREAT or action == "ATTACK" for kind, action in calm)
+    struck = walk(True)
+    assert any(mode == MovementMode.RETREAT or action == "ATTACK" for _, mode, action, _ in struck), struck
+    calm = walk(False)
+    assert any(kind == GoalKind.OWN_LAND for kind, _, _, _ in calm)
+    assert not any(mode == MovementMode.RETREAT or action == "ATTACK" for _, mode, action, _ in calm)
 
 
 def test_a_newborn_wolf_walks_the_rounds_of_its_family_land():
