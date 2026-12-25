@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional
 from src.core.enums import ReasonCode
 from src.core.inventory import InventoryService
 from src.core.updates import InteractionUpdate, RejectionEvent, ResourceNodeUpdate, IdentityUpdate
-from src.engine.carcass import corpse_take
+from src.engine.carcass import corpse_offer, corpse_take
 from src.engine.killed_this_tick import killed_this_tick
 
 
@@ -30,6 +30,15 @@ def _interrupted(entity: EntityState, ent_upd: EntityUpdate) -> bool:
     damage = ent_upd.combat.damage_taken if ent_upd.combat else 0
     max_hp = entity.combat.max_hp if entity.combat else 100
     return damage > 0 and (damage > max_hp * 0.05 or damage >= 10)
+
+
+def _note_unknown_item(update: StateUpdate, tick: int, actor_id: int, target_id: int) -> StateUpdate:
+    """`update` with one unknown-item rejection (counter and typed event): a content defect, loud without being fatal."""
+    return replace(
+        update,
+        rejections_delta={**update.rejections_delta, UNKNOWN_ITEM_REJECTION_KEY: update.rejections_delta.get(UNKNOWN_ITEM_REJECTION_KEY, 0) + 1},
+        rejection_events=[*update.rejection_events, RejectionEvent(tick=tick, actor_id=actor_id, action_kind="interact", reason=ReasonCode.UNKNOWN_ITEM, target_id=target_id)],
+    )
 
 
 class InteractionSystem:
@@ -65,8 +74,7 @@ class InteractionSystem:
             return ground_item.stack()  # a coin purse holds no item
         if corpse is None:
             return []
-        take = corpse_take(entity, state, corpse)
-        return None if take.nothing else take.items
+        return corpse_offer(entity, state, corpse)
 
     @staticmethod
     def _offered_items(state: AuthoritativeState, entity: EntityState, node: Optional[ResourceNodeState], ground_item: Optional[GroundItemState],
@@ -151,7 +159,11 @@ class InteractionSystem:
                 
                 # Capacity/Weight check before completion/intent emission
                 proposed_items = list(chest.items) if chest else InteractionSystem._offered_items(state, entity, node, ground_item, corpse)
+                # A corpse offer already leaves out an unknown item id, so it is named here: once, when the body loots or when nothing is offered.
+                unknown_on_corpse = corpse is not None and bool(InventoryService.unknown_item_ids(corpse_take(entity, state, corpse).items))
                 if proposed_items is None:
+                    if unknown_on_corpse:
+                        update = _note_unknown_item(update, state.tick, e_id, target_id)
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     continue
 
@@ -161,20 +173,7 @@ class InteractionSystem:
                     # the unknown-id case is a content defect; record it through the authoritative
                     # rejection audit (counter + typed event) so it is loud without being fatal.
                     if InventoryService.unknown_item_ids(proposed_items):
-                        update = replace(
-                            update,
-                            rejections_delta={
-                                **update.rejections_delta,
-                                UNKNOWN_ITEM_REJECTION_KEY: update.rejections_delta.get(UNKNOWN_ITEM_REJECTION_KEY, 0) + 1,
-                            },
-                            rejection_events=[*update.rejection_events, RejectionEvent(
-                                tick=state.tick,
-                                actor_id=e_id,
-                                action_kind="interact",
-                                reason=ReasonCode.UNKNOWN_ITEM,
-                                target_id=target_id,
-                            )],
-                        )
+                        update = _note_unknown_item(update, state.tick, e_id, target_id)
                     continue
 
                 intents = list(ent_upd.resource_transfers)
@@ -197,6 +196,8 @@ class InteractionSystem:
                         # Logic ID: TOWN-007 (Resource transfer intent for corpse)
                         items = proposed_items
                         source_kind = "CORPSE"
+                        if unknown_on_corpse:
+                            update = _note_unknown_item(update, state.tick, e_id, target_id)
                     elif chest:
                         # Logic ID: TOWN-009 (Looting completion triggers intent)
                         # Logic ID: TOWN-020 (Explicit building interaction)

@@ -104,6 +104,21 @@ def place_stacks(items: List[ItemStack], max_slots: int, max_weight: float, stac
     return bag.items, left_over
 
 
+def what_fits(bag: InventoryComponent, stacks: List[ItemStack]) -> List[ItemStack]:
+    """The part of ``stacks`` that ``bag`` has room for, stack by stack."""
+    _, left_over = place_stacks(list(bag.items), bag.max_slots, bag.max_weight, stacks)
+    short: Dict[str, int] = {}
+    for stack in left_over:
+        short[stack.item_id] = short.get(stack.item_id, 0) + stack.quantity
+    taken = []
+    for stack in reversed(stacks):
+        kept_back = min(stack.quantity, short.get(stack.item_id, 0))
+        short[stack.item_id] = short.get(stack.item_id, 0) - kept_back
+        if stack.quantity > kept_back:
+            taken.append(replace(stack, quantity=stack.quantity - kept_back))
+    return taken[::-1]
+
+
 class InventoryService:
     """Service for managing inventory state and validation."""
 

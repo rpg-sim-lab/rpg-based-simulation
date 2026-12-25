@@ -21,7 +21,7 @@ from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.appraisal import can_eat_item
 from src.engine.body_verdicts import refuses_body_kind, source_identity
-from src.engine.carcass import RAW_MEAT_ITEM, corpse_take
+from src.engine.carcass import RAW_MEAT_ITEM, corpse_offer, corpse_take
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH, corpse_meal
 from src.engine.known_places import (
     CLASS_BUILDING,
@@ -130,10 +130,10 @@ def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeSt
 
 
 def corpse_food_taken(entity: EntityState, corpse: Any, state: AuthoritativeState) -> List[dict]:
-    """The food stacks an accepted CORPSE transfer moves to this body: what ``corpse_take`` lets it take, the rule that builds the intent (``interaction.py``).
+    """The food stacks an accepted CORPSE transfer moves to this body: what ``corpse_offer`` gives it, the rule that builds the intent (``interaction.py``).
     Taken from the corpse as it stood before the tick, so a second taker or an eater on the same corpse is not credited to this body."""
     left: dict = {}
-    for stack in corpse_take(entity, state, corpse).items:
+    for stack in corpse_offer(entity, state, corpse) or ():
         left[stack.item_id] = left.get(stack.item_id, 0) + stack.quantity
     return [{"item": item, "quantity": n} for item, n in sorted(left.items()) if food_class(item) is not None]
 

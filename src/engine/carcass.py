@@ -8,9 +8,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable, List, Optional
 
-from src.core.models.inventory import ItemStack
+from src.core.inventory import what_fits
+from src.core.items import ItemRegistry
+from src.core.models.inventory import ItemKind, ItemStack
 from src.core.species import species_of
-from src.engine.appraisal import refuses_body
+from src.engine.appraisal import kind_can_eat_item, refuses_body
 from src.engine.behavior_consumers import get_kind_properties
 
 if TYPE_CHECKING:
@@ -46,6 +48,29 @@ def corpse_take(taker: "EntityState", state: "AuthoritativeState", corpse: "Corp
     refused = dead is not None and refuses_body(taker, dead)
     items = [s for s in corpse.items if not (refused and s.item_id == RAW_MEAT_ITEM)]
     return CorpseTake(items=items, nothing=len(items) < len(corpse.items) and not items and corpse.gold <= 0)
+
+
+# The order a looter fills its bag in, after the food it may eat itself.
+_TAKE_ORDER = (ItemKind.CONSUMABLE, ItemKind.WEAPON, ItemKind.ARMOR, ItemKind.MATERIAL, ItemKind.CURRENCY, ItemKind.OTHER)
+
+
+def corpse_offer(taker: "EntityState", state: "AuthoritativeState", corpse: "CorpseState") -> Optional[List[ItemStack]]:
+    """The stacks ``taker`` takes from ``corpse`` now: what ``corpse_take`` allows, as far as its bag has room, unit by unit, food it may eat first. None when
+    there is nothing for it: the body holds nothing it may take, or nothing of it fits and there is no coin."""
+    take = corpse_take(taker, state, corpse)
+    if take.nothing:
+        return None
+    species = species_of(taker)
+
+    def rank(stack: ItemStack):
+        defn = ItemRegistry.get(stack.item_id)
+        kind = defn.kind if defn is not None else ItemKind.OTHER
+        return (not kind_can_eat_item(species, stack.item_id), _TAKE_ORDER.index(kind), stack.item_id)
+
+    fitted = what_fits(taker.inventory, sorted(take.items, key=rank))
+    if take.items and not fitted and corpse.gold <= 0:
+        return None
+    return fitted
 
 
 def lootable_corpse(taker: "EntityState", state: "AuthoritativeState", mapped: "CorpseState",
