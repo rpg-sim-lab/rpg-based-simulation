@@ -21,15 +21,17 @@ from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
 from src.engine.hostility import is_engaged
-from src.engine.known_places import CLASS_NODE, known_place, known_place_of
+from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,
     retreat_pull,
     sleep_pull,
     step_travel_tiles,
 )
+from src.engine.serves import held_against, keeps_coin, serves
 from src.engine.service_admission import admits, admits_at
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
+from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
 from src.engine.way_in_range import way_in_range
 
@@ -190,6 +192,16 @@ class SocialScorer(GoalScorer):
         # Placeholder for social interaction utility
         return GoalScore(kind=GoalKind.SOCIAL, utility=10.0)
 
+def _uses_town(entity: EntityState, state: AuthoritativeState, town: Tuple[float, float]) -> bool:
+    """True when the town at `town` has services for this body: it keeps coin or its home lies in a settlement, and the town is not held against it."""
+    if not keeps_coin(entity):
+        home = entity.navigation.home_position
+        region = None if home is None else SpatialQueryService.get_region_at(state, home)
+        if region is None or not is_settlement(region, perception_settings()):
+            return False
+    return not held_against(state, entity, town)
+
+
 class TownScorer(GoalScorer):
     """Scores the need to return to town for services."""
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
@@ -210,6 +222,9 @@ class TownScorer(GoalScorer):
             
         if state.town_center is None:
             return GoalScore(kind=GoalKind.TOWN_RETURN, utility=0.0)
+        if not _uses_town(entity, state, state.town_center):
+            return GoalScore(kind=GoalKind.TOWN_RETURN, utility=0.0)
+        # Target is town center
         return GoalScore(kind=GoalKind.TOWN_RETURN, utility=utility, target_id="town_center", target_pos=state.town_center)
 
 
@@ -405,6 +420,9 @@ class GuildNeedScorer(GoalScorer):
     to that shared function (unlike TownScorer's own broken "town_center" string convention,
     left untouched — a separate, disclosed, deferred bug).
 
+    Only a hall that serves the body counts (src/engine/serves.py): a body that keeps no coin, or one the hall's holder is hostile to,
+    is not drawn to it, and a nearer hostile hall is passed over for a serving one.
+
     Utility signal mirrors GuildAction.visit()'s own existing precondition: spare project
     capacity. Moderate, non-urgent magnitude — Tier 4 (Economic) per
     docs/mechanics/04_strategic_cognition.md's own goal hierarchy, comparable to harvesting. The
@@ -423,7 +441,8 @@ class GuildNeedScorer(GoalScorer):
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
         from src.engine.spatial_query import SpatialQueryService
-        best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall")
+        best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall",
+                                                        accept=lambda hall: hall.functional and serves(state, entity, hall))
         if not best_bldg:
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
