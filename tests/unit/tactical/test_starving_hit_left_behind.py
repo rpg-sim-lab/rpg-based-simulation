@@ -14,6 +14,7 @@ from src.core.decision_bids import ThreatStanding
 from src.core.held_intent import HeldAction
 from src.core.movement_modes import MovementMode
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.candidate_selector import CARRY_ON_DECIDED
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import carry_on_proposal, comparison_row, decide
 from src.engine.tactical import TacticalDecisionSystem
@@ -22,9 +23,10 @@ from tests.helpers.scenario import compile_world
 MERCHANT = 37
 HUNTER = 24  # raider 24: a faction-hostile non-predator, the traced shape (crowded raiders); a predator_hunter would be avoided by its own branch (FLEE_THREAT) instead
 INN = (40.0, 31.0)
+HUNGER_SCORE_AT_100 = 160.0  # what the real goal pass scores a hunger project at hunger 100
 
 
-def _scene(hunter_at, hunger=100.0, ago=3):
+def _scene(hunter_at, hunger=100.0, ago=3, score=0.0):
     state = compile_world("frontier_living_world", 42)
     m, h = state.entities[MERCHANT], state.entities[HUNTER]
     m = replace(m, navigation=replace(m.navigation, position=(30.0, 30.0), movement_mode=MovementMode.REGROUP, target=INN),
@@ -32,7 +34,7 @@ def _scene(hunter_at, hunger=100.0, ago=3):
                 biological=replace(m.biological, hunger=hunger), inventory=replace(m.inventory, gold=0))
     h = replace(h, navigation=replace(h.navigation, position=hunter_at))
     obj = ObjectiveState(id="hunger_20003", kind=ObjectiveKind.REACH_LOCATION, target="20003", status=ObjectiveStatus.ACTIVE)
-    proj = ProjectState(id="proj_hunger_1", kind="hunger", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id)
+    proj = ProjectState(id="proj_hunger_1", kind="hunger", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id, score=score)
     m = replace(m, strategic=replace(m.strategic, projects={proj.id: proj}, current_project_id=proj.id, current_objective_id=obj.id))
     object.__setattr__(state, "entities", {MERCHANT: m, HUNTER: h})
     return state, m
@@ -43,9 +45,9 @@ def _reason(update):
 
 
 def test_a_starving_wounded_subject_hit_by_a_hitter_out_of_reach_is_not_put_to_flight_and_takes_the_need_path():
-    state, merchant = _scene((30.0, 25.0))  # five tiles behind, resting
+    state, merchant = _scene((30.0, 25.0), score=HUNGER_SCORE_AT_100)  # five tiles behind, resting
     update = TacticalDecisionSystem.evaluate_entity_intent(state, merchant)
-    assert _reason(update) is None  # no flight reason of any kind
+    assert _reason(update) == CARRY_ON_DECIDED  # carrying on outbids keeping away: no flight reason of any kind
     assert update.navigation is not None and tuple(update.navigation.target_set) == INN  # the need path: the step toward the inn the hunger project points at
 
 

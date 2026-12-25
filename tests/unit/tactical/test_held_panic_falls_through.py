@@ -10,14 +10,16 @@ from dataclasses import replace
 from src.engine.service_prices import EAT_PRICE_GOLD
 from src.core.movement_modes import MovementMode
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
+from src.engine.candidate_selector import CARRY_ON_DECIDED
 from src.engine.tactical import TacticalDecisionSystem
 from tests.helpers.scenario import compile_world
 
 MERCHANT, HUNTER = 37, 45
 INN = (40.0, 31.0)
+HUNGER_SCORE_AT_100 = 160.0  # what the real goal pass scores a hunger project at hunger 100
 
 
-def _scene(merchant_at, hunter_at, hp=10, gold=EAT_PRICE_GOLD):
+def _scene(merchant_at, hunter_at, hp=10, gold=EAT_PRICE_GOLD, score=0.0):
     """Real frontier_living_world seed-42 merchant 37 (wounded, holding the meal's price, hunger 100: [TAG A FUND] it was broke on main, where the inn fed it anyway; decision 73 refuses a broke subject) with predator_hunter 45 beside it and a hunger project on the inn."""
     state = compile_world("frontier_living_world", 42)
     m, h = state.entities[MERCHANT], state.entities[HUNTER]
@@ -25,7 +27,7 @@ def _scene(merchant_at, hunter_at, hp=10, gold=EAT_PRICE_GOLD):
                 combat=replace(m.combat, hp=hp, max_hp=85), biological=replace(m.biological, hunger=100.0), inventory=replace(m.inventory, gold=gold))  # [TAG A FUND] the default holds the price; the gold-0 case below passes gold=0
     h = replace(h, navigation=replace(h.navigation, position=hunter_at))
     obj = ObjectiveState(id="hunger_20003", kind=ObjectiveKind.REACH_LOCATION, target="20003", status=ObjectiveStatus.ACTIVE)
-    proj = ProjectState(id="proj_hunger_1", kind="hunger", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id)
+    proj = ProjectState(id="proj_hunger_1", kind="hunger", status=ProjectStatus.ACTIVE, objectives=[obj], active_objective_id=obj.id, score=score)
     m = replace(m, strategic=replace(m.strategic, projects={proj.id: proj}, current_project_id=proj.id, current_objective_id=obj.id))
     object.__setattr__(state, "entities", {MERCHANT: m, HUNTER: h})
     return state, m
@@ -53,7 +55,7 @@ def test_a_broke_wounded_subject_in_unclaimed_space_beside_an_inn_does_not_eat_u
     """[TAG A, new ATOMIC gold-0 case for class 4] decision 73: the same scene as the funded test above, but the purse is empty: the inn is no way to eat, so the tick does NOT dispatch an EAT at the inn."""
     state, merchant = _scene((41.0, 31.0), (41.0, 30.0), hp=10, gold=0)
     update = _decide(state, merchant)
-    assert _action(update) != "EAT" and _reason(update) != "FLEE_THREAT"  # an idle hunter is not fled
+    assert _action(update) != "EAT" and _reason(update) not in ("FLEE_THREAT", "KEEP_DISTANCE")  # an idle hunter is neither fled nor kept away from
     assert not [t for t in update.resource_transfers if t.source_kind == "TOWN_SERVICE"]  # no service transfer
     assert update.biological is None or update.biological.hunger_delta >= 0  # the D73 property stated directly: no hunger relief without the payment
     # what the subject does instead is NOT pinned here: that belongs to the strategic pass on a later tick (designer)
@@ -81,17 +83,22 @@ def test_a_wounded_subject_with_a_way_out_still_flees_a_hunter_that_attacks_it()
     assert tuple(update.task.payload_set["target_position"]) != (30.0, 30.0)
 
 
+def _assert_the_need_wins(update):
+    assert _reason(update) == CARRY_ON_DECIDED
+    assert update.navigation is not None and tuple(update.navigation.target_set) == INN  # the step to the inn
+
+
 def test_a_hunter_whose_task_names_the_merchant_but_has_not_hit_it_is_not_fled():
     """PERC-02b changed expectation: the same scene with the attack as a task only (no blow landed, no closing step) is not an act, so the starving merchant does not flee it."""
-    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
+    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10, score=HUNGER_SCORE_AT_100)
     merchant = _hunter_attacks(state, merchant, hit=False)
-    assert _reason(_decide(state, merchant)) != "FLEE_THREAT"
+    _assert_the_need_wins(_decide(state, merchant))
 
 
 def test_a_starving_wounded_subject_does_not_flee_a_hunter_that_is_only_beside_it():
     """A hunter that does nothing to the subject is not fled; a flight is what a hit or a closing step brings."""
-    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
-    assert _reason(_decide(state, merchant)) != "FLEE_THREAT"
+    state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10, score=HUNGER_SCORE_AT_100)
+    _assert_the_need_wins(_decide(state, merchant))
 
 
 def test_a_starving_wounded_subject_still_flees_a_hunter_that_just_hit_it():
@@ -106,7 +113,7 @@ def test_a_collapsing_sleeper_past_its_sleep_line_does_not_flee_a_resting_hunter
     state, merchant = _scene((30.0, 30.0), (30.0, 29.0), hp=10)
     merchant = replace(merchant, biological=replace(merchant.biological, hunger=10.0, sleep_debt=98.0))  # SLEEP_LINE
     object.__setattr__(state, "entities", {**state.entities, MERCHANT: merchant})
-    assert _reason(_decide(state, merchant)) != "FLEE_THREAT"
+    assert _action(_decide(state, merchant)) == "SLEEP"
 
 
 def test_a_subject_below_its_need_line_still_keeps_away_from_a_hunter_that_is_only_beside_it():

@@ -34,10 +34,12 @@ def test_regional_dread_alone_gives_no_flight_even_when_it_trips_the_panic_line(
     assert _reason(update) not in ("FLEE_THREAT", "KEEP_DISTANCE")
 
 
-def test_a_hostile_beyond_perception_is_not_a_threat():
+def test_an_idle_foe_at_nine_tiles_is_kept_away_from_not_fled():
     me = _entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0))
     far = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 29.0))
-    assert _reason(TacticalDecisionSystem.evaluate_entity_intent(_state(me, far), me, [])) != "FLEE_THREAT"  # an idle foe at nine tiles is at most kept away from
+    update = TacticalDecisionSystem.evaluate_entity_intent(_state(me, far), me, [])
+    assert _reason(update) == "KEEP_DISTANCE"  # seen by day, and near to a wounded subject: not fled, kept away from
+    assert update.task.payload_set["target_position"][1] < me.navigation.position[1]
 
 
 def test_a_cornered_subject_with_a_threat_still_holds_its_tile():

@@ -26,6 +26,12 @@ pytestmark = pytest.mark.integration
 WORKER, RAIDER = 1, 34
 HELD_TILE = (42, 26)  # five tiles from the worker (42, 31); no unenterable tile exists in that band (plain and forest), so the fixture asserts it is unoccupied before every rewrite
 TICKS = 40
+# Body 33 is left out of the scene: since the switch-over it takes its own fight with the raider and walks up to strike it, onto the held tile. It is no part of what these rows measure.
+LEFT_OUT = 33
+# The worker stands in no region and has no home, so a flight would have no tile to go to and would bid 0 whatever the danger. A small home region south of it, away from the raider, is its way out:
+# its centre is 12 tiles from the held tile, inside the day perception range of the raider, and it lies clear of the world's own regions (bandit_road starts at y 40).
+WAY_OUT = "fixture_way_out"
+WAY_OUT_BOUNDS = (41, 37, 43, 39)
 
 
 def _preconditions(state, worker, raider):
@@ -44,11 +50,14 @@ def _preconditions(state, worker, raider):
     assert dist > max(1, raider.combat.range), f"tick {state.tick}: the raider ({dist} tiles) is within its reach {max(1, raider.combat.range)}"
 
 
-def _run(run_id, gold=0):
+def _run(run_id, gold=0, way_out=False):
     from src.config.profiles import PROD_SMALL
-    from src.core.state import TaskComponent
+    from src.core.movement_modes import MovementMode
+    from src.core.navigation_purpose import purpose_of
+    from src.core.state import RegionState, TaskComponent
     from src.engine.executor import LocalSequentialExecutor
     from src.engine.kernel import Kernel
+    from src.engine.tactical_destinations import retreat_destination
     from src.platform.rng import DeterministicRNG
     from src.worldbuilding.compiler import WorldCompiler
     from src.worldbuilding.repository import WorldRepository
@@ -62,9 +71,13 @@ def _run(run_id, gold=0):
     # (owner #715 6971973729).
     spec, context = WorldRepository(os.path.join("data", "worlds")).load_world_with_context("crowded_frontier")
     state, _report = WorldCompiler.compile(spec, 42, context=context)
+    state = replace(state, world_time=DAY_WORLD_TIME, entities={eid: e for eid, e in state.entities.items() if eid != LEFT_OUT})
+    if way_out:
+        region = RegionState(id=WAY_OUT, name="Fixture way out", bounds=WAY_OUT_BOUNDS, kind="WILDERNESS")
+        state = replace(state, regions={**state.regions, WAY_OUT: region})
     # Mirrors tools/test_architecture/rpg_gate_run.build_kernel (PROD_SMALL budget 1e9, PinnedNormalGovernor, LocalSequentialExecutor, audit_mode/no_frame_pacing); keep in sync, or replace with a state hook if build_kernel gains one.
     kernel = Kernel(
-        PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), replace(state, world_time=DAY_WORLD_TIME), DeterministicRNG(42),
+        PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state, DeterministicRNG(42),
         governor=PinnedNormalGovernor(), executor=LocalSequentialExecutor(),
         flags={"audit_mode": True, "no_frame_pacing": True}, run_id=run_id,
     )
@@ -81,10 +94,15 @@ def _run(run_id, gold=0):
             if i == 0:
                 worker = replace(worker, navigation=replace(worker.navigation, position=(42.0, 31.0)), combat=replace(worker.combat, hp=10, max_hp=100),
                                  biological=replace(worker.biological, hunger=100.0, sleep_debt=0.0), inventory=replace(worker.inventory, gold=gold))
+                if way_out:
+                    worker = replace(worker, strategic=replace(worker.strategic, home_region_id=WAY_OUT))
             worker = replace(worker, combat=replace(worker.combat, last_attacker_id=RAIDER, last_hit_attackers=(RAIDER,), last_hit_tick=state.tick - 3))
             entities[WORKER] = worker
             entities[RAIDER] = replace(raider, navigation=replace(raider.navigation, position=(42.0, 26.0)), task=TaskComponent(work_kind="ENTITY_ACT", payload={}))
             _preconditions(state, worker, entities[RAIDER])
+            if way_out:
+                purpose = purpose_of(worker, None, MovementMode.RETREAT)
+                assert retreat_destination(state, worker, [entities[RAIDER]], purpose) is not None, f"tick {state.tick}: the worker has no way out"
             object.__setattr__(state, "entities", entities)
             kernel.tick_once()
         return kernel.state.entities[WORKER].biological.hunger
@@ -112,7 +130,7 @@ def test_a_starving_wounded_worker_with_no_gold_is_not_fed_and_does_not_walk_int
 def test_a_starving_wounded_worker_who_can_pay_hit_by_a_raider_that_fell_behind_walks_to_the_inn_and_eats(caplog):
     """The same scene as the gold-0 one above, but the worker can pay (D73): it holds the price of a meal, so the inn is an open way and the threat weighing is what decides."""
     from src.engine.service_prices import EAT_PRICE_GOLD
-    assert _run("d1_hit_reach_cf_pays", gold=EAT_PRICE_GOLD) < 90.0
+    assert _run("d1_hit_reach_cf_pays", gold=EAT_PRICE_GOLD, way_out=True) < 90.0
     _no_hard_law_violation(caplog)
 
 
@@ -127,5 +145,5 @@ def test_the_same_paying_worker_with_the_old_ten_tick_hit_window_does_not_eat_in
         return other.id == RAIDER or in_reach(entity, other, rules)
 
     monkeypatch.setattr(danger_reading, "_in_reach", raider_in_reach)
-    assert _run("d1_hit_reach_cf_pays_control", gold=EAT_PRICE_GOLD) >= 90.0
+    assert _run("d1_hit_reach_cf_pays_control", gold=EAT_PRICE_GOLD, way_out=True) >= 90.0
     _no_hard_law_violation(caplog)
