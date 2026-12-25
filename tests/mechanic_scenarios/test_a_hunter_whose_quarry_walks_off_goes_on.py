@@ -1,0 +1,111 @@
+"""A hunter which reaches its quarry strikes or goes on (ch02; tactical_contract, "Wakes of a fight").
+
+The hunter starts beside its quarry, still holding the pursuit step that brought it there, and the quarry holds a flight leg away from it. On the first tick the pursuit ends, the quarry being
+in reach, and the quarry steps away. The control switches off the one wake under test, and the same hunter stands until its brain turn.
+"""
+from __future__ import annotations
+
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from typing import Iterator, Tuple
+
+import pytest
+
+from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
+from src.core.movement_modes import MovementMode
+from src.core.state import AuthoritativeState, EntityState
+from src.engine import scheduler
+from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.entities import make_entity, make_state
+from tests.helpers.scenario import Arm, run_with_control
+
+pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("mechanic_scenario")]
+
+# The hunter's brain turn (id 1, cadence 10) is tick 9: long enough for the old rule to show its whole stand.
+TICKS = 12
+HUNTER, QUARRY = 1, 2
+HUNTER_AT, QUARRY_AT, FLIGHT_TO = (21.0, 0.0), (20.0, 0.0), (2.0, 0.0)
+FAR_TOWN = (81.0, 0.0)
+
+
+def _body(body_id: int, pos: Tuple[float, float], kind: str, faction: str, archetype: str, *, hp: int, atk: int, hunger: float = 0.0) -> EntityState:
+    body = make_entity(body_id, kind=kind, pos=pos, hp=hp, max_hp=hp, atk=atk, def_stat=5, readiness=100, attack_range=1,
+                       properties={"faction_id": faction, "archetype_id": archetype})
+    return replace(body, biological=replace(body.biological, hunger=hunger))
+
+
+@dataclass(frozen=True)
+class _Kind:
+    hunter: EntityState
+    quarry: EntityState
+
+
+KINDS = {
+    "a_guard_after_an_orc": _Kind(_body(HUNTER, HUNTER_AT, "human", "town_council", "frontier_guard", hp=300, atk=20),
+                                  _body(QUARRY, QUARRY_AT, "orc", "orc_clan", "orc_brute", hp=600, atk=18)),
+    # Hunger below 70 keeps the wolf's blows at full strength.
+    "a_wolf_after_a_person": _Kind(_body(HUNTER, HUNTER_AT, "wolf", "wild_beast_pack", "hungry_wolf", hp=300, atk=20, hunger=65.0),
+                                   _body(QUARRY, QUARRY_AT, "human", "town_council", "village_worker", hp=600, atk=10)),
+}
+
+
+def _pursuing(hunter: EntityState) -> EntityState:
+    """The hunter, holding STRIKE on the quarry and the pursuit step of the tactical pass toward it."""
+    navigation = replace(hunter.navigation, target=QUARRY_AT, movement_mode=MovementMode.PURSUE)
+    task = replace(hunter.task, work_kind="ENTITY_MOVE", payload={"target_position": QUARRY_AT, "target_id": QUARRY},
+                   held_intent=HeldIntent(HeldAction.STRIKE, IntentSubject(SubjectKind.BODY, (QUARRY,)), 0))
+    return replace(hunter, navigation=navigation, task=task)
+
+
+def _fleeing(quarry: EntityState) -> EntityState:
+    navigation = replace(quarry.navigation, target=FLIGHT_TO, movement_mode=MovementMode.RETREAT)
+    task = replace(quarry.task, work_kind="ENTITY_MOVE", payload={"target_position": FLIGHT_TO, "reason": "FLEE_THREAT"})
+    return replace(quarry, navigation=navigation, task=task)
+
+
+def _world(kind: _Kind) -> AuthoritativeState:
+    return make_state(entities=[_pursuing(kind.hunter), _fleeing(kind.quarry)], tick=1, seed=42, world_time=DAY_WORLD_TIME, town_center=FAR_TOWN)
+
+
+def _row(state: AuthoritativeState) -> Tuple[bool, Tuple[float, float], Tuple[float, float]]:
+    """(the hunter stands idle while its held strike's target lives, where the hunter is, where the quarry is)."""
+    hunter, quarry = state.entities[HUNTER], state.entities[QUARRY]
+    held = hunter.task.held_intent
+    idle = (hunter.task.work_kind == "ENTITY_ACT" and not hunter.task.payload and quarry.combat.alive
+            and held is not None and held.action is HeldAction.STRIKE and held.subject is not None and QUARRY in held.subject.ids)
+    return idle, hunter.navigation.position, quarry.navigation.position
+
+
+def _longest_stand(trace) -> int:
+    longest = run = 0
+    previous = HUNTER_AT
+    for idle, at, _ in trace:
+        run = run + 1 if idle and at == previous else 0
+        previous = at
+        longest = max(longest, run)
+    return longest
+
+
+@contextmanager
+def _old_wake() -> Iterator[None]:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(scheduler, "just_left_swing_reach", lambda state, entity, target: False)
+        yield
+
+
+@pytest.mark.parametrize("kind", KINDS.values(), ids=KINDS)
+def test_a_hunter_goes_on_when_the_quarry_it_reached_walks_off(kind):
+    def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
+        assert state.entities[HUNTER].task.payload["target_id"] == QUARRY
+        assert _row(state)[1:] == (HUNTER_AT, QUARRY_AT)
+        return True
+
+    result = run_with_control(lambda: _world(kind), ticks=TICKS, observe=_row, trace=_row, check_setup=check_setup,
+                              stage_treatment=lambda s: s, control_rule_off=_old_wake)
+
+    for arm in (result.treatment, result.control):
+        idle, at, quarry_at = arm.trace[0]
+        assert idle and at == HUNTER_AT and quarry_at != QUARRY_AT, f"the pursuit ends on reaching the quarry, which steps away: {arm.trace[0]}"
+    assert _longest_stand(result.treatment.trace) <= 2, result.treatment.trace
+    assert result.treatment.trace[2][1] != HUNTER_AT, f"the hunter goes on after its quarry: {result.treatment.trace}"
+    assert _longest_stand(result.control.trace) > 2, result.control.trace
