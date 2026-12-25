@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "ba74d3e42e4feb6ac6691f18c5d98e5533b8cae4",
+  "close_ts": "2026-12-25T15:57:41Z",
+  "closure_id": "TCK-20261124-THE-THREE-WITHHELD-995-CORPUS-RE-PINS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261124-THE-THREE-WITHHELD-995-CORPUS-RE-PINS",
+    "claude-TCK-20261124-THE-THREE-WITHHELD-995-CORPUS-RE-PINS-1798214259532"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6": "testing-implementer"
+  },
+  "session_ids": [
+    "ac34e366-95d1-4a0c-9701-146e7d831fc6"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261124-THE-THREE-WITHHELD-995-CORPUS-RE-PINS",
+  "tier": "standard",
+  "writer": "hand"
+}

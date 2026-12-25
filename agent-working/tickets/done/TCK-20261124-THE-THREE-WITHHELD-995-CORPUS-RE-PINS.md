@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261124-THE-THREE-WITHHELD-995-CORPUS-RE-PINS
-phase: open
+phase: done
 date: 2026-11-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The three corpus re-pins withheld from #995 (urban SOCIAL, hero COGNITION, unit ECONOMY) are re-pinned once guard (ii) is clean
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -73,7 +73,24 @@ No durable state.
 Triage 2026-12-04 (testing-planner, ubuntu; queue split #1045 7417082241; read only, nothing run). Run history is from the slow JUnit of 12 tested runs, 45507197194 (11-24) to 47299646558 (12-04, e12635d26): Still blocked on guard (ii). No re-pin is possible until rpg rules it clean, and SimQ drift is deferred in M1. Disposition: keep OPEN and treat it as BLOCKED on rpg. Nothing for testing until then.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+STALE-PREMISE
+
+## Disposition Rationale
+#1344 (commit 0fc9a4713) deleted the grade-stability tests in tests/unit/worldassembly/test_corpus_diversity.py, including the three it would re-pin.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261124-THE-THREE-WITHHELD-995-CORPUS-RE-PINS: close, retired
+```
