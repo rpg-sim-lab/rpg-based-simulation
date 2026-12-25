@@ -110,6 +110,17 @@ def town_items(now: Mapping[Cell, Any], ref: Mapping[Cell, Any]) -> List[Dict[st
     return items
 
 
+def empty_towns(side: Mapping[Cell, Any]) -> List[Dict[str, Any]]:
+    """With nothing to compare with, a town that ends empty in every seed is still worth saying."""
+    found = []
+    for world in sorted({w for w, _ in side}):
+        if _empty_town(side, world):
+            keys = sorted(k for k in side if k[0] == world)
+            found.append({"id": f"town-lost:{world}", "kind": "town-lost", "world": world, "severity": KNOW, "new_world": False, "compared": False, "cells": keys,
+                          "towns": {k: side[k]["townspeople"] for k in keys if side[k].get("townspeople")}, "weight": 1.0})
+    return found
+
+
 def hard_items(summary: Mapping[str, Any]) -> List[Dict[str, Any]]:
     """What already alarms: a crashed cell, people eating people, a hard-law error, a broken hard rule, two hash seeds that differ."""
     found: Dict[str, List[str]] = {}
@@ -177,7 +188,7 @@ def pick(now: Mapping[str, Any], ref: Optional[Mapping[str, Any]], history: Sequ
          merged: Sequence[str] = (), changes: Sequence[Mapping[str, Any]] = (),
          watch: Sequence[Mapping[str, Any]] = (), hide: Callable[[Mapping[str, Any]], bool] = lambda item: False) -> Tuple[List[Dict[str, Any]], int, List[str]]:
     """(the items to write, how many more stood out, notes on totals that are only counted differently)."""
-    items = hard_items(now) + watch_items(watch)
+    items = hard_items(now) + watch_items(watch) + ([] if ref is not None else empty_towns(cells(now)))
     if ref is not None:
         side, old = cells(now), cells(ref)
         items += count_items(side, old, [cells(s) for s in history]) + town_items(side, old)

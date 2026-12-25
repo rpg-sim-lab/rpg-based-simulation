@@ -49,6 +49,8 @@ def _worlds(cells: Sequence[Any]) -> str:
 
 
 def _related(item: Mapping[str, Any], merges: Optional[Sequence[Mapping[str, Any]]]) -> List[str]:
+    if item.get("compared") is False:
+        return ["- **Related merges:** none can be named, nothing was compared"]
     if item.get("new_world"):
         return ["- **Related merges:** none can be named, there is no earlier run"]
     if merges is None:
@@ -131,7 +133,7 @@ def block(number: int, item: Mapping[str, Any], summary: Mapping[str, Any], merg
     else:
         lost = item["kind"] == "town-lost"
         left = "; ".join(f"seed {seed}: {t['end']} of {t['start']} left" for (_, seed), t in sorted(item["towns"].items()))
-        head = (f"`{item['world']}` ends with no town left in every run" + (" (first time in the batch, no comparison)" if item["new_world"] else "")) \
+        head = (f"`{item['world']}` ends with no town left in every run" + (" (first time in the batch, no comparison)" if item["new_world"] else " (no comparison)" if item.get("compared") is False else "")) \
             if lost else f"`{item['world']}` keeps some of its town again"
         lines = [f"## {ICONS[item['severity']]} {number}. {head}", f"- **What:** {left}"]
         if lost and _killers(item, summary):
@@ -153,10 +155,11 @@ def _count(number: int, word: str) -> str:
 
 
 def in_short(items: Sequence[Mapping[str, Any]], compared: bool = True) -> str:
+    """Without a reference it says so, and never that nothing stands out."""
     hard = any(i["kind"] == "hard" for i in items)
     counts = Counter(i["severity"] for i in items if i["kind"] != "hard")
     parts = [_count(counts[k], name) if k == picker.GOOD else f"{counts[k]} {name}" for k, name in ((picker.LOOK, "to look at"), (picker.KNOW, "worth knowing"), (picker.GOOD, "gain")) if counts[k]]
-    return f"**In short:** {'a hard check failed' if hard else 'the hard checks passed'}" + (f"; {', '.join(parts)}." if parts else "; nothing else stands out." if compared else "; nothing was compared.")
+    return f"**In short:** {'a hard check failed' if hard else 'the hard checks passed'}" + ("" if compared else "; no comparison was possible today") + (f"; {', '.join(parts)}." if parts else "; nothing else stands out." if compared else ".")
 
 
 def moved_line(misses: Sequence[Sequence[Any]]) -> str:
@@ -177,21 +180,22 @@ def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]], 
 
 def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], items: Sequence[Mapping[str, Any]], more: int,
            merges: Optional[Sequence[Mapping[str, Any]]], date: str, repo: str, notes: Sequence[str] = (), extra: Sequence[str] = (),
-           history: Sequence[Mapping[str, Any]] = ()) -> str:
+           history: Sequence[Mapping[str, Any]] = (),
+           why: str = "no earlier batch with runs in common that was compared and raised no alarm") -> str:
     run = summary["run_id"]
     worlds = {c["world"] for c in summary["cells"]}
     lines = [MARKER, f"# Daily world review: {date}", "",
              f"Run [{run}](https://github.com/{repo}/actions/runs/{run}) on `{summary['sha'][:9]}` · {len(worlds)} worlds, {len(summary['cells'])} runs."]
     if reference is None:
-        lines.append("Compared with: no earlier batch, so only the hard checks were read.")
+        lines.append(f"Compared with nothing: {harmless(why, 200)}.")
     else:
         shared, total, new_worlds = picker.shared_runs(summary, reference)
         lines.append(f"Compared with run [{reference['run_id']}](https://github.com/{repo}/actions/runs/{reference['run_id']}): {shared} of {total} runs exist in both, "
                      + ("no merge list." if merges is None else f"{_count(len(merges), 'merge')} to game code or content between them.")
                      + (f" New in the batch: {', '.join(sorted(new_worlds))}." if new_worlds else ""))
     lines += ["", in_short(items, compared=reference is not None), ""]
-    if not items:
-        lines.append("**Nothing needs you today.**" if reference is not None else "**Nothing was compared today;** only the hard checks were read.")
+    if not items and reference is not None:
+        lines.append("**Nothing needs you today.**")
     for number, item in enumerate(items, 1):
         lines += block(number, item, summary, merges) + [""]
     if more:

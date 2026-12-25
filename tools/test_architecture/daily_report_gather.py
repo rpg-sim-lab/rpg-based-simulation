@@ -70,7 +70,7 @@ def history_of(comments: Sequence[Mapping[str, Any]], run_id: int) -> List[Dict[
 
 
 def build(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], problems: Sequence[str], merges: Optional[Sequence[Mapping[str, Any]]],
-          comments: Sequence[Mapping[str, Any]], records: picker.Records, technical: str, day: str, repo: str) -> str:
+          comments: Sequence[Mapping[str, Any]], records: picker.Records, technical: str, day: str, repo: str, why: str = "") -> str:
     state = poster.answers(comments)
     history = history_of(comments, summary["run_id"])
     items, more, notes = picker.pick(summary, reference, history, records, [m["sha"] for m in merges or ()],
@@ -81,7 +81,7 @@ def build(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], pr
     if missed:
         extra.append(f"No report on: {', '.join(missed[-14:])}.")
     extra += poster.answer_lines(state, items, comments, summary["run_id"])
-    return writer.render(summary, reference, items, more, merges, day, repo, notes, extra, history)
+    return writer.render(summary, reference, items, more, merges, day, repo, notes, extra, history, **({"why": why} if why else {}))
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -94,6 +94,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args = parser.parse_args(argv)
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
     reference, problems = reference_for(nightly_batch_runs.Github(args.repo), summary)
+    why = problems[0] if problems and not reference else ""
     merges: Optional[List[Dict[str, Any]]] = [] if reference else None
     if reference:
         try:
@@ -108,9 +109,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         comments = client.comments()
     except (OSError, subprocess.CalledProcessError, ValueError) as exc:
-        comments, problems = [], [*problems, f"the earlier reports and answers ({type(exc).__name__})"]
+        comments, problems = [], [*problems, f"the earlier reports and answers ({type(exc).__name__}), so days without a report, answers and hidden items "
+                                             "were not applied"]
     technical = args.technical.read_text(encoding="utf-8") if args.technical.exists() else ""
-    args.out.write_text(poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(args.records), technical, day, args.repo)),
+    args.out.write_text(poster.fit(build(summary, reference, problems, merges, comments, picker.read_records(args.records), technical, day, args.repo, why)),
                         encoding="utf-8")
     return 0
 

@@ -296,7 +296,14 @@ def test_a_new_world_in_the_batch_does_not_stop_the_comparison():
 
 def test_without_an_earlier_batch_the_report_does_not_say_nothing_needs_you():
     page = written(batch(cell()), None)
-    assert "Nothing needs you" not in page and "Nothing was compared today" in page
+    assert "Nothing needs you" not in page and "nothing else stands out" not in page
+    assert "**In short:** the hard checks passed; no comparison was possible today." in page and "Compared with nothing: no earlier batch" in page
+
+
+def test_without_an_earlier_batch_the_empty_towns_are_still_listed():
+    page = written(batch(cell("gone", end=0), cell("gone", 43, end=0), cell("kept")), None)
+    assert "`gone` ends with no town left in every run (no comparison)" in page and "`kept`" not in page.split("<details")[0]
+    assert "no comparison was possible today; 1 worth knowing." in page and "nothing was compared" in page
 
 
 def test_only_the_posting_job_may_write_to_issues():
