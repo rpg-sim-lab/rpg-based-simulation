@@ -48,6 +48,20 @@ A body runs a goal pass about 5 to 6 times in 100 living ticks (table per kind i
 ## The law line on loading a moment
 The line names body 19 and resource node 10012 on one tile: a body and a node, not two bodies. The loader moves nothing, so the saved state holds it; neither 7,200-tick run printed a law line, so the body was not placed there at spawn. The kernel's start-of-run placement scan treats any two objects on one tile as a collision, and it also runs on a restored mid-run state. One line was printed; whether other tiles collide in the moment is not known from the log.
 
+## What makes and ends a blocker (read from source at main, not run or measured)
+| blocker (kind / subject) | made when | ended by |
+|---|---|---|
+| social / suitable_partner | help is badly needed and no partner is taken; a new id each tick | nothing found; only suppression after a timeout |
+| access / congestion | 5 waits or 3 oscillations | quiet spell of 200 ticks |
+| access / building id | 4 gold refusals for one service in 20 ticks | quiet spell |
+| inventory or material / capacity, out of stock, harvest | a harvest or trade is refused | a free slot; holding enough |
+| material / item or gold | a craft target short of means (no live writer of the target found) | holding enough |
+| social / antagonist | campaign nemesis (campaign runs only) | nothing found |
+
+A resolve_blocker project 50 ticks old is abandoned and its blocker suppressed for 100 to 800 ticks. The scorer bids 80 for the first open blocker; social, congestion, service and inventory ones all send the body to the town centre.
+
+**Guess, not measured:** a merchant mostly meets the partner blocker: a new id each tick escapes the suppression, and nothing removes the old ones. The next shares run records kind and subject.
+
 ## Limits
 One seed, two worlds, main before scored brain PR 2, #1365 and #1352. The shares are to be taken again after those three merge.
 
