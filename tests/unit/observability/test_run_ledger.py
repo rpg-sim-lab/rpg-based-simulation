@@ -12,6 +12,7 @@ import pytest
 from src.ai.goals.kind_group import UNDECLARED, is_person, kind_group, species_kind_group
 from src.core.builder import V2EntityBuilder
 from src.core.spawn_source import SpawnKind, SpawnSource
+from src.core.update_models.combat import CombatUpdate
 from src.observability.run_ledger import (
     LEDGER_LIVE_EVENT,
     LEDGER_TALLY_EVENT,
@@ -377,9 +378,9 @@ def test_attacks_and_kills_are_counted_by_attacker_and_victim_group():
     wolf, villager = _world(species="wolf").entities[WHO], _world().entities[WHO]
     state = _at_tick(_world(), 10)
     object.__setattr__(state, "entities", {WHO: villager, 99: replace(wolf, id=99)})
-    hit = SimpleNamespace(attacker_id=99, hp_delta=-3, outcome_kind="SURVIVE")
-    kill = SimpleNamespace(attacker_id=99, hp_delta=-9, outcome_kind="KILL")
-    plain = SimpleNamespace(attacker_id=None, hp_delta=-1, outcome_kind="SURVIVE")  # starvation or hazard: not an attack
+    hit = CombatUpdate(attacker_id=99, damage_taken=3, hp_delta=-3, outcome_kind="SURVIVE")
+    kill = CombatUpdate(attacker_id=99, damage_taken=9, hp_delta=-9, outcome_kind="KILL")
+    plain = CombatUpdate(attacker_id=None, hazard_damage=1, hp_delta=-1, outcome_kind="SURVIVE")  # starvation or hazard: not an attack
     for combat in (hit, kill, plain):
         RunLedger.observe(state, state, SimpleNamespace(entity_updates={WHO: SimpleNamespace(intent_results=[], combat=combat)}, entities_add=[], entity_spawn_sources={}, world_events_add=[]))
     a, pa, pv = kind_group(wolf), int(is_person(wolf)), int(is_person(villager))

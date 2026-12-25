@@ -212,14 +212,15 @@ def test_E4n_control_a_defeated_mover_with_no_later_mover_touches_nobody():
 
 # --- mutants: each must FAIL the tests named, proving they bite ---------------------------------------------------------------------------------
 
-def test_mutant_the_tick_start_defender_brings_the_defect_back(monkeypatch):
-    """Hand the tick-start entity again (`defender` None): row A at hp 12 is no longer a defeat."""
+def test_mutant_the_tick_start_defender_brings_the_defect_back(monkeypatch, built_kill_rewards):
+    """Hand the tick-start entity again (`defender` None): row A at hp 12 is no longer a defeat. The apply step still ends the body (its losses take its health),
+    but the hit that killed it did not know, so the death has no record and the killer no reward."""
     from src.engine.movement import MovementSystem, SlidingTick
     real = MovementSystem.resolve_move
     monkeypatch.setattr(MovementSystem, "resolve_move", staticmethod(lambda state, entity, target, mode=None, sliding=None: real(state, entity, target, mode=mode, sliding=SlidingTick(None, sliding.dead if sliding else frozenset()))))
     _, after = generation(*row_a(12))
     v = after.entities[V]
-    assert v.combat.hp <= 0 and v.combat.alive, "the mutant must reproduce hp 0 and alive True"
+    assert not v.combat.alive and v.lifecycle.death_record is None and built_kill_rewards == [], "the mutant must reproduce a kill nobody recorded or was paid for"
 
 
 def test_mutant_a_frozen_dead_set_fails_only_the_same_pass_row(monkeypatch):
