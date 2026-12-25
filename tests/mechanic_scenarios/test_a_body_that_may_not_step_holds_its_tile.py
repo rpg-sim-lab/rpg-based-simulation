@@ -125,3 +125,35 @@ def test_control_a_body_blocked_on_every_side_still_gives_up(kind):
 
     assert max(n.wait_count for n in run.trace) >= 5
     assert run.observed.target is None
+
+
+def _hostile_of(kind):
+    return ORC if kind == GOBLIN else GOBLIN
+
+
+def _beside_a_hostile(kind, *, walls, hostile_at=EAST, **mover):
+    """The mover with a body of the other kind (a real hostile pair) beside it, ready to strike."""
+    state = _arena(kind, walls=walls, mover=mover)
+    other = compile_world(WORLD_ID).entities[_hostile_of(kind)]
+    hostile = _body(other, 20, hostile_at)
+    hostile = replace(hostile, combat=replace(hostile.combat, atk=60))
+    object.__setattr__(state, "entities", {**state.entities, 20: hostile})
+    return state
+
+
+def _hp(kind):
+    return lambda state: state.entities[kind].combat.hp
+
+
+@KINDS
+@pytest.mark.parametrize("combat", [EXHAUSTED, FIT], ids=["exhausted", "blocked_by_bodies"])
+def test_a_body_that_takes_no_step_is_not_struck_for_stepping(kind, combat):
+    """Past the wait count the move gives up its target; no step is taken, so no free swing lands. The control steps away and is struck."""
+    build = lambda: _beside_a_hostile(kind, walls=(NORTH, SOUTH, WEST), wait_count=5, combat=combat)
+    run = run_scenario(build(), ticks=1, observe=_hp(kind))
+    control = run_scenario(_beside_a_hostile(kind, walls=(NORTH, SOUTH), target=(0.0, 1.0)), ticks=1, observe=_hp(kind))
+
+    assert run.final_state.entities[kind].navigation.position == HERE
+    assert run.observed == 100
+    assert control.final_state.entities[kind].navigation.position == WEST
+    assert control.observed < 100
