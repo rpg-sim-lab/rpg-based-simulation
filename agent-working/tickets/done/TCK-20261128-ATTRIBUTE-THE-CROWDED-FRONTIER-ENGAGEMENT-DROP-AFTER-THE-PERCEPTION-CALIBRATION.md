@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P2
 audience: agent
 ticket_id: TCK-20261128-ATTRIBUTE-THE-CROWDED-FRONTIER-ENGAGEMENT-DROP-AFTER-THE-PERCEPTION-CALIBRATION
-phase: open
+phase: done
 date: 2026-11-28
 tags: [combat]
 ---
@@ -15,7 +15,7 @@ tags: [combat]
 Attribute the crowded_frontier engagement drop after the perception calibration (gate effect or path divergence).
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -63,10 +63,24 @@ Filed by rpg-planner on 2026-11-28, deferred (SKIPPABLE balance follow-up, owner
 - Not started.
 
 ## Test Summary
-- None.
+None: closed without implementation.
 
 ## Files Changed
-- None.
+none — decision-only
 
 ## Completion Summary
-- None.
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+DECISION-RECORDED
+
+## Disposition Rationale
+A one-seed balance read on old code (calibration run read sha 52d4175e); combat changed since (commit a166462ad), and balance shifts are only listed daily (#1093 8024911069). No engagement counts for seeds 43 to 46 were taken.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261128-ATTRIBUTE-THE-CROWDED-FRONTIER-ENGAGEMENT-DROP-AFTER-THE-PERCEPTION-CALIBRATION: close, retired
+```
