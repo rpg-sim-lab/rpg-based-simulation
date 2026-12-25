@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, governance]
 ---
@@ -15,7 +15,18 @@ tags: [ai, governance]
 The Codex / provider-neutral track is marked "legacy support (provider-agnostic)" where a reader meets it first, and its CI lane is split only if it also carries the agent-orchestration tests.
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+It only added a "legacy" label to the Codex documents. The decision itself stands (OD-6, #715 6910853925): the track is kept as legacy support, and the evolution plan says so. It changes nothing that speeds work up and nobody waits for it, so it falls under the process freeze (#1093 7836193209).
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261116-SDLC-CODEX-TRACK-MARKED-LEGACY: close, retired
+```
 
 ## Tier
 hotfix
@@ -72,13 +83,13 @@ The owner's words (#715 6910853925): "OD-06 - if it cause no issue, keep it and 
 - "If it cause no issue": if the read in scope 1 finds a real cost of keeping the track (for example a failing or flaky lane), report it to agent-working-planner. Don't fix it here.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket; docs/plans/agent_infrastructure/AI_FIRST_SDLC_ARCHITECTURE_EVOLUTION_PLAN.md.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. It only added a "legacy" label to the Codex documents.
