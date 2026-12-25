@@ -11,7 +11,15 @@ import pytest
 from src.core.models.inventory import ItemStack
 from src.core.movement_modes import MovementMode
 from src.core.state import AuthoritativeState
-from src.core.strategic import GoalKind, ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectKind, ProjectState, ProjectStatus
+from src.core.strategic import (
+    GoalKind,
+    ObjectiveKind,
+    ObjectiveState,
+    ObjectiveStatus,
+    ProjectKind,
+    ProjectState,
+    ProjectStatus,
+)
 from tests.helpers.clock import DAY_WORLD_TIME
 from tests.helpers.scenario import compile_world, run_scenario, run_with_control
 from tests.helpers.staging import at, at_time, pick_body, stage, with_needs
