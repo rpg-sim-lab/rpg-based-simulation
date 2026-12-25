@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261226-THE-SERVER-HANDS-OUT-A-REVIEW-RECORD-WHILE-IT-IS-BEING-WRITTEN
-phase: open
+phase: done
 date: 2026-12-26
 tags: [api-design]
 ---
@@ -15,7 +15,7 @@ tags: [api-design]
 The server hands out a review record while it is being written
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -59,7 +59,7 @@ Split from TCK-20261224-THE-REVIEW-PAGE-FOLLOWS-A-RUN-THAT-IS-STILL-GOING: its p
 - docs/engine/contracts/api_protocol_contract.md
 
 ## Related Stored Artifacts
-None yet.
+agent-working/stored_artifacts/TCK-20261226-THE-SERVER-HANDS-OUT-A-REVIEW-RECORD-WHILE-IT-IS-BEING-WRITTEN/ (investigation, plan, test plan, security review)
 
 ## Related Code Areas
 - src/api/routes/run_reports.py, src/observability/reporting/, tests/api/test_server_http_surface_characterization.py
@@ -80,9 +80,16 @@ Serve the same file by offset; a small pure reader, tested without a server, beh
 Revert the PR; the record files are untouched.
 
 ## Implementation Notes
+- Reader: `src/observability/reporting/review_record_reader.py`; route in `src/api/routes/run_reports.py`, a plain `def`, so file reads run off the event loop. GZip compression of a large answer runs on the event loop (76 ms for 1 MiB of a real record at level 9, measured once).
+- The run folder and the file are each opened from the parent's descriptor without following links; the size is taken once.
+- A failed open that is not absence is a server error (security review finding 2).
 
 ## Test Summary
+- `tests/unit/observability/test_review_record_reader.py` and `tests/api/test_review_record_route.py` (real pinned kernel followed in 2 KiB pieces: same bytes as the closed file, same state hashes without a reader).
+- HTTP surface snapshot regenerated for the one new route.
 
 ## Files Changed
+`src/api/routes/run_reports.py`, `src/observability/reporting/review_record_reader.py`, the two test files, the surface snapshot, `docs/engine/contracts/api_protocol_contract.md`, `docs/observability/review_record.md`, the wall clock inventory.
 
 ## Completion Summary
+The server hands out a run's review record from a byte offset, during the run or after it. Security review: approved. Not done here: the page (held), and a watched run on a live server, which belongs to the page ticket.

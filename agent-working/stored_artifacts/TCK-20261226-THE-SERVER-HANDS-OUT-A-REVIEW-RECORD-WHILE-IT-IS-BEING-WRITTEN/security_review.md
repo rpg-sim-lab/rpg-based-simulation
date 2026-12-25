@@ -4,6 +4,7 @@ layer: observability
 authority: P2
 audience: agent
 ticket_id: TCK-20261226-THE-SERVER-HANDS-OUT-A-REVIEW-RECORD-WHILE-IT-IS-BEING-WRITTEN
+artifact_type: report
 phase: done
 date: 2026-12-26
 tags: [api-design]
