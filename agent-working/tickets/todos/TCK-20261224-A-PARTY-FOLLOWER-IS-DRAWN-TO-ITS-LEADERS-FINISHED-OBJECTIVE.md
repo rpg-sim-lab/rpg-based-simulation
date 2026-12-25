@@ -37,12 +37,14 @@ Independent review note 3 on #1276 (rpg-planner, 2026-12-24): a reader of an obj
 
 ## Scope
 `PartyCoordinationSystem.apply_leadership_influence` (`src/systems/social_systems/party.py`) reads `gives_direction` before it turns the leader's active objective into a follower's goal. Check the directive propagation in `src/systems/world_systems/groups.py` for the same read.
+2. The source of a RECRUITMENT contract holds that contract too, and `apply_leadership_influence` does not check that the subject is the contract's member: it takes the subject as its own leader and adds its own live objective as a candidate (boost 25 or more). Added 2026-12-25 (rpg-planner), found while tracing TCK-20261223-A-FINISHED-GOAL-LEAVES-ITS-BODY-WITH-NO-GOAL-UNTIL-ITS-NEXT-GOAL-PASS.
 
 ## Out of Scope
 Any other change to party influence or its weights.
 
 ## Acceptance Criteria
 1. A follower of a leader whose active objective is RESOLVED or FAILED gets no party goal from it; with an ACTIVE objective it does (control).
+2. The source of a contract gets no party goal from its own objective; the contract's member still does (control).
 
 ## Related Tickets
 - TCK-20261122-A-RESOLVED-OBJECTIVE-PULLS-A-FLEEING-SUBJECT-BACK-TOWARD-IT

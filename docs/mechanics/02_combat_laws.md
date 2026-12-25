@@ -194,7 +194,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     real combat-engagement state, not a hardcoded assumption of non-intrusion. See DEV-016.
     **Wild pairs (decision 47, 2.222):** the faction verdict is dropped, and permission is the same from both sides: an attack is legal when
     either party hit the other within `ATTACKED_RECENTLY_WINDOW_TICKS` (10 ticks, the typed hit record read through
-    `tactical_threat.attacked_me_recently` in both directions) or *either* party appraises the other as PREDATION. No task is read: an attempted attack always names its
+    `tactical_threat.attacked_me_recently` in both directions) or *either* party appraises the other as PREDATION, or *either* party perceives the other and knows from a held report that it attacked its own side
+    (chapter 04 section 14; whether that party can win is not asked, and permission alone gives nobody a target). No task is read: an attempted attack always names its
     own target, so a task read would let every attempt permit itself. A task never decides permission, so a prey may strike its predator between the predator's blows; whether it *chooses* to is the decision layer's. Limits: a fed
     attacker whose blows come more than 10 ticks apart loses permission between blows, whatever its task; `attacked_me_recently` reads the
     victim's last hit record, so in a pack only the last hitters count (an earlier fed pack member is not covered unless it is hungry, which PREDATION covers);
