@@ -352,3 +352,14 @@ def test_when_the_review_record_refuses_to_start_the_cause_record_opened_before_
     assert set(threading.enumerate()) == before  # no drain thread left
     (cause_file,) = causes_dir.iterdir()
     assert _read(str(cause_file))[-1]["type"] == "footer"
+
+
+def test_the_header_names_every_faction_and_a_body_carries_its_own_written_again_only_when_it_changes(tmp_path):
+    scout, stray = _body(1), _body(2)
+    stray = replace(stray, identity=replace(stray.identity, properties={"species_id": "human"}))
+    turned = replace(scout, identity=replace(scout.identity, properties={**scout.identity.properties, "faction_id": "goblin_warband"}))
+    rows = _Run(tmp_path).tick(_state(0, [scout, stray]), _state(1, [scout, stray])).tick(_state(1, [scout, stray]), _state(2, [turned, stray])).close()
+    assert rows[0]["schema"] == 1 and rows[0]["peoples"]["town_council"] == "Town Council"
+    key = _at(rows, 0)["bodies"]
+    assert key["1"]["faction_id"] == "town_council" and key["2"]["faction_id"] is None
+    assert _at(rows, 1)["bodies"] == {} and _at(rows, 2)["bodies"] == {"1": {"faction_id": "goblin_warband"}}
