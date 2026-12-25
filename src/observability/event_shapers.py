@@ -17,23 +17,24 @@ from __future__ import annotations
 import dataclasses
 import logging
 import time
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Dict, List, Protocol
 
-from src.core.enums import EntityRole
 from src.core.state import AuthoritativeState
 from src.core.updates import EntityUpdate, StateUpdate, decode_owner_faction_id_set
 from src.observability.config import ObservabilityMode
 from src.observability.lifecycle_payloads import birth_payload, mortality_payload, reportable_removal, spawn_source_of
 from src.observability.divergence_episode import DivergenceEpisodes, against_top_danger
-from src.core.species import occupation_of, species_of
+from src.core.species import occupation_of
+from src.core.health_rule import settle_health
 from src.observability.entity_kind_constants import BOSS_ENTITY_OCCUPATIONS, SPAWN_CADENCE_EXCLUDED_OCCUPATIONS
 from src.domains.world_emergence.schema import WorldEventCategory
 from src.observability.event_extractor import (
-    _real_combat_update, _NEAR_DEATH_THRESHOLD,
+    _real_combat_update,
     _CERTAINTY_FLOAT, _BELIEF_STALE_TICKS,
     _XP_PLATEAU_TICKS,
 )
 from src.observability.events import SimulationEvent, QuestEvent
+from src.observability.hit_events import hit_events, _combat_entity_snapshot
 from src.observability.extraction.faction import tension_events
 from src.observability.extraction.strategy import cognition_update_events
 from src.core.quests import QuestState
@@ -54,61 +55,6 @@ class EventShaper(Protocol):
         tick: int,
         mode: ObservabilityMode = ObservabilityMode.LIGHT,
     ) -> List[SimulationEvent]: ...
-
-
-# Real mechanics-bible modifier order (docs/mechanics/02_combat_laws.md §2), used as the
-# deterministic tie-break when multiple tactical modifiers are simultaneously active on the
-# same attack -- TCK-20260809-COMBAT-TACTICAL-VARIETY-SCORER-GAP-FIX. Deliberately excludes
-# FINAL_ATK_MULT/FINAL_DEF_MULT (aggregate multipliers, not a discrete condition) and
-# WOUND_INFLICTED (wound tracking) -- all real CombatUpdate.trace keys, none a "tactical modifier" in the mechanics-bible sense.
-_TACTICAL_MODIFIER_ORDER = (
-    "HIGH_GROUND", "FLANKING", "SURROUNDED", "COVER_REDUCTION",
-    "SHATTER", "EXHAUSTION", "STAMINA_EXHAUSTION", "BOND_SYNERGY",
-)
-
-
-def _select_tactical_modifier(trace: Optional[Dict[str, Any]]) -> Optional[str]:
-    """First real tactical-modifier key present in a real CombatUpdate.trace, checked in
-    mechanics-bible table order -- CombatScorer's own tactical_variety signal (+1 per unique
-    modifier ever seen) expects a single string per combat_damage event, not the full trace."""
-    if not trace:
-        return None
-    for key in _TACTICAL_MODIFIER_ORDER:
-        if key in trace:
-            return key
-    return None
-
-
-def _combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
-    """Real, honest snapshot of one combat participant's own state at the moment of a
-    combat_engagement_started/ended event -- level, hp/max_hp, atk/def, role/faction/species,
-    bravery, action_style -- sufficient to later judge whether a given combat scenario was
-    reasonable (TCK-20260809-COMBAT-LIFECYCLE-OBSERVABILITY). Reads prior_state only, matching
-    this shaper's own prior_state+update-only design. Returns None if ent is None (e.g. an
-    attacker_id that no longer resolves in prior_state)."""
-    if ent is None:
-        return None
-    identity = getattr(ent, "identity", None)
-    combat = getattr(ent, "combat", None)
-    role_val = getattr(identity, "role", None)
-    try:
-        role_name = EntityRole(role_val).name
-    except Exception:
-        role_name = str(role_val) if role_val is not None else None
-    properties = getattr(identity, "properties", None) or {}
-    personality = getattr(identity, "personality", None)
-    return {
-        "level": getattr(identity, "evolution_level", None),
-        "hp": getattr(combat, "hp", None),
-        "max_hp": getattr(combat, "max_hp", None),
-        "atk": getattr(combat, "atk", None),
-        "def_stat": getattr(combat, "def_stat", None),
-        "role": role_name,
-        "faction_id": properties.get("faction_id"),
-        "species_id": species_of(ent),
-        "bravery": getattr(personality, "bravery", None),
-        "action_style": getattr(combat, "action_style", None),
-    }
 
 
 class CombatShaper:
@@ -201,91 +147,8 @@ class CombatShaper:
             if combat_upd is None:
                 continue
 
-            hp_delta = getattr(combat_upd, "hp_delta", 0)
-            prior_hp = prior_ent.combat.hp
-            prior_max_hp = prior_ent.combat.max_hp
-            new_hp = prior_hp + hp_delta
-
-            # is_lethal / near_death survival must track CombatComponent.alive (what alive_set
-            # actually sets — src/engine/patches.py:301), NOT LifecycleComponent.active. The two
-            # are governed by different rules: LifecycleSystem.resolve_lifecycle() only flips
-            # lifecycle.active on outcome_kind=="KILL" or old-age, never on alive_set alone — a
-            # hazard hit (outcome_kind="HAZARD") can set alive_set=False (combat.alive=False)
-            # while lifecycle.active stays True. Found by TCK-20260806-PUSH-SHADOW-VALIDATION-PERF's
-            # shadow comparison (a real divergence against the old extractor), fixed here rather
-            # than patched around downstream.
-            alive_set = getattr(combat_upd, "alive_set", None)
-            new_combat_alive = alive_set if alive_set is not None else prior_ent.combat.alive
-
+            events.extend(hit_events(prior_state, eid, combat_upd, tick, mode))
             real_combat = _real_combat_update(e_upd)
-
-            # combat_damage / combat_initiated — genuine combat resolution only
-            if hp_delta < 0 and real_combat is not None:
-                is_lethal = bool(new_hp <= 0 or not new_combat_alive)
-                # Volumization rule (matches event_extractor.py exactly): skip routine,
-                # non-lethal damage in LIGHT/LONG_RUN mode. Missing this in the initial
-                # implementation caused a real, frequent divergence found by this ticket's own
-                # shadow comparison (urban_political/crowded_frontier showed combat_damage firing
-                # far more often than the old extractor during sustained combat sequences).
-                if is_lethal or mode not in (ObservabilityMode.LIGHT, ObservabilityMode.LONG_RUN):
-                    dmg_payload = {"attacker_id": real_combat.attacker_id, "damage": int(-hp_delta),
-                                    "is_lethal": is_lethal}
-                    tactical_modifier = _select_tactical_modifier(getattr(real_combat, "trace", None))
-                    if tactical_modifier is not None:
-                        dmg_payload["tactical_modifier"] = tactical_modifier
-                    events.append(SimulationEvent(
-                        event_type="combat_damage", event_category="combat",
-                        tick=tick, entity_id=eid, severity="INFO",
-                        source_system="event_shapers", message="",
-                        payload=dmg_payload,
-                    ))
-                if prior_hp == prior_max_hp and new_hp < prior_max_hp:
-                    events.append(SimulationEvent(
-                        event_type="combat_initiated", event_category="combat",
-                        tick=tick, entity_id=eid, severity="INFO",
-                        source_system="event_shapers", message="",
-                        payload={"attacker_id": real_combat.attacker_id},
-                    ))
-                    # combat_engagement_started -- fires alongside the gate above, same tick,
-                    # same entity pair. trigger_reason is directly derivable from
-                    # CombatUpdate.is_opportunity_attack: a legal attack that isn't an OA can
-                    # only originate from tactical.py's own deliberate ATTACK/SKILL emission
-                    # branch (structurally distinct from every retreat/reposition/hold branch).
-                    attacker_ent = prior_state.entities.get(real_combat.attacker_id)
-                    events.append(SimulationEvent(
-                        event_type="combat_engagement_started", event_category="combat",
-                        tick=tick, entity_id=eid, target_id=real_combat.attacker_id,
-                        severity="INFO", source_system="event_shapers", message="",
-                        payload={
-                            "trigger_reason": "OPPORTUNITY_ATTACK" if real_combat.is_opportunity_attack else "GOAL_ENGAGE",
-                            "defender_snapshot": _combat_entity_snapshot(prior_ent),
-                            "attacker_snapshot": _combat_entity_snapshot(attacker_ent),
-                        },
-                    ))
-                # combat_engagement_ended(CAUGHT_FLEEING) -- a real opportunity attack, by
-                # construction, only ever fires on a hostile's own disengagement movement
-                # (movement.py's engaged_hostiles-and-not-skip_oa gate) -- this IS "caught
-                # while fleeing". Excludes a kill this tick (KILL fires its own outcome below).
-                if real_combat.is_opportunity_attack and getattr(combat_upd, "outcome_kind", None) != "KILL":
-                    attacker_ent = prior_state.entities.get(real_combat.attacker_id)
-                    events.append(SimulationEvent(
-                        event_type="combat_engagement_ended", event_category="combat",
-                        tick=tick, entity_id=eid, target_id=real_combat.attacker_id,
-                        severity="INFO", source_system="event_shapers", message="",
-                        payload={
-                            "outcome": "CAUGHT_FLEEING",
-                            "defender_snapshot": _combat_entity_snapshot(prior_ent),
-                            "attacker_snapshot": _combat_entity_snapshot(attacker_ent),
-                        },
-                    ))
-                near_death_hp = prior_max_hp * _NEAR_DEATH_THRESHOLD
-                if new_hp < near_death_hp <= prior_hp and new_combat_alive:
-                    events.append(SimulationEvent(
-                        event_type="near_death_survival", event_category="combat",
-                        tick=tick, entity_id=eid, severity="WARNING",
-                        source_system="event_shapers", message="",
-                        payload={"hp": new_hp, "max_hp": prior_max_hp},
-                    ))
 
             # entity_killed — gated on outcome_kind=="KILL" specifically (matches
             # LifecycleSystem.resolve_lifecycle()'s own real trigger for lifecycle.active's
@@ -1762,6 +1625,13 @@ QUEST_SHAPER_REGISTRY: dict[str, list[EventShaper]] = {
 }
 
 
+def _health_after_tick(prior_ent: Any, combat_upd: Any) -> tuple[int, int]:
+    """(hp, max_hp) the apply step leaves this tick, from the prior body and its CombatUpdate (``health_rule``)."""
+    prior_hp = getattr(getattr(prior_ent, "combat", None), "hp", 100)
+    max_hp = getattr(getattr(prior_ent, "combat", None), "max_hp", 100) + getattr(combat_upd, "max_hp_delta", 0)
+    return (prior_hp if combat_upd is None else settle_health(prior_hp, combat_upd, max_hp)), max_hp
+
+
 class AgencyShaper:
     """AGENCY domain shaper — commitment_abandoned, rejection_cascade_tick
     (TCK-20260807-COMMITMENT-ABANDONED-PUSH-MIGRATION-GAP,
@@ -1773,9 +1643,9 @@ class AgencyShaper:
        `_current_projects()` (same helper `NarrativeShaper` uses) and checks the generic
        `ProjectState.status` (NOT `QuestState.quest_status` — this applies to ANY project kind,
        quest or not) for an ABANDONED transition. `hp`/`max_hp` are reconstructed from
-       `prior_ent.combat` + this tick's `CombatUpdate.hp_delta`/`max_hp_delta` (falling back to 0
+       `prior_ent.combat` + this tick's `CombatUpdate` through `health_rule.settle_health` (falling back to the prior value
        when no combat update exists this tick) — the same prior-plus-delta reconstruction
-       `CombatShaper` already uses for its own `new_hp` computation, since this event needs the
+       `CombatShaper` uses for its own `new_hp`, since this event needs the
        POST-mutation hp/max_hp (matching `event_extractor.py`'s own read of `current_state`'s
        `entity.combat.hp`), not the prior tick's value.
     2. `rejection_cascade_tick` — a pure `update`-derived population aggregate (counts rejected
@@ -1825,10 +1695,7 @@ class AgencyShaper:
                     continue
 
                 combat_upd = getattr(e_upd, "combat", None)
-                prior_hp = getattr(getattr(prior_ent, "combat", None), "hp", 100)
-                prior_max_hp = getattr(getattr(prior_ent, "combat", None), "max_hp", 100)
-                hp = prior_hp + getattr(combat_upd, "hp_delta", 0)
-                max_hp = prior_max_hp + getattr(combat_upd, "max_hp_delta", 0)
+                hp, max_hp = _health_after_tick(prior_ent, combat_upd)
 
                 classification = AbandonmentEvaluator.evaluate_abandonment(
                     hp, max_hp,

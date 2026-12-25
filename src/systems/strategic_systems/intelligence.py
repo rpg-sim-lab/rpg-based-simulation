@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Any, TYPE_CHECKING
 import ast
+from functools import partial
 import logging
 from src.core.cognition import known_place
 
@@ -130,6 +131,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, contract_project_id
+from src.systems.strategic_systems.goal_end import choose_after_end, goal_pass_view, without_repeat
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue, weighs_now
 from src.core.dirty import get_dirty_set
 from src.systems.strategic_systems.belief import BeliefCycleSystem
@@ -495,17 +497,12 @@ class StrategicIntelligenceSystem:
 
             # --- 3. Strategic Intents ---
             if eval_intents:
-                temp_entity = entity
-                active_blockers = {**entity.strategic.blockers}
-                for b in strat_up.blockers_add_or_update:
-                    active_blockers[b.id] = b
-                if active_blockers != entity.strategic.blockers:
-                    temp_entity = replace(entity, strategic=replace(entity.strategic, blockers=active_blockers))
+                temp_entity = goal_pass_view(entity, strat_up)
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
                 intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence)
-                strat_up = strat_up.merge(intent_up)
+                strat_up = strat_up.merge(without_repeat(entity, strat_up, temp_entity, intent_up))
 
             # --- 4. Capacity Enforcement (every slow-path evaluation; a fast-path hit skips this block) ---
             # Enforces profile limits on leads, concerns, hypotheses, and projects.
@@ -975,8 +972,10 @@ class StrategicIntelligenceSystem:
         if any(s.kind in ("frozen", "stunned") for s in entity.combat.status_effects):
             return StrategicUpdate()
         expiry = StrategicIntelligenceSystem.suspension_expiry_update(entity, state.tick)
+        again = partial(StrategicIntelligenceSystem.evaluate_strategic_intent, force=force, cadence=cadence)   # both choices of a pass get the same arguments
         if expiry is None:
-            return StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence)
+            first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, entity, force=force, cadence=cadence)
+            return choose_after_end(entity, first, state, again)
         ended = {p.id: p for p in expiry.projects_add_or_update}
         strat = entity.strategic
         view_strat = replace(
@@ -986,8 +985,9 @@ class StrategicIntelligenceSystem:
             current_project_id=None if expiry.current_project_id_set == "" else strat.current_project_id,
             current_objective_id=None if expiry.current_objective_id_set == "" else strat.current_objective_id,
         )
-        body = StrategicIntelligenceSystem.evaluate_strategic_intent(state, replace(entity, strategic=view_strat), force=force, cadence=cadence)
-        return expiry.merge(body)
+        view = replace(entity, strategic=view_strat)
+        first = StrategicIntelligenceSystem.evaluate_strategic_intent(state, view, force=force, cadence=cadence)
+        return expiry.merge(choose_after_end(view, first, state, again))
 
     @staticmethod
     def suspension_expiry_update(entity: EntityState, tick: int) -> Optional[StrategicUpdate]:
