@@ -85,6 +85,10 @@ Revert the PR; no stored field changes.
 
 ## Implementation Notes
 
+On the scored-brain branch (TCK-20261209, step 20, head eaf6918cb), A3 goblin-43 and goblin-49 XPASS. Their strict xfail markers stay: the row counts
+only a flight that stops and later resumes, so it does not show that the flight lasted as long as the threat. All four marked rows remain listed
+(goblin-43, goblin-49, small_plant_eater-43, small_plant_eater-45). goblin-42, unmarked, is red on that branch (no reason, no action at ticks 64-66).
+
 ## Test Summary
 
 ## Files Changed
