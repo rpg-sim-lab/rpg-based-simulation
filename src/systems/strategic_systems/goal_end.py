@@ -13,7 +13,12 @@ from typing import Any, Callable, Optional
 
 from src.core.immutability import shallow_freeze
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import ProjectState, ProjectStatus, project_target_matches
+from src.core.strategic import (
+    ProjectState,
+    ProjectStatus,
+    project_target_matches,
+    with_project_scores,
+)
 from src.core.updates import StrategicUpdate
 
 _ENDED = (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
@@ -37,7 +42,7 @@ def _staged_view(entity: EntityState, update: StrategicUpdate) -> EntityState:
     turning_points = shallow_freeze([*strat.turning_points, *update.turning_points_add][-getattr(strat.profile, "max_turning_points", 20):])   # a tuple, as apply stores it
     view = replace(
         strat,
-        projects=_merged(strat.projects, update.projects_add_or_update, update.projects_remove),
+        projects=with_project_scores(_merged(strat.projects, update.projects_add_or_update, update.projects_remove), update.project_scores_set, replace),
         blockers=_merged(strat.blockers, update.blockers_add_or_update, update.blockers_remove),
         leads=_merged(strat.leads, update.leads_add_or_update, update.leads_remove),
         concerns=_merged(strat.concerns, update.concerns_add_or_update, update.concerns_remove),

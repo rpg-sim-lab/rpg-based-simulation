@@ -8,8 +8,8 @@ Mirrors the AST-walk pattern already used in
 tests/unit/domains/adventure/test_adventure_project_switch_routing_guard.py.
 
 Migrated by TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE (plan.md Step 5 item 3):
-AdventureDecisionPhase.apply() no longer exists, so only evaluate_strategic_intent()'s own
-2 call sites remain to guard (was 3: 1 in apply() + 2 in evaluate_strategic_intent()).
+AdventureDecisionPhase.apply() no longer exists, so only _evaluate_strategic_intent()'s own
+2 call sites remain to guard (was 3: 1 in apply() + 2 in _evaluate_strategic_intent()).
 """
 import ast
 import inspect
@@ -37,18 +37,18 @@ def _find_evaluate_project_switch_calls(source: str) -> list:
 
 def test_two_production_call_sites_thread_state_argument():
     """Every evaluate_project_switch(...) call inside
-    StrategicIntelligenceSystem.evaluate_strategic_intent() must carry a `state` argument
+    StrategicIntelligenceSystem._evaluate_strategic_intent() must carry a `state` argument
     (either a 4th positional arg or a `state=` keyword), and exactly 2 such call sites must
     exist total -- guarding against both a missed site and a silently-added 3rd site that
     forgets to thread state. Was 3 (1 in the now-deleted AdventureDecisionPhase.apply(), 2 here)
     before TCK-20260811-DELETE-ADVENTURE-DECISION-PHASE removed the phase's own call site."""
     all_calls = _find_evaluate_project_switch_calls(
-        inspect.getsource(StrategicIntelligenceSystem.evaluate_strategic_intent)
+        inspect.getsource(StrategicIntelligenceSystem._evaluate_strategic_intent)
     )
 
     assert len(all_calls) == 2, (
         f"Expected exactly 2 evaluate_project_switch(...) call sites inside "
-        f"evaluate_strategic_intent(), found {len(all_calls)}. A missed or newly-added call "
+        f"_evaluate_strategic_intent(), found {len(all_calls)}. A missed or newly-added call "
         f"site must be investigated."
     )
 

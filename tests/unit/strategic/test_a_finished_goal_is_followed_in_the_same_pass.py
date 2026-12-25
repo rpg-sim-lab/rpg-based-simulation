@@ -151,6 +151,20 @@ def test_the_view_the_second_choice_reads_matches_what_the_authoritative_apply_s
     assert not differing, differing
 
 
+def test_the_view_carries_the_scores_the_first_choice_set_as_apply_stores_them():
+    parked = replace(_project(GoalKind.HUNGER, pid="parked"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 5)
+    hero = _hero(_project("detour", position=HERE), others=[parked])
+    ended = end_record(hero.strategic.projects["p1"], ProjectStatus.ABANDONED, ProjectEnd.DESTINATION_GIVEN_UP, T0)
+    first = StrategicUpdate(projects_add_or_update=[ended], current_project_id_set="", current_objective_id_set="",
+                            project_scores_set={"parked": 7.0, "p1": 3.0})
+
+    view = goal_end._staged_view(hero, first).strategic
+
+    assert view.projects == _applied(hero, first).projects
+    assert view.projects["parked"].score == 7.0
+    assert view.projects["p1"].score == ended.score, "an ended project stays as it ended"
+
+
 @pytest.mark.parametrize("ending", ENDINGS)
 def test_without_the_second_choice_the_body_is_left_with_no_goal(monkeypatch, ending):
     build, winner = ENDINGS[ending]

@@ -1,0 +1,78 @@
+---
+status: active
+layer: strategy
+authority: P2
+audience: agent
+ticket_id: TCK-20261225-NO-REST-GOAL-CHOOSES-A-HOME-SO-AN-INTERRUPTED-REST-AT-HOME-IS-DROPPED
+phase: open
+date: 2026-12-25
+tags: []
+---
+
+# TCK-20261225-NO-REST-GOAL-CHOOSES-A-HOME-SO-AN-INTERRUPTED-REST-AT-HOME-IS-DROPPED
+
+## Title
+No rest goal chooses a home, so an interrupted rest at home is dropped
+
+## Status
+OPEN
+
+## Tier
+standard
+
+## Type
+bug
+
+## Priority
+P2
+
+## Route
+R2
+
+## Estimate
+files 4; src under 60 lines; layers 2
+
+## Request Summary
+Found while testing TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD (rpg-planner 2026-12-25). Waits until after the scored brain.
+
+## Scope
+Lodging serves a rest at an inn or a home, but the sleep and recover goals and the adventure scorer only ever name the nearest inn. A body that leaves a home bed (to eat) has its suspended rest replaced by "rest where you stand" (ended SUPERSEDED_BY_TARGET) and never goes back.
+
+## Out of Scope
+The scored brain.
+
+## Acceptance Criteria
+1. Through the real kernel, a lodger in a home leaves to eat, goes back to that bed and the rest completes once. Control: rested before it leaves, it does not return.
+2. The rule is the same for every kind a home serves.
+
+## Related Tickets
+- TCK-20261224-A-LODGED-BODY-STAYS-IN-BED-WITH-A-PRESSING-HUNGER-AND-AN-OPEN-WAY-TO-FOOD
+
+## Related Docs
+- docs/mechanics/04_strategic_cognition.md (recovering goes only to a bed that is a way)
+
+## Related Stored Artifacts
+None.
+
+## Related Code Areas
+- src/ai/goals/scorers.py, src/ai/goals/adventure_scorer.py, src/engine/building_services.py
+
+## Assumptions / Open Questions
+How a running world puts a body to bed in a home today (read, not run): the REST service covers inn and home, so a rest first executed on a tile in reach of a home takes its bed. Nothing chooses a home to walk to. Whether compiled worlds place homes near where bodies rest was not checked.
+
+## Durable state, lifecycle and clocks
+Not decided; existing project and objective records are involved.
+
+## Problem
+src/ai/goals/scorers.py:129 asks only for the nearest "inn", while src/engine/building_services.py:36 serves REST at an inn or a home.
+
+## Approach
+Decide whether the rest goals offer any building that admits the body, or a live rest keeps a destination that is still a way.
+
+## Revert Path
+Revert the commit.
+
+## Implementation Notes
+## Test Summary
+## Files Changed
+## Completion Summary
