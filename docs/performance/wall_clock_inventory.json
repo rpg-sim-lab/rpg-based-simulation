@@ -5,7 +5,7 @@
     "source_root": "src",
     "unparsed_files": [],
     "kernel_module": "src.engine.kernel",
-    "modules_reachable_from_kernel": 607
+    "modules_reachable_from_kernel": 612
   },
   "reads": [
     {
@@ -423,7 +423,7 @@
     },
     {
       "file": "src/cli/entry.py",
-      "line": 199,
+      "line": 203,
       "enclosing_function": "_switch_review_record",
       "source": "os.environ[...]",
       "kind": "environment",
@@ -440,7 +440,7 @@
     },
     {
       "file": "src/cli/entry.py",
-      "line": 260,
+      "line": 264,
       "enclosing_function": "_run_cli",
       "source": "time.time",
       "kind": "wall-clock",
@@ -455,7 +455,7 @@
     },
     {
       "file": "src/cli/entry.py",
-      "line": 274,
+      "line": 278,
       "enclosing_function": "_run_cli",
       "source": "time.time",
       "kind": "wall-clock",

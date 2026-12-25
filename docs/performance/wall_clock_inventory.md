@@ -72,7 +72,7 @@ per module. §6 says how the scan was checked and what it cannot see.
 
 <!-- BEGIN GENERATED: tools/perf/wall_clock_inventory.py -->
 
-Generated from commit `463acb896d60bb5ff452cc3747f65938acf434e6` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
+Generated from commit `17d233b9f51f28c9f11962ce136f795aa1142c8d` by `tools/perf/wall_clock_inventory.py`. Regenerate this block with:
 
 ```
 python3 tools/perf/wall_clock_inventory.py --update-doc docs/performance/wall_clock_inventory.md
@@ -80,7 +80,7 @@ python3 tools/perf/wall_clock_inventory.py --format json > docs/performance/wall
 python3 tools/perf/wall_clock_inventory.py --check docs/performance/wall_clock_inventory.json
 ```
 
-Reads found: 396 (169 in modules reachable from `src.engine.kernel` through the import graph, 227 elsewhere). Modules reachable from the kernel: 607.
+Reads found: 396 (169 in modules reachable from `src.engine.kernel` through the import graph, 227 elsewhere). Modules reachable from the kernel: 612.
 
 ### G1. Reads in modules reachable from the kernel (guards are the conditions inside the enclosing function, as written)
 
@@ -286,9 +286,9 @@ Reads found: 396 (169 in modules reachable from `src.engine.kernel` through the 
 | 24 | `src/certification/harness.py` | 83 | `CertificationHarness.run_scenario` | time.time | wall-clock | - | none in this function |
 | 25 | `src/certification/harness.py` | 110 | `CertificationHarness.run_scenario` | time.perf_counter_ns | wall-clock | - | none in this function |
 | 26 | `src/certification/harness.py` | 129 | `CertificationHarness.run_scenario` | time.perf_counter_ns | wall-clock | - | none in this function |
-| 27 | `src/cli/entry.py` | 199 | `_switch_review_record` | os.environ[...] | environment | OBS_REVIEW_RECORD | if args.review_record |
-| 28 | `src/cli/entry.py` | 260 | `_run_cli` | time.time | wall-clock | - | none in this function |
-| 29 | `src/cli/entry.py` | 274 | `_run_cli` | time.time | wall-clock | - | none in this function |
+| 27 | `src/cli/entry.py` | 203 | `_switch_review_record` | os.environ[...] | environment | OBS_REVIEW_RECORD | if args.review_record |
+| 28 | `src/cli/entry.py` | 264 | `_run_cli` | time.time | wall-clock | - | none in this function |
+| 29 | `src/cli/entry.py` | 278 | `_run_cli` | time.time | wall-clock | - | none in this function |
 | 30 | `src/config/loader.py` | 56 | `ConfigLoader.load_profile` | os.environ (whole mapping) | environment | - | none in this function |
 | 31 | `src/config/loader.py` | 57 | `ConfigLoader.load_profile` | os.environ[...] | environment | - | if env_key in os.environ |
 | 32 | `src/config/loader.py` | 73 | `ConfigLoader.load_profile` | os.environ.get | environment | BROKER_DISABLED | none in this function |

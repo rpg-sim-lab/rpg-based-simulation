@@ -71,14 +71,18 @@ def _live_threads() -> set:
 
 
 def _stage(kernel) -> int:
-    """A wolf mother due at the first births check (tick 0): an arrival within the run, in both arms alike. Deaths in the first 40 ticks are the world's own (fights)."""
+    """In both arms alike: a wolf mother due at the first births check (tick 0), an arrival within the run; and a human at 1 HP on the tile of two goblins,
+    a death in a fight within the run (the world's own fights no longer kill inside 40 ticks since two bodies that close on each other meet, #1312)."""
     state = kernel.state
     living = sorted((e for e in state.entities.values() if e.combat.alive and e.lifecycle.active), key=lambda e: e.id)
     wolves = [e for e in living if species_of(e) == MOTHER_KIND]
     mother, father = wolves[0], wolves[1]
     pregnancy = PregnancyState(father_entity_id=father.id, conceived_tick=0, due_tick=0, litter_size=1, father_genetic_profile=_fallback_genetics(state, father))
     mother = replace(mother, lifecycle=replace(mother.lifecycle, pregnancy=pregnancy))
-    object.__setattr__(state, "entities", {**state.entities, mother.id: mother})
+    victim = next(e for e in living if e.kind == "human")
+    foes = [replace(g, navigation=replace(g.navigation, position=victim.navigation.position)) for g in [e for e in living if e.kind == "goblin"][:2]]
+    victim = replace(victim, combat=replace(victim.combat, hp=1))
+    object.__setattr__(state, "entities", {**state.entities, mother.id: mother, victim.id: victim, **{g.id: g for g in foes}})
     return mother.id
 
 
