@@ -583,7 +583,7 @@ class MovementSystem:
             )}
 
         # 5. Opportunity Attack Check (Milestone 8 P0)
-        engaged_hostiles = LegalityServiceV2.get_engaged_hostiles(entity, state_or_context)
+        engaged_hostiles = LegalityServiceV2.get_engaged_hostiles(entity, state_or_context) if success else []  # a free swing is for a step taken
         
         # Disengagement Logic
         skip_oa = False
