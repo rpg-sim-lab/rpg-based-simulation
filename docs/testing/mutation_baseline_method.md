@@ -55,7 +55,7 @@ Worked examples, referenced and not copied:
    `audit_mode=True` and `max_tick_budget_ms=10000000`. No test or source file in the repo is changed. If the
    kernel does not run in the selection, say so (`kernel_ran_in_selection: false`) and skip the forcing.
 7. **Fresh positive control, per new target.** Before trusting a run, make one hand mutant of the target that a
-   selected test must catch (social: `appraisal.py` line 67, `public_trust * 0.7` to `* 0.6`), apply it in the
+   selected test must catch (social: `appraise_contract` in `appraisal.py`, `public_trust * 0.7` to `* 0.6`), apply it in the
    scratch copy, and require that the same runner and environment **fail** on it and **pass** on the
    original; then restore the target and check its sha256 equals the recorded one. A control may be reused
    only for a rerun of **the same target and the same selection**; a new target or a changed selection needs a
@@ -97,7 +97,7 @@ be read as a score change (see the pilot's v2 update).
 ### Catalog-CONFLICTING lines
 
 Where a read in the target is marked CONFLICTING by the world-rules catalog (the social example: the
-`public_reputation` read on line 46 and the `clan_reputation` read on line 64 of `appraisal.py`, PERC-01 /
+`public_reputation` read and the `clan_reputation` read in `appraise_contract` of `appraisal.py`, PERC-01 /
 KNOW-01), keep the mutants on those lines in **separate, labelled lists**
 (`catalog_conflicting_survivor_ids`, `catalog_conflicting_mutants_on_those_lines`,
 `catalog_conflicting_note`). Any survivor among them carries the label "current behaviour,
@@ -126,7 +126,7 @@ Two cases from the social batch, both read from the batch report and its records
   files that exercise it (`tests/unit/movement/test_position_swap.py`,
   `tests/integration/pipeline/test_movement_micro_arena_position_swap.py`,
   `tests/unit/ai/goals/test_social_contract_goal_scorer.py`; 24 tests passed) executed **1 of the 28
-  statements** (lines 234 to 298), so the zero was not an artefact of the selection, though only those three
+  statements**, so the zero was not an artefact of the selection, though only those three
   files were checked. Measured at `origin/main` `9640ff942877cc7264e83309f35d19022a4a3fe6`. Source: report §4.
 
 The first case changed the answer; the second confirmed it. Each result states its scope, and neither is a
