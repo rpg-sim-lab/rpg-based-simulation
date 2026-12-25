@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261116-READ-COUNTER-FOR-PROCESS-DOCUMENTS
-phase: open
+phase: done
 date: 2026-11-16
 tags: [ai, agent-monitoring, process-improvement]
 ---
@@ -15,7 +15,18 @@ tags: [ai, agent-monitoring, process-improvement]
 Read rows record what kind of file was read, from the full path, so a 2-4 week report can show which process documents other sessions actually read.
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+It would count document reads for a decision nobody is waiting to make. The startup context of each role has been measured since (#1216, c11177959).
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261116-READ-COUNTER-FOR-PROCESS-DOCUMENTS: close, retired
+```
 
 ## Tier
 standard
@@ -84,13 +95,13 @@ Evidence: `agent-working/stored_artifacts/sdlc-decisions/agent_practice_options.
 - The 120-character cut itself is a documented limit, and this ticket doesn't change it.
 
 ## Implementation Notes
-(to be filled by the implementer)
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
-(to be filled by the implementer)
+No tests: records and document wording only.
 
 ## Files Changed
-(to be filled by the implementer)
+This ticket.
 
 ## Completion Summary
-(to be filled by the implementer)
+Closed without a build. It would count document reads for a decision nobody is waiting to make.
