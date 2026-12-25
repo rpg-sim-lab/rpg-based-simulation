@@ -8,6 +8,7 @@ refinement" section for the architecture this exercises.
 from __future__ import annotations
 from unittest.mock import MagicMock
 
+from src.core.update_models.combat import CombatUpdate, FightBlow
 from src.observability.config import ObservabilityMode
 from src.observability.event_shapers import (
     CombatShaper, SHAPER_REGISTRY, run_shadow_shapers, EventShaper, _combat_entity_snapshot,
@@ -42,11 +43,16 @@ def _prior_state(entities: dict, tick: int = 10):
     return s
 
 
-def _real_combat_upd(attacker_id: int = 99, outcome_kind: str = "SURVIVE", hp_delta: int = -20,
-                      alive_set=None, is_opportunity_attack: bool = False, trace: dict | None = None):
-    return MagicMock(attacker_id=attacker_id, outcome_kind=outcome_kind, hp_delta=hp_delta,
-                      alive_set=alive_set, is_opportunity_attack=is_opportunity_attack,
-                      trace=trace if trace is not None else {})
+def _real_combat_upd(attacker_id: int | None = 99, outcome_kind: str = "SURVIVE", hp_delta: int = -20,
+                      alive_set=None, is_opportunity_attack: bool = False, trace: dict | None = None, hazard_damage: int = 0):
+    """A real CombatUpdate shaped like the writers': with an attacker, the health the hit takes is in ``damage_taken`` and in one ``FightBlow``;
+    ``hazard_damage`` is the land's part of ``hp_delta``."""
+    hit = max(0, -hp_delta - hazard_damage) if attacker_id is not None else 0
+    blows = (FightBlow(attacker_id=attacker_id, defender_id=1, damage=hit, tick=10, attacker_level=1, attacker_band=None,
+                       defender_level=1, defender_band=None),) if hit else ()
+    return CombatUpdate(damage_taken=hit, hp_delta=hp_delta, attacker_id=attacker_id, outcome_kind=outcome_kind, alive_set=alive_set,
+                        is_opportunity_attack=is_opportunity_attack, hazard_damage=hazard_damage, fight_blows=blows,
+                        trace=trace if trace is not None else {})
 
 
 def _update(entity_updates: dict | None = None):
@@ -238,8 +244,7 @@ def test_hero_death_unrecorded_not_emitted_for_non_hero():
 
 def test_hazard_damage_produces_hazard_event_not_combat():
     prior = _entity(hp=100, max_hp=100)
-    hazard_upd = _real_combat_upd(attacker_id=None, outcome_kind="HAZARD", hp_delta=-15)
-    hazard_upd.hazard_damage = 15  # mirrors WorldDynamicsSystem
+    hazard_upd = _real_combat_upd(attacker_id=None, outcome_kind="HAZARD", hp_delta=-15, hazard_damage=15)  # mirrors WorldDynamicsSystem
     upd = _update({1: MagicMock(combat=hazard_upd)})
     events = CombatShaper().shape(_prior_state({1: prior}), upd, tick=10)
     types = _types(events)
@@ -252,8 +257,7 @@ def test_hazard_drain_applied_also_fires_for_an_entity_combat_already_resolved()
     """TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND (H4): a same-tick KILL keeps its
     outcome_kind, so hazard application must be observable through `hazard_damage`, not outcome_kind."""
     prior = _entity(hp=10, max_hp=100)
-    upd_c = _real_combat_upd(attacker_id=99, outcome_kind="KILL", hp_delta=-25, alive_set=False)
-    upd_c.hazard_damage = 15
+    upd_c = _real_combat_upd(attacker_id=99, outcome_kind="KILL", hp_delta=-25, alive_set=False, hazard_damage=15)
     upd = _update({1: MagicMock(combat=upd_c)})
     events = CombatShaper().shape(_prior_state({1: prior}), upd, tick=10)
     hazard = [e for e in events if e.event_type == "hazard_drain_applied"]

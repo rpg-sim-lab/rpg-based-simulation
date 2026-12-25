@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from src.core.update_models.combat import CombatUpdate
 from src.observability.config import ObservabilityMode
 from src.observability.event_shapers import (
     AgencyShaper, AGENCY_SHAPER_REGISTRY, run_shadow_shapers,
@@ -61,10 +62,8 @@ def _strategic_update(projects_add_or_update=None, projects_remove=None):
 
 
 def _combat_update(hp_delta=0, max_hp_delta=0):
-    c = MagicMock()
-    c.hp_delta = hp_delta
-    c.max_hp_delta = max_hp_delta
-    return c
+    """A real CombatUpdate; a health loss is in ``damage_taken`` too, as the writers make it."""
+    return CombatUpdate(damage_taken=max(0, -hp_delta), hp_delta=hp_delta, max_hp_delta=max_hp_delta)
 
 
 def _intent_result(accepted=True, reason=None):
