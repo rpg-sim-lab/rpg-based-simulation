@@ -27,7 +27,7 @@ Whom it asked: the social bond does not serve. `SocialBond.last_interaction_tick
 New durable field (design-fit trigger):
 - `asked_for_help: Dict[int, int]` on the entity, target id -> tick it may be asked again. Shaped on `reproduction_cooldowns`.
 - Owner and only writer: the cooperation phase (through a typed update, applied by patches.py).
-- Lifecycle: added when an offer is created; entries past their tick dropped by the same writer; cleared at death.
+- Lifecycle: added when an offer is created; entries past their tick dropped by the same writer; cleared at death. Accepting, finishing or declining the task does not remove an entry.
 - Bound: a maximum number of entries (oldest dropped) and the one-day wait, both in a data file.
 - Readers: `select_for_own_needs`, canonical state (omitted while empty), inspector.
 - Replaces the identity cooldown `cooperation_offer_retry`: its writer in `reap_expired_offers` and its reader go.

@@ -18,6 +18,7 @@ Real kernel, default flags, at least two kinds, each with a control. Scoped runs
 - No partner for 500 ticks: no partner blocker stored, no walk to the town centre. Control: a blocker with a place is still walked to.
 - Own offer open, or just expired: nothing recorded as "no partner".
 - Asked person within a day: not asked again; a newcomer is; the same person after the data-file day is.
+- A helper accepted and finished the task: not asked again before the day is over; another helper can be asked.
 - The memory is dropped after its tick and at death; canonical state unchanged while empty; checkpoint round trip.
 - Scorer (second commit): first blocker without a place, second with one: the second is chosen. None with a place: 0.
 - Full bag, no blocker walk, and the body still goes to town by TOWN_RETURN (a kind that uses the town). Service refusal: no walk back to the refusing place.
