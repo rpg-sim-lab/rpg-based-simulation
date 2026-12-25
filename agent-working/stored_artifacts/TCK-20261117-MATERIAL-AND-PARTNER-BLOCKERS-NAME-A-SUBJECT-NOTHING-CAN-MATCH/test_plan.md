@@ -21,6 +21,8 @@ Real kernel, default flags, at least two kinds, each with a control. Scoped runs
 - A helper accepted and finished the task: not asked again before the day is over; another helper can be asked.
 - Scorer (second commit): first blocker without a place, second with one: the second is chosen. None with a place: 0.
 - Full bag, no blocker walk, and the body still goes to town by TOWN_RETURN (a kind that uses the town). Service refusal: no walk back to the refusing place.
+- Two contracts whose tasks differ only in a non-key field count as the same task (once such a field exists). No task: no offer.
+- `task` None: canonical state unchanged. Drop count resets between runs.
 - Several willing neighbours, one live agreement for a task: one helper. Control: the agreement ends, the next is asked. A second, different task may ask.
 - Update: test_cooperation_intent_bridge.py, test_social_cooperation_scenarios.py:102-103, decision-service tests on DEFER.
 - Six bodies in range, five asked: the sixth is asked.

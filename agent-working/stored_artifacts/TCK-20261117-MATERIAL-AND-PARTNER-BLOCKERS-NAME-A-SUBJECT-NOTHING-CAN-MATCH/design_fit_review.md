@@ -135,3 +135,42 @@ Existing behaviour, not caused here: a body trusted above 0.7 is a candidate at 
 - the work-queue tier effect
 - everything about the help plan's behaviour
 - all rulings
+
+## Rerun (plan version 3, commit 4aef95ba2c, diffed against 7256601204)
+
+```
+DESIGN-FIT TCK-20261117-MATERIAL-AND-PARTNER-BLOCKERS-NAME-A-SUBJECT-NOTHING-CAN-MATCH
+Identity: ask_again_at: "<ContractKind>:<target id>"; ContractTask: (objective kind, objective target)
+Lifecycle: ask entry: written with the offer, ends at its tick, dropped by its only writer; task: lives and ends with its contract
+Consumers: 0 found in the milestone epic scope; outside it: marriage/loan/team-up asks, unchanged yes; help plan's agreement, unchanged no (it adds `place`)
+Coupling: none
+Accepted coupling: none
+Seams: none tied to one use
+Principles: P2, P3, P5, P6, P7, P8 met
+Verdict: FIT
+Reason: both records have neutral names and keys, one writer and a stated end, and the seam list is present.
+```
+
+**Earlier points**
+- A (filter before the cap of five), B (neutral name and key), C (component and `FIELD_RULES` row) and D (one writer, no death cleanup) are met.
+- Bound, data, hashes, old blockers, readiness, failed harvest and "one need recruits everyone" are met or settled by ruling.
+
+**Required changes (two lines of plan text, no new review)**
+1. **Compare tasks by key, not by record equality.** The plan says "same task = equal (kind, target)" and that the help plan later appends `place`, "never part of the key". A dataclass `==` compares every field, so adding `place` would silently change what counts as the same task. State that the comparison uses an explicit key (kind, target), or that any later field is declared `field(compare=False)`.
+2. **Omit `task` from the canonical dict while it is None.** `strategic_canonical_dict` writes contracts with `asdict`, so the new field would add `"task": None` to every contract and move the hash of states that hold contracts without a task. The plan states "only while non-empty" for `ask_again_at`, but not for `task`. Do the same in the replay fingerprint.
+
+**Judgement on `ContractTask`**
+- A typed record is right; `terms` is a free-form dict. It belongs on the contract, because it says what was agreed, and it ends with the contract.
+- The objective targets I read are ids or fixed names, not live positions. A moving quarry therefore keeps the same key, and asking does not restart as it moves.
+- `ask_again_at` and `task` do not overlap: one says whom not to ask today, the other whether this task already has its helper.
+
+**Notes (no change required)**
+- **Shared ids:** the generic goal branch defaults to `REACH_LOCATION` with a bare id as target. Node 12 and building 12 can then give the same key. The effect is mild: one missed ask while the agreement lives (100 ticks). Say so in the docstring.
+- **Same task taken up again:** if a body finishes a task and restarts the same one while the agreement is live, it still counts as covered. This fits the ruling's intent.
+- **No task:** `HelpNeedEvaluator` can report a need when the objective record itself is not found. Say what happens then. "No task, no offer" matches the help plan's place rule. Contracts from an old checkpoint also have no task, so they should match nothing.
+- **Fights:** a new opponent is a new task, so a long fight against several can gather one helper per opponent. That follows from "per task"; watch it in the count.
+- **Filter:** the coming "perceives or can hear the asker" check fits the same place. `get_candidates` keeps its signature, so its ask-memory check is fixed to RECRUITMENT. That is fine while cooperation is its only src caller.
+- **Seam list:** `AskDropCounts` also needs `reset()`, as `GiveUpDropCounts` has, or counts carry over between runs. Name the module for `ask_key` and `ask_settings`; the `src/content/*_settings.py` files are the pattern for the latter.
+- **Test to add:** two contracts whose tasks differ only in a non-key field count as the same task, once such a field exists.
+
+**Verified in source (at 4aef95ba2c):** the `ContractState` fields, `create_recruitment_contract`, the contract lines in the canonical dict and fingerprint, where objective targets are set in the scorers and the strategic pass, and the src callers of the changed functions. **Taken from the plan or the message:** all rulings, the help plan's later `place`, and the settlement with rpg-implementer-ubuntu. Adventure-route and detour targets were not traced to their origin. Nothing was run.

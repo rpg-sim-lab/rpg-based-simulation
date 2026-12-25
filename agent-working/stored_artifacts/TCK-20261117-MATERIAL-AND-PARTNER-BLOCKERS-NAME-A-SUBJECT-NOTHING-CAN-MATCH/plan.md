@@ -10,7 +10,7 @@ date: 2026-12-25
 tags: []
 ---
 
-# Plan: partner and material (version 3: design-fit reply in design_fit_review.md, then the rpg-planner and rpg-designer rulings of 2026-12-25)
+# Plan: partner and material (version 4, final: design-fit FIT in design_fit_review.md, the rpg-planner and rpg-designer rulings of 2026-12-25)
 
 No code until scored brain PR 2 merges. The count comes first and may change the order. Design-fit review before code (rpg-planner-ubuntu).
 
@@ -42,7 +42,7 @@ Replaces `cooperation_offer_retry`: its writer in `reap_expired_offers`, its rea
 
 ### Commit 3: one live agreement per task (rpg-planner; rpg-designer agrees)
 A live agreement for a task stops further asking for that task; asking starts again when it ends (done, given up, death, run out). Per task, not per body: a different task may ask. Helpers per task is data, value 1.
-- Task key (settled with rpg-implementer-ubuntu; the contract holds no task today): a typed record, not `terms`. Frozen `ContractTask(kind: str, target: str)`: the asker's active `ObjectiveKind` value and that objective's target, "" if none. Appended last as `ContractState.task: Optional[ContractTask] = None`, with its serialiser, canonical strata, fingerprint and `FIELD_RULES` rows. Same task = equal (kind, target); it survives a project being re-made. The help plan later appends `place`, never part of the key.
+- Task key (settled with rpg-implementer-ubuntu; the contract holds no task today): a typed record, not `terms`. Frozen `ContractTask(kind: str, target: str)`: the asker's active `ObjectiveKind` value and that objective's target, "" if none. Appended last as `ContractState.task: Optional[ContractTask] = None`, with its serialiser, canonical strata, fingerprint and `FIELD_RULES` rows. Tasks are compared by an explicit key (kind, target), never by record equality, so a later field cannot change what counts as the same task; it survives a project being re-made. `task` is left out of the canonical dict and the replay fingerprint while None. No task (the objective record is not found): no offer; a contract without a task (old checkpoint) matches nothing. The generic goal branch can give a node and a building the same bare id, so the docstring says one ask may be missed while that agreement lives. The help plan later appends `place`, never part of the key.
 - `create_recruitment_contract` sets it; `select_for_own_needs` counts the asker's OFFERED and ACTIVE recruitment contracts with an equal task and a living helper; at the limit: no offer.
 - Done or given up: the current task's key no longer matches. Run out: the contract leaves ACTIVE. Death: a dead helper is not counted (the help plan's CANCELLED lands later).
 - The existing one-pending-offer gate is unchanged.
@@ -61,12 +61,16 @@ Revert: revert the PR; the field is omitted while empty.
 |---|---|
 | `StrategicUpdate` new fields | `ask_again_at_add: Dict[str, int]`, `ask_again_at_remove: tuple[str, ...]` |
 | candidate filter | inside `PartnerCandidateProvider.get_candidates(entity, state, help_needs, budget, index) -> Tuple[PartnerCandidate, ...]`; signature unchanged |
-| ask key | `ask_key(kind: ContractKind, target_id: int) -> str` |
-| settings reader | `ask_settings(catalog: Optional[Any] = None) -> AskSettings` (wait_days, max_entries, helpers_per_task) |
+| ask key | `src/core/ask_memory.py`: `ask_key(kind: ContractKind, target_id: int) -> str` |
+| settings reader | `src/content/ask_settings.py` (data/content/strategy/ask_settings.yaml): `ask_settings(catalog: Optional[Any] = None) -> AskSettings` (wait_days, max_entries, helpers_per_task) |
 | task key on the offer | `create_recruitment_contract(..., task: Optional[ContractTask] = None)` |
 | new record | `ContractTask(kind: str, target: str)`; `ContractState.task: Optional[ContractTask]` |
-| drop count | `AskDropCounts.note() -> None`, `.dropped() -> int` |
+| drop count | `src/core/ask_memory.py`: `AskDropCounts.note() -> None`, `.dropped() -> int`, `.reset() -> None` |
 | presenter and inspector | a new read-only field `ask_again_at`; no new function |
+
+The count also watches whether a fight against several opponents gathers one helper per opponent (a new opponent is a new task).
+
+Checks when coded: the new files in src need tests/unit/tools (mechanism pins); the new data file needs tests/visual_assets and tests/api.
 
 ## Need
 No change of its own (rpg-designer withdrew the near-death cause: nothing writes that memory). The count (strongest need and its level at each partner blocker) goes to rpg-planner, and rpg-designer rules on it. Neither the partner nor the material PR waits for it.
