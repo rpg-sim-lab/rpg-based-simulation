@@ -21,6 +21,7 @@ from src.platform.rng import DeterministicRNG
 from src.engine.domain.combat_actions import CombatActions
 from src.core.held_intent import HeldAction, HeldIntent, IntentSubject, SubjectKind
 from src.core.state import TaskComponent
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
 GOBLIN_ID = 1
@@ -65,7 +66,7 @@ def _run_one_tick_and_count_goblin_attacks(state) -> int:
         return orig_attack(entity, payload, current_tick, neighbor_view, context_arg)
 
     CombatActions.execute_attack = staticmethod(wrapped)
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True})
+    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED), flags={"no_frame_pacing": True}, governor=PinnedNormalGovernor())
     try:
         kernel.tick_once()
     finally:

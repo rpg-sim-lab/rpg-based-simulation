@@ -28,6 +28,7 @@ from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.judgement import clock
 from tests.helpers.chosen_fight import choosing
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -131,6 +132,7 @@ def test_an_adjacent_attacker_holding_an_attack_task_stays_on_its_tile_and_takes
     kernel = Kernel(
         profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(42),
         flags={"no_frame_pacing": True, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(),
+        governor=PinnedNormalGovernor(),
     )
     positions = []
     try:

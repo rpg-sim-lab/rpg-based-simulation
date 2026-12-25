@@ -24,6 +24,7 @@ from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
 from src.worldbuilding.compiler import WorldCompiler
 from src.worldbuilding.repository import WorldRepository
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import empty_inventories
 
 WORLD_ID = "mechanic_scenario_combat_judgement_withdrawal"
@@ -56,7 +57,7 @@ def _kernel(bravery):
     # they would otherwise carry their profile coin and items. Staging only, no assertion changed.
     state = _equal_and_met(empty_inventories(state), bravery)
     return Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(SEED),
-                  flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor())
+                  flags={"no_frame_pacing": True, "no_replay": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
 
 
 def _run(ticks: int):

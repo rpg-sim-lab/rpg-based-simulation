@@ -9,7 +9,6 @@ from dataclasses import replace
 
 import pytest
 
-from src.config.profiles import PROD_SMALL
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
 from src.core.held_intent import HeldAction
@@ -24,11 +23,8 @@ from src.core.strategic import (
 )
 from src.engine.decision.danger_reading import read_danger
 from src.engine.decision.decide import decide
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
-from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
@@ -67,35 +63,36 @@ def test_it_never_changes_between_fight_and_flight_while_nothing_changed():
     foe = _body(FOE, "orc", "orc_clan", 41.0, atk=12, max_hp=300, readiness=0.0)
     state = AuthoritativeState(tick=START, seed=42, entities={FOE: foe, SUBJECT: me}, world_time=DAY_WORLD_TIME,
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 120, 120))})
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True, "no_replay": True},
-                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
+
+    def seen(now):
+        body, other = now.entities[SUBJECT], now.entities[FOE]
+        if not body.combat.alive:
+            return None
+        intent = body.task.held_intent
+        return (now.tick, body.combat.hp, other.combat.hp, other.combat.alive, body.navigation.arrived_this_attempt,
+                None if intent is None else intent.action, *_scores(now))
+
+    run = run_scenario(state, ticks=TICKS, seed=42, flags={"no_frame_pacing": True, "no_replay": True}, observe=lambda s: None, trace=seen,
+                       until=lambda s: not s.entities[SUBJECT].combat.alive)
     rows, unprovoked, changes = [], [], 0
     phase, happened, before = None, False, (200, 300, False)
-    try:
-        for _ in range(TICKS):
-            kernel.tick_once()
-            now = kernel._state
-            body, other = now.entities[SUBJECT], now.entities[FOE]
-            if not body.combat.alive:
-                break
-            after = (body.combat.hp, other.combat.hp, body.navigation.arrived_this_attempt)
-            blow = after[0] < before[0] or after[1] < before[1]
-            happened = happened or blow or not other.combat.alive or (after[2] and not before[2])
-            before = after
-            intent = body.task.held_intent
-            action = None if intent is None else intent.action
-            strike, flight = _scores(now)
-            rows.append(f"t{now.tick} hp={body.combat.hp} held={action and action.name} strike={strike} flight={flight}")
-            mind = "fight" if action is HeldAction.STRIKE else "flight" if action in (HeldAction.FLEE, HeldAction.KEEP_AWAY) else None
-            if mind is not None and mind != phase:
-                if phase is not None:
-                    changes += 1
-                    if not happened:
-                        unprovoked.append(f"t{now.tick} {phase} -> {mind}")
-                phase, happened = mind, False
-    finally:
-        kernel.shutdown()
+    for row in run.trace:
+        if row is None:
+            break
+        tick, hp, foe_hp, foe_alive, arrived, action, strike, flight = row
+        after = (hp, foe_hp, arrived)
+        blow = after[0] < before[0] or after[1] < before[1]
+        happened = happened or blow or not foe_alive or (after[2] and not before[2])
+        before = after
+        rows.append(f"t{tick} hp={hp} held={action and action.name} strike={strike} flight={flight}")
+        mind = "fight" if action is HeldAction.STRIKE else "flight" if action in (HeldAction.FLEE, HeldAction.KEEP_AWAY) else None
+        if mind is not None and mind != phase:
+            if phase is not None:
+                changes += 1
+                if not happened:
+                    unprovoked.append(f"t{tick} {phase} -> {mind}")
+            phase, happened = mind, False
     table = "\n".join(rows)
     assert not unprovoked, f"{unprovoked}\n{table}"
     assert changes, f"setup: it changed its mind at least once\n{table}"
-    assert kernel._state.entities[SUBJECT].combat.hp < 200, f"setup: it lost health\n{table}"
+    assert run.final_state.entities[SUBJECT].combat.hp < 200, f"setup: it lost health\n{table}"

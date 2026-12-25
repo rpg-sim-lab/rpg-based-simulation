@@ -29,6 +29,7 @@ from src.engine.kernel import Kernel
 from src.engine.legality import LegalityServiceV2
 from src.engine.natural_healing import HEALING
 from src.platform.rng import DeterministicRNG
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import compile_world
 from src.core.species import species_of
 from src.world.environment import hazard_full_health_ticks
@@ -84,7 +85,7 @@ def _walk(destination_kind: str, turn_round: bool = False) -> Walk:
                      regions={i: replace(r, calamity_intensity=0.0) for i, r in state.regions.items()})
     walk = Walk(level=staged.regions["deep_forest"].hazard_level)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=staged, rng=DeterministicRNG(SEED),
-                    flags={"no_frame_pacing": True})
+                    flags={"no_frame_pacing": True}, governor=PinnedNormalGovernor())
     try:
         for _ in range(WINDOW):
             kernel.tick_once()

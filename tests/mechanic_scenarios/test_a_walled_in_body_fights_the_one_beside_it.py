@@ -11,15 +11,11 @@ from dataclasses import replace
 
 import pytest
 
-from src.config.profiles import PROD_SMALL
 from src.content_semantics.faction import get_faction_semantics_service
 from src.core.builder import V2EntityBuilder
 from src.core.state import AuthoritativeState, RegionState
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
-from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("combat"), pytest.mark.level("scenario")]
 
@@ -48,17 +44,10 @@ def _run(people, walls):
     state = AuthoritativeState(tick=START, seed=42, entities={b.id: b for b in bodies}, world_time=DAY_WORLD_TIME,
                                terrain={(int(x), int(y)): "WALL" for x, y in walls},
                                regions={"field": RegionState(id="field", name="Field", bounds=(0, 0, 60, 60))})
-    kernel = Kernel(profile=PROD_SMALL, state=state, rng=DeterministicRNG(42), flags={"no_frame_pacing": True, "no_replay": True},
-                    executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
-    stood, enemy_hp = [], 100
-    try:
-        for _ in range(TICKS):
-            kernel.tick_once()
-            now = kernel._state.entities
-            stood.append(tuple(now[SUBJECT].navigation.position))
-            enemy_hp = min(enemy_hp, now[ENEMY].combat.hp)
-    finally:
-        kernel.shutdown()
+    run = run_scenario(state, ticks=TICKS, seed=42, flags={"no_frame_pacing": True, "no_replay": True}, observe=lambda s: None,
+                       trace=lambda s: (tuple(s.entities[SUBJECT].navigation.position), s.entities[ENEMY].combat.hp))
+    stood = [position for position, _ in run.trace]
+    enemy_hp = min([100] + [hp for _, hp in run.trace])
     return stood, enemy_hp
 
 

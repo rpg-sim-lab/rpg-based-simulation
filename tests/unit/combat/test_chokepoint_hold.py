@@ -23,6 +23,7 @@ from src.engine.pipeline_phases.actions import ActionRoutingPhase
 from src.engine.tactical import TacticalDecisionSystem
 from src.platform.rng import DeterministicRNG
 from tests.helpers.clock import DAY_WORLD_TIME
+from tests.helpers.kernel_pinning import PinnedNormalGovernor
 from tests.helpers.scenario import DEFAULT_FLAGS, DEFAULT_SEED, compile_world, empty_inventories
 from tests.helpers.judgement import clock
 
@@ -121,7 +122,7 @@ def test_in_the_kernel_the_holder_stays_on_its_tile_and_its_brain_keeps_deciding
     ActionRouter.execute_action = staticmethod(route)
     TacticalDecisionSystem.evaluate_entity_intent = staticmethod(decide)
     kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(DEFAULT_SEED),
-                    flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor())
+                    flags={**DEFAULT_FLAGS, "no_replay": True, "audit_mode": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
     try:
         positions = set()
         for _ in range(30):
