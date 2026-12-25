@@ -70,8 +70,10 @@ The start-of-run placement scan flags a body standing on a resource node's tile 
 ## Saved moments
 60 moments (30 per world, same tick numbers in both), 120 MB, `/mnt/data2/rpg-measure/goal-sweep/out_goalbase_1/<world>/moments/`. Kept until the timing has read them.
 
+## Sixty game days (host job q668)
+4,800 ticks of `sandbox_world` took 246 s at the base, so 144,000 ticks take about 7,370 s (2 h 3 min); 7,380 s at the last half's rate. 24 bodies at start and end. This assumes the population and the cost per tick stay as in the first two days.
+
 ## Not yet done
 - Timing of one whole tick from the moments, base against PR 2's final head. It covers only the "at most twice" limit, beside the +31%, +48% and +37% that PR 2 already carries.
-- The 60-day time.
 - No world places a hunter.
 - The trace files were removed with the archived trees; a new table needs a new run.
