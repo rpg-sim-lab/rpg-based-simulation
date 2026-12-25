@@ -14,9 +14,13 @@ from src.ai.life_stage import LifeStageService
 from src.cognition.common_knowledge import recognised_species
 from src.content.resolver import EntityArchetypeResolver
 from src.content.warmup import ContentWarmupService
+from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.fight import FightOpponent, FightRecord
 from src.core.state import LifeStage, PregnancyState
+from src.core.strategic import GoalKind
 from src.engine.behavior_consumers import get_catalog
+from src.engine.own_land import aim_point
+from src.engine.perceived_neighbours import perceived_neighbours
 from src.entities.archetype_factory import ArchetypeEntityFactory, EntitySpawnContext
 from src.entities.contract_builder import resolved_archetype_to_contract
 from src.progression.combat_xp import power_band
@@ -98,18 +102,21 @@ def _with_hit_record(body, opponent, *, dealt=0, taken=0):
     return dataclasses.replace(body, combat=dataclasses.replace(body.combat, fight_record=record))
 
 
-def _run(who, holder, ticks=60):
+def _run(who, holder, ticks=60, watch=lambda state: None, weak_attacker=False):
     """(the stages the holder had while working on an answer to the attack on the victim, whether it heard of the attack, its last stage)."""
     kind, faction, archetype = KINDS[who]
     # A compiled brute, not a weak stub: under the one scored comparison a weaker body does not start on a body that could eat it, so a stub orc never attacks.
     orc = _compiled(ATTACKER, "orc_brute", (0.0, 0.0))
     victim = _compiled(VICTIM, archetype, (1.0, 0.0))
+    if weak_attacker:
+        orc = dataclasses.replace(orc, combat=dataclasses.replace(orc.combat, hp=60, max_hp=60, atk=1, def_stat=0))
     struck = dataclasses.replace(orc.combat, last_attacker_id=VICTIM, last_hit_tick=0, last_hit_damage=1, last_hit_attackers=(VICTIM,), last_hit_damages=(1,))
     orc = dataclasses.replace(orc, combat=struck, task=dataclasses.replace(orc.task, work_kind="ENTITY_ACT", payload={"action": "ATTACK", "target_id": VICTIM}))
     # A real blow opens the fight record on both bodies, so both sides of the hit are staged.
     orc, victim = _with_hit_record(orc, victim, taken=1), _with_hit_record(victim, orc, dealt=1)
 
     def seen(state):
+        watch(state)
         body = state.entities[HOLDER]
         return (any(d.affected_id == VICTIM for d in body.cognition.memory.dangers), _answering_target(body) is not None, body.identity.life_stage)
 
@@ -143,7 +150,55 @@ def test_the_same_body_still_a_child_hears_and_does_not_answer(who):
     assert stage == LifeStage.CHILD and heard and not answering
 
 
+# Where the pup's round of this period goes: out of sight of the call (more than the target perception radius from both bodies) and inside hearing of it.
+OUT_OF_SIGHT_POINT = (13.0, 5.0)
+
+
+def _round_going_to(body, point):
+    """`body` with its home set so that the point of its rounds it makes for now is `point`."""
+    ax, ay = aim_point(body, 1)
+    hx, hy = body.navigation.home_position
+    moved = dataclasses.replace(body, navigation=dataclasses.replace(body.navigation, home_position=(hx + point[0] - ax, hy + point[1] - ay)))
+    assert aim_point(moved, 1) == point
+    return moved
+
+
+def _young_wolf():
+    return _placed(_born("wolf"), "wolf", age_ticks=_adult_age() - 15, stage=LifeStage.CHILD)
+
+
+def _sees_the_attacker(state):
+    return ATTACKER in {n.id for n in perceived_neighbours(state.entities[HOLDER], state, ENTITY_TARGET_PERCEPTION_RADIUS)}
+
+
 def test_a_pup_leaves_for_the_call_only_from_the_tick_it_is_adult():
-    answering, heard, stage = _run("wolf", _placed(_born("wolf"), "wolf", age_ticks=_adult_age() - 15, stage=LifeStage.CHILD))
+    saw_before_leaving, left = [], []
+
+    def watch(state):
+        if not left:
+            saw_before_leaving.append(_sees_the_attacker(state))
+            if _answering_target(state.entities[HOLDER]) is not None:
+                left.append(state.tick)
+
+    answering, heard, stage = _run("wolf", _round_going_to(_young_wolf(), OUT_OF_SIGHT_POINT), watch=watch)
+    assert not any(saw_before_leaving), "the call must be heard, not seen"
     assert heard and stage == LifeStage.ADULT
     assert answering and set(answering) == {LifeStage.ADULT}
+
+
+@pytest.mark.parametrize("weak_attacker, engages", [(False, False), (True, True)], ids=["a_stronger_attacker", "one_it_can_beat"])
+def test_a_grown_pup_whose_round_brought_it_in_sight_of_the_attacker_weighs_its_strength(weak_attacker, engages):
+    """Where its round took it as a child it sees the attacker: the walk changes what it knows (seen, not only heard), not whether it cares."""
+    sees, fights = [], []
+
+    def watch(state):
+        body = state.entities[HOLDER]
+        if body.identity.life_stage != LifeStage.ADULT:
+            return
+        sees.append(_sees_the_attacker(state))
+        project = body.strategic.projects.get(body.strategic.current_project_id or "")
+        fights.append(project is not None and project.kind == GoalKind.COMBAT_ENGAGE)
+
+    _, heard, stage = _run("wolf", _young_wolf(), watch=watch, weak_attacker=weak_attacker)
+    assert heard and stage == LifeStage.ADULT and sees[0], "the walk must end in sight of the attacker"
+    assert any(fights) is engages

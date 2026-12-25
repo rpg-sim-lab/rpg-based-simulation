@@ -77,6 +77,11 @@ As the design says.
 Revert the merge commit.
 
 ## Implementation Notes
+
+**Found while testing: what a body does about a call depends on whether it hears it or sees the attacker.** A grown pup that only hears the cry does not know who
+attacks and goes to look; one that sees the attacker weighs its strength and, against a stronger one, does not go. The rule is the same before and after this change.
+The rounds change where a young body stands when it grows up, so they change what it knows, not whether it cares. A round cannot be wholly out of sight and inside
+hearing of one call (ring 10 tiles against a band of 10 to 20), so the scenario fixes only the point of the current period.
 - Three checkpoint pins list the new field home_fed_tick: a new, approved field is listed, no assertion changes (rpg-planner pin decision, #1045 7580614369).
 
 ## Test Summary
