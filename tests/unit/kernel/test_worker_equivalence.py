@@ -7,6 +7,8 @@ from src.platform.rng import DeterministicRNG
 from src.config.profiles import RuntimeProfile, HardwareClass
 from src.engine.checkpoint import CanonicalStateHasher
 from src.core.builder import V2EntityBuilder
+from tests.helpers.planted_change import with_one_hp_more
+from tests.helpers.slow_clock import slow_step_ns, slow_the_clock
 
 @pytest.fixture
 def base_profile():
@@ -24,22 +26,26 @@ def base_profile():
 
 @pytest.fixture
 def dual_kernel_setup(base_profile):
-    """Create two identical kernels to prove local vs concurrent equivalence."""
+    """Create two identical kernels to prove local vs concurrent equivalence.
+
+    Both are in audit_mode, so the host's speed changes nothing; the executor is still chosen by max_worker_count.
+    """
+    audit = {"audit_mode": True}
     # Kernel 1: Local Mode (0 workers)
     state1 = AuthoritativeState(tick=0, seed=42)
     rng1 = DeterministicRNG(42)
-    k_local = Kernel(profile=base_profile.model_copy(update={"max_worker_count": 0}), state=state1, rng=rng1)
+    k_local = Kernel(profile=base_profile.model_copy(update={"max_worker_count": 0}), state=state1, rng=rng1, flags=audit)
 
     # Kernel 2: Concurrent Mode (4 workers)
     state2 = AuthoritativeState(tick=0, seed=42)
     rng2 = DeterministicRNG(42)
-    k_concurrent = Kernel(profile=base_profile, state=state2, rng=rng2)
+    k_concurrent = Kernel(profile=base_profile, state=state2, rng=rng2, flags=audit)
 
     yield k_local, k_concurrent
     k_local.shutdown()
     k_concurrent.shutdown()
 
-def test_authoritative_equivalence(dual_kernel_setup):
+def test_authoritative_equivalence(dual_kernel_setup, base_profile, monkeypatch):
     """M8 Law: Local and Concurrent execution produce identical authoritative hashes."""
     k_local, k_concurrent = dual_kernel_setup
     
@@ -53,14 +59,22 @@ def test_authoritative_equivalence(dual_kernel_setup):
     k_concurrent._state = replace(k_concurrent._state, entities=new_entities)
         
     # Run 10 ticks and compare hashes
+    peak_workers = 0
     for tick in range(10):
         k_local.tick_once()
-        k_concurrent.tick_once()
+        with monkeypatch.context() as slow:  # the worker kernel only: a slow host must change nothing
+            slow_the_clock(slow, slow_step_ns(base_profile.max_tick_budget_ms))
+            k_concurrent.tick_once()
+        peak_workers = max(peak_workers, k_concurrent._worker_manager.get_stats()["peak_workers"])  # reset each tick
         
         hash_l = CanonicalStateHasher.get_hash(k_local._state)
         hash_c = CanonicalStateHasher.get_hash(k_concurrent._state)
         
         assert hash_l == hash_c, f"Divergence at tick {tick}"
+
+    assert peak_workers > 0, "no packet ran on a pool thread, so this compared the local path with itself"
+    # Control: a real difference of state still turns the comparison red.
+    assert CanonicalStateHasher.get_hash(with_one_hp_more(k_concurrent._state)) != hash_l
 
 def test_zero_worker_fallback_equivalence(base_profile):
     """M8 Law: max_workers=0 behaves exactly like local execution."""
