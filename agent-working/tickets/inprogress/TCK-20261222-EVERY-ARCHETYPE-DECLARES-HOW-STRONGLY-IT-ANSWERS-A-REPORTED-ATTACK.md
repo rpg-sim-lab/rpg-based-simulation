@@ -4,7 +4,7 @@ layer: strategy
 authority: P1
 audience: agent
 ticket_id: TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK
-phase: open
+phase: inprogress
 date: 2026-12-22
 tags: [cognition]
 ---
@@ -15,7 +15,7 @@ tags: [cognition]
 Every archetype declares how strongly it answers a reported attack
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -40,7 +40,7 @@ Filed by rpg-planner on rpg-designer's ruling T3 (2026-12-22). Town defence step
 - Measure it alone, after step A has landed: answers and deaths per faction and archetype.
 
 ## Out of Scope
-- New relationship rows (town_council has none to forest_wardens, arcane_circle, dwarven_mine_clan or spirit_court; hero_guild none to arcane_circle or dwarven_mine_clan). That is separate content work.
+- New relationship rows (town_council has none to arcane_circle, dwarven_mine_clan or spirit_court; it does have `town_council_to_forest_wardens`. hero_guild has no row toward any faction). That is separate content work.
 - Any change to the scoring or to the report record.
 
 ## Acceptance Criteria
@@ -78,9 +78,26 @@ Data only: declare the weight on every archetype and measure it alone.
 Revert the PR; the undeclared archetypes go back to 0.
 
 ## Implementation Notes
+- Plan steps 1 and 2 only. Step 1: 24 `defend_weight` lines added in `entity_archetypes.yaml`; the six town values are untouched.
+- Step 2: the schema field is required, and `_schema_error_text` raises the new `DefendWeightError` (`src/content/repository.py`) for a missing or null value, following `SenseProfileError`. Six fixture records in four test files gained `defend_weight: 0.0`.
+- Not done: step 3 (raider scenario), step 4 (docs). Step 5 (full-world runs) is dropped by rpg-planner.
+- Disclosed: bodies spawned during play carry no `archetype_id`, so they never answer (rpg-planner files a separate ticket).
+- Held divergence text (no entry in `intentional_divergences.md` yet, rpg-planner): "Amends 2.288's 'a body with no defend_weight never answers a report': every entity archetype now declares a `defend_weight`, 0.0 written out, and a missing one is refused at load. Peoples other than the town and the hero guild now answer a reported attack on their own side. A body with no `archetype_id` still never answers."
 
 ## Test Summary
+Result: no tests run (no host slot); syntax check and static checks only.
 
 ## Files Changed
+- data/content/entities/entity_archetypes.yaml
+- src/content/schema.py
+- src/content/repository.py
+- tests/unit/content/test_danger_settings.py
+- tests/unit/content/test_layered_catalog.py
+- tests/unit/core/test_catalog_fallback.py
+- tests/unit/core/test_registry_bridge.py
+- tests/integration/content/test_a_kind_declared_only_in_content_perceives_eats_and_fights.py
+- agent-working/stored_artifacts/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK/plan.md
+- agent-working/tickets/inprogress/TCK-20261222-EVERY-ARCHETYPE-DECLARES-HOW-STRONGLY-IT-ANSWERS-A-REPORTED-ATTACK.md (moved from todos/)
 
 ## Completion Summary
+Partial: all 30 archetypes declare a `defend_weight` and a load without one is refused (plan steps 1 and 2). Tests are written but not run; the raider scenario and docs are outstanding.

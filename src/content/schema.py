@@ -420,7 +420,7 @@ class EntityArchetypeDefinition(CatalogBaseDefinition):
     skill_profile: Optional[str] = Field(None, description="Referenced SkillProfileDefinition ID")
     traits: List[str] = Field(default_factory=list)
     themes: List[str] = Field(default_factory=list)
-    defend_weight: float = Field(0.0, ge=0.0, le=1.0, description="How strongly a body of this archetype answers a reported attack (0 = it does not)")
+    defend_weight: float = Field(..., ge=0.0, le=1.0, description="How strongly a body of this archetype answers a reported attack (0 = it does not)")
     newborn_role: Optional[Literal["MONSTER", "CITIZEN"]] = Field(
         None,
         description="M1 births: the role a child of a mother built from this archetype is born with (a child has no job, so a job role is refused here). Required when the species has a reproduction profile (checked at load); absent otherwise",

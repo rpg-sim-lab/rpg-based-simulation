@@ -1,5 +1,5 @@
 ---
-status: historical
+status: active
 layer: strategy
 authority: P2
 audience: agent
@@ -12,6 +12,9 @@ tags: [cognition]
 
 ## Summary
 Declare `defend_weight` on all 30 archetypes (values: design doc at 5b312307d, "Help for their own"), and add a small load refusal. Read from source only; nothing run. No investigation.md or test_plan.md exists. Base: main after PR #1394.
+
+## Rulings (rpg-planner, 2026-12-25)
+Typed load refusal accepted. 0.3 and 0.4 stay. Spawned-during-play bodies (no `archetype_id`): disclose only, rpg-planner files a ticket. Step 5 dropped (no full-world runs). No divergence entry now; its text is held in the ticket. The ticket's `town_council` / `forest_wardens` claim is corrected. This answers the four questions first left open here.
 
 ## Findings
 **1. Coverage is exact.** `data/content/entities/entity_archetypes.yaml` has 30 ids: 6 declare the table's town values, 24 are the table's other rows. No extras, gaps or mismatches. `data/content/packs/{frontier_extended,swamp_border}_pack.yaml` only list ids.
@@ -53,10 +56,10 @@ Not placed in any committed `compile_context.json`: `bandit_cutpurse`, `dragon_c
 **Re-run, may move (wolves and bandits gain a weight):** `test_a_body_strikes_a_wild_creature_that_attacked_its_own_side.py`, `test_an_answered_cry_is_kept_when_the_report_list_is_full.py` (its docstring "every archetype that declares a defend_weight is human" becomes false), `test_town_answers_an_attack.py`, `tests/unit/engine/test_danger_reports.py`. A changed outcome is reported, not tuned away.
 
 ### Step 4 — docs
-Bible ch04 section 14: replace the "0.1 peaks at 10", "no relationship row" and "Only ... have a weight" limits; add the spawn-path limit (finding 4). New entry in `docs/guidelines/intentional_divergences.md` (amends 2.288's "no defend_weight never answers"). Parity ledger STRAT-380 at the milestone. PR #1396 edits the same section: expect a merge conflict.
+Bible ch04 section 14: replace the "0.1 peaks at 10", "no relationship row" and "Only ... have a weight" limits; add the spawn-path limit (finding 4). No divergence entry now: the text is held in the ticket. Parity ledger STRAT-380 at the milestone. PR #1396 edits the same section: expect a merge conflict.
 
-### Step 5 — measure, for the merge ask
-Paired arms (base = main with #1394; treatment = this branch), same worlds and seeds: `frontier_marches`, `frontier_extended`, `frontier_living_world`; host slot from rpg-planner. Offline replay read (no `src/` change), per faction AND archetype: bodies placed, reports held, answers (distinct holder + objective target starting `danger:`, per `report_target_id`), deaths, and an "unarchetyped" row. The table of values goes in the ask. State which archetypes had no body.
+### Step 5 — dropped
+No full-world runs (rpg-planner).
 
 **Digests:** the catalog fingerprint changes for every world (`_compute_fingerprint` hashes raw records). State hashes move only where a newly weighted body acts on a report. A search for pinned hex literals found no world golden; not verified by running.
 **Revert:** revert the PR; the 24 return to 0 and the field to optional.
@@ -65,7 +68,7 @@ Paired arms (base = main with #1394; treatment = this branch), same worlds and s
 No relationship rows, scoring, report record, `danger_settings.yaml`, spawn paths or newborn work. Not in the same daily run as the intruder rule. Own PR, after #1394.
 
 ## Dependency Map
-1 before 2; 3 and 4 after 1; 5 last. #1396 is independent (its stage factor multiplies these values).
+1 before 2; 3 and 4 after 1. #1396 is independent (its stage factor multiplies these values).
 
 ## Acceptance Criteria Map
 | AC | Step | Proof |
@@ -73,13 +76,7 @@ No relationship rows, scoring, report record, `danger_settings.yaml`, spawn path
 | Owner accepted the values | before code | design doc "owner, answer 2"; cite the comment id in the ticket |
 | Every archetype declares; load refuses a missing one | 1, 2 | table test, refusal test |
 | Raider answers own faction; control 0 does not | 3 | scenario |
-| Effect on town and raider deaths disclosed | 5 | measurement table |
+| Effect on town and raider deaths disclosed | none (step 5 dropped) | not met by this plan; disclose as unmeasured |
 
 ## Anti-Drift Notes
 Do not raise a value to make a scenario pass. Do not add `archetype_id` to spawner paths here.
-
-## Unresolved Questions (rpg-planner)
-1. Runtime-spawned monsters never answer (no `archetype_id`). Accept and disclose, or file a ticket?
-2. Is the typed load refusal (2 src files) accepted? Without it "refused at load" is not true.
-3. "0.3 comes only from close by" is 13 tiles for a typical body; "base 60 to 80" omits the personality factor. Keep the values as is?
-4. Nine archetypes are in no committed world: is unmeasured acceptable for them?
