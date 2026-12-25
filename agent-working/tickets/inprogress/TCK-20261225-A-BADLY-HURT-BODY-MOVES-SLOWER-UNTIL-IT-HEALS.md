@@ -107,7 +107,7 @@ Revert the PR that lands it.
   - Open: `test_mechanism_registry_completeness_check` pins 284 unbound files; the two new `body_states.py` modules make it 286 by the check's own output. Binding or re-pinning is rpg-planner's ruling.
   - Test plan rows 10, 11, 16 (test_a_badly_hurt_quarry_is_run_down.py), 14 (test_a_badly_hurt_body_eats_no_later.py) and 18 (two tests in tests/unit/engine/test_body_states.py) are written and not yet run; their acceptance criteria stay unchecked until they pass. Row 18 compares an unhurt world's hash with and without the state rows, not with a hash taken from the old build; row 14 covers eating only.
   - First run (out_injured_1): the 8 reds in the walk and chase scenes were scene faults, fixed: held moves staged without a stored target purpose ended on tick 1; the hunter at hunger 85 struck weakened (person 5 of 20, quarry at 75 %, not injured; wolf 7, 65 %); the awake quarry moved off before the first blow. Not rerun.
-  - Limit found: a hunter at hunger 85 or more who is a person does not injure a small plant eater with one blow, so that quarry is not slowed.
+  - Second run (out_injured_2): 38 pass, 1 red, one_blow[human], and it stays red: the scene is right and row 10 does not hold for a person. The blow wounds (over 25 % of max HP) and the wound cuts max HP from 20 to 17, so the quarry is at 13 of 17 (76 %), never injured, not slowed and not caught. A wolf: 11 of 16 (69 %), injured. The ruling's "by formula" 65 % and 55 % leave the wound out. For rpg-designer before any number or measure changes. This replaces the first run's "a fed person's blow leaves 65 %".
   - Row 10 is the catching test: if it fails at pace 1.4, the distance per tick goes to rpg-designer before a number changes.
 
 ## Test Summary

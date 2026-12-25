@@ -268,6 +268,7 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 - **Ordinary attack wears no defender armour**: the defender's `HEAD`, `TORSO` and `LEGS` durability does not change on a landed ordinary attack (executed, `0.0` per slot), where ch02 section 3 states -0.5. Ticket: `TCK-20261201-AN-ORDINARY-ATTACK-NEVER-WEARS-THE-DEFENDERS-ARMOUR`.
 - **A status effect does not end at its `expires_tick`**: nothing reads the field, and only an explicit `effects_remove` takes an effect off a body through an update. The only effects play creates are the body states (`injured`), which their own rule ends by measure and which leave `expires_tick` at -1; an effect from any other writer would stay for ever (by reading; `TCK-20261224-THE-READ-ONLY-VIEW-EMPTIES-STATUS-EFFECTS-AND-THE-KERNEL-KEEPS-THE-VIEW`).
 - **A body loaded hurt from an older checkpoint is not slowed until its health next changes**: body states are settled where health is committed and at world compile, not at load (`TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS`).
+- **One blow from a person does not injure a small plant eater**: a blow over a quarter of max HP also wounds, and a wound takes a flat `int(severity x 10)` off max HP, so the health share after a blow is higher than the HP lost alone suggests. A healthy small plant eater (20 HP) hit once by a person is at 13 of 17 (76 %), not injured; hit once by a wolf it is at 11 of 16 (69 %), injured (`TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS`).
 
 ---
 *Last updated: 2026-08-19.*
