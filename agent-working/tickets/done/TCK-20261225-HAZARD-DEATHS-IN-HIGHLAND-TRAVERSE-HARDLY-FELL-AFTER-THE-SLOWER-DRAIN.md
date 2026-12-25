@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: world
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-HAZARD-DEATHS-IN-HIGHLAND-TRAVERSE-HARDLY-FELL-AFTER-THE-SLOWER-DRAIN
-phase: open
+phase: done
 date: 2026-12-25
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Hazard deaths in highland_traverse hardly fell after the slower drain: people stay in the draining land until they die
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -27,10 +27,10 @@ bug
 P2
 
 ## Route
-R2
+R3
 
 ## Estimate
-files 4; src 1-50; layers 2
+files 8; src 1-50; layers 3
 
 ## Request Summary
 Daily batch 51674504298 on main d1641d699, reported by testing-planner 2026-12-25, against proof run 51570909385 (bfb9d6e15, before #1304).
@@ -48,6 +48,8 @@ The drain's scale and cadence (#1304). Hazard-aware path and goal scoring as a f
 
 ## Related Tickets
 - TCK-20261020-ENGAGE-BRACKETING-MOVES-WALK-A-GROUP-INTO-A-HAZARD-CLUSTER
+- TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING (the second finding; built separately)
+- TCK-20261224-TOWNSPEOPLE-IN-HIGHLAND-TRAVERSE-GO-TO-THE-MOUNTAIN-PASS-AND-DIE-OF-THE-LAND (same cause)
 
 ## Related Docs
 - docs/mechanics/05_world_evolution.md
@@ -69,7 +71,9 @@ None known; the trace decides.
 Over all worlds hazard deaths on seed 42 fell from 83 to 55 (people 54 to 31), but in highland_traverse only from 18 to 17 (people 13 to 12). They die later, not less: 0 and 1 of 13 people are left at the end of the two seeds.
 
 ## Approach
-Start with the world's start tiles against ENV-08, then trace.
+The hometown is typed "town", so the world has its town centre; assembly refuses a CITY place outside a town.
+
+Covers: every region that declares a CITY place, in any composition; a module with town services and no declared place is not covered.
 
 ## Revert Path
 Revert the PR.
@@ -94,12 +98,15 @@ Traced HAZARD deaths (body id, tick): 15 (557), 16 (1308), 18 (1444), 9 (1633), 
 
 **Not run.** Seed 123 (planner: the check after the fix). No probe of a fix. The daily batch's own count of this world was not re-read.
 
-**Remedy, not decided** (with rpg-planner): (a) content, the region type "town"; (b) code, the compiler treats "settlement" as a town; either way (c) a check that refuses a world whose settlement gives no town centre.
+**Remedy** (rpg-planner): the region type is "town", and assembly refuses a region with a CITY place and another type. **Acceptance:** the cause is named with seed 42's people at start and end; seed 123 is left as a check after the fix (rpg-planner).
 
 **Where the numbers came from** (ubuntu host, not in the repository): `/data/vboxuser/rpg3-warm-out/pass_probe.py` (args: seed, ticks, out file, and a fourth word for the control), `pass_sum.py`, `pass_42.jsonl`, `pass_42_town.jsonl`.
 
 ## Test Summary
+`tests/mechanic_scenarios/test_highland_townspeople_walking_to_town_stay_out_of_the_pass.py` (real kernel, default flags; control: the hometown typed "settlement"): nobody enters the pass in 150 ticks, the control's walkers do; and the hometown compiles owned, influence 100, with town tiles. `tests/unit/worldassembly/test_a_city_place_stands_in_a_town_region.py`: refusal, and a camp with a healer's hut and no town accepted. The fix itself, probed at seed 42 for 2400 ticks: 13 of 13 people alive, 0 deaths, 0 entries into the pass (main: 5 of 13). Architecture, world and mechanic-scenario tests without slow: 1494 passed. Known gap: seed 123 not run.
 
 ## Files Changed
+data/content/world_modules/settled_quarter.yaml; data/worlds/highland_traverse/resolved/ (4 files); src/worldassembly/region_precedence.py; docs/mechanics/06_worldbuilding_foundation.md; the two tests above.
 
 ## Completion Summary
+Cause named and fixed: with no town centre, walks "to town" crossed the mountain pass. A body with other business in the pass can still die of the land. State hashes and highland_traverse's SimQ row are expected to move (not measured).
