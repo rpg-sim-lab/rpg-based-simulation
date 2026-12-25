@@ -2,6 +2,8 @@
 
 The hunter starts beside its quarry in a fight it chose, still holding the pursuit step that brought it there, and the quarry holds a flight leg away from it. On the first tick the pursuit
 ends, the quarry being in reach, and the quarry steps away. The quarry disengages evasively, so the step draws no free swing and no hit wakes it to turn back. The control switches off the one wake under test, and the same hunter stands until its brain turn.
+
+A predator goes on after its quarry. A guard is asked only that it decides again: it lets a fleeing unhurt orc go, and whether guards should give chase is not decided here.
 """
 from __future__ import annotations
 
@@ -43,13 +45,15 @@ class _Kind:
     quarry: EntityState
 
 
-KINDS = {
-    "a_guard_after_an_orc": _Kind(_body(HUNTER, HUNTER_AT, "human", "town_council", "frontier_guard", hp=300, atk=20),
-                                  _body(QUARRY, QUARRY_AT, "orc", "orc_clan", "orc_brute", hp=600, atk=18)),
-    # Hunger below 70 keeps the wolf's blows at full strength.
+# A hunter's hunger of 65 is past the hunting line and below the one that weakens its blows.
+CHASERS = {
     "a_wolf_after_a_person": _Kind(_body(HUNTER, HUNTER_AT, "wolf", "wild_beast_pack", "hungry_wolf", hp=300, atk=20, hunger=65.0),
                                    _body(QUARRY, QUARRY_AT, "human", "town_council", "village_worker", hp=600, atk=10)),
+    "a_spider_after_a_plant_eater": _Kind(_body(HUNTER, HUNTER_AT, "spider", "wild_beast_pack", "cave_spider", hp=300, atk=20, hunger=65.0),
+                                          _body(QUARRY, QUARRY_AT, "small_plant_eater", "wild_fauna", "wild_small_plant_eater", hp=600, atk=10)),
 }
+GUARD = _Kind(_body(HUNTER, HUNTER_AT, "human", "town_council", "frontier_guard", hp=300, atk=20),
+              _body(QUARRY, QUARRY_AT, "orc", "orc_clan", "orc_brute", hp=600, atk=18))
 
 
 def _pursuing(hunter: EntityState) -> EntityState:
@@ -96,6 +100,11 @@ def _longest_stand(trace) -> int:
     return longest
 
 
+def _ticks_holding_the_stale_strike(trace) -> int:
+    """The ticks the hunter stands on its held strike before something decides again."""
+    return next((tick for tick, (idle, _, _) in enumerate(trace) if not idle), len(trace))
+
+
 @contextmanager
 def _old_wake() -> Iterator[None]:
     with pytest.MonkeyPatch.context() as patch:
@@ -103,8 +112,8 @@ def _old_wake() -> Iterator[None]:
         yield
 
 
-@pytest.mark.parametrize("kind", KINDS.values(), ids=KINDS)
-def test_a_hunter_goes_on_when_the_quarry_it_reached_walks_off(kind):
+def _run(kind: _Kind):
+    """Both arms of one row, each started at the end of its pursuit."""
     def check_setup(state: AuthoritativeState, arm: Arm) -> bool:
         assert state.entities[HUNTER].task.payload["target_id"] == QUARRY
         assert _row(state)[1:] == (HUNTER_AT, QUARRY_AT)
@@ -116,6 +125,20 @@ def test_a_hunter_goes_on_when_the_quarry_it_reached_walks_off(kind):
     for arm in (result.treatment, result.control):
         idle, at, quarry_at = arm.trace[0]
         assert idle and at == HUNTER_AT and quarry_at != QUARRY_AT, f"the pursuit ends on reaching the quarry, which steps away: {arm.trace[0]}"
+    return result
+
+
+@pytest.mark.parametrize("kind", CHASERS.values(), ids=CHASERS)
+def test_a_hunter_goes_on_when_the_quarry_it_reached_walks_off(kind):
+    result = _run(kind)
+
     assert _longest_stand(result.treatment.trace) <= 2, result.treatment.trace
     assert result.treatment.trace[2][1] != HUNTER_AT, f"the hunter goes on after its quarry: {result.treatment.trace}"
     assert _longest_stand(result.control.trace) > 2, result.control.trace
+
+
+def test_a_guard_decides_again_when_the_orc_it_reached_walks_off():
+    result = _run(GUARD)
+
+    assert _ticks_holding_the_stale_strike(result.treatment.trace) <= 2, result.treatment.trace
+    assert _ticks_holding_the_stale_strike(result.control.trace) >= 8, result.control.trace

@@ -64,6 +64,7 @@ None.
 - PR Watch: kills by hunters and fights per day rise; wrong if small plant eaters die out in several worlds; more kills are expected: disclose, do not tune.
 - The wake reads "the quarry left my reach on the previous tick", not "my pursuit ended": it also wakes an idle strike holder whose quarry walks off for any other reason.
 - A quarry displaced by a yield writes no `last_position`, so that way of leaving reach does not wake (or wakes on an older tile, once).
+- A woken guard lets a fleeing unhurt orc go; whether guards should give chase is not decided here.
 - Parity ledger and divergence notes are left to the milestone update.
 
 ## Durable state, lifecycle and clocks
@@ -79,10 +80,10 @@ The existing idle-strike wake also fires when a held subject stepped on the prev
 Revert the commit; no saved data changes.
 
 ## Implementation Notes
-`src/engine/tactical_hold.py`: new `just_left_swing_reach`. `src/engine/scheduler.py`: `_has_idle_strike` asks it. The scenario was written without being run (no host slot).
+`src/engine/tactical_hold.py`: new `just_left_swing_reach`. `src/engine/scheduler.py`: `_has_idle_strike` asks it. The scenario was first written without being run; a planner-run probe then showed the guard row reaching the wake and standing, so the guard row now asserts only the re-decision and a spider row joined the wolf.
 
 ## Test Summary
-Result: no pytest run (no host slot), 0 run. ast.parse ok; code health check rc 0 (2 new, 2 worse, all report-only jscpd in files this does not touch); import contracts 17 kept, 0 broken. Kit, not run: /mnt/data2/rpg-measure/goal-sweep/hunter_wake/hunter_wake_kit_v1.sh.
+Result: no pytest run (no host slot), 0 run. ast.parse ok; code health check rc 0 (2 new, 2 worse, all report-only jscpd in files this does not touch); import contracts 17 kept, 0 broken. Planner-run probe of the previous head: 6 passed, 1 failed (the guard chase assertion, since replaced). The changed rows are not run. Kit, not run: /mnt/data2/rpg-measure/goal-sweep/hunter_wake/probe_kit_v3.sh.
 
 ## Files Changed
 - src/engine/tactical_hold.py
@@ -95,4 +96,4 @@ Result: no pytest run (no host slot), 0 run. ast.parse ok; code health check rc 
 - agent-working/tickets/inprogress/TCK-20261226-A-HUNTER-WHOSE-QUARRY-LEAVES-ITS-REACH-STANDS-IDLE-UNTIL-ITS-NEXT-TURN.md
 
 ## Completion Summary
-The idle-strike wake now also fires on the tick after the held target walks out of reach, with unit rows, a two-kind kernel scenario and doc text. Not verified by any test run.
+The idle-strike wake now also fires on the tick after the held target walks out of reach, with unit rows, a kernel scenario (wolf and spider go on; a guard decides again) and doc text. Not verified by any test run.
