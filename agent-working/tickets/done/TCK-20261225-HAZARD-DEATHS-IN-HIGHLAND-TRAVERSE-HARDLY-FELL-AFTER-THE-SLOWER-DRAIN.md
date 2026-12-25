@@ -65,7 +65,7 @@ The drain's scale and cadence (#1304). Hazard-aware path and goal scoring as a f
 One seed on the before side. ENV-08 says settled land and the near edge of the wild carry no standing ambient hazard; check the start tiles against it first.
 
 ## Durable state, lifecycle and clocks
-None known; the trace decides.
+None: a content value and an assembly refusal.
 
 ## Problem
 Over all worlds hazard deaths on seed 42 fell from 83 to 55 (people 54 to 31), but in highland_traverse only from 18 to 17 (people 13 to 12). They die later, not less: 0 and 1 of 13 people are left at the end of the two seeds.

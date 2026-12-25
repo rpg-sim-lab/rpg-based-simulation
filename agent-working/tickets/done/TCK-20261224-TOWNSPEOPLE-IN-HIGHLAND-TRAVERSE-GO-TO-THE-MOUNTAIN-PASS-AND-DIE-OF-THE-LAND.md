@@ -72,7 +72,7 @@ None yet.
 - Known before this ticket: goals and steps do not weigh the hazard of the ground. That explains why nobody avoids the pass, not why people go there.
 
 ## Durable state, lifecycle and clocks
-None: an investigation.
+None: a content value and an assembly refusal.
 
 ## Problem
 highland_traverse, seed 42, 2400 ticks: 14 HAZARD deaths on main 0818fa933 and 6 with #1304 (5 townspeople and 1 merchant, ticks 557 to 2,128), all in mountain_pass_zone, level 2.5. The town itself is at level 0.
@@ -83,7 +83,7 @@ Trace the bodies that die through the real kernel, then remove the suspected cau
 Covers: every region that declares a CITY place, in any composition.
 
 ## Revert Path
-Nothing to revert.
+Revert the pull request.
 
 ## Implementation Notes
 Same cause and same pull request as TCK-20261225-HAZARD-DEATHS-IN-HIGHLAND-TRAVERSE-HARDLY-FELL-AFTER-THE-SLOWER-DRAIN, where the probes, the second finding (TCK-20261225-THE-REGION-STABILIZATION-GOAL-WALKS-BODIES-INTO-THE-DANGER-AND-CHANGES-NOTHING) and the limits are written. The world's town_center was (0, 0) because its hometown was typed "settlement", so walks "to town" crossed the pass. No body held a task or intent that named the pass; all entered holding the target (0, 0). Nothing tells a body the land hurts it except REGION_STABILIZATION, which sends it to the pass's centre.
