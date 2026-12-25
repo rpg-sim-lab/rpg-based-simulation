@@ -40,8 +40,10 @@ The approved draft #715 7097645868 says "the take rule is unchanged"; this chang
 1. By unit: taken = offered minus what `place_stacks` leaves over. Heir and looter use one function.
 2. A corpse can be taken when at least one unit fits or it has coin; else no channel, and it does not hide the next one.
 3. The taboo's refused meat is removed before fitting.
-4. Order: food first, then item id. An unknown item id still raises its rejection event and does not block the rest.
-5. Corpse plus bag are equal before and after.
+4. Order: food this body may eat (its diet and taboos) first; other meat ranks with goods; then one fixed declared order, ties by item id. An unknown item id still raises its rejection event and does not block the rest.
+5. Corpse plus bag are equal before and after. One transfer: what the looter gains, coin included, leaves the corpse in the same update.
+6. What is left keeps the corpse's clock, is open to the next looter and leaves by today's decay record.
+7. A body that can take nothing is not offered the corpse again until its room or what lies there changes: read from `can_take` each time, nothing stored.
 
 ## Out of Scope
 Chests and ground items keep their rule. No prices, bag sizes or new items.
@@ -51,6 +53,8 @@ Chests and ground items keep their rule. No prices, bag sizes or new items.
 2. A corpse with a remainder nobody can fit causes no repeated channels and does not hide another corpse.
 3. Corpse before = taken + left, with two stacks of one item and a part-taken stack.
 4. Real-kernel scenario with two kinds of looter; control: main's rule gives the same body nothing.
+5. Tests: room for part of a stack; no room at all; two looters on one tick; with room for everything the result equals today's.
+6. The PR body puts the #715 7097645868 line beside the new rule, one sentence each.
 
 ## Related Tickets
 - TCK-20261123-A-KILL-LEAVES-TYPED-LOOT-OF-FOOD-AND-RESOURCES-ON-THE-CORPSE (follows this)

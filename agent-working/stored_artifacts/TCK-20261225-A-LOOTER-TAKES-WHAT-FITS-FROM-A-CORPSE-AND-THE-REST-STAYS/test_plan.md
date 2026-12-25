@@ -18,6 +18,9 @@ A human and a wolf, each with a nearly full bag, at a corpse with meat, goods an
 - Control: the fitted rule replaced by all-or-nothing: the same body gets nothing.
 
 ## Unit
+- Room for part of a stack; no room at all; room for everything: the result equals today's.
+- Order: a body that may not eat meat ranks it with goods.
+- The part-left corpse keeps its `decay_tick`, and its decay records what was left.
 - Two stacks of one item and a part-taken stack: before = bag gain + left.
 - Two looters of one corpse on one tick, and a looter whose bag another transfer filled that tick.
 - A remainder nobody can fit, no coin: `can_take` False, no channel over many ticks, a second corpse on the tile is taken.
