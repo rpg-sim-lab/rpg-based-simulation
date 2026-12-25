@@ -125,6 +125,8 @@ class ResourceTransactionSystem:
                             building_pending=new_building_updates,
                             entity_pending=refined_entity_updates
                         )
+                        if result.accepted and intent.source_kind == "INHERIT" and not (result.inventory_update.items_add or result.inventory_update.gold_delta):
+                            continue  # an heir who got nothing shows no inheritance: the goods stay on the body
                         
                         if result.accepted:
                             new_trace.append(f"TRANSACTION ACCEPT: {intent.source_kind} {intent.source_id} for entity {e_id}")

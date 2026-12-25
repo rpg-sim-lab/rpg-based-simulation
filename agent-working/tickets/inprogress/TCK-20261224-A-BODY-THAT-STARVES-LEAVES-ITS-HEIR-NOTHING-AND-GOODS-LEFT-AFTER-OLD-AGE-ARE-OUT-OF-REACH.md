@@ -65,9 +65,12 @@ Read-only review of plan revision 2 (`9973dd406`) by `architecture-reviewer`, 20
 - Medium: the resolver got only a full-bag flag, not the heir's running bag.
 - Low: test rows missing.
 Changed in revision 3 (`dec0d7e0a`): the corpse is decided in one place (a flip, unless deferred; or the deferred ruling) and an existing corpse is never written again; the resolver takes the running bag; rows added. `rpg-planner-ubuntu` read revision 3: OK, code may start.
-An estate of which nothing moves (no coin, nothing fits) counts no refusal (rpg-planner, 12-25), so the rejection table row `inherit_heir_inventory_full` is removed and a test of its own replaces it.
+An estate of which nothing moves (no coin, nothing fits) records no result at all, neither refusal nor accepted inheritance (rpg-planner, 12-25), so the rejection table row `inherit_heir_inventory_full` is removed and a test of its own replaces it.
 
 ## Run cleanup (S12)
+
+Second cleanup 2026-12-25: 291 run folders written by this seat's wide goods run, ids in `s12-runs-ids.txt` under the second heading. Kept: the two cited recorder runs, the 25 older folders and `data/runs/workers` (not a run).
+
 Run ids of this session deleted on 2026-12-25 (uncited, older than the running test pass): listed in the ticket's stored artifacts, `s12-runs-ids.txt`.
 
 ## Out of Scope
