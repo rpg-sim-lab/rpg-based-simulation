@@ -57,7 +57,7 @@ Recover, sleep, the hunger lines and "resolve a blocker" (outside the band of th
 - TCK-20261225-COUNT-THE-WINNING-GOAL-AND-TIME-SAVED-MOMENTS-BEFORE-AMBITIONS
 
 ## Related Docs
-docs/plans/systemic_world/cognition_build_order.md; docs/mechanics/04_strategic_cognition.md
+docs/plans/systemic_world/cognition_milestone_design.md; docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
 None yet.

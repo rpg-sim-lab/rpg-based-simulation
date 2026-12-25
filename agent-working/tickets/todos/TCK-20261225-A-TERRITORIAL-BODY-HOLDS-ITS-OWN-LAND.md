@@ -36,13 +36,14 @@ files 8; src M; layers 2
 Slice 4, third PR: a wolf has a territory trait but no goal to stay on its land, look it over or drive others off. Approved by the owner on 2026-12-25 (#1093 8062534127).
 
 ## Scope
-DESIGN FIRST: rpg-designer writes it. Bounds: a scored goal, never a leash; which kinds hold land is a trait in data; the land is what the body remembers as its own; it fails when the land has not fed the body for some days (number in data), so that a hungry wolf leaves.
+The design and rpg-planner's rulings: docs/plans/systemic_world/own_land_goal_design.md. Bounds: a scored goal, never a leash; which kinds hold land is a trait in data; the land is what the body remembers as its own; it fails when the land has not fed the body for some days (number in data), so that a hungry wolf leaves.
 
 ## Out of Scope
-Finding new land (slice 6, by the go-to-a-place step). Faction regions.
+Setting out to find new land (a later slice; here the home only moves to where the body last ate). Driving off trespassers (a later owner question: it makes the land near towns more deadly). Faction regions.
 
 ## Acceptance Criteria
-- Real kernel, two kinds: a territorial body that has wandered off returns and keeps to its land; one without the trait does not; one whose land has not fed it for the given days gives the goal up.
+- Real kernel, two kinds: a territorial body that has wandered off returns and keeps to its land; one without the trait does not; one whose land has not fed it for the given days takes the place of its next meal elsewhere as its home, never inside a settlement; a meal elsewhere before that changes nothing.
+- The eight tests of the design.
 - A second, different case is added by a data row only, with no code change.
 
 ## Related Tickets
@@ -50,7 +51,7 @@ Finding new land (slice 6, by the go-to-a-place step). Faction regions.
 - TCK-20261225-A-BODY-CAN-SET-OUT-FOR-A-PLACE-IT-KNOWS-OR-HAS-HEARD-OF
 
 ## Related Docs
-docs/plans/systemic_world/cognition_milestone_design.md; docs/mechanics/04_strategic_cognition.md
+docs/plans/systemic_world/own_land_goal_design.md; docs/plans/systemic_world/cognition_milestone_design.md; docs/mechanics/04_strategic_cognition.md
 
 ## Related Stored Artifacts
 None yet.
@@ -59,10 +60,10 @@ None yet.
 Named in plan.md, read on the tree of the day.
 
 ## Assumptions / Open Questions
-How a wolf first comes to own land: rpg-designer.
+None. A wolf's first land is its birth or placement tile.
 
 ## Durable state, lifecycle and clocks
-If the land needs a new record, a design-fit reply comes before code.
+One new saved fact beside the home: the tick when the land last fed the body. A design-fit reply on plan.md comes before code.
 
 ## Problem
 Wild animals only flee, feed and stand still.
