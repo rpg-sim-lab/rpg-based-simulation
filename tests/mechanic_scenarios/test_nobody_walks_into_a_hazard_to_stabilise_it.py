@@ -86,10 +86,10 @@ def _townsperson() -> Scene:
     return Scene(staged, body_id, _centre(staged, region.id))
 
 
-def _goblin() -> Scene:
+def _goblin(hunger: float = 0.0) -> Scene:
     state = compile_world("frontier_living_world")
     body_id = _body_of(state, "goblin", "goblin_warband")
-    staged = stage(_alone(body_id), at(body_id, (107.0, 35.0)), with_needs(body_id, hunger=0.0, sleep_debt=0.0), at_time(DAWN_WORLD_TIME))(state)
+    staged = stage(_alone(body_id), at(body_id, (107.0, 35.0)), with_needs(body_id, hunger=hunger, sleep_debt=0.0), at_time(DAWN_WORLD_TIME))(state)
     region = staged.regions["goblin_camp_edge"]
     assert region.hazard_level > 1.0 and staged.entities[body_id].navigation.region_id == region.id, "setup: the goblin stands in its hazardous camp"
     return Scene(staged, body_id, _centre(staged, region.id))
@@ -128,6 +128,14 @@ def test_a_goblin_at_the_edge_of_its_hazardous_camp_does_not_walk_to_the_centre(
     trace = _watch(scene, scene.state)
 
     assert len(trace) == TICKS
+    _assert_no_walk_to_the_centre(scene, trace)
+
+
+def test_the_same_goblin_takes_a_need_goal_once_its_hunger_is_pressing():
+    scene = _goblin(hunger=90.0)
+    trace = _watch(scene, scene.state)
+
+    assert any(kind == GoalKind.HUNGER for _, kind, _ in trace), f"stayed without its need goal: {trace}"
     _assert_no_walk_to_the_centre(scene, trace)
 
 
