@@ -89,6 +89,8 @@ The offer from a corpse is the part that fits, by unit; the transfer debits the 
 Revert the commit.
 
 ## Implementation Notes
+- Cause-record loot rows: a second looter is now accepted, so each row credits what that looter's bag gained out of what left the body, counted down per body; the rows of one body never add up to more than left it.
+- Not fixed here, left to the decay-tick change (it rewrites the same function): the run ledger books the whole tick-start meat of a body a loot emptied as looted, even a unit an eater took first on that tick. The total still balances.
 - `what_fits` moved to `core/inventory.py`; `corpse_offer` in `engine/carcass.py`; the resolver takes the smallest of what the body holds by then, what was asked and what fits.
 - Two takers on one tick share a body: the resolver reads the body as earlier transfers left it, and an emptying take drops the part-left copy so the apply step cannot put it back. A body taken whole stays locked.
 - #1347's tile-offer rows gave their corpse 3 coin by default; where they mean "nothing to take" they now say `gold=0`, and one row covers the coin case.

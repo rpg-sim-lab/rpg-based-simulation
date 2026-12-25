@@ -13,7 +13,7 @@ are given.
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import Any, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from src.ai.goals.ways import true_ways_in_reach, ways_in_reach
 from src.core.items import food_class, food_hunger_recovery
@@ -21,7 +21,7 @@ from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.appraisal import can_eat_item
 from src.engine.body_verdicts import refuses_body_kind, source_identity
-from src.engine.carcass import RAW_MEAT_ITEM, corpse_offer, corpse_take
+from src.engine.carcass import RAW_MEAT_ITEM, corpse_take
 from src.engine.domain.core_actions import EAT_AT_CORPSE_REACH, corpse_meal
 from src.engine.known_places import (
     CLASS_BUILDING,
@@ -129,13 +129,42 @@ def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeSt
     return UNEXPLAINED if corpse_meal(entity, corpse, state.tick) else NOTHING_EDIBLE
 
 
-def corpse_food_taken(entity: EntityState, corpse: Any, state: AuthoritativeState) -> List[dict]:
-    """The food stacks an accepted CORPSE transfer moves to this body: what ``corpse_offer`` gives it, the rule that builds the intent (``interaction.py``).
-    Taken from the corpse as it stood before the tick, so a second taker or an eater on the same corpse is not credited to this body."""
-    left: dict = {}
-    for stack in corpse_offer(entity, state, corpse) or ():
-        left[stack.item_id] = left.get(stack.item_id, 0) + stack.quantity
-    return [{"item": item, "quantity": n} for item, n in sorted(left.items()) if food_class(item) is not None]
+def loot_food(prior: AuthoritativeState, update: Any, bags_after: Dict[int, Any], corpses_after: Dict[int, Any]) -> Dict[Tuple[int, int], List[dict]]:
+    """``(looter, corpse) -> food stacks`` for every accepted CORPSE loot of the tick. A looter is credited with what its bag gained, out of what left the
+    body; one stock per body is counted down in the resolver's order (looter id), so the rows of one body never add up to more than left it."""
+    left: Dict[int, Dict[str, int]] = {}
+    found: Dict[Tuple[int, int], List[dict]] = {}
+    for eid, corpse in _loots(prior, update, bags_after):
+        if corpse.id not in left:
+            left[corpse.id] = _left_the_body(corpse, corpses_after.get(corpse.id))
+        held, holds = _quantities(prior.entities[eid].inventory.items), _quantities(bags_after[eid])
+        took = {item: max(0, min(n, holds.get(item, 0) - held.get(item, 0))) for item, n in left[corpse.id].items()}
+        left[corpse.id] = {item: n - took[item] for item, n in left[corpse.id].items()}
+        found[(eid, corpse.id)] = [{"item": item, "quantity": n} for item, n in sorted(took.items()) if n > 0 and food_class(item) is not None]
+    return found
+
+
+def _loots(prior: AuthoritativeState, update: Any, bags_after: Dict[int, Any]) -> Iterator[Tuple[int, Any]]:
+    """``(looter, corpse as it was)`` of every accepted CORPSE loot, in looter id order."""
+    for eid in sorted(update.entity_updates or {}):
+        for result in update.entity_updates[eid].intent_results or ():
+            corpse = (prior.corpses or {}).get(result.source_id) if result.accepted and result.source_kind == "CORPSE" else None
+            if corpse is not None and eid in bags_after:
+                yield eid, corpse
+
+
+def _left_the_body(before: Any, after: Any) -> Dict[str, int]:
+    """Units per item that the body held and holds no more (all of them when the body is gone)."""
+    still = _quantities(after.items) if after is not None else {}
+    return {item: n - still.get(item, 0) for item, n in _quantities(before.items).items()}
+
+
+def _quantities(stacks: Any) -> Dict[str, int]:
+    """Units per item id over the stacks."""
+    totals: Dict[str, int] = {}
+    for stack in stacks:
+        totals[stack.item_id] = totals.get(stack.item_id, 0) + stack.quantity
+    return totals
 
 
 def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) -> Optional[Tuple[Any, int]]:

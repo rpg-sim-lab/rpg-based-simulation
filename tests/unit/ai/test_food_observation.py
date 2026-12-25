@@ -8,6 +8,8 @@ from typing import Iterator
 import pytest
 
 import src.core.registries  # noqa: F401  (seeds the item registry from content)
+from src.core.intent_result import IntentResult
+from src.core.state import InventoryComponent
 from src.ai.goals import food_observation as observed
 from src.ai.goals.kind_group import is_person
 from src.content.repository import CatalogRepository
@@ -96,12 +98,26 @@ def test_a_body_with_no_target_has_no_loot_refusal():
     assert observed.loot_refusal(looter, StateUpdate(), state) is None
 
 
-def test_the_food_taken_from_a_corpse_is_what_the_take_rule_gives_that_body():
+@pytest.mark.parametrize("name, first_gets, second_gets, meat_left", [
+    ("the first takes all", 3, 0, 0),
+    ("they share", 2, 1, 0),
+    ("an eater had one unit and the rest is split", 1, 1, 0),
+    ("one takes a part and some stays", 1, 0, 2),
+])
+def test_the_food_in_the_loot_rows_of_one_corpse_adds_up_to_no_more_than_left_it(name, first_gets, second_gets, meat_left):
     state, looter = _fixture("another corpse is taken")
-    wolf_corpse, person_corpse = state.corpses[1000002], state.corpses[1000001]
-    assert observed.corpse_food_taken(looter, wolf_corpse, state) == [{"item": RAW_MEAT_ITEM, "quantity": 3}]
-    assert observed.corpse_food_taken(looter, person_corpse, state) == []
+    ids = (looter.id + 1, looter.id + 2)
+    prior = replace(state, entities={i: replace(looter, id=i, inventory=InventoryComponent()) for i in ids})
+    bags = {ids[0]: [ItemStack(RAW_MEAT_ITEM, first_gets)], ids[1]: [ItemStack(RAW_MEAT_ITEM, second_gets)]}
+    corpse = prior.corpses[1000002]
+    after = {corpse.id: replace(corpse, items=[ItemStack(RAW_MEAT_ITEM, meat_left)])} if meat_left else {}
+    took = IntentResult(None, True, None, "CORPSE", corpse.id)
+    update = StateUpdate(entity_updates={i: EntityUpdate(entity_id=i, intent_results=[took]) for i in ids})
 
+    rows = observed.loot_food(prior, update, bags, after)
+
+    credited = [sum(part["quantity"] for part in rows[(i, corpse.id)]) for i in ids]
+    assert credited == [first_gets, second_gets], name
 
 def test_every_catalogue_species_is_a_person_exactly_when_its_taboo_fact_says_so():
     repo = get_faction_semantics_service().repo
