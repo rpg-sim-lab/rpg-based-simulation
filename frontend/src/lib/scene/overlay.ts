@@ -38,6 +38,9 @@ export function drawPeoples(ctx: CanvasRenderingContext2D, marks: ReadonlyArray<
   for (const mark of marks) {
     ctx.fillStyle = mark.color;
     ctx.fillRect(mark.x * CELL_SIZE, mark.y * CELL_SIZE, size, size);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(mark.x * CELL_SIZE, mark.y * CELL_SIZE, size, size);
   }
 }
 
