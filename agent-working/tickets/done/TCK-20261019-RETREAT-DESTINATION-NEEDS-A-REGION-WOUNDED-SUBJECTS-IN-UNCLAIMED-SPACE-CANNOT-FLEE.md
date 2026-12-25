@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: combat
 authority: P1
 audience: agent
 ticket_id: TCK-20261019-RETREAT-DESTINATION-NEEDS-A-REGION-WOUNDED-SUBJECTS-IN-UNCLAIMED-SPACE-CANNOT-FLEE
-phase: open
+phase: done
 date: 2026-10-19
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 retreat_destination needs a region: wounded subjects in unclaimed space cannot flee.
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -59,10 +59,24 @@ src/engine/tactical_destinations.py:38, :80+; src/engine/tactical.py:107.
 None yet.
 
 ## Test Summary
-None yet.
+None: closed without implementation.
 
 ## Files Changed
-None yet.
+none — decision-only
 
 ## Completion Summary
-None yet.
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+PR #1373 (commit 316a69d82) picks a flight point away from the threats that may lie in any region or in none (`src/engine/tactical_destinations.py:134`). The before-number named in the acceptance criteria was never measured.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261019-RETREAT-DESTINATION-NEEDS-A-REGION-WOUNDED-SUBJECTS-IN-UNCLAIMED-SPACE-CANNOT-FLEE: close, done
+```
