@@ -18,7 +18,7 @@ FIRST_TICK = 20
 LOST_TICKS = range(25, 28)
 # Timelines both the reader and the review page (frontend/src/lib/reviewRecord) must produce: [record file, body id].
 SHARED = FIXTURES / "timelines_expected.json"
-SHARED_CASES = [("frontier_living_world_42.jsonl", 18), ("frontier_living_world_42.jsonl", 14), ("frontier_living_world_42.jsonl", 56), ("hole.jsonl", 14)]
+SHARED_CASES = [("frontier_living_world_42.jsonl", 18), ("frontier_living_world_42.jsonl", 14), ("frontier_living_world_42.jsonl", 56), ("hole.jsonl", 14), ("frontier_living_world_42_peoples.jsonl", 15)]
 
 
 def _line(row) -> str:

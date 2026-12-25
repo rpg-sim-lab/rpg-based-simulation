@@ -79,5 +79,18 @@
    "by t40 goal none",
    "by t40 gold 5 -> 255"
   ]
+ },
+ {
+  "file": "frontier_living_world_42_peoples.jsonl",
+  "body": 15,
+  "heading": "human#15, Bandit Company, level 1",
+  "lines": [
+   "t0 first recorded at (41,45), goal none",
+   "t26 heads to (40,47)",
+   "t26 mode PURSUE",
+   "t26 goal combat_engage/defeat_enemy on human#19",
+   "t36 goal none",
+   "t36 fights human#19: 1 hit(s), 15 dealt, 0 taken"
+  ]
  }
 ]
