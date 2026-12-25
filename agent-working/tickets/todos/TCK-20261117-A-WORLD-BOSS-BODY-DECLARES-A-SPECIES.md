@@ -69,3 +69,6 @@ None yet.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261117-A-MAGICAL-DEMONIC-ENTITY-BODY-DECLARES-A-SPECIES: the magical and demonic spawn writes a species id as `kind`, `magical_demonic_entity` leaves the allowlist, with tests with ENABLE_REPRODUCTION_MAGICAL_DEMONIC_PATH on.

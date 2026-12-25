@@ -1252,7 +1252,7 @@ class AuthoritativeState:
     terrain: Dict[tuple[int, int], str] = field(default_factory=dict) # Local tile truth (WALL, FOREST, etc)
     global_resources: Dict[str, float] = field(default_factory=dict)
     home_storage: Dict[int, InventoryComponent] = field(default_factory=dict) # Milestone 5
-    town_center: tuple[float, float] = (0.0, 0.0) # Milestone 7
+    town_center: Optional[tuple[float, float]] = None  # None: the world has no town
     movement_count: int = 0  # Milestone 2: Throughput truth
     maturity: int = 0
     last_calamity_tick: int = 0

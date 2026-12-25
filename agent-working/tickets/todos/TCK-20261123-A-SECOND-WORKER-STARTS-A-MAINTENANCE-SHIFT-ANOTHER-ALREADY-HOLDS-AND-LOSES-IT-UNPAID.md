@@ -95,3 +95,6 @@ The defect: shift_startable / can_pay_shift answer True for a single maintenance
 ## Files Changed
 
 ## Completion Summary
+
+## Ruling 2026-12-25
+The holder keeps the slot, a refused worker moves on, the wage goes to the holder, holds carry over. Late. (rpg-designer, shown to the owner without objection, #1093 8067514804.)

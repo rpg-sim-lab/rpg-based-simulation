@@ -6,12 +6,14 @@ A body is a body: any death leaves its meat, whatever the cause. The meat is a t
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, List, Optional
+from typing import TYPE_CHECKING, Callable, List, Optional, Tuple
 
-from src.core.models.inventory import ItemStack
+from src.core.inventory import what_fits
+from src.core.items import ItemRegistry
+from src.core.models.inventory import ItemKind, ItemStack
 from src.core.species import species_of
-from src.engine.appraisal import refuses_body
-from src.engine.behavior_consumers import get_kind_properties
+from src.engine.appraisal import kind_can_eat_item, refuses_body
+from src.engine.behavior_consumers import get_catalog, get_kind_properties
 
 if TYPE_CHECKING:
     from src.core.state import AuthoritativeState, CorpseState, EntityState
@@ -30,6 +32,18 @@ def body_meat(entity: "EntityState") -> List[ItemStack]:
     return [ItemStack(item_id=RAW_MEAT_ITEM, quantity=int(body.meat_yield))]
 
 
+def body_yield(entity: "EntityState") -> List[ItemStack]:
+    """The other stacks a dead ``entity`` leaves, by what its body is made of: the species' ``yields``, else its body model's, each in the item's quantity for
+    the body's size (none for a size the item gives nothing)."""
+    species, body = get_kind_properties(species_of(entity))
+    if body is None:
+        return []
+    catalog = get_catalog()
+    item_ids = species.yields if species.yields is not None else body.yields
+    amounts = [(item_id, int((catalog.get_item(item_id).quantity_by_size or {}).get(body.size, 0))) for item_id in item_ids]
+    return [ItemStack(item_id=item_id, quantity=quantity) for item_id, quantity in amounts if quantity > 0]
+
+
 @dataclass(frozen=True)
 class CorpseTake:
     """What a looter may take from a corpse: the stacks, and whether nothing at all is left for it (only refused stacks and no coin)."""
@@ -46,6 +60,29 @@ def corpse_take(taker: "EntityState", state: "AuthoritativeState", corpse: "Corp
     refused = dead is not None and refuses_body(taker, dead)
     items = [s for s in corpse.items if not (refused and s.item_id == RAW_MEAT_ITEM)]
     return CorpseTake(items=items, nothing=len(items) < len(corpse.items) and not items and corpse.gold <= 0)
+
+
+# The order a looter fills its bag in, after the food it may eat itself.
+_TAKE_ORDER = (ItemKind.CONSUMABLE, ItemKind.WEAPON, ItemKind.ARMOR, ItemKind.MATERIAL, ItemKind.CURRENCY, ItemKind.OTHER)
+
+
+def corpse_offer(taker: "EntityState", state: "AuthoritativeState", corpse: "CorpseState") -> Optional[List[ItemStack]]:
+    """The stacks ``taker`` takes from ``corpse`` now: what ``corpse_take`` allows, as far as its bag has room, unit by unit, food it may eat first. None when
+    there is nothing for it: the body holds nothing it may take, or nothing of it fits and there is no coin."""
+    take = corpse_take(taker, state, corpse)
+    if take.nothing:
+        return None
+    species = species_of(taker)
+
+    def rank(stack: ItemStack) -> Tuple[bool, int, str]:
+        defn = ItemRegistry.get(stack.item_id)
+        kind = defn.kind if defn is not None else ItemKind.OTHER
+        return (not kind_can_eat_item(species, stack.item_id), _TAKE_ORDER.index(kind), stack.item_id)
+
+    fitted = what_fits(taker.inventory, sorted(take.items, key=rank))
+    if take.items and not fitted and corpse.gold <= 0:
+        return None
+    return fitted
 
 
 def lootable_corpse(taker: "EntityState", state: "AuthoritativeState", mapped: "CorpseState",

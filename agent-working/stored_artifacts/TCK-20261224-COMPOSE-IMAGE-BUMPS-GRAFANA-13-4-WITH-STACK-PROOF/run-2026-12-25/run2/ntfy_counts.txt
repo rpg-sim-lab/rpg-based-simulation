@@ -1,0 +1,5 @@
+== 2026-12-25T09:25:53Z step 6 run 2, counts only
+grant lines: 1
+file shape count: 1
+diff grant vs file: no difference
+tokens on user grafana: 2 (old one plus run 1's; none added)

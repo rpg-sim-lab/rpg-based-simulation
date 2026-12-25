@@ -1,0 +1,26 @@
+== 2026-12-25T09:29:29Z alloy -> loki
+{'status_code': '204'} 114
+{'__name__': 'loki_write_sent_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy'} 855
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'batch_too_large'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'ingester_error'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'queue_is_full'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'rate_limited'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'stream_limited'} 0
+{'__name__': 'loki_write_dropped_entries_total', 'component_id': 'loki.write.loki', 'component_path': '/', 'host': 'loki:3100', 'instance': 'alloy:12345', 'job': 'alloy', 'reason': 'encoding_failed'} 0
+== 2026-12-25T09:29:29Z probe stream (level and component labels) and lines per container, last 10 min
+labelled streams 1 entries 96
+labels {'component': 'probe', 'container': 'platform-json-probe', 'detected_level': 'info', 'job': 'varlogs', 'level': 'INFO', 'service_name': 'platform-json-probe'}
+first line {"level":"INFO","component":"probe","tick":96,"message":"json probe line"}
+containers 11
+platform-ai_worker-1 15
+platform-backend-1 102
+platform-docker-socket-proxy-1 112
+platform-grafana-1 312
+platform-json-probe 96
+platform-node-exporter-1 8
+platform-ntfy-1 6
+platform-prometheus-1 32
+platform-redis-1 96
+platform-redis-exporter-1 3
+platform-tempo-1 79
+alloy health (its healthcheck reads /-/ready): healthy restarts=0

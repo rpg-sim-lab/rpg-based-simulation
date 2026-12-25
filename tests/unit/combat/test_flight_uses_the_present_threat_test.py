@@ -42,9 +42,9 @@ def test_the_goal_level_test_is_the_same_call_over_the_perceived_hostiles():
         assert present_threat_to(me, _state(me, foe)) == read_threats(me, perceived_threats(me, [foe]), clock()).is_present
 
 
-def test_a_wounded_subject_with_a_hostile_in_view_still_flees():
-    """The rule narrows only the no-present-threat case: a wounded subject beside a hostile keeps its PANIC_RETREAT (2.114 unchanged for it)."""
+def test_a_wounded_subject_with_a_hostile_in_view_still_keeps_away():
+    """The rule narrows only the no-present-threat case: a wounded subject with a hostile near still moves away from it (2.114 unchanged for it)."""
     me = _entity(1, Faction.HERO_GUILD, hp=5, pos=(20.0, 20.0))
     foe = _entity(2, Faction.MONSTER_HORDE, pos=(20.0, 22.0))
     update = TacticalDecisionSystem.evaluate_entity_intent(_state(me, foe), me)
-    assert update.task is not None and update.task.payload_set.get("reason") == "PANIC_RETREAT"
+    assert update.task is not None and update.task.payload_set.get("reason") == "KEEP_DISTANCE"

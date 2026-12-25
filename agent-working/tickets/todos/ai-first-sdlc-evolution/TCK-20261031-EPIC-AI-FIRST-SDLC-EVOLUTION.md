@@ -36,6 +36,8 @@ Dispatched by agent-working-designer from the plan (section 72 summary, section 
 - **Timing:** after the ticket view epic (TCK-20261112-EPIC-GITHUB-PROJECT-TICKET-VIEW: P3c and the backlog view).
 - **Stale input:** the repo has been an organization repo (rpg-sim-lab) since 2026-11-12. The plan's GitHub analysis assumes a personal repo, so it is redone for OD-13 and for anything deferred that reopens.
 
+**Reduced 2026-12-25 by the owner (#1093 8067514804).** The machine account group is no longer deferred but closed, so OD-2, OD-3 and OD-10 will not be carried out. Eight more children closed without being built; SEQUENCE.md lists them and what is still open.
+
 ## Scope
 Phases 0-5 and R0-R1 of the plan. Children filed now: see SEQUENCE.md.
 

@@ -73,15 +73,22 @@ def _canonical(value):
     return value
 
 
+# field name -> the exception text of the last failed serialisation, for the assert message
+_SERIALISE_ERRORS: dict = {}
+
+
 def _md5(value, unserialisable: list = None, name: str = "") -> str:
     """Content digest of one field. A value that cannot be serialised is recorded by name in ``unserialisable`` (the test fails naming it) and digested by its type."""
     try:
         if dataclasses.is_dataclass(value) and not isinstance(value, type):
             value = dataclasses.asdict(value)
         text = json.dumps(_canonical(value), sort_keys=True, default=str)
+    except TimeoutError:  # the test time limit (tests/conftest.py) is not a serialisation failure: let it end the test
+        raise
     except Exception as exc:  # noqa: BLE001 - a field that cannot be serialised is named, not silently compared by its error text
         if unserialisable is not None:
             unserialisable.append(name)
+            _SERIALISE_ERRORS[name] = repr(exc)[:300]
         text = f"UNSERIALISABLE {type(value).__name__} {exc!r}"
     return hashlib.md5(text.encode()).hexdigest()[:12]
 
@@ -171,7 +178,7 @@ def test_the_sequential_and_the_concurrent_executor_give_the_same_world(world, s
     concurrent, con_failures = snapshots(world, seed, ticks, True, f"eqlong_con_{world}_{seed}", monkeypatch)
     assert (seq_failures, con_failures) == (0, 0), "a worker FAILURE no-op happened: a worker failure is a split (contract section 4)"
     named = sorted({n for snaps in (sequential, concurrent) for _hash, digest in snaps.values() for n in digest["unserialisable"]})
-    assert named == [], f"fields the digest could not serialise (compared by their error text, not by content): {named}"
+    assert named == [], f"fields the digest could not serialise (compared by their error text, not by content): {[(n, _SERIALISE_ERRORS.get(n)) for n in named]}"
     mismatch = first_mismatch(sequential, concurrent)
     assert mismatch is None, f"{world} seed {seed}: the executors first differ at tick {mismatch[0]} ({mismatch[1]})"
 

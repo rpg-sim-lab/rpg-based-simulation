@@ -24,6 +24,9 @@ AUTHORITY_REL_PATH = Path("registries/session_authority.yaml")
 FUNCTIONS = ("designer", "planner", "implementer")
 SEAT_STATUSES = ("staffed", "unstaffed")
 LAUNCH_MODES = ("worktree", "main-checkout")  # placement.launch: where the session starts; main-checkout holds no lease
+LONG_LIVED = "long_lived"  # placement.lifetime, the default: a seat that lasts across tickets
+PER_TICKET = "per_ticket"  # placement.lifetime: a disposable role that may run as a headless worker
+LIFETIMES = (LONG_LIVED, PER_TICKET)
 
 
 class RosterError(ValueError):
@@ -66,6 +69,9 @@ class Role:
     overrides: tuple[str, ...]  # which of owns / owns_not / routes this entry overrides
     launch: str = "worktree"  # "main-checkout": read-mostly seat, launched from the main checkout, no worktree and no lease
     card_note: str = ""  # one role-level line appended to the card after the domain text (TCK-20261013-HOST-LEAD-PLANNER-U24)
+    model: str = ""  # the alias of its function in `function_models`; "" = no entry, refused by validate.py
+    lifetime: str = LONG_LIVED
+    phases: tuple[str, ...] = ()  # headless phases a `per_ticket` role may run; names from the headless limits file
 
 
 def handover_rel(role: "Role", instance_id: str | None = None) -> str:
@@ -168,7 +174,7 @@ def _require(mapping: dict[str, Any], key: str, where: str) -> Any:
     return mapping[key]
 
 
-def _parse_role(entry: Any, domains: dict[str, Domain]) -> Role:
+def _parse_role(entry: Any, domains: dict[str, Domain], models: dict[str, Any]) -> Role:
     if not isinstance(entry, dict):
         raise RosterError("roles: each entry must be a mapping")
     role_id = _require(entry, "role", "roles[]")
@@ -209,6 +215,9 @@ def _parse_role(entry: Any, domains: dict[str, Domain]) -> Role:
         overrides=overrides,
         launch=launch,
         card_note=card_note.strip(),
+        model=str(models.get(str(identity.get("function")), "") or ""),
+        lifetime=str(placement.get("lifetime", LONG_LIVED)),
+        phases=_strs(placement.get("phases"), f"{where}.phases"),
     )
 
 
@@ -232,7 +241,8 @@ def load_roster(root: Path = REPO_ROOT) -> Roster:
         )
         for s in (data.get("ownership_splits") or [])
     )
-    roles = tuple(_parse_role(e, domains) for e in (data.get("roles") or []))
+    models = _mapping(data.get("function_models"), "function_models")
+    roles = tuple(_parse_role(e, domains, models) for e in (data.get("roles") or []))
     worktrees = tuple(
         Worktree(name=n, writer=_mapping(b, f"worktree {n}").get("writer"))
         for n, b in _mapping(data.get("worktrees"), "worktrees").items()

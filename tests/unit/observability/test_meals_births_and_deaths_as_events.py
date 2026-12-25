@@ -44,7 +44,7 @@ def test_a_death_carries_the_typed_cause_the_resolver_wrote():
 
 
 def test_the_live_shaper_and_the_rollback_path_emit_the_same_payloads(monkeypatch):
-    monkeypatch.setattr("src.observability.event_shapers.occupation_of", lambda e: "villager")
+    monkeypatch.setattr("src.observability.shapers.world_dynamics.occupation_of", lambda e: "villager")
     prior = SimpleNamespace(tick=9, entities={7: _ent(7, death_record=DeathRecord(cause=DeathCause.STARVATION, tick=3))}, regions={})
     source = SpawnSource(kind=SpawnKind.BIRTH, parent_ids=(1, 2))
     update = SimpleNamespace(entities_remove=[7], entities_add=[_ent(8)], entity_spawn_sources={8: source}, entity_updates={})
@@ -114,7 +114,7 @@ def test_a_starving_run_emits_milestones_at_a_quarter_of_k_and_at_each_multiple(
 
 def test_removing_a_body_that_already_died_in_place_adds_no_second_mortality_event(monkeypatch):
     """body_died reported the death when it happened; a later entities_remove of the corpse-body must not score a demographic_mortality on top (live shaper and rollback path)."""
-    monkeypatch.setattr("src.observability.event_shapers.occupation_of", lambda e: "villager")
+    monkeypatch.setattr("src.observability.shapers.world_dynamics.occupation_of", lambda e: "villager")
     prior = SimpleNamespace(tick=9, entities={7: _ent(7, alive=False, death_record=DeathRecord(cause=DeathCause.STARVATION, tick=3)), 9: _ent(9)}, regions={})
     update = SimpleNamespace(entities_remove=[7, 9], entities_add=[], entity_spawn_sources={}, entity_updates={})
     live = [e for e in WorldDynamicsShaper().shape(prior, update, 10, ObservabilityMode.DEBUG) if e.event_type == "demographic_mortality"]

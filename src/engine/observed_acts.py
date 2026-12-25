@@ -19,18 +19,19 @@ def distance_to(a: EntityState, position: Tuple[float, float]) -> float:
     return abs(ax - position[0]) + abs(ay - position[1])
 
 
-def closed_the_distance(other: EntityState, subject: EntityState, tick: Optional[int]) -> bool:
-    """True when ``other``'s last step closed the distance to ``subject``, it stands within ``THREAT_RANGE``, and that step is RECENT: ``other`` moved within ``closing_recent_ticks`` ticks of ``tick``
+def closed_the_distance(other: EntityState, subject: EntityState, tick: Optional[int], within: float = THREAT_RANGE) -> bool:
+    """True when ``other``'s last step closed the distance to ``subject``, it stands within ``within`` (``THREAT_RANGE``), and that step is RECENT: ``other`` moved within ``closing_recent_ticks`` ticks of ``tick``
     (typed ``last_position`` and ``navigation.last_moved_tick``; what any observer sees of a body coming closer; the same bound as the CLOSING term, so a passer-by far off is not coming for the
     subject). Closing is an act only while recent: a body that closed and then stands still or sleeps stops acting (TCK-20261130-A-STILL-OR-SLEEPING-HOSTILE-ACTS-ON-A-SUBJECT-FOREVER-AFTER-ONE-CLOSING-STEP;
     divergence 2.211 as amended). ``tick`` is required (no default, so a caller cannot forget it); None, or a body that never stepped (``last_moved_tick`` None, e.g. restored from a checkpoint
-    that predates the field), reads not closing. It reads no task, target or mode of ``other``: a body's intent is not observable (PERC-02)."""
+    that predates the field), reads not closing. It reads no task, target or mode of ``other``: a body's intent is not observable (PERC-02).
+    ``within`` is for the flight hold alone, which follows a pursuer past ``THREAT_RANGE``; every other reader keeps the default."""
     moved = other.navigation.last_moved_tick
     previous = other.navigation.last_position
     if tick is None or moved is None or previous is None:
         return False
     distance_now = distance_to(subject, other.navigation.position)
-    if not (distance_now <= THREAT_RANGE and distance_now < distance_to(subject, previous)):  # the geometry first: the settings read below happens only for a body that did close
+    if not (distance_now <= within and distance_now < distance_to(subject, previous)):  # the geometry first: the settings read below happens only for a body that did close
         return False
     return 0 <= tick - moved <= closing_recent_ticks()
 

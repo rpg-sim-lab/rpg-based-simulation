@@ -106,20 +106,21 @@ is_wound = damage > (defender.max_hp * 0.25) and defender.alive
   creates a `ScarState` from a healed wound (this remains a settled, open follow-up, not
   implemented by any landed ticket).
 - Tactical consequence (`TCK-20260824-TACTICAL-WOUND-SCAR-WIRING`): `TacticalDecisionSystem`
-  (`src/engine/tactical.py`) reads the structured wound/scar penalty data — never re-deriving it —
-  as an additional, independent decision-making signal alongside the existing raw `hp_percent`/
-  `hp_ratio` checks:
-  - Cover-seeking/retreat gate (`tactical.py:483-494`): an entity whose active wounds sum to
+  reads the structured wound/scar penalty data — never re-deriving it — as an additional signal
+  alongside the raw `hp_percent`/`hp_ratio` checks. All three are ways of carrying out a strike
+  that has already won the comparison of chapter 4, "One comparison"; none of them is reached
+  otherwise:
+  - Cover-seeking gate: an entity whose active wounds sum to
     `WoundService.get_wound_stat_penalties(...)` `>= 9.0` (equivalent to a single wound at
-    `severity >= 0.6`) enters the cover-seeking/retreat branch independently of `hp_percent`.
-  - The same gate's `hp_percent` threshold (`tactical.py:483-494`) is raised by `0.01` per
-    aggregate scar-penalty point (`WoundService.get_scar_stat_penalties(...)` summed), capped at
-    `+0.10` — a scarred entity seeks cover/retreats at a durably higher HP than an otherwise
-    identical unscarred entity at the same `hp_ratio`.
-  - PROTECTOR guard-wounded-ally branch (`tactical.py:542-582`): an ally (or the group leader)
-    with combined wound+scar distress `>= 5.0` (equivalent to a single wound at `severity >= 0.4`)
-    becomes an additional guard-priority qualifier, alongside the existing `hp_ratio < 0.8`/`< 0.7`
-    checks.
+    `severity >= 0.6`) takes cover from a ranged attacker independently of `hp_percent`. A flight
+    from a ranged attacker also takes cover when there is some.
+  - The same gate's `hp_percent` threshold is raised by `0.01` per aggregate scar-penalty point
+    (`WoundService.get_scar_stat_penalties(...)` summed), capped at `+0.10` — a scarred entity
+    takes cover at a durably higher HP than an otherwise identical unscarred entity at the same
+    `hp_ratio`.
+  - PROTECTOR guard-wounded-ally branch: an ally (or the group leader) with combined wound+scar
+    distress `>= 5.0` (equivalent to a single wound at `severity >= 0.4`) becomes an additional
+    guard-priority qualifier, alongside the existing `hp_ratio < 0.8`/`< 0.7` checks.
 
 ### 5.5 Skill Selection Tie-Break (COMB-264, COMB-265; divergence 2.144)
 Only active skills are picked: a passive skill is never a blow, and a body that knows only passives attacks plainly. Among the ready, in-range, affordable active skills the entity picks the highest power. Deterministic tie-break: power, then skill id.
@@ -147,30 +148,32 @@ disengaging while adjacent to a hostile) bypass this specific check.
 **Between blows the fighter holds (CONFLICT-04).** A fighter adjacent to an engaged hostile whose
 attack is not yet legal only because its readiness is under 100 does not step: it queues the swing
 (a held `ATTACK`, reason `HOLD_BETWEEN_BLOWS`) and strikes when readiness reaches 100, so it
-provokes no opportunity attack. It leaves only by a decision (flight, panic retreat, a declared
-ability, a goal that outranks the fight), and that decision pays the opportunity attack.
-A fighter does not flee into a blow it knows will finish it. When a flight would provoke the free swing of an engaged hostile (COMB-009) and the swing the subject has felt from that hostile is at least its remaining health, the flight is not taken: the subject stands and fights that hostile under the hold between blows. It knows only what it has felt. An engaged hostile that has not yet hit it is not assumed lethal, and a flight the free swing cannot reach (an evasive retreat) is unaffected (divergence 2.202).
+provokes no opportunity attack. It leaves only by a decision (flight, keeping away, a declared
+ability, a walk that wins the comparison), and that decision pays the opportunity attack.
+A fighter does not flee into a blow it knows will finish it. When an engaged hostile's free swing (COMB-009), as the subject has felt it from that hostile, is at least its remaining health, the decision counts its chance to get away as zero: flight bids nothing and the subject may strike that hostile under the hold between blows. It knows only what it has felt. An engaged hostile that has not yet hit it is not assumed lethal, and a flight the free swing cannot reach (an evasive retreat) is unaffected (divergence 2.202, as amended by 2.295).
 A fighter does not step off an engagement into a blow it knows will finish it, whatever moves it (a flight, an engage or bracketing step, or a stored target): when the step would provoke the free swing of an engaged hostile and the swing the subject has felt from that hostile is at least its remaining health, the step is not taken and the subject stays on its tile (divergence 2.204). An evasive retreat, which the free swing cannot reach, is unaffected. (The movement phase still walks a stored target while engaged when no blow is felt-lethal; see TCK-20261109-A-COMBAT-RETREAT-PROJECT-WALKS-THE-SUBJECT-AGAINST-THE-HELD-FLIGHT-RULE.)
 
 A hit is recorded with every body that struck in it. A simultaneous group hit (several engaged hostiles take their opportunity attacks on a disengaging subject in one tick) lowers the subject's health once; `CombatComponent.last_hit_attackers` lists every attacker in attacker-list order and `last_hit_damages` the share each took, summing to `last_hit_damage`; `last_attacker_id` stays the first (primary) attacker for the death cause. Every other hit records one attacker holding the whole blow. The next damaging hit replaces the set, so only the latest hit is remembered. The swing the subject has felt (the two rules above) is the sum of the shares of the last hit's attackers that are engaged with it and alive now, no longer the whole blow credited to the first attacker (divergence 2.148, amends 2.204).
 
-A fighter answers what hits it before it follows the group. Among hostiles in reach, a hostile that hit the fighter within `ATTACKED_RECENTLY_WINDOW_TICKS` (10, D-13 in `docs/plans/deferred_tuning_decisions_register.md`) ranks ahead of the group's shared target; adjacency still comes first, and between hostiles of the same standing the rest of the order is unchanged (group focus by trust, the current target, capability, lower health, nearer, lower id). A hostile that targets the fighter but has not hit it does not count (divergence 2.149).
-A strategic retreat (the brain choosing COMBAT_RETREAT) is not yet such a decision: it stays a stored target and takes no step,
-so a fighter leaves a fight to retreat only by a tactical decision (panic retreat, safety retreat) until the retreat-flight
-step after M1 (divergence 2.139).
+**Flight or strike.** Which one a body does is decided by their bids in the one comparison (ch04, "One comparison"): an equal or weaker body with a way out flees, a cornered one strikes an attacker in reach, a rested stronger one strikes (divergence 2.295). The recorded combat posture takes no part.
+
+**No strike on sight.** A strike answering danger is aimed at a body that is engaged or closing, or at a near one only if the subject chose to fight it (divergence 2.298). A body that hit the fighter within the engagement hold (21 ticks) and is still in reach is engaged, so it is answered before the group's shared target. Between bodies of the same standing the order is: in swing reach now, the chosen target, the stronger strike weight, the body already held; then the older target order (adjacent, hit the fighter within 10 ticks, a known attacker of an ally, the group's target by trust, lower health, nearer, lower id) (divergence 2.149, as amended). A hostile that targets the fighter but has not hit it has no standing from that.
+
+**Permission ends with the engagement.** A recent hit between two bodies permits an attack between them, whatever their factions, for the engagement hold (21 ticks), so permission and engagement end together after a blow: a pair that traded blows may go on striking until 21 ticks after the last hit. The 10-tick window (`ATTACKED_RECENTLY_WINDOW_TICKS`, D-13 in the deferred tuning decisions register) no longer bounds permission. It still orders equal targets, and still dates a hit where a body is judged to be coming for another or is located by the pain it caused.
+
+A strategic retreat (the brain choosing COMBAT_RETREAT) takes no step of its own while there is danger: its step is the flight that wins the comparison, and the retreat goal bids what that flight bids.
 The same holds for every walk, not only the fighter's own: an entity with an engaged, perceived, hostile entity orthogonally
 adjacent takes no step from a stored navigation target (an idle walk toward an objective, a held move); it steps only on a target
 a decision sets that tick (`MovementCandidateSelector.movement_target`).
 A hostile it is not engaged with, coming within its attack reach (adjacent, for a melee body; divergence 2.270), prompts a fresh decision within two ticks (owner decision 32, "notice and decide"): the scheduler wakes the
-subject's brain ahead of its cadence and the decision follows its own combat-engagement verdict toward that hostile (ignore keeps walking, avoid steps away, watch stands and observes as a typed wait, anything else as the
-tactical pass has always chosen).
+subject's brain ahead of its cadence, and that decision is the one comparison, with no separate answer by posture.
 
 **Who gets a verdict (2.269).** The engagement phase appraises one body per actor per tick, judged by the test tactical targeting uses
 (`engine/hostility.relation`, decision 47). In order: the nearest attack target (faction-hostile or prey) gets a posture; with none, a wild pair
 with a recent hit does; with neither, the nearest wary-of or threatening body updates the actor's combat-risk belief and opponent memory and gets
 no posture. Legality is wider: it also permits a strike after a recent hit for any pair, and lets prey strike its hunter. The recent-hit wild
 fallback has no perception check: a wild body that hit the actor, or that the wild actor hit, gets the posture even when the actor does not
-perceive it. When there is no attack target, a posture and posture target stored from an earlier tick are cleared.
+perceive it. When there is no attack target, a posture and posture target stored from an earlier tick are cleared. The posture is recorded; it neither refuses an attack nor drives a step (divergence 2.296).
 
 *   **Consumption**: A successful attack resets readiness by **-100.0** (a full reset). Movement
     does **not** cost readiness (`TCK-20260809-COMBAT-PACING-READINESS-MOVEMENT-DECOUPLE`) — it
@@ -217,7 +220,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     `RelationProjectionService.project_relation()`, whose species-hostility escalation step
     (`src/content_semantics/relation.py`, real content: `data/content/social/species_relations.yaml`)
     can upgrade a projected label toward `enemy`/`threat` using `axes.hostility` for the
-    attacker/target species pair, but only ever *upgrades* — it is gated off entirely whenever
+    attacker/target species pair, but only ever *upgrades* the label the pair would have without it,
+    the alignment fallback included (an enemy stays an enemy) — it is gated off entirely whenever
     `source_faction_id == target_faction_id`, so a species entry can never make a same-faction
     attack legal, and it is fail-closed on a fixed label ladder
     (`neutral`/`threat`/`intruder`/`enemy`), so an off-ladder perspective-declared label such as
@@ -270,8 +274,12 @@ perceive it. When there is no attack target, a posture and posture target stored
     held move then ends by the completion rule. A target that only passes by is stepped after. The movement phase settles two moves of one tick: it reads the
     target's held move as the engine, and the body learns nothing from it. Second, *wait out a claim*: when the step is refused because another mover claimed the tile this tick, and that
     tile is orthogonally beside the target (so it touches both bodies), the body waits instead of sidestepping. The wait counts in `wait_count`, and from
-    wait count 2 the ladder runs unchanged. A blocked body reroutes from its second wait on, and a closing body waits out a same-tick claim
+    wait count 2 the ladder runs unchanged. A body that may not step (frozen, stunned, or short of the readiness one step costs) does not step by any rung or by a position swap, is not struck for stepping, and its `wait_count` does not grow. A blocked body reroutes, onto a tile it could legally step to, from its second wait on, and a closing body waits out a same-tick claim
     only below that count.
+*   **A Closing Body Steps Round Toward Its Target** (COMB-012; `MovementSystem._find_sidestep`): the sidestep takes the neighbor with the fewest hostiles beside it,
+    then the one nearest the destination. In a move that closes on a body (pursuit, intercept, bracketing) that body is not counted: a tile beside it is where the
+    move is going. It is counted when it stands on the refused step itself. Every other hostile is still counted. Before, a chaser whose step was blocked beside its target stepped back and forth without reaching it
+    (`TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY`).
 *   **An Action Task Does Not Walk**: movement runs on `navigation.target`, whatever the task kind, so an entity that holds an
     action task (`ENTITY_ACT` with a payload: ATTACK, SKILL, INTERACT, HOLD) must not keep walking on a target an earlier
     decision left behind. The ATTACK and SKILL emissions clear the navigation target (`tactical.py`); an entity holding an action
@@ -287,25 +295,17 @@ perceive it. When there is no attack target, a posture and posture target stored
     SKILL emission, a kill, a collapse) is not walked on that tick either: the movement phase reads the tick-start entity, which
     still carries the target the update is removing, so `movement_target` returns no target for such an update
     (`TCK-20261111-A-HOLD-MODE-MOVE-STILL-TAKES-A-STEP`). The movement mode HOLD means "takes no step of its own until a decision
-    moves it": the typed waits (WATCH_HOSTILE, AVOID_NO_ROUTE, HOLD_CHOKEPOINT) clear the stored target in the update that sets
+    moves it": the typed waits (AWAIT_QUARRY, HOLD_CHOKEPOINT) clear the stored target in the update that sets
     HOLD; HOLD ends at the subject's next decision that sets a walk (reset to WANDER) and, for a collapse, when its sleep ends; a
     reset never ends a HOLD while an action task is live (`hold_mode.hold_reset_kwargs`; the limit is stated in
     `docs/engine/contracts/tactical_contract.md`, chokepoint hold).
-*   **Withheld-Action Task Reset**: The action router (`ActionRouter.execute_action`,
-    `src/engine/domain/action_router.py`) reports `ReasonCode.ACTION_WITHHELD_BY_POSTURE` when its
-    combat-posture gate withholds an `ATTACK`/`SKILL` (the attacker's recorded
-    `last_combat_posture` toward that exact target is not `engage`/`probe`/`skirmish`/
-    `vengeance_engage`; an absent posture, or one recorded for another target, never withholds),
-    and `ReasonCode.UNSUPPORTED_ACTION` for an action no handler recognises. Both are
-    unrecoverable for the task that carried them, so `ActionRoutingPhase.route()` clears the
-    task to idle exactly as it does for `TARGET_INCAPACITATED`, whatever the action kind, and the
-    brain re-decides at its next cadence. Previously the gate returned a bare no-op with no
-    failure: the task was annotated `outcome: SUCCESS`, kept, and re-dispatched every tick until
-    the target died (one entity held ~851 ticks, `frontier_living_world`, seed 42). The task
-    annotation also no longer carries the previous tick's `reason`: a `reason` that sits beside an
-    `outcome` is an earlier annotation and is dropped before the new one is written
-    (`TCK-20261005-SILENT-NO-OP-RETURNS-IN-ACTIONROUTER-HOLD-THE-TASK-AND-ANNOTATE-FALSE-SUCCESS`).
-    The gate's policy is unchanged; only its return shape and the resulting annotation.
+*   **Withheld-Action Task Reset**: The action router (`ActionRouter.execute_action`) reports `ReasonCode.ACTION_NOT_THE_HELD_INTENT` when the
+    attacker's held intent does not permit an `ATTACK`/`SKILL` (the held action permits no attack, or the target is not one it is about; no held intent
+    forbids nothing), and `ReasonCode.UNSUPPORTED_ACTION` for an action no handler recognises. Both are unrecoverable for the task that carried them, so
+    the task is cleared to idle exactly as for `TARGET_INCAPACITATED`, whatever the action kind, and the brain re-decides. The task annotation does not
+    carry the previous tick's `reason`: a `reason` that sits beside an `outcome` is an earlier annotation and is dropped before the new one is written
+    (`TCK-20261005-SILENT-NO-OP-RETURNS-IN-ACTIONROUTER-HOLD-THE-TASK-AND-ANNOTATE-FALSE-SUCCESS`). The recorded combat posture is not a gate
+    (divergence 2.296).
 
 ## 8. Terrain Movement Cost (D72, divergence 2.124; time, D75, divergence 2.126)
 Each terrain declares its own movement cost in content: `move_cost_multiplier` on its entry in

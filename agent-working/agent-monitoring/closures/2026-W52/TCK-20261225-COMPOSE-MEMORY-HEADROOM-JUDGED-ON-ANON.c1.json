@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "e5ba1823ee29baf9bee12a31e16d0d753d82d4c0",
+  "close_ts": "2026-12-25T13:46:44Z",
+  "closure_id": "TCK-20261225-COMPOSE-MEMORY-HEADROOM-JUDGED-ON-ANON#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-COMPOSE-MEMORY-HEADROOM-JUDGED-ON-ANON",
+    "claude-TCK-20261225-COMPOSE-MEMORY-HEADROOM-JUDGED-ON-ANON-1798206402037"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "1f60508a-79a3-4971-8d04-f32f5f3124cb": "platform-implementer"
+  },
+  "session_ids": [
+    "1f60508a-79a3-4971-8d04-f32f5f3124cb"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-COMPOSE-MEMORY-HEADROOM-JUDGED-ON-ANON",
+  "tier": "hotfix",
+  "writer": "hand"
+}

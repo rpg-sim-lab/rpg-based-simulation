@@ -1,0 +1,13 @@
+platform-json-probe 576KiB / 32MiB 1.76% 0.07%
+platform-grafana-1 614.2MiB / 1GiB 59.98% 2.50%
+platform-prometheus-1 114.5MiB / 512MiB 22.37% 1.98%
+platform-alloy-1 162.3MiB / 384MiB 42.27% 0.35%
+platform-ai_worker-1 37.81MiB / 512MiB 7.38% 0.19%
+platform-backend-1 172.6MiB / 1GiB 16.85% 8.89%
+platform-docker-socket-proxy-1 18.91MiB / 64MiB 29.55% 0.01%
+platform-redis-1 9.031MiB / 256MiB 3.53% 0.21%
+platform-loki-1 89.97MiB / 512MiB 17.57% 0.69%
+platform-node-exporter-1 10.84MiB / 32MiB 33.86% 0.00%
+platform-tempo-1 51.33MiB / 512MiB 10.03% 0.29%
+platform-redis-exporter-1 13.18MiB / 32MiB 41.20% 0.00%
+platform-ntfy-1 33.5MiB / 96MiB 34.89% 0.12%

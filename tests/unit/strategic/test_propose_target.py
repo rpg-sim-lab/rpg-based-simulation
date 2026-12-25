@@ -20,7 +20,6 @@ from src.strategy.destination_suppression import (
     ObjectiveDestinationSuppressed,
     destination_open,
     propose_target,
-    regroup_to_town_update,
 )
 
 ANCHOR = (9, 5)
@@ -118,17 +117,6 @@ def test_a_move_to_intent_at_a_suppressed_position_is_the_typed_idle_and_sets_no
     assert isinstance(out, ObjectiveDestinationSuppressed) and out.navigation is None
     ok = ActionIntentAdapter.execute(e, ActionIntent(kind="MOVE_TO", actor_id=1, payload={"position": (30.0, 5.0)}, reason="investigate"), current_tick=10)[1]
     assert ok.navigation.target_set == (30.0, 5.0)
-
-
-# --- the town regroup builder ----------------------------------------------------------------------------------------------------------------------
-def test_the_regroup_builder_matches_both_forms_the_fused_pass_wrote_by_hand():
-    from src.core.movement_modes import MovementMode
-    town = (3.0, 4.0)
-    fresh = regroup_to_town_update(1, None, town, TargetPurpose("none", "WANDER"))
-    assert fresh.entity_id == 1 and fresh.navigation.target_set == town and fresh.navigation.movement_mode_set == MovementMode.REGROUP and fresh.interaction.reset is True
-    staged = EntityUpdate(entity_id=1, navigation=NavigationUpdate(path_set=[(1.0, 1.0)]))
-    built = regroup_to_town_update(1, staged, town, TargetPurpose("none", "WANDER"))
-    assert built.navigation.path_set == [(1.0, 1.0)] and built.navigation.target_set == town and built.interaction.reset is True
 
 
 # --- D4: the blocker fingerprint is the pre-F2 string (the give-up counter on a blocker is gone) ------------------------------------------------------

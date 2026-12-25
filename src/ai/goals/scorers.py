@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import contextlib
 from typing import Any, Optional, Tuple
 
 from src.ai.goals.base import GoalScore, GoalScorer, NeedAccess, OpeningStepKind
 from src.ai.goals.opening_steps import NO_SEARCHABLE_FOOD, SEARCHED_OUT, TOO_DARK, opening_steps
-from src.ai.goals.present_threat import acting_threat_to, present_threat_to
+from src.ai.goals.present_threat import (
+    acting_threat_to,
+    nearest_worth_engaging,
+    present_threat_to,
+    still_worth_engaging,
+)
 from src.ai.goals.told_area import material_destination
 from src.ai.goals.ways import inn_in_reach
 from src.content.guild_affinity import guild_settings
@@ -14,21 +20,25 @@ from src.content_semantics.relation import RelationContext
 from src.core.combat_constants import ENTITY_TARGET_PERCEPTION_RADIUS
 from src.core.items import food_hunger_recovery
 from src.core.state import AuthoritativeState, EntityState
-from src.core.strategic import REST_HERE_TARGET_ID, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
+from src.core.strategic import REST_HERE_TARGET_ID, BlockerState, GoalKind, ObjectiveKind, ProjectStatus, has_project_capacity
 from src.engine.appraisal import can_eat_item
 from src.engine.biological_needs import need_rates
 from src.core.danger_report_objective import report_target_id
 from src.engine.danger_reports import reported_dangers
-from src.engine.hostility import is_engaged
-from src.engine.known_places import CLASS_NODE, known_place, known_place_of
+from src.engine.decision.danger_reading import DangerReading, read_danger
+from src.engine.decision.decide import flee_bid
+from src.engine.decision.motive import engage_motive
+from src.engine.hostility import Relation, is_engaged, relation
+from src.engine.known_places import CLASS_NODE, is_settlement, known_place, known_place_of
 from src.engine.need_pull import (
     hunger_pull,
-    retreat_pull,
     sleep_pull,
     step_travel_tiles,
 )
+from src.engine.serves import held_against, keeps_coin, serves
 from src.engine.service_admission import admits, admits_at
 from src.engine.sleep_debt import SLEEP_DEBT, is_asleep
+from src.engine.spatial_query import SpatialQueryService
 from src.engine.starvation import STARVING_LINE
 from src.engine.way_in_range import way_in_range
 
@@ -189,6 +199,16 @@ class SocialScorer(GoalScorer):
         # Placeholder for social interaction utility
         return GoalScore(kind=GoalKind.SOCIAL, utility=10.0)
 
+def _uses_town(entity: EntityState, state: AuthoritativeState, town: Tuple[float, float]) -> bool:
+    """True when the town at `town` has services for this body: it keeps coin or its home lies in a settlement, and the town is not held against it."""
+    if not keeps_coin(entity):
+        home = entity.navigation.home_position
+        region = None if home is None else SpatialQueryService.get_region_at(state, home)
+        if region is None or not is_settlement(region, perception_settings()):
+            return False
+    return not held_against(state, entity, town)
+
+
 class TownScorer(GoalScorer):
     """Scores the need to return to town for services."""
     def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
@@ -207,44 +227,50 @@ class TownScorer(GoalScorer):
         if hp_ratio < 0.5:
             utility += (1.0 - hp_ratio) * 60.0
             
+        if state.town_center is None:
+            return GoalScore(kind=GoalKind.TOWN_RETURN, utility=0.0)
+        if not _uses_town(entity, state, state.town_center):
+            return GoalScore(kind=GoalKind.TOWN_RETURN, utility=0.0)
         # Target is town center
         return GoalScore(kind=GoalKind.TOWN_RETURN, utility=utility, target_id="town_center", target_pos=state.town_center)
 
 
 class CombatEngageScorer(GoalScorer):
-    def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
+    danger_reader = staticmethod(read_danger)
+
+    def score(self, entity: EntityState, state: AuthoritativeState, reading: Optional[DangerReading] = None) -> GoalScore:
         from src.engine.perceived_neighbours import perceived_neighbours
 
         # The objective this scorer creates ends when its target leaves this same radius
         # (entity_target_outcome), so both read one named constant.
         neighbors = perceived_neighbours(entity, state, ENTITY_TARGET_PERCEPTION_RADIUS)
-        # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
-        # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
-        # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
-        # The pair's REAL engagement, as tactics reads it: a contextual enemy is one in a fight or within 5 tiles,
-        # so nobody walks over to start a fight with it (divergence 2.293). Noticing danger stays wide on purpose.
-        ex, ey = entity.navigation.position
-        hostiles = [
-            n for n in neighbors
-            if n.combat.alive and are_entities_hostile(entity, n, RelationContext(
-                distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
-                combat_engaged=is_engaged(entity, n, state.tick)))
-        ]
+        hostiles = _bodies_it_may_fight(entity, state, neighbors)
         
         base = _engage_base(entity)
-        return _seen_or_reported(entity, state, base, _seen_engage(entity, base, hostiles))
+        worth = nearest_worth_engaging(entity, hostiles, state, reading)
+        return _seen_or_reported(entity, state, _seen_engage(entity, base, [] if worth is None else [worth]), neighbors, reading)
+
+
+def _bodies_it_may_fight(entity: EntityState, state: AuthoritativeState, neighbors: list) -> list:
+    """The living perceived bodies the engage goal weighs: the catalog hostiles, and a body ``relation`` calls SIDE_ATTACKER (it attacked the
+    subject's own side and the subject can overcome it; the one reading tactics fights on)."""
+    # Catalog hostility with the real distance, not the raw 4-value Faction enum (which collapses content
+    # factions): the tactical layer decides whether to engage with the same test, so a target chosen here
+    # on the enum alone is never attackable there (TCK-20261002-GOAL-WINNER-CONSUMPTION-...).
+    # The pair's REAL engagement, as tactics reads it: a contextual enemy is one in a fight or within 5 tiles,
+    # so nobody walks over to start a fight with it (divergence 2.293). Noticing danger stays wide on purpose.
+    ex, ey = entity.navigation.position
+    return [
+        n for n in neighbors
+        if n.combat.alive and (are_entities_hostile(entity, n, RelationContext(
+            distance=abs(n.navigation.position[0] - ex) + abs(n.navigation.position[1] - ey),
+            combat_engaged=is_engaged(entity, n, state.tick))) or relation(entity, n, state=state) is Relation.SIDE_ATTACKER)
+    ]
 
 
 def _engage_base(entity: EntityState) -> float:
-    """The engage score of a hostile the subject sees: its bravery and stamina."""
-    utility = 40.0
-    utility += entity.identity.personality.bravery * 40.0
-
-    # Stamina contribution
-    if hasattr(entity, "stamina") and entity.stamina.max_stamina > 0:
-        utility += (entity.stamina.current / entity.stamina.max_stamina) * 20.0
-
-    return max(0.0, utility)
+    """The engage score of a hostile the subject sees: the motive a chosen fight bids, so one data row moves both."""
+    return engage_motive(entity)
 
 
 def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
@@ -266,9 +292,15 @@ def _seen_engage(entity: EntityState, base: float, hostiles: list) -> GoalScore:
     )
 
 
-def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: float, seen: GoalScore) -> GoalScore:
-    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it."""
-    answers = reported_dangers(entity, state)
+def _seen_or_reported(
+    entity: EntityState, state: AuthoritativeState, seen: GoalScore, neighbors: list, reading: Optional[DangerReading]
+) -> GoalScore:
+    """The higher of the seen candidate and the best reported one; a tie goes to the seen target. A reported score is the seen base times a factor in [0, 1], so it never exceeds it.
+    A reported source that is now in view must be worth engaging, like a seen one."""
+    base = _engage_base(entity)
+    in_view = {n.id: n for n in neighbors}
+    answers = [a for a in reported_dangers(entity, state)
+               if a.report.source_id not in in_view or still_worth_engaging(entity, in_view[a.report.source_id], state, reading)]
     if not answers:
         return seen
     best = max(answers, key=lambda a: (a.factor, a.report.last_tick, -a.report.affected_id))
@@ -284,42 +316,13 @@ def _seen_or_reported(entity: EntityState, state: AuthoritativeState, base: floa
 
 
 class CombatRetreatScorer(GoalScorer):
-    def score(self, entity: EntityState, state: AuthoritativeState) -> GoalScore:
-        from src.engine.cognition import AppraisalSystem
-        from src.engine.domain_logic import SimulationDomainLogic
-        from src.engine.perceived_neighbours import perceived_neighbours
+    danger_reader = staticmethod(read_danger)
 
-        neighbors = perceived_neighbours(entity, state, 10.0)
-        region_trauma = SimulationDomainLogic.get_region_trauma(state, entity.navigation.position)
-        
-        emotion = AppraisalSystem.evaluate_emotional_state(
-            entity,
-            neighbors,
-            region_trauma=region_trauma,
-            social_context=entity.social
-        )
-        
-        hp_ratio = entity.combat.hp / max(1, entity.combat.max_hp)
-        if hp_ratio >= 0.5 and not emotion.is_fleeing:
+    def score(self, entity: EntityState, state: AuthoritativeState, reading: Optional[DangerReading] = None) -> GoalScore:
+        bid = flee_bid(entity, state, read_danger(entity, state) if reading is None else reading)  # the brain's own winning flight bid: the goal layer compares and adds nothing
+        if bid <= 0 or state.town_center is None:  # no town to retreat to; the tactical flight keeps its own destination (divergence 2.66)
             return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=0.0)
-        if not present_threat_to(entity, state):  # a retreat begins on the test it ends on (divergence 2.156, amends 2.76): low hp, dread or is_fleeing alone adopt nothing, the hurt subject re-decides to RECOVER
-            return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=0.0)
-            
-        utility = (1.0 - hp_ratio) * 100.0
-        utility += emotion.panic_level * 50.0
-        utility -= entity.identity.personality.bravery * 30.0
-        
-        utility = max(0.0, utility)
-        base = utility
-        if acting_threat_to(entity, state):  # SURV-07 on the one scale (memo row 88): the wound escalates like a need, but only against a hostile that ACTS on the subject
-            utility = retreat_pull(utility, hp_ratio)
-        return GoalScore(
-            kind=GoalKind.COMBAT_RETREAT,
-            utility=utility,
-            escalation=utility - base,
-            target_id="town_center",
-            target_pos=state.town_center
-        )
+        return GoalScore(kind=GoalKind.COMBAT_RETREAT, utility=bid, target_id="town_center", target_pos=state.town_center)
 
 
 class RecoverScorer(GoalScorer):
@@ -339,9 +342,24 @@ class RecoverScorer(GoalScorer):
         best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
         if best_bldg and _bed_is_a_way(entity, state, best_bldg):
             return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=str(best_bldg.id), target_pos=best_bldg.position)
+        if present_threat_to(entity, state):  # nobody lies down to rest beside a threat: with no usable bed there is nothing to recover by
+            return GoalScore(kind=GoalKind.RECOVER, utility=0.0)
 
         here = (float(entity.navigation.position[0]), float(entity.navigation.position[1]))
         return GoalScore(kind=GoalKind.RECOVER, utility=utility, target_id=REST_HERE_TARGET_ID, target_pos=here)
+
+
+def _blocker_place(state: AuthoritativeState, entity: EntityState, blocker: BlockerState) -> Optional[Tuple[float, float]]:
+    """The place the blocker itself names (an access blocker's coordinates, a material's known source), else None."""
+    if blocker.kind == "access":
+        import ast
+        with contextlib.suppress(ValueError, SyntaxError, TypeError):
+            coords = ast.literal_eval(blocker.subject)
+            if isinstance(coords, tuple) and len(coords) == 2:
+                return (float(coords[0]), float(coords[1]))
+    if blocker.kind == "material":
+        return material_destination(state, entity, blocker.subject)
+    return None
 
 
 class ResolveBlockerScorer(GoalScorer):
@@ -358,31 +376,16 @@ class ResolveBlockerScorer(GoalScorer):
         if not active_blockers:
             return GoalScore(kind=GoalKind.RESOLVE_BLOCKER, utility=0.0)
             
-        blocker = active_blockers[0]
-        target_pos = None
-        target_id = str(blocker.id)
-        
-        if blocker.kind == "access":
-            import ast
-            try:
-                coords = ast.literal_eval(blocker.subject)
-                if isinstance(coords, tuple) and len(coords) == 2:
-                    target_pos = (float(coords[0]), float(coords[1]))
-            except:
-                pass
-                
-        if blocker.kind == "material":
-            target_pos = material_destination(state, entity, blocker.subject)
-                    
-        if target_pos is None:
-            target_pos = state.town_center
-
-        return GoalScore(
-            kind=GoalKind.RESOLVE_BLOCKER,
-            utility=80.0,
-            target_id=target_id,
-            target_pos=target_pos
-        )
+        for blocker in active_blockers:
+            target_pos = _blocker_place(state, entity, blocker) or state.town_center
+            if target_pos is not None:
+                return GoalScore(
+                    kind=GoalKind.RESOLVE_BLOCKER,
+                    utility=80.0,
+                    target_id=str(blocker.id),
+                    target_pos=target_pos
+                )
+        return GoalScore(kind=GoalKind.RESOLVE_BLOCKER, utility=0.0)
 
 
 class GuildNeedScorer(GoalScorer):
@@ -400,6 +403,9 @@ class GuildNeedScorer(GoalScorer):
     correctly resolved by TacticalDecisionSystem._resolve_target_position() without any change
     to that shared function (unlike TownScorer's own broken "town_center" string convention,
     left untouched — a separate, disclosed, deferred bug).
+
+    Only a hall that serves the body counts (src/engine/serves.py): a body that keeps no coin, or one the hall's holder is hostile to,
+    is not drawn to it, and a nearer hostile hall is passed over for a serving one.
 
     Utility signal mirrors GuildAction.visit()'s own existing precondition: spare project
     capacity. Moderate, non-urgent magnitude — Tier 4 (Economic) per
@@ -419,7 +425,8 @@ class GuildNeedScorer(GoalScorer):
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 
         from src.engine.spatial_query import SpatialQueryService
-        best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall")
+        best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "town_hall",
+                                                        accept=lambda hall: hall.functional and serves(state, entity, hall))
         if not best_bldg:
             return GoalScore(kind=GoalKind.GUILD, utility=0.0)
 

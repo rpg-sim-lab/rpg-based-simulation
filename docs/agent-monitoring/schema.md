@@ -31,15 +31,9 @@ row added while it was being built leaves it stale.
 Run `make agent-monitoring-index` to (re)build it. `query.py` and `validate.py` **hard-require**
 the index to exist (exiting with an actionable "run `make agent-monitoring-index` first" error if
 it's missing) — a deliberate choice, since neither is meant to run without its data source.
-`generate_retro.py` is the one exception: it builds the index on demand if missing **or stale**
-(all 3 sources — `runs`/`events`/`tools` — are compared uniformly against the newest mtime across
-their respective `agent-working/agent-monitoring/data/*/<source>.jsonl` week files, via `max()` — never the
-data-dir root's own mtime, since a directory's mtime does not reliably update when an existing
-file inside it is appended to. Any of these being newer than the index —
-`TCK-20260811-AGENT-MONITORING-INDEX-SILENT-STALENESS`, since a present-but-outdated index was
-previously read silently forever, under-reporting retro numbers with no warning), and falls back
-to reading the raw JSONL directly if that on-demand build itself fails, so the weekly retro report
-never becomes hard-blocked on the index's presence. `events`/`tools` tables use non-unique
+`generate_retro.py` does not use the index: it reads the runs, events and tools shards directly, builds nothing and reads
+nothing of it, because the index is mostly the `tools` table and building it cost 239 MB per worktree to read two small
+tables. `events`/`tools` tables use non-unique
 `(run_id, seq)` indexes, not a `UNIQUE` constraint — historical pause/resume seq-collision
 duplicates (see the Known Limitations section below) exist in the live corpus and would crash a
 naive unique-key rebuild. `tools.jsonl` rows missing a `tool` field (a handful of confirmed
@@ -581,7 +575,7 @@ retrieval-event/shadow-reviewer-event precedents elsewhere in this file, which b
 already-emitted production event.
 
 Written from `.claude/workflows/implement-ticket.js`'s Scope phase, immediately after
-`const tid = ticketInfo.ticket_id` (line ~213), by a dedicated `bash()` call into
+`const tid = ticketInfo.ticket_id`, by a dedicated `bash()` call into
 `tools/agent-monitoring/ticket_claim_detection.py::check_and_log()`. The check enumerates every
 other session's `.claude/current_run.*` sidecar file (reusing `post_tool_hook.py`'s own
 `Path(".claude").glob("current_run.*")` enumeration pattern, not its function — this module never
@@ -1021,8 +1015,8 @@ Full evidence: `agent-working/stored_artifacts/TCK-20260904-MONITORING-TEMPORAL-
 
 ### Duplicate content block in `2026-W36/tools.jsonl` (squash-merge artifact)
 
-`agent-working/agent-monitoring/data/2026-W36/tools.jsonl` physical lines 22830–22908 (79 lines) are
-byte-for-byte identical, at a fixed +409 line offset, to lines 23239–23317 — confirmed down to
+`agent-working/agent-monitoring/data/2026-W36/tools.jsonl` holds a block of 76 physical rows that is
+byte-for-byte identical, at a fixed +409 row offset, to a second block — confirmed down to
 the microsecond `ts` field on a sampled pair, ruling out coincidental repeats
 (`TCK-20260906-WORKING-LOG-MERGE-UNION-DUPLICATION-GAP`). Root cause: the same defect class as
 that ticket's ~1586-row `agent-working/tickets/working_log.csv` duplication — GitHub squash-merge (this repo's

@@ -26,10 +26,9 @@ REPO = Path(__file__).resolve().parents[3]
 VALUE_GUARDS = {"propose_target", "retreat_destination", "_open_or_none"}
 TEST_GUARDS = {"propose_target": 1, "destination_open": 1, "destination_suppressed": 1, "suppressed_move_to": 2}  # name -> index of the checked expression
 BUILDERS = {  # builder function -> index of the target argument at its call sites
-    "regroup_to_town_update": 2, "stalemate_break_update": 2, "_retreat": 1, "_walk_to": 1,
+    "stalemate_break_update": 2, "_retreat": 1, "_walk_to": 1,
 }
 BUILDER_DEFS = {
-    ("src/strategy/destination_suppression.py", "regroup_to_town_update"),
     ("src/engine/tactical_hold.py", "stalemate_break_update"),
     ("src/engine/tactical_avoid.py", "_retreat"),
     ("src/engine/tactical_objective.py", "_walk_to"),

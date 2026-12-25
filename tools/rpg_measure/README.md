@@ -70,6 +70,16 @@ The shared gate (`lib/busy_gate.sh`) finds a heavy job by `pgrep -af "python.*(<
 (`_spy`, `_probe`, `pytest`, ...) and a project path therefore reads as a heavy job, blocks every other lane's gate and its own (a deadlock). Never self-queue behind the gate, and never put the kit
 words on a launcher's command line: put the command in a script file and run that file, as the runners do. Run a heavy job only on the planner's explicit HOST FREE.
 
+## One-off kits and shared tooling
+
+A one-off measurement kit never enters main. It lives on a never-merged `evidence/<ticket-scope>-kit` branch, and the PR body and S9 records cite that branch's commit sha and SUMS. A PR carries only the fix and its regression tests (owner, #715 7207747219).
+
+Shared tooling stays on main: `paired.py`, `arm_child.py`, `env_digest.py`, `stats.py`, `kit_preflight.py`, `replay_digest_*`, `subject_trace_*`, and `person_attack_*` (shared by use: the subject trace and replay digest kits load it).
+
+### Retired kits
+
+These four kits and their tests landed on main before the rule and are removed: `service_refusal_and_need_switch_count` and `inn_refusal_blocker_ownjob` (#1015), and `need_project_cleared_trace` and `escalated_need_switch_ownjob` (#1016). Commit `bd0e3ff5fa181f90c2e87192822b616891759642` on main holds them; get a file back with `git show bd0e3ff5fa181f90c2e87192822b616891759642:<path>`.
+
 ## Old names (renamed by owner direction #715 7181423761; no logic change)
 
 The measurement kits and their tests were renamed so a file name says what it measures. The #715 records, the designers' reads and the kit directories under `/mnt/data2/rpg-measure` (sha-pinned evidence, not renamed) use the OLD names.
@@ -124,3 +134,21 @@ Writes two files into `--out`: `cognition_metrics.json` (every number) and `cogn
 ## Cause record reader (TCK-20261220-A-RUN-RECORDS-WHY-EACH-BODY-DIED-ATE-OR-STARVED-SO-KITS-STOP-WRITING-PROBES)
 
 `cause_record_reader.py` answers the usual behaviour-kit questions from one run's cause record (trail of a body, deaths by cause and killer, meals by source, refusals, bodies at the starving line with the food then known, need-harm, compare two runs); standard library only, and it refuses a record with no footer or with lost rows. Rows, switch and limits: `docs/observability/cause_record.md`. Tests: `tests/tools/test_cause_record_reader.py`.
+
+## Review record reader: one body's timeline from a run's review record
+
+`review_record_reader.py` reads a `review_record.jsonl` (docs/observability/review_record.md) with the standard library only.
+
+    python3 tools/rpg_measure/review_record_reader.py itinerary FILE --entity ID [--from T] [--to T]
+    python3 tools/rpg_measure/review_record_reader.py route FILE --entity ID [--format jsonl|csv]
+    python3 tools/rpg_measure/review_record_reader.py world FILE [--every N]
+
+Exit code: 0 whole record; 3 not whole (a gap, not closed, size cap, a counted loss), with what was read printed; 1 unreadable; 2 wrong command line.
+
+What the reader derives, because the record does not carry it:
+
+- **Arrival**: the position equals the target. A target that changes or clears first gives no arrival line. Lodging is its own line.
+- **Fight**: hits of one unordered pair, ending at the last hit before 3 quiet ticks. The record has one hit row per victim a tick, credited to the first attacker, so a second attacker can be missing.
+- **Gaps**: "ticks A to B missing"; a fight cut by one is "unknown after tick N", and a change first seen after one is "by tN".
+- `level` is shown when the record carries it; a record written before it says UNKNOWN.
+- A route's `action` column is the record's `work_kind`. Places have no names in the record: `kind#id`.

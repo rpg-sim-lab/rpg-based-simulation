@@ -12,6 +12,7 @@ import pytest
 from src.core.species import species_of
 from src.core.state import InventoryComponent
 from src.core.treasury import total_coin
+from tests.helpers.own_yield import without_own_yield
 from tests.helpers.act_proposal_scenes import building_of, tuples, with_task
 from tests.helpers.entities import stack
 from tests.helpers.scenario import Arm, compile_world, run_with_control
@@ -96,9 +97,12 @@ def test_the_heir_gets_what_is_left_after_the_trades_of_the_death_tick():
         assert _holds(dead.entities[actor]) == (0, {}), name
     assert sorted(c.original_entity_id for c in dead.corpses.values()) == sorted(actor for actor, _heir in pairs.values()), "one corpse per dead actor"
     for corpse in dead.corpses.values():
-        assert corpse.gold == 0 and {s.item_id for s in corpse.items} <= {"raw_meat"}, "the heir took everything: the corpse holds meat only"
+        rest = without_own_yield(corpse.items, dead.entities[corpse.original_entity_id])
+        assert corpse.gold == 0 and set(rest) <= {"raw_meat"}, "the heir took everything: the corpse holds its own meat and materials only"
     eaten = Counter({"raw_meat": 1})
     for arm in (run.treatment, run.control):
         assert total_coin(arm.final_state) == total_coin(before)
-    body_meat_left = Counter({"raw_meat": sum(s.quantity for c in dead.corpses.values() for s in c.items)})  # new goods: the dead bodies' own meat
-    assert _world_items(alive) == _world_items(dead) - body_meat_left == _world_items(before) - eaten
+    from_the_bodies: Counter = Counter()
+    for corpse in dead.corpses.values():  # new goods: the dead bodies' own meat and materials
+        from_the_bodies.update({s.item_id: s.quantity for s in corpse.items})
+    assert _world_items(alive) == _world_items(dead) - from_the_bodies == _world_items(before) - eaten

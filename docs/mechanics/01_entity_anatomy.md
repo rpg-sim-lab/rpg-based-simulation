@@ -99,7 +99,7 @@ The simulation tracks biological "Pressures" that degrade over time.
 | :--- | :--- | :--- | :--- |
 | **Hunger** | `+0.1` base per tick, scaled by the kind's need profile (`humanoid_survival` is "low": `+0.05`, owner decision 33) | 100.0 | **85.0**: Weakened (stamina and readiness recover at half rate, attack x0.8). **95.0**: Starving (1 HP lost every `round(6000 / max_hp)` ticks, so a full-health body dies about 6000 ticks, 2.5 days, after the line) |
 | **Sleep Debt** | `+0.05` (scaled by the kind's need profile) | 100.0 | **80**: Weakened (recovery at half rate, attack x0.8). **98**: Collapse (the subject falls asleep where it stands, takes no action until its debt is below the wake line, and loses no health: owner decision 41) |
-| **Stamina** | `-1.0` (per move) | `Max_Stamina` | **< Exhaustion Threshold**: Exhausted state |
+| **Stamina** | `-3.0` (per move) | `Max_Stamina` | **< Exhaustion Threshold**: Exhausted state |
 
 ### Staged Sleep Debt (SURV-02, owner decision 41)
 Lack of sleep ends in collapse, never in lost health. The stages derive from `sleep_debt` alone (no extra state) and are tuned in one table, `src/engine/sleep_debt.py::SLEEP_DEBT`:
@@ -123,6 +123,7 @@ A death records exactly one `death_reason`: the first cause, in declared pipelin
 - If combat damage alone did not reach 0 HP and hazard drain then did, the death records `HAZARD`. The earlier combat damage stays traceable through its own events as part of the accumulated condition.
 - Hazard drain can cause death only where `EnvironmentService.calculate_hazard_drain()` returns a nonzero drain after the subject's immunities.
 - Hunger's 1 HP is applied after the hits and the land of the same tick: a body they leave above 0 HP and hunger then empties is dead on that tick, of `STARVATION` (`intentional_divergences.md` §2.291).
+- A starved body is ruled dead on the tick after hunger empties it, and its corpse is made then, after its heir has taken what it can (ch05, Succession). For that one tick it lies dead with its goods and no corpse.
 - Hits that are only lethal together are judged in phase order against the health left after the earlier ones: the hit that takes the body from `hp > 0` to `hp <= 0` is the cause, including a movement-phase opportunity attack after a non-lethal actions-phase hit (`DEFEAT`, one reward to that group's primary attacker; `intentional_divergences.md` §2.255).
 Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). Declared by `TCK-20261001-HAZARD-OVERWRITES-SAME-TICK-COMBAT-OUTCOME-KIND`.
 
@@ -130,9 +131,9 @@ Basis: world rules CAUSE-03, CAUSE-06, LIMIT-04, BODY-07 (`docs/world_rules/`). 
 Every death also writes one durable `LifecycleComponent.death_record` (`DeathRecord`: `cause`, `tick`, `last_attacker_id`, `hazard_kind`), written only by the lifecycle resolver on the tick it records `death_reason` and applied through the authoritative path. `cause` is the typed `DeathCause` reading of `death_reason` (`COMBAT`, `DEFEAT`, `HAZARD`, `STARVATION`, `SLEEP_DEPRIVATION`, `OLD_AGE`; `UNKNOWN` is a catch-all that must stay at zero). `hazard_kind` is the hazard kind of the region the body stood in, set only for a `HAZARD` death. `last_attacker_id` is the most recent hit at any time before death; recency is not recorded: a hazard or starvation death 2000 ticks after a scratch still names that attacker, and a body nothing ever hit names none. The body remembers it in `CombatComponent.last_attacker_id`, written only by a damaging hit (a hazard drain or a hit that took no hp leaves it). Both fields are in the canonical state. Where each lost hp went (hit, hazard drain, starving drain) is an observability record, not state: the starving drain is taken inside the apply path's passive branch and no update carries it (`src/observability/death_ledger.py`). Declared by `TCK-20261014-EVERY-DEATH-CARRIES-A-TYPED-CAUSE-RECORDED-AT-DEATH`.
 
 ### Stamina Service
-*   **Attack Cost**: `stamina.ATTACK_COST` (Base: 5.0)
-*   **Harvest Cost**: `stamina.HARVEST_COST` (Base: 2.0)
-*   **Regeneration**: `min(rate, headroom)` (Resting: 2.0x faster)
+*   **Attack Cost**: `stamina.ATTACK_COST` (Base: 8.0)
+*   **Harvest Cost**: `stamina.HARVEST_COST` (Base: 5.0)
+*   **Regeneration**: `min(rate, headroom)` (2.0 per tick, 8.0 when resting: 4.0x faster)
 
 ---
 

@@ -2,7 +2,7 @@
 # Compliance IDs: TOWN-079, TOWN-080, TOWN-081
 from __future__ import annotations
 from dataclasses import replace
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from src.core.state import (
     InventoryComponent, ItemStack, EntityState, EquipSlot, AuthoritativeState,
     ItemInstance, AcquiredMethod,
@@ -46,6 +46,21 @@ def remove_stacks(items: List[ItemStack], removals: List[ItemStack]) -> List[Ite
             kept.append(existing)
         items = kept
     return items
+
+
+def remove_then_carry(items: List[ItemStack], removals: List[ItemStack], adds: List[ItemStack]) -> Tuple[List[ItemStack], List[ItemStack]]:
+    """`items` less `removals`, and `adds` less what the removals could not take from `items`. One update's removals may cover goods the same update
+    adds (received and given away on one tick), so the shortfall comes out of the adds of that item, in their order. Returns (items, adds still to place)."""
+    pending = list(adds)
+    for removal in removals:
+        short = removal.quantity - sum(s.quantity for s in items if s.item_id == removal.item_id)
+        items = remove_stacks(items, [removal])
+        for i, added in enumerate(pending):
+            if short > 0 and added.item_id == removal.item_id:
+                cancelled = min(short, added.quantity)
+                pending[i] = replace(added, quantity=added.quantity - cancelled)
+                short -= cancelled
+    return items, [s for s in pending if s.quantity > 0]
 
 
 class _WorkingBag:
@@ -104,6 +119,21 @@ def place_stacks(items: List[ItemStack], max_slots: int, max_weight: float, stac
     return bag.items, left_over
 
 
+def what_fits(bag: InventoryComponent, stacks: List[ItemStack]) -> List[ItemStack]:
+    """The part of ``stacks`` that ``bag`` has room for, stack by stack."""
+    _, left_over = place_stacks(list(bag.items), bag.max_slots, bag.max_weight, stacks)
+    short: Dict[str, int] = {}
+    for stack in left_over:
+        short[stack.item_id] = short.get(stack.item_id, 0) + stack.quantity
+    taken = []
+    for stack in reversed(stacks):
+        kept_back = min(stack.quantity, short.get(stack.item_id, 0))
+        short[stack.item_id] = short.get(stack.item_id, 0) - kept_back
+        if stack.quantity > kept_back:
+            taken.append(replace(stack, quantity=stack.quantity - kept_back))
+    return taken[::-1]
+
+
 class InventoryService:
     """Service for managing inventory state and validation."""
 
@@ -158,8 +188,9 @@ class InventoryService:
 
     @staticmethod
     def can_add_items_with_removals(inventory: InventoryComponent, items_add: List[ItemStack], items_remove: List[ItemStack]) -> bool:
-        """Capacity after the removals, taken out the way the apply step takes them (across every stack of the item)."""
-        return InventoryService.can_add_items(replace(inventory, items=remove_stacks(list(inventory.items), items_remove)), items_add)
+        """Capacity after the removals, taken out the way the apply step takes them (`remove_then_carry`)."""
+        items, adds = remove_then_carry(list(inventory.items), items_remove, items_add)
+        return InventoryService.can_add_items(replace(inventory, items=items), adds)
 
     @staticmethod
     def can_equip_item(entity: EntityState, item_id: str, slot: EquipSlot) -> bool:
@@ -188,9 +219,9 @@ class InventoryService:
                 return inventory
             return replace(inventory, gold=max(0, inventory.gold + update.gold_delta))
             
-        new_items = remove_stacks(list(inventory.items), update.items_remove)
+        new_items, adds = remove_then_carry(list(inventory.items), update.items_remove, update.items_add)
         # What does not fit is dropped here; a caller checks with can_add_items first, which runs this same placement.
-        new_items, _ = place_stacks(new_items, inventory.max_slots, inventory.max_weight, update.items_add)
+        new_items, _ = place_stacks(new_items, inventory.max_slots, inventory.max_weight, adds)
         return replace(
             inventory,
             items=new_items,

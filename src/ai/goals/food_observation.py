@@ -16,7 +16,7 @@ from dataclasses import replace
 from typing import Any, List, Optional, Tuple
 
 from src.ai.goals.ways import true_ways_in_reach, ways_in_reach
-from src.core.items import food_class, food_hunger_recovery
+from src.core.items import food_hunger_recovery
 from src.core.species import species_of
 from src.core.state import AuthoritativeState, EntityState
 from src.engine.appraisal import can_eat_item
@@ -127,15 +127,6 @@ def corpse_meal_refusal(entity: EntityState, corpse: Any, state: AuthoritativeSt
     if distance_to(entity, corpse.position) > EAT_AT_CORPSE_REACH:
         return OUT_OF_REACH
     return UNEXPLAINED if corpse_meal(entity, corpse, state.tick) else NOTHING_EDIBLE
-
-
-def corpse_food_taken(entity: EntityState, corpse: Any, state: AuthoritativeState) -> List[dict]:
-    """The food stacks an accepted CORPSE transfer moves to this body: what ``corpse_take`` lets it take, the rule that builds the intent (``interaction.py``).
-    Taken from the corpse as it stood before the tick, so a second taker or an eater on the same corpse is not credited to this body."""
-    left: dict = {}
-    for stack in corpse_take(entity, state, corpse).items:
-        left[stack.item_id] = left.get(stack.item_id, 0) + stack.quantity
-    return [{"item": item, "quantity": n} for item, n in sorted(left.items()) if food_class(item) is not None]
 
 
 def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) -> Optional[Tuple[Any, int]]:

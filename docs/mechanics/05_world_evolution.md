@@ -174,7 +174,7 @@ The world automatically replenishes consumed resources and removes corpses after
 *   **Chests**: Once looted, chests enter a long cooldown before they can be searched again.
 
 ### Decay Laws
-*   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed; the coin and items left on the body stay on the ground where it lay (ch. 03 section 4).
+*   **Corpses**: Entities that are killed remain in the world as `Corpse` objects for a fixed duration (`decay_tick`) before being permanently removed; the coin and items left on the body stay on the ground where it lay (ch. 03 section 4), except its meat and the resources of the body itself, which leave the world with it (ch. 03 sections 3.2 and 3.3).
 *   **Ground Items**: Items on the ground do not decay. They stay until somebody takes them, because goods never vanish without a declared sink (EXCH-02, RES-02).
 
 ### Derived Scarcity Ratio (Consumer-Facing)
@@ -217,6 +217,8 @@ Default rates: `birth_rate = 0.02`, `mortality_rate = 0.01` → net +1% per 200 
 entity dies (`OLD_AGE` or `COMBAT`) with `heir_entity_id is None`, a default heir is selected from
 the deceased's `SocialComponent.bonds` before the same-tick heirloom-transfer step runs.
 `resolve_lifecycle` decides who is dead; each death is then applied by `LifecycleSystem._apply_death` (called once per dead body, in this order: the death truth, the end of the body's live projects, divergence 2.226, then the heir and the estate), moved there unchanged by TCK-20261031-DEATH-CLOSES-NO-PROJECT.
+
+**The estate, for every cause of death:** the heir takes the coin and as much of each stack as it has room for; the rest stays with the body and is on its corpse. A heir that this tick leaves dead takes nothing. With no heir, everything is on the corpse. Heirlooms are a separate grant.
 
 **Candidate filter:** every `target_id` in `deceased.social.bonds` where `target_id != deceased.id`,
 `state.entities.get(target_id)` exists, AND `target.lifecycle.active is True`. This filter is
@@ -602,6 +604,8 @@ play), so the marriage arm is never reached and the sentiment arm decides. This 
 the birth region's `young`-bracket count by `+1` via `WorldUpdate.population_young_births_delta` —
 see "Individual-Birth Population-Pressure Nudge" below
 (`TCK-20260902-REPRODUCTION-POPULATION-PRESSURE-CLOSURE`).
+
+**Newborn archetype id:** a body born through the species births check carries the id of its species' newborn archetype, not its mother's. It brings no job, gear, role or occupation.
 
 ---
 

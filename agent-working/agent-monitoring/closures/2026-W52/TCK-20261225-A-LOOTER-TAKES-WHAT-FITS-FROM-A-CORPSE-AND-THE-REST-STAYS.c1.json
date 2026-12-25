@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "b94a7cf0bceafb00aceb2ebd91072c49f6b70514",
+  "close_ts": "2026-12-25T07:31:23Z",
+  "closure_id": "TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-REST-STAYS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-REST-STAYS",
+    "claude-TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-REST-STAYS-1798183880704"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "b8f1cfa0-bc40-48ce-b83c-f5c91af52928": "rpg-implementer-ubuntu"
+  },
+  "session_ids": [
+    "b8f1cfa0-bc40-48ce-b83c-f5c91af52928"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-LOOTER-TAKES-WHAT-FITS-FROM-A-CORPSE-AND-THE-REST-STAYS",
+  "tier": "standard",
+  "writer": "hand"
+}

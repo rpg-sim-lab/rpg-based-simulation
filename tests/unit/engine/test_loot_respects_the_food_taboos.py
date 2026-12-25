@@ -30,7 +30,7 @@ from src.engine.domain.core_actions import eat_at_corpse_update
 from src.engine.economy import ResourceTransactionSystem
 from src.engine.interaction import InteractionSystem
 from src.engine.pipeline_phases.interactions import InteractionPhase
-from src.engine.tactical_rest import eat_at_corpse_in_place_update
+from src.engine.tactical_rest import food_at_hand
 from src.engine.world_dynamics import WorldDynamicsSystem
 from src.systems.world_systems.generator import EntityGenerator
 
@@ -189,21 +189,16 @@ def test_a_kept_meat_corpse_decays_on_its_own_clock_and_records_the_kept_meat() 
     assert CORPSE_ID not in _after(at, ResourceTransactionSystem.resolve_all(at, update)).corpses
 
 
-def test_a_partial_loot_on_the_decay_tick_records_the_decay_when_the_body_leaves() -> None:
-    """No record on the loot tick; one when the kept body leaves."""
+def test_a_partial_loot_on_the_decay_tick_records_the_meat_left_and_the_body_leaves_on_that_tick() -> None:
+    """The looter takes the coin and refuses the meat; the body leaves this tick and its one record holds the meat."""
     dead = _dead(2, "orc", "orc_clan")
     state = _state(_body(1, "human", "town_council"), [dead], [_corpse(dead, gold=4)])
     at, decaying = _decay(state, state.corpses[CORPSE_ID].decay_tick)
 
     resolved = _loot(at, decaying)
 
-    assert _decayed_quantities(resolved) == []
-    kept = _after(at, resolved)
-    assert CORPSE_ID in kept.corpses
-    again, update = _decay(kept, kept.tick)
-    assert _decayed_quantities(update) == [3.0]
-    assert CORPSE_ID not in _after(again, ResourceTransactionSystem.resolve_all(again, update)).corpses
-
+    assert _decayed_quantities(resolved) == [3.0]
+    assert CORPSE_ID not in _after(at, resolved).corpses
 
 def _hungry_at_a_person(faction_id: str) -> tuple:
     """A starving human of ``faction_id`` on the carcass of a goblin of another faction, so only the people taboo can refuse it."""
@@ -217,7 +212,7 @@ def _hungry_at_a_person(faction_id: str) -> tuple:
 def test_eating_in_place_skips_a_persons_carcass_only_for_a_declaring_culture(faction_id: str, eats: bool) -> None:
     """A starving body on the carcass: a declaring culture is offered no meal, a non-declaring one is."""
     eater, state = _hungry_at_a_person(faction_id)
-    update = eat_at_corpse_in_place_update(state, eater, [])
+    update = food_at_hand(state, eater)
     assert (update is not None) is eats
 
 

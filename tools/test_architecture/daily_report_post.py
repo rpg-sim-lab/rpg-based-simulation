@@ -25,7 +25,8 @@ _ANSWER = re.compile(r"^([1-9]) (fine|watch|investigate)$", re.IGNORECASE)
 _TICKET = re.compile(r"\bticket (\S+) (TCK-[0-9]{8}-[A-Z0-9-]+)")  # how a seat records the ticket for an item asked to be investigated
 NOT_EXPLAINED = "- **Explanation:** not explained yet"
 EXPLANATION_LIMIT = 800
-_HEAD = re.compile(r"^## \S+ (\d)\. ")
+# The first line of an item: "**1. ..." in the fold under the table; "## <sign> 1. ..." in the reports written before the table.
+_HEAD = re.compile(r"^(?:## \S+ |\*\*)(\d)\. ")
 _NUMBER = re.compile(r"(?<![A-Za-z_0-9])[0-9]+")  # the digits of a world name such as generated_frontier_3_42 are not numbers
 _TICKET_ID = re.compile(r"TCK-[0-9]{8}-[A-Z0-9-]+")
 _NUMBERS = re.compile(r"```json\n(\{.*\})\n```")
@@ -58,6 +59,11 @@ def report_day(created_at: str, event: str) -> str:
     """The day a run belongs to: the day it was due if scheduled, else the day it was asked for. A second attempt keeps ``created_at``."""
     started = datetime.fromisoformat(created_at.replace("Z", "+00:00")).astimezone(timezone.utc)
     return (started - DUE if event == "schedule" else started).date().isoformat()
+
+
+def minutes_since(started_at: str, now: datetime) -> int:
+    """Whole minutes from GitHub's time stamp to ``now``."""
+    return round((now - datetime.fromisoformat(started_at.replace("Z", "+00:00"))).total_seconds() / 60)
 
 
 def days_without_report(comments: Sequence[Mapping[str, Any]], today: str) -> List[str]:
@@ -234,6 +240,11 @@ class Gh:
     def day(self, run_id: int) -> str:
         run = json.loads(self._call([f"repos/{self.repo}/actions/runs/{int(run_id)}"]))
         return report_day(run["created_at"], run["event"])
+
+    def minutes(self, run_id: int) -> int:
+        """Whole minutes since this attempt of the run started."""
+        run = json.loads(self._call([f"repos/{self.repo}/actions/runs/{int(run_id)}"]))
+        return minutes_since(run["run_started_at"], datetime.now(timezone.utc))
 
     def create(self, body: str) -> None:
         self._call([f"repos/{self.repo}/issues/{self.issue}/comments", "-X", "POST"], body)

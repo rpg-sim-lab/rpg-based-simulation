@@ -252,8 +252,9 @@ class ArchetypeEntityFactory:
 
 
 def _newborn_properties(contract: ResolvedEntityRuntimeContract, mother: EntityState) -> dict:
-    """The mother's faction and population keys (a key is omitted when she has none, never written as None) and the body's profile ids; no job ids."""
-    properties: dict = {}
+    """The mother's faction and population keys (a key is omitted when she has none, never written as None), the id of the archetype the body is built from (the species' newborn
+    archetype, never the mother's) and its profile ids; no job ids."""
+    properties: dict = {"archetype_id": contract.archetype_id}
     for key in ("faction_id", "population_id", "spawn_region"):
         inherited = mother.identity.properties.get(key)
         if inherited is not None:

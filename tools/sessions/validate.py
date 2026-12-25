@@ -14,7 +14,8 @@ Rules (each has a named `rule` id on its finding):
   worktree-shared          a worktree hosts a role other than its writer
   launch-contradiction     a role launched from the main checkout (no lease) that also names a worktree, writes as a
                            worktree's writer, or is an implementer
-  bad-field                function / seat_status / max_sessions is outside its allowed values
+  bad-field                function / seat_status / max_sessions / lifetime / phases is outside its allowed values
+  model-missing            a function that a role has has no `function_models` entry, so its launch would name no model
   authority-*              the authority file is not marked governing, names an unknown role, or lacks a
                            default for a function
   stale-citation           the manifest cites a ticket id that no ticket file carries
@@ -32,11 +33,16 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import yaml
+
 from tools.agent_working_paths import TICKETS
 from tools.sessions.card import TEMPLATE_DIR
 from tools.sessions.generate_agents import check_generated
+from tools.sessions.headless_worker import LIMITS_FILE
 from tools.sessions.roster import (
     LAUNCH_MODES,
+    LIFETIMES,
+    PER_TICKET,
     AUTHORITY_REL_PATH,
     FUNCTIONS,
     REPO_ROOT,
@@ -103,6 +109,37 @@ def _check_fields(roster: Roster) -> list[Finding]:
         if r.seat_status == "unstaffed" and not r.interim_holder:
             out.append(Finding("bad-field", r.role, "an unstaffed seat must name its interim_holder"))
     return out
+
+
+def _phase_names(root: Path) -> set[str]:
+    """The phases the headless limits file names; empty when the file is absent or has none."""
+    path = root / LIMITS_FILE
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+    return set((raw or {}).get("phases") or {})
+
+
+def _check_lifetimes(roster: Roster, root: Path) -> list[Finding]:
+    out: list[Finding] = []
+    known = _phase_names(root)
+    for r in roster.roles:
+        if r.lifetime not in LIFETIMES:
+            out.append(Finding("bad-field", r.role, f"lifetime {r.lifetime!r} not in {list(LIFETIMES)}"))
+        for phase in r.phases:
+            if phase not in known:
+                out.append(Finding("bad-field", r.role, f"phase {phase!r} is not named in {LIMITS_FILE.as_posix()}"))
+        if r.phases and r.lifetime != PER_TICKET:
+            out.append(Finding("bad-field", r.role, f"phases are only for a {PER_TICKET} role"))
+        if r.lifetime == PER_TICKET:
+            if not r.phases:
+                out.append(Finding("bad-field", r.role, f"a {PER_TICKET} role must name its phases"))
+            if r.max_sessions < 2:  # slot 1 is the long-lived seat
+                out.append(Finding("bad-field", r.role, f"a {PER_TICKET} role needs max_sessions >= 2"))
+    return out
+
+
+def _check_models(roster: Roster) -> list[Finding]:
+    missing = {r.function for r in roster.roles if r.function in FUNCTIONS and not r.model}
+    return [Finding("model-missing", f, "no function_models entry") for f in sorted(missing)]
 
 
 def _check_names(roster: Roster) -> list[Finding]:
@@ -260,6 +297,8 @@ def validate(root: Path = REPO_ROOT) -> list[Finding]:
     authority = load_authority(root)
     return (
         _check_fields(roster)
+        + _check_lifetimes(roster, root)
+        + _check_models(roster)
         + _check_names(roster)
         + _check_references(roster)
         + _check_handover(roster)
