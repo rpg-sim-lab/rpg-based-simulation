@@ -148,7 +148,8 @@ def _hp(kind):
 @KINDS
 @pytest.mark.parametrize("combat", [EXHAUSTED, FIT], ids=["exhausted", "blocked_by_bodies"])
 def test_a_body_that_takes_no_step_is_not_struck_for_stepping(kind, combat):
-    """Past the wait count the move gives up its target; no step is taken, so no free swing lands. The control steps away and is struck."""
+    """Past the wait count a fit body blocked by bodies gives up its target; no step is taken, so no free swing lands. The control steps away and is struck.
+    Only the blocked_by_bodies row proves that rule: the exhausted one returns before any swing is considered, since its wait is not counted."""
     build = lambda: _beside_a_hostile(kind, walls=(NORTH, SOUTH, WEST), wait_count=5, combat=combat)
     run = run_scenario(build(), ticks=1, observe=_hp(kind))
     control = run_scenario(_beside_a_hostile(kind, walls=(NORTH, SOUTH), target=(0.0, 1.0)), ticks=1, observe=_hp(kind))
