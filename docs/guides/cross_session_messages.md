@@ -102,10 +102,11 @@ was refused by the tool's own check, so no worker ran.
 ```bash
 python3 -m tools.sessions.headless_cli start --ticket <TCK> --role agent-working-implementer-u24 --phase build \
     --step "<one step>" --planner <your seat> --worktree <path> [--branch <topic>] [--rulings <file>]
-python3 -m tools.sessions.headless_cli wait <run_id>   # 0 ok, 1 ended otherwise, 2 no such run, 3 open but quiet
+python3 -m tools.sessions.headless_cli wait <run_id> [--through-quiet]  # 0 ok, 1 ended otherwise, 2 no such run, 3 open but quiet
 python3 -m tools.sessions.headless_cli runs [--all]
 python3 -m tools.sessions.headless_cli stop <run_id>
 python3 -m tools.sessions.headless_cli end <ticket>   # removes the finished worker's worktree
+python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply]   # old logs; lists without --apply
 ```
 
 - One worker per step, no resume. Run `wait` as a background command; after a /clear, `runs` shows what is open.
@@ -121,6 +122,12 @@ python3 -m tools.sessions.headless_cli end <ticket>   # removes the finished wor
   the run ends `failed` with that message.
 - A quiet worker (20 minutes without output) is `stalled` but still open; `stop` ends every process that carries its
   `HEADLESS_RUN_ID`. A command that drops the environment escapes that marker.
+- `wait --through-quiet` does not return for a quiet run; it returns only when the run has ended (or does not exist).
+- A worker may repeat a refused command only in a form its rules already name; anything else refused is reported as
+  `blocked` (#1093 8062177695).
+- The start pack takes `plan.md` and `test_plan.md` from `agent-working/stored_artifacts/<ticket>/`, else from
+  `agent-working/staging_artifacts/<ticket>/`, each file on its own.
+- A worker's SessionStart prints its role card, the binding result and a writer-lease warning, nothing else.
 - A planner session's start shows each open run it started, with its `wait` command.
 - `start` refuses unless the caller's `SESSION_ROLE` has `start_headless_worker` on `origin/main` and is the
   `--planner`. Limits come from `origin/main` too: `--timeout` and `--budget` can only lower them, and
@@ -128,6 +135,14 @@ python3 -m tools.sessions.headless_cli end <ticket>   # removes the finished wor
 - Known limit: a permission probe can no longer use `start` in a remote-less throwaway repository. It needs one with
   its own local `origin/main` that holds the grant (`tests/tools/test_session_headless_end.py` builds one). There is
   no flag that skips the check.
+
+### Pruning old run logs
+
+`prune-logs` removes everything in a run folder except `run.json` and `report.json`, for runs closed more than 14 days
+ago (`--older-than-days`). Without `--apply` it only lists, with sizes. It never touches an open, `stalled` or orphaned
+run, a run with a live process, or a run whose record is unreadable or has no end time; it unlinks symlinks without
+following them. Only the run's `planner` seat may prune it (others are counted and skipped), and a worker is refused.
+Each pruned run adds one line to `pruned.jsonl` in the runs folder. A run that ended `stalled` (timed out) is kept.
 
 ### Removing a finished worker's worktree
 

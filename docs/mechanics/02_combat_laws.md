@@ -217,7 +217,8 @@ perceive it. When there is no attack target, a posture and posture target stored
     `RelationProjectionService.project_relation()`, whose species-hostility escalation step
     (`src/content_semantics/relation.py`, real content: `data/content/social/species_relations.yaml`)
     can upgrade a projected label toward `enemy`/`threat` using `axes.hostility` for the
-    attacker/target species pair, but only ever *upgrades* — it is gated off entirely whenever
+    attacker/target species pair, but only ever *upgrades* the label the pair would have without it,
+    the alignment fallback included (an enemy stays an enemy) — it is gated off entirely whenever
     `source_faction_id == target_faction_id`, so a species entry can never make a same-faction
     attack legal, and it is fail-closed on a fixed label ladder
     (`neutral`/`threat`/`intruder`/`enemy`), so an off-ladder perspective-declared label such as

@@ -57,7 +57,7 @@ Compliance IDs: WORLD-SEM-001 (faction.py:1), WORLD-SEM-002 (faction.py:1).
 
 Compliance IDs: WORLD-SEM-003 (relation.py:1), WORLD-SEM-004 (relation.py:1).
 
-Projects a relationship label between two factions using catalog `PerspectiveDefinition` and `FactionRelationshipDefinition` records. If `source_race`/`target_race` are both set and a matching `RaceRelationRecord` (`social/race_relations.yaml`) exists, its `axes.hostility` may upgrade (never downgrade) the resolved label, gated off for same-faction pairs to preserve the Friendly Fire law.
+Projects a relationship label between two factions using catalog `PerspectiveDefinition` and `FactionRelationshipDefinition` records. If `source_species`/`target_species` are both set and a matching `SpeciesRelationRecord` (`social/species_relations.yaml`) exists, its `axes.hostility` may upgrade (never downgrade) the resolved label, gated off for same-faction pairs to preserve the Friendly Fire law.
 
 **Projection contract:**
 - Input: `perspective_id`, `source_faction_id`, `target_faction_id`, optional `RelationContext`

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Planner commands for disposable headless implementer workers: start, wait, runs, stop, end; `report` is the
-worker's.
+"""Planner commands for disposable headless implementer workers: start, wait, runs, stop, end, prune-logs; `report`
+is the worker's.
 
     python3 -m tools.sessions.headless_cli start --ticket TCK-... --role <role> --phase build --step "..." \\
         --planner <seat> --worktree <path> [--branch <topic>]
-    python3 -m tools.sessions.headless_cli wait <run_id>      # 0 ok, 1 ended otherwise, 2 no such run, 3 quiet
+    python3 -m tools.sessions.headless_cli wait <run_id> [--through-quiet]  # 0 ok, 1 ended otherwise, 2 no run, 3 quiet
     python3 -m tools.sessions.headless_cli runs [--all]
     python3 -m tools.sessions.headless_cli stop <run_id>
     python3 -m tools.sessions.headless_cli end <ticket>     # removes the finished worker's worktree, after checks
+    python3 -m tools.sessions.headless_cli prune-logs [--older-than-days N] [--apply]  # lists without --apply
 
 TCK-20261219-SEAT-COMMS-HEADLESS-IMPLEMENTER-LIFECYCLE.
 """
@@ -28,6 +29,7 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from tools.sessions import headless_end as he  # noqa: E402
+from tools.sessions import headless_prune as hp  # noqa: E402
 from tools.sessions import headless_runs as hr  # noqa: E402
 from tools.sessions import headless_stream as hs  # noqa: E402
 from tools.sessions import headless_worker as hw  # noqa: E402
@@ -141,7 +143,7 @@ def wait(a: argparse.Namespace) -> int:
         if record is None:
             print(f"no run {a.run_id}", file=sys.stderr)
             return EXIT_NO_RUN
-        if record.ended_at or record.status == "stalled":
+        if record.ended_at or (record.status == "stalled" and not a.through_quiet):
             print(_describe(record))
             if not record.ended_at:
                 return EXIT_QUIET
@@ -173,6 +175,16 @@ def end(a: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def prune_logs(a: argparse.Namespace) -> int:
+    done = hp.prune(st.state_root(_REPO_ROOT), older_than_days=a.older_than_days, apply=a.apply)
+    verb = "removed" if a.apply else "would remove"
+    for row in done.runs:
+        print(f"{verb} {row.bytes} bytes of {row.run_id}  {row.ticket_id}")
+    print(f"{verb} {sum(r.bytes for r in done.runs)} bytes in {len(done.runs)} runs; "
+          f"{done.other_planner} runs of another planner skipped")
+    return EXIT_OK
+
+
 def _parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Disposable headless implementer workers.")
     sub = ap.add_subparsers(dest="verb", required=True)
@@ -193,6 +205,10 @@ def _parser() -> argparse.ArgumentParser:
     w = sub.add_parser("wait")
     w.add_argument("run_id")
     w.add_argument("--poll", type=float, default=5.0)
+    w.add_argument("--through-quiet", action="store_true", help="keep waiting on a quiet run until it ends")
+    p = sub.add_parser("prune-logs")
+    p.add_argument("--older-than-days", type=int, default=hp.DEFAULT_AGE_DAYS)
+    p.add_argument("--apply", action="store_true", help="remove; without it, only list")
     sub.add_parser("runs").add_argument("--all", action="store_true")
     sub.add_parser("stop").add_argument("run_id")
     sub.add_parser("end").add_argument("ticket")
@@ -201,7 +217,8 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     a = _parser().parse_args(argv)
-    handler = {"start": start, "report": report, "wait": wait, "runs": runs, "stop": stop, "end": end}[a.verb]
+    handler = {"start": start, "report": report, "wait": wait, "runs": runs, "stop": stop, "end": end,
+               "prune-logs": prune_logs}[a.verb]
     try:
         return handler(a)
     except (hr.RunRefused, st.StateError) as exc:
