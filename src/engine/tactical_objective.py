@@ -23,6 +23,7 @@ from src.core.strategic import (
     ProjectStatus,
     end_record,
     gives_direction,
+    is_rest_here,
 )
 from src.core.updates import (
     EntityUpdate,
@@ -71,6 +72,8 @@ def _fatigue_arrival_waits(state: "AuthoritativeState", entity: "EntityState", o
 
 def _reach_location_step(state: "AuthoritativeState", entity: "EntityState", project: "ProjectState", obj: "ObjectiveState", resolve: Resolver) -> Optional[EntityUpdate]:
     target_pos, node_id, building_id = resolve(state, obj)
+    if is_rest_here(obj):
+        target_pos = entity.navigation.position  # arrived where it stands: the recorded tile is never walked back to
     if not target_pos:
         return None
     if not has_arrived(entity.navigation.position, target_pos):
