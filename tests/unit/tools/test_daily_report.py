@@ -5,8 +5,11 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
+from tools.test_architecture import daily_report_gather as gather
 from tools.test_architecture import daily_report_pick as pick
+from tools.test_architecture import daily_report_post as post
 from tools.test_architecture import daily_report_text as text
 
 
@@ -115,7 +118,7 @@ def test_the_saved_batches_give_the_three_items_and_the_record_counts():
                  "22 of 24 runs exist in both", "4 knew a way to eat and 9 knew none. Of those 9: 0 had food within 20 tiles, 6 had none that near but a way "
                  "possible in principle, 3 had neither", "10 of 13 starved bodies never ate a meal", "seed 42: most by undead (15 of 16)",
                  "Moved, but not enough to count: townspeople left 190 to 230 of 396.", "none can be named, there is no earlier run",
-                 "**In short:** the hard checks passed; 1 to look at, 1 worth knowing, 1 gain(s)."):
+                 "**In short:** the hard checks passed; 1 to look at, 1 worth knowing, 1 gain."):
         assert said in page
     assert "available" not in page.lower() and "`3 fine`" not in page  # a gain asks for nothing
 
@@ -139,3 +142,74 @@ def test_the_folded_numbers_hold_every_run_and_fit_one_comment():
     numbers = json.loads(page.split("```json\n")[1].split("\n```")[0])
     assert len(numbers["cells"]) == 200 and numbers["cells"]["a_rather_long_world_name_000:42"] == [999, 0, 0, 0, 10, 20]
     assert len(page) < text.COMMENT_LIMIT
+
+
+def _comment(number, login, body):
+    return {"id": number, "login": login, "body": body, "url": f"u{number}"}
+
+
+def _report(number, day="2026-12-25", run=5, value=40):
+    now = batch(cell(deaths={"COMBAT": value}), run=run)
+    page = written(now, batch(cell(deaths={"COMBAT": 10}), run=0)).replace("2026-12-25", day)
+    return _comment(number, post.BOT, post.with_run_mark(page, run))
+
+
+def test_a_second_attempt_of_a_run_changes_its_comment():
+    made, changed = [], []
+    body = _report(1)["body"]
+    assert post.post([], 5, body, made.append, None) == "created"
+    assert post.post([_comment(9, post.BOT, made[0])], 5, body, made.append, lambda i, b: changed.append(i)) == "updated" and changed == [9] and len(made) == 1
+    assert post.post([_comment(9, "someone", made[0])], 5, body, made.append, None) == "created"  # another login's comment is never ours
+
+
+@pytest.mark.parametrize("login, said, counts", [(post.OWNER, "1 fine", True), ("someone", "1 fine", False), (post.OWNER, "1 fine please", False),
+                                                 (post.OWNER, "<!-- seat -->\n1 fine", False), (post.OWNER, "2 fine", False)])
+def test_only_the_owners_exact_reply_counts(login, said, counts):
+    state = post.answers([_report(1), _comment(2, login, said)])
+    assert state == ({"deaths:COMBAT:up": {"word": "fine", "value": 40, "url": "u2"}} if counts else {})
+
+
+@pytest.mark.parametrize("value, shown", [(41, False), (49, False), (50, True)])
+def test_fine_hides_an_item_until_it_is_clearly_worse(value, shown):
+    comments = [_report(1), _comment(2, post.OWNER, "1 fine")]
+    page = gather.build(batch(cell(deaths={"COMBAT": value})), batch(cell(deaths={"COMBAT": 10}), run=0), [], [], comments, {}, "", "2026-12-26", "o/r")
+    assert ("## 🔴 1." in page) == shown and ("Hidden until clearly worse" in page) == (not shown)
+
+
+@pytest.mark.parametrize("name, value, hidden", [("town:left", 29, False), ("town:left", 31, True), ("town:left", 60, True), ("deaths:COMBAT", 10, True),
+                                                 ("deaths:COMBAT", 50, False)])
+def test_worse_means_more_deaths_or_fewer_townspeople(name, value, hidden):
+    assert post.hidden({"id": "x", "kind": "count", "name": name, "now": value}, {"x": {"word": "fine", "value": 40}}) is hidden
+
+
+def test_an_item_to_investigate_waits_for_its_ticket():
+    comments = [_report(1), _comment(2, post.OWNER, "1 investigate")]
+    assert "no ticket yet" in post.answer_lines(post.answers(comments), [], comments)[0]
+    comments.append(_comment(3, post.OWNER, "<!-- seat --> ticket deaths:COMBAT:up TCK-20261226-LOOK"))
+    assert "ticket TCK-20261226-LOOK." in post.answer_lines(post.answers(comments), [], comments)[0]
+
+
+def test_a_day_without_a_report_is_named_and_earlier_numbers_come_from_the_comments():
+    comments = [_report(1, "2026-12-22", run=1, value=20)]
+    page = gather.build(batch(cell()), batch(cell(), run=0), [], [], comments, {}, "", "2026-12-25", "o/r")
+    assert "No report on: 2026-12-23, 2026-12-24." in page
+    assert [pick.totals(pick.cells(s), [("w", 42)])["deaths:COMBAT"] for s in gather.history_of(comments, 99)] == [20]
+
+
+@pytest.mark.parametrize("kind, said", [("failed", "The run failed"), ("skipped", "No run today")])
+def test_a_failed_or_skipped_run_gets_a_comment_that_says_so(kind, said):
+    page = post.outage_text(kind, 7, "2026-12-25", "o/r")
+    assert page.startswith(text.MARKER) and said in page and "actions/runs/7" in page
+
+
+def test_a_missing_world_is_a_hard_item():
+    gone = {"world": "w2", "seed": 42, "error": "no document"}
+    assert "did not run or crashed" in written(batch(cell(), gone), batch(cell(), run=0))
+
+
+def test_only_the_posting_job_may_write_to_issues():
+    jobs = yaml.safe_load((Path(__file__).resolve().parents[3] / ".github/workflows/nightly-batch.yml").read_text(encoding="utf-8"))["jobs"]
+    writers = [name for name, job in jobs.items() if "write" in job.get("permissions", {}).values()]
+    assert writers == ["post-report"] and jobs["post-report"]["permissions"] == {"contents": "read", "issues": "write"}
+    assert "github.ref == 'refs/heads/main'" in jobs["post-report"]["if"]
+    assert "${{" not in "".join(step.get("run", "") for step in jobs["post-report"]["steps"])

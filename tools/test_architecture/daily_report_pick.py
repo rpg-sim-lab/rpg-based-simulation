@@ -9,7 +9,7 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 # The two numbers of "normal swing", named in the runbook. With HISTORY_NEEDED earlier batches a count stands out when it leaves their range;
 # with fewer the swing is not known, and it must move by MIN_SHARE of the last value. Either way it must move by at least MIN_CHANGE.
@@ -175,13 +175,14 @@ def counted_differently(items: Sequence[Dict[str, Any]], merged: Sequence[str], 
 
 def pick(now: Mapping[str, Any], ref: Optional[Mapping[str, Any]], history: Sequence[Mapping[str, Any]] = (), records: Optional[Records] = None,
          merged: Sequence[str] = (), changes: Sequence[Mapping[str, Any]] = (),
-         watch: Sequence[Mapping[str, Any]] = ()) -> Tuple[List[Dict[str, Any]], int, List[str]]:
+         watch: Sequence[Mapping[str, Any]] = (), hide: Callable[[Mapping[str, Any]], bool] = lambda item: False) -> Tuple[List[Dict[str, Any]], int, List[str]]:
     """(the items to write, how many more stood out, notes on totals that are only counted differently)."""
     items = hard_items(now) + watch_items(watch)
     if ref is not None:
         side, old = cells(now), cells(ref)
         items += count_items(side, old, [cells(s) for s in history]) + town_items(side, old)
     items, notes = counted_differently(items, merged, changes)
+    items = [i for i in items if not hide(i)]
     for item in items:
         if item["id"] == "deaths:STARVATION:up":
             item["starved"] = starvation_facts(records or {})

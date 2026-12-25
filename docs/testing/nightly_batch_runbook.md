@@ -92,6 +92,35 @@ does not settle is carried for 7 batches, then listed once as "never seen" and d
 `wilderness_survival` (animals only, no people) is the spare. A world whose cell does not fit the 3,000 s limit is replaced by it, after asking
 rpg-planner. `hero_guild_routing` (16 people, 31 bodies) has not been measured in the batch yet.
 
+## The daily report
+
+A scheduled run of main and an early batch post one plain comment on issue #1355, at most five items. It never changes the batch's result, and it
+is apart from the technical report above, which keeps its own rules. A second attempt of a run changes its comment.
+
+**What becomes an item:** a failed hard check; a town that ends empty in every seed (shown in full once, then one "still so" line); a count that
+moved by 25% and by 8 or more against the last good batch, over the runs both have, and outside the range of the earlier batches when there are
+five of them; a watch line of a merged PR that was seen. A gain is an item too. Both numbers in the rule are a first guess. A count that moved
+only because a merge changed how it is counted is named, not listed (`daily_report_counting_changes.json`: merge sha, counts, one sentence).
+"May be related" is a match of words in a merge title, never a cause. "Possible in principle" means the world holds a way to eat that the body
+could have used had it known every place; it does not mean the body could reach it. Food records are written when a body begins to starve, not
+when it dies.
+
+**How to answer** (owner only): a new comment that holds only the item's number and one word, for example `2 fine`.
+
+| Word | Effect |
+|---|---|
+| `investigate` | listed as "asked to investigate" until a ticket is given for it |
+| `watch` | stays listed |
+| `fine` | hidden until it is clearly worse than at the reply (by 8 and by 25%: more deaths, or fewer townspeople left); an item without a number stays hidden; a hard check is never hidden |
+
+Seats never answer an item: they post from the same account. Every comment a seat or a script writes starts with its marker line, so it is not
+read as an answer. A seat that filed the ticket (through rpg-planner) writes a comment with `ticket <item id> <TCK-id>`; the id is in the folded
+block of the report.
+
+**No comment appeared:** open the run. A run that failed or was skipped posts a comment that says so. If the posting job itself failed, the text
+is in the run summary and in the artifact `nightly-batch-daily-report` (kept 30 days); run that job again. The next report names the days that
+have none.
+
 ## Dispatches
 
 | Purpose | `ref` | `seeds` | `batch` | `reference_run_ids` |

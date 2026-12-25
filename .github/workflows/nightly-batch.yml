@@ -153,6 +153,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      issues: read  # the earlier daily reports and the owner's answers
       pull-requests: read  # the Watch lines of merged PR bodies
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -189,6 +190,31 @@ jobs:
           python -m tools.test_architecture.nightly_batch_runs report --summary summary.json --repo "$REPO" --reference-run-ids "$REFERENCE" --out-md report.md || rc=$?
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"
+      # The plain daily report (issue #1355). Nothing here changes the batch's result; the posting is a job of its own.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ always() && needs.plan.outputs.batch == 'true' }}
+        continue-on-error: true
+        with:
+          pattern: nightly-batch-records-*
+          path: records-in
+          merge-multiple: true
+      - name: Write the daily report
+        if: ${{ always() && needs.plan.outputs.batch == 'true' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python -m tools.test_architecture.daily_report_gather --repo "$REPO" --summary summary.json --records records-in --technical report.md --date "$(date -u +%F)" --out daily-report.md
+          cat daily-report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() && needs.plan.outputs.batch == 'true' }}
+        with:
+          name: nightly-batch-daily-report
+          path: daily-report.md
+          if-no-files-found: ignore
+          retention-days: 30
+          overwrite: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:
@@ -198,3 +224,41 @@ jobs:
             report.md
           retention-days: 30
           overwrite: true
+
+  # The only job that may write to issues (owner #1093 8056159586). It runs main's own code, never a branch's, and gets the report as a file.
+  post-report:
+    name: "Post the daily report"
+    needs: [plan, report]
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.plan.outputs.batch == 'true' || (github.event_name == 'schedule' && needs.plan.result != 'success')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: nightly-batch-daily-report
+          path: report-in
+      - name: Post it, or say that there is none
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          SKIPPED: ${{ needs.plan.outputs.skip }}
+        run: |
+          if [ ! -s report-in/daily-report.md ]; then
+            kind=failed
+            if [ "$SKIPPED" = "true" ]; then kind=skipped; fi
+            mkdir -p report-in
+            python3 -m tools.test_architecture.daily_report_post outage --kind "$kind" --run-id "$RUN_ID" --date "$(date -u +%F)" --repo "$REPO" --out report-in/daily-report.md
+          fi
+          cat report-in/daily-report.md >> "$GITHUB_STEP_SUMMARY"
+          python3 -m tools.test_architecture.daily_report_post post --repo "$REPO" --issue 1355 --run-id "$RUN_ID" --body report-in/daily-report.md

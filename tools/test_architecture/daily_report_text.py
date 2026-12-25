@@ -145,10 +145,14 @@ def _closing(number: int, item: Mapping[str, Any]) -> List[str]:
     return ["- **Explanation:** not explained yet", f"- **Answer:** `{number} investigate` / `{number} watch` / `{number} fine`"]
 
 
+def _count(number: int, word: str) -> str:
+    return f"{number} {word}" + ("" if number == 1 else "s")
+
+
 def in_short(items: Sequence[Mapping[str, Any]]) -> str:
     hard = any(i["kind"] == "hard" for i in items)
     counts = Counter(i["severity"] for i in items if i["kind"] != "hard")
-    parts = [f"{counts[k]} {name}" for k, name in ((picker.LOOK, "to look at"), (picker.KNOW, "worth knowing"), (picker.GOOD, "gain(s)")) if counts[k]]
+    parts = [_count(counts[k], name) if k == picker.GOOD else f"{counts[k]} {name}" for k, name in ((picker.LOOK, "to look at"), (picker.KNOW, "worth knowing"), (picker.GOOD, "gain")) if counts[k]]
     return f"**In short:** {'a hard check failed' if hard else 'the hard checks passed'}" + (f"; {', '.join(parts)}." if parts else "; nothing else stands out.")
 
 
@@ -169,7 +173,7 @@ def key_numbers(summary: Mapping[str, Any], items: Sequence[Mapping[str, Any]]) 
 
 
 def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], items: Sequence[Mapping[str, Any]], more: int,
-           merges: Sequence[Mapping[str, Any]], date: str, repo: str, notes: Sequence[str] = ()) -> str:
+           merges: Sequence[Mapping[str, Any]], date: str, repo: str, notes: Sequence[str] = (), extra: Sequence[str] = ()) -> str:
     run = summary["run_id"]
     worlds = {c["world"] for c in summary["cells"]}
     lines = [MARKER, f"# Daily world review: {date}", "",
@@ -179,7 +183,8 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
     else:
         shared, total, new_worlds = picker.shared_runs(summary, reference)
         lines.append(f"Compared with run [{reference['run_id']}](https://github.com/{repo}/actions/runs/{reference['run_id']}): {shared} of {total} runs exist in both, "
-                     f"{len(merges)} merge(s) to game code or content lie between them." + (f" New world(s): {', '.join(sorted(new_worlds))}." if new_worlds else ""))
+                     f"{_count(len(merges), 'merge')} to game code or content between them."
+                     + (f" New in the batch: {', '.join(sorted(new_worlds))}." if new_worlds else ""))
     lines += ["", in_short(items), ""]
     if not items:
         lines.append("**Nothing needs you today.**")
@@ -192,10 +197,12 @@ def render(summary: Mapping[str, Any], reference: Optional[Mapping[str, Any]], i
     if reference is not None and picker.still_empty(summary, reference):
         lines.append("Still so: no town left in " + ", ".join(f"`{w}`" for w in picker.still_empty(summary, reference)) + ".")
     lines += [f"Counted differently, not an item: {note}" for note in notes]
+    lines += list(extra)
     if not any(i["kind"] == "hard" for i in items):
         lines += ["", "## Hard checks", "No crash, no people eating people, no broken hard rule, same result under both hash seeds."
                   if summary.get("hash_pair") else "No crash, no people eating people, no broken hard rule. The hash-seed pair was not read."]
-    lines += ["", "<details><summary>Key numbers</summary>", "", "```json", json.dumps(key_numbers(summary, items), sort_keys=True, separators=(",", ":")), "```", "</details>", ""]
+    lines += ["", "<details><summary>Key numbers</summary>", "",
+              "Each run's six numbers, in order: deaths from fighting, defeat, hazards, starvation; townspeople left; townspeople at the start.", "", "```json", json.dumps(key_numbers(summary, items), sort_keys=True, separators=(",", ":")), "```", "</details>", ""]
     return "\n".join(lines)
 
 
