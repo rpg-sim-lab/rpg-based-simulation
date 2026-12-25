@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: testing
 authority: P1
 audience: agent
 ticket_id: TCK-20261225-TIGHTEN-THE-CEILINGS-AFTER-THE-KILL-LOOT-AND-GOODS-MERGES
-phase: open
+phase: done
 date: 2026-12-25
 tags: [testing]
 ---
@@ -15,7 +15,7 @@ tags: [testing]
 Tighten the code-health ceilings that the kill-loot, goods and other 12-25 merges left slack
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -86,8 +86,21 @@ Revert the commit; the earlier ceilings come back.
 
 ## Implementation Notes
 
+- 2026-12-25 on main 0ac0a86d0, scratch venv at the locked versions (complexipy 8.3.0, ruff 0.17.8, ast-grep-cli 0.51.4; jscpd as pinned by codebase.health), MemoryMax=3G, CPUs 0-3.
+- Held rows: 302 in the held files of Scope 2, none differs from main. #1387 is merged, so src/engine/mover_checks.py was not held. #1352 is merged too; its files stayed held as listed.
+- Open src/ PRs checked: #1394 (972a8cb43) and #1396 (46bdb4883). Each merges with this head without conflict and passes `check`. No further row had to be held.
+- The scored brain holds rest on the list in Scope 2; #1394's src/ files are all inside it.
+- Removed rows: the files and symbols still exist (relation.py, conservation.py, inventory.py `apply_update` and `can_add_items`, combat_actions.py `execute_attack`), so they are paid off, not moved.
+
 ## Test Summary
+
+- Rows 3432 -> 3423: 18 lowered, 9 removed, 0 added, 0 raised; only `value` and `ceiling` change.
+- `codebase.health check` on the committed tree: OK. It lists 2 new and 2 worse jscpd rows, report-only, which main shows too. tests/codebase not run locally: no code changed; CI runs it.
 
 ## Files Changed
 
+- codebase/baselines/code_health_exceptions.jsonl
+
 ## Completion Summary
+
+Eighteen ceilings were lowered and nine paid-off rows removed. Slack is left in the held files and goes to the next tighten.
