@@ -56,6 +56,7 @@ Several ambitions at once and vectors (full C3). Answers to a failure (slice 7).
 - TCK-20261207-COGNITION-C0-DEFECTS-AND-CLEANUP-WITH-ONE-RNG-SUB-ID-REGISTRY (the registry first)
 - TCK-20261225-COUNT-THE-WINNING-GOAL-AND-TIME-SAVED-MOMENTS-BEFORE-AMBITIONS (read its counts first)
 - TCK-20261207-COGNITION-C3-BODIES-HOLD-AMBITIONS-AS-VECTORS-SCALED-BY-ABSTRACTION
+- TCK-20261007-SHOP-AND-BLACKSMITH-TOWN-PATHS-NEVER-RAN-IN-A-COMPILED-WORLD (crafting has no way to start; its dated note, 2026-12-25)
 
 ## Related Docs
 docs/plans/systemic_world/cognition_milestone_design.md; docs/mechanics/04_strategic_cognition.md
@@ -68,6 +69,7 @@ Named in plan.md, read on the tree of the day.
 
 ## Assumptions / Open Questions
 None beyond the first values in the build order.
+- 2026-12-25, for the crafting ambition (read by rpg-planner-ubuntu, not run): no body in a compiled world has a craft wish, and none ever learns a recipe. How a body learns one (from a smith, for a price, over time) is an open question for rpg-designer. When a craft wish exists, the material it asks for is kept by the "what can this body spare" rule of the selling goal, and it becomes spare from hunger 85 when the body can neither eat nor pay (rpg-designer, 2026-12-25).
 
 ## Durable state, lifecycle and clocks
 The ambition record on the body: kind, target, strength, tick held since. Reviewed with the plan and weariness records before slice 5.

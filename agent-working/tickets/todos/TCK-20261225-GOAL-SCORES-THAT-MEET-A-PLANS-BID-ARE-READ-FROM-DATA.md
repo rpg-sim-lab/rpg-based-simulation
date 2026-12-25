@@ -44,7 +44,7 @@ List by rpg-designer (2026-12-25, read on the scored brain PR 2 branch, not run)
 Values move unchanged; the shape of a formula stays in code. Selling, own land, the plan's bid, the draw margins, the answers and weariness are data from their first PR.
 
 ## Out of Scope
-Recover, sleep, the hunger lines and "resolve a blocker" (outside the band of the bid); town return (selling replaces it); the social goal's flat 10. Changing any value. A move of every number at once: each later slice moves the numbers it touches, in a commit of its own that changes nothing in the world, before its behaviour change. Scored brain PR 2 does not wait for this.
+Recover, sleep, the hunger lines and "resolve a blocker" (outside the band of the bid); town return (the selling goal takes over its full-bag part, needs and health stay in it until needs have their own goals: rpg-designer 2026-12-25); the social goal's flat 10. Changing any value. A move of every number at once: each later slice moves the numbers it touches, in a commit of its own that changes nothing in the world, before its behaviour change. Scored brain PR 2 does not wait for this.
 
 ## Acceptance Criteria
 - Same state hash before and after, on the gate worlds.
