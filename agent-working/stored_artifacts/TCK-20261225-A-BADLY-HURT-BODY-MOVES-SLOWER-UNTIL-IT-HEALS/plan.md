@@ -1,0 +1,128 @@
+---
+status: active
+layer: engine
+authority: P1
+audience: agent
+ticket_id: TCK-20261225-A-BADLY-HURT-BODY-MOVES-SLOWER-UNTIL-IT-HEALS
+artifact_type: plan
+tags: []
+date: 2026-12-25
+phase: open
+---
+
+# Plan: a badly hurt body moves slower until it heals
+
+Source facts read on main at 62c5c1511. Code starts after scored brain PR 2; line numbers are re-read then.
+
+## Shape
+
+A data row declares a body state. One function enters and leaves it where health is committed. The step-time function asks for the slowest pace among the states a body holds.
+
+## Seams (called from outside their module)
+
+| seam | home | called by |
+|---|---|---|
+| `body_state_rows(catalog: Optional[Any] = None) -> Tuple[BodyStateRow, ...]` | `src/content/body_states.py` | `src/engine/body_states.py` |
+| `settle_body_states(entity: EntityState, changes: Dict[str, Any]) -> None` (reads the changed or current parts, writes `changes["combat"]`) | `src/engine/body_states.py` | `ApplyPath._compute_entity_changes` |
+| `with_body_states(entity: EntityState) -> EntityState` (the same rule on a built body) | `src/engine/body_states.py` | the world compiler |
+| `pace_of(entity: EntityState) -> float` | `src/engine/body_states.py` | `MovementSystem._step_ready_tick` |
+| `body_state_events(ctx: ExtractContext, eid: int, entity: Any, prior_ent: Any) -> List[SimulationEvent]` | `src/observability/extraction/body_states.py` | `extraction/bodies.py` `body_events` |
+
+`BodyStateRow(id: str, measure: str, worse_when: str, enter: float, leave: float, pace: float)`, frozen.
+
+## 1. The record: StatusEffectState, unused today
+
+`StatusEffectState(kind, source, magnitude, expires_tick)` sits in `CombatComponent.status_effects`. Nothing in src builds one, or a `StatusEffectUpdate` (only tests do), and no phase expires effects. The update path exists: `EntityUpdate.status_effect_update` -> `StatusEffectPatch.apply` (removes all of the listed kinds, then appends; no de-duplication).
+
+The state is `StatusEffectState(kind=row.id, source=row.measure)`, `expires_tick` left at -1. No new field on any dataclass.
+
+A kind that has a row belongs to `settle_body_states` alone: `StatusEffectPatch` could still add or remove it without the rule seeing it. A test asserts that no src module but `engine/body_states.py` builds a `StatusEffectState` or `StatusEffectUpdate` (today none does).
+
+## 2. One place that enters and leaves it
+
+`CombatPatch.apply` is not enough: the passive heal and starving drain, and the max-health recompute and level refill, write health without passing it.
+
+- All four do pass `ApplyPath._compute_entity_changes` (passive step first, then the entity update with its recompute and refill).
+- At its end, call `settle_body_states(entity, changes)` once. It does nothing unless an input of a declared measure differs from the body's (for `health_share`: `hp`, `max_hp`, `alive`). Then, per row:
+  - dead: every rule-held state removed;
+  - held and the measure is at or better than `leave`: removed;
+  - not held and the measure is worse than `enter`: added.
+- It writes the component directly, as the derived-stat recompute does; it emits no `StatusEffectUpdate`. A phase that emitted one would act a tick late and could not see the passive step.
+
+Health writers that do not pass this point:
+
+| writer | handling |
+|---|---|
+| world compile, builders, spawner, archetype factory (risen), contract builder, generator | one call of the same function over every body at the end of world compile ("a body that starts the world hurt enters it at the start"); bodies created at run time are built at full health |
+| campaign survivor rebuild | full health; the implementer checks it does not carry old effects over |
+| checkpoint load (pickle of the whole state) | nothing; an old save's hurt body enters at its next health change (limit, written in the ticket) |
+| `killed_this_tick` mid-tick view | judgement only, not committed; no change |
+| certification, perf, testing, observability harness builders | test fixtures; no change |
+
+## 3. Data
+
+`data/content/combat/body_states.yaml`, one row per state:
+
+```
+- id: injured
+  measure: health_share      # hp / max_hp
+  worse_when: below          # a later hunger or sleep-debt row says above
+  enter: 0.70                # held once strictly worse than this
+  leave: 0.80                # left once this good or better
+  pace: 1.4
+```
+
+Schema beside `PursuitSettingsDefinition` in `src/content/schema.py` with a validator: known `measure` and `worse_when`, `enter <= leave` for below and `leave <= enter` for above, both inside the measure's own range (`health_share`: 0 to 1), `pace >= 1`, and no two rows with one `id` (the state is held by kind, so one row's leave rule would remove what another still holds). Loaded through `src/content/repository.py` and the content matrix like the movement settings families. Reader in `src/content/body_states.py`; a missing row raises. The values join the catalog fingerprint.
+
+## 4. Step time
+
+`MovementSystem._step_ready_tick` is already the one function for the ordinary step, the yield (which passes the occupant) and both halves of a swap (`pipeline_phases/movement.py` `_swap_updates`). The only movement change:
+
+```
+return base + TerrainCostService.get_tile_cost(tile, state) * pace_of(entity)
+```
+
+`pace_of` lives in `src/engine/body_states.py`: the largest `pace` among the body's effects that have a row, else 1.0 (not multiplied together). Movement names no state and no health. With no state the number is the same float as today.
+
+Overlap: the reroute rung ticket has no open branch and its hunks are elsewhere in `movement.py`; scored brain PR 2 edits `movement.py` but not this function; the region-edge fix touches no movement file.
+
+**Two limits of this rule, for rpg-designer before code:**
+- A body takes at most one step a tick, so where the slowed cost is still at most 1 nothing changes: on a road (cost 0.5 x 1.4 = 0.7) an injured body is as fast as a healthy one.
+- The step takes the pace of the body as last committed: a blow slows the next step, not the one being taken.
+
+## 5. Checkpoint
+
+A body without the state keeps today's canonical form (`status_effects: []` is already emitted) and hash. No dataclass changes, so old saves load. Runs where someone is badly hurt will hash differently from before; those pins are re-taken and said in the PR.
+
+## 6. Readers
+
+Every existing reader names a kind (`frozen`, `stunned`): legality, actor validity, shatter, strategic intelligence, work queue. None asks "has any effect". A new kind changes none of them.
+
+Two things do not exist and are part of this work:
+- **Shown:** nothing displays status effects. `state_presenter` gets a `conditions` list (kind names) beside hp; API schema and its test with it.
+- **Typed events:** `body_state_entered` and `body_state_left`, from the extractor's all-bodies pass (`body_events`), not the per-entity one: that visits only ids in `update.entity_updates`, and a passive heal or starving drain has none. The push shapers see only the update record.
+
+## Tests
+
+- Unit: the rule's table (enter below 70, hold at 75, leave at 80, death, once only, hysteresis both ways), `pace_of` (none, one, two states), schema refusals.
+- Real kernel, open ground far from any edge: the ticket's chase rows (wolf and human on a small plant eater, one blow, caught; control with `pace: 1.0` escapes); an injured hunter falls behind; a never-injured body takes exactly as many ticks as before.
+- Apply path: each health route enters and leaves (blow, passive heal, starving drain, max-health change, level refill), and the events fire once. The passive-heal exit is tested on a tick where other bodies do have updates.
+- No other module builds a status effect (above).
+- Checkpoint: an old save loads; an unhurt world's hash is unchanged.
+
+## Docs
+
+Movement text of the Mechanics Bible and the engine contract; a limits line for the road case and the old-save case. Ledger at the milestone.
+
+## Files (about 12)
+
+`data/content/combat/body_states.yaml`; `src/content/{schema,repository,matrix,body_states}.py`; `src/engine/{body_states,apply,movement}.py`; the world compiler; `src/observability/extraction/{body_states,bodies}.py`; `src/api/presenters/state_presenter.py` and its schema.
+
+## Could "weak" from hunger be added as data plus a start rule?
+
+Movement: nothing to change. It takes one row (`measure: hunger`, `worse_when: above`, its thresholds and pace) and one reader for that measure, which also names `biological` as its input so the trigger sees passive accrual. The row shape, the seam signatures and the event pass stay. The starvation "weakened" recovery rule and the sleep-debt stage would then be second notions of weak; reconciling them is that ticket's job.
+
+## Open before code
+
+1. The road limit (designer).
+2. Whether the catalog fingerprint moving for a new content family re-pins anything besides the catalog itself (not checked).
