@@ -34,6 +34,10 @@ def use_tree(tree: str) -> Path:
 
 
 def tree_sha(root: Path) -> str:
+    """The measured commit: git's HEAD, or the ``.tree_sha`` file a kit writes into an archived tree."""
+    marker = root / ".tree_sha"
+    if marker.is_file():
+        return marker.read_text(encoding="utf-8").strip()
     return subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
 
 
