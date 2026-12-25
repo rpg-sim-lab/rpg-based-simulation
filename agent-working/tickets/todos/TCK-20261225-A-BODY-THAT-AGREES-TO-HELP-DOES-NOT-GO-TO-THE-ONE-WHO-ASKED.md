@@ -41,11 +41,13 @@ Found by rpg-designer on 2026-12-25 while reading q640 (source read) and CONFIRM
 
 ## Scope
 1. CONFIRM FIRST: for each accepted offer in seed 44, with and without #1365, print the distance at acceptance and the smallest distance while the agreement lives. Mostly 10 or more with the change confirms the cause; rows that come within 10 and form no band go to rpg-designer.
-2. If confirmed, rpg-designer's ruling:
-   - An accepted offer is held by both sides, as the same agreement.
-   - The helper gets a scored goal to go to the asker. It ends when they meet, the agreement ends or the asker dies. A pressing need or a present danger wins over it.
-   - The band forms when they meet, at the existing 10 tiles; that distance is not widened.
+2. Confirmed. Ruling by rpg-planner, corrected the same day to world rule SOC-05 (the helper joins the requester's task; no party is sent to the other's position):
+   - Both sides know the accepted agreement (one record with two readers, or the same record on both: the design-fit review decides).
    - While an accepted agreement between the two is live, no new offer goes to the same body.
+   - The contract goal no longer sends a recruited helper to the asker's position. Contract kinds SOC-05 does not speak of stay as they are.
+   - The helper takes on the asker's task and goes where that job is. It ends when the agreement ends or the asker dies. A pressing need or a present danger wins over it.
+   - An asker without an active objective: the need that made it ask is the task when that need has a place. When it has none, no offer is made.
+   - The band forms once the two are within the existing 10 tiles; that distance is not widened.
 
 ## Out of Scope
 - Bands for a shared purpose (hunt, journey, guarding): rpg-designer's own design.
@@ -53,7 +55,8 @@ Found by rpg-designer on 2026-12-25 while reading q640 (source read) and CONFIRM
 
 ## Acceptance Criteria
 - [ ] The confirming counts are in investigation.md with run, seed and commit.
-- [ ] Real kernel, at least two kinds that can ask for help: an asker with a need and a helper 13 tiles away end up in a band after the helper walks there; without the need no band forms (control).
+- [ ] Real kernel, at least two kinds that can ask for help: a helper 13 tiles away takes on the asker's task, goes where that job is, and is in the band once they are within 10 tiles; without the need no band forms (control).
+- [ ] No helper's objective targets the asker's position (SOC-05), checked on the final state for two kinds.
 - [ ] The pair holds one accepted agreement, not many.
 - [ ] A starving helper eats first.
 - [ ] The asker dies on the way and the helper drops the goal.
@@ -99,7 +102,7 @@ Store the agreement on both sides and give the helper a scored goal to walk to t
 Revert the PR that lands it.
 
 ## Implementation Notes
-2026-12-25: rpg-implementer-ubuntu writes the plan. Two PRs: A, the agreement held by both sides and no repeated offer (records only, no goal code); B, the scored goal, after scored brain PR 2, with its tunable numbers in data. Design-fit review before code.
+2026-12-25: rpg-implementer-ubuntu writes the plan. Two PRs, both after scored brain PR 2: A, the agreement known to both sides, no repeated offer, and the contract goal; B, what is still missing for the helper to do the task, decided on what is seen after A. Tunable numbers in data. Design-fit review before code.
 
 ## Test Summary
 
