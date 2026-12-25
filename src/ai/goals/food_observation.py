@@ -37,6 +37,7 @@ from src.engine.known_places import (
 )
 from src.engine.need_pull import ESCALATION_ONSET, HUNGER_LINE
 from src.engine.spatial_query import SpatialQueryService
+from src.engine.tile_offer import first_takeable
 
 PRESSING_HUNGER = ESCALATION_ONSET * HUNGER_LINE  # the hunger at which the pull escalates and a sleeper wakes
 FOOD_TABOO, OUT_OF_REACH, NOTHING_EDIBLE, UNEXPLAINED = "food_taboo", "out_of_reach", "nothing_edible", "unexplained"
@@ -139,14 +140,15 @@ def corpse_food_taken(entity: EntityState, corpse: Any, state: AuthoritativeStat
 
 def loot_refusal(entity: EntityState, update: Any, state: AuthoritativeState) -> Optional[Tuple[Any, int]]:
     """``(corpse, items left)`` for the corpse at the tile the body is headed for, when the taboo leaves meat on it; else None. The count is every item the take leaves, not only meat.
-    Built on the public lookups in the router's order (tests/unit/ai/test_food_observation.py holds it to ``InteractionPhase._target_at``)."""
+    Asks the router's own picker what comes first (tests/unit/ai/test_food_observation.py holds it to ``InteractionPhase._target_at``)."""
     upd = update.entity_updates.get(entity.id)
     target = entity.navigation.target
     if upd is not None and upd.navigation is not None and upd.navigation.target_set:
         target = upd.navigation.target_set
     if not target:
         return None
-    if SpatialQueryService.get_node_at(state, target) or SpatialQueryService.get_ground_item_at(state, target):
+    chosen = first_takeable(state, entity, target)
+    if chosen is not None and chosen not in state.corpses:
         return None
     mapped = SpatialQueryService.get_corpse_at(state, target)
     if mapped is None:

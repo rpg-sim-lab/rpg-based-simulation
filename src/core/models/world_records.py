@@ -91,7 +91,7 @@ class GroundItemState:
         return [ItemStack(self.item_id, self.quantity)] if self.quantity > 0 else []
 
     def to_canonical_dict(self) -> Dict[str, Any]:
-        """The ground item (or coin purse) as plain sorted-key data for hashing and checkpoints; gold fields appear only for a purse."""
+        """The ground item (or coin purse) as plain sorted-key data for hashing and checkpoints; ``gold`` appears only for a purse."""
         if self._canonical_cache is not None:
             cached: Dict[str, Any] = self._canonical_cache
             return cached
@@ -99,9 +99,11 @@ class GroundItemState:
             "id": self.id,
             "item_id": self.item_id,
             "quantity": self.quantity,
-            "position": self.position
+            "position": self.position,
+            "source_entity_id": self.source_entity_id,
+            "dropped_tick": self.dropped_tick,
         }
         if self.gold:
-            res.update(gold=self.gold, source_entity_id=self.source_entity_id, dropped_tick=self.dropped_tick)
+            res["gold"] = self.gold
         object.__setattr__(self, "_canonical_cache", res)
         return res

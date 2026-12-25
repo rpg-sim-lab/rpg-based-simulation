@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Dict, List, Optional
 
 from src.core.enums import ReasonCode
+from src.core.inventory import InventoryService
 from src.core.updates import InteractionUpdate, RejectionEvent, ResourceNodeUpdate, IdentityUpdate
 from src.engine.carcass import corpse_take
 from src.engine.killed_this_tick import killed_this_tick
@@ -68,6 +69,25 @@ class InteractionSystem:
         return None if take.nothing else take.items
 
     @staticmethod
+    def _offered_items(state: AuthoritativeState, entity: EntityState, node: Optional[ResourceNodeState], ground_item: Optional[GroundItemState],
+                       corpse: Optional[CorpseState]) -> Optional[List[ItemStack]]:
+        """As `_proposed_items`, and None for a node with no charge left."""
+        if node and node.remaining_charges <= 0:
+            return None
+        return InteractionSystem._proposed_items(state, entity, node, ground_item, corpse)
+
+    @staticmethod
+    def can_take(state: AuthoritativeState, entity: EntityState, target_id: int) -> bool:
+        """Whether `enforce` would let this body act on the node, ground item or corpse ``target_id``. A pure read: it counts and traces nothing."""
+        node = state.resource_nodes.get(target_id)
+        ground_item = state.ground_items.get(target_id) if not node else None
+        corpse = state.corpses.get(target_id) if not node and not ground_item else None
+        if not node and not ground_item and not corpse:
+            return False
+        offered = InteractionSystem._offered_items(state, entity, node, ground_item, corpse)
+        return offered is not None and InventoryService.can_add_items(entity.inventory, offered)
+
+    @staticmethod
     def enforce(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
         """
         Refine the proposed update according to authoritative interaction laws.
@@ -126,16 +146,11 @@ class InteractionSystem:
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     continue
 
-                if node and node.remaining_charges <= 0:
-                    refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
-                    continue
-
                 new_progress = entity.interaction.progress + ent_upd.interaction.progress_delta
                 required_ticks = node.required_ticks if node else 10
                 
                 # Capacity/Weight check before completion/intent emission
-                from src.core.inventory import InventoryService
-                proposed_items = list(chest.items) if chest else InteractionSystem._proposed_items(state, entity, node, ground_item, corpse)
+                proposed_items = list(chest.items) if chest else InteractionSystem._offered_items(state, entity, node, ground_item, corpse)
                 if proposed_items is None:
                     refined_entity_updates[e_id] = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                     continue
