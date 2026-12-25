@@ -22,11 +22,7 @@ from src.engine.power_judgement import judge_power
 if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
 
-# A subject whose safety disposition is above this is "cautious" for the SAFETY_PRESSURE_RETREAT branch (the
-# value that gate has always used; content has levels 0.9 and 0.75 and below, so it separates high from the rest).
-CAUTIOUS_SAFETY_PRESSURE = 0.75
-
-# A cautious subject counts itself wounded below this fraction of max HP. It matches the apparent-power
+# A subject counts itself wounded below this fraction of max HP. It matches the apparent-power
 # "wounded" boundary (power.py), and it is deliberately looser than the panic gate's 0.4 first term: the
 # disposition is what lowers the bar.
 WOUNDED_HP_RATIO = 0.7

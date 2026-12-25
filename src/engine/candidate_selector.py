@@ -28,6 +28,9 @@ def _within_a_tile(position: tuple, target: object) -> bool:
 # fled or kept its distance and then stood frozen in the held move would never forage again (measured: a plant-eater starved 1900 ticks after one flight).
 ARRIVAL_ENDS_MOVE_REASONS = frozenset({"KEEP_DISTANCE", "FLEE_THREAT"})
 
+# The payload reason of a walk that won the brain's comparison; the ids of the hostiles weighed there ride beside it in ``weighed_ids``.
+CARRY_ON_DECIDED = "CARRY_ON_DECIDED"
+
 
 class MoveMoment(NamedTuple):
     """What a held move is judged against: the tick, and the context that carries the clock, the bodies and the weather."""
@@ -151,6 +154,45 @@ class MovementCandidateSelector:
         return MovementCandidateSelector._adjacent_hostile(entity, entities, index, True, context)
 
     @staticmethod
+    def _engaged_hostile_stops_walk(
+        entity: "EntityState",
+        entities: Mapping[int, "EntityState"],
+        index: Optional[dict[tuple[int, int], list[int]]],
+        past: frozenset,
+        context: "JudgementContext",
+    ) -> bool:
+        """``engaged_adjacent_hostile``, not counting ``past``: the hostiles a decided walk was weighed against (it leaves them and takes the free swing)."""
+        if past:
+            if index is None:
+                index = MovementCandidateSelector.position_index(entities)
+            x, y = int(entity.navigation.position[0]), int(entity.navigation.position[1])
+            index = {tile: [i for i in index.get(tile, ()) if i not in past] for tile in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1))}
+        return MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, context=context)
+
+    @staticmethod
+    def weighed_hostiles(entity: "EntityState") -> frozenset:
+        """The ids a held ``CARRY_ON_DECIDED`` walk may pass; empty for every other task."""
+        payload = entity.task.payload
+        if entity.task.work_kind != "ENTITY_MOVE" or payload.get("reason") != CARRY_ON_DECIDED:
+            return frozenset()
+        return frozenset(payload.get("weighed_ids", ()))
+
+    @staticmethod
+    def as_decided_walk(entity: "EntityState", step: EntityUpdate, weighed_ids: Iterable[int]) -> EntityUpdate:
+        """``step`` as a held ``CARRY_ON_DECIDED`` move when it is a plain walk (a target and no work of its own), else ``step`` unchanged. Unchanged too
+        for a lodger, and beside a held action the step leaves alone."""
+        nav, task = step.navigation, step.task
+        if nav is None or nav.target_set is None or nav.target_purpose_set is None or entity.navigation.lodged_in is not None:
+            return step
+        if task is not None and task.payload_set:
+            return step
+        held_action = entity.task.payload.get("action") if entity.task.work_kind == "ENTITY_ACT" else None
+        if task is None and held_action not in (None, "ATTACK", "SKILL", "EAT"):
+            return step
+        payload = {"target_position": nav.target_set, "reason": CARRY_ON_DECIDED, "weighed_ids": sorted(weighed_ids)}
+        return replace(step, task=replace(task or TaskUpdate(), work_kind_set="ENTITY_MOVE", payload_set=payload))
+
+    @staticmethod
     def unengaged_adjacent_hostile(
         entity: "EntityState",
         entities: Mapping[int, "EntityState"],
@@ -193,7 +235,7 @@ class MovementCandidateSelector:
 
         CONFLICT-04: leaving an engagement is a decision. An entity with an engaged, perceived, hostile entity orthogonally adjacent
         steps only on a target a decision sets this tick (a target set together with an ``ENTITY_MOVE`` task update: flight, panic
-        retreat, a declared ability). A stored target (a held move, an idle walk toward an objective) or a bare per-tick reaffirm of
+        retreat, a declared ability), or on a held ``CARRY_ON_DECIDED`` walk past the hostiles that decision weighed. A stored target (a held move, an idle walk toward an objective) or a bare per-tick reaffirm of
         a held move's target (the executor's, which carries no task update) takes no step, so no step provokes an opportunity attack."""
         nav = ent_upd.navigation if ent_upd else None
         if nav and nav.target_set is not None and ent_upd and ent_upd.task is not None and ent_upd.task.work_kind_set == "ENTITY_MOVE":
@@ -207,8 +249,10 @@ class MovementCandidateSelector:
             return None
         else:
             target = MovementCandidateSelector.resolve_live_tracking_target(entity, entities, entity.navigation.target)
+        replaced = ent_upd is not None and ent_upd.task is not None and ent_upd.task.work_kind_set is not None
+        past = frozenset() if replaced else MovementCandidateSelector.weighed_hostiles(entity)
         if (target is not None and not MovementCandidateSelector.is_decided_flight(entity)
-                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, context=context)):
+                and MovementCandidateSelector._engaged_hostile_stops_walk(entity, entities, index, past, context)):
             return None
         return target
 
@@ -219,20 +263,21 @@ class MovementCandidateSelector:
 
     @staticmethod
     def flight_leg_done(entity: "EntityState", tick: int) -> bool:
-        """True on the tick after a decided flight's leg brought the body where it was issued to go, so the brain decides again at once. The step must be the one of the tick
-        just resolved: a cornered body, whose target is its own tile, has arrived without having moved and keeps its cadence. A dead body is never woken."""
-        return (entity.combat.alive and MovementCandidateSelector.is_decided_flight(entity) and entity.navigation.last_moved_tick == tick - 1
-                and MovementCandidateSelector.arrived_in_area(entity))
+        """True once a decided flight's leg is over, so the brain decides again at once: on the tick after the step that arrived, or at an arrival without a step (a blocked
+        last step) when the target is not the body's own tile. A cornered body, whose target is its own tile, keeps its cadence. A dead body is never woken."""
+        return (entity.combat.alive and MovementCandidateSelector.is_decided_flight(entity) and MovementCandidateSelector.arrived_in_area(entity) and (entity.navigation.last_moved_tick == tick - 1
+                or manhattan_tile_distance(entity.navigation.position, entity.task.payload.get("target_position") or entity.navigation.position) > 0))
 
     @staticmethod
     def end_finished_flight_leg(entity: "EntityState", tick: int, update: EntityUpdate) -> EntityUpdate:
         """The brain's ``update``, ending a finished flight leg it gave no new task: the brain ran instead of the dispatcher that ends the move, so the held move would stay."""
-        if update.task is not None or not MovementCandidateSelector.flight_leg_done(entity, tick):
+        task = update.task or TaskUpdate()   # a task update that only writes the held intent issues no task
+        if task.work_kind_set is not None or task.payload_set is not None or not MovementCandidateSelector.flight_leg_done(entity, tick):
             return update
         navigation = update.navigation or NavigationUpdate()
         if navigation.target_set is None:
             navigation = replace(navigation, target_clear=True)
-        return replace(update, task=MovementCandidateSelector.tracked_move_completion_update(entity).task, navigation=navigation)
+        return replace(update, task=replace(task, work_kind_set="ENTITY_ACT", payload_set={}), navigation=navigation)
 
     @staticmethod
     def arrived_in_area(entity: "EntityState") -> bool:
@@ -240,7 +285,7 @@ class MovementCandidateSelector:
 
         A move with an arrival rule of its own keeps it: a step away (KEEP_DISTANCE, FLEE_THREAT, AVOID_HOSTILE, PANIC_RETREAT, SAFETY_PRESSURE_RETREAT) within a tile of its
         clamped point (a cornered flight's point is its own tile: it ends at once and the brain decides again), a LEASH_RETURN inside the home area (``LeashService.in_home_area``), a REGROUP within the cohesion radius the move was issued
-        with (``arrival_radius``) of the anchor it was sent to, a KEEP_WALKING on its exact point (decision 32). A move with none of these that
+        with (``arrival_radius``) of the anchor it was sent to (decision 32). A move with none of these that
         names no entity ends within a tile of its point (divergence 2.274): otherwise nothing ends it and the body stands until an unrelated wake."""
         payload = entity.task.payload
         reason = payload.get("reason")
@@ -252,8 +297,6 @@ class MovementCandidateSelector:
         if reason == "REGROUP" and target is not None and payload.get("arrival_radius") is not None:
             radius = float(payload["arrival_radius"])
             return bool((position[0] - target[0]) ** 2 + (position[1] - target[1]) ** 2 <= radius ** 2)
-        if reason == "KEEP_WALKING":
-            return bool(position == target)
         return payload.get("target_id") is None and _within_a_tile(position, target)
 
     @staticmethod
@@ -277,7 +320,8 @@ class MovementCandidateSelector:
         if MovementCandidateSelector.arrived_in_area(entity):
             return True  # a move ends on arriving (divergences 2.113, 2.274)
         return (not MovementCandidateSelector.is_decided_flight(entity)
-                and MovementCandidateSelector.engaged_adjacent_hostile(entity, entities, index, context=context))
+                and MovementCandidateSelector._engaged_hostile_stops_walk(
+                    entity, entities, index, MovementCandidateSelector.weighed_hostiles(entity), context))
 
     @staticmethod
     def holds_action_task(entity: "EntityState") -> bool:

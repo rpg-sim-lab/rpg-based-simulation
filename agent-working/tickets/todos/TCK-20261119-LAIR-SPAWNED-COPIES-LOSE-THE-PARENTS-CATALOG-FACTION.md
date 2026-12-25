@@ -47,6 +47,8 @@ It's the same "spawn_monster builds a body that doesn't match its compiled paren
    - a non-wild parent's copy is unchanged.
 3. Divergence and parity: update 2.216's Disclosed sentence ("see this ticket") and COMB-358's v2_evidence if wildness of runtime copies changes.
 
+4. Added 2026-12-25: the copy also carries no archetype id, so it never helps its own (help value 0) and would not hold its own land (no drive). Build the copy from its parent's archetype, which gives it the faction, the archetype id and the profiles in one step; that is rpg-planner's preferred shape for point 1. The region boss is a kind of its own with no archetype: state what it gets. Reachable only with the flag on, so this waits for whoever turns the flag on.
+
 ## Out of Scope
 - Turning ENABLE_CREATURE_TERRITORY_LIFECYCLE on in any profile.
 - The senses check (sibling ticket) and why-it-fights' removal of faction from monster fights.
@@ -60,6 +62,9 @@ It's the same "spawn_monster builds a body that doesn't match its compiled paren
 - TCK-20261118-MID-RUN-SPAWNED-BODIES-SKIP-THE-SENSES-CHECK (sibling; same spawn sites)
 - TCK-20261119-THE-SPECIES-MIRROR-IS-GONE-KIND-IS-THE-ONLY-SPECIES-FIELD (#965; where it was found; divergence 2.216)
 - TCK-20261109-M1-EACH-MONSTER-KIND-DECLARES-WHY-IT-FIGHTS (keeps faction for wild-alignment detection)
+
+- TCK-20261225-A-NEWBORN-GETS-NO-ARCHETYPE-SO-IT-NEVER-HELPS-ITS-OWN (the same gap for births, #1396)
+- TCK-20261126-THE-LEGACY-GUARD-SPAWN-PATH-GIVES-BODIES-NO-ARCHETYPE (the same gap for 35 population entries, on every run)
 
 ## Related Docs
 - docs/guidelines/intentional_divergences.md 2.216, docs/parity_ledger/combat_movement.yaml COMB-334 / COMB-358, docs/world_rules/capability-progression/conflict-combat.md CONFLICT-03

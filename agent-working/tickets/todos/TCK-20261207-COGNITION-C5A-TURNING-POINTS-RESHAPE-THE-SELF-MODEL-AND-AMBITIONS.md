@@ -90,3 +90,6 @@ Revert the PR.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261207-TURNING-POINT-WRITERS-HAVE-NO-CALLER-AND-THE-CONTRACT-BETRAYAL-BRANCH-IS-UNREACHABLE: confirm the zero count of turning-point writes from a real run, rewrite the writers under the recorded ruling, and test the contract-betrayal branch or remove it.

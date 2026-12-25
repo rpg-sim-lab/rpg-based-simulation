@@ -15,7 +15,7 @@ Replay chunks cannot feed it: the kernel emits nothing while the governor is in 
 
 ## Switch, file and settings
 
-- Off by default. On when `OBS_REVIEW_RECORD` (or the `SIM_` or `RPG_` prefixed name) is `1`, `on` or `true`, or with `--review-record` on the `cli` and `serve` commands (the flag sets that value for the process, so each reset of the live server writes its own file).
+- Off by default. On when `OBS_REVIEW_RECORD` (or the `SIM_` or `RPG_` prefixed name) is `1`, `on` or `true`, or with `--review-record` on the `cli` and `serve` commands (the flag sets that value while the command runs and then puts the old value back; each reset of the live server writes its own file).
 - The file is `data/runs/<run_id>/review_record.jsonl` (`RunArtifactRepository.resolve_path(run_id, "review_record")`), in the run folder the kernel uses in every observability mode. It is deleted with the run folder.
 - With `--replay` the file is in the replayed run's folder. A run id whose folder already holds a record gets `review_record_2.jsonl` (then `_3`, ...); nothing is overwritten.
 - One record per kernel: two kernels in one process write two files. It closes at kernel shutdown, or at the size cap.
@@ -27,14 +27,14 @@ JSON lines with sorted keys. Every row has `seq` (0, 1, 2, ... with no gap when 
 
 | type | when | what it holds |
 |---|---|---|
-| `header` | first | `schema` (1), `run_id` (the default run id holds the start time and the process id), `seed`, `keyframe_every`, `world`: terrain, buildings, nodes and places as they were at the start |
+| `header` | first | `schema` (1), `run_id` (the default run id holds the start time and the process id), `seed`, `keyframe_every`, `world`: terrain, buildings, nodes and places as they were at the start; `peoples`: every faction of the content catalog, id to name |
 | `body` | a body first seen | `id`, `kind`, `occupation`, `max_hp`, `birth_tick`, `parents` |
 | `key` | after the header (at the start tick, from the state before the first tick), every `keyframe_every` ticks, and after any loss | `mode` and `bodies`: the full fields of every living body, and of a body on its death tick |
 | `tick` | every other tick, even with no change | `bodies`: per body id, only the fields that changed; `mode` only when the governor mode changed |
 | `mark` | as below | `kind` and its fields |
 | `footer` | close | `t`, `seq`, `rows_enqueued`, `rows_written`, `dropped`, `errors`, `write_failures`, `flush_failures`, `keys_forced`, `reason` (`shutdown` or `size_cap`) |
 
-Body fields: `position` and `target` (`[x, y]`, target null with none), `movement_mode`, `lodged_in` (building id or null), `gold`, `hp`, `max_hp`, `alive`, `level`, `work_kind`, `goal`. `goal` is null with no current project, else `{project_kind, objective_kind, target_body}`: the current project's kind and its active objective's kind and target body (null when the objective has none). A float that is a whole number is written as an integer. `mode` is the governor mode by name (`NORMAL`, `CONSTRAINED`, `DEGRADED`, `SURVIVAL`).
+Body fields: `position` and `target` (`[x, y]`, target null with none), `movement_mode`, `lodged_in` (building id or null), `gold`, `hp`, `max_hp`, `alive`, `level`, `faction_id`, `work_kind`, `goal`. `goal` is null with no current project, else `{project_kind, objective_kind, target_body}`: the current project's kind and its active objective's kind and target body (null when the objective has none). A float that is a whole number is written as an integer. `mode` is the governor mode by name (`NORMAL`, `CONSTRAINED`, `DEGRADED`, `SURVIVAL`).
 
 Terrain: `{width, height, names, runs}`, row-major from tile (0, 0); `runs` is a flat list of a name index then a run length; index -1 is a tile with no terrain.
 
@@ -46,6 +46,8 @@ Marks:
 - `fight`: every entity-on-entity combat hit of the tick (`tick_facts.attacks`, the gate's attack rows): `attacker`, `victim`, `outcome` (`hit` or `kill`), `damage`. There is one row per victim a tick: a victim hit by several bodies in one tick is credited to the first attacker, with the total damage.
 
 On its death tick a body's changed fields are written as for any body (`hp` 0, `alive` false, at the place it fell); after that tick it gets no field rows. A `gone` body gets none after its mark.
+
+`faction_id` is the content faction the body belongs to (null with none): the body's people. It is a body field, not a `body` row fact, so a change of it would be written on its tick. A reader names it from the header's `peoples`, else by the plain id, and says "people unknown" where there is none, as in every record written before the field. It is not the legacy faction enum the party rules change, which the record does not hold. The archetype is not recorded: it is an untyped property. Both additions are fields a reader may ignore, so `schema` stays 1.
 
 **Forward compatibility.** Readers ignore unknown row types, unknown mark kinds and unknown fields. `schema` goes up only for a change that breaks readers (for example a new shape of `goal`), so a later `trade` or `building` mark is additive.
 

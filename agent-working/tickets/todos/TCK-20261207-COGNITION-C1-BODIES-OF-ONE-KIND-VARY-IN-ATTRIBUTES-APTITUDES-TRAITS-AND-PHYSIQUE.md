@@ -35,7 +35,7 @@ Authority: owner placement and design answers on #1045: 7471392508 (cognition af
 
 ## Scope
 1. A mean and spread per attribute and aptitude, per kind in data, rolled at build.
-2. Genetics applied at birth.
+2. Genetics applied at birth, and `attribute_bias` given a reader or removed (from the closed genetics ticket).
 3. The traits curiosity, drive and loyalty, with readers stubbed off.
 4. physique_band set at build (design §15.9).
 
@@ -90,3 +90,6 @@ Revert the PR.
 ## Files Changed
 
 ## Completion Summary
+
+## Carried From Closed Tickets
+- Carries TCK-20261207-GENETICS-IS-COMPUTED-BUT-NEVER-APPLIED-AND-ATTRIBUTE-BIAS-IS-UNREAD: apply genetics at birth, give `attribute_bias` a reader or remove it, record the ruling on each dead path and link the W2 ticket.

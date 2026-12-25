@@ -99,6 +99,8 @@ To be planned.
 Revert the commit.
 
 ## Implementation Notes
+
+The goblin-42 row passes since the scored-brain switch-over (PR 2); cause not traced. The criteria above are not met by that change.
 - 2026-12-25 (rpg-designer, via rpg-planner): build after the rule that hurt bodies move slower. Changed rule: an awake body that has noticed the hunter answers it promptly; a sleeping body, or one that has not noticed, is not woken by the hunter merely being beside it. The bite wakes it. Waking prey before the first bite would remove most surprise, and hunters need surprise because all bodies move at the same speed.
 
 ## Test Summary

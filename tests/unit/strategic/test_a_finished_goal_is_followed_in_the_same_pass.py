@@ -37,6 +37,7 @@ from src.core.update_models.strategic import StrategicUpdate
 from src.core.updates import EntityUpdate, StateUpdate
 from src.engine.apply import ApplyPath
 from src.engine.cadence import SystemCadence
+from src.engine.policy import GovernorPolicy
 from src.systems.strategic_systems import goal_end
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 
@@ -128,6 +129,25 @@ def test_the_pass_that_ends_a_goal_chooses_the_next_one(monkeypatch, ending):
     assert after.projects["p1"].status in (ProjectStatus.COMPLETED, ProjectStatus.ABANDONED)
     assert after.current_project_id not in (None, "", "p1")
     assert after.projects[after.current_project_id].kind == winner.kind
+
+
+@pytest.mark.parametrize("expires", [False, True], ids=["no_expiry", "after_a_suspension_expiry"])
+def test_both_choices_of_a_pass_read_the_same_policy(monkeypatch, expires):
+    parked = replace(_project(ProjectKind.EXPLORATION, pid="parked"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 100_000)
+    hero = _hero(_project("hunger"), hunger=5.0, others=[parked] if expires else [])
+    _winner(monkeypatch, REST)
+    real, seen = StrategicIntelligenceSystem.evaluate_strategic_intent, []
+
+    def spy(*args, **kwargs):
+        seen.append(kwargs.get("policy"))
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(StrategicIntelligenceSystem, "evaluate_strategic_intent", staticmethod(spy))
+    policy = GovernorPolicy()
+
+    StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(_state(hero), hero, force=True, policy=policy)
+
+    assert len(seen) == 2 and all(p is policy for p in seen), seen
 
 
 #: strategic fields the view is allowed to hold differently from the applied state: none. An ending that starts to write a field the view does

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence
 
+from src.content.common_knowledge_seed import warmed_catalog
 from src.core.governance import RuntimeMode
 from src.core.spawn_source import SpawnKind
 from src.core.state import AuthoritativeState, EntityState
@@ -45,12 +46,18 @@ def goal_of(entity: EntityState) -> Optional[Dict[str, Any]]:
             "target_body": None if objective is None else objective.target_entity_id}
 
 
+def people_names() -> Dict[str, str]:
+    """Every faction of the content catalog by id, with its display name (the id where it declares none). A body's ``faction_id`` is read against this."""
+    return {fid: definition.display_name or fid for fid, definition in sorted(warmed_catalog().factions.items())}
+
+
 def body_fields(entity: EntityState) -> Dict[str, Any]:
     """The fields a ``key`` row holds for a body and a ``tick`` row holds when they change."""
     nav = entity.navigation
     return {"position": point(nav.position), "target": point(nav.target), "movement_mode": _value(nav.movement_mode), "lodged_in": nav.lodged_in,
             "gold": number(entity.inventory.gold), "hp": number(entity.combat.hp), "max_hp": number(entity.combat.max_hp), "alive": entity.combat.alive,
-            "level": entity.identity.evolution_level, "work_kind": entity.task.work_kind, "goal": goal_of(entity)}
+            "level": entity.identity.evolution_level,
+            "faction_id": entity.identity.properties.get("faction_id"), "work_kind": entity.task.work_kind, "goal": goal_of(entity)}
 
 
 def body_facts(entity: EntityState) -> Dict[str, Any]:

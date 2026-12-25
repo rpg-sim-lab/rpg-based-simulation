@@ -101,3 +101,6 @@ Result: no tests run (no host slot); syntax check and static checks only.
 
 ## Completion Summary
 Partial: all 30 archetypes declare a `defend_weight` and a load without one is refused (plan steps 1 and 2). Tests are written but not run; the raider scenario and docs are outstanding.
+
+## Ruling 2026-12-25
+Raiders, goblins and the other kinds rush to help their own as townspeople do; how strongly is a value per kind in data. (Owner, #1093 8067514804.)

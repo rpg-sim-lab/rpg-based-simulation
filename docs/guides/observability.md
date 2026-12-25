@@ -30,7 +30,7 @@ Key source files:
 | `src/observability/events.py` | `SimulationEvent` and `ObservabilityEventEnvelope` dataclasses, `EventCategory` type |
 | `src/observability/event_extractor.py` | `EventExtractor` facade: resolves the four rollback flags, then calls the per-domain functions in `src/observability/extraction/` in a fixed order. Reads state diffs per tick, produces `SimulationEvent` objects; read-only observer. Legacy path — still live for domains not yet shaper-migrated, and the flag-gated rollback path for migrated domains (see below) |
 | `src/observability/extraction/` | One module per event domain (lifecycle, vitals, combat, economy, strategy, leads, social, contracts, quests, progression, capability, resources, world, faction); each function takes an `ExtractContext` and returns a `list[SimulationEvent]`. `entity.py` runs the per-entity sequence |
-| `src/observability/event_shapers.py` | Apply-layer push shapers (`SHAPER_REGISTRY`/`PHASE2_SHAPER_REGISTRY`/`QUEST_SHAPER_REGISTRY`/`AGENCY_SHAPER_REGISTRY`, delivered via `run_shadow_shapers()`); derives events directly from `prior_state` + `update`, not a post-tick diff. Live-default derivation path for most COMBAT/ECONOMY/FACTION/AGENCY/COGNITION/INFORMATION/PROGRESSION/WORLD/SOCIAL/NARRATIVE event types since the 2026-08-06/07/08 push-shaper cutover tickets — see `docs/simulation_quality/event_type_coverage.md` §1.1's `source` column for the current per-event-type derivation path |
+| `src/observability/event_shapers.py`, `src/observability/shapers/` | Apply-layer push shapers: one module per shaper family in `shapers/`, registered and run by `event_shapers.py` (`SHAPER_REGISTRY`/`PHASE2_SHAPER_REGISTRY`/`QUEST_SHAPER_REGISTRY`/`AGENCY_SHAPER_REGISTRY`, delivered via `run_shadow_shapers()`); derives events directly from `prior_state` + `update`, not a post-tick diff. Live-default derivation path for most COMBAT/ECONOMY/FACTION/AGENCY/COGNITION/INFORMATION/PROGRESSION/WORLD/SOCIAL/NARRATIVE event types since the 2026-08-06/07/08 push-shaper cutover tickets — see `docs/simulation_quality/event_type_coverage.md` §1.1's `source` column for the current per-event-type derivation path |
 | `src/observability/queue.py` | Global observability queue, `QueueDrainWorker` |
 | `src/observability/hard_law_monitor.py` | Listens for `InvariantViolation` events; raises hard stops |
 | `src/observability/trace.py` | Decision trace capture and replay |
@@ -179,8 +179,8 @@ python3 -m src compare-sweep <sweep_id> --baseline docs/observability/baselines/
 
 1. Add the `event_type` string and optional `event_category` to `src/observability/events.py`
    (`EventCategory` Literal, if a new category is needed).
-2. Emit the event in `src/observability/event_shapers.py` — add it to the relevant domain's
-   shaper class (registered in `SHAPER_REGISTRY`/`PHASE2_SHAPER_REGISTRY`/
+2. Emit the event in `src/observability/shapers/` — add it to the relevant domain's
+   shaper class (registered in `src/observability/event_shapers.py`'s `SHAPER_REGISTRY`/`PHASE2_SHAPER_REGISTRY`/
    `QUEST_SHAPER_REGISTRY`/`AGENCY_SHAPER_REGISTRY`, delivered via `run_shadow_shapers()`),
    the live-default path for most domains since the 2026-08-06/07/08 push-shaper cutover
    tickets. Only emit in the matching `src/observability/extraction/` module (per-entity sequence in
@@ -214,7 +214,7 @@ silent addition. Hot-path-specific restrictions (no importing heavy
 enforced by `tests/architecture/test_observability_import_boundaries.py::
 test_hot_path_does_not_import_heavy_analyzers`. Observations otherwise flow through state diffs
 passed into `EventExtractor` (legacy path) or through the typed `prior_state`/`update` records
-passed into an `event_shapers.py` shaper (live-default path for most domains) — not through
+passed into a shaper in `shapers/`, run by `run_shadow_shapers()` (live-default path for most domains) — not through
 direct coupling to engine internals.
 
 ---

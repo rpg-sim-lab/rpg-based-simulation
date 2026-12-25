@@ -38,7 +38,7 @@ def _select_tactical_modifier(trace: Optional[Dict[str, Any]]) -> Optional[str]:
     return None
 
 
-def _combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
+def combat_entity_snapshot(ent: Optional[Any]) -> Optional[Dict[str, Any]]:
     """Real, honest snapshot of one combat participant's own state at the moment of a
     combat_engagement_started/ended event -- level, hp/max_hp, atk/def, role/faction/species,
     bravery, action_style -- sufficient to later judge whether a given combat scenario was
@@ -128,8 +128,8 @@ def hit_events(prior_state: AuthoritativeState, eid: int, combat_upd: Any, tick:
             severity="INFO", source_system="event_shapers", message="",
             payload={
                 "trigger_reason": "OPPORTUNITY_ATTACK" if combat_upd.is_opportunity_attack else "GOAL_ENGAGE",
-                "defender_snapshot": _combat_entity_snapshot(prior_ent),
-                "attacker_snapshot": _combat_entity_snapshot(prior_state.entities.get(attacker_id)),
+                "defender_snapshot": combat_entity_snapshot(prior_ent),
+                "attacker_snapshot": combat_entity_snapshot(prior_state.entities.get(attacker_id)),
             },
         ))
     # An opportunity attack only fires on a hostile's own disengagement movement (movement.py), so this is "caught while fleeing"; a kill has its own outcome.
@@ -139,8 +139,8 @@ def hit_events(prior_state: AuthoritativeState, eid: int, combat_upd: Any, tick:
             severity="INFO", source_system="event_shapers", message="",
             payload={
                 "outcome": "CAUGHT_FLEEING",
-                "defender_snapshot": _combat_entity_snapshot(prior_ent),
-                "attacker_snapshot": _combat_entity_snapshot(prior_state.entities.get(attacker_id)),
+                "defender_snapshot": combat_entity_snapshot(prior_ent),
+                "attacker_snapshot": combat_entity_snapshot(prior_state.entities.get(attacker_id)),
             },
         ))
     if new_hp < prior_max_hp * _NEAR_DEATH_THRESHOLD <= prior_hp and alive:

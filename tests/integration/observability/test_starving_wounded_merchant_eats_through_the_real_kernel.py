@@ -130,12 +130,50 @@ def test_a_starving_wounded_merchant_who_can_pay_in_reach_of_an_inn_gets_a_hunge
     assert _run_merchant("v3_ii_merchant_pays", gold=EAT_PRICE_GOLD) < 90.0
 
 
-def test_the_same_paying_merchant_with_the_old_threat_gate_does_not_eat_in_the_same_ticks(monkeypatch):
-    import src.ai.goals.scorers as scorers
+# A home region south of the merchant, away from the predator: its way out, without which a flight bids nothing.
+WAY_OUT = "fixture_way_out"
+WAY_OUT_BOUNDS = (40, 37, 42, 39)
 
-    from src.ai.goals.present_threat import present_threat_to
+
+def test_the_same_paying_merchant_struck_by_the_predator_does_not_eat_in_the_same_ticks():
+    """The paying scene with the predator's blow landed each tick and both held in place: the hunger pull stays under what the flight bids, so it does not eat."""
+    from src.core.movement_modes import MovementMode
+    from src.core.navigation_purpose import purpose_of
+    from src.core.state import RegionState
+    from src.engine.biological_needs import need_rates
+    from src.engine.decision.danger_reading import read_danger
+    from src.engine.decision.decide import flee_bid
+    from src.engine.need_pull import hunger_pull
     from src.engine.service_prices import EAT_PRICE_GOLD
+    from src.engine.tactical_destinations import retreat_destination
+    from tools.test_architecture.rpg_gate_run import build_kernel
 
-    monkeypatch.setattr(scorers, "_hunger_escalated_unless_threatened", scorers._escalated_unless_threatened)
-    monkeypatch.setattr(scorers, "acting_threat_to", present_threat_to)  # the old gate reads states (wounded, adjacent, outmatched), not acts
-    assert _run_merchant("v3_ii_merchant_pays_control", gold=EAT_PRICE_GOLD) >= 90.0
+    run_id = "v3_ii_merchant_pays_control"
+    kernel = build_kernel("frontier_living_world", 42, run_id)
+    try:
+        state = kernel.state
+        object.__setattr__(state, "regions", {**state.regions, WAY_OUT: RegionState(id=WAY_OUT, name="Fixture way out", bounds=WAY_OUT_BOUNDS, kind="WILDERNESS")})
+        for i in range(TICKS):
+            state = kernel.state
+            merchant, hunter = state.entities[37], state.entities[45]
+            if i == 0:
+                merchant = replace(merchant, biological=replace(merchant.biological, hunger=100.0, sleep_debt=0.0),
+                                   inventory=replace(merchant.inventory, gold=EAT_PRICE_GOLD, items=[]), strategic=replace(merchant.strategic, home_region_id=WAY_OUT))
+            merchant = replace(merchant, navigation=replace(merchant.navigation, position=(41.0, 31.0)),
+                               combat=replace(merchant.combat, hp=10, max_hp=85, last_attacker_id=45, last_hit_attackers=(45,), last_hit_damages=(1,), last_hit_damage=1,
+                                              last_hit_tick=state.tick - 1))
+            hunter = replace(hunter, navigation=replace(hunter.navigation, position=(41.0, 30.0)))
+            object.__setattr__(state, "entities", {**state.entities, 37: merchant, 45: hunter})
+            if i == 0:
+                assert retreat_destination(state, merchant, [hunter], purpose_of(merchant, None, MovementMode.RETREAT)) is not None, "setup: a way out"
+                pull = hunger_pull(100.0, 100.0, need_rates(merchant)[0], 0.0)
+                assert flee_bid(merchant, state, read_danger(merchant, state)) > pull, "setup: the hunger pull is under the flight's bid"
+            kernel.tick_once()
+            assert kernel.state.entities[37].combat.alive, "the merchant must live for the row to mean anything"
+        assert kernel.state.entities[37].biological.hunger >= 90.0
+    finally:
+        try:
+            kernel.shutdown()
+        except Exception:
+            pass
+        shutil.rmtree(Path("data") / "runs" / run_id, ignore_errors=True)
