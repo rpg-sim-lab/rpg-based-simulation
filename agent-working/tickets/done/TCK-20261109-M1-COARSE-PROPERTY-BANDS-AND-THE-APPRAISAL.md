@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: simulation
 authority: P1
 audience: agent
 ticket_id: TCK-20261109-M1-COARSE-PROPERTY-BANDS-AND-THE-APPRAISAL
-phase: open
+phase: done
 date: 2026-11-09
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Kinds carry a property model in coarse bands, as schema and content, and subjects appraise each other by it
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -85,7 +85,24 @@ None yet.
 - 2026-11-17 (rpg-planner; owner #715 6937049127 Q8 (a)): this item keys kill XP and gold to the defeated body's power band and level. AC: Bible 02's kill-reward table is rewritten ONCE to the new rule (it omits the hostile-first step today; TCK-20261117-BIBLE-02-KILL-REWARD-TABLE-OMITS-THE-HOSTILE-FIRST-STEP marks the ledger row divergent first), and the reward ledger row returns to verified with a pinning test. Q9 (a): movement priority is removed (equal priority, id tie-break). Q10 (a): a tie means cannot overcome.
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+Built and merged: PR #1172 (commit 6afdc835c) and PR #1203 (commit a166462ad). Its known misses are row D5 of the M1 disclosure draft (branch `codebase-m1-record-docs`); its parity ledger rows come at the milestone review.
+
+Approved by the owner on 2026-12-25 (#1093 8067514804):
+
+```
+Owner decision, 2026-12-25: to-do review.
+He approved closing all 57 listed tickets
+- TCK-20261109-M1-COARSE-PROPERTY-BANDS-AND-THE-APPRAISAL: close, done
+```
