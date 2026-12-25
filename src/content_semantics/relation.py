@@ -228,8 +228,9 @@ class RelationProjectionService:
                 label = "neutral"
 
         # 3.5 Fallback to legacy semantics. It runs before the species step, so that step only ever raises.
-        from_fallback = not label
-        if from_fallback:
+        from_fallback = False
+        if not label:
+            from_fallback = True
             from src.content_semantics.faction import FactionSemanticsService
             legacy_service = FactionSemanticsService(self.repo)
             is_legacy_hostile = legacy_service.is_hostile(source_faction_id, target_faction_id)
