@@ -93,6 +93,8 @@ ntfy `874299b207a9`, redis_exporter `2c0cdc245209`, node-exporter `7296504d4ada`
 `platform-backend`, `platform-ai_worker` and `platform-frontend` (`latest`). **Touch no image of another project:**
 docbundle-api, postgres, caddy, testcontainers/ryuk, github-mcp-server.
 
+**Recount 2026-12-25 (layers no remaining image shares, every image's `RootFS.Layers` against `docker history`; all 28 images matched):** step 0a frees **2.33 GiB** (2.501 GB), unchanged; step 10 frees **at most 2.67 GiB** (2.867 GB), counted after step 0a. The build cache is not a source: 88 MB of it is private. Read at 2026-12-25 morning (lead-planner): 76.75 GiB used, so about 74.4 GiB after step 0a, still over the 73.98 GiB start line; the implementer's step 0 read decides.
+
 **Step 0a removes exactly these seven ids** (version from the image label, or from the `compose.yaml` commit that pinned that digest) (`docker image rm <id>` one by one, listing first; no `-f`, no prune). Each is
 an untagged older version of a compose image that no compose file on main pins and no container uses (`docker ps -a`
 shows only github-mcp-server). "Frees" counts the layers no kept image shares, worked out from `RootFS.Layers` and
@@ -143,13 +145,13 @@ The implementer re-reads `df -B1` at step 0 and after 0a and applies the 79 % ru
 - During the run: `stack_guard.sh` with `MAX_DISK_PCT=85`, `DISK_PATHS="/ /data"`, MIN_AVAIL_MIB 1500,
   MAX_SWAP_MIB 7500.
 
-**Step 10, only after all checks pass.** Approval (lead-planner, 2026-12-24): the owner's yes (#1093 8020009663) covers the untagged leftovers (the backend and ai_worker images the rebuild untags). Removing the replaced pins below is **not yet approved**; lead-planner names them to the owner before the run, and without that yes they stay. Keep the build cache, `rpg-based-simulation-backend:latest` and `grafana/loki:3.7.9` (lead-planner: not requested). Step 10 removes: remove main's previous pins that this PR replaces, by id, listing first:
+**Step 10, only after all checks pass.** Approval (lead-planner, 2026-12-24): the owner's yes (#1093 8020009663) covers the untagged leftovers (the backend and ai_worker images the rebuild untags). **Owner yes for the replaced pins (#1093 8055659072, 2026-12-25):** delete exactly the seven ids below, by id, only after every check has passed; if any check fails, all seven stay. Keep the build cache, `rpg-based-simulation-backend:latest` and `grafana/loki:3.7.9` (lead-planner: not requested). Step 10 removes: remove main's previous pins that this PR replaces, by id, listing first:
 grafana `81556409ba48`, alloy `9acc2529bc1e`, prometheus `e04987641b57`, redis `5af80107c1ee`, tempo `64e2fbd56d9c`,
 ntfy `874299b207a9`, redis_exporter `2c0cdc245209`. Also remove the backend and ai_worker images that the rebuild
 left untagged (their ids from `build.txt`). Keep loki, node-exporter and docker-socket-proxy, which are unchanged.
 - Frees at most 2.87 GB = 2.67 GiB (layers no remaining image shares, counted 2026-12-25 after step 0a: grafana 1508 MB, alloy 732, prometheus 273, tempo 132, redis 131, ntfy 79, redis_exporter 11). The new pins share base layers with these, so the real figure is lower; the implementer records the measured value.
 - `docker builder prune` frees only the private 88 MB of the 3.07 GB build cache: the rest is shared with images that stay (lead-planner, 2026-12-25), so it is not a disk source.
-- If a check fails, nothing is removed in step 10: the old pins stay for the revert.
+- If any check fails, nothing is removed in step 10: all seven old pins stay for the revert (#1093 8055659072).
 - A later run of main's old pins would pull them again by digest.
 
 ### Steps
