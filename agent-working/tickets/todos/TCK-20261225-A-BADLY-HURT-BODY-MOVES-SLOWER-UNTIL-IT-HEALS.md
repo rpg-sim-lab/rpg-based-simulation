@@ -30,23 +30,27 @@ P2
 R2
 
 ## Estimate
-files 6; src <50; layers 2
+files 12; src 51-150; layers 3
 
 ## Request Summary
-New gameplay designed by rpg-designer on 2026-12-25. WAITS for the owner's yes, asked through lead-planner-u24. All bodies move at the same speed, so no hunter catches running prey in the open. In 30 staged chases (q637), hunters caught 17 before #1373, 15 of them because the prey was stuck at its region's edge; with #1373 they catch 9, mostly at the edge of the world. Nobody caught a running quarry in the open on either side.
+New gameplay designed by rpg-designer on 2026-12-25. Owner: yes, #1093 8061637941, "yes, but don't hardcode that only, they enter the state like weak or injured". All bodies move at the same speed, so no hunter catches running prey in the open. In 30 staged chases (q637), hunters caught 17 before #1373, 15 of them because the prey was stuck at its region's edge; with #1373 they catch 9, mostly at the edge of the world. Nobody caught a running quarry in the open on either side.
 
 ## Scope
-- The time a step takes is multiplied by a pace that depends on the body's current share of health. Provisional values in a data file: half or more 1.0; below half 1.25; below a quarter 1.5.
+- A badly hurt body enters a named state (injured) and leaves it when it heals. Slower movement is one effect of the state. Its start, its end and its effects are values in a data file, provisional, the same for every kind unless a natural trait differs.
+- The state lives in an existing record. Proposed: the status effect on the body, which nothing creates today; not the wound, because wounds never heal by an earlier decision. rpg-designer rules on this before the plan.
+- The step's time is multiplied by the pace the state declares.
 - It goes into the existing step-time rule, in one shared function used by steps, swaps and yields.
-- It reads current health, not the wound record. No new stored field.
 - Mechanics Bible movement text says the same.
 
 ## Out of Scope
+- Other causes (hunger, exhaustion) and other effects of the state.
 - A speed per kind or per movement mode; healthy bodies do not change.
 - Tuning after the first run.
 
 ## Acceptance Criteria
-- [ ] The owner's yes is recorded here by comment id before any code.
+- [ ] Design-fit reply on the plan before code; sent to the lead.
+- [ ] The movement code names no health share and no state by name; it asks for the pace of the body's states.
+- [ ] A body enters the state once and leaves it once while it heals (no flipping), read from typed events.
 - [ ] Real kernel, open ground, at least two hunter and prey pairs, one of them a wolf and a small plant eater: a hurt quarry is caught by a healthy hunter; a healthy quarry is not (control).
 - [ ] A hurt hunter falls behind its prey.
 - [ ] A healthy body's journey takes the same ticks as before.
@@ -71,13 +75,13 @@ None.
 - TCK-20261114-REROUTE-RUNG (ubuntu) edits the same movement files; whoever merges second rechecks.
 
 ## Durable state, lifecycle and clocks
-None new; it reads current health.
+The state is durable: entered below one health share, left above a higher one or at death, in the checkpoint and visible to the inspector.
 
 ## Problem
 A wounded animal runs as fast as a healthy one, so wounding prey does not help a hunter.
 
 ## Approach
-Multiply the terrain time of a step by the pace for the mover's health band.
+Declare the state in data, enter and leave it in one place, and let the step-time rule read the pace of the states a body holds.
 
 ## Revert Path
 Revert the PR that lands it.
