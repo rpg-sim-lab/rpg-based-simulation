@@ -63,15 +63,22 @@ def test_a_wounded_subject_with_nowhere_to_flee_beside_an_inn_eats_instead_of_ho
 
 
 @pytest.mark.parametrize("in_region", [False, True], ids=["in_no_region", "in_a_region"])
-def test_a_wounded_subject_with_a_way_out_flees_before_it_eats(in_region):
-    """TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: between regions the answer is the same as inside one."""
+@pytest.mark.parametrize("hunger", [100.0, 45.0], ids=["starving", "hungry"])
+def test_beside_an_idle_hunter_a_starving_subject_eats_and_a_merely_hungry_one_keeps_away(hunger, in_region):
+    """The meal at hand bids the hunger pull against keeping away (50) from a hunter that does nothing: starving it eats, hungry it backs off.
+    TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: between regions the answer is the same as inside one."""
     state, merchant = _scene((41.0, 31.0), (41.0, 30.0), hp=10)
+    merchant = replace(merchant, biological=replace(merchant.biological, hunger=hunger))
+    object.__setattr__(state, "entities", {**state.entities, MERCHANT: merchant})
     if in_region:
         around = RegionState(id="around", name="Around", bounds=(30, 20, 55, 50))
         object.__setattr__(state, "regions", {**state.regions, around.id: around})
     assert (containing_region(state, merchant.navigation.position) is not None) is in_region
     update = _decide(state, merchant)
-    assert _action(update) != "EAT" and update.navigation.target_set[1] > merchant.navigation.position[1]  # away from the hunter north of it
+    if hunger == 100.0:
+        assert _action(update) == "EAT" and update.task.payload_set["target_id"] == 20003
+    else:
+        assert _reason(update) == "KEEP_DISTANCE" and update.navigation.target_set[1] > merchant.navigation.position[1]  # away from the hunter north of it
 
 
 def test_a_broke_wounded_subject_in_unclaimed_space_beside_an_inn_does_not_eat_under_atomic():
