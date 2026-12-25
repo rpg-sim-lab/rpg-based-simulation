@@ -11,10 +11,9 @@ import pytest
 
 from src.core.state import InventoryComponent, ItemStack
 from src.core.updates import EntityUpdate, InteractionUpdate
-from src.engine.kernel import Kernel
-from src.platform.rng import DeterministicRNG
 from src.systems.strategic_systems.intelligence import StrategicIntelligenceSystem
 from tests.helpers import act_proposal_scenes as S
+from tests.helpers.scenario import run_scenario
 
 pytestmark = [pytest.mark.domain("strategy"), pytest.mark.level("mechanic_scenario")]
 
@@ -32,21 +31,18 @@ def _gather(route: str) -> list[tuple[int, int, bool]]:
                      interaction=replace(gatherer.interaction, start_tick=START))
     state = replace(state, tick=START, entities={loaded.id: loaded})
     assert state.town_tiles, "setup: the world has a town the removed fallback could have walked to"
+    def read(now) -> tuple[int, int, bool]:
+        body = now.entities[loaded.id]
+        return now.tick, body.interaction.progress, _quantity(body) > 1
+
     executor, manager = S.executor_for(route)
-    kernel = Kernel(profile=S.PROD_SMALL, state=state, rng=DeterministicRNG(S.SEED), flags={"no_frame_pacing": True, "no_replay": True}, executor=executor)
-    rows = []
     try:
-        for _ in range(LIMIT):
-            kernel.tick_once()
-            body = kernel._state.entities[loaded.id]
-            rows.append((kernel._state.tick, body.interaction.progress, _quantity(body) > 1))
-            if rows[-1][2]:
-                break
+        run = run_scenario(state, ticks=LIMIT, seed=S.SEED, observe=lambda _: None, trace=read, until=lambda now: read(now)[2],
+                           flags={"no_frame_pacing": True, "no_replay": True}, executor=lambda: executor)
     finally:
-        kernel.shutdown()
         if manager is not None:
             manager.shutdown()
-    return rows
+    return list(run.trace)
 
 
 def _drops(rows) -> list[int]:
