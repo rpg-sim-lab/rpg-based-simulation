@@ -49,6 +49,7 @@ Traced by codebase-implementer on 2026-12-26 on main 19770e06f and its parent (t
 - A body that ends a quest is drawn to the guild again.
 
 ## Related Tickets
+- TCK-20261208-BODIES-PURSUE-THE-QUESTS-THEY-HOLD (most likely why the two quests lie idle; no give-back rule before it is built, rpg-planner 2026-12-26)
 - TCK-20261223-A-BODY-WITH-NO-ROOM-FOR-A-PROJECT-DOES-NOT-CHOOSE-THE-GUILD-JOIN
 - TCK-20261207-GUILD-QUESTS-ARE-STORED-WITH-A-KIND-NO-GOAL-CAN-MATCH-AND-NEVER-BECOME-CURRENT (done)
 
