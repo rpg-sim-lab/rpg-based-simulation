@@ -59,7 +59,7 @@ regions:
   tags: []
   places: []
 - id: hometown
-  type: settlement
+  type: town
   bounds:
   - 170
   - 80

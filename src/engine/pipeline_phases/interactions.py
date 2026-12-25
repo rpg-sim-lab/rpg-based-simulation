@@ -3,10 +3,9 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Optional
 
-from src.engine.carcass import lootable_corpse
+from src.engine.tile_offer import first_takeable, held_on_tile
 
 if TYPE_CHECKING:
-    from src.core.models.world_records import CorpseState, GroundItemState
     from src.core.state import AuthoritativeState, EntityState
     from src.core.updates import StateUpdate
 
@@ -16,22 +15,10 @@ class InteractionPhase:
     """
     @staticmethod
     def _target_at(state: AuthoritativeState, entity: EntityState, target_pos: tuple[float, float]) -> Optional[int]:
-        """The id of the node, ground item or lootable corpse at ``target_pos``, in that order of preference; None when there is nothing for this body."""
-        from src.engine.spatial_query import SpatialQueryService
-
-        # Use optimized spatial lookups
-        # Logic ID: PERF-007 (Spatial Query Service)
-        target_node = SpatialQueryService.get_node_at(state, target_pos)
-        target_ground: Optional[GroundItemState] = SpatialQueryService.get_ground_item_at(state, target_pos)
-        target_corpse: Optional[CorpseState] = SpatialQueryService.get_corpse_at(state, target_pos)
-        if target_node:
-            return target_node.id
-        if target_ground:
-            return target_ground.id
-        if not target_corpse:
-            return None
-        lootable = lootable_corpse(entity, state, target_corpse)
-        return lootable.id if lootable else None
+        """The id of the first thing at ``target_pos`` this body can take (`tile_offer`); None when there is none. A held target that is still there
+        and can no longer be taken is returned all the same, so `InteractionSystem.enforce` resets the channel."""
+        chosen = first_takeable(state, entity, target_pos)
+        return chosen if chosen is not None else held_on_tile(state, entity, target_pos)
 
     @staticmethod
     def route_interaction_intent(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:

@@ -9,7 +9,7 @@ biomes: ["frontier_village"]
 ecologies: []
 regions:
   - id: "hometown"
-    type: "settlement"
+    type: "town"
     grid_bounds: [170, 80, 210, 120]
     terrain: "plain"
     hazard_level: 0.0

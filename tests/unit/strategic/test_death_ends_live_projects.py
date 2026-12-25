@@ -1,6 +1,6 @@
 """TCK-20261031-DEATH-CLOSES-NO-PROJECT (divergence 2.226): death ends every live project of the dead body, typed, through the authoritative apply path; records kept; the current project cleared.
 
-Staged in `LifecycleSystem.resolve_lifecycle`'s death block (the sole death authority, so an OLD_AGE death, whose body keeps ``combat.alive`` True, is covered too). The end is ABANDONED / `ProjectEnd.DEATH`
+Staged in `LifecycleSystem.resolve_lifecycle`'s death block (the sole death authority, so an OLD_AGE death, which no combat writes, is covered too). The end is ABANDONED / `ProjectEnd.DEATH`
 via `end_record`; the quest domain's own `quest_status` is untouched (out of scope, a limit line in Bible ch04).
 """
 from __future__ import annotations
@@ -75,10 +75,10 @@ def test_the_update_is_a_typed_strategic_update_not_a_mutation():
     assert state.entities[1].strategic.projects["a"].status == ProjectStatus.ACTIVE                 # the prior state is untouched
 
 
-def test_an_old_age_body_that_stays_alive_still_ends_its_projects():
+def test_an_old_age_body_ends_its_projects():
     entity = body([project("a"), project("s", ProjectStatus.SUSPENDED)], current="a", age=1000, max_age=1000)
     _, _, after = die(entity, old_age=True)
-    assert after.entities[1].combat.alive is True and after.entities[1].lifecycle.active is False   # the old-age caveat (vacancy.py): alive is never written
+    assert after.entities[1].combat.alive is False and after.entities[1].lifecycle.active is False
     assert {p.ended_by for p in after.entities[1].strategic.projects.values()} == {ProjectEnd.DEATH}
 
 

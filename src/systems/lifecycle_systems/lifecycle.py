@@ -4,6 +4,7 @@ from dataclasses import replace
 from src.ai.job_eligibility import may_take_open_job
 from src.content.open_job import open_job_of
 from src.core.updates import StateUpdate, EntityUpdate, LifecycleUpdate, InventoryUpdate, IdentityUpdate
+from src.core.update_models.combat import CombatUpdate
 from src.core.update_models.strategic import StrategicUpdate
 from src.core.strategic import end_live_on_death, ended_blocker_stamps
 from src.core.inventory import InventoryService
@@ -231,6 +232,7 @@ class LifecycleSystem:
         refined_entity_updates[entity.id] = replace(ent_upd,
             active=False,
             lifecycle=LifecycleSystem._death_lifecycle(state, entity, ent_upd, life_upd, death_reason),
+            combat=LifecycleSystem._death_combat(ent_upd, death_reason),
         )
         # Death ends every live project of the body (divergence 2.226): ABANDONED / DEATH through the typed strategic update, the record kept, the current project and objective cleared.
         refined_entity_updates[entity.id] = LifecycleSystem._end_projects_on_death(entity, refined_entity_updates[entity.id], state.tick)
@@ -260,6 +262,14 @@ class LifecycleSystem:
                 heir_upd = replace(heir_upd, resource_transfers=heir_upd.resource_transfers + LifecycleSystem._estate_transfers(entity, refined_entity_updates[entity.id]))
 
                 refined_entity_updates[heir_id] = heir_upd
+
+    @staticmethod
+    def _death_combat(ent_upd: EntityUpdate, death_reason: Optional[str]) -> Optional[CombatUpdate]:
+        """The body's combat update on its death tick. Old age is no hit: it ends the life here, keeping whatever else the tick already wrote (a blow stays a blow);
+        every other cause arrives with its body already ended by the phase that took the health."""
+        if death_reason != DeathCause.OLD_AGE.value:
+            return ent_upd.combat
+        return replace(ent_upd.combat or CombatUpdate(), alive_set=False)
 
     @staticmethod
     def resolve_lifecycle(state: AuthoritativeState, update: StateUpdate) -> StateUpdate:
