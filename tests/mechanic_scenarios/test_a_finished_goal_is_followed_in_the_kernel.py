@@ -10,11 +10,8 @@ from typing import Any
 import pytest
 
 from src.config.profiles import PROD_SMALL
-from src.engine.executor import LocalSequentialExecutor
-from src.engine.kernel import Kernel
-from src.platform.rng import DeterministicRNG
 from src.systems.strategic_systems import goal_end, intelligence
-from tests.helpers.kernel_pinning import PinnedNormalGovernor
+from tests.helpers.scenario import run_scenario
 from tests.mechanic_scenarios.test_decided_flight_holds_and_resolved_goals_do_not_pull import (
     Scene,
     _stage,
@@ -50,16 +47,9 @@ def _adopted(update: Any) -> tuple[str, str] | None:
 
 def _run(state: Any, prey_id: int, seed: int, ticks: int) -> list[Any]:
     """The prey after each tick."""
-    kernel = Kernel(profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}), state=state, rng=DeterministicRNG(seed),
-                    flags={"no_frame_pacing": True, "audit_mode": True}, executor=LocalSequentialExecutor(), governor=PinnedNormalGovernor())
-    bodies = []
-    try:
-        for _ in range(ticks):
-            kernel.tick_once()
-            bodies.append(kernel.state.entities[prey_id])
-    finally:
-        kernel.shutdown()
-    return bodies
+    run = run_scenario(state, ticks=ticks, seed=seed, profile=PROD_SMALL.model_copy(update={"max_tick_budget_ms": 1e9}),
+                       flags={"no_frame_pacing": True, "audit_mode": True}, observe=lambda _: None, trace=lambda s: s.entities[prey_id])
+    return list(run.trace)
 
 
 @pytest.mark.parametrize("second_choice", [True, False], ids=["fix", "control"])
