@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: ai
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-IMPLEMENT-TICKET-FINALIZE-STOPS-MOVING-ARTIFACTS-THAT-ARE-ALREADY-STORED
-phase: open
+phase: done
 date: 2026-12-24
 tags: [process-improvement, workflows]
 ---
@@ -15,7 +15,18 @@ tags: [process-improvement, workflows]
 The implement-ticket workflow no longer orders a move of artifacts that are already stored
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+SUPERSEDED
+
+## Disposition Rationale
+It repairs the last step of the pipeline workflow, which TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS removes. Its two points are copied into that ticket, so they are not lost if the workflow stays. The merge was shown to the owner with the list.
+
+The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
+```
+- TCK-20261224-IMPLEMENT-TICKET-FINALIZE-STOPS-MOVING-ARTIFACTS-THAT-ARE-ALREADY-STORED: merge into TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS
+```
 
 ## Tier
 hotfix
@@ -76,9 +87,13 @@ Make the move conditional and widen one path match.
 Revert the commit.
 
 ## Implementation Notes
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
+No tests: records and document wording only.
 
 ## Files Changed
+This ticket, and TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS.
 
 ## Completion Summary
+Closed without a build. It repairs the last step of the pipeline workflow, which TCK-20261116-SDLC-RETIRE-PIPELINE-WORKFLOWS removes.
