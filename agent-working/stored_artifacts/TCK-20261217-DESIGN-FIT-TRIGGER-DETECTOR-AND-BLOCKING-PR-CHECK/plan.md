@@ -10,18 +10,20 @@ tags: [process-improvement]
 
 # Plan: report-only design-fit check
 
-Version 2 (planner review of 776ce3159). Report-only. The job always exits 0 and calls no model. **The control condition for blocking is not met** (`control_results.md`): one of two FIT controls passed (the review record), the looter control failed, and no replacement was found.
+Version 3 (design check of version 2 by agent-working-planner on ubuntu: go with these changes). Report-only. The job always exits 0 and calls no model. **The control condition for blocking is not met** (`control_results.md`): one of two FIT controls passed (the review record), the looter control failed, and no replacement was found.
 
 ## Files
 
-1. `tools/gate_checks/design_fit_trigger.py`: the detector. `seam_crossing(paths)` is the one seam function: the detector calls it on the diff, and the guide tells a planner to call it on the planned files. Prints each signal with its path, then whether the PR is triggered.
-   - Fires only if a `src/` file changed, and on any of: a new `FIELD_RULES` row; a new mechanisms.yaml id; a new module under `src/`; `src/` files routing to more than one domain. The new-module signal is printed on its own line, apart from the other three, so the counts show what it adds.
+1. `tools/gate_checks/design_fit_trigger.py`: the detector. Prints each signal with its path, then the result.
+   - Looks only at PRs that change a `src/` file. Three signals: a new `FIELD_RULES` row; a new mechanisms.yaml id; a new module under `src/`.
+   - A new row or a new id means **triggered**. A new module alone means **possible trigger**, printed as "new module only: planner judges".
    - **This rule set is accepted for report-only, not for blocking:** it was fitted to the eight cases.
-   - `--replay --since <date>` prints the same per merged PR, for the lead's frequency count. Nothing is stored.
+   - No route test. Of 970 files under `src/`, 960 route to rpg alone and the 10 in `src/perf` to rpg and perf, so the signal would fire only on a `src/perf` edit and says nothing about a seam.
+   - `--replay --since <date>` prints, per merged PR, the signals and the record state, for the lead's frequency count. It reads the PR body with `gh` and the artifacts at the merge commit; what it cannot read is "not checked". Nothing is stored.
 2. `tools/gate_checks/design_fit_record.py`: run by the planner right after the review, given the agent id. Refuses a run that is not `architecture-reviewer`, not finished, or whose prompt does not name design-fit. Prints the parsed state at once and exits non-zero on `no_valid_verdict` and `not_reviewable`, after writing the record, so the planner sees it the same day. Writes `design_fit.md` in the ticket's artifact folder: the full reply verbatim, model, agent and session id, sha256 of plan.md, the parsed verdict, the reply's hash. Appends one `gate_verdicts` row (gate `design_fit`).
 3. `tools/gate_checks/design_fit_check.py`: reads the PR body and the files, prints one state and the model.
 4. `.github/workflows/pr-body-lint.yml`: second job "Design fit, report only"; output to the log and step summary.
-5. `docs/guides/delivery_process.md`, "Design-fit review": name the two commands; say the detector sees only part of the trigger and the planner's judgement still applies; add the fixed dispatch prompt below; add "do not override the model to a smaller one".
+5. `docs/guides/delivery_process.md`, "Design-fit review": name the two commands; say the detector sees only part of the trigger and the planner's judgement still applies, and that the route test cannot see a seam inside `src/`, so the planner judges that; add the fixed dispatch prompt below; add "do not override the model to a smaller one".
 6. Tests under `tests/tools/` (see test_plan.md).
 
 ## States
@@ -29,16 +31,17 @@ Version 2 (planner review of 776ce3159). Report-only. The job always exits 0 and
 | state | when | would block later |
 |---|---|---|
 | `not_triggered` | no signal | no |
+| `possible_trigger` | new module only and no record; with a record, the record's state applies | no |
 | `pass_fit` | `FIT`; each `Accepted coupling` id is a comment on #1093 | no |
 | `pass_owner` | `OWNER_DECISION` and an `Owner decision: #1093 <id>` line that resolves | no |
 | `waiting_for_owner` | `OWNER_DECISION` without it | yes |
 | `coupled` | `COUPLED`; passes as `overridden` if the gate ledger has that outcome | yes |
 | `not_reviewable` | `NOT REVIEWABLE` | yes |
 | `no_valid_verdict` | any other word, no line, no reply. Never read as FIT | yes |
-| `missing` | no `design_fit.md` | yes |
+| `missing` | new field row or new mechanism, and no `design_fit.md` | yes |
 | `record_mismatch` | no committed row, or the reply hash differs | yes |
 
-A plan changed after the review is printed as a note, not a state: taking findings into the plan is normal. Comment ids are read with `gh api`; if that fails the line says "not checked", never "pass".
+A rerun does not hide an earlier verdict: the check reads the ticket's `design_fit` rows from `gate_verdicts` and prints them as a note ("earlier verdicts for this ticket: COUPLED, FIT"). A plan changed after the review is also a note, not a state: taking findings into the plan is normal. Comment ids are read with `gh api`; if that fails the line says "not checked", never "pass".
 
 ## Dispatch prompt
 
@@ -67,9 +70,18 @@ No model is required. The card names none, so a run uses the calling seat's mode
 3. The rule set judged on PRs it was not fitted to.
 4. The report's counts: how often the module rule fires on changes the lead judges trivial, what it missed, and how many triggered PRs carry a card verdict.
 
+## When the result is read
+
+After 30 triggered PRs (`possible_trigger` counted apart, not towards the 30), the lead reads the counts. If no planner has recorded a review by then, or nobody uses the output, the job is removed.
+
 ## Switching to blocking
 
-The owner decides whether and when. It is then one small PR: the job exits non-zero on the "yes" states, for PRs **created** at or after a UTC timestamp written in the workflow (the GitHub event's `created_at`, not the ticket's date). PRs already open stay report-only. No branch protection change is part of this. Revert: that PR.
+If the owner decides it, one small PR makes the job exit non-zero on the "yes" states, only for PRs created at or after a UTC time written in the workflow, with no branch protection change.
+
+## Notes for the code
+
+- Diff against the merge base, or a PR that merged main in shows main's modules as its own.
+- Reading a #1093 comment may need `issues: read` in the workflow (not tested). Check that the comment belongs to issue 1093: the API returns a comment of any issue.
 
 ## Left out, or split off
 

@@ -83,6 +83,12 @@ The module signal alone catches #1192, #1334 and #1172. A blind test is the PRs 
 
 #1310 as a later real-world control: its plan has a record with row keys but no seam list, so by the card it would likely be `NOT REVIEWABLE`. Not usable as it is.
 
+### After the design check: route signal dropped
+
+Of 970 files under `src/`, 960 route to rpg alone and 10 (`src/perf`) to rpg and perf (recounted with `route.py`). The route signal and `seam_crossing()` are dropped.
+
+With a new module alone now only a possible trigger, the 101 PRs split into 10 with a new field row or mechanism, 30 with a new module only, and 61 with neither. **All four PRs that should fire (#1359, #1347, #1232, #1310) are module-only**, so the report says `possible_trigger` for them, not `missing`.
+
 ## 4. The ticket's open questions
 
 1. **Durable dataclass.** Mechanically: it has a `FIELD_RULES` row. A separate "new dataclass" rule fires on 24 PRs, mostly on in-memory types, and adds one PR to the set. It is left out. Records written to files have no `FIELD_RULES` row (#1310); only the module rule reaches them.
@@ -94,4 +100,4 @@ The module signal alone catches #1192, #1334 and #1172. A blind test is the PRs 
 ## 5. Two limits of the whole approach
 
 - The guide asks for the review on plan.md before code. A check on a PR diff can only see that a record exists at PR time, not that the review came first.
-- "Adds a field that code owned by another domain reads" is not detected. All of `src/` routes to one domain, so only a `tools/` or test reader would count, and finding readers is not cheap or reliable.
+- A seam inside `src/` is not detected, by route or otherwise; the planner judges it. "Adds a field that code owned by another domain reads" is not detected. All of `src/` routes to one domain, so only a `tools/` or test reader would count, and finding readers is not cheap or reliable.

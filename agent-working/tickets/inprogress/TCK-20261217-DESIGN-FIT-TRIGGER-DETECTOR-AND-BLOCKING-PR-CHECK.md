@@ -41,12 +41,10 @@ Owner decision #1093 7800994277 (2026-12-17) sets up a design-review harness in 
 Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT and stays outside M1's critical path. Filed by agent-working-planner-u24 on lead-planner-u24's finding. Review chain: agent-working-planner-u24, then agent-working-designer (via #634, lead to lead), then lead-planner-u24's R-check.
 
 ## Scope
-1. **Deterministic trigger detector** on a PR's diff (base...head). It fires on:
-   - a new row in `src/engine/checkpoint_fields.py` `FIELD_RULES`, or a new durable dataclass (the investigation defines "durable" mechanically, e.g. a class reached from checkpoint or state serialization);
-   - a new `registries/mechanisms.yaml` entry;
-   - a seam crossing, using the DESIGN-FIT ticket's D3 test word for word: the changed files route to more than one domain under `tools/sessions/route.py`, or the PR adds a field that code owned by another domain reads. The guide and the detector share one function, so they cannot disagree.
-   It prints which rule fired and on which path or line.
-   It fires only when the PR changes `src/`, matching the guide's rule (E1, #634 7801467034; lead ruling: src only, per owner 7799831239). A PR whose files are all outside `src/` is never triggered.
+1. **Deterministic trigger detector** on a PR's diff (merge base to head), only for PRs that change `src/` (E1, #634 7801467034; lead ruling per owner 7799831239). It prints which rule fired and on which path or line.
+   - triggered: a new row in `src/engine/checkpoint_fields.py` `FIELD_RULES` ("durable" means having such a row), or a new `registries/mechanisms.yaml` entry;
+   - possible trigger (the planner judges): a new module under `src/` and neither of the above.
+   - The route seam test (D3) was dropped on 2026-12-25 after the design check: of 970 files under `src/`, 960 route to rpg alone and the 10 in `src/perf` to rpg and perf, so it says nothing about a seam. The guide says the planner judges seams inside `src/`.
 2. **Blocking CI check.** A triggered PR must carry a recorded design-fit reply in its ticket's staging or stored artifacts (proposed: `design_fit.md`) holding the 150-word reply and its `Verdict:` line.
    - Fail: missing, `NOT REVIEWABLE`, or `COUPLED` without a gate_ledger override (`tools/agent-monitoring/gate_ledger.py`).
    - Pass: `FIT` (with any `Accepted coupling` id resolved, scope 7), or `OWNER_DECISION` citing the owner's #1093 comment id.
@@ -70,7 +68,7 @@ Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT
 - Branch protection or ruleset changes (owner).
 
 ## Acceptance Criteria
-1. The detector fires on each of the three triggers and stays quiet on a bug fix, a tuning value, docs, tests and tooling. Fixture diffs cover each case, including the #1154 S3 diff as a positive case.
+1. The detector fires on each of the three signals (field row and mechanism as triggered, new module alone as possible trigger) and stays quiet on a bug fix, a tuning value, docs, tests and tooling. Fixture diffs cover each case, including the #1154 S3 diff as a positive case.
 2. The CI check fails for missing, NOT REVIEWABLE and un-overridden COUPLED replies, and passes FIT and owner-cited OWNER_DECISION. Each has a test.
 3. A `design_fit.md` with no matching run record fails, with a test.
 4. Trigger counts are reported per PR.

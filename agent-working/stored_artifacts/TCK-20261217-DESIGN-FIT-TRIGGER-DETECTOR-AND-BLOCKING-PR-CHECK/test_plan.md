@@ -13,11 +13,11 @@ tags: [process-improvement]
 All under `tests/tools/`, on temporary git repositories and hand-built transcripts. No network, no model; `gh` is stubbed. Local runs go through the host queue.
 
 **Detector**
-- Fires, one fixture each: new `FIELD_RULES` row; new mechanisms id; new module; `src/` files in two domains.
+- One fixture each: new `FIELD_RULES` row and new mechanisms id give triggered; a new module alone gives possible trigger.
 - A fixture shaped like #1154 S3 (field row and new module) fires.
 - Quiet: edit inside a module; tuning value in data; edited (not new) field row or mechanisms entry; new `__init__.py`; docs, tests, tools only; `src/` edit plus a new test file.
-- The new-module signal is printed apart from the other three.
-- `seam_crossing` gives the same answer for a list of paths and for the diff of those paths.
+- A branch that merged main in: main's new modules are not counted.
+- `--replay` prints the record state per PR; an unreadable body is "not checked".
 
 **Recorder**
 - Writes the reply byte for byte, model, ids, plan sha256, and one row.
@@ -26,7 +26,9 @@ All under `tests/tools/`, on temporary git repositories and hand-built transcrip
 - A reply delivered by hand-back and one delivered as final text are both read.
 
 **Check**
-- One test per state in the plan's table.
+- One test per state in the plan's table; module-only with a record takes the record's state.
+- Two rows for a ticket (`COUPLED`, then `FIT`): the earlier verdicts are printed.
+- A comment of another issue does not resolve.
 - `CHANGES`, `FIT_WITH_CHANGES`, `FIT with notes` give `no_valid_verdict`; `NOT REVIEWABLE: no seam list` gives `not_reviewable`.
 - A hand-written file with no row, and an edited reply, give `record_mismatch`.
 - `gh` failing gives "not checked".
