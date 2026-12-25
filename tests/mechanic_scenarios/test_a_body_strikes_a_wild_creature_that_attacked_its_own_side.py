@@ -12,7 +12,7 @@ from typing import Optional
 import pytest
 
 from src.core.cognition import DangerKind, DangerReport, DangerSense
-from src.core.state import AuthoritativeState, EntityState
+from src.core.state import AuthoritativeState, EntityState, RegionState
 from src.engine.power_judgement import judge_power
 from src.engine.side_defence import attacked_my_side
 from tests.helpers.clock import DAY_WORLD_TIME
@@ -181,7 +181,10 @@ def test_a_body_that_cannot_win_leaves_a_wolf_that_hunts_it_as_it_would_without_
         body, attacker = state.entities[HOLDER], state.entities[ATTACKER]
         return body.navigation.position, body.combat.hp, attacker.navigation.position, attacker.combat.last_attacker_id
 
-    result = run_with_control(lambda: _world(wolf, far_victim, holder), ticks=25, observe=_look, trace=moves,
+    # One region with open ground to the east: a world without regions has no extent to flee in.
+    open_ground = RegionState(id="open_ground", name="Open ground", bounds=(0, 0, 120, 20))
+
+    result = run_with_control(lambda: replace(_world(wolf, far_victim, holder), regions={open_ground.id: open_ground}), ticks=25, observe=_look, trace=moves,
                               stage_treatment=_told(far_victim, ATTACKER), stage_control=_as_built, check_setup=check_setup)
 
     assert result.treatment.trace == result.control.trace

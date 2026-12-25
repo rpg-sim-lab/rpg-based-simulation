@@ -141,7 +141,7 @@ Decision recorded in `docs/guidelines/intentional_divergences.md` § DEV-002
 - **Worker Parity**: While concurrency (Thread/Worker) is implemented, bit-identical parity vs original `src` is only officially ratified for the **Sequential** execution mode.
 
 ### 2.2 System Contention
-- **Deterministic Resolution**: Contention for limited resources (e.g., two entities looting the same corpse) is resolved by deterministic registration order. Complex social negotiation or "roll-off" logic is not yet implemented.
+- **Deterministic Resolution**: Contention for limited resources (e.g., two entities looting the same corpse) is resolved by deterministic registration order: the second takes what the first left. Complex social negotiation or "roll-off" logic is not yet implemented.
 - **HTTP Admission Control — Single-Process Only**: Per-client HTTP admission control now exists (`src/api/admission_control.py`, `INFRA-378`), resolving the previously-unbounded "no rate limiting on the HTTP API surface" boundary this doc tracked. It is scoped to single-process in-memory state — there is no distributed/multi-worker-process rate-limit coordination. An operator running `src/api/server.py` behind multiple worker processes (e.g. `uvicorn --workers N`) gets independent per-process admission state, not a shared per-client limit across the whole deployment.
 
 ### 2.3 Phase Isolation Detection
@@ -258,6 +258,7 @@ Ticket: TCK-20260817-DETERMINISM-VERIFICATION-GAP-EPIC. Parity ledger: INFRA-363
 - **Two attackers on one body in one tick: some readers name only the last**: the `combat_engagement_ended` CAUGHT_FLEEING row, the review record and the cause record read the merged `attacker_id`; `combat_damage` has one row each. Ticket: `TCK-20261225-TWO-ATTACKERS-ON-ONE-BODY-IN-ONE-TICK-ONLY-THE-LAST-IS-NAMED`.
 
 ## 4. Combat
+- **A flight across ground in no region does not weigh the land it ends on**: the point may lie in a dangerous region.
 - **A walk that loops can suspend the fight it belongs to**: `oscillation_count >= 3` or `wait_count >= 5` files a congestion blocker, and the `resolve_blocker` goal it raises can outrank `combat_engage` and suspend that project (executed on the scored-brain branch, not on main). Ticket: `TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY`.
 - **A hunter beside its quarry can step out of contact**: when the quarry takes the tile the hunter was stepping to, the sidestep moves the hunter off orthogonal contact, and the brain answers only after the held move ends, when the quarry may be gone. Ticket: `TCK-20261225-A-HUNTER-WHOSE-QUARRY-TAKES-ITS-STEP-MOVES-OUT-OF-CONTACT`.
 - **A fight record alone does not mark a body dirty**: an attacker whose only change in a tick is its `CombatComponent.fight_record` (the blow is routed to it through `EntityUpdate.fight_blows`, with no CombatUpdate) is not in the pre-apply dirty set, so the `audit_dirty_set` check (`AuthoritativeState.validate_dirty_set`; off by default) would flag it, as it would a readiness-only change. The checkpoint and the proof digest read no dirty set and hold the record (inspected; TCK-20261203-A-BODY-GAINS-XP-FOR-SURVIVING-A-FIGHT-AND-KILL-XP-READS-PROPERTIES-NOT-ROLES, `tests/unit/engine/test_fight_record.py::test_a_record_on_a_body_in_no_dirty_set_survives_a_checkpoint_round_trip_and_is_in_the_digest`).

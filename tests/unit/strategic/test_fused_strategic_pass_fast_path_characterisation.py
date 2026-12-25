@@ -40,9 +40,6 @@ pytestmark = [pytest.mark.domain("strategic_cognition"), pytest.mark.level("unit
 TOWN = (50.0, 50.0)
 OFF_CADENCE = SystemCadence(strategic_intelligence=1000, concern_evaluation=1000)
 DUE_CADENCE = SystemCadence(strategic_intelligence=1000, concern_evaluation=1)
-
-# The sentinel row (5) is owned by rpg-planner's filing; it is on main once the owner merges #851.
-TOWN_CENTER_SENTINEL_TICKET = "TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT"
 DEFECT_A = "TCK-20261109-THE-FAST-STRATEGIC-PATH-SENDS-AN-ENTITY-TARGET-PURSUER-HOME-WITH-ITS-ITEMS"
 CLEAR_TARGET = "TCK-20261101-CLEAR-TARGET-IS-NEVER-APPLIED"
 
@@ -190,12 +187,9 @@ def test_row5_nearest_town_tile_wins_over_town_center():
     assert _run(_entity(), OFF_CADENCE, town_tiles={(12, 10), (40, 40)})[0] == (12.0, 10.0)
 
 
-def test_row5_current_behaviour_the_default_town_center_sentinel_is_a_valid_regroup_target():
-    # TOWN_CENTER_SENTINEL_TICKET: state.town_center defaults to (0.0, 0.0), a non-empty tuple, so a world with no town
-    # tile and no set centre sends a loaded entity to the map origin. Pinned as it is; that ticket decides the change.
-    assert TOWN_CENTER_SENTINEL_TICKET
-    result = _run(_entity(), OFF_CADENCE, town_center=(0.0, 0.0))
-    assert result == ((0.0, 0.0), MovementMode.REGROUP, True)
+def test_row5_with_no_town_tile_and_no_town_there_is_no_regroup():
+    assert _run(_entity(), OFF_CADENCE, town_center=None) is None
+    assert _run(_entity(), DUE_CADENCE, town_center=None) is None
 
 
 # --------------------------------------------------- row 6: fast path overwrites an earlier phase's target_set
@@ -257,7 +251,7 @@ _DIFFERENTIAL_ROWS = {
     "origin_guard": lambda: dict(entity=_entity(pos=(0.0, 0.0))),
     "town_center_fallback": lambda: dict(entity=_entity()),
     "nearest_town_tile": lambda: dict(entity=_entity(), town_tiles={(12, 10), (40, 40)}),
-    "town_center_sentinel": lambda: dict(entity=_entity(), town_center=(0.0, 0.0)),
+    "no_town": lambda: dict(entity=_entity(), town_center=None),
     "earlier_phase_target_set": lambda: dict(entity=_entity(),
                                               earlier=EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=(30.0, 30.0)))),
     "material_blocker_lead": lambda: dict(entity=_material_blocker_entity("40.0,41.0")),

@@ -63,7 +63,8 @@ def _offered(state) -> int | None:
     (_state(_body(), nodes=[_node()]), False),
     (_state(_body(room=True), nodes=[_node(charges=0)]), False),
     (_state(_body(), corpses=[_corpse()]), True),
-    (_state(_body(), corpses=[_corpse(items=[ItemStack("wood", 1)])]), False),
+    (_state(_body(), corpses=[_corpse(items=[ItemStack("wood", 1)], gold=0)]), False),
+    (_state(_body(), corpses=[_corpse(items=[ItemStack("wood", 1)])]), True),  # the wood stays; the coin can be taken
 ])
 def test_can_take_agrees_with_enforce_and_writes_nothing(state, takeable) -> None:
     target = next(iter([*state.ground_items, *state.resource_nodes, *state.corpses]))
@@ -93,7 +94,7 @@ def test_an_item_that_does_not_fit_hides_neither_older_items_nor_the_corpse() ->
 
 
 def test_a_corpse_that_does_not_fit_does_not_hide_another() -> None:
-    full, coin = _corpse(items=[ItemStack("wood", 1)], corpse_id=1000002), _corpse(corpse_id=1000001)
+    full, coin = _corpse(items=[ItemStack("wood", 1)], gold=0, corpse_id=1000002), _corpse(corpse_id=1000001)
     assert _offered(_state(_body(), corpses=[coin, full])) == 1000001
 
 
@@ -110,7 +111,7 @@ def test_a_held_target_that_no_longer_fits_is_still_routed_so_enforce_resets_it(
 
 
 def test_nothing_takeable_starts_no_interaction() -> None:
-    state = _state(_body(), items=[_item(1, "wood", 1)], corpses=[_corpse(items=[ItemStack("wood", 1)])])
+    state = _state(_body(), items=[_item(1, "wood", 1)], corpses=[_corpse(items=[ItemStack("wood", 1)], gold=0)])
     walking = StateUpdate(entity_updates={1: EntityUpdate(entity_id=1, navigation=NavigationUpdate(target_set=TILE))})
 
     assert InteractionPhase.route_interaction_intent(state, walking).entity_updates == walking.entity_updates

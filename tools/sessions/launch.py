@@ -117,12 +117,16 @@ def agent_definition(role: Role, root: Path = _REPO_ROOT) -> str:
     return json.dumps({agent_name(role): entry})
 
 
-def build_command(target: Target, resume_session: str | None = None,
-                  root: Path = _REPO_ROOT) -> tuple[list[str], dict[str, str]]:
+def build_command(target: Target, resume_session: str | None = None, root: Path = _REPO_ROOT,
+                  model: str | None = None) -> tuple[list[str], dict[str, str]]:
+    """The command and its extra environment. `model` overrides the alias of the role's function for this launch;
+    `--model` wins over a set ANTHROPIC_MODEL (#1093 8056112941)."""
     cmd = ["claude"]
     if resume_session:
         cmd += ["--resume", resume_session]
     cmd += ["--name", target.instance, "--agent", agent_name(target.role), "--agents", agent_definition(target.role, root)]
+    if model or target.role.model:
+        cmd += ["--model", model or target.role.model]
     env = {"SESSION_ROLE": target.instance}
     if target.instance in COMPACTION_PILOT_SEATS:
         cmd += ["--autocompact", str(PILOT_AUTOCOMPACT_WINDOW)]
@@ -472,6 +476,7 @@ def main(argv: list[str] | None = None, root: Path = _REPO_ROOT) -> int:
     ap.add_argument("--action", choices=("resume", "replace", "inspect"))
     ap.add_argument("--session-id", help="resume exactly this session id")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--model", help="model for this one launch, instead of the alias of the role's function")
     ap.add_argument("--allow-stale", action="store_true", help="launch although the worktree's settings/agents differ from origin/main")
     ap.add_argument("--branch", help="topic for a NEW branch `<role>-<topic>` cut from origin/main when the role's worktree is "
                     "missing and no usable branch is recorded (never created without it)")
@@ -519,7 +524,10 @@ def main(argv: list[str] | None = None, root: Path = _REPO_ROOT) -> int:
     for line in disk_warning(root):
         print(line)
     card_root = wt if card_path(role, wt).is_file() else root  # the worktree's own card, as `--agent` read it before
-    cmd, env = build_command(target, sid, card_root)
+    if a.model and a.model != role.model:
+        print(f"note: --model {a.model} departs from the model rule #1093 8056112941 ({role.function} seats run "
+              f"{role.model or 'no listed model'}), for this launch only.")
+    cmd, env = build_command(target, sid, card_root, a.model)
     if a.dry_run:
         note = handover_base(root) / handover_rel(role, target.instance)
         print(f"handover note: {note}{'' if note.is_file() else ' (none yet: a stub is created at launch)'} (read from the main checkout, not the role's worktree)")

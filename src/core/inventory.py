@@ -2,7 +2,7 @@
 # Compliance IDs: TOWN-079, TOWN-080, TOWN-081
 from __future__ import annotations
 from dataclasses import replace
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 from src.core.state import (
     InventoryComponent, ItemStack, EntityState, EquipSlot, AuthoritativeState,
     ItemInstance, AcquiredMethod,
@@ -102,6 +102,21 @@ def place_stacks(items: List[ItemStack], max_slots: int, max_weight: float, stac
         if remaining > 0:
             left_over.append(replace(stack, quantity=remaining))
     return bag.items, left_over
+
+
+def what_fits(bag: InventoryComponent, stacks: List[ItemStack]) -> List[ItemStack]:
+    """The part of ``stacks`` that ``bag`` has room for, stack by stack."""
+    _, left_over = place_stacks(list(bag.items), bag.max_slots, bag.max_weight, stacks)
+    short: Dict[str, int] = {}
+    for stack in left_over:
+        short[stack.item_id] = short.get(stack.item_id, 0) + stack.quantity
+    taken = []
+    for stack in reversed(stacks):
+        kept_back = min(stack.quantity, short.get(stack.item_id, 0))
+        short[stack.item_id] = short.get(stack.item_id, 0) - kept_back
+        if stack.quantity > kept_back:
+            taken.append(replace(stack, quantity=stack.quantity - kept_back))
+    return taken[::-1]
 
 
 class InventoryService:

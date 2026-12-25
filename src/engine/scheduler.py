@@ -53,7 +53,8 @@ class DeterministicScheduler:
         
         # M7 Law: Adaptive Level of Detail (LOD)
         # Focus points can be expanded in the future (e.g. from active regions or players)
-        focus_points = [state.town_center]
+        # A level-of-detail reference point, never a destination: with no town, detail is still measured from the origin.
+        focus_points = [state.town_center or (0.0, 0.0)]
         
         work_sequence: List[WorkItem] = []
 
