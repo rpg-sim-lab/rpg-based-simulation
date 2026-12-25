@@ -104,7 +104,7 @@ class WorkerPacket:
     # The state's own answers for the questions domain logic asks of its context (set by the executor from the read-only state, not defaulted):
     feature_flags: Dict[str, Any] = field(default_factory=dict)          # the state's flag modes (ENABLE_COMBAT_ENGAGEMENT ...)
     building_tiles: Dict[Tuple[int, int], str] = field(default_factory=dict)  # tile -> building kind (service reach, line of sight)
-    town_center: Tuple[float, float] = (0.0, 0.0)                        # the town centre (movement)
+    town_center: Optional[Tuple[float, float]] = None                    # the town centre (movement); None with no town
     clans: Dict[str, Any] = field(default_factory=dict)                  # the clan registry (join / leave clan)
     guilds: Dict[str, Any] = field(default_factory=dict)                 # the guild registry (the join decision reads its own open records)
 

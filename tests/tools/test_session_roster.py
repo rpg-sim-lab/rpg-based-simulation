@@ -24,6 +24,7 @@ REAL_ROOT = Path(__file__).resolve().parents[2]
 
 BASE_ROLES = {
     "version": 1,
+    "function_models": {"designer": "opus", "planner": "opus", "implementer": "sonnet"},
     "domains": {
         "d1": {"owns": ["d1/**"], "owns_not": [], "routes": {"d2/**": "d2-implementer"}},
         "d2": {"owns": ["d2/**"], "owns_not": [], "routes": {}},
@@ -88,6 +89,11 @@ def _rules(findings) -> set[str]:
 
 def test_positive_control_unmodified_fixture_passes(fixture_root):
     assert validate(fixture_root) == []
+
+
+def test_a_function_without_a_model_alias_is_refused(fixture_root):
+    findings = _mutated(fixture_root, lambda roles: roles["function_models"].pop("planner"))
+    assert [(f.rule, f.subject) for f in findings] == [("model-missing", "planner")]
 
 
 def test_real_registry_validates():

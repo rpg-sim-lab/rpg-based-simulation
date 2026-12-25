@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "bc9435584d6cd3c204b263136d166b703540320a",
+  "close_ts": "2026-12-25T04:25:59Z",
+  "closure_id": "TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT",
+    "claude-TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT-1798172754253"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9": "rpg-implementer"
+  },
+  "session_ids": [
+    "79afb724-52d3-4b5a-8b61-9d62a7fba0b9"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261109-STATE-TOWN-CENTER-DEFAULT-IS-A-SENTINEL-A-RETREAT-CAN-AIM-AT",
+  "tier": "standard",
+  "writer": "hand"
+}

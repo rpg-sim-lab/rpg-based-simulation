@@ -14,7 +14,7 @@ from src.core.strategic import GoalKind, ProjectStatus, suspend_record
 from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
-from src.core.skills import SKILL_REGISTRY, SkillDefinition
+from src.core.skills import SkillDefinition, active_skill
 from src.engine.rpg_depth import WoundService
 from src.engine.power_judgement import judge_power
 from src.engine.decision.threat_reading import read_threats
@@ -279,7 +279,7 @@ class TacticalDecisionSystem:
         # falls through the existing order (in-place survival, then the arrival at a building). A real tactical hostile keeps the old freeze, so the
         # fall-through never turns a held panic into a fight the subject would not otherwise start.
         if emotion.is_fleeing and _panic_holds(entity, threats, state.tick) and (panic_destination is not None or (_has_tactical_hostiles(entity, neighbors, state) and not _panic_yields_to_need(entity, neighbors, state))):  # no threat in sight, no flight: low HP, dread and grudge feed the panic but never flee alone (divergence 2.114)
-             # PANIC: Move away from the perceived threats, inside the current region
+             # PANIC: Move away from the perceived threats (inside the current region, or the world for a body in none)
              # (MOV-01 / LOC-01); hold position when no valid destination exists (MOV-03).
              retreat_to = _destination_or_hold(entity, panic_destination)
              stored_for, gated = _purpose_and_gated(entity, panic_destination, purpose, MovementMode.RETREAT)
@@ -733,7 +733,7 @@ class TacticalDecisionSystem:
             if entity.identity.learned_skills:
                 available_skills = []
                 for skill_id in entity.identity.learned_skills:
-                    skill = SKILL_REGISTRY.get(skill_id)
+                    skill = active_skill(skill_id)
                     if not skill: continue
                     
                     # Readiness/Cooldown check

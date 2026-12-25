@@ -34,7 +34,7 @@ JSON lines with sorted keys. Every row has `seq` (0, 1, 2, ... with no gap when 
 | `mark` | as below | `kind` and its fields |
 | `footer` | close | `t`, `seq`, `rows_enqueued`, `rows_written`, `dropped`, `errors`, `write_failures`, `flush_failures`, `keys_forced`, `reason` (`shutdown` or `size_cap`) |
 
-Body fields: `position` and `target` (`[x, y]`, target null with none), `movement_mode`, `lodged_in` (building id or null), `gold`, `hp`, `max_hp`, `alive`, `work_kind`, `goal`. `goal` is null with no current project, else `{project_kind, objective_kind, target_body}`: the current project's kind and its active objective's kind and target body (null when the objective has none). A float that is a whole number is written as an integer. `mode` is the governor mode by name (`NORMAL`, `CONSTRAINED`, `DEGRADED`, `SURVIVAL`).
+Body fields: `position` and `target` (`[x, y]`, target null with none), `movement_mode`, `lodged_in` (building id or null), `gold`, `hp`, `max_hp`, `alive`, `level`, `work_kind`, `goal`. `goal` is null with no current project, else `{project_kind, objective_kind, target_body}`: the current project's kind and its active objective's kind and target body (null when the objective has none). A float that is a whole number is written as an integer. `mode` is the governor mode by name (`NORMAL`, `CONSTRAINED`, `DEGRADED`, `SURVIVAL`).
 
 Terrain: `{width, height, names, runs}`, row-major from tile (0, 0); `runs` is a flat list of a name index then a run length; index -1 is a tile with no terrain.
 

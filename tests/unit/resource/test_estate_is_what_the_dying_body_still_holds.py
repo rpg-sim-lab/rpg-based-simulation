@@ -111,9 +111,15 @@ def test_an_estate_of_which_nothing_fits_is_not_counted_as_a_refusal():
     state = _state(max_slots=0, of_old_age=False)
     update = StateUpdate(entity_updates={DEAD: EntityUpdate(entity_id=DEAD, combat=KILLING_BLOW, inventory=InventoryUpdate(gold_delta=-10))})
     update = _resolve_death_transfers(state, LifecycleSystem.resolve_lifecycle(state, ResourceTransactionSystem.resolve_all(state, update)))
-    assert [r.accepted for r in update.entity_updates[HEIR].intent_results] == [True] and not update.rejection_events
+    assert not update.entity_updates[HEIR].intent_results and not update.rejection_events, "neither an inheritance nor a refusal"
     after = ApplyPath.apply_generation(state, update, next_tick=state.tick + 1)
-    assert _holds(after, HEIR) == (0, {}) and _goods(after, DEAD) == (0, {"wood": 2, "iron_ore": 1})
+    assert _holds(after, HEIR) == (0, {}) and _holds(after, DEAD) == (0, {}), "none on the heir, none left on the dead record"
+    (corpse,) = after.corpses.values()
+    assert (corpse.gold, {s.item_id: s.quantity for s in corpse.items if s.item_id != "raw_meat"}) == (0, {"wood": 2, "iron_ore": 1}), "all of it is on the corpse, so the total is unchanged"
+    later = LifecycleSystem.resolve_lifecycle(after, StateUpdate())
+    assert not any(e.resource_transfers for e in later.entity_updates.values()), "the estate is settled: not tried again"
+    end = ApplyPath.apply_generation(after, later, next_tick=after.tick + 1)
+    assert list(end.corpses) == list(after.corpses) and _goods(end, DEAD) == _goods(after, DEAD)
 
 
 def test_a_body_cannot_be_looted_on_the_tick_it_dies():

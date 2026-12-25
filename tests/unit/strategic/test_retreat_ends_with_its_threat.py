@@ -50,7 +50,7 @@ def _entity(eid, faction, pos, hp=100):
 
 
 def _state(*entities, tick=TICK):
-    return AuthoritativeState(tick=tick, seed=42, world_time=tick, entities={e.id: e for e in entities})
+    return AuthoritativeState(tick=tick, seed=42, world_time=tick, entities={e.id: e for e in entities}, town_center=(0.0, 0.0))
 
 
 def _hero(foe_pos=(10.0, 11.0)):

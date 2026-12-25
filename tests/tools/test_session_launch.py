@@ -76,7 +76,7 @@ def _kill(p):
 def test_build_command_forms():
     cmd, env = ln.build_command(TARGET)
     assert cmd[:5] == ["claude", "--name", ROLE, "--agent", f"session-{ROLE}"] and env == {"SESSION_ROLE": ROLE}
-    assert len(cmd) == 7 and cmd[5] == "--agents"
+    assert len(cmd) == 9 and cmd[5] == "--agents" and cmd[7:] == ["--model", "sonnet"]
     agents = json.loads(cmd[6])
     assert list(agents) == [f"session-{ROLE}"]
     card = ln.card_path(TARGET.role, REAL_ROOT).read_text(encoding="utf-8")
@@ -85,6 +85,21 @@ def test_build_command_forms():
     assert cmd[:3] == ["claude", "--resume", "abc-123"] and "--name" in cmd and "--agent" in cmd and "--agents" in cmd
     second = ln.Target(TARGET.role, f"{ROLE}-2")
     assert ln.build_command(second)[1] == {"SESSION_ROLE": f"{ROLE}-2"} and ln.build_command(second)[0][2] == f"{ROLE}-2"
+
+
+@pytest.mark.parametrize("resume", [None, "abc-123"])
+def test_every_role_launches_on_the_model_of_its_function_once(resume):
+    """#1093 8056112941: planner and designer seats run Opus, implementer seats Sonnet."""
+    wanted = {"designer": "opus", "planner": "opus", "implementer": "sonnet"}
+    for role in ROSTER.roles:
+        for instance in ln.instance_ids(role.role, role.max_sessions):
+            cmd, _ = ln.build_command(ln.resolve_target(instance, ROSTER), resume, REAL_ROOT)
+            assert cmd.count("--model") == 1 and cmd[cmd.index("--model") + 1] == wanted[role.function], instance
+
+
+def test_a_model_override_replaces_the_alias():
+    cmd, _ = ln.build_command(TARGET, root=REAL_ROOT, model="opus")
+    assert cmd.count("--model") == 1 and cmd[cmd.index("--model") + 1] == "opus"
 
 
 @pytest.mark.parametrize("resume", [None, "abc-123"])
@@ -137,6 +152,17 @@ def test_dry_run_prints_the_command_without_executing(repo, tmp_path, monkeypatc
     assert ln.main([ROLE, "--dry-run", "--worktree", str(repo)], root=REAL_ROOT) == 0
     out = capsys.readouterr().out
     assert f"SESSION_ROLE={ROLE} claude --name {ROLE} --agent session-{ROLE}" in out and "DRY RUN" in out
+
+
+def test_model_on_the_command_line_replaces_the_alias_and_names_the_rule(repo, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(st, "state_root", lambda *_: tmp_path / "sr")
+    monkeypatch.setattr(os, "execvpe", lambda *a, **k: pytest.fail("must not exec in a dry run"))
+    assert ln.main([ROLE, "--dry-run", "--worktree", str(repo), "--model", "opus"], root=REAL_ROOT) == 0
+    out = capsys.readouterr().out
+    assert "--model opus" in out and "--model sonnet" not in out and out.count("#1093 8056112941") == 1
+    assert ln.main([ROLE, "--dry-run", "--worktree", str(repo)], root=REAL_ROOT) == 0
+    out = capsys.readouterr().out
+    assert "--model sonnet" in out and "8056112941" not in out
 
 
 def test_unknown_role_lists_the_roster_and_exits_2(capsys):
