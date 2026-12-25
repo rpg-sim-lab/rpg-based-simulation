@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261115-THE-GATE-METRICS-EMIT-THE-OUTCOME-BAND-ROWS
-phase: open
+phase: done
 date: 2026-11-15
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 The RPG gate metrics emit the outcome-band rows (B1, B2, B3, B4): a starving-line flag, a typed meal-source record that includes the free core relief, and the people alive share at checkpoints
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -97,7 +97,23 @@ None.
 ## Implementation Notes
 
 ## Test Summary
+None: closed without implementation.
 
 ## Files Changed
+none — decision-only
 
 ## Completion Summary
+Closed without implementation after the 2026-12-25 to-do review.
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+The outcome bands these rows feed are no longer wanted (#1093 8067514804, answer 8).
+
+Approved by the owner on 2026-12-25 (#1093 8070640890):
+
+```
+Owner decision, 2026-12-25, two leftovers of the to-do review 8067514804:
+1. Close TCK-20261115-THE-GATE-METRICS-EMIT-THE-OUTCOME-BAND-ROWS without a build: the outcome bands are no longer wanted (answer 8).
+```
