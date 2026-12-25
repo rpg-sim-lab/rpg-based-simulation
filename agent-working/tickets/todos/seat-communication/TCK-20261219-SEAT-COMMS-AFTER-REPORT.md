@@ -58,6 +58,7 @@ tools/sessions/, tools/agent-monitoring/token_report.py, registries/session_role
 
 ## Assumptions / Open Questions
 The plan at 19902700f governs; any departure goes back to the planner before code.
+- Found 2026-12-25: the before and after numbers per window (tokens per PR, per changed line, PRs per day, peer share) are not affected by TCK-20261225-TOKEN-REPORT-PR-ROWS-CHANGE-WITH-THE-LISTED-PRS-AND-COUNT-AFTER-THE-MERGE, because they divide window totals. The "medians per PR" are: they read the per-PR rows. Use them only after that fix, or with a fixed PR list and a stop at each merge.
 
 ## Durable state, lifecycle and clocks
 N/A: no src change. Process state (run records, status lines, queue ledger) has its location and lifecycle in plan section 1.4 and C3.

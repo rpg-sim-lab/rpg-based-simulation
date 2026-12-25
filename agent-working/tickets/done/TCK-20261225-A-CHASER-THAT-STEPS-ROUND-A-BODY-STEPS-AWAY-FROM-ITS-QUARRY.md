@@ -47,7 +47,7 @@ Ruled by rpg-planner (2026-12-25): found in the scored-brain trace (step 21) and
 
 ## Acceptance Criteria
 - A chaser blocked by a body beside its quarry, with a free tile beside the quarry, strikes within 30 ticks in a world with no town, for both kinds. It fails on main's `src/`. Met (executed, q585 on 692b30f16: both kinds pass on head and are red with main's `src/`).
-- With a second hostile beside that free tile, the chaser takes the other tile. Met for the wolf in the kernel (executed). For both kinds by the unit rows on `_find_sidestep`, UNRUN until CI; the guard has no kernel row. q589 on 48b6e9231 (executed): 3 rows pass on head (both blocked rows, wolf second-hostile); guard second-hostile red (the guard retargets to the second orc, BY READING, not traced; row replaced by unit rows, which are UNRUN and run in CI); on main's src all 4 red.
+- With a second hostile beside that free tile, the chaser takes the other tile. Met for the wolf in the kernel (executed). For both kinds by the unit rows on `_find_sidestep` (executed, q603 and CI on bfc43ab78); the guard has no kernel row. q589 on 48b6e9231 (executed): 3 rows pass on head (both blocked rows, wolf second-hostile); guard second-hostile red (the guard retargets to the second orc, BY READING, not traced; row replaced by unit rows, run later: q603 and CI on bfc43ab78); on main's src all 4 red.
 
 ## Related Tickets
 - TCK-20261224-TWO-BODIES-THAT-CLOSE-ON-EACH-OTHER-SIDESTEP-THE-SAME-WAY-AND-NEVER-MEET (added the quarry to the movement phase)
@@ -89,27 +89,29 @@ CI on PR 1363 had two reds (executed trace, d136bcc42). Hunt: at t5 the goblin t
 The scenario stands its town far off, as a world without one is not supported. The second-hostile rows read the first step, which takes more than one tick (48b6e9231). The divergence entry and the parity ledger wait for the milestone (#1093 8024911069).
 
 ## Test Summary
-The quarry-on-the-step condition, its unit rows and the narrowed town assert are UNRUN.
+The quarry-on-the-step condition, its unit rows and the narrowed town assert ran later (see q603 below).
 
-Result: q589 on 48b6e9231 (executed): 3 rows pass on head (both blocked rows, wolf second-hostile); guard second-hostile red (the guard retargets to the second orc, BY READING, not traced; row replaced by unit rows, which are UNRUN and run in CI); on main's src all 4 red.
+Result: q589 on 48b6e9231 (executed): 3 rows pass on head (both blocked rows, wolf second-hostile); guard second-hostile red (the guard retargets to the second orc, BY READING, not traced; row replaced by unit rows, run later: q603 and CI on bfc43ab78); on main's src all 4 red.
 
 - Executed, q580 on a11c421b7: `tests/unit/engine` 2670 passed, 3 skipped; mypy no new errors (`src/` unchanged since).
 - Executed, q585 on 692b30f16: both blocked-chaser rows pass on head and are red with main's `src/` (the chaser swings between two tiles, no strike in 30 ticks). mypy no new errors.
 - Executed, q585: the two second-hostile rows were red on head because the test read after 1 tick; fixed in 48b6e9231.
 - Executed at the merge with main 0fc9a4713: `codebase.health check` and `lint-imports` (no pytest).
 
-Known gap: no scenario or unit run on the merge with main 0fc9a4713; CI is the first. SimQ pillar movement was not measured.
+Later executed, host job q603 on bfc43ab78: both CI rows 2 passed, chaser scenario 3 passed, `tests/unit/engine` 2680 passed 3 skipped, `tests/unit/movement` 188 passed, mypy no new errors; CI on bfc43ab78: 31 passed, 5 skipped.
+
+Known gap: SimQ pillar movement was not measured.
 
 ## Files Changed
 - src/engine/movement.py, src/engine/closing_step.py
 - tests/mechanic_scenarios/test_a_chaser_steps_round_a_body_toward_its_quarry.py
 - tests/unit/engine/test_closing_bodies_meet.py (the expected quarry carries its id)
-- tests/unit/engine/test_sidestep_leaves_the_quarry_out.py (new, UNRUN)
+- tests/unit/engine/test_sidestep_leaves_the_quarry_out.py (new)
 - tests/mechanic_scenarios/test_town_answers_an_attack.py
 - agent-working/tickets/todos/TCK-20261225-A-HUNTER-WHOSE-QUARRY-TAKES-ITS-STEP-MOVES-OUT-OF-CONTACT.md (filed)
 - docs/mechanics/02_combat_laws.md, docs/combat/combat_movement_overhaul_spec.md, docs/engine/known_limitations.md
 
 ## Completion Summary
-A chaser that steps round a body no longer counts its own quarry as a hostile to move away from, so it steps beside the quarry and strikes. Blocked-chaser rows executed green (q585); second-hostile: q589 on 48b6e9231 (executed): 3 rows pass on head (both blocked rows, wolf second-hostile); guard second-hostile red (the guard retargets to the second orc, BY READING, not traced; row replaced by unit rows, which are UNRUN and run in CI); on main's src all 4 red.
+A chaser that steps round a body no longer counts its own quarry as a hostile to move away from, so it steps beside the quarry and strikes. Blocked-chaser rows executed green (q585); second-hostile: q589 on 48b6e9231 (executed): 3 rows pass on head (both blocked rows, wolf second-hostile); guard second-hostile red (the guard retargets to the second orc, BY READING, not traced; row replaced by unit rows, run later: q603 and CI on bfc43ab78); on main's src all 4 red.
 
 Limit (docs/engine/known_limitations.md, section 4): a walk that loops can still file a congestion blocker and suspend the fight it belongs to.

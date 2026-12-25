@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261022-A-CARCASS-EATEN-ON-ITS-DECAY-TICK-STILL-DECAYS-ON-TIME
-phase: open
+phase: done
 date: 2026-10-22
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A carcass partly eaten on its decay tick is re-inserted by the apply order and decays a tick late; its MEAT_DECAYED record overstates (V2 fail on 2 of 15 v1 gate runs)
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 standard
@@ -25,6 +25,12 @@ bug
 
 ## Priority
 P1
+
+## Route
+R3
+
+## Estimate
+files 4 src; src S; layers 2
 
 ## Request Summary
 v1 gate run 39710919027 (main e6a6a3e10) failed V2 (meat books) on crowded_frontier/44 (meat_decayed_events 148 vs vanished_with_bodies 145) and frontier_living_world/46 (139 vs 138). Traced by rpg-implementer (Lane A), write-up `/mnt/data/scratch-rpg-implementer/v1_v2_meat_trace.md`, evidence `v2meat/focus_crowded44.json`, `v2meat/focus_frontier46.json`.
@@ -46,6 +52,9 @@ Designer ruling 2026-10-22 (shape ii is the law; record-only fix is not acceptab
 
 ## Out of Scope
 The record-only (emitter) fix alone (rejected by the designer). Other corpse lifecycle changes. Any v1 disclosure text (rpg-designer, N16 if the owner chooses disclose).
+
+## Checking rule (rpg-planner, 2026-12-25; wins over Scope 6 and 7 and the criteria's paired step and parity entry)
+#1093 8024911069: one real-kernel scenario with a control; no paired run, no parity entry. The Bible sentence stays.
 
 ## Acceptance Criteria
 - crowded_frontier/44 and frontier_living_world/46 at the fix sha: V2 0 violations; the traced bodies absent at their decay tick; MEAT_DECAYED equals the applied remainder.
@@ -69,10 +78,31 @@ src/engine/apply_plan.py (corpse apply order); src/engine/economy.py (`_without_
 - Zero-meat decay record convention to be confirmed in code at investigation.
 - Designer 2026-10-22 recommends SPLIT to the owner: (a1) emitter-only filter before v1 (separate ticket; no apply_plan/world change; proof = 3-world hashes + paired counters equal vs e6a6a3e10 except MEAT_DECAYED down by exactly 3.0 + 1.0) and (b1) = THIS ticket after v1. If (a1) lands first, its filter ("body in corpses_remove AND re-added in corpses_add_or_update -> no decay record") becomes unreachable under shape (ii) and is REMOVED in this ticket.
 
+## Durable state, lifecycle and clocks
+No new state. A corpse now always ends on its decay tick: an eat or loot on that tick is applied first, and the body is not put back.
+
+## Problem
+A carcass partly eaten on its decay tick is put back and leaves a tick late.
+
+## Approach
+The take applies first, then the body leaves with what is left, by the usual sinks.
+
+## Revert Path
+Revert the commit.
+
 ## Implementation Notes
+- A shrunk body on its decay tick is not put back; its goods go to the ground and the MEAT_DECAYED record holds the remainder. apply_plan, corpse_goods, risen and the record writer ask `decays_this_tick`.
+- The run ledger splits a gone body's meat: what it left with is vanished, the rest taken; a body a loot emptied after an eater's meal is split by what the looters' bags gained (handed over by the looter change).
+- Old expectations changed: three tests in the re-added file, two in the decayed-body file, one in the food-taboo file. Ledger rows naming the old behaviour are for the milestone update.
 
 ## Test Summary
+- Kernel scenario `tests/mechanic_scenarios/test_a_carcass_eaten_on_its_decay_tick_leaves_on_time.py` (eater and looter; control puts the body back).
+- Unit: the re-added file, including an eater plus a looter on the decay tick and the tick before it.
+
+- Gates on 6298ad708: behaviour set (engine, resource, observability, world, ai, core, architecture, mechanic scenarios; not slow) 7255 passed; tests/tools 8644 passed; health OK.
 
 ## Files Changed
+src/engine/{apply_plan,corpse_goods,economy,risen}.py, src/observability/run_ledger.py, docs/mechanics ch03 3.2, the tests above.
 
 ## Completion Summary
+A body eaten from on its decay tick now leaves on that tick with what is left. Known gap under the 2026-12-25 checking rule: the two traced full-world runs were not rerun, and no parity entry was added.
