@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: economy
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH
-phase: open
+phase: done
 date: 2026-12-24
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 A body that starves leaves its heir nothing, and goods left after a death of old age are out of reach
 
 ## Status
-INPROGRESS
+DONE
 
 ## Tier
 standard
@@ -27,10 +27,10 @@ bug
 P2
 
 ## Route
-R1
+R3
 
 ## Estimate
-files 3; src small; layers 2
+files 11; src small; layers 2
 
 ## Request Summary
 Found while writing the real-kernel scenario of TCK-20261224-A-TRANSFER-OF-SPLIT-STACKS-IS-ACCEPTED-WITH-TOO-LITTLE-ROOM-AND-THE-REST-IS-DESTROYED; filed by rpg-planner-ubuntu, not dispatched. Where the goods of a dead body go depends on how it died, and two of the three ways leave the estate rule (EXCH-02, the heir inherits what the body still holds) unmet. No goods are created or destroyed: they are counted, but in the wrong place or out of reach.
@@ -92,7 +92,7 @@ Run ids of this session deleted on 2026-12-25 (uncited, older than the running t
 - docs/mechanics/03_economic_laws.md (EXCH-02)
 
 ## Related Stored Artifacts
-agent-working/stored_artifacts/TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH/ (investigation.md, plan.md, test_plan.md; plan only, no code)
+agent-working/stored_artifacts/TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH/ (investigation.md, plan.md, test_plan.md, s12-runs-ids.txt)
 
 ## Related Code Areas
 - src/systems/lifecycle_systems/lifecycle.py (_apply_death, _estate_transfers, _select_default_heir)
@@ -103,10 +103,32 @@ agent-working/stored_artifacts/TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-
 - Hazard deaths were not measured; by the code they are ruled on the same tick like a killing.
 
 ## Durable state, lifecycle and clocks
+No new durable field. A starved body's corpse is now made on the tick the death is ruled, one tick after hunger empties it; until then the dead record keeps its goods. State hashes move.
+
 ## Problem
+Where a dead body's goods went depended on how it died. A starved body left its heir nothing (src/engine/apply_plan.py:97 and the passive cause in src/engine/apply.py), and an heir who could not carry everything got nothing while the goods sat where nobody could reach them.
+
 ## Approach
+One rule for every cause of death and every kind: the heir takes what fits, through the existing typed transfer, and the corpse holds the rest. One place decides when the corpse is made, after the estate has moved.
+Leaves out: looters taking only what fits (`_what_fits` will also serve them, in a later PR, by ruling), and a second heir.
+
 ## Revert Path
+Revert the PR: no data shape changes; corpses already made stay valid.
+
 ## Implementation Notes
+- `_inherit_result` takes the heir's running bag; a dead heir takes nothing.
+- `ApplyPlanBuilder._makes_body` is the one corpse decision; an existing corpse is never written again.
+- An estate of which nothing moves records no result (`ResourceTransactionSystem._note_accepted`).
+
 ## Test Summary
+Result: after merging main, gates OK (type, health, import contracts 17 kept, 0 broken); resource, engine, economy, mechanic scenarios, observability and architecture: 5594 passed, 5 failed under two workers (one time limit, one corpus run, three OFF-import probes), all passing when run alone (9 passed). A wider run before the merge, with integration, strategic and api: 8227 passed, 3 failed (two OFF-import probes, passing alone, and the corpse-id allowlist entry, since added).
+Kernel scenario: tests/mechanic_scenarios/test_every_estate_goes_to_the_heir_first_then_the_corpse.py (human and wolf).
+Changed expectations: split-stack heir test (now takes wood 20 and the coin, corpse holds wood 8); estate tests for a full heir (coin now moves) and a dying heir (takes nothing); rejection row `inherit_heir_inventory_full` removed (was refused `INVENTORY_FULL`; now nothing is recorded and the goods end on the corpse); one allowlist entry for `_makes_body` reading a corpse id.
+
 ## Files Changed
+src/core/conservation.py, src/engine/apply_plan.py, src/engine/economy.py; docs ch01, ch05, known_limitations; tests as above.
+
 ## Completion Summary
+Every death now settles its estate the same way: the heir takes what it can carry and the corpse holds the rest, for starvation, killing and old age. Goods and coin totals are unchanged by a death.
+Known gap: a refused heirloom is destroyed (unreachable today; limits line).
+
