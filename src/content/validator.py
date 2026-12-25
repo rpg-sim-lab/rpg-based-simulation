@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 from pydantic import BaseModel, Field
@@ -182,7 +182,8 @@ def guild_affinity_issues(repo: CatalogRepository) -> List[ValidationIssue]:
 
 def yield_issues(repo: CatalogRepository) -> List[ValidationIssue]:
     """CAT-YIELD-001: an item a body yields is declared, sizes every band, rots with its corpse and is not food; a body that yields declares its size."""
-    declared = [(body_id, "living/body_models.yaml", body.yields, body) for body_id, body in repo.body_models.items()]
+    declared: List[Tuple[str, str, Optional[List[str]], Any]] = [
+        (body_id, "living/body_models.yaml", body.yields, body) for body_id, body in repo.body_models.items()]
     declared += [(species_id, "living/species.yaml", species.yields, repo.body_models.get(species.body_model))
                  for species_id, species in repo.species.items()]
     issues: List[ValidationIssue] = []
