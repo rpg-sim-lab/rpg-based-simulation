@@ -4,12 +4,14 @@ layer: strategy
 authority: P2
 audience: agent
 tags: []
-last_verified: "2026-12-07"
+last_verified: "2026-12-25"
 ---
 
-> Copied verbatim from rpg-designer's draft v7 (main checkout .claude/handover/drafts/rpg-designer-cognition-design-b1-b7-v7.md, sha256 f850b94bf1f2b8baa41b89ab68ec66aebcb2baa2a48eece970c9cca61e4cca6b) by rpg-planner on 2026-12-07. Owner answers: #1045 7471998475, 7472032053, 7472081222. Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202 (blocker 2 resolved; blocker 1 resolved except the registry-test coverage, which is carried as acceptance conditions on the C0 ticket). Milestone placement: roadmap §12.3. Edit only through a new reviewed version.
+> rpg-designer's v8 (sha256 c70bd189c65c9c0f16b489c1961feaa6259e2eef8e1f693902ca196dcbe2e662), landed by rpg-planner on 2026-12-25. Section A was approved by the owner in #1093 8062534127; the rest is v7 (landed 2026-12-07) unchanged. Owner answers: #1045 7471998475, 7472032053, 7472081222. Spec review: 7472119320. Architecture review: 7472263969, re-checks 7472352771 and 7472411202 (blocker 2 resolved; blocker 1 resolved except the registry-test coverage, which is carried as acceptance conditions on the C0 ticket). Milestone placement: roadmap §12.3. Edit only through a new reviewed version.
 
-# Cognition milestone: design draft from brief §4.B (B1-B7), v7
+> **v8, 2026-12-25:** section A added and the paragraphs it replaces marked; everything else is v7 unchanged.
+
+# Cognition milestone: design draft from brief §4.B (B1-B7), v8
 
 v7 is a narrow fix of v6 (0c03ece8, kept unchanged) for the reviewer's re-check of v6's two blockers (both PARTLY; rpg-planner's latest #1045 comment). Only §15.1 and §15.2 changed, plus the matching sub-id numbers and LeadKind wording in the body. The map is §17. No owner-answered item changes.
 
@@ -32,6 +34,143 @@ v6 adds §15-§16 and edits the body to match. It answers the independent archit
 - Nothing was run. Line numbers are on 40f51a393.
 
 B1-B5 are full designs. B6 and B7 give the rule and the measure definitions only: their values wait for the A3 trials and the A2 baseline, and I don't fill them early.
+
+---
+
+## A. Amendment of 2026-12-25 (v8). Where it differs from the text below, this section holds
+
+Owner: go ahead, all five points, #1093 8062534127; his direction and words: #1093 8061817560. His condition: "work carefully on this cognition, leave room for extend or change, make good foundation".
+Goal: two creatures that are 99% alike may live completely different lives, and most lives do not repeat one small circle.
+Read from code and worked out by hand; nothing was run. Every number is a first value in data and may change after each reading. "Strength" in this section is the field `intensity`.
+
+### A.1 Foundation rules
+- **A new ambition, plan, failure answer or weariness rate is a data row,** as long as it uses step kinds, facts and effects that exist. A new kind of step (selling, for example), a new fact to notice, or a new effect is code once, then rows.
+- **One owner per record,** and small seams between ambition, plan, project and act, so that one part can be replaced alone.
+- **Room is left, not filled:** nothing is built for a use nobody has yet. In particular the first version has no drive vectors, no ranks and no HELD ambitions.
+- Before slice 5, one design review reads the ambition, plan and weariness records together.
+
+### A.2 Chance at three choices
+**"The best score wins" (7651336050) stays for every goal and every single act.** Chance enters at three choices only. The result is held until the plan ends or fails.
+
+| Choice | Which options may be drawn | Weighted by |
+|---|---|---|
+| Which ambition | those weighing at least half as much as the best | the design's weights: kind, drives, traits, history |
+| Which plan for it | those within 25% of the best | plan value (the costs are rough guesses, so a smaller gap means nothing) |
+| What to do after a failure | the rows below that are possible | the row's weight |
+
+Never drawn: anything about present danger or a pressing need. Seed: body, tick of the event and a registered number, so a world replays exactly.
+
+**Answers to a failed step**
+
+| Answer | 1st failure | 2nd | 3rd and later | Possible when |
+|---|---|---|---|---|
+| Try again | 3 | 2 | 0 | target not seen gone |
+| Another target | 3 | 4 | 3 | it knows another |
+| Another plan for the same ambition | 2 | 2 | 3 | another plan exists |
+| Put it off for a day | 1 | 1 | 2 | always |
+| Give the ambition up, draw another | 1 | 1 | 3 | always |
+
+A step fails when the body is blocked or refused, when it had to **flee from the step's own target** (otherwise a beaten hunter only pauses, heals and resumes), when it is **overdue** (its time, pauses not counted, passes 3 times the expected cost), or when the thing is **seen gone** (counts as final for that target). A failed target is skipped for a day; then it may be tried again. "Told it is gone" comes with C4. The table replaces the fixed "retry three times, then re-plan".
+"Another route" is not a row: bodies have no route choice today.
+
+The failure count in the table is the number of failed steps in a row under this ambition; a finished step sets it to 0. It belongs to the ambition, because "another plan" replaces the plan.
+
+### A.3 The loop, and weariness
+- A plan that succeeds with something new strengthens the ambition (+0.2, never above 1). New = a place it had never been to, or a level gained.
+- **Weariness**, 0 to 1 per ambition kind. It rises by 0.083 x (1 - industry) for each day spent on the ambition since the last new thing, settled when a plan ends. By time, not per plan, or plan length would decide character. Reaching the target adds 0.3; giving the ambition up adds 0.6. It fades by 0.02 a day.
+- **Weariness lowers that kind's weight in the draw,** x (1 - weariness). When it passes the ambition's strength, the ambition ends and a new one is drawn.
+- **Target reached = the first draw again.** The same kind may come back with a higher target, at its lowered weight. No fourth draw and no automatic "bigger target".
+- By hand, with strength 1 and nothing new: industry 0.5 tires after about 46 days, industry 0 after about 16, and from about 0.76 up never. Industry is drawn evenly from 0 to 1, so roughly a quarter could stay for life unless a failure or a reached target ends it. The factor is data per kind; undead 0. Curiosity may join it with C1.
+- Never applied to hunger, sleep or danger, nor to everyday goals.
+- **The record:** the existing boredom field, on a slower clock; do not delete it in the clean-ups. Today it rises by 0.1 at a goal pass while a project is held (0.5 at one other step) and loses 0.05 every tick, so it fades faster than it rises and never adds up. Its +5 / -2 steps sit in `process_project_outcome`, which has no caller. Needed: keyed by ambition kind; value plus the tick of its last change, so no work per tick; the old raises, the per-tick fade and the tax on goal scores are removed in a behaviour PR of their own first (7a), since that changes how every body chooses today; it may go early, beside slice 2.
+- Putting it off weakens it (-0.1). Trying again or choosing another target does not. **So failure does not always end in "just survive":** some persist, some turn elsewhere.
+- Built in the final C5a form (events x ambition, in one table). C5a later adds only rows: near death, kin lost, first kill, and the self-model.
+- Every step has a finite expected cost, so every plan ends (done, failed or replaced) and weariness is settled. "Hold my land" is therefore a plan for some days at a time, not one without end.
+
+### A.4 The ambition bids for the body's time
+The ambition is one more bidder on the one scale: **"follow my plan" bids 25 + 25 x strength**, so 25 to 50 (strength stays within 0 to 1). When the step's own goal bids for the same target, the higher of the two counts, never the sum. It beats idling and small errands. It loses to danger, to a pressing need, and to a good chance close by; the plan then pauses and surely resumes. The step itself no longer has to win on its own score.
+**One errand per step, of any kind:** once a nearby chance has interrupted a step, no other errand may interrupt that step, whatever its kind; so kinds cannot take turns. Danger and pressing needs are not errands and always may. It is a typed count on the plan step, limit 1 in data. An errand already running when the step begins counts as that one. Danger or need during an errand gives no second errand. Otherwise a worker beside its field (score up to about 90) would never leave it: the commuter's life.
+This changes the design's "no score of its own for a plan". The old flat 50 was dropped because it kept dead plans alive; here failures end them.
+
+### A.5 First ambitions
+| Kind | Ambitions | New goal needed |
+|---|---|---|
+| People | grow strong; get rich; see the world | sell goods; go to a place it has heard of |
+| Wolf | hold its own land; hunt larger prey; leave to find new land | own land (already first on the list); go to a place |
+
+"Go to a known place" is one shared step for all of these. Other kinds get theirs by data rows after the first reading. 
+Wolves never hold "grow strong" (owner Q1.1, #1045 7471998475). Hunting larger prey runs on the fight goal that exists; reaching prey out of sight needs "go to a place", and choosing prey by size is a new target rule for that step. New land is the territory trait, not "see the world".
+**One active ambition per body at first.** The owner's Q1.2 answer, several at once with priority, stays the aim and comes with the full C3; this is a first step, not a change of his answer.
+- **Plan value while there are no vectors:** the template's fit for the ambition (data, first value 1) divided by the plan's expected cost.
+
+### A.6 Order
+| # | Slice | What the observer sees | Rough days* |
+|---|---|---|---|
+| 1 | Scored brain PR 2 (unchanged) | sensible fights | running |
+| 2 | Injured state; bodies use only places they know; the two approved clean-ups | hurt bodies limp; creatures search | 6-9 |
+| 3 | Counters, saved-moment timing, life-story page | nothing; the baseline | 1-2 |
+| 4 | Selling; go to a known place; own land (three PRs) | goods reach shops; wolves keep to their land | 6-9 |
+| 5 | Plan with sure resume, overdue, seen gone | long errands get finished | 3-4 |
+| 6 | Ambitions, bid and draw; prey chosen by size (one rule, from data) | different aims | 3-4 (+0.5) |
+| 7 | The thin loop, then the twin test | lives part | 2-4 |
+| 7a | Old boredom rule out (may go early) | small shifts in daily choices | 1 |
+| 7b | Weariness, then the twin test again: shows what weariness adds | lives change inside | 1-2 |
+| 8 | Narrow thinking with a maximum age, on travel and fighting first | absorbed creatures that can be surprised | 3-5 |
+| 9 | C4 beliefs and telling (moved before C1), C1 individual differences, C5a, C5b | rumours, true and false; then as in the design | as planned |
+
+*rpg-planner's estimates from recent PRs, one seat, not measured. Slices 2 to 6 are about 19 to 28 working days for one seat before the first ambition is visible, 23 to 35 to the twin test with weariness. C4 is not estimated; it needs its own design review first. Slice 2, slice 3 and slice 4's selling can run side by side on two or three seats; 5, 6 and 7 cannot.
+Slice 2 also takes the small repair TCK-20261125-TWO-INFER-BLOCKERS-BRANCHES-..., a condition for slice 5: a blocked step must be seen as blocked.
+**Why C4 before C1:** the best chapters come from other bodies (a false rumour, a warning, a lost companion). C5b still needs both.
+
+**Why narrow thinking comes after ambitions:** the recorded cost is looking around, not weighing options, so its saving is unproven. It needs its own design review: one missing break event and a body no longer notices the wolf. Cutting what a body looks at is a later step again.
+
+**Before slice 6 exists,** slice 5 takes its aim from one data row per kind (a default aim at strength 0.5). Slice 6 replaces only that source.
+
+### A.7 The second case that proves "new case = data row"
+
+| Slice | First case | Second, different case |
+|---|---|---|
+| 2 Injured state | "injured", from lost health | a test-only state row with other shares and another pace; movement unchanged |
+| 2 Known places | an inn refuses a bed | a hall refuses membership |
+| 3 Counters | a townsperson | a wolf, same report |
+| 4 Selling | a gatherer at a shop | another kind of goods at another kind of shop |
+| 4 Go to a known place | a person to a shop | a wolf to its land |
+| 4 Own land | a wolf | a second territorial species, by its data row |
+| 5 Plans | gather and sell (person) | hold land (wolf); failures "overdue" and "refused" |
+| 6 Ambitions | three for people | three for wolves; a test-only seventh row is drawn without a code change |
+| 7 Failure answers | a hunter driven off | a trader refused; a test-only extra row with an existing effect |
+| 7b Weariness | a person tires | the undead do not (rate 0) |
+| 8 Narrow thinking | travel | fighting; then gathering by its row alone |
+| 9 | named in each slice's own plan | |
+
+### A.8 Ordinary lives each slice makes possible
+Ordinary lives are the check; long, dramatic ones never are. (1) A gatherer tires of one field and leaves. (2) Two hunters are hurt by the same wolf; one hunts again, one turns to gathering. (3) A wolf's land runs empty and it moves. (4) A shop will not buy and the trader goes to the next town. (5) A traveller is too late and stays on the way. (6) A worker stays with one trade for life.
+
+| Life | Possible after | Note |
+|---|---|---|
+| 1 Restless gatherer | 7b | Weariness takes 16 days or more: look for it in the long run, never in a daily run |
+| 2 Hunter who had enough | 7 | Needs both rows of A.2: fleeing from the target counts as a failure, and the first failure may already change the plan or the ambition (3 in 10) |
+| 3 Wolf on the move | 7 | A wolf hunts from hunger, not from its plan. So "hold my land" must fail when the land has not fed it for some days; that belongs to the own-land design |
+| 4 Trader's two shops | 7 | The change lasts while the first shop is skipped (a day at a time). A lasting habit needs something we do not have; leave it out. The cause exists: a shop buys only while it has gold |
+| 5 Late traveller | 7 | None |
+| 6 Steady worker | 6 | Until 7b nearly every worker is one; only then does "one in four" hold |
+
+Slices 2 to 5 give no whole life, only parts: limping home (2), goods sold and land held (4), an errand finished after an interruption (5). Daily runs can show lives 2 to 5.
+
+### A.9 Checks
+- **Horizon:** a day is 2,400 ticks and daily runs last 3 days, so they show aims, failures and retries, never weariness or a second chapter. The twin world is the long run: 60 days, 144,000 ticks. Slice 3 measures how long that takes; if hours, the horizon is chosen again before slice 7.
+- **Twin test:** 20 bodies of one kind, same data, one small rich world; only id and tile differ. A town person and a wolf. Compare the order of ambitions, plans and projects between pairs: chance ON against OFF, since lives part a little anyway. Same seed twice must be identical. A wolf must still spend its time like a wolf. No target number before the first reading.
+- **Slice 3 counts the winning goal and its score, per kind.** Read it before slice 6: if bodies seldom sit below 25 to 50, the bid is wrong.
+- **Chapters per life, in the long run only:** how often the ambition or main activity changes, and the longest time one small circle repeats with nothing new. Report first, no target.
+- **Life stories:** the same townsperson, hunter, wolf and grazer, one page before and after each slice. Read by rpg-designer; no score.
+- **Slowdown (owner's limit):** all slices together, PR 2 included, at most double the time of one whole tick on main before PR 2, so a run takes at most about twice as long. Measured on about 60 saved moments at random ticks (town, fight, open land), so quiet ticks count as often as they occur; one tick each, both versions from the same state, summed. Never two full runs: lives diverge. How often bodies think is counted separately. A slice over +10% names its cause; over the double, no next slice until it is down. PR 2 already takes +31% to +48% by the older measure.
+
+### A.10 Rejected or put off
+- Chance in every goal choice or act: that is jitter, not character.
+- "Cheap bid first": gathering, the main case, ranks by distance, so the target does change the score. Wait for the counters.
+- Ambitions as vectors (owner's Q1.2): kept, but only when a body holds several ambitions. One at a time needs no vector.
+- The self-model and three-layer judging stay last. Visible effect: "picks fights it has won before" and "misjudges a stranger". Whether three layers are needed is asked again then.
+- Not built: a doubt value, learned habits, modelling other minds, a general planner, thinking by camera or machine load.
 
 ---
 
@@ -79,6 +218,8 @@ A lasting life goal. It has two parts:
 It lasts from hundreds to thousands of ticks and changes only at turning points.
 
 ### Model (v5, review B1)
+
+> **Amended 2026-12-25, see A.1:** the first version has one active ambition per body, without vector, rank or HELD. Several at once with priority (Q1.2) stays the aim. Adds `failures_in_row` (A.2) and `last_new_tick` (A.3).
 `Ambition(ambition_id: str, kind: str, target: AmbitionTarget, vector: Tuple[float, ...], intensity: float, rank: int, status: AmbitionStatus, origin: AmbitionOrigin, origin_tp_id: Optional[str], adopted_tick: int, progress: float)`
 - **kind:** an ambition kind id from the data catalogue.
 - **target:** a typed threshold, `AmbitionTarget(measure, op, value, subject_id | None)`. Example measures: level, power_band, gold, home_range_quality, group_size_led, recipe_known, nemesis_dead, places_known, days_alive_fed, prey_band_killed.
@@ -146,6 +287,8 @@ It lasts from hundreds to thousands of ticks and changes only at turning points.
 - The owner's example holds: a wolf (very_low, territorial_predator) holds survive, hunt and territory. It never holds strength: middle band, and no wolf drive names strength.
 
 ### Catalogue (data)
+
+> **Amended 2026-12-25, see A.5:** the first version holds three ambitions for people and three for wolves; the rest of this table comes later as rows.
 The owner approved the 10 types of v1 (#1045 7472032053). survive and hunt are added from the owner's Q1.1 words; that addition is with the owner as a yes/no (7472070826).
 | Ambition | Target measure | Main axes | min_band | requires | base_weight |
 |---|---|---|---|---|---|
@@ -170,6 +313,8 @@ The owner approved the 10 types of v1 (#1045 7472032053). survive and hunt are a
 - Code never names a kind.
 
 ### How an ambition is chosen (generation)
+
+> **Amended 2026-12-25, see A.2:** one draw, among ambitions weighing at least half as much as the best, with weariness in the weight (A.3).
 - **When:** at coming of age, at a turning point (§5), when an ambition is achieved or abandoned, and once at world build for adults.
 - **Eligible set:** min_band or kind-natural, plus requires.
 - **Weight** = base_weight × (1 + Σ main-axis drive levels) × trait_fit × history_fit.
@@ -179,6 +324,8 @@ The owner approved the 10 types of v1 (#1045 7472032053). survive and hunt are a
 - **Targets:** relative to the body now, from data ratios (first values in §12).
 
 ### How it feeds behaviour, change and end
+
+> **Amended 2026-12-25, see A.3:** a reached target leads to a new draw, not to a larger target; weariness can end an ambition.
 - Ambitions → plan (§3), directly through A. v6 drops the directive hop (15.4); existing directives (group objective, avenge) stay inputs. No goal scorer reads ambitions directly.
 - **ACHIEVED** when the target holds. A turning point is written, and the slot is refilled by generation.
 - **ABANDONED** at intensity < ambition_drop_floor, or after plan_fail_limit failed re-plans.
@@ -214,6 +361,8 @@ Plan templates are in data, per ambition kind, with prerequisite steps. For exam
 A failing prerequisite inserts a sub-step, up to plan_max_steps.
 
 ### Which plan is active
+
+> **Amended 2026-12-25, see A.2:** a draw among plans within 25% of the best; the first plan value is in A.5.
 - It is the candidate with the highest `Σ_steps (c_step · A) / est_cost_step`.
 - Ties break by the best rank among its ambitions, then by template_id.
 - It is re-chosen only when a plan ends or fails, or when A changes at a turning point.
@@ -238,6 +387,8 @@ A plan is the layer above projects. **The current step is carried by one ordinar
 - **The project state machine is unchanged:** a SUSPENDED step project still expires at its TTL. The plan persists anyway and recreates the step, so the TTL no longer kills the plan.
 
 ### Arbitration: two tiers
+
+> **Amended 2026-12-25, see A.4:** the tiers say what happens to the PLAN (it pauses and surely resumes), not who wins. Danger and needs compete on the one scale (#1093 7651336050). The plan has a bid of its own, 25 to 50; a step is no longer failed for scoring under 20.
 - **Tier 1, pressing needs and present danger:** hunger or fatigue past the existing escalation line, flee/retreat under a present threat, recover at low HP. These preempt: the plan is PAUSED, never out-scored or abandoned.
 - **Tier 2, everything else:** the step project is the **incumbent** under the existing switch rule (project_switch_rules.py). A challenger must beat it by the existing margin (interruption_resistance × resistance_multiplier, from the body's cognition profile; review 21).
   - **The step's score (review 4)** is its own goal-kind scorer's utility at the step's resolved target, with no added plan bias (principle 2).
@@ -325,6 +476,8 @@ Q3.1 and Q3.2 are answered yes (#1045 7471998475).
   - TCK-20260915's mismatch becomes a pre-registered error read (M11), reported, not tuned. I haven't re-read that ticket.
 
 ### Ambition revision rules (data table: turning point × ambition kind → effect on intensity, rank or replacement)
+
+> **Amended 2026-12-25, see A.3:** slice 7 builds this table with two events, plan done and plan failed. C5a adds the rows below. Escalating the target on achievement is replaced by a new draw.
 For example:
 - near_death while holding strength → strength's intensity −0.3; survive or territory rank +1;
 - first_kill → strength +0.1, hunt +0.1;
@@ -415,6 +568,8 @@ Each measure is per body, summarised per kind and per world. Targets are set fro
 ---
 
 ## 9. Proposed build order (cognition milestone slices; rpg-planner files them)
+
+> **Amended 2026-12-25, see A.6:** the order is replaced. The contents of C1, C4, C5a and C5b still hold.
 1. **C0 defects and cleanup** (no new behaviour): dead personality keys (D-a), detour resume (D-b), the CommittedIntention retirement plan (D-c), the SocialMemory canonical bug (D-f), the level scale moved to data with medium_low (D-j), and the power constants moved to data.
 2. **C1 individuality data** (W2 jointly): attribute and aptitude spreads, genetics applied, the three new traits with their readers stubbed off. It moves every compiled world and gate baseline (rpg-planner has told the owner).
 3. **C2 Plan model, the two tiers and guaranteed resume, with stubs:**
@@ -462,6 +617,8 @@ Q1.1, Q1.2, Q1.3, Q2.1, Q2.2, Q2.3, Q3.1, Q3.2, Q4.1, Q4.2, Q5.1 and Q5.2 are an
 Death clearing for Ambition, Plan and BodyBelief happens in the holder's death update (LifecycleSystem death path), the same way pregnancy is cleared today (lifecycle.py:155-160).
 
 ## 13. First values for every new data value (v5, review 17)
+
+> **Amended 2026-12-25, see A.2:** replaces step max_attempts, plan_fail_limit, ambition_max 4 (first version 1) and the escalation × 1.5; the new values are in A.2 to A.4.
 All of these go in data. "A2/A3" marks a value to be re-set from measured evidence before the cognition runs, pre-registered.
 
 | Key | First value | Note |
@@ -623,6 +780,8 @@ Order on main: self_model :196 → … combat :324 → evolution :383 → strate
 | bounds | capacity :429 | — | evictions | existing |
 
 ### 15.4 One plan↔project transition function (review 5, 6, 7)
+
+> **Amended 2026-12-25, see A.4:** the step's candidate carries the plan's bid, not only its own scorer's value. Fleeing from the step's own target is a failure, not a pause (A.2).
 - **Typed fields replace v5's strings:**
   - `PauseCause(kind: PauseKind{NEED, THREAT, OPPORTUNITY}, need: Optional[str], threat_id: Optional[int], project_id: Optional[str])`, exactly one ref set per kind. It is validated in `__post_init__`, the same way TCK-20261002 removed ObjectiveState's overload.
   - `Ambition.origin: AmbitionOrigin{WORLD_BUILD, COMING_OF_AGE, TURNING_POINT, REFILL}` plus `origin_tp_id: Optional[str]`.
