@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: observability
 authority: P1
 audience: agent
 ticket_id: TCK-20261020-DISK-FILL-ALERT-TUNING
-phase: open
+phase: done
 date: 2026-10-20
 tags: []
 ---
@@ -15,7 +15,7 @@ tags: []
 Tune DiskWillFillIn24h so short bursts of heavy local work don't trip it
 
 ## Status
-OPEN
+DONE
 
 ## Tier
 hotfix
@@ -97,13 +97,15 @@ None.
 - `/` had 13 GB free (74 % used) on 2026-10-20. Was the 10-19 trend transient? Evidence decides.
 
 ## Implementation Notes
-Not started.
+DiskWillFillIn24h's query now also requires free space below 25 percent of the mount; `for` and the 6h window are unchanged. docs/runbooks/disk-space.md updated.
+
+Measured series (2026-12-25, observed): free 20.8 % on `/` and 19.9 % on `/data` at 08:56Z, 20.8 % and 19.8 % at 09:29Z; `/data` used 72.60 GiB at run 1's start, 74.10 at its end (+1.50 GiB, pulls and build), 74.11 at run 2's start. Run 1's projection for `/data` was 0.67 GB free at +24h (lowest of run 2: 1.14 GB). The oldest node_filesystem sample kept was 08:53:29Z.
 
 ## Test Summary
-Not started.
+Live stack (observed): the rule loads with the guard, health `ok`; Pending in run 1, inactive in run 2. Bound 10 returns nothing and bound 101 returns both mounts; a synthetic falling series stays negative and is kept by the guard. Compose hygiene, frontend API key boundary, repo-root allowlist and platform-domain session tests pass (validated, rerun 2026-12-25 after the planner-branch merge).
 
 ## Files Changed
-None yet.
+docker/grafana/provisioning/alerting/rules-base.yaml; docs/runbooks/disk-space.md.
 
 ## Completion Summary
-Not started.
+Closed with a stated limit (platform-planner ruling, 2026-12-25). Today both mounts are about 20 % free, so the 25 % guard suppresses nothing and a build burst can still make the rule Pending (run 1). The guard is proven only by the bound-10/bound-101 controls and the synthetic series; the 10-19 range cannot be replayed, so the acceptance line about the 10-19 pattern is not shown by observation. That is intended: under 25 % free a fast fill is worth an alert. The guard's job is to stop alerts when the disk has room.
