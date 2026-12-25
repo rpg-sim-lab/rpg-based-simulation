@@ -7,6 +7,9 @@ nothing from src; only ``run`` and ``confirm`` start simulations (fresh subproce
 
 Rows document: ``{"sha": str, "rows": [{key, pillar, status, grade, score, min_events, events}], "failures": [{key, reason}]}``.
 
+The plan also runs each anchored 200-tick key at 1,000 ticks, without a pin (``long_keys``). ``collect`` marks their rows and failures ``"unpinned": true``;
+``compare`` only counts them in ``result["long"]``: never against a pin or last night, never red.
+
 CLI::
 
     python tools/rpg_measure/simq_nightly.py plan --shards 4 --sha SHA --out plan.json
@@ -52,6 +55,13 @@ def anchor_keys(anchors: Mapping[str, Any]) -> List[str]:
 
 def ticks_of(key: str) -> int:
     return int(key.rsplit("_", 1)[1].rstrip("t"))
+
+
+def long_keys(keys: Sequence[str]) -> List[str]:
+    """The 1,000-tick key of every anchored 200-tick key that has no 1,000-tick anchor of its own. These run without a pin."""
+    anchored = set(keys)
+    longer = (f"{k.rsplit('_', 1)[0]}_1000t" for k in keys if ticks_of(k) == 200)
+    return [k for k in dict.fromkeys(longer) if k not in anchored]
 
 
 def plan_shards(keys: Sequence[str], count: int) -> List[List[str]]:
@@ -122,6 +132,7 @@ def run_shard(keys: Sequence[str], sha: str, workers: int, work: Path) -> Dict[s
 def collect(plan: Mapping[str, Any], rows_dir: Path, shard_results: Mapping[int, str]) -> Dict[str, Any]:
     """One document from the shard files that exist; every planned key without rows becomes a run failure naming its shard."""
     doc: Dict[str, Any] = {"sha": plan["sha"], "rows": [], "failures": []}
+    unpinned = set(plan.get("unpinned", []))
     for index, keys in enumerate(plan["shards"]):
         path = rows_dir / f"rows-{index}.json"
         part = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"rows": [], "failures": []}
@@ -131,6 +142,9 @@ def collect(plan: Mapping[str, Any], rows_dir: Path, shard_results: Mapping[int,
         for key in keys:
             if key not in seen:
                 doc["failures"].append({"key": key, "reason": f"shard {index} {shard_results.get(index, 'missing')}"})
+    for entry in doc["rows"] + doc["failures"]:
+        if entry["key"] in unpinned:
+            entry["unpinned"] = True
     return doc
 
 
@@ -153,7 +167,7 @@ def moved_between(prev: Pillar, now: Pillar) -> Optional[str]:
 def _by_cell(doc: Optional[Mapping[str, Any]]) -> Dict[Cell, Pillar]:
     if not doc:
         return {}
-    return {(r["key"], r["pillar"]): _row_pillar(r) for r in doc["rows"]}
+    return {(r["key"], r["pillar"]): _row_pillar(r) for r in doc["rows"] if not r.get("unpinned")}
 
 
 def _cell(key: str, pillar: str, kind: str, detail: str) -> Dict[str, str]:
@@ -165,7 +179,7 @@ def compare(anchors: Mapping[str, Any], tonight: Mapping[str, Any], previous: Op
 
     ``baseline_failure`` (the baseline lookup failed, which is not the same as there being none) makes the night red as a run failure ``baseline``."""
     now, before = _by_cell(tonight), _by_cell(previous)
-    failed = {f["key"]: f["reason"] for f in tonight["failures"]}
+    failed = {f["key"]: f["reason"] for f in tonight["failures"] if not f.get("unpinned")}
     result: Dict[str, Any] = {
         "sha": tonight["sha"], "previous_sha": previous["sha"] if previous else None, "baseline": previous is not None,
         "new": [], "known": [], "improved": [], "status_flips": [], "pins_only": [], "no_baseline_row": [], "failures": [{"key": k, "reason": r} for k, r in failed.items()],
@@ -207,7 +221,25 @@ def compare(anchors: Mapping[str, Any], tonight: Mapping[str, Any], previous: Op
             elif out_of_pins:
                 result["known"].append(_cell(key, pillar, verdict.code, detail))
     result["red"] = bool(result["new"] or result["status_flips"] or result["failures"])
+    long = long_summary(tonight)
+    if long:
+        result["long"] = long
     return result
+
+
+def long_summary(doc: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+    """Per pillar, how many keys without a pin have a score, beside the pinned 200-tick keys; the failed ones by name. ``None`` when there are none."""
+    entries = doc["rows"] + doc["failures"]
+    long = {e["key"] for e in entries if e.get("unpinned")}
+    if not long:
+        return None
+    short = {e["key"] for e in entries if not e.get("unpinned") and ticks_of(e["key"]) == 200}
+    pillars: Dict[str, List[int]] = {}
+    for r in doc["rows"]:
+        counts = pillars.setdefault(r["pillar"], [0, 0])
+        if r["status"] == OK and (r["key"] in long or r["key"] in short):
+            counts[0 if r["key"] in long else 1] += 1
+    return {"keys": len(long), "short_keys": len(short), "pillars": pillars, "failures": [{"key": f["key"], "reason": f["reason"]} for f in doc["failures"] if f.get("unpinned")]}
 
 
 def _show(p: Pillar) -> str:
@@ -255,6 +287,17 @@ def _section(title: str, cells: Sequence[Mapping[str, str]], limit: int = 60) ->
     return lines + [""]
 
 
+def _long_section(long: Optional[Mapping[str, Any]]) -> List[str]:
+    if not long:
+        return []
+    lines = [f"### Keys without a pin, at 1,000 ticks ({long['keys']}): no alarm", "",
+             f"| pillar | scored at 1,000 ticks (of {long['keys']}) | scored at 200 ticks (of {long['short_keys']}) |", "|---|---|---|"]
+    lines += [f"| {name} | {n} | {m} |" for name, (n, m) in sorted(long["pillars"].items())]
+    if long["failures"]:
+        lines += ["", f"Failed runs among them ({len(long['failures'])}):", ""] + [f"- `{f['key']}`: {f['reason']}" for f in long["failures"]]
+    return lines + [""]
+
+
 def render_report(result: Mapping[str, Any], merges: Sequence[Mapping[str, Any]], wall_seconds: Optional[float] = None) -> str:
     lines = [f"## SimQ nightly, head `{result['sha']}`", "",
              f"{result['keys']} keys, {result['cells']} pillar rows" + (f", wall time {wall_seconds / 60:.1f} min" if wall_seconds else "") + ".", ""]
@@ -271,6 +314,7 @@ def render_report(result: Mapping[str, Any], merges: Sequence[Mapping[str, Any]]
     lines += _section("KNOWN: outside the pins both nights, no move between", result["known"])
     lines += _section("Against the pins only (no baseline tonight)", result["pins_only"])
     lines += _section("No baseline row for this pillar (judged against the pins only, never a move)", result["no_baseline_row"])
+    lines += _long_section(result.get("long"))
     if result["new"] or result["improved"] or result["status_flips"]:
         lines += ["### Merges on main since the previous night that touch src/, data/ or config/simulation_quality/", ""]
         lines += [f"- `{m['sha'][:10]}` {m['subject']}" + ("  **touches a scorer or the anchors: its own cause**" if m["own_cause"] else "") for m in merges] or ["- none"]
@@ -375,7 +419,7 @@ def fetch_baseline(out: Path, exclude_run_id: str, gh=_gh) -> Tuple[str, str]:
 def inject_move(doc: Dict[str, Any]) -> Dict[str, Any]:
     """The red-demo fixture of a dispatch: the first scored pillar of the first key jumps to the far end of the grade order."""
     for r in doc["rows"]:
-        if r["status"] == OK:
+        if r["status"] == OK and not r.get("unpinned"):
             r["grade"], r["score"] = ("F", 0.0) if r["grade"] != "F" else ("S", 1.0)
             break
     return doc
@@ -414,7 +458,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     if args.cmd == "plan":
         keys = anchor_keys(json.loads(ANCHORS.read_text(encoding="utf-8")))
-        Path(args.out).write_text(json.dumps({"sha": args.sha, "shards": plan_shards(keys, args.shards)}, indent=1), encoding="utf-8")
+        longer = long_keys(keys)
+        plan = {"sha": args.sha, "shards": plan_shards(keys + longer, args.shards), "unpinned": longer}
+        Path(args.out).write_text(json.dumps(plan, indent=1), encoding="utf-8")
     elif args.cmd == "run":
         plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
         doc = run_shard(plan["shards"][args.shard], plan["sha"], args.workers, Path(args.work))

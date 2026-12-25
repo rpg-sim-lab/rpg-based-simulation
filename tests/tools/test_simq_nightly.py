@@ -160,3 +160,63 @@ def test_report_lists_merges_only_when_something_moved():
     res = run(doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1"), NIGHT0)
     text = sn.render_report(res, [{"sha": "abcdef0123456789", "subject": "merge x", "own_cause": True, "files": 3}])
     assert "merge x" in text and "its own cause" in text
+
+
+# --- keys without a pin (TCK-20261225-THE-SIMQ-NIGHTLY-ALSO-RUNS-THE-200-TICK-KEYS-AT-1000-TICKS-WITHOUT-PINS) -------------------------------------------
+
+LONG = "sandbox_world_seed42_1000t"
+
+
+def long_row(pillar, grade, score):
+    return {**row(pillar, grade, score, key=LONG), "unpinned": True}
+
+
+def test_long_keys_are_the_200_tick_keys_at_1000_ticks_and_never_an_anchored_one_twice():
+    keys = ["a_seed1_200t", "b_seed1_200t", "b_seed1_1000t", "c_seed1_2000t"]
+    assert sn.long_keys(keys) == ["a_seed1_1000t"]
+
+
+def test_the_plan_runs_the_long_keys_and_names_them(tmp_path):
+    out = tmp_path / "plan.json"
+    assert sn.main(["plan", "--shards", "4", "--sha", "s", "--out", str(out)]) == 0
+    plan = json.loads(out.read_text(encoding="utf-8"))
+    planned = [k for shard in plan["shards"] for k in shard]
+    anchored = sn.anchor_keys(json.loads(sn.ANCHORS.read_text(encoding="utf-8")))
+    assert sorted(planned) == sorted(anchored + plan["unpinned"]) and len(planned) == len(set(planned))
+    assert plan["unpinned"] == sn.long_keys(anchored) and plan["unpinned"]
+
+
+def test_collect_marks_the_rows_and_failures_of_the_long_keys(tmp_path):
+    (tmp_path / "rows-0.json").write_text(json.dumps(doc([row("AGENCY", "B", 0.6), row("AGENCY", "B", 0.6, key=LONG)])), encoding="utf-8")
+    combined = sn.collect({"sha": "s", "shards": [[KEY, LONG], ["x_seed1_1000t"]], "unpinned": [LONG, "x_seed1_1000t"]}, tmp_path, {1: "failure"})
+    assert [r.get("unpinned", False) for r in combined["rows"]] == [False, True]
+    assert combined["failures"] == [{"key": "x_seed1_1000t", "reason": "shard 1 failure", "unpinned": True}]
+
+
+def test_the_long_rows_change_neither_the_verdict_nor_the_pinned_lists():
+    tonight = doc([row("AGENCY", "S", 0.60), row("COMBAT", "C", 0.50)], "n1")
+    with_long = doc(tonight["rows"] + [long_row("AGENCY", "F", 0.0)], "n1", [{"key": "x_seed1_1000t", "reason": "rc=1", "unpinned": True}])
+    plain, mixed = run(tonight, NIGHT0), run(with_long, NIGHT0)
+    assert mixed.pop("long")["keys"] == 2
+    assert mixed == plain
+
+
+def test_a_moved_or_failed_key_without_a_pin_leaves_the_night_green_and_a_failed_pinned_key_does_not():
+    last = doc(NIGHT0["rows"] + [long_row("AGENCY", "B", 0.60)], "n0")
+    failure = {"key": "x_seed1_1000t", "reason": "rc=1", "unpinned": True}
+    res = run(doc(NIGHT0["rows"] + [long_row("AGENCY", "F", 0.0)], "n1", [failure]), last)
+    assert not res["red"] and not res["new"] and not res["failures"] and not sn.tracked_state(res)
+    text = sn.render_report(res, [])
+    assert "no alarm" in text and "| AGENCY | 1 | 1 |" in text and "`x_seed1_1000t`: rc=1" in text
+    assert run(doc([], "n1", [{"key": KEY, "reason": "rc=1"}, failure]), last)["red"]
+
+
+def test_a_key_without_a_pin_last_night_is_no_baseline_tonight():
+    last = doc([{**row("AGENCY", "F", 0.0), "unpinned": True}, row("COMBAT", "C", 0.50)], "n0")
+    res = run(doc(NIGHT0["rows"], "n1"), last)
+    assert not res["new"] and not res["improved"] and not res["red"]
+
+
+def test_the_injected_demo_move_skips_a_row_without_a_pin():
+    moved = sn.inject_move(doc([long_row("AGENCY", "B", 0.6), row("AGENCY", "B", 0.6)]))
+    assert [r["grade"] for r in moved["rows"]] == ["B", "F"]
