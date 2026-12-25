@@ -34,6 +34,12 @@ def _brain_ticks(entity, ticks):
     return out
 
 
+def _on_check_and_the_tick_after(ticks, checks: int) -> bool:
+    """The brain runs on each check tick and the one after, and on no other: `checks` pairs, one cadence apart."""
+    on, after = ticks[::2], ticks[1::2]
+    return len(on) == len(after) == checks and after == [t + 1 for t in on] and all(b - a == NEED_WAKE_CADENCE for a, b in zip(on, on[1:]))
+
+
 def test_the_trigger_is_hunger_at_the_escalation_onset_with_no_new_constant():
     assert hunger_is_pressing(ESCALATION_ONSET * HUNGER_LINE) and not hunger_is_pressing(ESCALATION_ONSET * HUNGER_LINE - 1.0)
 
@@ -41,7 +47,7 @@ def test_the_trigger_is_hunger_at_the_escalation_onset_with_no_new_constant():
 def test_a_chosen_sleep_or_rest_is_woken_once_per_cadence_while_hunger_is_pressing():
     for action in ("SLEEP", "REST"):
         ticks = _brain_ticks(_sleeper(hunger=80.0, action=action), range(1, 1 + 3 * NEED_WAKE_CADENCE))
-        assert len(ticks) == 3 and all(b - a == NEED_WAKE_CADENCE for a, b in zip(ticks, ticks[1:]))
+        assert _on_check_and_the_tick_after(ticks, 3)
 
 
 def test_a_sated_sleeper_is_not_woken_and_a_high_debt_alone_does_not_wake_it():
@@ -73,4 +79,4 @@ def test_below_the_collapse_line_the_decision_is_free_so_hunger_can_end_the_slee
 def test_no_wake_collapse_loop_the_brain_runs_once_per_cadence_not_every_tick():
     held = _sleeper(hunger=95.0, debt=COLLAPSE_LINE + 1.0, collapse=True)
     ticks = _brain_ticks(held, range(1, 101))
-    assert len(ticks) == 100 // NEED_WAKE_CADENCE and all(b - a == NEED_WAKE_CADENCE for a, b in zip(ticks, ticks[1:]))
+    assert _on_check_and_the_tick_after(ticks, 100 // NEED_WAKE_CADENCE)

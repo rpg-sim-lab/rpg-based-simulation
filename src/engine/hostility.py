@@ -8,15 +8,23 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Tuple
 
 from src.core.calendar import is_night
-from src.engine.appraisal import Relation, appraise, can_eat, source_identity  # noqa: F401  (callers import source_identity from here)
+from src.engine.appraisal import (  # noqa: F401  (callers import source_identity from here)
+    Relation,
+    appraise,
+    can_eat,
+    can_overcome,
+    source_identity,
+)
 
 # The faction and engagement verdicts live in the leaf module ``body_verdicts``; they are imported back so existing imports from here keep working.
 from src.engine.body_verdicts import (  # noqa: F401
     faction_hostile,
     is_engaged,
     is_wild_creature,
+    perceives,
 )
 from src.engine.judgement_context import require_judgement_context
+from src.engine.side_defence import attacked_my_side
 from src.engine.tactical_threat import attacked_me_recently
 
 if TYPE_CHECKING:
@@ -24,7 +32,7 @@ if TYPE_CHECKING:
     from src.engine.judgement_context import JudgementContext
 
 
-ATTACK_RELATIONS = frozenset({Relation.FACTION_HOSTILE, Relation.PREDATION})
+ATTACK_RELATIONS = frozenset({Relation.FACTION_HOSTILE, Relation.PREDATION, Relation.SIDE_ATTACKER})
 
 
 def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[int]) -> bool:
@@ -36,17 +44,28 @@ def recently_fought(entity: "EntityState", other: "EntityState", tick: Optional[
 def relation(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, state: "JudgementContext") -> Relation:
     """How ``entity`` regards ``other`` (decisions 47 and 49): faction hostility first, then the appraisal from properties.
 
-    "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, THREATENING, WARY or NONE."""
+    "Appraisal for all, faction for people": a faction verdict wins; otherwise PREDATION, SIDE_ATTACKER, THREATENING, WARY or NONE.
+
+    Two limits until fighting and leaving are weighed against each other (AGENCY-07): a body that can win fights before it leaves, and one that cannot win gets no target from
+    an attack on its side."""
     night, tick = is_night(state.world_time), state.tick
     if faction_hostile(entity, other, source, night=night, tick=tick):
         return Relation.FACTION_HOSTILE
-    if not (can_eat(entity, other) or can_eat(other, entity)):
-        return Relation.NONE  # neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
-    return appraise(entity, other, state=state)
+    regard = Relation.NONE
+    if can_eat(entity, other) or can_eat(other, entity):  # else neither body feeds the other (the diet gate, which also holds each body's declared food taboos: own species, and own faction and any people for a people culture): nothing to appraise, and the perception gate is not run a second time
+        regard = appraise(entity, other, state=state)
+    if regard is not Relation.PREDATION and _answers_attacker(entity, other, state) and can_overcome(entity, other, state):
+        return Relation.SIDE_ATTACKER
+    return regard
+
+
+def _answers_attacker(entity: "EntityState", other: "EntityState", state: "JudgementContext") -> bool:
+    """True when ``entity`` perceives ``other`` and knows it attacked its own side. The reason only: whether it can win is not asked."""
+    return attacked_my_side(entity, other, state.entities) and perceives(entity, other, night=is_night(state.world_time), tick=state.tick)
 
 
 def perceived_hostile(entity: "EntityState", other: "EntityState", source: Optional[Tuple[str, str]] = None, *, state: "JudgementContext") -> bool:
-    """True when ``other`` is an attack target of ``entity``: a faction hostile or prey it hunts. WARY and THREATENING are not (they are
+    """True when ``other`` is an attack target of ``entity``: a faction hostile, prey it hunts, or a known attacker of its own side it can beat. WARY and THREATENING are not (they are
     avoided, never engaged), so they never enter the hostile list."""
     return relation(entity, other, source, state=state) in ATTACK_RELATIONS
 
@@ -63,12 +82,15 @@ def attack_allowed(attacker: "EntityState", target: "EntityState", faction_verdi
     """Decisions 44 and 47, CONFLICT-03: permission to attack is a fact about the PAIR and holds both ways. An attack the factions refuse (``faction_verdict`` False) is still
     permitted when either party hit the other within the recent-hit window (a typed record read both ways, never a task) or EITHER party appraises the other as PREDATION: the hunter may strike what it hunts, and what is hunted may strike its hunter. The target's current task
     never decides permission (a predator between blows carries no target, and its prey must still be allowed to hit back); whether the prey CHOOSES to strike is the decision
-    layer's. ``state`` gives the one clock (night from ``world_time``, and the tick that dates the signals the perception gate reads: a body that just moved reads moving), so the
-    legality of an attack judges perception by the same clock as the decision. A faction verdict or a recent hit needs only the tick; the PREDATION branch needs the whole
+    layer's. It is permitted too when either party knows the other attacked its own side and perceives it, whether or not it can win: permission reads the reason, never the
+    SIDE_ATTACKER relation, and gives the attacker no target. ``state`` gives the one clock (night from ``world_time``, and the tick that dates the signals the perception gate reads: a body that just moved reads moving), so the
+    legality of an attack judges perception by the same clock as the decision. A faction verdict or a recent hit needs only the tick; the other branches need the whole
     ``JudgementContext`` and raises ``TypeError`` without it."""
     if is_wild_creature(attacker) or is_wild_creature(target):
         faction_verdict = False  # decision 47: appraisal decides alone when a wild creature is on either side
     if faction_verdict or recently_fought(attacker, target, getattr(state, "tick", None)):
         return True  # a recent hit either way is a fact about the pair, the same from both sides
     require_judgement_context(state)
-    return Relation.PREDATION in (relation(attacker, target, state=state), relation(target, attacker, state=state))
+    if Relation.PREDATION in (relation(attacker, target, state=state), relation(target, attacker, state=state)):
+        return True
+    return _answers_attacker(attacker, target, state) or _answers_attacker(target, attacker, state)

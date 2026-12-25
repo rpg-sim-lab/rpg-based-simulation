@@ -106,7 +106,7 @@ def inside_period(species: str, night: bool) -> Optional[bool]:
 def engagement_motive(first_row: Dict[str, Any]) -> Dict[str, Any]:
     """PURE. The motive class of an engagement from its FIRST attack's row (the inputs were read on that attack's PRIOR state). It reads ONLY three typed values: the Relation VALUE of
     relation(attacker, victim) (``relation_attacker_to_victim``), the bool ``attacked_me_recently_victim_on_attacker`` (the victim hit the attacker recently) and whether the attacker's active objective
-    ``target_entity_id`` equals the victim's id. First match (M3): DEFEND, HUNT (PREDATION), HOSTILE (FACTION_HOSTILE), OBJECTIVE, else UNCLASSED: the engine's own basis for a fight (PREDATION, FACTION_HOSTILE) comes before a
+    ``target_entity_id`` equals the victim's id. First match (M3): DEFEND, HUNT (PREDATION), HOSTILE (FACTION_HOSTILE, SIDE_ATTACKER), OBJECTIVE, else UNCLASSED: the engine's own basis for a fight (PREDATION, FACTION_HOSTILE) comes before a
     goal-carried OBJECTIVE, because combat_engage / defeat_enemy and a hunger hunt both set the objective target to the victim; ``objective_target_is_victim`` stays a typed input, reported per motive as information.
     M4: a first row with no motive inputs, or with ``prior_bodies_present`` False, is ``NO_INPUTS``, never a motive. The payload reason, the objective kind, the project kind, the mode and every other recorded input are INFORMATION:
     they are returned under ``info`` and never change the class (control)."""
@@ -120,7 +120,7 @@ def engagement_motive(first_row: Dict[str, Any]) -> Dict[str, Any]:
         motive = "DEFEND"
     elif typed["relation_attacker_to_victim"] == "PREDATION":
         motive = "HUNT"
-    elif typed["relation_attacker_to_victim"] == "FACTION_HOSTILE":
+    elif typed["relation_attacker_to_victim"] in ("FACTION_HOSTILE", "SIDE_ATTACKER"):
         motive = "HOSTILE"
     elif typed["objective_target_is_victim"]:
         motive = "OBJECTIVE"

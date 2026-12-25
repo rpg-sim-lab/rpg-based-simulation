@@ -10,7 +10,7 @@ from src.engine.appraisal import can_eat_item
 from src.engine.cadence import should_run
 from src.engine.candidate_selector import MovementCandidateSelector
 from src.engine.danger_reports import report_wants_brain
-from src.engine.interruption import is_interrupted
+from src.engine.interruption import wakes_now, woke_last_tick
 from src.engine.legality import LegalityServiceV2
 from src.engine.need_pull import hunger_is_pressing, need_is_pressing
 from src.engine.need_wake import NEED_WAKE_CADENCE
@@ -84,7 +84,7 @@ class DeterministicScheduler:
             # A sleeper is woken by a stimulus at least as strong as its sleep's hold (`src.engine.interruption`); its own debt is not one (decision 41 x
             # SURV-07, owner ruling 2026-10-11). Waking is a re-decision: while the debt is at the collapse line the decision is the collapse again (it holds),
             # below it the goals decide: eat if a way is open, else sleep.
-            return is_interrupted(ent, state.tick, "sleep")
+            return wakes_now(ent, state.tick) or woke_last_tick(ent, state.tick)   # the wake tick, when the body chooses, and the next, when the step follows
         if work_kind == "ENTITY_ACT" and ent.task.payload.get("action") == "WORK":
             # A held shift runs no brain, and hunger does not interrupt a shift the subject can finish (it was only taken if it fits before the starvation line).
             # Only a present threat to life outranks it (tier 1): the brain re-decides, the task is replaced and the wage, paid on the last tick, is forfeited.
@@ -159,6 +159,7 @@ class DeterministicScheduler:
         is_idle_act = (work_kind == "ENTITY_ACT" and not ent.task.payload)
         woken = (self._is_woken(ent, state, work_kind, wake_index) or self._is_need_woken(ent, state, work_kind)
                 or self._is_pursuit_woken(ent, state, work_kind) or self._is_first_decision_of_a_born_body(ent, state, work_kind)
+                or MovementCandidateSelector.flight_leg_done(ent, state.tick)
                 or report_wants_brain(ent))  # a report that won the project switch, held by a body doing other work
         is_brain = woken or work_kind == "ENTITY_BRAIN" or is_idle_act
 

@@ -18,7 +18,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
-from tools.test_architecture import nightly_batch_checks
+from tools.test_architecture import nightly_batch_checks, nightly_batch_watch
 from tools.test_architecture import nightly_batch_compare as compare
 from tools.test_architecture.rpg_gate_harness import RUN_MODULE, doc_name
 
@@ -37,7 +37,7 @@ class LookupFailed(RuntimeError):
 
 
 class Github:
-    """The two ``gh`` calls the lookup needs; tests replace this object."""
+    """The three ``gh`` calls the lookup and the watch list need; tests replace this object."""
 
     def __init__(self, repo: str) -> None:
         self.repo = repo
@@ -57,6 +57,12 @@ class Github:
                 if done.returncode == 0:
                     return json.loads((Path(out) / SUMMARY_FILE).read_text(encoding="utf-8"))
         raise LookupFailed(f"run {run_id}: no readable batch summary (expired or never uploaded)")
+
+    def pull_body(self, number: int) -> str:
+        done = subprocess.run(["gh", "api", f"repos/{self.repo}/pulls/{number}"], capture_output=True, text=True)
+        if done.returncode != 0:
+            raise LookupFailed(f"PR {number}: {done.stderr.strip()}")
+        return json.loads(done.stdout)["body"] or ""
 
 
 def load_settings(path: Path = CONFIG) -> Dict[str, Any]:
@@ -229,17 +235,63 @@ def find_references(github: Any, cells: set, current: int, given: Sequence[int])
     return ({name: side} if side else {}), []
 
 
+def merge_range(repo: Path, old: str, new: str, scope: Tuple[str, ...]) -> List[Dict[str, Any]]:
+    """The SimQ nightly's merge walk, imported on use: its module imports ``src``, which the plan and collect steps do not need."""
+    from tools.rpg_measure.simq_nightly import merge_range as walk
+
+    return walk(repo, old, new, scope)
+
+
+def previous_watch(github: Any, current: int) -> Tuple[Optional[Mapping[str, Any]], List[str]]:
+    """(the state of the newest earlier batch that holds one, what could not be read). Red batches count: the last good one stands still while batches
+    are red. The state is None when none was found and something could not be read, so that this batch writes none and a later one finds the older one."""
+    errors: List[str] = []
+    try:
+        run_ids = github.batch_run_ids()
+    except (LookupFailed, OSError, ValueError) as exc:
+        return None, [str(exc)]
+    for run_id in run_ids:
+        if run_id == current:
+            continue
+        try:
+            state = github.summary(run_id).get("watch")
+        except (LookupFailed, OSError, ValueError) as exc:
+            errors.append(str(exc))
+            continue
+        if state is not None:
+            return state, errors
+    return (None if errors else {}), errors
+
+
+def watch_section(github: Any, summary: Mapping[str, Any], references: Mapping[str, list], root: Path = ROOT) -> Tuple[List[str], Optional[Mapping[str, Any]]]:
+    """The merges since the reference batch and their watch lines. Whatever cannot be read is said; it never changes the verdict. A None state is not
+    written to the summary (``previous_watch``)."""
+    previous, errors = previous_watch(github, summary["run_id"])
+    notes = [f"- an earlier batch's watch lines not read: {nightly_batch_watch.safe(error)}" for error in errors[:3]]
+    try:
+        side = next(iter(references.values()), None)
+        if side is None:
+            notes.append("- no reference batch: merges not listed")
+        merges = merge_range(root, side[0]["sha"], summary["sha"], nightly_batch_watch.SCOPE) if side else []
+        section, state = nightly_batch_watch.evaluate(merges, github.pull_body, previous or {}, summary["cells"], nightly_batch_watch.string_literals(root))
+        return section + notes + nightly_batch_watch.lost_event_lines(summary["cells"]), None if previous is None else state
+    except Exception as exc:  # noqa: BLE001 - the list is information; the batch's verdict and summary must still be written
+        return ["### Merged since the reference batch", f"- not read: {nightly_batch_watch.safe(f'{type(exc).__name__}: {exc}')}"] + notes, previous
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     settings = load_settings(args.config)
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
     given = [int(part) for part in args.reference_run_ids.replace(",", " ").split()]
-    references, problems = find_references(Github(args.repo), compare.cell_keys([summary]), summary["run_id"], given)
+    github = Github(args.repo)
+    references, problems = find_references(github, compare.cell_keys([summary]), summary["run_id"], given)
     result = compare.report([summary], references, problems, settings["known_losses"], settings["known_rule_breaks"])
     notes = []
     if "last good batch" in references:
         notes.append(f"Merges since the last good batch: https://github.com/{args.repo}/compare/{references['last good batch'][0]['sha']}...{summary['sha']}")
-    args.out_md.write_text(result["markdown"] + "".join(f"\n{note}\n" for note in notes), encoding="utf-8")
-    summary.update(alarm=result["alarm"], compared=not problems)
+    section, watch = watch_section(github, summary, references)
+    args.out_md.write_text(result["markdown"] + "\n".join(section) + "\n" + "".join(f"\n{note}\n" for note in notes), encoding="utf-8")
+    summary.update(alarm=result["alarm"], compared=not problems, **({} if watch is None else {"watch": watch}))
     args.summary.write_text(json.dumps(summary, sort_keys=True), encoding="utf-8")
     return 1 if result["red"] else 0
 

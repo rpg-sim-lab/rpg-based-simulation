@@ -1,0 +1,234 @@
+"""Review-record cost probe (TCK-20261224-A-RUN-RECORDS-WHERE-EVERY-BODY-IS-EACH-TICK-IN-ONE-SMALL-FILE, criterion 10).
+
+Runs one world on the pinned kernel (tools/test_architecture/rpg_gate_run.build_kernel: PinnedNormalGovernor, LocalSequentialExecutor,
+audit_mode, no_frame_pacing), same seed and ticks, every run in its own child process:
+  1. one off run and one on run hashing the canonical state (CanonicalStateHasher.get_hash) after every tick; prints whether they are equal;
+  2. timed runs in the order off, on, off, on (--pairs, default 2): per run mean and p95 wall ms per tick (perf_counter_ns around tick_once),
+     tick-loop CPU (time.process_time in the child) and child CPU (RUSAGE_CHILDREN), 1-minute load and UTC time at start and end;
+  3. size numbers (bytes, MB per 1,000 ticks, rows, footer counters, missing seq / ticks) from the first on run.
+Prints one JSON document on stdout (the hash verdict also goes to stderr early). Every run dir it creates is removed by id with
+tools/gate_checks/done_checker_static.py --clean-data-runs --path <run_id>.
+
+Run from the repo/worktree root:  <venv python> review_record_cost.py [--world W] [--seed S] [--ticks N]
+Timing numbers are only valid on a quiet host.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import logging
+import os
+import resource
+import statistics
+import subprocess
+import sys
+import time
+import uuid
+
+DEFAULT_WORLD = "simq_scale_stress_seed42"  # largest world in data/worlds (74 bodies at start, seed 42); none has ~100
+
+
+def p95(values):
+    s = sorted(values)
+    return s[min(len(s) - 1, int(round(0.95 * (len(s) - 1))))]
+
+
+def child(args) -> int:
+    logging.disable(logging.WARNING)
+    if args.arm == "on":
+        os.environ["OBS_REVIEW_RECORD"] = "1"
+    else:
+        for k in ("OBS_REVIEW_RECORD", "SIM_OBS_REVIEW_RECORD", "RPG_OBS_REVIEW_RECORD"):
+            os.environ.pop(k, None)
+    sys.path.insert(0, os.getcwd())
+    from tools.test_architecture.rpg_gate_run import build_kernel
+    from src.engine.checkpoint import CanonicalStateHasher
+
+    kernel = build_kernel(args.world, args.seed, args.run_id)
+    bodies_start = len(kernel.state.entities)
+    times, hashes = [], []
+    cpu0 = time.process_time()
+    try:
+        for _ in range(args.ticks):
+            t0 = time.perf_counter_ns()
+            kernel.tick_once()
+            times.append(time.perf_counter_ns() - t0)
+            if args.hash_each_tick:  # outside the timed span; hash runs are not timing runs
+                hashes.append(CanonicalStateHasher.get_hash(kernel.state))
+        loop_cpu_s = time.process_time() - cpu0
+        bodies_end = len(kernel.state.entities)
+        final_hash = CanonicalStateHasher.get_hash(kernel.state)
+    finally:
+        kernel.shutdown()
+    print(json.dumps({"times_ns": times, "hashes": hashes, "bodies_start": bodies_start, "bodies_end": bodies_end, "final_hash": final_hash,
+                      "loop_cpu_s": round(loop_cpu_s, 3), "process_cpu_s": round(time.process_time(), 3)}))
+    return 0
+
+
+def read_record(run_dir: str, ticks: int):
+    files = sorted(glob.glob(os.path.join(run_dir, "review_record*.jsonl")))
+    out = {"files": [os.path.basename(f) for f in files], "bytes": 0, "rows": 0, "rows_by_type": {}, "footer": None,
+           "missing_seq": 0, "missing_ticks": None, "first_tick": None, "last_tick": None}
+    seqs, ticks_seen = [], set()
+    for f in files:
+        out["bytes"] += os.path.getsize(f)
+        with open(f, "r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                row = json.loads(line)
+                out["rows"] += 1
+                typ = row.get("type", "?")
+                out["rows_by_type"][typ] = out["rows_by_type"].get(typ, 0) + 1
+                if typ == "footer":
+                    out["footer"] = row
+                    continue
+                if "seq" in row:
+                    seqs.append(row["seq"])
+                if typ in ("tick", "key") and "t" in row:
+                    ticks_seen.add(row["t"])
+    if seqs:
+        out["missing_seq"] = (max(seqs) - min(seqs) + 1) - len(set(seqs))
+    if ticks_seen:
+        lo, hi = min(ticks_seen), max(ticks_seen)
+        out["first_tick"], out["last_tick"] = lo, hi
+        expected = set(range(hi - ticks + 1, hi + 1))  # the last `ticks` ticks run (a key at the start tick may add one before)
+        out["missing_ticks"] = sorted(expected - ticks_seen)[:50]
+        out["missing_ticks_count"] = len(expected - ticks_seen)
+    return out
+
+
+def clean(run_id: str) -> str:
+    r = subprocess.run([sys.executable, "tools/gate_checks/done_checker_static.py", "--clean-data-runs", "--path", run_id],
+                       capture_output=True, text=True)
+    still = os.path.exists(os.path.join("data", "runs", run_id))
+    return f"rc={r.returncode} remaining={still}"
+
+
+def utc() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def run_child(args, arm: str, run_id: str, hash_each_tick: bool, ticks: int):
+    """One child run; returns (doc or None, facts). Facts: UTC start/end, 1-min load start/end, child CPU from RUSAGE_CHILDREN."""
+    ru0 = resource.getrusage(resource.RUSAGE_CHILDREN)
+    facts = {"run_id": run_id, "arm": arm, "start_utc": utc(), "load1_start": round(os.getloadavg()[0], 2)}
+    cmd = [sys.executable, os.path.abspath(__file__), "--child", "--arm", arm, "--run-id", run_id,
+           "--world", args.world, "--seed", str(args.seed), "--ticks", str(ticks)] + (["--hash-each-tick"] if hash_each_tick else [])
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    ru1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+    facts.update({"end_utc": utc(), "load1_end": round(os.getloadavg()[0], 2),
+                  "child_cpu_user_s": round(ru1.ru_utime - ru0.ru_utime, 3), "child_cpu_sys_s": round(ru1.ru_stime - ru0.ru_stime, 3)})
+    if proc.returncode != 0:
+        facts["error"] = proc.stderr[-2000:]
+        return None, facts
+    return json.loads(proc.stdout.strip().splitlines()[-1]), facts
+
+
+def parent(args) -> int:
+    tag = uuid.uuid4().hex[:8]
+    runs_root = os.path.join("data", "runs")
+    before = set(os.listdir(runs_root)) if os.path.isdir(runs_root) else set()
+    hash_ticks = args.hash_ticks or args.ticks
+    result = {"world": args.world, "seed": args.seed, "ticks": args.ticks, "hash_ticks": hash_ticks, "order": [],
+              "pinned": "rpg_gate_run.build_kernel (PinnedNormalGovernor, LocalSequentialExecutor, audit_mode, no_frame_pacing)",
+              "hash_check": {}, "runs": [], "cleanup": {}}
+
+    # 1. Per-tick canonical state hashes, one off run and one on run (hashing is outside the timed span; these runs are not timed results).
+    docs = {}
+    for arm in ("off", "on"):
+        run_id = f"rrcost_hash_{arm}_{tag}"
+        try:
+            doc, facts = run_child(args, arm, run_id, True, hash_ticks)
+            docs[arm] = doc
+            result["hash_check"][arm] = facts
+        finally:
+            result["cleanup"][run_id] = clean(run_id)
+    if docs.get("off") and docs.get("on"):
+        a, b = docs["off"]["hashes"], docs["on"]["hashes"]
+        diff = [i + 1 for i, (x, y) in enumerate(zip(a, b)) if x != y]
+        result["hash_check"]["ticks_compared"] = min(len(a), len(b))
+        result["hash_check"]["equal_every_tick"] = not diff and len(a) == len(b)
+        result["hash_check"]["first_differing_tick"] = diff[0] if diff else None
+        result["hash_check"]["bodies"] = docs["off"]["bodies_start"]
+    else:
+        result["hash_check"]["equal_every_tick"] = None
+    print("hash_check:", json.dumps({k: v for k, v in result["hash_check"].items() if k not in ("off", "on")}), file=sys.stderr)
+
+    # 2. Timed runs, interleaved off, on, off, on, ...
+    order = [arm for _ in range(args.pairs) for arm in ("off", "on")]
+    result["order"] = order
+    for i, arm in enumerate(order):
+        run_id = f"rrcost_{i}_{arm}_{tag}"
+        try:
+            doc, facts = run_child(args, arm, run_id, False, args.ticks)
+            if doc is not None:
+                ms = [t / 1e6 for t in doc["times_ns"]]
+                facts.update({"bodies_start": doc["bodies_start"], "bodies_end": doc["bodies_end"], "final_hash": doc["final_hash"],
+                              "mean_ms": round(statistics.fmean(ms), 3), "p95_ms": round(p95(ms), 3),
+                              "loop_cpu_s": doc["loop_cpu_s"], "process_cpu_s": doc["process_cpu_s"]})
+                if arm == "on":
+                    rec = read_record(os.path.join(runs_root, run_id), args.ticks)
+                    facts["record"] = rec
+                    facts["mb_per_1000_ticks"] = round(rec["bytes"] / (1024 * 1024) * 1000 / args.ticks, 3)
+            result["runs"].append(facts)
+        finally:
+            result["cleanup"][run_id] = clean(run_id)
+
+    by_arm = {arm: [r for r in result["runs"] if r["arm"] == arm and "mean_ms" in r] for arm in ("off", "on")}
+    summary = {}
+    for arm, rs in by_arm.items():
+        if rs:
+            summary[arm] = {"runs": len(rs), "mean_ms": [r["mean_ms"] for r in rs], "p95_ms": [r["p95_ms"] for r in rs],
+                            "loop_cpu_s": [r["loop_cpu_s"] for r in rs]}
+    if by_arm["off"] and by_arm["on"]:
+        off_mean = statistics.fmean(r["mean_ms"] for r in by_arm["off"])
+        on_mean = statistics.fmean(r["mean_ms"] for r in by_arm["on"])
+        off_p95 = statistics.fmean(r["p95_ms"] for r in by_arm["off"])
+        on_p95 = statistics.fmean(r["p95_ms"] for r in by_arm["on"])
+        off_cpu = statistics.fmean(r["loop_cpu_s"] for r in by_arm["off"])
+        on_cpu = statistics.fmean(r["loop_cpu_s"] for r in by_arm["on"])
+        summary["added_mean_pct"] = round(100.0 * (on_mean - off_mean) / off_mean, 2)
+        summary["added_p95_pct"] = round(100.0 * (on_p95 - off_p95) / off_p95, 2)
+        summary["added_loop_cpu_pct"] = round(100.0 * (on_cpu - off_cpu) / off_cpu, 2)
+        summary["same_final_hash_all_runs"] = len({r["final_hash"] for rs in by_arm.values() for r in rs}) == 1
+        on0 = by_arm["on"][0]
+        rec = on0["record"]
+        summary["size_from_run"] = on0["run_id"]
+        summary["bytes"] = rec["bytes"]
+        summary["mb_per_1000_ticks"] = on0["mb_per_1000_ticks"]
+        summary["rows"] = rec["rows"]
+        summary["rows_by_type"] = rec["rows_by_type"]
+        summary["footer"] = {k: (rec["footer"] or {}).get(k) for k in ("dropped", "errors", "keys_forced", "write_failures", "reason", "rows_enqueued", "rows_written")}
+        summary["missing_seq"] = rec["missing_seq"]
+        summary["missing_ticks_count"] = rec.get("missing_ticks_count")
+        summary["missing_tick_share"] = round((rec.get("missing_ticks_count") or 0) / args.ticks, 6)
+        summary["same_size_all_on_runs"] = len({r["record"]["bytes"] for r in by_arm["on"]}) == 1
+    result["summary"] = summary
+    after = set(os.listdir(runs_root)) if os.path.isdir(runs_root) else set()
+    result["new_run_dirs_left"] = sorted(d for d in after - before if tag in d)
+    print(json.dumps(result, indent=1, sort_keys=True))
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--world", default=DEFAULT_WORLD)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--ticks", type=int, default=1000)
+    ap.add_argument("--child", action="store_true")
+    ap.add_argument("--arm", choices=("on", "off"))
+    ap.add_argument("--run-id")
+    ap.add_argument("--pairs", type=int, default=2, help="timed runs in the order off, on repeated this many times (>= 2)")
+    ap.add_argument("--hash-ticks", type=int, default=0, help="ticks for the per-tick hash check pair (default: --ticks)")
+    ap.add_argument("--hash-each-tick", action="store_true")
+    args = ap.parse_args()
+    if not args.child and args.pairs < 2:
+        ap.error("--pairs must be at least 2")
+    return child(args) if args.child else parent(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

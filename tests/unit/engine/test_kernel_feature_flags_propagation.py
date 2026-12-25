@@ -16,6 +16,7 @@ from src.config.profiles import RuntimeProfile, HardwareClass
 from src.domains.optimization.feature_flags import FeatureFlagManager, FeatureMode
 from src.engine.kernel import Kernel
 from src.platform.rng import DeterministicRNG
+from tests.named_run_dirs import remove_run_dir
 
 
 def _profile() -> RuntimeProfile:
@@ -116,7 +117,8 @@ def test_guild_quest_generation_fires_in_unmodified_corpus_profile_without_env_v
 
     guild_mod.GuildAction.visit = staticmethod(patched_visit)
     try:
-        _run_engine("frontier_marches", 42, 200, extra_flags=feature_flags)
+        _, _, run_id = _run_engine("frontier_marches", 42, 200, extra_flags=feature_flags)
+        remove_run_dir(run_id)
     finally:
         guild_mod.GuildAction.visit = orig_visit
 

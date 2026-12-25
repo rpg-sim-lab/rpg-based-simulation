@@ -84,6 +84,8 @@ The criterion "every cited test path resolves" is not met as written: 25 test pa
 ## Test Summary
 rpg_light on the name guard and the tools tests that read the changed files: 172 passed. The renamed tests are not run locally; the proof is CI, per-job passed and skipped against main (not yet run when this ticket was closed).
 
+The criterion "counts equal main's last green run" is not shown exactly. At 9f5d60529 CI was green, but main's last green test run (6d9c776a) was older than the PR base (06810feae) and seven jobs differ; main added and deleted tests in between, and not every difference was reconciled test by test. The proof that nothing changed is testing-planner's script check that only names changed.
+
 ## Files Changed
 33 renames under tests/; docs/parity_ledger (paths only); docs/engine/contracts/substrate_baseline_contract.md; docs/engine/performance_contract.md; docs/guidelines/intentional_divergences.md; docs/performance/{gate_conformance.yaml,performance_clause_inventory.md}; docs/simulation contracts; docs/architecture and docs/plans lines naming the files; .claude/workflows/implement-ticket.js (comment); experiments/loop/PROPOSAL.md; tests/mutation/baselines/src_systems_social_appraisal_v1.json.
 

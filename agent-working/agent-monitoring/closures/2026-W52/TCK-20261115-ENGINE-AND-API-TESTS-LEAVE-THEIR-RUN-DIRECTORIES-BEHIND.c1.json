@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "20ab251a50526021c75e3e90b310a911364b2e81",
+  "close_ts": "2026-12-24T15:39:44Z",
+  "closure_id": "TCK-20261115-ENGINE-AND-API-TESTS-LEAVE-THEIR-RUN-DIRECTORIES-BEHIND#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261115-ENGINE-AND-API-TESTS-LEAVE-THEIR-RUN-DIRECTORIES-BEHIND",
+    "claude-TCK-20261115-ENGINE-AND-API-TESTS-LEAVE-THEIR-RUN-DIRECTORIES-BEHIND-1798126782495"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "ce10c06b-25f2-4d5f-8691-eb9a1fed2155": "agent-working-implementer-u24-2"
+  },
+  "session_ids": [
+    "ce10c06b-25f2-4d5f-8691-eb9a1fed2155"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261115-ENGINE-AND-API-TESTS-LEAVE-THEIR-RUN-DIRECTORIES-BEHIND",
+  "tier": "standard",
+  "writer": "hand"
+}

@@ -50,6 +50,7 @@ class Relation(str, Enum):
 
     FACTION_HOSTILE = "FACTION_HOSTILE"  # the faction semantics rate it hostile (people and monster factions)
     PREDATION = "PREDATION"  # I am hungry, my diet can eat its body and I believe I can overcome it
+    SIDE_ATTACKER = "SIDE_ATTACKER"  # it attacked my own side, one of us is a wild creature, and I believe I can overcome it
     THREATENING = "THREATENING"  # it can eat me, is within THREAT_RANGE and is coming for me
     WARY = "WARY"  # it can eat me and I believe I cannot overcome it (what it IS; hunger is never read)
     NONE = "NONE"
