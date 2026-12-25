@@ -7,6 +7,7 @@ import { useCanvas } from '@/hooks/useCanvas'
 import { parseRecord } from '@/lib/reviewRecord/record'
 import { trailOf } from '@/lib/reviewRecord/scene'
 import * as draw from '@/lib/scene/draw'
+import * as overlay from '@/lib/scene/overlay'
 import { ReviewApp } from '@/review/ReviewApp'
 
 const fixture = (name: string) => readFileSync(path.join(process.cwd(), '..', 'tests', 'fixtures', 'review_record', name), 'utf8')
@@ -92,12 +93,45 @@ describe('the review page', () => {
     expect([view.scrollLeft, view.scrollTop]).toEqual([followed.x * 16, followed.y * 16])
   })
 
+  it('shows nothing from after the tick it is on', async () => {
+    await load(REAL)
+    fireEvent.change(screen.getByTestId('body'), { target: { value: '18' } })
+    slide(4)
+    const lines = screen.getAllByRole('listitem').map((li) => li.textContent!)
+    expect(lines.filter((l) => /t(?:[5-9]|[1-4]\d)\b/.test(l))).toEqual([])
+    expect(lines.some((l) => l.startsWith('t3 goal combat_engage/defeat_enemy on human#16'))).toBe(true)
+  })
+
+  it('draws the trail, target line and signs, jumps between marks and follows as the tick moves', async () => {
+    vi.spyOn(overlay, 'drawFocus')
+    vi.spyOn(overlay, 'drawMarks')
+    await load(REAL)
+    fireEvent.change(screen.getByTestId('zoom'), { target: { value: '1' } })
+    fireEvent.change(screen.getByTestId('body'), { target: { value: '18' } })
+    slide(2)
+    const view = screen.getByTestId('bodies').parentElement!.parentElement!
+    const before = [view.scrollLeft, view.scrollTop]
+    slide(20)
+    expect([view.scrollLeft, view.scrollTop]).not.toEqual(before)
+    const [, trail, from, target] = vi.mocked(overlay.drawFocus).mock.calls.at(-1)!
+    expect(trail).toHaveLength(21)
+    expect(trail.at(-1)).toEqual(from)
+    expect(target).not.toBeNull()
+    slide(36)
+    fireEvent.click(screen.getByText('next mark'))
+    expect(screen.getByTestId('tick').textContent).toBe('37')
+    expect(vi.mocked(overlay.drawMarks).mock.calls.at(-1)![1].map((s) => s.kind)).toContain('death')
+    fireEvent.click(screen.getByText('previous mark'))
+    expect(Number(screen.getByTestId('tick').textContent)).toBeLessThan(37)
+  })
+
   it('draws no body inside a gap, says which ticks are missing and breaks the trail', async () => {
     vi.spyOn(draw, 'drawBodies')
     await load('hole.jsonl')
     slide(30)
     expect(screen.getByTestId('gap').textContent).toBe('ticks 25 to 39 missing')
     expect(drawnBodies()).toEqual([])
+    expect(screen.getByTestId('counts').textContent).toBe('not recorded at this tick')
     const record = parseRecord(fixture('hole.jsonl'))
     expect(trailOf(record, 14, 24)).toHaveLength(5)
     expect(trailOf(record, 14, 40)).toHaveLength(1)

@@ -54,6 +54,15 @@ export class UnreadableRecord extends Error {}
 
 type Row = Record<string, unknown> & { type?: string; seq?: number; t?: number; kind?: string }
 
+/** A damaged line can still be valid JSON: a row without what its type needs is as unreadable as a cut one. */
+function usable(row: unknown): row is Row {
+  if (!row || typeof row !== 'object') return false
+  const { type, t, bodies, id, kind } = row as Row
+  if (type === 'key' || type === 'tick') return Number.isInteger(t) && !!bodies && typeof bodies === 'object'
+  if (type === 'body') return id !== undefined && kind !== undefined
+  return type !== 'mark' || Number.isInteger(t)
+}
+
 function rowsOf(text: string): { rows: Row[]; bad: number } {
   const rows: Row[] = []
   let bad = 0
@@ -61,7 +70,9 @@ function rowsOf(text: string): { rows: Row[]; bad: number } {
   if (lines[lines.length - 1] === '') lines.pop()
   for (const line of lines) {
     try {
-      rows.push(JSON.parse(line) as Row)
+      const row: unknown = JSON.parse(line)
+      if (usable(row)) rows.push(row)
+      else bad += 1
     } catch {
       bad += 1
     }
@@ -86,6 +97,7 @@ export const gapLine = ([first, last]: [number, number]): string => `ticks ${fir
 export function parseRecord(text: string): ReviewRecord {
   const { rows, bad } = rowsOf(text)
   const header = rows[0]
+  if (header?.type === 'footer') throw new UnreadableRecord('This run recorded no tick: the file holds only a footer.')
   if (!header || header.type !== 'header') throw new UnreadableRecord('This is not a review record: the first line is not a header.')
   if (header.schema !== SCHEMA_VERSION) throw new UnreadableRecord(`Schema version ${String(header.schema)}: this page reads version ${SCHEMA_VERSION}.`)
   const record: ReviewRecord = {

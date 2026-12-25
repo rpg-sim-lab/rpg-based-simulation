@@ -155,3 +155,14 @@ def _timelines():
 
 def test_the_timelines_shared_with_the_review_page_are_what_the_reader_prints():
     assert json.loads(SHARED.read_text()) == _timelines()
+
+
+def test_a_damaged_but_parseable_row_is_counted_unreadable_and_a_run_with_no_tick_says_so(tmp_path):
+    lines = (FIXTURES / "frontier_living_world_42.jsonl").read_text().splitlines()
+    damaged = tmp_path / "damaged.jsonl"
+    damaged.write_text("\n".join(lines[:5] + ["null", '{"type":"tick","seq":99}'] + lines[5:]) + "\n")
+    assert "2 unreadable line(s)" in reader.load(str(damaged)).problems
+    empty = tmp_path / "empty.jsonl"
+    empty.write_text('{"type":"footer","seq":0,"reason":"shutdown"}\n')
+    with pytest.raises(reader.UnreadableRecord, match="recorded no tick"):
+        reader.load(str(empty))

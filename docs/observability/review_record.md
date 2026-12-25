@@ -91,3 +91,5 @@ Per tick the record reads about 10 fields per living body, compares them with th
 
 The page and the text reader fold a body's timeline by the same rules; `tests/fixtures/review_record/timelines_expected.json` holds both to the same lines.
 
+Limit (TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY): both load the whole file into memory and are meant for runs of some thousands of ticks. A file near the size cap is too big for them: a 209 MB synthetic one (222,000 ticks, 75 bodies) took 13 s and 2.3 GB of heap to parse under node.
+

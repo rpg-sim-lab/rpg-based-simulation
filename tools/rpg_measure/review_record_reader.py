@@ -72,19 +72,38 @@ class Record:
         return f"({x},{y})"
 
 
+def _usable(row: Any) -> bool:
+    """A damaged line can still be valid JSON: a row without what its type needs is as unreadable as a cut one."""
+    if not isinstance(row, dict):
+        return False
+    kind = row.get("type")
+    if kind in ("key", "tick"):
+        return isinstance(row.get("t"), int) and isinstance(row.get("bodies"), dict)
+    if kind == "body":
+        return "id" in row and "kind" in row
+    return kind != "mark" or isinstance(row.get("t"), int)
+
+
 def _rows(path: str) -> Tuple[List[Dict[str, Any]], int]:
     rows, bad = [], 0
     with open(path, "r", encoding="utf-8") as fh:
         for line in fh:
             try:
-                rows.append(json.loads(line))
+                row = json.loads(line)
             except json.JSONDecodeError:
+                bad += 1
+                continue
+            if _usable(row):
+                rows.append(row)
+            else:
                 bad += 1
     return rows, bad
 
 
 def load(path: str) -> Record:
     rows, bad = _rows(path)
+    if rows and rows[0].get("type") == "footer":
+        raise UnreadableRecord(f"{path}: the run recorded no tick")
     if not rows or rows[0].get("type") != "header":
         raise UnreadableRecord(f"{path}: no header")
     if rows[0].get("schema") != SCHEMA_VERSION:
@@ -116,7 +135,7 @@ def load(path: str) -> Record:
                 for body_id, fields in changed.items():
                     current[body_id] = {**current.get(body_id, {}), **fields}
             if not stale:
-                for mark in record.marks[::-1]:
+                for mark in reversed(record.marks):
                     if mark["t"] != tick:
                         break
                     if mark.get("kind") == "gone":

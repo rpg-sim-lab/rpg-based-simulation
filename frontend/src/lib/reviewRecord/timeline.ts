@@ -135,10 +135,11 @@ function folded(found: Moment[]): TimelineLine[] {
   return lines
 }
 
-export function itinerary(record: ReviewRecord, bodyId: number): TimelineLine[] {
-  let found = moments(record, bodyId)
+/** The timeline as known at `until`: later moments are cut before folding, so no line carries a later value. */
+export function itinerary(record: ReviewRecord, bodyId: number, until = Infinity): TimelineLine[] {
+  let found = moments(record, bodyId).filter((m) => m.tick <= until)
   const lines: TimelineLine[] = []
-  for (const gap of gaps(record)) {
+  for (const gap of gaps(record).filter(([first]) => first <= until)) {
     lines.push(...folded(found.filter((m) => m.tick < gap[0])))
     found = found.filter((m) => m.tick >= gap[0])
     lines.push({ tick: gap[0], text: gapLine(gap) })

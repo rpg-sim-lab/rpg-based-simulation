@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CELL_SIZE } from '@/constants/colors'
 import { bodyName, buildingName, gapLine, gaps, parseRecord, type ReviewRecord } from '@/lib/reviewRecord/record'
-import { bodiesAt, markTicks, objectsOf, signsAt, terrainOf, trailOf } from '@/lib/reviewRecord/scene'
+import { SIGN_TICKS, bodiesAt, markTicks, objectsOf, signsAt, terrainOf, trailOf } from '@/lib/reviewRecord/scene'
 import { fights, goalText, heading, itinerary } from '@/lib/reviewRecord/timeline'
 import { drawBodies, drawObjects, drawTerrain } from '@/lib/scene/draw'
 import { drawFocus, drawMarks } from '@/lib/scene/overlay'
@@ -10,8 +10,8 @@ import { drawFocus, drawMarks } from '@/lib/scene/overlay'
 const SPEEDS = [1, 5, 20, 100]
 const FRAMES_PER_SECOND = 20
 
-function Stage({ record, tick, bodyId, follow, zoom, onPick }: {
-  record: ReviewRecord; tick: number; bodyId: number | null; follow: boolean; zoom: number; onPick: (id: number | null) => void
+function Stage({ record, tick, signSpan, bodyId, follow, zoom, onPick }: {
+  record: ReviewRecord; tick: number; signSpan: number; bodyId: number | null; follow: boolean; zoom: number; onPick: (id: number | null) => void
 }) {
   const ground = useRef<HTMLCanvasElement>(null)
   const moving = useRef<HTMLCanvasElement>(null)
@@ -36,8 +36,8 @@ function Stage({ record, tick, bodyId, follow, zoom, onPick }: {
     drawBodies(ctx, bodies, bodyId, null)
     const fields = bodyId === null ? undefined : record.states.get(tick)?.get(bodyId)
     if (bodyId !== null) drawFocus(ctx, trailOf(record, bodyId, tick), fields?.position ?? null, fields?.target ?? null)
-    drawMarks(ctx, signsAt(record, tick))
-  }, [record, tick, bodyId, bodies, width, height])
+    drawMarks(ctx, signsAt(record, tick, signSpan))
+  }, [record, tick, signSpan, bodyId, bodies, width, height])
 
   useEffect(() => {
     const at = bodies.find((b) => b.id === bodyId)
@@ -66,7 +66,7 @@ function Stage({ record, tick, bodyId, follow, zoom, onPick }: {
 }
 
 function BodyPanel({ record, tick, bodyId }: { record: ReviewRecord; tick: number; bodyId: number }) {
-  const lines = useMemo(() => itinerary(record, bodyId), [record, bodyId])
+  const lines = useMemo(() => itinerary(record, bodyId, tick), [record, bodyId, tick])
   const fields = record.states.get(tick)?.get(bodyId)
   const death = record.marks.find((m) => m.kind === 'death' && m.body === bodyId && m.t <= tick)
   return (
@@ -84,7 +84,7 @@ function BodyPanel({ record, tick, bodyId }: { record: ReviewRecord; tick: numbe
       )}
       {!fields && !death && <p>not recorded at this tick</p>}
       <ol style={{ listStyle: 'none', padding: 0 }}>
-        {lines.filter((l) => l.tick <= tick).slice(-20).map((l, i) => <li key={i}>{l.text}</li>)}
+        {lines.slice(-20).map((l, i) => <li key={i}>{l.text}</li>)}
       </ol>
     </div>
   )
@@ -92,6 +92,7 @@ function BodyPanel({ record, tick, bodyId }: { record: ReviewRecord; tick: numbe
 
 function WorldPanel({ record, tick }: { record: ReviewRecord; tick: number }) {
   const found = useMemo(() => fights(record), [record])
+  if (!record.states.has(tick)) return <div><h2>World</h2><p data-testid="counts">not recorded at this tick</p></div>
   const bodies = bodiesAt(record, tick)
   const byKind = new Map<string, { count: number; color: string }>()
   for (const body of bodies) byKind.set(body.kind, { count: (byKind.get(body.kind)?.count ?? 0) + 1, color: body.color })
@@ -134,12 +135,13 @@ export function ReviewApp() {
   }
 
   const last = record?.lastTick ?? 0
+  const perFrame = Math.max(1, Math.round(speed / FRAMES_PER_SECOND))
   useEffect(() => {
     if (!playing) return
-    const timer = window.setInterval(() => setTick((t) => Math.min(last, t + Math.max(1, Math.round(speed / FRAMES_PER_SECOND)))),
+    const timer = window.setInterval(() => setTick((t) => Math.min(last, t + perFrame)),
       1000 / Math.min(speed, FRAMES_PER_SECOND))
     return () => window.clearInterval(timer)
-  }, [playing, speed, last])
+  }, [playing, speed, last, perFrame])
 
   const jumps = useMemo(() => (record ? markTicks(record, bodyId) : []), [record, bodyId])
   const step = (to: number) => { setPlaying(false); if (record) setTick(Math.max(record.firstTick, Math.min(record.lastTick, to))) }
@@ -173,7 +175,7 @@ export function ReviewApp() {
           </label>
           {gap && <p data-testid="gap">{gapLine(gap)}</p>}
           <div style={{ display: 'flex', gap: 8 }}>
-            <Stage record={record} tick={tick} bodyId={bodyId} follow={follow} zoom={zoom} onPick={setBodyId} />
+            <Stage record={record} tick={tick} signSpan={playing ? Math.max(SIGN_TICKS, perFrame) : SIGN_TICKS} bodyId={bodyId} follow={follow} zoom={zoom} onPick={setBodyId} />
             <aside style={{ width: 340, overflow: 'auto', height: '80vh' }}>
               {bodyId === null ? <WorldPanel record={record} tick={tick} /> : <BodyPanel record={record} tick={tick} bodyId={bodyId} />}
             </aside>

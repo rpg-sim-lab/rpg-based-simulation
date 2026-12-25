@@ -71,11 +71,11 @@ export function bodiesAt(record: ReviewRecord, tick: number): SceneBody[] {
 }
 
 /** Births, deaths and fights of the last few ticks, at the place the body had on the tick of the mark. */
-export function signsAt(record: ReviewRecord, tick: number): Sign[] {
+export function signsAt(record: ReviewRecord, tick: number, span: number = SIGN_TICKS): Sign[] {
   if (!record.states.has(tick)) return []
   const out: Sign[] = []
   for (const mark of record.marks) {
-    if (mark.t > tick || mark.t <= tick - SIGN_TICKS) continue
+    if (mark.t > tick || mark.t <= tick - span) continue
     const birth = mark.kind === 'arrival' && typeof mark.how === 'object' && mark.how.kind === 'BIRTH'
     const kind = birth ? 'birth' : mark.kind === 'death' ? 'death' : mark.kind === 'fight' ? 'fight' : null
     const at = record.states.get(mark.t)?.get((mark.body ?? mark.victim) as number)?.position

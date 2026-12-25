@@ -4,7 +4,7 @@ layer: frontend
 authority: P1
 audience: agent
 ticket_id: TCK-20261224-A-REVIEW-PAGE-PLAYS-BACK-A-COMPLETED-RUN-FOR-THE-WORLD-OR-ONE-BODY
-phase: open
+phase: inprogress
 date: 2026-12-24
 tags: [live-map, rendering, reporting]
 ---
@@ -15,7 +15,7 @@ tags: [live-map, rendering, reporting]
 A review page plays back a completed run, for the whole world or for one body
 
 ## Status
-OPEN
+INPROGRESS
 
 ## Tier
 standard
@@ -100,6 +100,8 @@ Take the drawing out into plain functions, then add one small page that plays th
 Revert the PR. The page is dev-only; the live map goes back to its own copy.
 
 ## Implementation Notes
+- Shared drawing is `frontend/src/lib/scene/` (`draw.ts` for terrain, objects, bodies; `overlay.ts` for trail, target line and signs); the live map calls `draw.ts`.
+- The page and the text reader are held to one fixture of expected timelines. One independent review: 8 findings, fixed except the memory use on a file near the size cap, which is written as a limit in `docs/observability/review_record.md`.
 
 ## Test Summary
 

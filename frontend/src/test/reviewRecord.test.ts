@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { UnreadableRecord, gaps, parseRecord } from '@/lib/reviewRecord/record'
+import { signsAt } from '@/lib/reviewRecord/scene'
 import { fights, heading, itinerary } from '@/lib/reviewRecord/timeline'
 
 const fixture = (name: string) => readFileSync(path.join(process.cwd(), '..', 'tests', 'fixtures', 'review_record', name), 'utf8')
@@ -33,6 +34,22 @@ describe('reading a review record', () => {
 
   it.each([['unclosed.jsonl', 'not closed'], ['size_cap.jsonl', 'size cap at tick 40']])('labels %s', (name, message) => {
     expect(parseRecord(fixture(name)).problems.join('; ')).toContain(message)
+  })
+
+  it('counts a damaged but parseable row as unreadable and reads on', () => {
+    const lines = fixture(REAL).trim().split('\n')
+    lines.splice(5, 0, 'null', '{"type":"tick","seq":99}')
+    expect(parseRecord(lines.join('\n')).problems).toContain('2 unreadable line(s)')
+  })
+
+  it('says a run that recorded no tick is just that', () => {
+    expect(() => parseRecord('{"type":"footer","seq":0,"reason":"shutdown"}\n')).toThrow('recorded no tick')
+  })
+
+  it('shows the sign of a mark for as long as the frame that skipped over it', () => {
+    const record = parseRecord(fixture(REAL))
+    expect(signsAt(record, 41 - 1).filter((s) => s.kind === 'death')).toHaveLength(0)
+    expect(signsAt(record, 40, 5).filter((s) => s.kind === 'death')).toHaveLength(1)
   })
 
   it('refuses a schema it does not read, saying which', () => {
