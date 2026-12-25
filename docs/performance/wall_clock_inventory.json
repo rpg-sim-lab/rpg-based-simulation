@@ -5,7 +5,7 @@
     "source_root": "src",
     "unparsed_files": [],
     "kernel_module": "src.engine.kernel",
-    "modules_reachable_from_kernel": 612
+    "modules_reachable_from_kernel": 628
   },
   "reads": [
     {
@@ -1103,7 +1103,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 106,
+      "line": 107,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1118,7 +1118,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 149,
+      "line": 150,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1133,7 +1133,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 156,
+      "line": 157,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1148,7 +1148,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 170,
+      "line": 171,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1163,7 +1163,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 173,
+      "line": 174,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1178,7 +1178,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 175,
+      "line": 176,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1193,7 +1193,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 183,
+      "line": 184,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1208,7 +1208,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 190,
+      "line": 191,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1223,7 +1223,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 196,
+      "line": 197,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1238,7 +1238,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 203,
+      "line": 204,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1253,7 +1253,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 206,
+      "line": 207,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1268,7 +1268,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 209,
+      "line": 210,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1283,7 +1283,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 212,
+      "line": 213,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1298,7 +1298,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 218,
+      "line": 219,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1313,7 +1313,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 221,
+      "line": 222,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1328,7 +1328,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 228,
+      "line": 229,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1343,7 +1343,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 231,
+      "line": 232,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1358,7 +1358,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 234,
+      "line": 235,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1373,7 +1373,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 237,
+      "line": 238,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1388,7 +1388,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 240,
+      "line": 241,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1403,7 +1403,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 244,
+      "line": 245,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1418,7 +1418,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 247,
+      "line": 248,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1433,7 +1433,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 251,
+      "line": 252,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1448,7 +1448,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 258,
+      "line": 259,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1463,7 +1463,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 261,
+      "line": 262,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1478,7 +1478,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 269,
+      "line": 270,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1493,7 +1493,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 272,
+      "line": 273,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1508,7 +1508,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 299,
+      "line": 300,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1523,7 +1523,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 302,
+      "line": 303,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1538,7 +1538,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 309,
+      "line": 310,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1553,7 +1553,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 312,
+      "line": 313,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1568,7 +1568,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 316,
+      "line": 317,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1583,7 +1583,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 319,
+      "line": 320,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1598,7 +1598,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 336,
+      "line": 337,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1613,7 +1613,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 340,
+      "line": 341,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1628,7 +1628,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 351,
+      "line": 352,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1643,7 +1643,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 354,
+      "line": 355,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1658,7 +1658,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 359,
+      "line": 360,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1673,7 +1673,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 362,
+      "line": 363,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1688,7 +1688,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 366,
+      "line": 367,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1703,7 +1703,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 370,
+      "line": 371,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1718,7 +1718,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 396,
+      "line": 397,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1733,7 +1733,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 399,
+      "line": 400,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1748,7 +1748,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 402,
+      "line": 403,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1763,7 +1763,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 405,
+      "line": 406,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1778,7 +1778,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 407,
+      "line": 408,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1793,7 +1793,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 410,
+      "line": 411,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1808,7 +1808,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 413,
+      "line": 414,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1823,7 +1823,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 425,
+      "line": 426,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1838,7 +1838,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 427,
+      "line": 428,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1853,7 +1853,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 429,
+      "line": 430,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1868,7 +1868,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 431,
+      "line": 432,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1883,7 +1883,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 442,
+      "line": 443,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1898,7 +1898,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 450,
+      "line": 451,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1913,7 +1913,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 459,
+      "line": 460,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -1928,7 +1928,7 @@
     },
     {
       "file": "src/engine/pipeline.py",
-      "line": 479,
+      "line": 480,
       "enclosing_function": "AuthoritativeApplyPipeline.refine",
       "source": "time.perf_counter_ns",
       "kind": "wall-clock",
@@ -3772,7 +3772,7 @@
     },
     {
       "file": "src/observability/death_ledger.py",
-      "line": 143,
+      "line": 148,
       "enclosing_function": "DeathLedger._event",
       "source": "time.time",
       "kind": "wall-clock",
@@ -3801,36 +3801,6 @@
       "ordinal": 241
     },
     {
-      "file": "src/observability/event_shapers.py",
-      "line": 138,
-      "enclosing_function": "CombatShaper.shape",
-      "source": "time.time",
-      "kind": "wall-clock",
-      "call": "time.time",
-      "env_var": null,
-      "receiver_resolved_by_name": true,
-      "guards": [],
-      "guarded": false,
-      "note": "",
-      "reachable_from_kernel": true,
-      "ordinal": 242
-    },
-    {
-      "file": "src/observability/event_shapers.py",
-      "line": 1718,
-      "enclosing_function": "NarrativeShaper.shape",
-      "source": "time.time",
-      "kind": "wall-clock",
-      "call": "time.time",
-      "env_var": null,
-      "receiver_resolved_by_name": true,
-      "guards": [],
-      "guarded": false,
-      "note": "",
-      "reachable_from_kernel": true,
-      "ordinal": 243
-    },
-    {
       "file": "src/observability/events.py",
       "line": 58,
       "enclosing_function": "SimulationEvent",
@@ -3843,7 +3813,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": true,
-      "ordinal": 244
+      "ordinal": 242
     },
     {
       "file": "src/observability/live/snapshot_provider.py",
@@ -3861,7 +3831,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 245
+      "ordinal": 243
     },
     {
       "file": "src/observability/mining/auditor.py",
@@ -3876,7 +3846,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 246
+      "ordinal": 244
     },
     {
       "file": "src/observability/mining/auditor.py",
@@ -3891,7 +3861,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 247
+      "ordinal": 245
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3908,7 +3878,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 248
+      "ordinal": 246
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3925,7 +3895,7 @@
       "guarded": true,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 249
+      "ordinal": 247
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3940,7 +3910,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 250
+      "ordinal": 248
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3957,7 +3927,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 251
+      "ordinal": 249
     },
     {
       "file": "src/observability/mining/controller.py",
@@ -3972,7 +3942,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 252
+      "ordinal": 250
     },
     {
       "file": "src/observability/mining/dataset.py",
@@ -3987,7 +3957,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 253
+      "ordinal": 251
     },
     {
       "file": "src/observability/mining/evidence.py",
@@ -4002,7 +3972,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 254
+      "ordinal": 252
     },
     {
       "file": "src/observability/mining/evidence.py",
@@ -4017,7 +3987,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 255
+      "ordinal": 253
     },
     {
       "file": "src/observability/mining/orchestrator.py",
@@ -4032,7 +4002,7 @@
       "guarded": false,
       "note": "beyond the ticket's minimum list; listed because host entropy can reach ids and seeds",
       "reachable_from_kernel": false,
-      "ordinal": 256
+      "ordinal": 254
     },
     {
       "file": "src/observability/mining/orchestrator.py",
@@ -4047,7 +4017,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 257
+      "ordinal": 255
     },
     {
       "file": "src/observability/mining/orchestrator.py",
@@ -4062,7 +4032,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 258
+      "ordinal": 256
     },
     {
       "file": "src/observability/mining/patterns.py",
@@ -4077,7 +4047,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 259
+      "ordinal": 257
     },
     {
       "file": "src/observability/mining/priority.py",
@@ -4092,7 +4062,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 260
+      "ordinal": 258
     },
     {
       "file": "src/observability/mining/recommender.py",
@@ -4107,7 +4077,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 261
+      "ordinal": 259
     },
     {
       "file": "src/observability/mining/workflow.py",
@@ -4124,7 +4094,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 262
+      "ordinal": 260
     },
     {
       "file": "src/observability/mining/workflow.py",
@@ -4139,7 +4109,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 263
+      "ordinal": 261
     },
     {
       "file": "src/observability/performance/profiler.py",
@@ -4156,7 +4126,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 264
+      "ordinal": 262
     },
     {
       "file": "src/observability/performance/profiler.py",
@@ -4171,7 +4141,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 265
+      "ordinal": 263
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4186,7 +4156,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 266
+      "ordinal": 264
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4203,7 +4173,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 267
+      "ordinal": 265
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4220,7 +4190,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 268
+      "ordinal": 266
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4237,7 +4207,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 269
+      "ordinal": 267
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4254,7 +4224,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 270
+      "ordinal": 268
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4269,7 +4239,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 271
+      "ordinal": 269
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4286,7 +4256,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 272
+      "ordinal": 270
     },
     {
       "file": "src/observability/readiness/harness.py",
@@ -4301,7 +4271,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 273
+      "ordinal": 271
     },
     {
       "file": "src/observability/reporting/baseline_generator.py",
@@ -4316,7 +4286,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 274
+      "ordinal": 272
     },
     {
       "file": "src/observability/reporting/retention.py",
@@ -4331,7 +4301,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 275
+      "ordinal": 273
     },
     {
       "file": "src/observability/reporting/retention.py",
@@ -4350,7 +4320,7 @@
       "guarded": true,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 276
+      "ordinal": 274
     },
     {
       "file": "src/observability/reporting/retention.py",
@@ -4365,7 +4335,7 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 277
+      "ordinal": 275
     },
     {
       "file": "src/observability/reporting/run_report.py",
@@ -4380,12 +4350,42 @@
       "guarded": false,
       "note": "",
       "reachable_from_kernel": false,
-      "ordinal": 278
+      "ordinal": 276
     },
     {
       "file": "src/observability/run_ledger.py",
-      "line": 471,
+      "line": 495,
       "enclosing_function": "RunLedger._event",
+      "source": "time.time",
+      "kind": "wall-clock",
+      "call": "time.time",
+      "env_var": null,
+      "receiver_resolved_by_name": true,
+      "guards": [],
+      "guarded": false,
+      "note": "",
+      "reachable_from_kernel": true,
+      "ordinal": 277
+    },
+    {
+      "file": "src/observability/shapers/combat.py",
+      "line": 45,
+      "enclosing_function": "CombatShaper.shape",
+      "source": "time.time",
+      "kind": "wall-clock",
+      "call": "time.time",
+      "env_var": null,
+      "receiver_resolved_by_name": true,
+      "guards": [],
+      "guarded": false,
+      "note": "",
+      "reachable_from_kernel": true,
+      "ordinal": 278
+    },
+    {
+      "file": "src/observability/shapers/narrative.py",
+      "line": 48,
+      "enclosing_function": "NarrativeShaper.shape",
       "source": "time.time",
       "kind": "wall-clock",
       "call": "time.time",
@@ -6124,7 +6124,7 @@
     },
     {
       "file": "src/worldbuilding/compiler.py",
-      "line": 513,
+      "line": 515,
       "enclosing_function": "WorldCompiler.compile",
       "source": "time.perf_counter",
       "kind": "wall-clock",
@@ -6139,7 +6139,7 @@
     },
     {
       "file": "src/worldbuilding/compiler.py",
-      "line": 970,
+      "line": 972,
       "enclosing_function": "WorldCompiler.compile",
       "source": "time.perf_counter",
       "kind": "wall-clock",
