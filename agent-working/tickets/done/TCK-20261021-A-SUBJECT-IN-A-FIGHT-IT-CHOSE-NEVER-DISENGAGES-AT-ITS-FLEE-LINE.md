@@ -23,7 +23,7 @@ SUPERSEDED
 ## Disposition Rationale
 Cause (as recorded in the v1 disclosure): neither the flee line nor the sleep line was checked while a held attack was in progress. PR #1394 removed that order: a body in a fight it chose weighs flight against the strike at every tactical turn, with its wound in the danger it feels.
 
-Shown by the real-kernel scenario of a brave body that loses a chosen fight and turns to flight once. Not shown: the replay of crowded_frontier seed 44 (merchant 12), and a flee line as a number, which no longer exists. The multi-seed and v1-comparison criteria are dropped: #1093 8024911069 moved whole-run evidence to the daily batch on main.
+Shown by a real-kernel scenario of a brave body in a chosen fight: it changes its mind at least once, never without a cause, and is hurt. That test does not assert that it flees, in which direction, or that it is losing. The bid tables show flight outweighing the strike as the wound grows. Not shown: the replay of crowded_frontier seed 44 (merchant 12). The tactical flee line as a number is gone; a panic threshold still lowers combat goals in the strategic layer. The multi-seed and v1-comparison criteria are dropped: #1093 8024911069 moved whole-run evidence to the daily batch on main.
 
 Owner approval to close with the scored brain: #1093 8067514804 (2026-12-25). Checked by rpg-planner against main 19770e06f by reading source and tests; nothing was run for this check.
 

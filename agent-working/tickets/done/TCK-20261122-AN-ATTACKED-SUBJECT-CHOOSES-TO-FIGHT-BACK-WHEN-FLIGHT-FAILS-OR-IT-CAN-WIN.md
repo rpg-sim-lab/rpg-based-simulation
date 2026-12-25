@@ -23,7 +23,7 @@ SUPERSEDED
 ## Disposition Rationale
 PR #1394 builds what this ticket asked for, for every body and not only for one that already flees: one comparison weighs flight against the strike, hits taken in flight lower the chance to get away, and bravery and the power judgement enter the strike.
 
-Orderings of scope 4: cornered fights (walled-in scenario); caught again and again turns after the fourth or fifth counted hit (unit tables for a guard and for a foe two bands stronger); an equal opponent is decided by bravery (0.5 flees, 0.9 strikes). Not shown: the 2 pairs x 3 seeds matrix, a sweep over the whole bravery range, and the report rows of scope 6. The multi-seed and v1-comparison criteria are dropped: #1093 8024911069 moved whole-run evidence to the daily batch on main.
+Orderings of scope 4: cornered fights (walled-in scenario); caught again and again turns after the fourth or fifth counted hit (unit tables for a guard and for a foe two bands stronger); a body that can win strikes back (one row: a guard bitten by a weaker goblin, bravery 0.55); a body that cannot win keeps fleeing while flight works (rows for one to three hits, one bravery); against an equal opponent in a fight it chose, bravery decides (0.5 flees, 0.9 strikes). Not shown: an equal opponent it did not choose, the 2 pairs x 3 seeds matrix, any ordering over the whole bravery range, and the report rows of scope 6. The multi-seed and v1-comparison criteria are dropped: #1093 8024911069 moved whole-run evidence to the daily batch on main.
 
 Owner approval to close with the scored brain: #1093 8067514804 (2026-12-25). Checked by rpg-planner against main 19770e06f by reading source and tests; nothing was run for this check.
 

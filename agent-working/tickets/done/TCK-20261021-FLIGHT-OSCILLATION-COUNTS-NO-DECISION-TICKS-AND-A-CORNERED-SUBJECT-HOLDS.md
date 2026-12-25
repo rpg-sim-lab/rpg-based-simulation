@@ -21,7 +21,7 @@ DONE
 SUPERSEDED
 
 ## Disposition Rationale
-The oscillation measure was a v1 probe and has no reader in src, tools or tests today, so there is no definition left to correct. The cornered body is ruled: with no way out its chance to get away is zero and it strikes a body in reach.
+The oscillation measure was a v1 probe and has no reader in src, tools or tests today, so there is no definition left to correct. The cornered body is ruled: with no way out its chance to get away is zero and it strikes a body in reach that is engaged with it. A body that only could eat it is struck back once it has taken health.
 
 Shown by the walled-in scenario through the real kernel and by the lethal-blow table's row with no chance to get away; the rule stands in the Mechanics Bible, chapter 4. The multi-seed and v1-comparison criteria are dropped: #1093 8024911069 moved whole-run evidence to the daily batch on main.
 
