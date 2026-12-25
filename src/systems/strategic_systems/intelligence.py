@@ -131,7 +131,7 @@ from src.domains.adventure.mapper import RouteToProjectMapper
 from src.systems.party import PartyCoordinationSystem
 from src.systems.strategic_systems.detour import DetourSuggestionSystem, merge_concerns_in_cap_order
 from src.systems.strategic_systems.entity_target_objective import close_entity_target_project, contract_project_id
-from src.systems.strategic_systems.goal_end import choose_after_end, goal_pass_input, without_repeat
+from src.systems.strategic_systems.goal_end import choose_after_end, goal_pass_view, without_repeat
 from src.systems.strategic_systems.work_queue import StrategicWorkQueue
 from src.core.danger_report_objective import has_new_report
 from src.core.dirty import get_dirty_set
@@ -498,11 +498,11 @@ class StrategicIntelligenceSystem:
 
             # --- 3. Strategic Intents ---
             if eval_intents:
-                temp_state, temp_entity = goal_pass_input(state, entity, strat_up)
+                temp_entity = goal_pass_view(entity, strat_up)
                 
                 # Call original intent evaluation but with force=True to bypass its own cadence check
                 # (since we already checked cadence here)
-                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(temp_state, temp_entity, force=True, cadence=cadence)
+                intent_up = StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(state, temp_entity, force=True, cadence=cadence)
                 strat_up = strat_up.merge(without_repeat(entity, strat_up, temp_entity, intent_up))
 
             # --- 4. Capacity Enforcement (every slow-path evaluation; a fast-path hit skips this block) ---

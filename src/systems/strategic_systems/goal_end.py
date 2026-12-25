@@ -2,8 +2,8 @@
 
 Without this the body holds no goal until its next goal pass, a whole cadence later. Pure: nothing here writes state. The second choice is
 made on the subject as the next pass would see it (the staged update overlaid on the strategic fields that pass reads), and its writes are
-merged behind the first ones. A goal pass also reads the subject out of the state (a party follower reads its leader there, and a body can
-be its own leader), so the state it gets holds the same view. Only `intelligence.py` imports this module.
+merged behind the first ones. The pass gets the view as its subject and the state as it is: whatever reads the subject takes the body it was
+handed, not the one the state holds (a party follower that is its own leader included). Only `intelligence.py` imports this module.
 """
 from __future__ import annotations
 
@@ -77,14 +77,6 @@ def _repeats(ended: ProjectState, chosen: ProjectState) -> bool:
     return chosen.kind == ended.kind and project_target_matches(ended, target, target_entity)
 
 
-def goal_pass_input(state: AuthoritativeState, entity: EntityState, staged: StrategicUpdate) -> tuple[AuthoritativeState, EntityState]:
-    """The state and the subject that pass reads. When ``staged`` ended the current project the state holds the view, as for a second choice."""
-    view = goal_pass_view(entity, staged)
-    if _ended_record(entity, staged) is None:
-        return state, view
-    return replace(state, entities={**state.entities, view.id: view}), view
-
-
 def _chosen_repeats(ended: ProjectState, view: EntityState, update: StrategicUpdate) -> bool:
     chosen_id = update.current_project_id_set
     if not chosen_id:
@@ -107,6 +99,5 @@ def choose_after_end(entity: EntityState, first: StrategicUpdate, state: Authori
     if ended is None:
         return first
     view = _staged_view(entity, first)
-    # A copy through the constructor: it drops the caches that hold entity objects and keeps those keyed on places. `state` is not written.
-    second = evaluate(replace(state, entities={**state.entities, view.id: view}), view)
+    second = evaluate(state, view)
     return first if _chosen_repeats(ended, view, second) else first.merge(second)

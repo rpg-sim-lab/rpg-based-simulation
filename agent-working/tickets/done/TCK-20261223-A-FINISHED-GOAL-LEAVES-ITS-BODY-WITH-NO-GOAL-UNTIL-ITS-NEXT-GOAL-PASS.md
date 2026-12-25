@@ -86,13 +86,13 @@ Decide in the plan between "end, then choose" in one pass and a wake for the nex
 Revert the PR; the xfails return.
 
 ## Implementation Notes
-Ends and chooses in one pass (`src/systems/strategic_systems/goal_end.py`). The second choice reads a state copy that holds the view of the subject: a contract's source holds its own contract and otherwise copied its just-ended goal (executed: source 22, holder 22, ACTIVE). The view also holds the added turning points.
+Ends and chooses in one pass (`src/systems/strategic_systems/goal_end.py`). The goal pass gets the view of the subject as its entity, and the state as it is; no state copy is made. One place looked the subject up again and read fields the view changes: `PartyCoordinationSystem.apply_leadership_influence`, when a body is its own contract source (executed: source 22, holder 22, ACTIVE), which copied its just-ended goal. It now takes the body it was handed. The other lookups of the subject read only fields the view leaves alone, or leave the subject out (read, not executed). A test runs the second choice over a stored subject that records reads of those fields; none is read in its three scenes. `AdventureDecisionService.decide` is given no state (read). This also ends one behaviour of main: a body that is its own leader is no longer offered the goal that has just expired. The view also holds the added turning points.
 
 ## Test Summary
-Last full list (q516, head 0cfe8d913): 2386 passed, 15 failed: six strict XPASS (markers since removed) and nine compare rows (turning points, fixed since). The review then changed the fused path (two unit rows added). Not run at the closing head: q521 (full list, mypy) and CI. Code health passed. Cost, frontier_living_world seed 42, 100 ticks: 11 second choices, mean 1.04 ms, max 1.74 ms.
+Last full list (q516, head 0cfe8d913): 2386 passed, 15 failed: six strict XPASS (markers since removed) and nine compare rows (turning points, fixed since). The review then changed the fused path (two unit rows added). Not run at the closing head: q521 (full list, mypy) and CI. Code health passed. The removal of the state copy and its rows have not run on the host yet. Cost, frontier_living_world seed 42, 100 ticks: 11 second choices, mean 1.04 ms, max 1.74 ms.
 
 ## Files Changed
-src/systems/strategic_systems/goal_end.py, intelligence.py; registries/mechanisms.yaml; the new unit and kernel test files, the twin test, the registry completeness test; docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergences.md; three tickets filed or extended.
+src/systems/strategic_systems/goal_end.py, intelligence.py; src/systems/social_systems/party.py and its test; registries/mechanisms.yaml; the new unit and kernel test files, the twin test, the registry completeness test; docs/mechanics/04_strategic_cognition.md; docs/guidelines/intentional_divergences.md; three tickets filed or extended.
 
 ## Completion Summary
 A goal pass that ends a goal now chooses the next one. Closed before the final kit and CI reported; a red there reopens this.

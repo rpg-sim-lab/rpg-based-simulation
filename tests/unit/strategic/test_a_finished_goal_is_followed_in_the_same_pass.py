@@ -234,8 +234,8 @@ def _fused_strategy(hero):
     return ApplyPath.apply_partial(_state(hero), update).entities[hero.id].strategic
 
 
-def test_the_fused_pass_reads_a_state_in_which_the_ended_goal_is_ended_too(monkeypatch):
-    """The contract holder is its own source: with the stored body in the state it takes up the objective the first half just closed."""
+def test_the_fused_pass_does_not_follow_the_closed_objective_of_a_holder_that_is_its_own_source(monkeypatch):
+    """The contract holder is its own source: reading the stored body it would take up the objective the first half just closed."""
     hero = _under_contract(_collected(ProjectKind.CRAFTING), _recruitment(1, 2))
     monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
 
@@ -259,8 +259,8 @@ def test_the_fused_passes_view_drops_a_blocker_its_first_half_resolved(monkeypat
     hero = _collected(ProjectKind.CRAFTING)
     hero = replace(hero, strategic=replace(hero.strategic, blockers={blocker.id: blocker}))
     seen = []
-    monkeypatch.setattr("src.systems.strategic_systems.intelligence.goal_pass_input",
-                        lambda state, entity, staged: seen.append((staged, goal_end.goal_pass_view(entity, staged))) or goal_end.goal_pass_input(state, entity, staged))
+    monkeypatch.setattr("src.systems.strategic_systems.intelligence.goal_pass_view",
+                        lambda entity, staged: seen.append((staged, goal_end.goal_pass_view(entity, staged))) or seen[-1][1])
     _winner(monkeypatch, REST)
 
     _fused_strategy(hero)
@@ -337,7 +337,7 @@ def _under_contract(hero, contract: ContractState):
 
 
 def test_a_contract_holder_that_is_its_own_source_does_not_adopt_a_copy_of_the_goal_it_just_ended(monkeypatch):
-    """The party pass reads the leader from the state. With the stored body there, the holder follows the project this pass is ending."""
+    """The holder is its own leader, so the party pass must read the body it was handed: the stored one still follows the project this pass is ending."""
     hero = _under_contract(_hero(_project("detour", position=HERE, target="30.0,30.0")), _recruitment(1, 2))
     monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
 
@@ -359,3 +359,71 @@ def test_a_member_of_a_living_leader_still_takes_the_leaders_objective_in_the_se
     chosen = after.projects[after.current_project_id]
     assert chosen.objectives[0].target == "40.0,40.0"
     assert state.entities[hero.id].strategic.current_project_id == "p1", "the state the pass read is not written"
+
+
+def test_a_holder_that_is_its_own_source_is_not_offered_the_goal_that_just_expired(monkeypatch):
+    """The suspension expiry ends the current project before the pass chooses; the stored body still follows it."""
+    parked = replace(_project("detour", position=HERE, target="30.0,30.0"), status=ProjectStatus.SUSPENDED, suspended_since=T0 - 100_000)
+    hero = _under_contract(_hero(parked), _recruitment(1, 2))
+    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: ()))
+
+    after = _applied(hero, _decide(hero))
+
+    assert after.projects["p1"].status == ProjectStatus.ABANDONED, "setup: the suspension ran out"
+    assert after.current_project_id in (None, "")
+
+
+class _Watched:
+    """The stored body's strategic state: records every read of a field the view changes."""
+
+    FIELDS = frozenset({"projects", "blockers", "leads", "concerns", "boredom", "turning_points", "current_project_id", "current_objective_id"})
+
+    def __init__(self, real, reads):
+        self._real, self._reads = real, reads
+
+    def __getattr__(self, name):
+        if name in self.FIELDS:
+            self._reads.append(name)
+        return getattr(self._real, name)
+
+
+def _second_choice_over_a_watched_body(hero, *others):
+    """The second choice with the real scorers, over a state whose stored subject records such reads: (the reads, the calls made)."""
+    reads, calls = [], []
+    ended = end_record(hero.strategic.projects["p1"], ProjectStatus.ABANDONED, ProjectEnd.DESTINATION_GIVEN_UP, T0)
+    first = StrategicUpdate(projects_add_or_update=[ended], current_project_id_set="", current_objective_id_set="")
+    stored = replace(hero, strategic=_Watched(hero.strategic, reads))
+    state = AuthoritativeState(tick=T0, seed=1, world_time=T0, entities={e.id: e for e in (stored, *others)})
+
+    def evaluate(world, view):
+        calls.append(view)
+        return StrategicIntelligenceSystem.evaluate_strategic_intent_with_expiry(world, view, force=True)
+
+    goal_end.choose_after_end(hero, first, state, evaluate)
+    return reads, len(calls)
+
+
+def _wolf():
+    return (V2EntityBuilder(7).kind("wolf").location(HERE[0] + 2, HERE[1]).identity(role=EntityRole.MONSTER, faction=Faction.MONSTER_HORDE)
+            .combat(hp=40, max_hp=40, attack_range=1, readiness=100.0, alive=True).lifecycle(active=True).build())
+
+
+@pytest.mark.parametrize("scene", ["alone", "its_own_leader", "with_a_hostile_in_sight"])
+def test_the_second_choice_never_reads_the_stored_subject(scene):
+    hero = _hero(_project("detour", position=HERE, target="30.0,30.0"), hunger=80.0)
+    if scene == "its_own_leader":
+        hero = _under_contract(hero, _recruitment(1, 2))
+
+    reads, calls = _second_choice_over_a_watched_body(hero, *([_wolf()] if scene == "with_a_hostile_in_sight" else []))
+
+    assert calls == 1
+    assert reads == []
+
+
+def test_the_watched_body_records_a_read(monkeypatch):
+    """Control for the row above: a scorer that reads the stored subject is seen."""
+    monkeypatch.setattr(GoalRegistry, "get_all_scores", staticmethod(lambda entity, state: state.entities[entity.id].strategic.projects and ()))
+
+    reads, _ = _second_choice_over_a_watched_body(_hero(_project("detour", position=HERE)))
+
+    assert "projects" in reads
