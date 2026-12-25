@@ -56,6 +56,10 @@ class Record:
     def name(self, body_id: Optional[int]) -> str:
         return "nobody" if body_id is None else f"{self.kinds.get(body_id, UNKNOWN)}#{body_id}"
 
+    def people(self, faction_id: Optional[str]) -> Optional[str]:
+        """The faction's name from the header, or its plain id; None where the record says none."""
+        return None if faction_id is None else self.header.get("peoples", {}).get(faction_id, faction_id)
+
     def building(self, building_id: int) -> str:
         kinds = {b["id"]: b["kind"] for b in self.header.get("world", {}).get("buildings", [])}
         return f"{kinds.get(building_id, UNKNOWN)}#{building_id}"
@@ -228,6 +232,8 @@ def _changes(record: Record, before: Dict[str, Any], after: Dict[str, Any]) -> L
         out.append((4, "", f"mode {after.get('movement_mode', UNKNOWN)}"))
     if differs("goal"):
         out.append((5, "", f"goal {_goal(after.get('goal'), record)}"))
+    if differs("faction_id"):
+        out.append((6, "", f"people {record.people(before.get('faction_id')) or 'unknown'} -> {record.people(after.get('faction_id')) or 'unknown'}"))
     if differs("level"):
         out.append((6, "", f"level {before.get('level', UNKNOWN)} -> {after.get('level', UNKNOWN)}"))
     if differs("gold"):
@@ -310,9 +316,10 @@ def _folded(found: List[Moment]) -> List[str]:
 
 
 def heading(record: Record, body_id: int) -> str:
-    """The body's name and the level it was first recorded with; a record from before levels were written says UNKNOWN."""
+    """The body's name, its people and the level it was first recorded with; a record from before these were written says unknown."""
     first = next((record.states[t][body_id] for t in sorted(record.states) if body_id in record.states[t]), {})
-    return f"{record.name(body_id)}, level {first.get('level', UNKNOWN)}"
+    people = record.people(first.get("faction_id"))
+    return f"{record.name(body_id)}, {'people unknown' if people is None else people}, level {first.get('level', UNKNOWN)}"
 
 
 def itinerary(record: Record, body_id: int, first: int, last: int) -> List[str]:

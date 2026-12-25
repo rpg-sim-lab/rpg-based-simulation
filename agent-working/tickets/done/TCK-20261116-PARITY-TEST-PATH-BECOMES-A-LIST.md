@@ -1,10 +1,10 @@
 ---
-status: active
+status: historical
 layer: compliance
 authority: P2
 audience: agent
 ticket_id: TCK-20261116-PARITY-TEST-PATH-BECOMES-A-LIST
-phase: open
+phase: done
 date: 2026-11-16
 tags: [schema, documentation]
 ---
@@ -15,7 +15,18 @@ tags: [schema, documentation]
 A parity ledger row's test_path is one free-text string (paths joined by `;`, `+` or `,`, with backticks and prose mixed in), so no check can resolve it; make it a list of test node ids with the prose in a separate note field
 
 ## Status
-OPEN
+DONE
+
+## Disposition
+WONT-DO
+
+## Disposition Rationale
+Its only purpose was to make the ledger rows readable for the check of TCK-20261116-PARITY-NEW-ROW-TEST-PATH-RATCHET-REPORT-ONLY, which the owner retired (PR #1393).
+
+The owner approved the close (#1093 8069345604, 2026-12-25):
+```
+Asked "Do you agree to close the parity test path ticket without building it?", the owner answered "ok".
+```
 
 ## Tier
 standard
@@ -77,9 +88,13 @@ None. The draft is the main checkout's untracked `.claude/handover/drafts/docs_t
 - Lanes: the ledger rows and schema are rpg's. The writer, check and scan tools and their tests are agent-working's. One implementer can do both, with a review from each lane.
 
 ## Implementation Notes
+Nothing was built (closed 2026-12-25).
 
 ## Test Summary
+No tests: records only.
 
 ## Files Changed
+This ticket.
 
 ## Completion Summary
+Closed without a build. Its only purpose was to make the ledger rows readable for the check of TCK-20261116-PARITY-NEW-ROW-TEST-PATH-RATCHET-REPORT-ONLY, which the owner retired (PR #1393).
