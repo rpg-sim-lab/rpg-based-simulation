@@ -8,40 +8,28 @@ ticket_id: TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK
 tags: [process-improvement]
 ---
 
-# Plan: report-only design-fit check
+# Plan: a declared design-fit line, with a hint
 
-Version 3 (design check of version 2 by agent-working-planner on ubuntu: go with these changes). Report-only. The job always exits 0 and calls no model. **The control condition for blocking is not met** (`control_results.md`): one of two FIT controls passed (the review record), the looter control failed, and no replacement was found.
+Version 4 (planner and lead change of direction, 2026-12-25): the check no longer decides whether a PR triggers the review; the author declares it. Report-only: exit 0 always, no model called. **The control condition for blocking is not met** (`control_results.md`): one of two FIT controls passed (the review record), the looter control failed, and no replacement was found.
+
+## The line
+
+Every PR that changes `src/` carries one of:
+
+- `Design-fit: <path of design_fit.md, or link to the reply>`
+- `Design-fit: not triggered, because <reason>`
+
+A PR that changes nothing in `src/` needs no line. The reader also accepts what rpg-planner has written by hand so far: `Design-fit: not triggered (<reason>)` (#1376), and a list line `- Design fit: <verdict>, <where the reply is>` (#1373), printed as "reply quoted, not checked". Two bodies is a small sample; look at more before the code fixes the pattern.
 
 ## Files
 
-1. `tools/gate_checks/design_fit_trigger.py`: the detector. Prints each signal with its path, then the result.
-   - Looks only at PRs that change a `src/` file. Three signals: a new `FIELD_RULES` row; a new mechanisms.yaml id; a new module under `src/`.
-   - A new row or a new id means **triggered**. A new module alone means **possible trigger**, printed as "new module only: planner judges".
-   - **This rule set is accepted for report-only, not for blocking:** it was fitted to the eight cases.
-   - No route test. Of 970 files under `src/`, 960 route to rpg alone and the 10 in `src/perf` to rpg and perf, so the signal would fire only on a `src/perf` edit and says nothing about a seam.
-   - `--replay --since <date>` prints, per merged PR, the signals and the record state, for the lead's frequency count. It reads the PR body with `gh` and the artifacts at the merge commit; what it cannot read is "not checked". Nothing is stored.
-2. `tools/gate_checks/design_fit_record.py`: run by the planner right after the review, given the agent id. Refuses a run that is not `architecture-reviewer`, not finished, or whose prompt does not name design-fit. Prints the parsed state at once and exits non-zero on `no_valid_verdict` and `not_reviewable`, after writing the record, so the planner sees it the same day. Writes `design_fit.md` in the ticket's artifact folder: the full reply verbatim, model, agent and session id, sha256 of plan.md, the parsed verdict, the reply's hash. Appends one `gate_verdicts` row (gate `design_fit`).
-3. `tools/gate_checks/design_fit_check.py`: reads the PR body and the files, prints one state and the model.
-4. `.github/workflows/pr-body-lint.yml`: second job "Design fit, report only"; output to the log and step summary.
-5. `docs/guides/delivery_process.md`, "Design-fit review": name the two commands; say the detector sees only part of the trigger and the planner's judgement still applies, and that the route test cannot see a seam inside `src/`, so the planner judges that; add the fixed dispatch prompt below; add "do not override the model to a smaller one".
-6. Tests under `tests/tools/` (see test_plan.md).
-
-## States
-
-| state | when | would block later |
-|---|---|---|
-| `no_signal` | no signal; printed as "no signal found; seams between domains are not checked" | no |
-| `possible_trigger` | new module only and no record; with a record, the record's state applies | no |
-| `pass_fit` | `FIT`; each `Accepted coupling` id is a comment on #1093 | no |
-| `pass_owner` | `OWNER_DECISION` and an `Owner decision: #1093 <id>` line that resolves | no |
-| `waiting_for_owner` | `OWNER_DECISION` without it | yes |
-| `coupled` | `COUPLED`; passes as `overridden` if the gate ledger has that outcome | yes |
-| `not_reviewable` | `NOT REVIEWABLE` | yes |
-| `no_valid_verdict` | any other word, no line, no reply. Never read as FIT | yes |
-| `missing` | new field row or new mechanism, and no `design_fit.md` | yes |
-| `record_mismatch` | no committed row, or the reply hash differs | yes |
-
-A rerun does not hide an earlier verdict: the check reads the ticket's `design_fit` rows from `gate_verdicts` and prints them as a note ("earlier verdicts for this ticket: COUPLED, FIT"). A plan changed after the review is also a note, not a state: taking findings into the plan is normal. Comment ids are read with `gh api`; if that fails the line says "not checked", never "pass".
+1. `tools/delivery/templates/pr_body.md` and `tools/delivery/pr_render.py`: a "Design fit" section, dropped when no `src/` file changed. It renders the path when the ticket's artifact folder has a `design_fit.md`, else `Design-fit: not triggered, because <reason>` for the author to fill. The unfilled placeholder counts as an empty reason.
+2. `tools/gate_checks/design_fit_check.py`: for a PR that changes `src/`, prints what it finds: line missing; reason empty; path not found; or the line as given. If the line points to a `design_fit.md`, it prints its verdict, its model and the earlier verdicts from the ticket's `gate_verdicts` rows.
+3. `tools/gate_checks/design_fit_trigger.py`: the hint, printed next to the line. Three signals on the merge-base diff: a new `FIELD_RULES` row, a new mechanisms.yaml id, a new module under `src/`. Example: "says not triggered, but adds a new field row". With no signal: "no signal found; seams between domains are not checked". **The hint never decides the result.**
+4. `tools/gate_checks/design_fit_record.py`: run by the planner right after the review, given the agent id. Refuses a run that is not `architecture-reviewer`, not finished, or whose prompt does not name design-fit. Prints the parsed state at once and exits non-zero on `no_valid_verdict` and `not_reviewable`, after writing the record. Writes `design_fit.md`: the full reply, model, agent and session id, sha256 of plan.md, the parsed verdict. Appends one `gate_verdicts` row (gate `design_fit`).
+5. `.github/workflows/pr-body-lint.yml`: a second job, "Design fit, report only", with a full-history checkout; output to the log and step summary. The existing job is not changed, so its pass or fail is not affected.
+6. `docs/guides/delivery_process.md`, "Design-fit review": the line and its two forms; the two commands; the fixed dispatch prompt below; "do not override the model to a smaller one". The written trigger rule, seams included, is unchanged and judged by the planner.
+7. Tests under `tests/tools/` (see test_plan.md).
 
 ## Dispatch prompt
 
@@ -58,54 +46,38 @@ No model is required. The card names none, so a run uses the calling seat's mode
 ## Safety of the job
 
 - The PR body is untrusted. It reaches the script only through an environment variable, as in the existing job; it is never interpolated into a shell line.
-- A ticket id is used in a path only if it matches `TCK-[0-9]{8}-[A-Z0-9-]+` in full. A comment id is digits only.
-- A comment id that resolves proves only that the comment exists. `pass_owner` and `Accepted coupling` print "comment exists, content not checked".
-- No `Closes:` line is `missing`, printed as "no ticket named in the PR body", because the fix differs.
-- If the detector or check crashes, the script prints "check did not run: <error>" and exits 0. It never prints `no_signal`. A failed setup step is covered the same way: the steps are `continue-on-error`, and a last step prints that line when no state was written.
+- A path from the line is opened only if it matches `agent-working/(stored|staging)_artifacts/TCK-[0-9]{8}-[A-Z0-9-]+/design_fit.md` in full. Anything else is reported and not read. A link is printed as "link, not checked" and never fetched.
+- If a script crashes, it prints "check did not run: <error>" and exits 0. It never prints `no signal found`. A failed setup step is covered the same way: the steps are `continue-on-error`, and a last step prints that line when no result was written.
 
-## Before the owner is asked about blocking
+## The weakness
 
-1. A second FIT control: a later real plan, expected verdict written before its first run (also the first blind case).
-2. Repeat runs: C2 and C3, three each on the same text, on Opus and again on Sonnet, expectations first, every run reported.
-3. The rule set judged on PRs it was not fitted to.
-4. The report's counts: how often the module rule fires on changes the lead judges trivial, what it missed, and how many triggered PRs carry a card verdict.
+A wrong reason can be written, and nothing here catches it. The PR's reviewer and the lead's merge check read the line.
 
-## Known difference from what the owner approved
+## Difference from what the owner approved
 
-#1093 7800994277 names "files across more than one domain" as a signal, and this version has none. The lead agreed for report-only only, on 2026-12-25. It is open again before blocking starts, and the implementing PR's body names it. The guide's written rule is unchanged: a seam between domains still triggers the review, judged by the planner.
+#1093 7800994277 asks for a detector and a blocking check, with a design-fit reply carried by a triggered PR. This plan has a declared line, a hint and no blocking, and no signal for "files across more than one domain". The lead takes this to the owner, with the numbers in investigation.md, if blocking is ever proposed. The implementing PR's body names the difference.
 
-Later, not now: a new field read by code in another `src/` folder may work as a seam signal; try it on #1232 and #1310.
+## What is read, and when
 
-## When the result is read
+After 30 merged PRs that change `src/`, the lead reads: how many carry the line, how many hints contradicted it, and how many reviews gave a card verdict. Counted by hand from the PR bodies and job summaries. If nobody uses the output, the job is removed.
 
-After 30 triggered PRs (`possible_trigger` counted apart, not towards the 30), the lead reads the counts. If no planner has recorded a review by then, or nobody uses the output, the job is removed.
+## Only if blocking is proposed
 
-## Switching to blocking
-
-If the owner decides it, one small PR makes the job exit non-zero on the "yes" states, only for PRs created at or after a UTC time written in the workflow, with no branch protection change.
-
-## Notes for the code
-
-- Diff against the merge base, or a PR that merged main in shows main's modules as its own.
-- Reading a #1093 comment may need `issues: read` in the workflow (not tested). Check that the comment belongs to issue 1093: the API returns a comment of any issue.
+- The full state table (`pass_fit`, `pass_owner`, `waiting_for_owner`, `coupled` with its ledger override, `missing`, and which states fail).
+- Checks that a record is genuine: the reply hash against the committed row (`record_mismatch`), and `Accepted coupling` and `Owner decision` comment ids resolving on issue 1093 (this may need `issues: read`, not tested; the API returns a comment of any issue, so check the issue number).
+- `--replay` over merged PRs.
+- The rollout: only PRs created at or after a UTC time written in the workflow; no branch protection change.
+- Before asking the owner: a second FIT control (a later real plan, expected verdict written first); C2 and C3 three runs each on Opus and again on Sonnet, every run reported; the hint judged on PRs it was not fitted to.
+- Later: a new field read by code in another `src/` folder may work as a seam signal; try it on #1232 and #1310.
 
 ## Left out, or split off
 
-- **Split: plan-to-code seam drift (scope 8, AC7)** into `TCK-20261225-DESIGN-FIT-PLAN-TO-CODE-SEAM-DRIFT-REPORT` (P3, report-only). It needs a machine-readable seam list and cross-package import analysis.
-- **Dropped:** a "new dataclass" rule; stored trigger counts; any change to the reviewer card.
-- **Not detected:** a shared mechanism added inside an existing file; a field read from another domain.
+- **Split: plan-to-code seam drift (scope 8, AC7)** into `TCK-20261225-DESIGN-FIT-PLAN-TO-CODE-SEAM-DRIFT-REPORT` (P3, report-only).
+- **Dropped:** the route signal, a "new dataclass" rule, stored counts, any change to the reviewer card.
 
 ## Acceptance criteria
 
-| AC | covered by |
-|---|---|
-| 1 | file 1; fixtures |
-| 2 | file 3; report-only, so "fails" means the state is reported |
-| 3 | `record_mismatch` |
-| 4 | per-PR output and `--replay` |
-| 5 | not met and not claimed: no blocking |
-| 6 | files 4 and 6 |
-| 7 | moved to the split ticket |
+The ticket's AC 1, 4 and 6 are covered (files 2, 3, 5, 7). AC 2, 3 and 5 moved to "Only if blocking is proposed". AC 7 moved to the split ticket.
 
 ## Durable state, lifecycle and clocks
 

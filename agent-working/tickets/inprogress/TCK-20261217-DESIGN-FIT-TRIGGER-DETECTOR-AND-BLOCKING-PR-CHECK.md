@@ -12,7 +12,7 @@ tags: [process-improvement]
 # TCK-20261217-DESIGN-FIT-TRIGGER-DETECTOR-AND-BLOCKING-PR-CHECK
 
 ## Title
-A PR that adds a durable record, a mechanism or a cross-domain seam must carry a real design-fit reply, checked in CI without an LLM
+Every src PR declares its design-fit status, with a report-only CI hint and no LLM
 
 ## Status
 INPROGRESS
@@ -41,22 +41,16 @@ Owner decision #1093 7800994277 (2026-12-17) sets up a design-review harness in 
 Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT and stays outside M1's critical path. Filed by agent-working-planner-u24 on lead-planner-u24's finding. Review chain: agent-working-planner-u24, then agent-working-designer (via #634, lead to lead), then lead-planner-u24's R-check.
 
 ## Scope
-1. **Deterministic trigger detector** on a PR's diff (merge base to head), only for PRs that change `src/` (E1, #634 7801467034; lead ruling per owner 7799831239). It prints which rule fired and on which path or line.
-   - triggered: a new row in `src/engine/checkpoint_fields.py` `FIELD_RULES` ("durable" means having such a row), or a new `registries/mechanisms.yaml` entry;
-   - possible trigger (the planner judges): a new module under `src/` and neither of the above.
-   - The route seam test (D3) was dropped on 2026-12-25 after the design check: of 970 files under `src/`, 960 route to rpg alone and the 10 in `src/perf` to rpg and perf, so it says nothing about a seam. The guide says the planner judges seams inside `src/`.
-2. **Blocking CI check.** A triggered PR must carry a recorded design-fit reply in its ticket's staging or stored artifacts (proposed: `design_fit.md`) holding the 150-word reply and its `Verdict:` line.
-   - Fail: missing, `NOT REVIEWABLE`, or `COUPLED` without a gate_ledger override (`tools/agent-monitoring/gate_ledger.py`).
-   - Pass: `FIT` (with any `Accepted coupling` id resolved, scope 7), or `OWNER_DECISION` citing the owner's #1093 comment id.
-   - The check runs no LLM, so it costs zero tokens in CI.
-3. **The reply must come from a real review run.** CLAUDE.md's hard rule against editing an artifact just to make a gate pass applies to this gate too: a hand-written `design_fit.md` with no real run behind it is that failure.
-   - `design_fit.md` records the reviewer run id (agent run or session id plus the run record), and the check verifies the run exists in the monitoring data.
-   - The plan states what "exists" means and what it cannot prove.
-4. **Trigger counts.** The detector writes or prints per-PR trigger counts (which rule fired), so the lead's frequency review around 2026-12-31 (#634 7800825122, L1) can use them.
-5. **Rollout and M1 safety.** The plan proposes how this goes blocking without turning open M1 PRs red. For example: it starts report-only for N days, and it applies only to tickets dated after it lands, or to PRs opened after. Making it blocking is the owner's decision (7800994277). The plan names the exact date or commit when the block starts.
+Narrowed 2026-12-25 (planner and lead): the first PR is report-only, and the author declares the trigger. Items marked **moved** wait until blocking is proposed; this ticket does not claim them.
+
+1. **A declared line** in the body of every PR that changes `src/`: `Design-fit: <path of design_fit.md or link to the reply>` or `Design-fit: not triggered, because <reason>`. The template and `pr_render.py` ask for it; a report-only job says when it is missing, the reason is empty or the path does not exist.
+2. **A hint** next to the line, from the merge-base diff: a new `FIELD_RULES` row, a new mechanisms.yaml entry, a new module under `src/`. It never decides the result.
+3. **A recorder** writes `design_fit.md` from a real reviewer run, and the guide gets a fixed dispatch prompt. **Moved:** the check that a record is genuine.
+4. **Counts:** read by the lead after 30 `src/` PRs from the bodies and job summaries. **Moved:** `--replay`.
+5. **Moved:** the blocking check, its states and its rollout.
 
 6. **Reviewer controls before any blocking** (lead ruling, 2026-12-17, after the DESIGN-FIT eval: both pre-hold arms COUPLED, and the rework control COUPLED, not FIT). A reviewer that has never returned FIT may always answer COUPLED, and T1 would then block everything. The plan pre-registers at least 2 FIT controls, from done tickets that added a clearly neutral durable record or mechanism, plus 1 more COUPLED case if one exists. Each expectation is written before its run. T1 stays report-only until the reviewer returns FIT on them. The lead's 12-31 count of live replies adds evidence but is not a control. DESIGN-FIT merged with its AC3 unmet (owner #1093 7806357614): its only FIT control returned COUPLED, and no run has read the live principles page yet. These controls are the first runs on the live page, and they carry that gap.
-7. **Accepted coupling.** A reply that returns FIT with "Accepted coupling: <id>" (DESIGN-FIT's rule after the lead's ruling) passes only if `<id>` resolves to a comment on #1093 (read-only `gh api`).
+7. **Moved:** resolving accepted-coupling ids.
 8. **Plan-to-code seam drift:** moved to `TCK-20261225-DESIGN-FIT-PLAN-TO-CODE-SEAM-DRIFT-REPORT` (planner ruling, 2026-12-25).
 
 ## Out of Scope
@@ -68,11 +62,11 @@ Routing: the owner gives T1 to agent-working-designer. It comes after DESIGN-FIT
 - Branch protection or ruleset changes (owner).
 
 ## Acceptance Criteria
-1. The detector fires on each of the three signals (field row and mechanism as triggered, new module alone as possible trigger) and stays quiet on a bug fix, a tuning value, docs, tests and tooling. Fixture diffs cover each case, including the #1154 S3 diff as a positive case.
-2. The CI check fails for missing, NOT REVIEWABLE and un-overridden COUPLED replies, and passes FIT and owner-cited OWNER_DECISION. Each has a test.
-3. A `design_fit.md` with no matching run record fails, with a test.
-4. Trigger counts are reported per PR.
-5. Blocking starts only after the scope 6 controls return FIT, recorded in a stored artifact. No open M1 PR turns red because of this change. The rollout in scope 5 is applied and stated in the PR body.
+1. A `src/` PR with a missing line, an empty reason or a path that does not exist is reported; each has a test. The hint fires on each of its three signals, stays quiet on a bug fix, a tuning value, docs, tests and tooling, and never changes the result.
+2. **Moved** (only if blocking is proposed): the pass and fail states.
+3. **Moved:** a `design_fit.md` with no matching run record fails.
+4. The job prints, per PR, the line and the signals.
+5. **Moved:** blocking and its rollout. The job exits 0, so no open PR turns red.
 6. tests/tools passes on GitHub CI, and the new job runs in CI with zero LLM calls.
 7. Moved with scope 8 to `TCK-20261225-DESIGN-FIT-PLAN-TO-CODE-SEAM-DRIFT-REPORT`.
 

@@ -10,34 +10,29 @@ tags: [process-improvement]
 
 # Test plan
 
-All under `tests/tools/`, on temporary git repositories and hand-built transcripts. No network, no model; `gh` is stubbed. Local runs go through the host queue.
+All under `tests/tools/`, on temporary git repositories and hand-built transcripts. No network, no model. Local runs go through the host queue.
 
-**Detector**
-- One fixture each: new `FIELD_RULES` row and new mechanisms id give triggered; a new module alone gives possible trigger.
-- A fixture shaped like #1154 S3 (field row and new module) fires.
-- `no_signal`, printed as "no signal found; seams between domains are not checked": edit inside a module; tuning value in data; edited (not new) field row or mechanisms entry; new `__init__.py`; docs, tests, tools only; `src/` edit plus a new test file.
+**The line**
+- Both canonical forms; rpg-planner's two hand-written forms; a link prints "link, not checked".
+- Missing line; empty reason; unfilled `<reason>`; path that does not exist; path with `../` or outside the artifact folders is not opened.
+- A PR with no `src/` change needs no line.
+- A `design_fit.md` path: verdict, model and earlier verdicts (`COUPLED`, then `FIT`) are printed.
+
+**Renderer**
+- The section appears only when `src/` changed; it renders the path when `design_fit.md` exists, else the placeholder. The existing pr_render and pr_body_lint tests still pass.
+
+**The hint**
+- One fixture each for field row, mechanism id and new module; quiet on an edit inside a module, a data value, an edited (not new) row, `__init__.py`, docs, tests and tools.
+- "no signal found; seams between domains are not checked" when none fires.
 - A branch that merged main in: main's new modules are not counted.
-- `--replay` prints the record state per PR; an unreadable body is "not checked".
+- A "not triggered" line with a new field row prints the contradiction; the result is otherwise the same.
 
 **Recorder**
 - Writes the reply byte for byte, model, ids, plan sha256, and one row.
-- Prints the parsed state; exits non-zero on `no_valid_verdict` and `not_reviewable` with the record still written.
-- Refuses: other agent type; unfinished run; prompt without design-fit; empty reply.
-- A reply delivered by hand-back and one delivered as final text are both read.
+- Exits non-zero on `no_valid_verdict` and `not_reviewable` with the record still written. `CHANGES`, `FIT_WITH_CHANGES` and `FIT with notes` are not FIT.
+- Refuses: other agent type; unfinished run; prompt without design-fit; empty reply. Hand-back and final-text replies are both read.
 
-**Check**
-- One test per state in the plan's table; module-only with a record takes the record's state.
-- Two rows for a ticket (`COUPLED`, then `FIT`): the earlier verdicts are printed.
-- A comment of another issue does not resolve.
-- `CHANGES`, `FIT_WITH_CHANGES`, `FIT with notes` give `no_valid_verdict`; `NOT REVIEWABLE: no seam list` gives `not_reviewable`.
-- A hand-written file with no row, and an edited reply, give `record_mismatch`.
-- `gh` failing gives "not checked".
-- Two `Closes:` tickets with one record: found. No `Closes:` line: `missing` with "no ticket named in the PR body", exit 0.
-- A `Closes:` line holding `../` or a path: ignored, no file outside the artifact folders is read. A non-digit comment id is refused.
-- `pass_owner` and an accepted coupling print "comment exists, content not checked".
-- The detector raising: "check did not run", exit 0, and no `no_signal`.
-- Exit code is 0 in every state.
+**The job**
+- Exit code 0 in every case; a raising script prints "check did not run" and never "no signal found".
 
-**Not tested:** that a transcript was real; that the reviewer read the recorded plan. Both are named gaps.
-
-The eight-case replay is recorded evidence in investigation.md, not a CI test (it needs repository history).
+**Not tested:** that a written reason is true; that a transcript was real.
