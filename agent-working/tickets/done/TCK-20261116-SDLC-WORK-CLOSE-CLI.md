@@ -21,7 +21,7 @@ DONE
 SUPERSEDED
 
 ## Disposition Rationale
-Done another way: TCK-20261220-CLOSE-TICKET-ONE-COMMAND (#1236, c43df02e0) added one command that records a hand close, runs the checks and prints one verdict.
+Done another way: TCK-20261220-CLOSE-TICKET-ONE-COMMAND (#1236, c43df02e0) added one command that records a hand close, runs the checks and prints one verdict. Moving the ticket and setting its status, which this ticket also asked for, stay manual steps.
 
 The owner approved the close in the to-do review (#1093 8067514804, 2026-12-25):
 ```

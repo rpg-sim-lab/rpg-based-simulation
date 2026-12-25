@@ -151,10 +151,10 @@ duplicate, and so on). Record that with two body sections instead of fabricating
 artifacts: `## Disposition`, holding only one of `STALE-PREMISE`, `NO-MECHANISM`, `DUPLICATE`,
 `SUPERSEDED`, `WONT-DO`, `DECISION-RECORDED`, and `## Disposition Rationale`, prose that cites at least one piece of
 evidence (a commit SHA, a `file:line` reference, or a fenced block of pasted run output). With both
-present and valid, and no `src/` change attributed to the ticket (its own commits or anything
-uncommitted), `done_checker_static.py`'s `migration_complete` passes without
+present and valid, and no code, test or data change (`src/`, `tools/`, `tests/`, `frontend/`, `data/`,
+`config/`, `.github/`) attributed to the ticket (its own commits or anything uncommitted), `done_checker_static.py`'s `migration_complete` passes without
 `plan.md`/`investigation.md`/`test_plan.md`; a missing value, missing or empty rationale, an
-uncited rationale, or an attributed `src/` change warns on it and names which. Absent `## Disposition`
+uncited rationale, or such a change warns on it and names which. Absent `## Disposition`
 means a normal implementation closure. `grep -A1 '^## Disposition$' agent-working/tickets/done/*.md` lists every
 disposition closure.
 

@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "459b8f929b24ecd540a14f4de79b93d9c07acae0",
+  "close_ts": "2026-12-25T14:10:42Z",
+  "closure_id": "TCK-20261225-A-NO-BUILD-CLOSE-THAT-CHANGED-TOOLS-PASSES-BOTH-CLOSE-CHECKS#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261225-A-NO-BUILD-CLOSE-THAT-CHANGED-TOOLS-PASSES-BOTH-CLOSE-CHECKS",
+    "claude-TCK-20261225-A-NO-BUILD-CLOSE-THAT-CHANGED-TOOLS-PASSES-BOTH-CLOSE-CHECKS-1798207840634"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "467ba66d-decc-45dc-a919-ab113dc0b24c": "agent-working-planner"
+  },
+  "session_ids": [
+    "467ba66d-decc-45dc-a919-ab113dc0b24c"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261225-A-NO-BUILD-CLOSE-THAT-CHANGED-TOOLS-PASSES-BOTH-CLOSE-CHECKS",
+  "tier": "hotfix",
+  "writer": "hand"
+}
