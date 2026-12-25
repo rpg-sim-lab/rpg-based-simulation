@@ -47,6 +47,20 @@ change nothing else. File no new balance ticket for them.
 - Tick time is wall time minus the metric module's own time, divided by ticks. It includes compile and imports, and runner speed varies.
 - Repeated moves do not look at kiting or guarding. Pursuit, intercept and bracketing are measured to the target body, other moves to their target position.
 
+## New game logic
+
+So that a merged change with no effect does not look like one that works, the report counts per world, summed over its seeds, beside the reference
+batch. None of these raises an alarm.
+
+| Count | Read from | What a 0 means |
+|---|---|---|
+| level-ups | the recorder's `level_up` count, taken before any event is dropped | no body gained a level |
+| inheritances, accepted and rejected | the run ledger's transfer tally, kind INHERIT | no estate moved: no body with an heir died holding coin or goods |
+| acts after death: blows, meals, loot, moves | blows and moves from the replay, meals and loot from the cause record | expected; no body did anything in a tick after the one it died in |
+
+Acts in the tick of death itself are never counted: no record holds the order inside a tick. `not measured` means the data was missing or not
+whole (the reason is listed under the table) and is never a 0.
+
 ## Merged changes and watch lines
 
 The report lists every merge since the reference batch that touches `src/`, `data/` or `config/`. A PR body may hold lines such as these (one per
@@ -77,6 +91,77 @@ does not settle is carried for 7 batches, then listed once as "never seen" and d
 
 `wilderness_survival` (animals only, no people) is the spare. A world whose cell does not fit the 3,000 s limit is replaced by it, after asking
 rpg-planner. `hero_guild_routing` (16 people, 31 bodies) has not been measured in the batch yet.
+
+## The daily report
+
+A scheduled run of main and an early batch post one plain comment on issue #1355. It never changes the batch's result, and it is apart from the
+technical report above, which keeps its own rules. A second attempt of a run changes its comment. It starts with an "In short" line written by a
+fixed rule from the numbers, then five sections. A number that cannot be computed shows "–", never 0.
+
+| Section | What it shows |
+|---|---|
+| 1. What changed | one table of the items (at most five), the owner's answer or the reply words, what moved too little to be an item (⚪), "still so" lines, hidden and watched items; each item in full is folded under it |
+| 2. World stability score | the total, last → now, the Life and Land and towns parts, one row per world, and how the score works |
+| 3. World at a glance (folded) | who survives, deaths by day, who killed whom, meals and who never ate, how two runs of one world differ |
+| 4. History | one row per batch: total, Life, Land and towns, starved, hazard and combat deaths |
+| 5. Can you trust this run? | hard checks, runs completed, the duration, both runs and the merges between them, what could not be read, days without a report |
+
+### The stability score
+
+100 means the world lost nothing it cannot get back. Weights, colour limits, the kind groups and the thresholds of the "In short" line are in
+`tools/test_architecture/nightly_batch/daily_report_score.yaml`.
+
+- **Life**, per world with its runs added together, each part 0 to 100 and never over 100: creatures left, newcomers (bodies that appear after tick
+  1) per 100 deaths, kinds left and townspeople left, each against the start. A world with no townspeople leaves that part out; a world with no
+  death has 100 for replacement.
+- **Land and towns** reads the `land_towns` block of each cell: `resources`, `livable_land`, `working_buildings` (0 to 100), or `not_read`. Without it
+  the half shows "–" and the score is Life only.
+- A world's score is the average of its halves. The total is the average of the worlds both days have, each read over the runs both have. The part
+  rows count all those runs together, so their average can differ a little from the total.
+- One or two worlds without a land record are left out of both days' total and named. With more than two (`land_worlds_left_out`) the day's total is
+  Life only. When only one of the two days has the half in its total, the report says that the score jumped for that reason and shows the Life half.
+- A world where a run has no whole cause record is left out of both days' total and named.
+- "Last" reads the earlier batch's cause records from that run's `nightly-batch-records-*` artifacts (kept 14 days). If they are gone, "last"
+  shows "–" for every number that comes from them; numbers from its summary stay.
+- History rows are carried in each report's folded key numbers, so they outlive the artifacts. The rows of 12-24 and 12-25 are in
+  `nightly_batch/daily_report_history.json`.
+
+### The items
+
+**What becomes an item:** a failed hard check; a town that ends empty in every seed (shown in full once, then one "still so" line); a count that
+moved by 25% and by 8 or more against the last good batch, over the runs both have (the earlier batch need not
+hold the same worlds, unlike the technical report's reference), and outside the range of the earlier batches when there are
+five of them; a watch line of a merged PR that was seen. A gain is an item too. Both numbers in the rule are a first guess. A count that moved
+only because a merge changed how it is counted is named, not listed (`daily_report_counting_changes.json`: merge sha, counts, one sentence).
+"May be related" is a match of words in a merge title, never a cause. "Possible in principle" means the world holds a way to eat that the body
+could have used had it known every place; it does not mean the body could reach it. Food records are written when a body begins to starve, not
+when it dies. The folded block stores every death cause the batch or its reference has; a cause an old report did not store does not count
+toward the five earlier batches.
+
+**How to answer** (owner only): a new comment that holds only the item's number and one word, for example `2 fine`, or one such pair on each line.
+Letter case does not matter.
+
+| Word | Effect |
+|---|---|
+| `investigate` | listed as "asked to investigate" until a ticket is given for it |
+| `watch` | stays listed |
+| `fine` | hidden until it is clearly worse than at the reply (by 8 and by 25%: more deaths, or fewer townspeople left); an item without a number stays hidden; a hard check is never hidden |
+
+Seats never answer an item: they post from the same account. Every comment a seat or a script writes starts with its marker line, so it is not
+read as an answer. A seat that filed the ticket (through rpg-planner) writes a comment with `ticket <item id> <TCK-id>`; the id is in the folded
+block of the report.
+
+**Explanations** are a seat's addition; the report is complete without them and says "not explained yet". Write the why, the related merges
+and your confidence to a file and run `python -m tools.test_architecture.daily_report_post explain --repo <owner/repo> --issue 1355 --run-id <run>
+--item <n> --text-file <file>` (`--out <file>` shows the result and changes nothing; `--batch <dir>` of downloaded artifacts allows numbers from
+the summary and the cause records). It refuses a number that is not in the data of that batch. That catches typing errors only: with `--batch` nearly every number occurs
+somewhere, so the check is no proof that the explanation is right.
+
+A report is dated the day its run was due (scheduled) or asked for (dispatched), also when the run ends after midnight.
+
+**No comment appeared:** open the run. A run that failed, was skipped, or finished without a report posts a comment that says which. If the posting job itself failed, the text
+is in the run summary and in the artifact `nightly-batch-daily-report` (kept 30 days); run that job again. The next report names the days that
+have none.
 
 ## Dispatches
 

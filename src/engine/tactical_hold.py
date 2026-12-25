@@ -83,7 +83,7 @@ def held_swing_update(
 
 
 def stalemate_break_update(entity: "EntityState", strat_up: Any, wander_to: Tuple[float, float], purpose: TargetPurpose, gated: bool) -> EntityUpdate:
-    """The STALEMATE_BREAK wander to an already-chosen, region-contained point. ``purpose`` is the caller's bound name; ``gated`` is True when ``wander_to`` came through the gate, False for the own-tile hold."""
+    """The STALEMATE_BREAK wander to an already-chosen point. ``purpose`` is the caller's bound name; ``gated`` is True when ``wander_to`` came through the gate, False for the own-tile hold."""
     return EntityUpdate(
         entity_id=entity.id,
         strategic=strat_up,

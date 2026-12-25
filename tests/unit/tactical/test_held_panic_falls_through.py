@@ -7,11 +7,15 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+import pytest
+
 from src.engine.service_prices import EAT_PRICE_GOLD
 from src.core.movement_modes import MovementMode
 from src.core.strategic import ObjectiveKind, ObjectiveState, ObjectiveStatus, ProjectState, ProjectStatus
 from src.engine.candidate_selector import CARRY_ON_DECIDED
+from src.core.state import RegionState
 from src.engine.tactical import TacticalDecisionSystem
+from src.engine.tactical_destinations import containing_region
 from tests.helpers.scenario import compile_world
 
 MERCHANT, HUNTER = 37, 45
@@ -45,16 +49,35 @@ def _reason(update):
     return (update.task.payload_set or {}).get("reason") if update.task else None
 
 
-def test_a_wounded_subject_in_unclaimed_space_beside_an_inn_eats_instead_of_holding_a_panic():
+def _no_way_out(state):
+    """Every tile a flight could pick is blocked (the full step, the half step and the open tiles searched around them), so the subject has no flight point."""
+    walls = {(x, y) for x in range(36, 47) for y in range(33, 46)}
+    object.__setattr__(state, "blocked_tiles", set(state.blocked_tiles) | walls)
+    return state
+
+
+def test_a_wounded_subject_with_nowhere_to_flee_beside_an_inn_eats_instead_of_holding_a_panic():
     state, merchant = _scene((41.0, 31.0), (41.0, 30.0), hp=10)  # (41,31) is in no region, merchant 37 has no home region
-    update = _decide(state, merchant)
+    update = _decide(_no_way_out(state), merchant)
     assert _action(update) == "EAT" and update.task.payload_set["target_id"] == 20003
+
+
+@pytest.mark.parametrize("in_region", [False, True], ids=["in_no_region", "in_a_region"])
+def test_a_wounded_subject_with_a_way_out_flees_before_it_eats(in_region):
+    """TCK-20261225-A-BODY-BETWEEN-REGIONS-HAS-NOWHERE-TO-FLEE: between regions the answer is the same as inside one."""
+    state, merchant = _scene((41.0, 31.0), (41.0, 30.0), hp=10)
+    if in_region:
+        around = RegionState(id="around", name="Around", bounds=(30, 20, 55, 50))
+        object.__setattr__(state, "regions", {**state.regions, around.id: around})
+    assert (containing_region(state, merchant.navigation.position) is not None) is in_region
+    update = _decide(state, merchant)
+    assert _action(update) != "EAT" and update.navigation.target_set[1] > merchant.navigation.position[1]  # away from the hunter north of it
 
 
 def test_a_broke_wounded_subject_in_unclaimed_space_beside_an_inn_does_not_eat_under_atomic():
     """[TAG A, new ATOMIC gold-0 case for class 4] decision 73: the same scene as the funded test above, but the purse is empty: the inn is no way to eat, so the tick does NOT dispatch an EAT at the inn."""
     state, merchant = _scene((41.0, 31.0), (41.0, 30.0), hp=10, gold=0)
-    update = _decide(state, merchant)
+    update = _decide(_no_way_out(state), merchant)
     assert _action(update) != "EAT" and _reason(update) not in ("FLEE_THREAT", "KEEP_DISTANCE")  # an idle hunter is neither fled nor kept away from
     assert not [t for t in update.resource_transfers if t.source_kind == "TOWN_SERVICE"]  # no service transfer
     assert update.biological is None or update.biological.hunger_delta >= 0  # the D73 property stated directly: no hunger relief without the payment

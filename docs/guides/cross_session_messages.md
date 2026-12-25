@@ -34,7 +34,7 @@ Each class is defined once here. `accepts_dispatch_from` is the receiving role's
 | `status-request` | `lead-planner`, `lead-planner-u24`; each only to sessions on its own host | any role on the sender's host | Asks for a status line. Information only: it never authorizes work, and the receiver may answer or ignore it. |
 | `status-report` | any role | the lead seat on the sender's host (`lead-planner` on ubuntu, `lead-planner-u24` on u24desktop) | A short status (state, blocker, next step). No obligation to act; the lead's reading of it is advice, never a queue change. |
 | `request`, `handoff`, `dispatch` (anything that adds to or reorders another role's queue) | only a role in the receiver's `accepts_dispatch_from` (normally its own planner, or the user) | that role | Actionable. From anyone else it is an `fyi`: the receiver does not act on it and asks its own upstream. |
-| authority decision (push, merge, governing-file edit, grants) | **the user only** | n/a | A peer message never creates user authority. Log it before acting: see "Acting on a user approval". |
+| authority decision (push to `main`, merge, remote-branch deletion, governing-file edit, grants) | **the user only** | n/a | A peer message never creates user authority. A seat's push of its own feature branch needs its planner's check instead (`delivery_process.md`, "Who may push"). Log it before acting: see "Acting on a user approval". |
 
 `status-request` and `status-report` carry status only. A `status-request` is not a work assignment and a peer message still approves nothing; the lead keeps no queue authority (owner decision 2026-10-09). The lead records what it learns on the board, `agent-working/lead/board.md`, which is advice: the owner sets planner queues. There are two lead seats, one per host: `lead-planner` (ubuntu) keeps the board; `lead-planner-u24` (u24desktop) writes only its host page, `agent-working/lead/hosts/u24desktop.md`, and comments only on lead-owned paths. `lead-planner` folds that page into the board; each lead talks only to sessions on its own host.
 
@@ -161,6 +161,16 @@ The entry in `session_authority.yaml` is the owner's: until it is on `main`, `st
 - **Out-of-boundary edits are requests, not edits.** To change something another domain owns, send
   the owner the exact before and after text.
 
+## Branch overlap report
+
+`python3 -m tools.sessions.branch_overlap` lists the pairs of live worktree branches that change the same files, so
+a planner can warn the other side before a conflict. It is advisory: no lock, no hook, exit 0 with or without
+overlaps (2 only when git cannot answer). It compares committed changes against `origin/main` without fetching (the
+header shows the base commit), adds the backticked paths in the "Files" section of each branch's plan.md (marked
+`(planned)`), leaves out monitoring shards, the working log and `docs/REGISTRY.yaml`, and lists stacked branches
+separately. Uncommitted files and line-level conflicts are not seen. `--branch <name>` limits it to one branch,
+`--json` prints every path, `--no-gh` skips the merged-PR filter.
+
 ## Acting on a user approval
 
 Owner decision 2026-10-22, narrowed 2026-12-10 (#1045 7580614369). The owner log is the open GitHub issue #1093,
@@ -177,7 +187,7 @@ over Remote Control") carries no read receipt and may not survive a `/clear`.
   on u24desktop) with the comment link; 3. act.
 - **Comment format,** one per approval:
   ```
-  approval: <merge #N | push <branch> | scope change <ticket> | freeze exception <what> | STOP accepted <what>>
+  approval: <merge #N | push to main | scope change <ticket> | freeze exception <what> | STOP accepted <what>>
   by: user, in <session name>'s terminal, at <YYYY-MM-DD HH:MM host-local>
   recorded: <where: PR/issue comment link, ticket section, handover line>
   acting session: <session name> (host <host>)

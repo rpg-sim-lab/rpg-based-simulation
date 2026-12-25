@@ -1,0 +1,22 @@
+{
+  "approval_refs_cited": [],
+  "base_sha": "859499e69d25d79337616c54bf373c2e9cc1d08f",
+  "close_ts": "2026-12-25T05:22:46Z",
+  "closure_id": "TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH#c1",
+  "gate_verdicts": [],
+  "run_ids": [
+    "TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH",
+    "claude-TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH-1798176161611"
+  ],
+  "schema": 1,
+  "seat_roles": {
+    "99d961a5-debb-4624-a912-6afe849e7d58": "rpg-implementer-ubuntu-2"
+  },
+  "session_ids": [
+    "99d961a5-debb-4624-a912-6afe849e7d58"
+  ],
+  "supersedes": null,
+  "ticket_id": "TCK-20261224-A-BODY-THAT-STARVES-LEAVES-ITS-HEIR-NOTHING-AND-GOODS-LEFT-AFTER-OLD-AGE-ARE-OUT-OF-REACH",
+  "tier": "standard",
+  "writer": "hand"
+}

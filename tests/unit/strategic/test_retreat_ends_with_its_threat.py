@@ -60,7 +60,7 @@ def _entity(eid, faction, pos, hp=100):
 
 
 def _state(*entities, tick=TICK):
-    return AuthoritativeState(tick=tick, seed=42, world_time=tick, entities={e.id: e for e in entities}, regions=_OPEN_GROUND)
+    return AuthoritativeState(tick=tick, seed=42, world_time=tick, entities={e.id: e for e in entities}, regions=_OPEN_GROUND, town_center=(0.0, 0.0))
 
 
 def _struck(body, tick=TICK):

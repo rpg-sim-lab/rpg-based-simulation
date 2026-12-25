@@ -201,12 +201,12 @@ class LeashService:
 
     @staticmethod
     def way_in_range(entity: EntityState, target_pos: Optional[Tuple[float, float]]) -> bool:
-        """True when a way to meet a need at ``target_pos`` is inside the entity's range.
+        """True when ``target_pos`` is inside the entity's range: the test for ways to meet a need, and for flight and wander points.
 
         A range-bound subject (``leash_radius`` above 0, a leashed animal or monster) judges its ways to eat and to sleep inside its
         range, the Manhattan distance of ``home_position``; one with no way inside it has no open step and stays honestly hungry
         (SURV-06), it is not a wanderer. A subject with no range-bound home (people: a leash or post is a duty) has every way in
-        range. The one test the hunger and sleep goals and the opening steps share (owner decision D57; the designer's range rule)."""
+        range. The one test the hunger and sleep goals, the opening steps and tactical destinations share (owner decision D57; the designer's range rule)."""
         nav = entity.navigation
         if nav.leash_radius <= 0 or nav.home_position is None or target_pos is None:
             return True
@@ -335,9 +335,10 @@ class SkillScalingService:
         category: str,
         attributes,
         base_atk: int = 10
-    ) -> int:
+    ) -> float:
         """
-        Physical: base_atk + strength * 0.8 * power
+        The skill's attack before armour; ``CombatResolutionSystem.calculate_damage`` applies the defence.
+        Physical: base_atk * power, unrounded (base_atk already holds strength, so it is not added again)
         Magical:  base_atk + intelligence * 0.9 * power
         Elemental: base_atk + (spirit * 0.5 + intelligence * 0.4) * power
         Hybrid:   base_atk + (strength * 0.4 + intelligence * 0.4) * power
@@ -347,8 +348,8 @@ class SkillScalingService:
         # VERIFIED v2: magical_skill_scaling
         # VERIFIED v2: elemental_skill_scaling
         if category == "PHYSICAL":
-            raw = base_atk + attributes.strength * 0.8 * skill_power
-        elif category == "MAGICAL":
+            return base_atk * skill_power
+        if category == "MAGICAL":
             raw = base_atk + attributes.intelligence * 0.9 * skill_power
         elif category == "ELEMENTAL":
             raw = base_atk + (attributes.spirit * 0.5 + attributes.intelligence * 0.4) * skill_power

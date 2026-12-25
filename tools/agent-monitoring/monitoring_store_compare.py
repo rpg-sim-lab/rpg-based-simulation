@@ -230,15 +230,14 @@ def retro_text(data_dir: Path, week: str, out_dir: Path) -> str:
     """The week's retro report with the moved kinds read from `data_dir`; runs and events stay this checkout's."""
     import generate_retro as retro  # noqa: PLC0415 - heavy, only with --week
 
-    saved = retro.DEFAULT_TOOLS_FILE, retro.RETRO_DIR, retro.DEFAULT_DB_PATH, sys.argv
-    # its own index file too: the shared one is rebuilt when a source is newer, and must not get one side's rows
-    retro.DEFAULT_TOOLS_FILE, retro.RETRO_DIR, retro.DEFAULT_DB_PATH = data_dir, out_dir, out_dir / "index.db"
+    saved = retro.DEFAULT_TOOLS_FILE, retro.RETRO_DIR, sys.argv
+    retro.DEFAULT_TOOLS_FILE, retro.RETRO_DIR = data_dir, out_dir
     sys.argv = ["generate_retro.py", "--week", week]
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             retro.main()
     finally:
-        retro.DEFAULT_TOOLS_FILE, retro.RETRO_DIR, retro.DEFAULT_DB_PATH, sys.argv = saved
+        retro.DEFAULT_TOOLS_FILE, retro.RETRO_DIR, sys.argv = saved
     report = (out_dir / f"RETRO-{week}.md").read_text(encoding="utf-8")
     report = report.replace(str(data_dir), "<data>").replace(str(out_dir), "<out>")
     return "\n".join(line for line in report.splitlines() if not line.startswith(("Generated", "_Generated")))

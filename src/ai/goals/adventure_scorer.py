@@ -2,6 +2,7 @@ from __future__ import annotations
 from typing import Dict, Optional, Tuple
 
 from src.ai.goals.base import GoalScorer, GoalScore
+from src.ai.goals.present_threat import present_threat_to
 from src.content.occupation_roles import is_adventuring, role_of
 from src.core.state import EntityState, AuthoritativeState
 from src.core.strategic import GoalKind
@@ -66,6 +67,16 @@ def _supports_adventure_routing(entity: EntityState, cache: Dict[str, bool]) -> 
         profile_def = get_cognition_profile_definition(profile_id)
         cache[profile_id] = bool(profile_def and profile_def.supports_adventure_routing)
     return cache[profile_id]
+
+
+def _no_route(family: RouteFamily, raw_score: float) -> GoalScore:
+    """The zero-utility adventure candidate: it never clears the winner floor."""
+    return GoalScore(
+        kind=GoalKind.ADVENTURE_ROUTE,
+        utility=0.0,
+        target_id=None,
+        metadata={"route_family": family, "raw_score": raw_score},
+    )
 
 
 class AdventureGoalScorer(GoalScorer):
@@ -163,15 +174,7 @@ class AdventureGoalScorer(GoalScorer):
         selected = result.selected
         if selected is None or selected.family == RouteFamily.DEFER_WITH_REASON:
             # AC5: ineligible/DEFER_WITH_REASON never clear the 20.0 tier-5 floor.
-            return GoalScore(
-                kind=GoalKind.ADVENTURE_ROUTE,
-                utility=0.0,
-                target_id=None,
-                metadata={
-                    "route_family": RouteFamily.DEFER_WITH_REASON,
-                    "raw_score": selected.score if selected else 0.0,
-                },
-            )
+            return _no_route(RouteFamily.DEFER_WITH_REASON, selected.score if selected else 0.0)
 
         raw_score = selected.score
         family = selected.family
@@ -221,6 +224,9 @@ class AdventureGoalScorer(GoalScorer):
         else:
             target_id = f"adventure:{family.value}"
             target_pos = AdventureGoalScorer._resolve_placeholder_target_pos(family, entity, state)
+            if target_pos is None and family in (RouteFamily.RECOVER, RouteFamily.ASK_INFORMATION):
+                # No usable place (no inn beside a threat; no town): a target with no position would win and then stall.
+                return _no_route(family, raw_score)
 
         utility = min(
             _GOAL_UTILITY_SCORE_MAX,
@@ -251,12 +257,13 @@ class AdventureGoalScorer(GoalScorer):
         from src.domains.adventure.schema import RouteFamily as _RF
 
         if family == _RF.RECOVER:
-            # Nearest inn at any distance, else town_center. This no longer matches the recover
-            # goal, which takes an inn only within bed reach and otherwise rests where it stands
-            # (divergence 2.268, its Limits).
+            # Nearest inn at any distance (the recover goal takes one only within bed reach, divergence 2.268, its
+            # Limits). With no inn the body rests on its own tile, and, like the recover goal, not beside a threat.
             from src.engine.spatial_query import SpatialQueryService
             best_bldg = SpatialQueryService.nearest_building(state, entity.navigation.position, "inn")
-            return best_bldg.position if best_bldg else state.town_center
+            if best_bldg:
+                return best_bldg.position
+            return None if present_threat_to(entity, state) else entity.navigation.position
 
         if family == _RF.ASK_INFORMATION:
             # Same source as TownScorer's target_pos (scorers.py:98): information-gathering is a

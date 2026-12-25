@@ -7,10 +7,11 @@ from dataclasses import dataclass, fields, replace
 from src.core.conservation import PayeeMissingCounts, ResourceTransactionResolver
 from src.core.enums import ReasonCode
 from src.core.resource_regrowth import REGROW_MODE
-from src.core.state import IntentResult, ItemStack
-from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate
+from src.core.state import CorpseState, IntentResult, ItemStack
+from src.core.updates import EntityUpdate, StateUpdate, InventoryUpdate, RejectionEvent, ResourceTransferIntent, ChestUpdate, InteractionUpdate, XpCredit
 from src.core.inventory import InventoryService
 from src.core.treasury import apply_transfer
+from src.engine.carcass import RAW_MEAT_ITEM
 from src.domains.world_emergence.schema import WorldEvent, WorldEventCategory
 
 if TYPE_CHECKING:
@@ -36,6 +37,14 @@ class _WorldRecords:
         replaced, never mutated in place. `entities` is shared too, because no transfer writes it."""
         written = {f.name: getattr(self, f.name) for f in fields(self) if f.name != "entities"}
         return replace(self, **{name: type(v)(v) for name, v in written.items()})
+
+
+def _note_xp_credit(ent_upd: EntityUpdate, result: Any, intent: ResourceTransferIntent) -> EntityUpdate:
+    """Notes on ``ent_upd`` the XP an accepted transfer gave (``xp_credits``), for observers: the transfer itself is cleared once resolved."""
+    xp = (result.identity_update.evolution_points_delta if result.identity_update else 0) + (result.reward_update.xp_gain if result.reward_update else 0)
+    if not xp and not intent.xp_grant:
+        return ent_upd
+    return replace(ent_upd, xp_credits=ent_upd.xp_credits + (XpCredit(amount=xp, source_kind=intent.source_kind, grant=intent.xp_grant),))
 
 
 class ResourceTransactionSystem:
@@ -123,18 +132,18 @@ class ResourceTransactionSystem:
                             reservations=reservations,
                             treasury_pending=new_resource_updates,
                             building_pending=new_building_updates,
-                            entity_pending=refined_entity_updates
+                            entity_pending=refined_entity_updates,
+                            corpses_pending=new_corpses_update,
+                            home_storage_pending=new_home_storage_updates
                         )
-                        
                         if result.accepted:
-                            new_trace.append(f"TRANSACTION ACCEPT: {intent.source_kind} {intent.source_id} for entity {e_id}")
                             # Apply success (sliding)
                             if result.inventory_update:
                                 final_accumulated_inv_upd = result.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else result.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, result.inventory_update)
                             
                             # Apply other contingent updates
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, result)
+                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, result), result, intent)
                             
                             # Apply world side effects
                             # Logic ID: TOWN-014 (Inventory additions and world removals are authoritative side effects)
@@ -154,10 +163,7 @@ class ResourceTransactionSystem:
                             if intent.transaction_id:
                                 in_tick_processed_ids[intent.transaction_id] = None
                                 
-                            final_intent_results.append(IntentResult(
-                                transaction_id=intent.transaction_id, accepted=True, reason=result.reason,
-                                source_kind=intent.source_kind, source_id=intent.source_id
-                            ))
+                            ResourceTransactionSystem._note_accepted(intent, result, e_id, new_trace, final_intent_results)
                         else:
                             reason_str = result.reason.name if hasattr(result.reason, 'name') else str(result.reason)
                             new_trace.append(f"TRANSACTION FAIL: {intent.source_kind} {intent.source_id} for Entity {e_id} - Reason: {reason_str}")
@@ -166,7 +172,6 @@ class ResourceTransactionSystem:
                                 source_kind=intent.source_kind, source_id=intent.source_id
                             ))
                             # Reset interaction on failure (e.g. inventory full / depleted)
-                            from src.core.updates import InteractionUpdate
                             ent_upd = replace(ent_upd, interaction=InteractionUpdate(reset=True))
                             
                             # Audit Log (RPG-INFRA-200)
@@ -197,7 +202,7 @@ class ResourceTransactionSystem:
                                 final_accumulated_inv_upd = res.inventory_update.merge(final_accumulated_inv_upd) if final_accumulated_inv_upd else res.inventory_update
                                 current_inventory = InventoryService.apply_update(current_inventory, res.inventory_update)
                             
-                            ent_upd = ResourceTransactionSystem._merge_contingent_updates(ent_upd, res)
+                            ent_upd = _note_xp_credit(ResourceTransactionSystem._merge_contingent_updates(ent_upd, res), res, intent)
                             
                             ResourceTransactionSystem._apply_world_effects(
                                 res, e_id, new_node_updates, new_building_updates,
@@ -263,7 +268,7 @@ class ResourceTransactionSystem:
         ResourceTransactionSystem._apply_source_debits(refined_entity_updates, source_debits)
         existing_world_events = list(update.world_events_add)
         existing_world_events.extend(world_events)
-        existing_world_events = ResourceTransactionSystem._without_decay_of_looted_bodies(existing_world_events, new_corpses_remove[len(update.corpses_remove):], readded=set(new_corpses_remove) & {c.id for c in new_corpses_update})
+        existing_world_events = ResourceTransactionSystem._without_decay_of_looted_bodies(existing_world_events, new_corpses_remove[len(update.corpses_remove):], new_corpses_update)
         return replace(update,
             entity_updates=refined_entity_updates,
             node_updates=new_node_updates,
@@ -282,17 +287,21 @@ class ResourceTransactionSystem:
         )
 
     @staticmethod
-    def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], readded: Optional[set] = None) -> list:
-        """MEAT_DECAYED is a record of meat that left the world by decay (decision 44). The world-dynamics step writes it before the transfers resolve,
-        so a body that decays on the tick an accepted whole-body loot (a CORPSE transfer) takes it carries a record for meat the looter received. The
-        record is written from the applied outcome: that body yields the loot and no decay record (the run ledger and the V2/H7 check then agree).
-        The same holds for a body the decay step removes and a transfer of the same resolution puts back (`readded`: a meal eaten at the carcass leaves a
-        smaller body in `corpses_add_or_update`, and the apply path keeps it): it did not leave this tick, so it gets no record now and is recorded
-        when it actually leaves, with the meat it still holds (TCK-20261022-NO-MEAT-DECAYED-RECORD-FOR-A-CARCASS-RE-ADDED-ON-ITS-DECAY-TICK)."""
-        gone_or_kept = {str(corpse_id) for corpse_id in removed_by_transfer} | {str(corpse_id) for corpse_id in (readded or ())}
-        if not gone_or_kept:
-            return events
-        return [e for e in events if not (e.category == WorldEventCategory.MEAT_DECAYED and e.subject in gone_or_kept)]
+    def _without_decay_of_looted_bodies(events: list, removed_by_transfer: List[int], shrunk: List[CorpseState]) -> list:
+        """MEAT_DECAYED is a record of meat that left the world by decay (decision 44). The world-dynamics step writes it before the transfers resolve, so it
+        is brought to the applied outcome: a body an accepted loot took whole gets no record (the looter received the meat), and a body a meal or a part
+        loot shrank on its decay tick is recorded with the meat it still holds, none when that is nothing."""
+        taken_whole = {str(corpse_id) for corpse_id in removed_by_transfer}
+        meat_left = {str(c.id): float(sum(s.quantity for s in c.items if s.item_id == RAW_MEAT_ITEM)) for c in shrunk}
+        recorded = []
+        for event in events:
+            if event.category == WorldEventCategory.MEAT_DECAYED:
+                if event.subject in taken_whole or meat_left.get(event.subject) == 0:
+                    continue
+                if event.subject in meat_left:
+                    event = replace(event, payload={**event.payload, "quantity": meat_left[event.subject]})
+            recorded.append(event)
+        return recorded
 
     @staticmethod
     def _note_depletion(state: AuthoritativeState, result: Any, node_updates: Dict[int, Any], depleted: set, events: list) -> None:
@@ -326,7 +335,7 @@ class ResourceTransactionSystem:
         for intent in group_intents:
             res = ResourceTransactionResolver.resolve(
                 state, entity, intent, inventory_override=inventory, node_overrides=w.nodes, reservations=w.reservations,
-                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities)
+                treasury_pending=w.resources, building_pending=w.buildings, entity_pending=w.entities, home_storage_pending=w.home_storage, corpses_pending=w.corpses_upd)
             trial_results.append((intent, res))
             if not res.accepted:
                 return trial_results, False
@@ -335,6 +344,15 @@ class ResourceTransactionSystem:
             ResourceTransactionSystem._apply_world_effects(res, entity.id, w.nodes, w.buildings, w.home_storage, w.ground_rem, w.corpses_rem, w.reservations, w.corpses_upd)
             ResourceTransactionSystem._note_effects(res, w.resources, w.source_debits, w.owed)
         return trial_results, True
+
+    @staticmethod
+    def _note_accepted(intent: ResourceTransferIntent, result: Any, entity_id: int, trace: List[str], results: List[IntentResult]) -> None:
+        """Record an accepted transfer on its entity: the trace line and the result. An heir who got nothing shows no inheritance (the goods stay on the body)."""
+        got = result.inventory_update
+        if intent.source_kind == "INHERIT" and got and not (got.items_add or got.gold_delta):
+            return
+        trace.append(f"TRANSACTION ACCEPT: {intent.source_kind} {intent.source_id} for entity {entity_id}")
+        results.append(IntentResult(transaction_id=intent.transaction_id, accepted=True, reason=result.reason, source_kind=intent.source_kind, source_id=intent.source_id))
 
     @staticmethod
     def _note_effects(res: Any, resource_updates: Dict[str, float], source_debits: Dict[int, InventoryUpdate], owed: list, intent: Optional[ResourceTransferIntent] = None) -> None:
@@ -411,6 +429,8 @@ class ResourceTransactionSystem:
         """A corpse a transfer emptied is removed; one it left partly eaten (decision 44) is replaced by its new state. Both lock the corpse."""
         if result.corpse_remove is not None:
             corpses_rem.append(result.corpse_remove)
+            if corpses_upd is not None:  # what an earlier transfer of the tick left of this body goes with it, or the apply step would put it back
+                corpses_upd[:] = [c for c in corpses_upd if c.id != result.corpse_remove]
             reservations[("CORPSE", result.corpse_remove)] = 1
         if result.corpse_update is not None and corpses_upd is not None:
             corpses_upd[:] = [c for c in corpses_upd if c.id != result.corpse_update.id] + [result.corpse_update]

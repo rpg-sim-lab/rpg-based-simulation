@@ -22,7 +22,8 @@ REROUTE_WAIT_COUNT = 2
 @dataclass(frozen=True, slots=True)
 class Quarry:
     """The body a closing move is after: the tile it stands on now in this tick, whether it has moved there this tick, and whether its own held move closes
-    on the body that is after it. ``body_id`` is the quarry itself: the sidestep sort does not count it among the hostiles to keep away from."""
+    on the body that is after it. ``body_id`` is the quarry itself: the sidestep sort does not count it among the hostiles to keep away from, unless it stands on the
+    refused step."""
     at: Tuple[int, int]
     moved: bool
     closing_on_me: bool = False

@@ -1,0 +1,22 @@
+[
+ {
+  "run": 51546643261,
+  "day": "2026-12-24",
+  "total": 44.31,
+  "life": 44.31,
+  "land": null,
+  "starved": 4,
+  "hazard": 172,
+  "combat": 456
+ },
+ {
+  "run": 51674504298,
+  "day": "2026-12-25",
+  "total": 49.47,
+  "life": 49.47,
+  "land": null,
+  "starved": 13,
+  "hazard": 121,
+  "combat": 468
+ }
+]

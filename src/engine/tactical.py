@@ -15,7 +15,7 @@ from src.core.movement_modes import MovementMode
 from src.core.navigation_purpose import TargetPurpose, purpose_of, ungated_purpose
 from src.core.enums import ActionStyle, ReasonCode, EntityRole, Faction
 from src.core.decision_bids import Proposal, ThreatStanding
-from src.core.skills import SKILL_REGISTRY, SkillDefinition
+from src.core.skills import SkillDefinition, active_skill
 from src.content.decision_settings import decision_settings
 from src.engine.candidate_selector import CARRY_ON_DECIDED, MovementCandidateSelector
 from src.engine.rpg_depth import WoundService
@@ -624,7 +624,7 @@ class TacticalDecisionSystem:
             if entity.identity.learned_skills:
                 available_skills = []
                 for skill_id in entity.identity.learned_skills:
-                    skill = SKILL_REGISTRY.get(skill_id)
+                    skill = active_skill(skill_id)
                     if not skill: continue
                     
                     # Readiness/Cooldown check

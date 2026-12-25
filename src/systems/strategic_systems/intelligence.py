@@ -1048,7 +1048,6 @@ class StrategicIntelligenceSystem:
                 leads_add_or_update=memory_upd.leads_add_or_update,
                 leads_remove=memory_upd.leads_remove
             )
-
         current_tick = state.tick
         strat = entity.strategic
         held = Weighing()  # the danger reading the close took, handed on to the scorers

@@ -3,12 +3,13 @@ name: RPG gate report
 # TCK-20261009-RPG-GATE-SCHEDULED-AND-DISPATCH-WORKFLOW (child 5 of TCK-20261009-RPG-GATE-REPORT-TESTING-INFRA-EPIC). ADVISORY: this is not a required check
 # (roadmap principle 8) and nothing waits on it. It runs rpg's regression metrics in fresh pinned processes (tools/test_architecture/rpg_gate_harness.py),
 # evaluates them against the versioned baselines (rpg_gate_report.py) and keeps ONE rolling issue (label `rpg-gate-report`, separate from #390).
-#   - schedule (once a day, off the hour) + workflow_dispatch with a `ref` input; no push or pull_request trigger;
+#   - workflow_dispatch with a `ref` input only: no schedule (owner #1093 8024911069; the daily batch checks the four hard-rule rows), no push or
+#     pull_request trigger. The steps below that test for a `schedule` event (the recent-run gate, the rolling issue, the goal-variety post) therefore do not run;
 #   - a non-cancelling concurrency group, so every run that starts also finishes;
 #   - the #464 gate: a SCHEDULED run is skipped when main's head was actually tested (the `RPG gate report` job concluded success or failure) less than 24 h
 #     ago; a dispatch always runs (tools/test_architecture/slow_regression_gate.py, parameterised by workflow and suite job);
 #   - one shard job per world (fresh process per seed inside it), then an aggregate job that evaluates, writes the step summary, uploads the documents and the
-#     report, and (scheduled runs on main only) updates the rolling issue;
+#     report; the rolling issue is updated only by a `schedule` run on main, so not at present;
 #   - rpg's config (tests/simulation_quality/rpg_gate/config.yaml) and metric module (src/observability/rpg_gate_metrics.py) may not exist yet. No config or
 #     no module: the plan job says so ("rpg's metric module is absent: nothing was run"), no shard or report job runs, the run ends green and counts as
 #     untested (the simulations are not run just to get metric_error). An INVALID config turns the plan job red.
@@ -16,9 +17,6 @@ name: RPG gate report
 # measured 200-700 s per run on a busy development host); sharding by world runs the shards in parallel and bills the same minutes.
 
 on:
-  schedule:
-    # Once a day. Off the hour (GitHub delays or drops top-of-hour schedules) and clear of the slow suite's slots (10:41, 22:41).
-    - cron: "23 5 * * *"
   workflow_dispatch:
     inputs:
       ref:

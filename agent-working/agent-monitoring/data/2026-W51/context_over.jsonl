@@ -65,3 +65,6 @@
 {"ts":"2026-12-20T14:48:02Z","session_id":"3748049d-6719-4517-8cca-5fb894caa5bb","session_role":"lead-planner-u24","context":251081,"limit":250000,"event":"PostToolUse"}
 {"ts":"2026-12-17T09:07:15Z","session_id":"3c46aedb-0c51-4dd6-bdae-16779b99b4e1","session_role":"testing-planner","context":250142,"limit":250000,"event":"PostToolUse"}
 {"ts":"2026-12-18T09:43:08Z","session_id":"631e7dac-1c54-4bae-b58c-ecd14c4fb9f4","session_role":"testing-planner","context":250632,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-18T14:23:32Z","session_id":"eaa301ba-1d76-40fe-a135-b754fb5e201e","session_role":"testing-planner","context":250098,"limit":250000,"event":"UserPromptSubmit"}
+{"ts":"2026-12-20T03:36:10Z","session_id":"b191819e-0a26-4b05-8553-57e0c7d0769b","session_role":"testing-planner","context":251566,"limit":250000,"event":"PostToolUse"}
+{"ts":"2026-12-20T10:15:36Z","session_id":"71bc4b7b-f233-42dd-950d-c6c54471dd22","session_role":"testing-planner","context":252410,"limit":250000,"event":"PostToolUse"}

@@ -209,4 +209,4 @@ def test_a_search_that_crosses_one_night_holds_too_dark_then_resumes_with_stuck_
         ticks.append(SearchTick(OPEN, marked=bool(marks)))
         unexplained += [m for cell in marks for m in missed_in_swept_cell(now, body, S, cell) if m[1] == "unexplained"]
     counts = search_counts(ticks, stall=S.search_stall_ticks, stuck=S.search_stuck_ticks)
-    assert counts.too_dark_ticks == 1200 and counts.stuck == 0 and unexplained == []   # only: TOO_DARK holds the whole night, STUCK 0, UNEXPLAINED 0 (no resume-position assert: the TownScorer leak, TCK-20261209-TOWN-RETURN-SCORES-BODIES-THAT-HAVE-NO-USE-FOR-A-TOWN)
+    assert counts.too_dark_ticks == 1200 and counts.stuck == 0 and unexplained == []   # only: TOO_DARK holds the whole night, STUCK 0, UNEXPLAINED 0 (no resume-position assert here)

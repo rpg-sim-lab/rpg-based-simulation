@@ -23,6 +23,15 @@ Damage = Atk * (Atk / (Atk + Def * 2.0 + 1.0))
 *   **Minimum Damage**: Every successful hit deals at least **1 damage**, regardless of Defense.
 *   **Rounding**: Damage is always cast to an integer (`int`) after calculations.
 
+### Skill Blows
+A skill blow is a blow: the same formula, the same minimum and the same tactical modifiers (section 2). What differs is the Atk that goes in.
+
+*   **Physical skills**: `Atk * skill power`, not rounded before the formula. Strength is not added again, because Atk already holds it. Power Strike is 150% attack and Heavy Strike 200% attack. At power 1 a skill blow equals a plain blow.
+*   **A heavy blow is better against armour**: for Atk 12, Power Strike does 17 against Def 0 (plain 11) and 12 against Def 4 (plain 6).
+*   **Magical, elemental and hybrid skills** keep their attribute formulas (`Atk + attribute part * skill power`) and then take the same Def.
+
+Limits (interim): magic has no defence of its own yet, so Def reduces it like any blow. Those formulas start from Atk, so a strong body throws a stronger fireball.
+
 ---
 
 ## 2. Tactical Modifiers
@@ -114,14 +123,14 @@ is_wound = damage > (defender.max_hp * 0.25) and defender.alive
     guard-priority qualifier, alongside the existing `hp_ratio < 0.8`/`< 0.7` checks.
 
 ### 5.5 Skill Selection Tie-Break (COMB-264, COMB-265; divergence 2.144)
-Among the ready, in-range, affordable skills the entity picks the highest power. Deterministic tie-break: power, then skill id.
+Only active skills are picked: a passive skill is never a blow, and a body that knows only passives attacks plainly. Among the ready, in-range, affordable active skills the entity picks the highest power. Deterministic tie-break: power, then skill id.
 
 ---
 
 ## 6. Area of Effect (AoE) Logic
 For skills with a `splash_radius`:
 1.  **Primary Target**: Receives 100% of the calculated skill damage.
-2.  **Splash Victims**: All other entities in the radius receive **50%** of the attacker's base ATK as damage.
+2.  **Splash Victims**: All other entities in the radius are struck with **50%** of the attacker's base ATK, reduced by their own Def by the section 1 formula. A splash is not aimed, so no section 2 modifier applies. Limit: the area attack's primary target takes no section 2 modifier either today.
 3.  **Line of Sight**: Splash damage is blocked by solid walls/terrain.
 4.  **Friendly Fire**: A splash victim is hit only if the content catalog calls it hostile to the attacker (`content_semantics.faction.are_entities_hostile`, real distance, `combat_engaged=True`) -- the same test the primary-target Friendly-Fire Law below uses. It is not decided by the four-value legacy `Faction` enum, which collapses content factions (`goblin_warband` and `orc_clan` share `MONSTER_HORDE`): same-bucket enemies are splashed, different-bucket allies and neutrals are not (`TCK-20260919-RAW-LEGACY-FACTION-ENUM-HOSTILITY-SWEEP`).
 
@@ -268,7 +277,7 @@ perceive it. When there is no attack target, a posture and posture target stored
     only below that count.
 *   **A Closing Body Steps Round Toward Its Target** (COMB-012; `MovementSystem._find_sidestep`): the sidestep takes the neighbor with the fewest hostiles beside it,
     then the one nearest the destination. In a move that closes on a body (pursuit, intercept, bracketing) that body is not counted: a tile beside it is where the
-    move is going. Every other hostile is still counted. Before, a chaser whose step was blocked beside its target stepped back and forth without reaching it
+    move is going. It is counted when it stands on the refused step itself. Every other hostile is still counted. Before, a chaser whose step was blocked beside its target stepped back and forth without reaching it
     (`TCK-20261225-A-CHASER-THAT-STEPS-ROUND-A-BODY-STEPS-AWAY-FROM-ITS-QUARRY`).
 *   **An Action Task Does Not Walk**: movement runs on `navigation.target`, whatever the task kind, so an entity that holds an
     action task (`ENTITY_ACT` with a payload: ATTACK, SKILL, INTERACT, HOLD) must not keep walking on a target an earlier

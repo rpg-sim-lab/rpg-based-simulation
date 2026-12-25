@@ -9,6 +9,10 @@ value is explicitly "off" (the profiler escape hatch, which always wins).
 from __future__ import annotations
 
 import signal
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
 
 import pytest
 
@@ -47,7 +51,7 @@ def _disable_alarm_after_each_test():
     signal.alarm(0)
 
 
-def test_resource_budget_marker_applies_large_to_named_grade_stability_tests(monkeypatch):
+def test_resource_budget_marker_applies_large_to_a_marked_item(monkeypatch):
     """A marked item resolves to the "large" branch's limits regardless of a
     smaller CLI default (medium)."""
     captured_limits = {}
@@ -150,3 +154,61 @@ def test_resource_budget_off_still_wins_over_extra_slow(monkeypatch):
     monkeypatch.setattr(signal, "alarm", lambda seconds: called.update(called=True))
     conftest_module.pytest_runtest_setup(_FakeItem(budget="off", marked=False, extra_markers=("extra_slow",)))
     assert not called["called"]
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+_SWALLOWING_TESTS = """
+    import signal
+    import sys
+    import time
+
+    def _spin(swallowed):
+        conftest = sys.modules["tests.conftest"]
+        conftest._TIME_LIMIT_REPEAT_SECONDS = 1
+        signal.alarm(1)  # the conftest's own handler, set up for this test, with a limit short enough to wait for
+        deadline = time.monotonic() + 8
+        while time.monotonic() < deadline:
+            try:
+                try:
+                    time.sleep(0.05)
+                except Exception:
+                    pass
+            except BaseException:
+                if not swallowed:
+                    raise
+                swallowed -= 1
+
+    def test_a_loop_that_catches_exceptions():
+        _spin(swallowed=0)
+
+    def test_a_loop_that_swallows_the_first_stop_too():
+        _spin(swallowed=1)
+
+    def test_after_them():
+        time.sleep(1.5)  # longer than the repeat interval: a repeat that was left armed would stop this test
+"""
+
+
+def test_the_time_limit_stops_a_test_that_swallows_exceptions(tmp_path):
+    """TCK-20261225-A-TEST-THAT-PASSES-ITS-TIME-LIMIT-IS-STOPPED: the engine's `except Exception` blocks ate the old
+    `TimeoutError`, and the test ran on with no limit."""
+    (tmp_path / "test_swallows.py").write_text(textwrap.dedent(_SWALLOWING_TESTS))
+    done = subprocess.run(
+        [sys.executable, "-B", "-m", "pytest", "-p", "tests.conftest", "-p", "no:cacheprovider", "-c", "/dev/null",
+         "--rootdir", str(tmp_path), "-q", "-rfp", str(tmp_path / "test_swallows.py")],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=50,
+    )
+    assert "2 failed, 1 passed" in done.stdout, done.stdout + done.stderr
+    assert done.stdout.count("exceeded the resource time limit") >= 2, done.stdout
+
+
+def test_the_call_phase_ends_the_time_limit(monkeypatch):
+    calls: list[int] = []
+    monkeypatch.setattr(signal, "alarm", calls.append)
+    wrapper = conftest_module.pytest_runtest_call(item=None)
+    next(wrapper)
+    assert calls == []
+    with pytest.raises(StopIteration):
+        next(wrapper)
+    assert calls == [0]
